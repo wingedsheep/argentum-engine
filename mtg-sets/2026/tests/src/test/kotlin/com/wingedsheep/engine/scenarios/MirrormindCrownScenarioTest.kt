@@ -20,7 +20,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
  *   Equip {2}
  *
  * Regression guard for the original consumer of
- * [com.wingedsheep.sdk.scripting.ReplaceTokenCreationWithAttachedCopy] — Moonlit Meditation
+ * [com.wingedsheep.sdk.scripting.ReplaceTokenCreationWithCopy] — Moonlit Meditation
  * shares the same primitive, but Mirrormind Crown was the first card to use it and the
  * `attachmentVerb = "equipped"` path is exercised nowhere else.
  */

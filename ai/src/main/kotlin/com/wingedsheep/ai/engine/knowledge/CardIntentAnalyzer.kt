@@ -639,6 +639,8 @@ object CardIntentAnalyzer {
         // pumps whichever creature attacks alone, and it does so from a land or an enchantment too
         // (Cathedral of War, Angelic Benediction).
         if (Keyword.EXALTED in card.keywords) tags += IntentTag.COMBAT_ENHANCEMENT
+        // Printed bushido grows its holder in every fight it is in, so nobody blocks or attacks into it.
+        if (Keyword.BUSHIDO in card.keywords) tags += IntentTag.COMBAT_ENHANCEMENT
 
         val activated = scripts.flatMap { it.activatedAbilities }
         if (activated.any { it.isManaAbility }) tags += IntentTag.RAMP
@@ -1064,7 +1066,7 @@ object CardIntentAnalyzer {
                 // card by the payoff, so it keeps its own window. Alone, or beside only the delayed
                 // trigger it schedules (Glorious End), it is the card — see [tagsOf].
                 // "End the combat phase" (Mandate of Peace) is a fog whatever stands beside it.
-                is EndTheTurnEffect -> if (leaf.scope != EndingScope.COMBAT_PHASE && payoff.any { it !is EndTheTurnEffect && it !is CreateDelayedTriggerEffect }) emptyList() else listOf(leaf)
+                is EndTurnOrPhaseEffect -> if (leaf.scope != EndingScope.COMBAT_PHASE && payoff.any { it !is EndTurnOrPhaseEffect && it !is CreateDelayedTriggerEffect }) emptyList() else listOf(leaf)
                 is TapUntapEffect -> if (payoff.size == 1 && untapsATargetLand(leaf, requirements)) listOf(UNTAP_OUR_LANDS) else listOf(leaf)
                 // "Untap up to two target creatures and up to two target lands" (Nissa, Genesis Mage):
                 // the pipeline gathers every chosen target and untaps the lot. With a land slot among
@@ -2346,8 +2348,7 @@ object CardIntentAnalyzer {
                             it.hostZone == Zone.BATTLEFIELD && StatePredicate.IsSource in it.hostFilter.statePredicates
                     }) add(IntentTag.EQUIPMENT_RELOCATION)
             }
-            is IterationSpace.CounterKindsAmong -> {
-                if (space.keywordCards == null) continue
+            is IterationSpace.KeywordCounterKinds -> {
                 val body = EffectWalker.payoffLeaves(loop.body)
                 val ours = closedCollections(body) {
                     it is CardSource.BattlefieldMatching && it.filter.controllerPredicate == ControllerPredicate.ControlledByYou
@@ -4371,7 +4372,7 @@ object CardIntentAnalyzer {
         // the fight, so ending our own main phase for nothing is no play ([HoldPolicy]). Beside
         // another payoff it is a rider and never reaches here ([readingLeaves]).
         // "End the combat phase" (Mandate of Peace) is a fog that also takes the attackers out of combat.
-        is EndTheTurnEffect ->
+        is EndTurnOrPhaseEffect ->
             setOf(if (effect.scope == EndingScope.COMBAT_PHASE) IntentTag.PROTECTION else IntentTag.COUNTERSPELL)
         // Reversing direction changes the turn sequence for the whole table. Nobody gets an extra turn.
         ReverseTurnOrderEffect -> setOf(IntentTag.SYMMETRIC_RULE)
@@ -4663,7 +4664,7 @@ object CardIntentAnalyzer {
         is GrantPlayWithoutPayingCostEffect -> if (effect.ownerControls) emptySet() else setOf(IntentTag.FREE_SPELL)
         is GrantFreeCastTargetFromExileEffect -> setOf(IntentTag.FREE_SPELL)
         // Paying life in place of mana saves mana but still spends a resource.
-        is GrantFreeCastThisTurnEffect ->
+        is GrantAlternativeCastThisTurnEffect ->
             setOf(if (effect.alternativeCost == null) IntentTag.FREE_SPELL else IntentTag.COST_REDUCER)
         is GrantNextSpellAffinityEffect -> setOf(IntentTag.COST_REDUCER)
 
@@ -5092,7 +5093,7 @@ object CardIntentAnalyzer {
 
     /** Whether [card]'s spell is "end the turn" and nothing more — Time Stop, Discontinuity. */
     internal fun spellOnlyEndsTheTurn(card: CardDefinition): Boolean =
-        card.script.spellEffect == EndTheTurnEffect()
+        card.script.spellEffect == EndTurnOrPhaseEffect()
 
     private fun losesItsControllerTheGame(effect: Effect): Boolean = when (effect) {
         is CompositeEffect -> effect.effects.any(::losesItsControllerTheGame)
@@ -6440,7 +6441,9 @@ object CardIntentAnalyzer {
         }
         is MustAttack -> when {
             static.filter.scope == Scope.Self -> setOf(IntentTag.COMBAT_RESTRICTION)
-            static.filter.reachesEnchantedPlayer() -> setOf(IntentTag.FORCED_ATTACK)
+            // "Creatures your opponents control attack each combat if able" (Fumiko the Lowblood).
+            static.filter.reachesEnchantedPlayer() ||
+                opponentsOnly(static.filter.baseFilter.controllerPredicate) -> setOf(IntentTag.FORCED_ATTACK)
             else -> emptySet()
         }
         is MustBlock -> if (static.filter.scope == Scope.Self) setOf(IntentTag.COMBAT_RESTRICTION) else emptySet()
@@ -7453,6 +7456,8 @@ object CardIntentAnalyzer {
         Keyword.MYRIAD,
         // +1/+1 to whichever of our creatures attacks alone, every turn (CR 702.83a).
         Keyword.EXALTED,
+        // +N/+N whenever it blocks or becomes blocked (CR 702.45a).
+        Keyword.BUSHIDO,
         // N less damage from every source (Lymph Sliver): its holder wins fights it would have lost.
         Keyword.ABSORB,
     )

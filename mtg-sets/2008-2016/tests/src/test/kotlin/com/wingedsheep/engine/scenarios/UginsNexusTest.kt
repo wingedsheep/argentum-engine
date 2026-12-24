@@ -2,7 +2,6 @@ package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.state.components.player.ExtraTurnsComponent
 import com.wingedsheep.engine.state.components.player.LoseAtEndStepComponent
-import com.wingedsheep.engine.state.components.player.SkipNextTurnComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.lea.cards.Shatter
@@ -12,6 +11,7 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.Deck
+import com.wingedsheep.engine.support.pendingExtraTurns
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.collections.shouldContain
@@ -122,9 +122,9 @@ class UginsNexusTest : FunSpec({
         driver.getExileCardNames(caster) shouldContain "Ugin's Nexus"
         driver.getGraveyardCardNames(caster).contains("Ugin's Nexus") shouldBe false
 
-        // Opponent should have SkipNextTurnComponent (extra turn for caster)
+        // The caster has an extra turn waiting
         // Ugin's Nexus is no longer on the battlefield, so its prevention doesn't apply
-        driver.state.getEntity(opponent)?.has<SkipNextTurnComponent>() shouldBe true
+        driver.state.pendingExtraTurns(caster) shouldBe 1
     }
 
     test("extra turn from Nexus destruction actually gives caster another turn") {

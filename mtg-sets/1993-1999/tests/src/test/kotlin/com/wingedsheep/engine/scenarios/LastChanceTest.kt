@@ -3,7 +3,6 @@ package com.wingedsheep.engine.scenarios
 import com.wingedsheep.engine.state.components.player.ExtraTurnsComponent
 import com.wingedsheep.engine.state.components.player.LoseAtEndStepComponent
 import com.wingedsheep.engine.state.components.player.PlayerLostComponent
-import com.wingedsheep.engine.state.components.player.SkipNextTurnComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.por.cards.LastChance
@@ -13,6 +12,7 @@ import com.wingedsheep.sdk.model.Deck
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import com.wingedsheep.engine.core.Outcome
+import com.wingedsheep.engine.support.pendingExtraTurns
 
 /**
  * Tests for TakeExtraTurnEffect with loseAtEndStep (Last Chance and similar cards).
@@ -36,7 +36,7 @@ class LastChanceTest : FunSpec({
         return driver
     }
 
-    test("Last Chance adds SkipNextTurnComponent to opponent") {
+    test("Last Chance gives its caster an extra turn") {
         val driver = createDriver()
         val caster = driver.activePlayer!!
         val opponent = driver.getOpponent(caster)
@@ -55,9 +55,8 @@ class LastChanceTest : FunSpec({
         // Resolve the spell
         driver.bothPass()
 
-        // Verify opponent has SkipNextTurnComponent
-        val opponentEntity = driver.state.getEntity(opponent)
-        opponentEntity?.has<SkipNextTurnComponent>() shouldBe true
+        driver.state.pendingExtraTurns(caster) shouldBe 1
+        driver.state.pendingExtraTurns(opponent) shouldBe 0
     }
 
     test("Last Chance puts the lose-the-game rider on the extra turn it creates") {

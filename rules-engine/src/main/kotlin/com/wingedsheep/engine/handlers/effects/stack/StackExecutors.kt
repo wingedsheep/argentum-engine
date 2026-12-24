@@ -44,7 +44,7 @@ class StackExecutors(
         GrantNextSpellResolveDestinationExecutor(),
         GrantNextSpellAffinityExecutor(),
         GrantNextSpellKeywordExecutor(),
-        GrantFreeCastThisTurnExecutor(),
+        GrantAlternativeCastThisTurnExecutor(),
         GrantOneSpellAnyManaTypeExecutor(),
         ModifySpellCostsExecutor(amountEvaluator),
         ReselectTargetRandomlyExecutor(targetFinder = targetFinder),

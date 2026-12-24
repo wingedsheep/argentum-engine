@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * Tracks a pending "[spellFilter] spells you cast this turn can be cast without paying their mana
- * costs" permission, installed by [com.wingedsheep.sdk.scripting.effects.GrantFreeCastThisTurnEffect]:
+ * costs" permission, installed by [com.wingedsheep.sdk.scripting.effects.GrantAlternativeCastThisTurnEffect]:
  * the one-shot "the next … spell" rider (World War Hulk chapter I, [nextSpellOnly]) or the
  * whole-turn "until end of turn, you may cast spells from your hand …" (Chandra, Flame's Catalyst).
  *

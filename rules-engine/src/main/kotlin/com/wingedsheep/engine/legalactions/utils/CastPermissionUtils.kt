@@ -133,7 +133,7 @@ class CastPermissionUtils(
         val records = state.spellsCastThisTurnByPlayer[playerId] ?: emptyList()
         val context = PredicateContext(controllerId = playerId)
         return caps.filter { cap ->
-            records.count { predicateEvaluator.matchesFilter(it, cap.spellFilter, context) } >= cap.maxPerTurn
+            records.count { predicateEvaluator.matchesFilter(it, cap.spellFilter, context, state) } >= cap.maxPerTurn
         }.map { it.spellFilter }
     }
 
@@ -1048,7 +1048,6 @@ class CastPermissionUtils(
         chosenTargetIds: List<EntityId>? = emptyList(),
         abilityKeyword: com.wingedsheep.sdk.core.Keyword? = null,
         isLoyaltyAbility: Boolean = false,
-        isCycling: Boolean = false,
     ): AbilityCost {
         if (sourceId == null) return cost
         val taxed = ManaSymbolCosts.activation(state, cost)
@@ -1057,7 +1056,7 @@ class CastPermissionUtils(
         val (net, manaFloor) =
             sumActivatedAbilityCostModifications(
                 state, sourceId, activatorId, onceOnlyKind, isManaAbility, chosenTargetIds,
-                abilityKeyword, isLoyaltyAbility, isCycling
+                abilityKeyword, isLoyaltyAbility
             )
         if (net == 0) return reduced
         // net > 0 reduces (floored), net < 0 taxes. A reduction can only shrink mana that is
@@ -1091,10 +1090,10 @@ class CastPermissionUtils(
         state: GameState,
         sourceId: EntityId,
         activatorId: EntityId,
-        isCycling: Boolean = false
+        abilityKeyword: com.wingedsheep.sdk.core.Keyword? = null
     ): ManaCost {
         val reduced = applyActivatedAbilityCostReduction(
-            AbilityCost.Atom(CostAtom.Mana(cost)), state, sourceId, activatorId, isCycling = isCycling
+            AbilityCost.Atom(CostAtom.Mana(cost)), state, sourceId, activatorId, abilityKeyword = abilityKeyword
         )
         return reduced.manaCostOrNull ?: cost
     }
@@ -1183,7 +1182,6 @@ class CastPermissionUtils(
         chosenTargetIds: List<EntityId>?,
         abilityKeyword: com.wingedsheep.sdk.core.Keyword?,
         isLoyaltyAbility: Boolean,
-        isCycling: Boolean,
     ): Pair<Int, Int> {
         var net = 0
         var floor = 0
@@ -1203,7 +1201,6 @@ class CastPermissionUtils(
                 when (ability) {
                     is com.wingedsheep.sdk.scripting.ReduceActivatedAbilityCost -> {
                         if (ability.onceOnlyKind != null && ability.onceOnlyKind != onceOnlyKind) continue
-                        if (ability.cyclingOnly && !isCycling) continue
                         if (ability.keyword != null && ability.keyword != abilityKeyword) continue
                         if (ability.excludeManaAbilities && isManaAbility) continue
                         val owner = controllerId ?: continue
@@ -1418,7 +1415,7 @@ class CastPermissionUtils(
     fun taxesManaAbilities(state: GameState, sourceId: EntityId, activatorId: EntityId): Boolean =
         sumActivatedAbilityCostModifications(
             state, sourceId, activatorId, onceOnlyKind = null, isManaAbility = true,
-            chosenTargetIds = emptyList(), abilityKeyword = null, isLoyaltyAbility = false, isCycling = false,
+            chosenTargetIds = emptyList(), abilityKeyword = null, isLoyaltyAbility = false,
         ).first < 0
 
     /**

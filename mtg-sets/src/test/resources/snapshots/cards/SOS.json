@@ -473,7 +473,7 @@
                             "imageUri": "https://cards.scryfall.io/normal/front/d/e/de564776-9d88-4533-8717-842eecdd0594.jpg?1775828279"
                         },
                         {
-                            "type": "MoveAllLastKnownCounters",
+                            "type": "PutSameCounters",
                             "target": {
                                 "type": "PipelineTarget",
                                 "collectionName": "createdTokens"
@@ -14087,7 +14087,7 @@
                     "to": "Graveyard"
                 },
                 "effect": {
-                    "type": "MoveAllLastKnownCounters",
+                    "type": "PutSameCounters",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"

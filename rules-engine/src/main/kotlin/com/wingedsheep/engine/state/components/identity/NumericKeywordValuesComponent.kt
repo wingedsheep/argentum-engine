@@ -2,6 +2,7 @@ package com.wingedsheep.engine.state.components.identity
 
 import com.wingedsheep.engine.state.Component
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.Serializable
 
 /**
@@ -12,4 +13,8 @@ import kotlinx.serialization.Serializable
  * `TOXIC_<n>` keyword instead.
  */
 @Serializable
-data class NumericKeywordValuesComponent(val values: Map<Keyword, Int>) : Component
+data class NumericKeywordValuesComponent(
+    val values: Map<Keyword, Int>,
+    /** The instances whose N is worked out when read ("bushido X" — Fumiko the Lowblood). */
+    val dynamic: Map<Keyword, List<DynamicAmount>> = emptyMap(),
+) : Component

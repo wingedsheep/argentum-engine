@@ -134,7 +134,7 @@ import com.wingedsheep.sdk.scripting.effects.AddCountersOfChosenKindEffect
 import com.wingedsheep.sdk.scripting.effects.CounterKindSource
 import com.wingedsheep.sdk.scripting.effects.RemoveAllAbilitiesEffect
 import com.wingedsheep.sdk.scripting.effects.MoveAllCountersEffect
-import com.wingedsheep.sdk.scripting.effects.MoveAllLastKnownCountersEffect
+import com.wingedsheep.sdk.scripting.effects.PutSameCountersEffect
 import com.wingedsheep.sdk.scripting.effects.MoveCountersEachKindMissingEffect
 import com.wingedsheep.sdk.scripting.effects.MoveChosenCountersToTargetEffect
 import com.wingedsheep.sdk.scripting.effects.MoveCountersEffect
@@ -1670,7 +1670,7 @@ object AiReadingAudit {
         // a creature's -1/-1 or stun counters shed is a rescue — the target polarity reads it
         // FLEXIBLE and the simulation picks the permanent whose counters make it worth it.
         if (leaf is RemoveAllCountersEffect ||
-            leaf is MoveAllCountersEffect || leaf is MoveAllLastKnownCountersEffect ||
+            leaf is MoveAllCountersEffect || leaf is PutSameCountersEffect ||
             leaf is MoveCountersEffect || leaf is MoveChosenCountersToTargetEffect ||
             leaf is MoveCountersEachKindMissingEffect ||
             leaf is RemoveAnyNumberOfCountersEffect || leaf is RemoveCountersOfIteratedKindEffect ||

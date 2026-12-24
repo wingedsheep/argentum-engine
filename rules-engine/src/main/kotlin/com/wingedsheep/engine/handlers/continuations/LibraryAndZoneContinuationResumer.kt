@@ -883,13 +883,15 @@ class LibraryAndZoneContinuationResumer(
 
         // A flashback / aftermath / jump-start spell is exiled instead (CR 702.34a). The executor
         // already skips the position prompt for one; this keeps the resumed move honest too.
-        com.wingedsheep.engine.mechanics.stack.StackExitRider.overrideZone(spellContainer)?.let { zone ->
+        val (asked, exitZone) = com.wingedsheep.engine.mechanics.stack.StackExitRider
+            .exitZone(state, spellId, spellContainer, Zone.LIBRARY)
+        if (exitZone != Zone.LIBRARY) {
             val (moved, event) = com.wingedsheep.engine.mechanics.stack.StackExitRider
-                .moveOffStack(state, spellId, ownerId, zone) ?: return checkForMore(state, emptyList())
+                .moveOffStack(asked, spellId, ownerId, exitZone) ?: return checkForMore(state, emptyList())
             return checkForMore(moved, listOf(event))
         }
 
-        var newState = com.wingedsheep.engine.mechanics.CastCharacteristics.end(state.removeFromStack(spellId), spellId)
+        var newState = com.wingedsheep.engine.mechanics.CastCharacteristics.end(asked.removeFromStack(spellId), spellId)
         newState = newState.updateEntity(spellId) { c ->
             c.without<com.wingedsheep.engine.state.components.stack.SpellOnStackComponent>()
                 .without<com.wingedsheep.engine.state.components.identity.TextReplacementComponent>()

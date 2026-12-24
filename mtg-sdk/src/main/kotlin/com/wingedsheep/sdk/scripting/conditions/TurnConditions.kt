@@ -264,7 +264,7 @@ data object YouWereAttackedThisStep : Condition {
  * it doesn't matter what happens to the attacking creatures"). Resolution-only: outside a
  * `Triggers.<player>.attacks(…)` firing there are no such creatures and it is false.
  *
- * Closest neighbours: [SourceAttackedPlayerThisTurn] asks it of the source creature across the
+ * Closest neighbours: [SourceAttackedPlayer] asks it of the source creature across the
  * whole turn (a second combat would blur which declaration this trigger saw), and
  * [YouWereAttackedThisStep] asks it of every attacker in the step, live.
  */
@@ -324,9 +324,9 @@ data class PlayerAttackedWithCreaturesThisTurn(
  *
  * Negate via `Conditions.Not(...)` for "didn't attack you that turn" (Faramir, Prince of Ithilien).
  */
-@SerialName("PlayerAttackedPlayerThisTurn")
+@SerialName("PlayerAttackedPlayer")
 @Serializable
-data class PlayerAttackedPlayerThisTurn(
+data class PlayerAttackedPlayer(
     val attacker: Player,
     val defender: Player = Player.You,
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)

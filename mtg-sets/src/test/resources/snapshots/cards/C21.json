@@ -837,7 +837,7 @@
                         "players": "TriggeringPlayer"
                     },
                     "body": {
-                        "type": "MoveAllLastKnownCounters",
+                        "type": "PutSameCounters",
                         "target": "Self",
                         "fromPlacement": true
                     }
@@ -1881,7 +1881,7 @@
     "script": {
         "replacementEffects": [
             {
-                "type": "ReplaceTokenCreationWithAttachedCopy",
+                "type": "ReplaceTokenCreationWithCopy",
                 "chooseCopy": {
                     "cardPredicates": [
                         "IsCreature"
@@ -3823,7 +3823,7 @@
                     ]
                 },
                 "effect": {
-                    "type": "GrantFreeCastThisTurn",
+                    "type": "GrantAlternativeCastThisTurn",
                     "alternativeCost": "PayLifeEqualToManaValueOfSpell"
                 }
             }

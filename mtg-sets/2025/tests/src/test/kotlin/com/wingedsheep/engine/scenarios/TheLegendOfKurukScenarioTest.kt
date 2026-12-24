@@ -5,7 +5,6 @@ import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.mechanics.layers.StateProjector
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.SagaComponent
-import com.wingedsheep.engine.state.components.player.SkipNextTurnComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.engine.support.TestCards
@@ -19,6 +18,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import com.wingedsheep.engine.core.Outcome
+import com.wingedsheep.engine.support.pendingExtraTurns
 
 /**
  * Scenario tests for The Legend of Kuruk // Avatar Kuruk (TLA #61).
@@ -117,8 +117,8 @@ class TheLegendOfKurukScenarioTest : ScenarioTestBase() {
                 driver.submit(ActivateAbility(you, kuruk!!, exhaust.id)).outcome shouldBe Outcome.Done
                 drain(driver)
 
-                withClue("the extra turn makes the opponent skip their next turn") {
-                    driver.state.getEntity(opponent)?.has<SkipNextTurnComponent>() shouldBe true
+                withClue("the extra turn waits for its taker") {
+                    driver.state.pendingExtraTurns(you) shouldBe 1
                 }
             }
         }

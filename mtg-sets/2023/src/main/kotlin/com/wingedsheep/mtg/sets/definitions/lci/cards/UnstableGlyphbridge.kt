@@ -56,7 +56,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  *    scenario coverage is two-player.) Rule 611.2c dynamics come free: a creature they cast later
  *    that turn (e.g. with haste) is also restricted.
  *  - **Back static** — [PlayersCantCastSpells] scoped to opponents, conditioned on
- *    [Conditions.PlayerAttackedPlayerThisTurn] (attacker = [Player.AnOpponent], defender = you).
+ *    [Conditions.PlayerAttackedPlayer] (attacker = [Player.AnOpponent], defender = you).
  *    The per-turn attacked-players record ("attacked [a player]", CR 508.6) already counts attacks
  *    on you *or a planeswalker you control* — the defending player of an attack on a planeswalker
  *    is that planeswalker's controller (CR 508.5).
@@ -143,7 +143,7 @@ private val SandswirlWanderglyph = card("Sandswirl Wanderglyph") {
     staticAbility {
         ability = PlayersCantCastSpells(
             affected = Player.EachOpponent,
-            condition = Conditions.PlayerAttackedPlayerThisTurn(
+            condition = Conditions.PlayerAttackedPlayer(
                 attacker = Player.AnOpponent,
                 defender = Player.You
             )

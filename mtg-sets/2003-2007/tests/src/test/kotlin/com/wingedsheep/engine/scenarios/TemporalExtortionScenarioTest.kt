@@ -2,13 +2,13 @@ package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.state.components.player.ExtraTurnsComponent
-import com.wingedsheep.engine.state.components.player.SkipNextTurnComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.plc.cards.TemporalExtortion
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.Deck
+import com.wingedsheep.engine.support.pendingExtraTurns
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
@@ -60,7 +60,7 @@ class TemporalExtortionScenarioTest : FunSpec({
             d.getGraveyardCardNames(d.player1) shouldContain "Temporal Extortion"
         }
         d.state.getEntity(d.player1)?.get<ExtraTurnsComponent>()?.pending.orEmpty().size shouldBe 0
-        d.state.getEntity(d.player2)?.has<SkipNextTurnComponent>() shouldBe false
+        d.state.pendingExtraTurns(d.player1) shouldBe 0
     }
 
     test("if every player declines, the caster takes an extra turn") {
@@ -75,9 +75,9 @@ class TemporalExtortionScenarioTest : FunSpec({
 
         d.bothPass().error shouldBe null // resolve Temporal Extortion
         d.getGraveyardCardNames(d.player1) shouldContain "Temporal Extortion"
-        withClue("player 1 has an extra turn queued, so player 2 skips their next turn") {
+        withClue("player 1 has an extra turn queued") {
             d.state.getEntity(d.player1)?.get<ExtraTurnsComponent>()?.pending?.size shouldBe 1
-            d.state.getEntity(d.player2)?.has<SkipNextTurnComponent>() shouldBe true
+            d.state.pendingExtraTurns(d.player1) shouldBe 1
         }
     }
 })

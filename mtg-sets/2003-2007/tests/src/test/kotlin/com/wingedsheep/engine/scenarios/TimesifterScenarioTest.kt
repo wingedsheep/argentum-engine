@@ -1,7 +1,6 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.state.ZoneKey
-import com.wingedsheep.engine.state.components.player.SkipNextTurnComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.mrd.cards.Timesifter
@@ -9,6 +8,7 @@ import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.engine.support.pendingExtraTurns
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactly
@@ -21,8 +21,7 @@ import io.kotest.matchers.shouldNotBe
  * after this one. If two or more players' cards are tied for greatest, the tied players repeat
  * this process until the tie is broken."
  *
- * The engine models "take an extra turn" as every *other* player skipping their next turn
- * (`SkipNextTurnComponent`), so that component is what these tests read to identify the winner —
+ * The extra turn waiting for the winner is what these tests read to identify them —
  * asserting on the exiled cards alone would pass even if the extra turn went to the wrong player.
  *
  * Three things are worth pinning beyond the happy path, because each is a way the contest can go
@@ -54,9 +53,6 @@ class TimesifterScenarioTest : FunSpec({
         replaceState(state.copy(zones = state.zones + (ZoneKey(playerId, Zone.LIBRARY) to emptyList())))
     }
 
-    fun GameTestDriver.skippedTurns(playerId: EntityId): Int =
-        state.getEntity(playerId)?.get<SkipNextTurnComponent>()?.turns ?: 0
-
     /** Roll into the opponent's upkeep and let the (choice-free) contest resolve. */
     fun GameTestDriver.runContestAtNextUpkeep() = passPriorityUntil(Step.DRAW)
 
@@ -72,9 +68,9 @@ class TimesifterScenarioTest : FunSpec({
             d.getExileCardNames(d.player1) shouldContainExactly listOf("Bonesplitter")
             d.getExileCardNames(d.player2) shouldContainExactly listOf("Alpha Myr")
         }
-        withClue("{2} beats {1}, so player 2 takes the extra turn — modelled as everyone else skipping theirs") {
-            d.skippedTurns(d.player1) shouldBe 1
-            d.skippedTurns(d.player2) shouldBe 0
+        withClue("{2} beats {1}, so player 2 takes the extra turn") {
+            d.state.pendingExtraTurns(d.player2) shouldBe 1
+            d.state.pendingExtraTurns(d.player1) shouldBe 0
         }
     }
 
@@ -92,8 +88,8 @@ class TimesifterScenarioTest : FunSpec({
             d.getExileCardNames(d.player2) shouldContainExactly listOf("Alpha Myr", "Duskworker")
         }
         withClue("the second round decides it: {4} over {1}") {
-            d.skippedTurns(d.player1) shouldBe 1
-            d.skippedTurns(d.player2) shouldBe 0
+            d.state.pendingExtraTurns(d.player2) shouldBe 1
+            d.state.pendingExtraTurns(d.player1) shouldBe 0
         }
     }
 
@@ -110,8 +106,8 @@ class TimesifterScenarioTest : FunSpec({
             d.getExileCardNames(d.player2) shouldContainExactly listOf("Ornithopter")
         }
         withClue("a {0} card still beats exiling nothing at all — the player who exiled no card can't be the one who exiled the greatest mana value") {
-            d.skippedTurns(d.player1) shouldBe 1
-            d.skippedTurns(d.player2) shouldBe 0
+            d.state.pendingExtraTurns(d.player2) shouldBe 1
+            d.state.pendingExtraTurns(d.player1) shouldBe 0
         }
     }
 
@@ -125,8 +121,8 @@ class TimesifterScenarioTest : FunSpec({
         d.runContestAtNextUpkeep()
 
         withClue("no winner means no extra turn — in particular it must NOT fall back to Timesifter's controller") {
-            d.skippedTurns(d.player1) shouldBe 0
-            d.skippedTurns(d.player2) shouldBe 0
+            d.state.pendingExtraTurns(d.player1) shouldBe 0
+            d.state.pendingExtraTurns(d.player2) shouldBe 0
         }
     }
 })

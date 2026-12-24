@@ -2501,7 +2501,7 @@
                         "type": "Gate.WhenCondition",
                         "condition": "IsYourTurn"
                     },
-                    "then": "EndTheTurn"
+                    "then": "EndTurnOrPhase"
                 }
             ]
         }

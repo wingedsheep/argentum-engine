@@ -2,15 +2,13 @@ package com.wingedsheep.mtg.sets.definitions.bok.cards
 
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.DynamicAmounts
-import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.MustAttack
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val FumikoTheLowblood = card("Fumiko the Lowblood") {
     manaCost = "{2}{R}{R}"
@@ -22,14 +20,11 @@ val FumikoTheLowblood = card("Fumiko the Lowblood") {
         "blocks or becomes blocked, it gets +X/+X until end of turn.)\n" +
         "Creatures your opponents control attack each combat if able."
 
-    triggeredAbility {
-        trigger = Triggers.self.blocksOrBecomesBlocked()
-        effect = Effects.ModifyStats(
-            DynamicAmounts.count(Player.Each, Zone.BATTLEFIELD, GameObjectFilter.Creature.attacking()),
-            DynamicAmounts.count(Player.Each, Zone.BATTLEFIELD, GameObjectFilter.Creature.attacking()),
-            EffectTarget.Self
+    keywordAbility(
+        KeywordAbility.bushido(
+            DynamicAmounts.count(Player.Each, Zone.BATTLEFIELD, GameObjectFilter.Creature.attacking())
         )
-    }
+    )
 
     staticAbility {
         ability = MustAttack(GroupFilter(GameObjectFilter.Creature.opponentControls()))

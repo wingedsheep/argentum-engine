@@ -705,6 +705,8 @@ class GatherCardsExecutor(
         // back to the controller, whose own zone the effect would otherwise sweep.
         Player.TargetPlayer, Player.TargetOpponent, is Player.ContextPlayer ->
             listOfNotNull(TargetResolutionUtils.resolvePlayerRef(player, context, state))
+        // An empty collection is nobody, not the controller.
+        is Player.InCollection -> TargetResolutionUtils.playersInCollection(state, context, player.collection)
         else -> resolvePlayer(player, context, state)?.let { listOf(it) }
     }
 

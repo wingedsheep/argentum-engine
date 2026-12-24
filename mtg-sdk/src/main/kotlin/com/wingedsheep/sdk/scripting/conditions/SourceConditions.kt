@@ -52,13 +52,13 @@ data class SourceDealtDamageToPlayer(
  * current object and survives it leaving combat; a returned creature has attacked nobody
  * (CR 400.7), while an ability that outlives the creature reads its last known record (CR 608.2h).
  *
- * Inside `ForEachPlayer(Player.Each)`, `SourceAttackedPlayerThisTurn(Player.You)` asks the
+ * Inside `ForEachPlayer(Player.Each)`, `SourceAttackedPlayer(Player.You)` asks the
  * question of each player in turn — "each player this creature attacked this turn loses the
  * game" (Angel of Destiny).
  */
-@SerialName("SourceAttackedPlayerThisTurn")
+@SerialName("SourceAttackedPlayer")
 @Serializable
-data class SourceAttackedPlayerThisTurn(
+data class SourceAttackedPlayer(
     val player: Player,
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)

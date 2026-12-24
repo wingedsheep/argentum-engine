@@ -2,10 +2,10 @@ package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.LibraryShuffledEvent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.player.SkipNextTurnComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.engine.support.pendingExtraTurns
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 
@@ -40,8 +40,8 @@ class NexusOfFateScenarioTest : ScenarioTestBase() {
             game.castSpell(1, "Nexus of Fate").error shouldBe null
             val events = game.resolveStack().flatMap { it.events }
 
-            withClue("player 1 takes the extra turn, so player 2 skips their next turn") {
-                game.state.getEntity(game.player2Id)?.has<SkipNextTurnComponent>() shouldBe true
+            withClue("player 1 takes the extra turn") {
+                game.state.pendingExtraTurns(game.player1Id) shouldBe 1
             }
             withClue("the graveyard destination of a resolving spell is replaced by the library") {
                 game.isInGraveyard(1, "Nexus of Fate") shouldBe false
@@ -70,7 +70,7 @@ class NexusOfFateScenarioTest : ScenarioTestBase() {
             val events = game.resolveStack().flatMap { it.events }
 
             withClue("no extra turn — the spell never resolved") {
-                game.state.getEntity(game.player2Id)?.has<SkipNextTurnComponent>() shouldBe false
+                game.state.pendingExtraTurns(game.player1Id) shouldBe 0
             }
             withClue("Nexus went to its owner's library instead of the graveyard") {
                 game.isInGraveyard(1, "Nexus of Fate") shouldBe false

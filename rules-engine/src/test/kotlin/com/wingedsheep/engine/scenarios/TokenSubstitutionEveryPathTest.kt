@@ -23,7 +23,7 @@ import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.ReplaceTokenCreationWithAttachedCopy
+import com.wingedsheep.sdk.scripting.ReplaceTokenCreationWithCopy
 import com.wingedsheep.sdk.scripting.ReplaceTokenCreationWithToken
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.references.Player
@@ -74,7 +74,7 @@ class TokenSubstitutionEveryPathTest : FunSpec({
     }
     val crown = card("Test Copy Crown") {
         typeLine = "Artifact — Equipment"
-        replacementEffect(ReplaceTokenCreationWithAttachedCopy(attachmentVerb = "equipped"))
+        replacementEffect(ReplaceTokenCreationWithCopy(attachmentVerb = "equipped"))
     }
 
     fun driver(vararg permanents: String): GameTestDriver = GameTestDriver().also { d ->

@@ -469,6 +469,8 @@ object LimitedCardRater {
         Keyword.AFFLICT to 0.3,
         // +1/+1 to a lone attacker every turn, from any permanent type (Cathedral of War).
         Keyword.EXALTED to 0.3,
+        // +N/+N in every fight it is in.
+        Keyword.BUSHIDO to 0.3,
         // A card off the top of the opponent's library per hit; processors' fuel.
         Keyword.INGEST to 0.1,
         // Speed

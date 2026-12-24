@@ -2656,7 +2656,7 @@
                     }
                 },
                 {
-                    "type": "EndTheTurn",
+                    "type": "EndTurnOrPhase",
                     "scope": "COMBAT_PHASE"
                 }
             ]

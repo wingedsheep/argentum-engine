@@ -50,5 +50,27 @@ class DiabolicServitudeScenarioTest : ScenarioTestBase() {
             // enchantment is a new object in the graveyard, which the return can't find.
             game.isInGraveyard(1, "Diabolic Servitude") shouldBe true
         }
+
+        test("the enchantment leaving takes the creature with it") {
+            val game = scenario().withPlayers()
+                .withCardInHand(1, "Diabolic Servitude")
+                .withCardInHand(1, "Naturalize")
+                .withLandsOnBattlefield(1, "Swamp", 4)
+                .withLandsOnBattlefield(1, "Forest", 2)
+                .withCardOnBattlefield(1, "Grizzly Bears")
+                .withCardInGraveyard(1, "Serra Angel")
+                .build()
+            game.castSpell(1, "Diabolic Servitude").error shouldBe null
+            game.resolveStack()
+            if (game.getPendingDecision() is ChooseTargetsDecision) {
+                game.selectTargets(game.findCardsInGraveyard(1, "Serra Angel")).error shouldBe null
+                game.resolveStack()
+            }
+            game.castSpell(1, "Naturalize", game.findPermanent("Diabolic Servitude")).error shouldBe null
+            game.resolveStack()
+            game.isInExile(1, "Serra Angel") shouldBe true
+            game.isInGraveyard(1, "Diabolic Servitude") shouldBe true
+            game.isOnBattlefield("Grizzly Bears") shouldBe true
+        }
     }
 }

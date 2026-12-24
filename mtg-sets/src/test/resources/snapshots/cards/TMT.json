@@ -2375,7 +2375,7 @@
                 },
                 "binding": "ANY",
                 "effect": {
-                    "type": "MoveAllLastKnownCounters",
+                    "type": "PutSameCounters",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t1"

@@ -2,10 +2,10 @@ package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.mechanics.mana.CostCalculator
 import com.wingedsheep.engine.state.components.player.PlayerTurnHijackedComponent
-import com.wingedsheep.engine.state.components.player.SkipNextTurnComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.engine.support.pendingExtraTurns
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -213,8 +213,8 @@ class EmrakulThePromisedEndScenarioTest : ScenarioTestBase() {
                 }
 
                 withClue("the extra turn goes to the targeted opponent, so the *caster* skips a turn") {
-                    game.state.getEntity(game.player1Id)?.get<SkipNextTurnComponent>()?.turns shouldBe 1
-                    game.state.getEntity(game.player2Id)?.get<SkipNextTurnComponent>() shouldBe null
+                    game.state.pendingExtraTurns(game.player2Id) shouldBe 1
+                    game.state.pendingExtraTurns(game.player1Id) shouldBe 0
                 }
             }
         }

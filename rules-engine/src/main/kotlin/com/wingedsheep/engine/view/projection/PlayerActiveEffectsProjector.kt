@@ -484,8 +484,7 @@ internal class PlayerActiveEffectsProjector(
             )
         }
 
-        val turnSkips = container.get<SkipNextTurnComponent>()
-        if (turnSkips != null && turnSkips.turns > turnSkips.extraTurnBypasses) {
+        if (container.has<SkipNextTurnComponent>()) {
             effects.add(
                 ClientPlayerEffect(
                     effectId = "skip_next_turn",

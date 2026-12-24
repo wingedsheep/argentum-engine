@@ -272,7 +272,7 @@ class FaceDownCopyTest : FunSpec({
             d.replaceState(d.state.updateEntity(equipment) {
                 it.with(com.wingedsheep.engine.state.components.battlefield.AttachedToComponent(source))
                     .with(com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent(
-                        listOf(com.wingedsheep.sdk.scripting.ReplaceTokenCreationWithAttachedCopy(optional = optional))))
+                        listOf(com.wingedsheep.sdk.scripting.ReplaceTokenCreationWithCopy(optional = optional))))
             })
             val evaluator = PredicateEvaluator(cardRegistry = d.cardRegistry)
             val before = d.state.getBattlefield().toSet()

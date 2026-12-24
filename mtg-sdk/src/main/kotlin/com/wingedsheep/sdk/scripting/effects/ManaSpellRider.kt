@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -192,26 +193,26 @@ sealed interface ManaSpellRider {
      *
      * @property spellFilter Which cast spells the rider adds counters to.
      * @property counterType The kind of counter the permanent enters with.
-     * @property count How many additional counters each rider-carrying mana owes.
+     * @property count How many additional counters each rider-carrying mana owes, read as the spell is
+     *   cast with the spell itself as the source (Opal Palace: the times it was cast from the command zone).
      */
     @SerialName("EntersWithCountersWhenSpent")
     @Serializable
     data class EntersWithCountersWhenSpent(
         override val spellFilter: GameObjectFilter,
         val counterType: CounterType = CounterType.PLUS_ONE_PLUS_ONE,
-        val count: Int = 1,
-        val scale: EntryCounterScale = EntryCounterScale.ONCE,
+        val count: DynamicAmount = DynamicAmount.Fixed(1),
     ) : ManaSpellRider {
         init {
-            require(count > 0) { "EntersWithCountersWhenSpent needs a positive count, got $count" }
+            require(count !is DynamicAmount.Fixed || count.amount > 0) { "EntersWithCountersWhenSpent needs a positive count, got $count" }
         }
 
         val counterText: String
-            get() = (if (count == 1) "an additional ${counterType.printed} counter" else "$count additional ${counterType.printed} counters") +
-                " on it" + when (scale) {
-                    EntryCounterScale.ONCE -> ""
-                    EntryCounterScale.COMMAND_ZONE_CASTS -> " for each time it's been cast from the command zone this game"
-                }
+            get() = when (count) {
+                DynamicAmount.Fixed(1) -> "an additional ${counterType.printed} counter on it"
+                is DynamicAmount.Fixed -> "${count.amount} additional ${counterType.printed} counters on it"
+                else -> "a number of additional ${counterType.printed} counters on it equal to ${count.description}"
+            }
 
         override val outcome: String
             get() = "that creature enters with $counterText"
@@ -220,10 +221,6 @@ sealed interface ManaSpellRider {
             "If that mana is spent on ${article(spellFilter.description)} spell, $outcome"
     }
 }
-
-/** Number of times each payment applies its counter grant, evaluated when the spell is cast. */
-@Serializable
-enum class EntryCounterScale { ONCE, COMMAND_ZONE_CASTS }
 
 /** "an instant or sorcery", "a creature" — the article a rider description puts before a filter. */
 private fun article(noun: String): String =

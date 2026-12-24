@@ -72,7 +72,7 @@ class CyclingEnumerator : ActionEnumerator {
                 // before the reductions — for an {X} cost that's the X = 0 baseline.
                 val baseCost = context.castPermissionUtils.applyActivatedAbilityCostReduction(
                     context.castPermissionUtils.cyclingBaseCost(plainCycling.cost, 0, state, playerId, payPrintedCost),
-                    state, cardId, playerId, isCycling = true
+                    state, cardId, playerId, abilityKeyword = com.wingedsheep.sdk.core.Keyword.CYCLING
                 )
                 // "Cycling—Pay 2 life" / "Cycling—Sacrifice a land" (Street Wraith, Edge of Autumn),
                 // waived along with the mana under a free-cycling grant.
@@ -93,7 +93,7 @@ class CyclingEnumerator : ActionEnumerator {
                     // X > 0 pays the printed cost (the {0} alternative fixes X at 0), so the
                     // ceiling is measured against the printed cost's fixed part.
                     val printedFixed = context.castPermissionUtils.applyActivatedAbilityCostReduction(
-                        plainCycling.cost.withXAs(0), state, cardId, playerId, isCycling = true
+                        plainCycling.cost.withXAs(0), state, cardId, playerId, abilityKeyword = com.wingedsheep.sdk.core.Keyword.CYCLING
                     )
                     ((available - printedFixed.cmc).coerceAtLeast(0)) / plainCycling.cost.xCount.coerceAtLeast(1)
                 } else null
@@ -126,7 +126,7 @@ class CyclingEnumerator : ActionEnumerator {
                 if (payPrintedCost && typedCycling.cost.isEmpty()) continue
                 val cost = context.castPermissionUtils.applyActivatedAbilityCostReduction(
                     context.castPermissionUtils.cyclingBaseCost(typedCycling.cost, null, state, playerId, payPrintedCost),
-                    state, cardId, playerId, isCycling = true
+                    state, cardId, playerId, abilityKeyword = com.wingedsheep.sdk.core.Keyword.CYCLING
                 )
                 val description = "${typedCycling.displayPrefix} ${cardComponent.name}"
                 // Drought charges Swamps for the black symbols of a typecycling cost too.

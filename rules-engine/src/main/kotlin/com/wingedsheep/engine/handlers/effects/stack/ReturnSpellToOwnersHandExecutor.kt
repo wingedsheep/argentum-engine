@@ -47,8 +47,8 @@ class ReturnSpellToOwnersHandExecutor : EffectExecutor<ReturnSpellToOwnersHandEf
             ?: return EffectResult.error(state, "Cannot determine spell owner")
 
         // Flashback / aftermath / jump-start: exiled instead of returning to hand (CR 702.34a).
-        val destZone = StackExitRider.overrideZone(container) ?: Zone.HAND
-        val (newState, event) = StackExitRider.moveOffStack(state, spellId, ownerId, destZone)
+        val (asked, destZone) = StackExitRider.exitZone(state, spellId, container, Zone.HAND)
+        val (newState, event) = StackExitRider.moveOffStack(asked, spellId, ownerId, destZone)
             ?: return EffectResult.success(state)
         return EffectResult.success(newState, listOf(event))
     }

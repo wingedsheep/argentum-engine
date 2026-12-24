@@ -2,7 +2,6 @@ package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
-import com.wingedsheep.engine.state.components.player.SkipNextTurnComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Phase
@@ -20,6 +19,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
+import com.wingedsheep.engine.support.pendingExtraTurns
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -583,7 +583,7 @@ class PowerUpKeywordScenarioTest : ScenarioTestBase() {
                 game.takeLockedExtraTurn()
 
                 withClue("the extra turn is created normally — it is skipped only when it would begin") {
-                    game.state.getEntity(game.player2Id)?.get<SkipNextTurnComponent>()?.extraTurnBypasses shouldBe 1
+                    game.state.pendingExtraTurns(game.player1Id) shouldBe 1
                 }
                 withClue("and its lockout is applied when that turn begins, so nothing is stamped yet") {
                     game.state.powerUpRestrictedTurns shouldBe emptySet<Int>()

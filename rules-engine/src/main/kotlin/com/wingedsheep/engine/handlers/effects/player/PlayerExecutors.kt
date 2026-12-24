@@ -62,7 +62,7 @@ class PlayerExecutors(
         CreatePermanentEmblemExecutor(),
         EachPlayerChoosesCreatureTypeExecutor(),
         VoteExecutor(),
-        EndTheTurnExecutor(),
+        EndTurnOrPhaseExecutor(),
         ReverseTurnOrderExecutor(),
         RestartGameExecutor(),
         PlaySubgameExecutor(),

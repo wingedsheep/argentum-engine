@@ -251,11 +251,14 @@ object CardEntityFactory {
         // Every other numeric keyword's printed N (bushido N), summed per keyword the same way,
         // for EntityNumericProperty.KeywordValue — see [NumericKeywordValuesComponent].
         val numericValues = numericKeywords
-            .filter { it.keyword != Keyword.TOXIC }
+            .filter { it.keyword != Keyword.TOXIC && it.amount == null }
             .groupBy({ it.keyword }, { it.n })
             .mapValues { (_, ns) -> ns.sum() }
-        if (numericValues.isNotEmpty()) {
-            result = result.with(NumericKeywordValuesComponent(numericValues))
+        val dynamicValues = numericKeywords
+            .mapNotNull { numeric -> numeric.amount?.let { numeric.keyword to it } }
+            .groupBy({ it.first }, { it.second })
+        if (numericValues.isNotEmpty() || dynamicValues.isNotEmpty()) {
+            result = result.with(NumericKeywordValuesComponent(numericValues, dynamicValues))
         }
 
         return result

@@ -380,12 +380,14 @@ class CastFromZoneEnumerator(
     ) {
         if (cast.useAlternativeCost || cast.useWithoutPayingManaCost || spell.script.xMinimum > 0) return
         val grant = context.alternativeCastingCosts.firstOrNull {
-            context.costCalculator.alternativeCastingCostCovers(context.state, it, spell)
+            it.additionalCosts.singleOrNull() is AdditionalCost.PayLifeEqualToManaValueOfSpell &&
+                it.manaCost == ManaCost.ZERO &&
+                context.costCalculator.alternativeCastingCostCovers(context.state, it, spell)
         } ?: return
-        if (grant.additionalCosts.singleOrNull() !is AdditionalCost.PayLifeEqualToManaValueOfSpell ||
-            grant.manaCost != ManaCost.ZERO || !context.canPayLife(spell.manaCost.cmc + cast.graveyardLifeCost)
+        if (!context.canPayLife(spell.manaCost.cmc + cast.graveyardLifeCost)
         ) return
-        val action = cast.copy(useAlternativeCost = true, alternativeCostType = AlternativeCostType.GRANTED)
+        val action = cast.copy(useAlternativeCost = true, alternativeCostType = AlternativeCostType.GRANTED,
+            alternativeCostSource = grant.sourceId)
         if (result.any { it.action == action }) return
         val price = context.freeCastCost(spell, zone, cast.cardId)
         if (!context.canPayMana(price)) return

@@ -19,7 +19,7 @@ import io.kotest.matchers.shouldBe
 
 /**
  * Counters moved or removed whatever their kind — `MoveAllCountersEffect` (The Ozolith),
- * `MoveAllLastKnownCountersEffect` (Essence Channeler) and `RemoveAnyNumberOfCountersEffect`
+ * `PutSameCountersEffect` (Essence Channeler) and `RemoveAnyNumberOfCountersEffect`
  * (Etched Slith, Price of Betrayal). The counters carry the meaning, so the slot reads FLEXIBLE and
  * the simulation weighs the counters each candidate holds: taking -1/-1 counters off our creature
  * is a gift, taking +1/+1 counters off theirs a loss for them.

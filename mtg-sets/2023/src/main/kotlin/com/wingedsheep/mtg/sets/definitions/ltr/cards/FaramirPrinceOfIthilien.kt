@@ -58,7 +58,7 @@ val FaramirPrinceOfIthilien = card("Faramir, Prince of Ithilien") {
             timing = DelayedTriggerTiming.CURRENT_TURN_OR_LATER,
             effect = Effects.If(
                 condition = Conditions.Not(
-                    Conditions.PlayerAttackedPlayerThisTurn(
+                    Conditions.PlayerAttackedPlayer(
                         attacker = Player.TriggeringPlayer,
                         defender = Player.You
                     )

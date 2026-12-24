@@ -5,7 +5,6 @@ import com.wingedsheep.engine.core.OrderedResponse
 import com.wingedsheep.engine.core.ReorderLibraryDecision
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
-import com.wingedsheep.engine.state.components.player.SkipNextTurnComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Phase
@@ -13,6 +12,7 @@ import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.engine.support.pendingExtraTurns
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 
@@ -122,8 +122,8 @@ class LostIsleCallingScenarioTest : ScenarioTestBase() {
                 withClue("Draws a card for each of the 3 pre-exile verse counters") {
                     game.handSize(1) shouldBe handBefore + 3
                 }
-                withClue("Fewer than seven counters: no extra turn (opponent is not set to skip)") {
-                    game.state.getEntity(game.player2Id)?.has<SkipNextTurnComponent>() shouldBe false
+                withClue("Fewer than seven counters: no extra turn") {
+                    game.state.pendingExtraTurns(game.player1Id) shouldBe 0
                 }
             }
 
@@ -154,9 +154,9 @@ class LostIsleCallingScenarioTest : ScenarioTestBase() {
                 withClue("Draws a card for each of the 7 pre-exile verse counters") {
                     game.handSize(1) shouldBe handBefore + 7
                 }
-                withClue("Seven or more counters: Player 1 takes an extra turn, so Player 2 skips") {
-                    game.state.getEntity(game.player2Id)?.has<SkipNextTurnComponent>() shouldBe true
-                    game.state.getEntity(game.player1Id)?.has<SkipNextTurnComponent>() shouldBe false
+                withClue("Seven or more counters: Player 1 takes an extra turn") {
+                    game.state.pendingExtraTurns(game.player1Id) shouldBe 1
+                    game.state.pendingExtraTurns(game.player2Id) shouldBe 0
                 }
             }
         }

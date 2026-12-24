@@ -422,7 +422,7 @@ enum class AdditionalTokenScale {
  * created instead." Substitutes a *different* token for every token of the creation event the
  * [appliesTo] filter matches — the count carries over ("that many"), the characteristics come from
  * the substitute alone. Unlike [CreateAdditionalToken] nothing of the original batch survives, and
- * unlike [ReplaceTokenCreationWithAttachedCopy] the substitute is a fixed token spec rather than a
+ * unlike [ReplaceTokenCreationWithCopy] the substitute is a fixed token spec rather than a
  * copy.
  *
  * Draconic Visitor: `ReplaceTokenCreationWithToken(tokens = listOf(Effects.CreateToken(5, 5,
@@ -4051,11 +4051,11 @@ enum class ReplacementRiderTiming {
  * - Mirrormind Crown — "As long as this Equipment is attached to a creature, the first time
  *   you would create one or more tokens each turn, you may instead create that many tokens
  *   that are copies of equipped creature."
- *     `ReplaceTokenCreationWithAttachedCopy(attachmentVerb = "equipped")`
+ *     `ReplaceTokenCreationWithCopy(attachmentVerb = "equipped")`
  * - Moonlit Meditation — "Enchant artifact or creature you control. The first time you would
  *   create one or more tokens each turn, you may instead create that many tokens that are
  *   copies of enchanted permanent."
- *     `ReplaceTokenCreationWithAttachedCopy(attachmentVerb = "enchanted")`
+ *     `ReplaceTokenCreationWithCopy(attachmentVerb = "enchanted")`
  *
  * @param optional If true, the player may choose whether to apply the replacement ("you may")
  * @param oncePerTurn If true, only applies to the first token creation each turn
@@ -4064,9 +4064,9 @@ enum class ReplacementRiderTiming {
  *        entirely by the source's [com.wingedsheep.engine.state.components.battlefield.AttachedToComponent]
  *        and validated at cast / attach time by auraTarget / equipmentTarget.
  */
-@SerialName("ReplaceTokenCreationWithAttachedCopy")
+@SerialName("ReplaceTokenCreationWithCopy")
 @Serializable
-data class ReplaceTokenCreationWithAttachedCopy(
+data class ReplaceTokenCreationWithCopy(
     override val optional: Boolean = true,
     val oncePerTurn: Boolean = true,
     val attachmentVerb: String = "attached",

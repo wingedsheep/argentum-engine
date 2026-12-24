@@ -6,11 +6,11 @@ import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.PendingFreeCastSpell
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.sdk.scripting.effects.GrantFreeCastThisTurnEffect
+import com.wingedsheep.sdk.scripting.effects.GrantAlternativeCastThisTurnEffect
 import kotlin.reflect.KClass
 
 /**
- * Executor for [GrantFreeCastThisTurnEffect].
+ * Executor for [GrantAlternativeCastThisTurnEffect].
  *
  * Adds a [PendingFreeCastSpell] permission to the game state.
  * [com.wingedsheep.engine.mechanics.mana.CostCalculator.hasFreeCastPermission] reads it so a
@@ -19,13 +19,13 @@ import kotlin.reflect.KClass
  * whole-turn one stays until [com.wingedsheep.engine.core.TurnManager.startTurn] clears it.
  * Mirrors [GrantNextSpellAffinityExecutor].
  */
-class GrantFreeCastThisTurnExecutor : EffectExecutor<GrantFreeCastThisTurnEffect> {
+class GrantAlternativeCastThisTurnExecutor : EffectExecutor<GrantAlternativeCastThisTurnEffect> {
 
-    override val effectType: KClass<GrantFreeCastThisTurnEffect> = GrantFreeCastThisTurnEffect::class
+    override val effectType: KClass<GrantAlternativeCastThisTurnEffect> = GrantAlternativeCastThisTurnEffect::class
 
     override fun execute(
         state: GameState,
-        effect: GrantFreeCastThisTurnEffect,
+        effect: GrantAlternativeCastThisTurnEffect,
         context: EffectContext
     ): EffectResult {
         val (effectiveState, sourceId) = if (context.sourceId != null) {

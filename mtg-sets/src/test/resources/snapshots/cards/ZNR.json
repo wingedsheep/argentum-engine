@@ -779,7 +779,7 @@
                         "gate": {
                             "type": "Gate.WhenCondition",
                             "condition": {
-                                "type": "SourceAttackedPlayerThisTurn",
+                                "type": "SourceAttackedPlayer",
                                 "player": "You"
                             }
                         },

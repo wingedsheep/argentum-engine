@@ -3,7 +3,6 @@ package com.wingedsheep.engine.scenarios
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.player.ExtraTurnsComponent
-import com.wingedsheep.engine.state.components.player.SkipNextTurnComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Phase
@@ -29,9 +28,6 @@ class SageOfHoursScenarioTest : ScenarioTestBase() {
 
     private fun TestGame.pendingExtraTurns(playerId: EntityId): Int =
         state.getEntity(playerId)?.get<ExtraTurnsComponent>()?.pending?.size ?: 0
-
-    private fun TestGame.skippedTurns(playerId: EntityId): Int =
-        state.getEntity(playerId)?.get<SkipNextTurnComponent>()?.turns ?: 0
 
     private val extraTurnAbility by lazy {
         cardRegistry.requireCard("Sage of Hours").script.activatedAbilities[0].id
@@ -71,7 +67,7 @@ class SageOfHoursScenarioTest : ScenarioTestBase() {
             game.activateWith(12)
 
             game.pendingExtraTurns(game.player1Id) shouldBe 2
-            game.skippedTurns(game.player2Id) shouldBe 2
+            game.pendingExtraTurns(game.player2Id) shouldBe 0
         }
 
         test("removing three counters takes no extra turn") {
@@ -79,7 +75,7 @@ class SageOfHoursScenarioTest : ScenarioTestBase() {
             game.activateWith(3)
 
             game.pendingExtraTurns(game.player1Id) shouldBe 0
-            game.skippedTurns(game.player2Id) shouldBe 0
+            game.pendingExtraTurns(game.player2Id) shouldBe 0
         }
     }
 }

@@ -420,7 +420,7 @@ Screened but deferred (each needs `add-feature`, not pure authoring — confirme
 
 Two of this doc's "gaps" had already closed on `main` by the time of this pass — the doc above is
 stale on both:
-- **Ultima** (*End the turn*) — **already implemented and shipped**. `EndTheTurnEffect`
+- **Ultima** (*End the turn*) — **already implemented and shipped**. `EndTurnOrPhaseEffect`
   (`Effects.EndTheTurn`) + `TurnManager.performEndTheTurn` (CR 722) exist; `Ultima.kt` is a live FIN card.
 - **Sephiroth, Fabled SOLDIER** — **NOT `add-feature` scope after all; pure authoring, now implemented.**
   The transform back is a plain creature//creature in-place `TransformEffect` (Cecil precedent), *not* a

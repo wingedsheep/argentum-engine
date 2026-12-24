@@ -2549,7 +2549,10 @@
                                 ],
                                 "controllerPredicate": "OwnedByYou"
                             },
-                            "scale": "COMMAND_ZONE_CASTS"
+                            "count": {
+                                "type": "CommanderCastCount",
+                                "commander": "Self"
+                            }
                         }
                     ]
                 },

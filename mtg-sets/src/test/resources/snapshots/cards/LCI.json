@@ -20712,7 +20712,7 @@
                 {
                     "type": "PlayersCantCastSpells",
                     "condition": {
-                        "type": "PlayerAttackedPlayerThisTurn",
+                        "type": "PlayerAttackedPlayer",
                         "attacker": "AnOpponent"
                     }
                 }

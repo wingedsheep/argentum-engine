@@ -3065,7 +3065,7 @@
                     "amount": 2
                 },
                 "reach": "ACTIVATED_BY_YOU",
-                "cyclingOnly": true
+                "keyword": "CYCLING"
             }
         ]
     },

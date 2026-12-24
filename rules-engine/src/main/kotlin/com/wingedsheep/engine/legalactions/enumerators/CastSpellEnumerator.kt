@@ -268,14 +268,16 @@ class CastSpellEnumerator(
             val isInstant = cardComponent.typeLine.isInstant
             val hasFlash = cardDef.keywords.contains(Keyword.FLASH)
             val grantedFlash = hasFlash || context.castPermissionUtils.hasGrantedFlash(state, cardId, context.playerId)
-            // The granted alternative cost that would price this card (the first covering grant —
-            // the one the cast handler charges). Its flash rider times only its own cast.
-            val coveringAltGrant = context.alternativeCastingCosts.firstOrNull { grant ->
+            // The granted alternative costs that cover this card; each is offered as its own cast.
+            // Two sources of the same cost are one choice.
+            var coveringAltGrants = context.alternativeCastingCosts.filter { grant ->
                 context.costCalculator.alternativeCastingCostCovers(state, grant, cardDef)
-            }
+            }.distinctBy { Triple(it.manaCost, it.additionalCosts, it.asThoughFlash) }
             if (!isInstant && !grantedFlash && !context.canPlaySorcerySpeed) {
                 val flashTypes = buildSet {
-                    if (coveringAltGrant?.asThoughFlash == true) add(AlternativeCostType.GRANTED)
+                    // A flash rider times only the cast that uses its own grant.
+                    coveringAltGrants = coveringAltGrants.filter { it.asThoughFlash }
+                    if (coveringAltGrants.isNotEmpty()) add(AlternativeCostType.GRANTED)
                     if (cardDef.script.selfAlternativeCost?.asThoughFlash == true) add(AlternativeCostType.SELF_ALTERNATIVE)
                 }
                 if (flashTypes.isEmpty()) continue
@@ -417,8 +419,8 @@ class CastSpellEnumerator(
             // Conspiracy Unraveler's "collect evidence 10" in the grant's non-mana half). Both
             // halves of the grant must be payable — a `{0}` mana half is trivially affordable, so
             // the non-mana half is the whole gate for a purely non-mana grant.
-            val grantedAltCost = coveringAltGrant?.takeIf { grant ->
-                if (cardDef.manaCost.hasX && cardDef.script.xMinimum > 0 && !grant.manaCost.hasX) return@takeIf false
+            val grantedAltCosts = coveringAltGrants.filter { grant ->
+                if (cardDef.manaCost.hasX && cardDef.script.xMinimum > 0 && !grant.manaCost.hasX) return@filter false
                 val altEffective = context.costCalculator.calculateMinPossibleCost(state, cardDef, playerId, cardId, baseCost = grant.manaCost)
                 context.manaSolver.canPay(state, playerId, altEffective, precomputedSources = cachedSources) &&
                     grant.additionalCosts.all { cost ->
@@ -426,7 +428,7 @@ class CastSpellEnumerator(
                         else canPayAdditionalCostForAlternative(context, state, playerId, cardId, cost)
                     }
             }
-            val canAffordAlternative = grantedAltCost != null
+            val canAffordAlternative = grantedAltCosts.isNotEmpty()
 
             // Check self-alternative cost (e.g., Zahid's {3}{U} + tap an artifact)
             val selfAltCost = cardDef.script.selfAlternativeCost
@@ -740,24 +742,22 @@ class CastSpellEnumerator(
                 ?.let { AnnouncedDivision.groupIndex(it, cardDef.script.targetRequirements) }
 
             // Compute alternative cost info for this spell (Jodah-style GrantAlternativeCastingCost).
-            // The grant picked above is the affordable one, so its non-mana half is payable too and
+            // The grants kept above are the affordable ones, so each one's non-mana half is payable too and
             // rides along as the client's picker payload — the same [SelfAltCostResult] shape the
             // card's own alternative cost uses, so the two paths emit one kind of cast action.
-            val altCostInfo = grantedAltCost?.let { priceGrantedAlternative(context, state, cardDef, cardId, it, costInfo) }
-
-            // What the cast button reads. `manaCostString` stays a *parseable* mana cost — the
-            // client substitutes X into it, counts generic pips and drives the mana-source phase off
-            // it — so a purely non-mana grant can't borrow it for its label or it would show, and
-            // try to pay, "{0}". The human-facing half lives here instead, naming the non-mana cost
-            // ("collect evidence 10") the way the picker does.
-            val altCostLabel = grantedAltCost
-                ?.takeIf { grant ->
-                    grant.additionalCosts.isNotEmpty() && altCostInfo?.additionalCostInfo != null &&
-                        grant.manaCost.cmc == 0 && !grant.manaCost.hasX
-                }
-                ?.additionalCosts
-                ?.joinToString(", ") { it.description.replaceFirstChar { c -> c.lowercaseChar() } }
-                ?: altCostInfo?.manaCostString
+            val grantedAltOffers = grantedAltCosts.map { grant ->
+                val info = priceGrantedAlternative(context, state, cardDef, cardId, grant, costInfo)
+                // What the cast button reads. `manaCostString` stays a *parseable* mana cost — the
+                // client substitutes X into it, counts generic pips and drives the mana-source phase
+                // off it — so a purely non-mana grant can't borrow it for its label or it would show,
+                // and try to pay, "{0}". The human-facing half lives here instead, naming the non-mana
+                // cost ("collect evidence 10") the way the picker does.
+                val label = grant.additionalCosts
+                    .takeIf { it.isNotEmpty() && info.additionalCostInfo != null && grant.manaCost.cmc == 0 && !grant.manaCost.hasX }
+                    ?.joinToString(", ") { it.description.replaceFirstChar { c -> c.lowercaseChar() } }
+                    ?: info.manaCostString
+                GrantedAltOffer(grant.sourceId, info, label)
+            }
 
             // Compute self-alternative cost info (e.g., Zahid)
             val selfAltCostResult = if (canAffordSelfAlternative && selfAltCost != null) {
@@ -775,7 +775,7 @@ class CastSpellEnumerator(
             } else null
 
             // Free cast via `MayCastWithoutPayingManaCost` (e.g. Weftwalking) — its own variant,
-            // parallel to [altCostInfo], so the player can pick it over Jodah-style
+            // parallel to [grantedAltOffers], so the player can pick it over Jodah-style
             // `GrantAlternativeCastingCost` and over any keyword alt (flashback, harmonize, warp,
             // evoke, impending) when both are legal (CR 118.9a — only one alternative cost may
             // apply to a cast, and which one is the player's choice). Routes through
@@ -818,8 +818,7 @@ class CastSpellEnumerator(
                 minDamagePerTarget = minDamagePerTarget,
                 distributionUnit = distributionUnit,
                 distributionTargetGroup = distributionTargetGroup,
-                altCostInfo = altCostInfo,
-                altCostLabel = altCostLabel,
+                grantedAltOffers = grantedAltOffers,
                 selfAltCostResult = selfAltCostResult,
                 evokeCostResult = evokeCostResult,
                 impendingCostResult = impendingCostResult,
@@ -904,8 +903,7 @@ class CastSpellEnumerator(
         val minDamagePerTarget: Int?,
         val distributionUnit: String?,
         val distributionTargetGroup: Int?,
-        val altCostInfo: SelfAltCostResult?,
-        val altCostLabel: String?,
+        val grantedAltOffers: List<GrantedAltOffer>,
         val selfAltCostResult: SelfAltCostResult?,
         val evokeCostResult: SelfAltCostResult?,
         val impendingCostResult: SelfAltCostResult?,
@@ -1260,8 +1258,7 @@ class CastSpellEnumerator(
         val minDamagePerTarget = face.minDamagePerTarget
         val distributionUnit = face.distributionUnit
         val distributionTargetGroup = face.distributionTargetGroup
-        val altCostInfo = face.altCostInfo
-        val altCostLabel = face.altCostLabel
+        val grantedAltOffers = face.grantedAltOffers
         val selfAltCostResult = face.selfAltCostResult
         val evokeCostResult = face.evokeCostResult
         val impendingCostResult = face.impendingCostResult
@@ -1309,20 +1306,20 @@ class CastSpellEnumerator(
                         autoTapPreview = autoTapPreview
                     ))
                 }
-                if (altCostInfo != null) {
+                for (offer in grantedAltOffers) {
                     result.add(LegalAction(
                         actionType = "CastWithAlternativeCost",
-                        description = "Cast ${cardComponent.name} ($altCostLabel)",
-                        action = CastSpell(playerId, cardId, targets = listOf(autoSelectedTarget), useAlternativeCost = true, alternativeCostType = AlternativeCostType.GRANTED),
-                        manaCostString = altCostInfo.manaCostString,
-                        manaCostByTargetCount = altCostInfo.manaCostByTargetCount,
-                        additionalCostInfo = altCostInfo.additionalCostInfo,
+                        description = "Cast ${cardComponent.name} (${offer.label})",
+                        action = CastSpell(playerId, cardId, targets = listOf(autoSelectedTarget), useAlternativeCost = true, alternativeCostType = AlternativeCostType.GRANTED, alternativeCostSource = offer.sourceId),
+                        manaCostString = offer.cost.manaCostString,
+                        manaCostByTargetCount = offer.cost.manaCostByTargetCount,
+                        additionalCostInfo = offer.cost.additionalCostInfo,
                         requiresDamageDistribution = requiresDamageDistribution,
                         totalDamageToDistribute = totalDamageToDistribute,
                         minDamagePerTarget = minDamagePerTarget,
                         distributionUnit = distributionUnit,
                         distributionTargetGroup = distributionTargetGroup,
-                        autoTapPreview = altCostInfo.autoTapPreview
+                        autoTapPreview = offer.cost.autoTapPreview
                     ))
                 }
                 if (selfAltCostResult != null) {
@@ -1428,11 +1425,11 @@ class CastSpellEnumerator(
                         autoTapPreview = autoTapPreview
                     ))
                 }
-                if (altCostInfo != null) {
+                for (offer in grantedAltOffers) {
                     result.add(LegalAction(
                         actionType = "CastWithAlternativeCost",
-                        description = "Cast ${cardComponent.name} ($altCostLabel)",
-                        action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = AlternativeCostType.GRANTED),
+                        description = "Cast ${cardComponent.name} (${offer.label})",
+                        action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = AlternativeCostType.GRANTED, alternativeCostSource = offer.sourceId),
                         validTargets = firstReqInfo.validTargets,
                         requiresTargets = true,
                         targetCount = firstReqInfo.maxTargets,
@@ -1444,15 +1441,15 @@ class CastSpellEnumerator(
                         xConstrainsTargetPower = firstReqInfo.xConstrainsPower,
                         xConstrainsTargetCount = firstReqInfo.xConstrainsCount,
                         xConstrainsTargetCountExactly = firstReqInfo.xConstrainsCountExactly,
-                        manaCostString = altCostInfo.manaCostString,
-                        manaCostByTargetCount = altCostInfo.manaCostByTargetCount,
-                        additionalCostInfo = altCostInfo.additionalCostInfo,
+                        manaCostString = offer.cost.manaCostString,
+                        manaCostByTargetCount = offer.cost.manaCostByTargetCount,
+                        additionalCostInfo = offer.cost.additionalCostInfo,
                         requiresDamageDistribution = requiresDamageDistribution,
                         totalDamageToDistribute = totalDamageToDistribute,
                         minDamagePerTarget = minDamagePerTarget,
                         distributionUnit = distributionUnit,
                         distributionTargetGroup = distributionTargetGroup,
-                        autoTapPreview = altCostInfo.autoTapPreview
+                        autoTapPreview = offer.cost.autoTapPreview
                     ))
                 }
                 if (selfAltCostResult != null) {
@@ -1602,8 +1599,7 @@ class CastSpellEnumerator(
         val minDelveNeeded = face.minDelveNeeded
         val manaCostString = face.manaCostString
         val autoTapPreview = face.autoTapPreview
-        val altCostInfo = face.altCostInfo
-        val altCostLabel = face.altCostLabel
+        val grantedAltOffers = face.grantedAltOffers
         val selfAltCostResult = face.selfAltCostResult
         val evokeCostResult = face.evokeCostResult
         val impendingCostResult = face.impendingCostResult
@@ -1628,15 +1624,15 @@ class CastSpellEnumerator(
                 autoTapPreview = autoTapPreview
             ))
         }
-        if (altCostInfo != null) {
+        for (offer in grantedAltOffers) {
             result.add(LegalAction(
                 actionType = "CastWithAlternativeCost",
-                description = "Cast ${cardComponent.name} ($altCostLabel)",
-                action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = AlternativeCostType.GRANTED),
-                manaCostString = altCostInfo.manaCostString,
-                manaCostByTargetCount = altCostInfo.manaCostByTargetCount,
-                additionalCostInfo = altCostInfo.additionalCostInfo,
-                autoTapPreview = altCostInfo.autoTapPreview
+                description = "Cast ${cardComponent.name} (${offer.label})",
+                action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = AlternativeCostType.GRANTED, alternativeCostSource = offer.sourceId),
+                manaCostString = offer.cost.manaCostString,
+                manaCostByTargetCount = offer.cost.manaCostByTargetCount,
+                additionalCostInfo = offer.cost.additionalCostInfo,
+                autoTapPreview = offer.cost.autoTapPreview
             ))
         }
         if (selfAltCostResult != null) {
@@ -3499,6 +3495,9 @@ class CastSpellEnumerator(
         /** A cast without paying its mana cost: only the leg's additional costs are owed. */
         val free: Boolean = false,
     )
+
+    /** One permanent's granted alternative cost for a spell ([AlternativeCostType.GRANTED]), priced and labelled. */
+    private class GrantedAltOffer(val sourceId: EntityId?, val cost: SelfAltCostResult, val label: String)
 
     /**
      * Internal data holder for self-alternative cost computation results.

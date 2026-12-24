@@ -39,7 +39,7 @@ import com.wingedsheep.sdk.scripting.effects.AddCountersEffect
 import com.wingedsheep.sdk.scripting.effects.AddDynamicCountersEffect
 import com.wingedsheep.sdk.scripting.effects.DoubleCountersEffect
 import com.wingedsheep.sdk.scripting.effects.MoveAllCountersEffect
-import com.wingedsheep.sdk.scripting.effects.MoveAllLastKnownCountersEffect
+import com.wingedsheep.sdk.scripting.effects.PutSameCountersEffect
 import com.wingedsheep.sdk.scripting.effects.MoveCountersEachKindMissingEffect
 import com.wingedsheep.sdk.scripting.effects.MoveChosenCountersToTargetEffect
 import com.wingedsheep.sdk.scripting.effects.MoveCountersEffect
@@ -1233,7 +1233,7 @@ object SynergyAxes {
     // same way: with none placed, there is nothing to double.
     private fun carriesCounters(effect: Effect): Boolean = EffectWalker.leaves(effect).any {
         (it is ForEachEffect && carriesCounters(it.body)) ||
-            it is MoveAllCountersEffect || it is MoveAllLastKnownCountersEffect || it is MoveCountersEffect ||
+            it is MoveAllCountersEffect || it is PutSameCountersEffect || it is MoveCountersEffect ||
             it is MoveChosenCountersToTargetEffect || it is MoveCountersEachKindMissingEffect ||
             (it is DoubleCountersEffect && (it.counterType == null || it.counterType == CounterType.PLUS_ONE_PLUS_ONE))
     }

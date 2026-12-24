@@ -1629,12 +1629,12 @@ object Conditions {
      * [Player.You] to ask it of each iterated player — Angel of Destiny's "each player this
      * creature attacked this turn loses the game".
      */
-    fun SourceAttackedPlayerThisTurn(player: Player = Player.You): ConditionInterface =
-        com.wingedsheep.sdk.scripting.conditions.SourceAttackedPlayerThisTurn(player)
+    fun SourceAttackedPlayer(player: Player = Player.You): ConditionInterface =
+        com.wingedsheep.sdk.scripting.conditions.SourceAttackedPlayer(player)
 
     /** Whether this permanent attacked [player] during [attacker]'s previous combat. */
     fun SourceAttackedDuringLastCombat(player: Player, attacker: Player = Player.You): ConditionInterface =
-        com.wingedsheep.sdk.scripting.conditions.SourceAttackedPlayerThisTurn(player, lastCombatOf = attacker)
+        com.wingedsheep.sdk.scripting.conditions.SourceAttackedPlayer(player, lastCombatOf = attacker)
 
     /**
      * If any of the creatures this "whenever [player] attack(s) with …" trigger counted were
@@ -1915,15 +1915,15 @@ object Conditions {
      * attackers whose defending player was [defender]. Defaults [defender] to [Player.You].
      * Negate with [Not] for "didn't attack you that turn" (Faramir, Prince of Ithilien).
      */
-    fun PlayerAttackedPlayerThisTurn(
+    fun PlayerAttackedPlayer(
         attacker: Player,
         defender: Player = Player.You
     ): ConditionInterface =
-        com.wingedsheep.sdk.scripting.conditions.PlayerAttackedPlayerThisTurn(attacker, defender)
+        com.wingedsheep.sdk.scripting.conditions.PlayerAttackedPlayer(attacker, defender)
 
     /** During the attacker's most recent completed turn, including any extra combats. */
     fun PlayerAttackedDuringLastTurn(attacker: Player, defender: Player = Player.You): ConditionInterface =
-        com.wingedsheep.sdk.scripting.conditions.PlayerAttackedPlayerThisTurn(attacker, defender, lastOwnTurn = true)
+        com.wingedsheep.sdk.scripting.conditions.PlayerAttackedPlayer(attacker, defender, lastOwnTurn = true)
 
     /**
      * As long as you've cast [atLeast] or more spells matching [filter] this turn.

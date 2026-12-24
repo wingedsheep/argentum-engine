@@ -2,10 +2,10 @@ package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.CombatResolutionDecision
 import com.wingedsheep.engine.core.SelectCardsDecision
-import com.wingedsheep.engine.state.components.player.SkipNextTurnComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.engine.support.pendingExtraTurns
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
@@ -100,7 +100,7 @@ class WanderwineProphetsScenarioTest : ScenarioTestBase() {
 
                 withClue("the sacrifice happened, so the extra turn is owed") {
                     game.isInGraveyard(1, "Sygg, River Guide") shouldBe true
-                    game.state.getEntity(game.player2Id)?.has<SkipNextTurnComponent>() shouldBe true
+                    game.state.pendingExtraTurns(game.player1Id) shouldBe 1
                 }
             }
 
@@ -126,7 +126,7 @@ class WanderwineProphetsScenarioTest : ScenarioTestBase() {
 
                 withClue("no sacrifice, no extra turn") {
                     game.isOnBattlefield("Sygg, River Guide") shouldBe true
-                    game.state.getEntity(game.player2Id)?.has<SkipNextTurnComponent>() shouldBe false
+                    game.state.pendingExtraTurns(game.player1Id) shouldBe 0
                 }
             }
         }
