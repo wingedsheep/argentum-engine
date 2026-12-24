@@ -1311,7 +1311,6 @@ class ConditionEvaluator(
         is EffectTarget.ControllerOfPipelineTarget,
         EffectTarget.ControllerOfTriggeringEntity,
         EffectTarget.EachDamagedBySourceThisGame,
-        is EffectTarget.FilteredTarget,
         EffectTarget.GrantingSource,
         is EffectTarget.GroupRef,
         is EffectTarget.PipelineTarget,

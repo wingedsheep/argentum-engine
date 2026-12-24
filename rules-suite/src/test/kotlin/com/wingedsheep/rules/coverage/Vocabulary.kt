@@ -87,6 +87,7 @@ object Vocabulary {
      * a special action. Each names the rule elsewhere in this suite that depends on it.
      */
     val EXEMPT: Map<String, String> = mapOf(
+        "Duration: Duration.WhileSourceEncodedOnAffected" to "cipher",
         "Effect: BecomeCrewedEffect" to "crewing a Vehicle",
         "Effect: EmitClashedEventEffect" to "the trigger 'you clash'",
         "Effect: EmitConnivedEventEffect" to "the trigger 'a creature connives'",

@@ -415,7 +415,7 @@ class Seat(val game: Game, override val id: EntityId) : Target {
         addMana(paying, x ?: 0)
         val granted = driver.legalActions(id).map { it.action }.filterIsInstance<ActivateAbility>()
             .filter { it.sourceId == source.id }.map { it.abilityId }
-        val abilities = (source.printed.activatedAbilities.map { it.id } + granted).distinct()
+        val abilities = (source.printedAbilities.map { it.id } + granted).distinct()
         val ability = abilities.getOrNull(index) ?: throw IllegalMove("${source.name} has no activated ability #$index")
         game.submit(
             ActivateAbility(
@@ -462,6 +462,8 @@ class Obj(val game: Game, override val id: EntityId) : Target {
     private val card get() = entity?.get<CardComponent>()
 
     val printed: CardDefinition get() = game.driver.cardRegistry.requireCard(card!!.cardDefinitionId)
+    /** None for a token no card describes: its abilities are granted ones. */
+    internal val printedAbilities get() = game.driver.cardRegistry.getCard(card!!.cardDefinitionId)?.activatedAbilities.orEmpty()
     val name get() = projected.getName(id) ?: card?.name
     val zone: Zone? get() = game.zoneOf(id)?.zoneType ?: Zone.STACK.takeIf { id in state.stack }
     val owner get() = game.seat(card!!.ownerId!!)
