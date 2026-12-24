@@ -328,10 +328,14 @@ data class PlayerAttackedWithCreaturesThisTurn(
 @Serializable
 data class PlayerAttackedPlayerThisTurn(
     val attacker: Player,
-    val defender: Player = Player.You
+    val defender: Player = Player.You,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val lastOwnTurn: Boolean = false,
 ) : Condition {
     override val description: String =
-        "if ${attacker.description} attacked ${defender.description} this turn"
+        "if ${attacker.description} attacked ${defender.description} " +
+            if (lastOwnTurn) "during their last turn" else "this turn"
 }
 
 /**

@@ -266,8 +266,8 @@ class PipelineBuilderTest : DescribeSpec({
                 run(Effects.GainLife(empty.count))
             }
             val explicit = Effects.Pipeline {
-                val (empty) = forEachPlayerCollecting(Player.EachOpponent) {
-                    listOf(storePlayer(onlyIf = Conditions.EmptyHand))
+                val empty = forEachPlayerAccumulating(Player.EachOpponent) {
+                    storePlayer(onlyIf = Conditions.EmptyHand)
                 }
                 run(Effects.EachOpponentDiscards(1))
                 run(Effects.GainLife(empty.count))

@@ -1,7 +1,9 @@
 package com.wingedsheep.engine.handlers.effects.copy
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.event.TriggerContext
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements
 import com.wingedsheep.engine.registry.CardRegistry
@@ -55,16 +57,18 @@ object EffectCopyEntry {
                 !replacement.filterByTotalManaSpent ||
                     (state.getEntity(candidate)?.get<CardComponent>()?.manaValue ?: 0) == 0
             }
-            if (candidates.isEmpty()) continue
+            if (candidates.size < (if (replacement.additionalExileCounters != null) 2 else 1)) continue
             val question = { decisionId: String -> SelectCardsDecision(
                 id = decisionId, playerId = controller,
-                prompt = "Choose a ${replacement.copyFilter.description} for ${card.name} to copy",
+                prompt = if (replacement.additionalExileCounters != null) CopyExilePair.prompt(replacement)
+                    else "Choose a ${replacement.copyFilter.description} for ${card.name} to copy",
                 context = DecisionContext(sourceId = id, sourceName = card.name, phase = DecisionPhase.RESOLUTION),
                 options = candidates, minSelections = if (replacement.optional) 0 else 1,
                 maxSelections = 1, useTargetingUI = replacement.copyFromZone == Zone.BATTLEFIELD,
             ) }
-            return EffectResult.from(state.suspendForDecision(question,
-                EffectCopyEntryContinuation(effect, context, id, replacement)))
+            return EffectResult.from(state.suspendForDecision(question, {
+                EffectCopyEntryContinuation(effect, context, id, replacement, CopyExilePair.start(replacement, it))
+            }))
         }
         return null
     }
@@ -111,16 +115,18 @@ object EffectCopyEntry {
             // No mana was spent to cast a token.
             val candidates = PermanentEntryReplacements.entersAsCopyCandidates(state, key, controllerId, replacement, evaluator)
                 .filter { !replacement.filterByTotalManaSpent || (state.getEntity(it)?.get<CardComponent>()?.manaValue ?: 0) == 0 }
-            if (candidates.isEmpty()) continue
+            if (candidates.size < (if (replacement.additionalExileCounters != null) 2 else 1)) continue
             val question = { decisionId: String -> SelectCardsDecision(
                 id = decisionId, playerId = controllerId,
-                prompt = "Choose a ${replacement.copyFilter.description} for $tokenName to copy",
+                prompt = if (replacement.additionalExileCounters != null) CopyExilePair.prompt(replacement)
+                    else "Choose a ${replacement.copyFilter.description} for $tokenName to copy",
                 context = DecisionContext(sourceId = context.sourceId, sourceName = tokenName, phase = DecisionPhase.RESOLUTION),
                 options = candidates, minSelections = if (replacement.optional) 0 else 1,
                 maxSelections = 1, useTargetingUI = replacement.copyFromZone == Zone.BATTLEFIELD,
             ) }
-            return EffectResult.from(state.suspendForDecision(question,
-                EffectCopyEntryContinuation(effect, context, key, replacement)))
+            return EffectResult.from(state.suspendForDecision(question, {
+                EffectCopyEntryContinuation(effect, context, key, replacement, CopyExilePair.start(replacement, it))
+            }))
         }
         return null
     }
@@ -165,3 +171,28 @@ object EffectCopyEntry {
         else -> container
     }
 }
+
+/** The copy choice is made during entry, but the reflexive ability waits for priority. */
+internal fun copyChosenEvent(
+    state: GameState,
+    entrant: EntityId,
+    name: String,
+    controller: EntityId,
+    copied: EntityId,
+    effect: Effect,
+) = ReflexiveAbilityTriggeredEvent(
+    sourceId = entrant,
+    sourceName = name,
+    controllerId = controller,
+    reflexiveEffect = effect,
+    carriedObjectReferences = ObjectReferenceEnvironment(
+        captured = true,
+        origin = state.objectRef(entrant),
+        source = state.objectRef(entrant),
+        triggering = state.objectRef(copied),
+    ),
+    carriedTriggerContext = TriggerContext(
+        triggeringEntityId = copied,
+        triggeringObject = state.objectRef(copied),
+    ),
+)

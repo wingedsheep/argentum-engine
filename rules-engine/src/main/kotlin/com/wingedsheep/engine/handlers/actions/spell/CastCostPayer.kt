@@ -187,7 +187,7 @@ internal class CastCostPayer(
         if (afterMana.isNotEmpty()) {
             payAdditionalCosts(ledger, afterMana)?.let { return CastPaymentOutcome.Failed(it) }
         }
-        if (isEmergeCast) payEmergeSacrifice(ledger)
+        if (isEmergeCast) payEmergeSacrifice(ledger, EmergeCasts.printedEmerge(cardDef)?.offeringType != null)
         val manaSpent = recordManaSpent(ledger, paymentResult)
 
         // Cast from a graveyard through a forage permission (Osteomancer Adept): its forage was paid
@@ -347,7 +347,7 @@ internal class CastCostPayer(
      * tapped for mana toward its own emerge cost before it dies. Its mana value was already taken
      * off the generic portion of the total cost while it was on the battlefield.
      */
-    private fun payEmergeSacrifice(ledger: SpellCostLedger) {
+    private fun payEmergeSacrifice(ledger: SpellCostLedger, offering: Boolean) {
         val action = ledger.action
         val emergeSacrifice = action.additionalCostPayment?.sacrificedPermanents?.firstOrNull() ?: return
         if (ledger.state.getEntity(emergeSacrifice) == null) return
@@ -358,7 +358,7 @@ internal class CastCostPayer(
         ledger.sacrificedSnapshots.addAll(captureEntitySnapshots(listOf(emergeSacrifice), ledger.state))
         // Stamped so "when you sacrifice this while casting a spell with emerge" (Foul Emissary)
         // can tell this sacrifice from any other.
-        ledger.sacrifice(emergeSacrifice, ZoneEntryOptions(emergeSacrifice = true))
+        ledger.sacrifice(emergeSacrifice, ZoneEntryOptions(emergeSacrifice = !offering))
     }
 
     /** Adds this cast's mana to the player's running total for the turn (Expend). */

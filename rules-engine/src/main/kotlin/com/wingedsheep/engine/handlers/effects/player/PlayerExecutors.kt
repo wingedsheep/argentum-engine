@@ -63,6 +63,7 @@ class PlayerExecutors(
         EachPlayerChoosesCreatureTypeExecutor(),
         VoteExecutor(),
         EndTheTurnExecutor(),
+        ReverseTurnOrderExecutor(),
         RestartGameExecutor(),
         PlaySubgameExecutor(),
         GainCitysBlessingExecutor(),

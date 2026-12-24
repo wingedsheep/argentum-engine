@@ -1467,6 +1467,72 @@
     ]
 }
 
+// Dregs of Sorrow
+{
+    "name": "Dregs of Sorrow",
+    "manaCost": "{X}{4}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Destroy X target nonblack creatures. Draw X cards.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": "IterationSpace.Targets",
+                    "body": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "ContextTarget",
+                            "index": 0
+                        },
+                        "destination": "Graveyard",
+                        "byDestruction": true
+                    }
+                },
+                {
+                    "type": "DrawCards",
+                    "count": "XValue"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "NotColor",
+                                "color": "BLACK"
+                            }
+                        ]
+                    }
+                },
+                "dynamicMaxCount": "XValue",
+                "dynamicMinCount": "XValue"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "131",
+        "rarity": "RARE",
+        "artist": "Thomas Gianni",
+        "flavorText": "Crovax gazed upon the dead, and for one dark moment he saw a banquet.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/0/80e4203a-ff11-4075-a03a-11448779b413.jpg?1783946640",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "X can be zero."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Earthcraft
 {
     "name": "Earthcraft",
@@ -1784,6 +1850,70 @@
         "imageUri": "https://cards.scryfall.io/normal/front/9/1/914f204c-7f3d-41f2-a771-0b6227d539eb.jpg"
     },
     "colorIdentityOverride": []
+}
+
+// Evincar's Justice
+{
+    "name": "Evincar's Justice",
+    "manaCost": "{2}{B}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Buyback {3} (You may pay an additional {3} as you cast this spell. If you do, put this card into your hand as it resolves.)\nEvincar's Justice deals 2 damage to each creature and each player.",
+    "keywordAbilities": [
+        {
+            "type": "Kicker",
+            "manaCost": "{3}",
+            "displayPrefix": "Buyback",
+            "branchesEffect": false,
+            "declaredSlot": "BOUGHT_BACK"
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature"
+                        }
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "target": "IterationEntity"
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "Each"
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "target": "Controller"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "134",
+        "artist": "Hannibal King",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/d/5d53f46f-b069-4b34-af4b-98143328c078.jpg?1783946639"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
 }
 
 // Fevered Convulsions
@@ -6889,6 +7019,51 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Tooth and Claw
+{
+    "name": "Tooth and Claw",
+    "manaCost": "{3}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "Sacrifice two creatures: Create a 3/1 red Beast creature token named Carnivore.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Tooth and Claw:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomSacrifice",
+                        "filter": "creature",
+                        "count": 2
+                    }
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 3,
+                    "toughness": 1,
+                    "colors": [
+                        "RED"
+                    ],
+                    "creatureTypes": [
+                        "Beast"
+                    ],
+                    "name": "Carnivore"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "210",
+        "rarity": "RARE",
+        "artist": "Val Mayerik",
+        "flavorText": "\"You deify nature as female—kind and gentle—yet you cringe at what is natural.\"\n—Mirri of the *Weatherlight*",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/1/71696093-0867-4889-8fb4-56fa143f9b27.jpg?1783946622"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 

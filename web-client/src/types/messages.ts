@@ -304,6 +304,8 @@ export interface StateDelta {
   readonly youAreHijackedBy?: EntityId | null
   /** Hotseat indicator — always overwritten on apply */
   readonly hotseat?: boolean | null
+  /** Turn direction — always overwritten on apply */
+  readonly turnOrderReversed?: boolean | null
   /** The viewer's decklist, present only when a `remaining` count moved (draw, mill, tutor). */
   readonly deck?: readonly ClientDeckCard[] | null
   /** The viewer's persistent yields, present only when they changed. */

@@ -114,7 +114,7 @@ class ManaAbilityEnumerator(
                 ).filter { it.isManaAbility && it.activateFromZone == Zone.BATTLEFIELD }
 
             val classLevel = container.get<com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent>()?.currentLevel
-            val intrinsic = if (!isFaceDown && IntrinsicManaAbilities.retainsIntrinsic(projected, entityId))
+            val intrinsic = if (IntrinsicManaAbilities.retainsIntrinsic(projected, entityId))
                 IntrinsicManaAbilities.forEntity(state, projected, entityId) else emptyList()
             val printed = if (isFaceDown || cardDef == null) emptyList() else
                 cardDef.script.effectiveActivatedAbilities(classLevel).filter {

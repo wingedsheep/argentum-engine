@@ -770,6 +770,10 @@ data class CastSpellTypesFromTopOfLibrary(
     val maxCastsPerTurn: Int? = null,
     val additionalCost: AdditionalCost? = null,
     val castThisWayRider: ManaSpellRider? = null,
+    /** Flash timing applies only to casts from the top via this permission. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val asThoughFlash: Boolean = false,
 ) : StaticAbility {
     init {
         // The engine grants the rider whenever this permission covers the cast and no other route
@@ -785,6 +789,7 @@ data class CastSpellTypesFromTopOfLibrary(
         } else {
             append("You may cast ${filter.description} spells from the top of your library")
         }
+        if (asThoughFlash) append(" as though they had flash")
         if (additionalCost != null) {
             append(" by ${additionalCost.description.replaceFirstChar { it.lowercase() }} in addition to paying their other costs")
         }

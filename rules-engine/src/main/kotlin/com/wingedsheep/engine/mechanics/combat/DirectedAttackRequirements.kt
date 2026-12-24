@@ -56,8 +56,10 @@ class DirectedAttackRequirements(
     fun namedDefendersOf(creatureId: EntityId): Set<EntityId> {
         val named = mutableSetOf<EntityId>()
         if (hasMarks) {
-            state.getEntity(creatureId)?.get<MustAttackDefendersThisTurnComponent>()?.defenders?.current(state)
-                ?.let(named::addAll)
+            state.getEntity(creatureId)?.get<MustAttackDefendersThisTurnComponent>()?.let { marks ->
+                named.addAll(marks.defenders.current(state))
+                named.addAll(marks.thisCombat.current(state))
+            }
         }
         if (hasProjected) {
             projected.mustAttackDefenders(creatureId).filter(state::isCurrentObject).mapTo(named) { it.entityId }

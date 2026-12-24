@@ -49,7 +49,7 @@ object ManaAbilityPresence {
         } else {
             !faceDown && IntrinsicManaAbilities.forCard(card).isNotEmpty()
         }
-        if (intrinsic && (!removed || projected.hasBasicLandTypesSetByEffect(entityId))) return true
+        if (intrinsic && (if (onBattlefield) IntrinsicManaAbilities.retainsIntrinsic(projected, entityId) else !removed)) return true
 
         if (!faceDown && !removed) {
             val definition = registry.getCard(card.cardDefinitionId)

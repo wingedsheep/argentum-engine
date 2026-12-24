@@ -715,6 +715,89 @@
     ]
 }
 
+// Death Mutation
+{
+    "name": "Death Mutation",
+    "manaCost": "{6}{B}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Destroy target nonblack creature. It can't be regenerated. Create X 1/1 green Saproling creature tokens, where X is that creature's mana value.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "CantBeRegenerated",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                {
+                    "type": "CreateToken",
+                    "count": {
+                        "type": "EntityProperty",
+                        "entity": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "numericProperty": "ManaValue"
+                    },
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "GREEN"
+                    ],
+                    "creatureTypes": [
+                        "Saproling"
+                    ]
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "NotColor",
+                                "color": "BLACK"
+                            }
+                        ]
+                    }
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "96",
+        "rarity": "UNCOMMON",
+        "artist": "Carl Critchlow",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/c/4c643d87-50bc-4380-b1d6-0a465eef5dbf.jpg?1783945336",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "If the target is illegal on resolution, the entire spell doesn’t resolve. As such, you will not put any tokens onto the battlefield."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "GREEN"
+    ]
+}
+
 // Dega Disciple
 {
     "name": "Dega Disciple",
@@ -822,6 +905,110 @@
     ]
 }
 
+// Desolation Giant
+{
+    "name": "Desolation Giant",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Creature — Giant",
+    "oracleText": "Kicker {W}{W} (You may pay an additional {W}{W} as you cast this spell.)\nWhen this creature enters, destroy all other creatures you control. If it was kicked, destroy all other creatures instead.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywordAbilities": [
+        {
+            "type": "Kicker",
+            "manaCost": "{W}{W}"
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Desolation Giant:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": "WasKicked"
+                    },
+                    "then": {
+                        "type": "ForEach",
+                        "space": {
+                            "type": "IterationSpace.Group",
+                            "filter": {
+                                "baseFilter": "creature",
+                                "excludeSelf": true
+                            }
+                        },
+                        "body": {
+                            "type": "MoveToZone",
+                            "target": "IterationEntity",
+                            "destination": "Graveyard",
+                            "byDestruction": true
+                        }
+                    },
+                    "otherwise": {
+                        "type": "ForEach",
+                        "space": {
+                            "type": "IterationSpace.Group",
+                            "filter": {
+                                "baseFilter": "creature ctrl:you",
+                                "excludeSelf": true
+                            }
+                        },
+                        "body": {
+                            "type": "MoveToZone",
+                            "target": "IterationEntity",
+                            "destination": "Graveyard",
+                            "byDestruction": true
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "59",
+        "rarity": "RARE",
+        "artist": "Alan Pollack",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/e/2e7291da-1d14-4763-8691-c67136ab67c7.jpg?1783945346",
+        "rulings": [
+            {
+                "date": "2024-11-08",
+                "text": "The kicker ability doesn't let you pay a kicker cost more than once."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If you put a permanent with a kicker ability onto the battlefield without casting it, you can't kick it."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If a card or token enters as a copy of a permanent, the new permanent isn't kicked, even if the original was."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If a spell's kicker cost was paid, the spell is \"kicked.\""
+            },
+            {
+                "date": "2024-11-08",
+                "text": "To determine a spell's total cost, start with the mana cost (or an alternative cost if another card's effect allows you to pay one instead), add any cost increases (such as kicker), then apply any cost reductions. The spell's mana value remains unchanged, no matter what the total cost to cast it was."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If you copy a kicked spell on the stack, the copy is also kicked. If the copied spell is a permanent spell, the token the copy of that spell becomes when it enters is also kicked."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "RED"
+    ]
+}
+
 // Ebony Treefolk
 {
     "name": "Ebony Treefolk",
@@ -912,6 +1099,113 @@
         "WHITE",
         "BLACK",
         "RED"
+    ]
+}
+
+// Fire // Ice
+{
+    "name": "Fire // Ice",
+    "manaCost": "{1}{R}{1}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Fire deals 2 damage divided as you choose among one or two targets.\n//\nTap target permanent.\nDraw a card.",
+    "metadata": {
+        "collectorNumber": "128",
+        "rarity": "UNCOMMON",
+        "artist": "David Martin & Franz Vohwinkel",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/9/f98f4538-5b5b-475d-b98f-49d01dae6f04.jpg?1783945328",
+        "rulings": [
+            {
+                "date": "2022-12-08",
+                "text": "Each split card has two names. If an effect instructs you to choose a card name, you may choose one of those names, but not both."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "To cast a split card, choose one of its halves to cast. There's no way to cast both halves of this split card."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "A split card's characteristics are a combination of its two halves while it is not on the stack. For example, Assault // Battery has a mana value of 5 while it is in your library. If an effect allows you to search your library for a card with mana value 4 or less, you can't find Assault // Battery."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "Split cards have two card faces on a single card. The characteristics of the half you didn't cast are ignored while the spell is on the stack."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "If an effect allows you to cast a spell with certain characteristics, consider only the characteristics of the half you're casting. For example, if an effect allows you to cast a sorcery spell with mana value 2 or less from among cards in your graveyard, you could cast Assault this way, but not Battery."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "Each split card is a single card. For example, if you discard a split card, you've discarded one card, not two. If an effect counts the number of sorcery cards in your graveyard, Assault // Battery counts once, not twice."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "If you copy a spell that's half of a split card, the copy copies that same half. For example, if you copy Assault, the copy is also Assault, not Battery."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "RED"
+    ],
+    "layout": "SPLIT",
+    "cardFaces": [
+        {
+            "name": "Fire",
+            "manaCost": "{1}{R}",
+            "typeLine": "Instant",
+            "oracleText": "Fire deals 2 damage divided as you choose among one or two targets.",
+            "script": {
+                "spellEffect": {
+                    "type": "DividedDamage",
+                    "totalDamage": 2,
+                    "maxTargets": 2
+                },
+                "targetRequirements": [
+                    {
+                        "type": "AnyTarget",
+                        "count": 2,
+                        "minCount": 1
+                    }
+                ]
+            }
+        },
+        {
+            "name": "Ice",
+            "manaCost": "{1}{U}",
+            "typeLine": "Instant",
+            "oracleText": "Tap target permanent.\nDraw a card.",
+            "script": {
+                "spellEffect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "TapUntap",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "permanent"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        }
     ]
 }
 
@@ -1866,6 +2160,234 @@
     "colorIdentityOverride": [
         "BLUE",
         "GREEN"
+    ]
+}
+
+// Order // Chaos
+{
+    "name": "Order // Chaos",
+    "manaCost": "{3}{W}{2}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Exile target attacking creature.\n//\nCreatures can't block this turn.",
+    "metadata": {
+        "collectorNumber": "132",
+        "rarity": "UNCOMMON",
+        "artist": "Tim Hildebrandt",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/4/14e4f5a4-b1ea-4816-b2d7-cf148468a388.jpg?1783945327",
+        "rulings": [
+            {
+                "date": "2022-12-08",
+                "text": "If an effect allows you to cast a spell with certain characteristics, consider only the characteristics of the half you're casting. For example, if an effect allows you to cast a sorcery spell with mana value 2 or less from among cards in your graveyard, you could cast Assault this way, but not Battery."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "A split card's characteristics are a combination of its two halves while it is not on the stack. For example, Assault // Battery has a mana value of 5 while it is in your library. If an effect allows you to search your library for a card with mana value 4 or less, you can't find Assault // Battery."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "Split cards have two card faces on a single card. The characteristics of the half you didn't cast are ignored while the spell is on the stack."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "Each split card is a single card. For example, if you discard a split card, you've discarded one card, not two. If an effect counts the number of sorcery cards in your graveyard, Assault // Battery counts once, not twice."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "Chaos will stop any creature from being declared as a blocker that turn, including ones that weren't on the battlefield as Chaos resolved."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "If you copy a spell that's half of a split card, the copy copies that same half. For example, if you copy Assault, the copy is also Assault, not Battery."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "Casting Chaos after blockers have been declared won't cause any of those blocks to be undone."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "To cast a split card, choose one of its halves to cast. There's no way to cast both halves of this split card."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "Each split card has two names. If an effect instructs you to choose a card name, you may choose one of those names, but not both."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "RED"
+    ],
+    "layout": "SPLIT",
+    "cardFaces": [
+        {
+            "name": "Order",
+            "manaCost": "{3}{W}",
+            "typeLine": "Instant",
+            "oracleText": "Exile target attacking creature.",
+            "script": {
+                "spellEffect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Exile"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature attacking"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        },
+        {
+            "name": "Chaos",
+            "manaCost": "{2}{R}",
+            "typeLine": "Instant",
+            "oracleText": "Creatures can't block this turn.",
+            "script": {
+                "spellEffect": {
+                    "type": "CantBlockGroup",
+                    "filter": {
+                        "baseFilter": "creature"
+                    }
+                }
+            }
+        }
+    ]
+}
+
+// Orim's Thunder
+{
+    "name": "Orim's Thunder",
+    "manaCost": "{2}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Kicker {R} (You may pay an additional {R} as you cast this spell.)\nDestroy target artifact or enchantment. If this spell was kicked, it deals damage equal to that permanent's mana value to target creature.",
+    "keywordAbilities": [
+        {
+            "type": "Kicker",
+            "manaCost": "{R}"
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Graveyard",
+            "byDestruction": true
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "artifact|enchantment"
+                },
+                "id": "t0"
+            }
+        ],
+        "kickerTargetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "artifact|enchantment"
+                },
+                "id": "t1"
+            },
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t2"
+            }
+        ],
+        "kickerSpellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "StoreNumber",
+                    "name": "manaValue",
+                    "amount": {
+                        "type": "EntityProperty",
+                        "entity": {
+                            "type": "BoundVariable",
+                            "name": "t1"
+                        },
+                        "numericProperty": "ManaValue"
+                    }
+                },
+                {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "VariableReference",
+                        "variableName": "manaValue"
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t2"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "15",
+        "artist": "Carl Critchlow",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/0/d00bf192-4baf-46ba-947b-a22d07635b04.jpg?1783945354",
+        "rulings": [
+            {
+                "date": "2022-12-08",
+                "text": "If Orim's Thunder is kicked, but the artifact or enchantment is an illegal target as Orim's Thunder tries to resolve, Orim's Thunder won't be able to determine the artifact or enchantment's mana value. No damage will be dealt to the target creature, even if it remained a legal target. If only the creature has become an illegal target, the artifact or enchantment will still be destroyed. (If both targets become illegal, Orim's Thunder won't resolve at all.)"
+            },
+            {
+                "date": "2022-12-08",
+                "text": "If Orim's Thunder is kicked, it's the source of damage dealt to the target creature, not the artifact or enchantment."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If a spell's kicker cost was paid, the spell is \"kicked.\""
+            },
+            {
+                "date": "2024-11-08",
+                "text": "The kicker ability doesn't let you pay a kicker cost more than once."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If you copy a kicked spell on the stack, the copy is also kicked. If the copied spell is a permanent spell, the token the copy of that spell becomes when it enters is also kicked."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If a card or token enters as a copy of a permanent, the new permanent isn't kicked, even if the original was."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "To determine a spell's total cost, start with the mana cost (or an alternative cost if another card's effect allows you to pay one instead), add any cost increases (such as kicker), then apply any cost reductions. The spell's mana value remains unchanged, no matter what the total cost to cast it was."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If you put a permanent with a kicker ability onto the battlefield without casting it, you can't kick it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "RED"
     ]
 }
 

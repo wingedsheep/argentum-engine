@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.handlers
 
+import com.wingedsheep.engine.state.components.battlefield.NotedOpponentComponent
+
 import com.wingedsheep.engine.mechanics.stack.SpellCounterer
 import com.wingedsheep.engine.handlers.actions.ability.extractTapXPermanentsCost
 import com.wingedsheep.engine.handlers.actions.ability.excludingSourceFromTapPool
@@ -387,6 +389,7 @@ class CostHandler(
                         CostAtom.ExileFrom(Zone.GRAVEYARD, cost.filter, xCount),
                         choices.exileChoices,
                         manaPool,
+                        xCount,
                     )
                     // "Exiled with it" (CR 607.2a): tether the paid cards to the source's
                     // linked-exile pile so the permanent's other abilities can name them.
@@ -933,6 +936,8 @@ class CostHandler(
         // You can only reveal a choice you made. A player who gained control of the permanent
         // never saw it, so the cost is unpayable for them and the ability is never offered
         // (A Killer Among Us's ruling); so is a permanent with nothing secretly noted on it.
+        is CostAtom.RevealChosenOpponent ->
+            state.getEntity(sourceId)?.get<NotedOpponentComponent>()?.canReveal(controllerId) == true
         is CostAtom.RevealNotedCreatureType ->
             state.getEntity(sourceId)
                 ?.get<com.wingedsheep.engine.state.components.battlefield.NotedCreatureTypesComponent>()
@@ -1066,7 +1071,7 @@ class CostHandler(
             CostPaymentResult.success(result.state, manaPool, result.events)
         }
         is CostAtom.ExileFrom ->
-            exileCardsFromZone(state, controllerId, sourceId, atom, choices.exileChoices, manaPool)
+            exileCardsFromZone(state, controllerId, sourceId, atom, choices.exileChoices, manaPool, choices.xValue)
         // Rides `exileChoices`, the same channel the client already fills for a graveyard exile
         // cost. No card carries both an ExileFrom and a CollectEvidence cost, so the two can't be
         // confused for one another.
@@ -1206,6 +1211,18 @@ class CostHandler(
             val (unattached, events) = com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
                 .unattachEmittingEvent(state, holderId)
             CostPaymentResult.success(unattached, manaPool, events)
+        }
+        is CostAtom.RevealChosenOpponent -> {
+            val note = state.getEntity(sourceId)?.get<NotedOpponentComponent>()
+                ?.takeIf { it.canReveal(controllerId) }
+                ?: return CostPaymentResult.failure("No secret opponent chosen by this player")
+            val name = state.getEntity(note.opponentId)
+                ?.get<com.wingedsheep.engine.state.components.identity.PlayerComponent>()?.name ?: "opponent"
+            CostPaymentResult.success(
+                state.updateEntity(sourceId) { it.with(note.copy(revealed = true)) },
+                manaPool,
+                events = listOf(com.wingedsheep.engine.core.PlayerActionTakenEvent(controllerId, "Revealed $name")),
+            )
         }
         is CostAtom.RevealNotedCreatureType -> {
             // Publishing the note is the whole payment: the types stay where they are and simply
@@ -1773,12 +1790,13 @@ class CostHandler(
         sourceId: EntityId,
         atom: CostAtom.ExileFrom,
         exileChoices: List<EntityId>,
-        manaPool: ManaPool
+        manaPool: ManaPool,
+        xValue: Int,
     ): CostPaymentResult {
         val fromZone = atom.zone
         val count = atom.count
 
-        val byOwner = exileCandidatesByOwner(state, atom, controllerId, sourceId)
+        val byOwner = exileCandidatesByOwner(state, atom, controllerId, sourceId, xValue)
 
         val toExile = if (exileChoices.isNotEmpty()) {
             exileChoices.take(count)
@@ -2141,18 +2159,20 @@ class CostHandler(
         atom: CostAtom.ExileFrom,
         controllerId: EntityId,
         sourceId: EntityId?,
+        // Leave X open while enumerating actions, then bind it in the picker and at payment.
+        xValue: Int? = null,
     ): Map<EntityId, List<EntityId>> {
         val owners = if (atom.anyPlayersZone) state.turnOrder else listOf(controllerId)
         val excluded = sourceId.takeIf { atom.excludeSelf }
         // "Exile a spell you control": the one stack, narrowed to the payer's spells.
         if (atom.zone == Zone.STACK) {
             return mapOf(
-                controllerId to findMatchingCardsUnified(state, state.spellsControlledBy(controllerId), atom.filter, controllerId, sourceId)
+                controllerId to findMatchingCardsUnified(state, state.spellsControlledBy(controllerId), atom.filter, controllerId, sourceId, xValue)
                     .filter { it != excluded }
             )
         }
         return owners.associateWith { owner ->
-            val matching = findMatchingCardsUnified(state, state.getZone(ZoneKey(owner, atom.zone)), atom.filter, controllerId, sourceId)
+            val matching = findMatchingCardsUnified(state, state.getZone(ZoneKey(owner, atom.zone)), atom.filter, controllerId, sourceId, xValue)
                 .filter { it != excluded }
             // Graveyards store the most recent object last. Apply the same rule to
             // automatic payment and validation of client-supplied exile choices.
@@ -2183,9 +2203,10 @@ class CostHandler(
         controllerId: EntityId,
         /** Source permanent of the cost, so source-relative filters resolve. See
          *  [findMatchingPermanentsUnified]. */
-        sourceId: EntityId? = null
+        sourceId: EntityId? = null,
+        xValue: Int? = null,
     ): List<EntityId> {
-        val context = PredicateContext(controllerId = controllerId, sourceId = sourceId)
+        val context = PredicateContext(controllerId = controllerId, sourceId = sourceId, xValue = xValue)
         val projected = state.projectedState
         return cardIds.filter { cardId ->
             predicateEvaluator.matches(state, projected, cardId, filter, context)

@@ -348,7 +348,7 @@ internal class PermanentSpellResolver(
                 }
             }
 
-            if (candidates.isNotEmpty()) {
+            if (candidates.size >= (if (entersAsCopy.additionalExileCounters != null) 2 else 1)) {
                 // Present the selection decision
                 val filterDesc = copyFilter.description
                 val whereDesc = if (copyFromGraveyard) "$filterDesc card in a graveyard" else "$filterDesc"
@@ -366,6 +366,7 @@ internal class PermanentSpellResolver(
                     powerOverride = entersAsCopy.powerOverride,
                     toughnessOverride = entersAsCopy.toughnessOverride,
                     exileCopiedCard = entersAsCopy.exileCopiedCard,
+                    whenCopied = entersAsCopy.whenCopied,
                     entersWithCounters = entersAsCopy.entersWithCounters,
                     duration = entersAsCopy.duration
                 )
@@ -374,7 +375,9 @@ internal class PermanentSpellResolver(
                         SelectCardsDecision(
                             id = decisionId,
                             playerId = controllerId,
-                            prompt = if (entersAsCopy.optional) {
+                            prompt = if (entersAsCopy.additionalExileCounters != null) {
+                                CopyExilePair.prompt(entersAsCopy)
+                            } else if (entersAsCopy.optional) {
                                 "You may choose a $whereDesc to copy"
                             } else {
                                 "Choose a $whereDesc to copy"
@@ -392,7 +395,7 @@ internal class PermanentSpellResolver(
                             useTargetingUI = !copyFromGraveyard
                         )
                     },
-                    answer = continuation
+                    answer = { continuation.copy(exilePair = CopyExilePair.start(entersAsCopy, it)) }
                 )
             }
             // No matching permanents on battlefield - fall through to enter as itself (0/0)

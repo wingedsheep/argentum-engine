@@ -168,6 +168,13 @@ class CombatManager(
     private fun endNextCombatAttackRequirements(state: GameState, projected: ProjectedState): GameState {
         var newState = state
         for ((entityId, container) in state.entities) {
+            val directed = container.get<MustAttackDefendersThisTurnComponent>()
+            if (directed != null && !directed.thisCombat.isEmpty()) {
+                newState = newState.updateEntity(entityId) {
+                    if (directed.defenders.isEmpty()) it.without<MustAttackDefendersThisTurnComponent>()
+                    else it.with(directed.copy(thisCombat = NamedAttackDefenders()))
+                }
+            }
             val mark = container.get<MustAttackNextCombatComponent>() ?: continue
             val controller = projected.getController(entityId) ?: continue
             if (!state.isActiveTurnFor(controller)) continue
@@ -215,6 +222,18 @@ class CombatManager(
                 .without<BlockedThisCombatComponent>()
                 .without<PlayerAttackersThisCombatComponent>()
                 .endingCombatGraveyardArrival()
+        }
+
+        // Roll only the attacking seats' records. A combat without an attack clears the old record,
+        // while a skipped combat and other players' turns leave it alone.
+        if (combatPhaseRan) state.activePlayerId?.let { active ->
+            for (player in state.sharedTurnTeam(active)) {
+                val attacks = state.getEntity(player)?.get<PlayerAttackersThisCombatComponent>()?.directAttacks.orEmpty()
+                newState = newState.updateEntity(player) { seat ->
+                    if (attacks.isEmpty()) seat.without<LastCombatAttacksComponent>()
+                    else seat.with(LastCombatAttacksComponent(attacks))
+                }
+            }
         }
 
         // "You choose which creatures block this combat" (Odric, Master Tactician) ends with the

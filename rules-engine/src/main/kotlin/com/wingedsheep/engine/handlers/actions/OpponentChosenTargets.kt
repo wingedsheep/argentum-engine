@@ -56,19 +56,26 @@ internal class OpponentChosenTargets(private val targetFinder: TargetFinder) {
         if (requirements.any { it.minCount != it.count || it.optional || it.unlimited }) {
             return ExecutionResult.error(state, "Opponent-chosen targets are only supported with fixed-count requirements")
         }
-        // Only an opponent with something legal to name can make the choice (CR 601.7a, 602.3a).
-        val opponentIds = theirs.fold(state.getOpponents(action.playerId)) { opponents, req ->
-            ControllingOpponentTargets.deciders(state, req, opponents, legalTargets(state, action, req))
-        }
+        return askNext(state, OpponentTargetAnnouncement(action, sourceName, requirements))
+    }
+
+    // Each occurrence of "of an opponent's choice" is independent (Volcanic Offering).
+    fun askNext(state: GameState, announcement: OpponentTargetAnnouncement): ExecutionResult {
+        val action = announcement.action
+        val theirs = announcement.requirements.filter(ControllingOpponentTargets::isOpponentChosen)
+        val req = theirs[announcement.previousChoices.size]
+        val target = if (theirs.size == 1) "a target" else req.description.removeSuffix(" of an opponent's choice")
+        val opponentIds = ControllingOpponentTargets.deciders(
+            state, req, state.getOpponents(action.playerId), legalTargets(state, announcement, req)
+        )
         if (opponentIds.isEmpty()) return ExecutionResult.error(state, "No opponent available to choose a target")
-        val announcement = OpponentTargetAnnouncement(action, sourceName, requirements)
         if (opponentIds.size == 1) return askDecider(state, announcement, opponentIds.single())
         return state.suspendForDecision(
             question = { decisionId ->
                 ChooseOptionDecision(
                     id = decisionId,
                     playerId = action.playerId,
-                    prompt = "Choose an opponent to choose a target for $sourceName",
+                    prompt = "Choose an opponent to choose $target for ${announcement.sourceName}",
                     context = context(announcement),
                     options = opponentIds.map { opponentId ->
                         state.getEntity(opponentId)?.get<PlayerComponent>()?.name ?: "Player ${opponentId.value}"
@@ -85,11 +92,12 @@ internal class OpponentChosenTargets(private val targetFinder: TargetFinder) {
         if (deciderId !in state.getOpponents(action.playerId)) {
             return ExecutionResult.error(state, "Chosen player is not an opponent")
         }
-        val theirs = announcement.requirements.filter(ControllingOpponentTargets::isOpponentChosen)
-            .map { ControllingOpponentTargets.bind(it, deciderId) }
+        val requirement = announcement.requirements.filter(ControllingOpponentTargets::isOpponentChosen)
+            .get(announcement.previousChoices.size)
+        val theirs = listOf(ControllingOpponentTargets.bind(requirement, deciderId))
         val legalTargets = mutableMapOf<Int, List<EntityId>>()
         val requirementInfos = theirs.mapIndexed { index, req ->
-            val legal = NumericTargetEquality.eligible(state, legalTargets(state, action, req), req)
+            val legal = NumericTargetEquality.eligible(state, legalTargets(state, announcement, req), req)
             if (legal.size < req.effectiveMinCount) {
                 // The enumerators gate on this; guard the engine-direct path too.
                 return ExecutionResult.error(state, "No legal target for opponent's choice")
@@ -123,7 +131,8 @@ internal class OpponentChosenTargets(private val targetFinder: TargetFinder) {
         )
     }
 
-    private fun legalTargets(state: GameState, action: GameAction, req: TargetRequirement): List<EntityId> {
+    private fun legalTargets(state: GameState, announcement: OpponentTargetAnnouncement, req: TargetRequirement): List<EntityId> {
+        val action = announcement.action
         val sourceId = sourceOf(action)
         val xValue = (action as? CastSpell)?.xValue
         val legal = targetFinder.findLegalTargets(
@@ -132,7 +141,7 @@ internal class OpponentChosenTargets(private val targetFinder: TargetFinder) {
             pipelineContext = xValue?.let { PredicateContext(controllerId = action.playerId, sourceId = sourceId, xValue = it) },
         )
         // "Another target": not one its controller already chose (CR 601.7b — they go first).
-        return if (req is TargetOther) legal - targetsOf(action).map(::idOf).toSet() else legal
+        return if (req is TargetOther) legal - (targetsOf(action) + announcement.previousChoices.flatten()).map(::idOf).toSet() else legal
     }
 
     /**

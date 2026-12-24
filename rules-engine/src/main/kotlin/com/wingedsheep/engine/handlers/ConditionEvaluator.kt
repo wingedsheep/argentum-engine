@@ -19,6 +19,7 @@ import com.wingedsheep.engine.state.components.battlefield.LastKnownPermanentCom
 import com.wingedsheep.engine.state.components.battlefield.EnteredViaAbilityComponent
 import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
 import com.wingedsheep.engine.state.components.battlefield.chosenPlayer
+import com.wingedsheep.engine.state.components.battlefield.playerModes
 import com.wingedsheep.engine.state.components.battlefield.CastRecordComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.battlefield.ChoiceValue
@@ -622,6 +623,13 @@ class ConditionEvaluator(
                 val record = sourceId?.let { state.getEntity(it) }
                     ?.get<com.wingedsheep.engine.state.components.combat.TimesAttackedThisTurnComponent>()
                 val attacked = when {
+                    condition.lastCombatOf != null -> {
+                        val attacker = resolvePlayer(state, checkNotNull(condition.lastCombatOf), ctx)
+                        val ref = sourceId?.let(state::objectRef)
+                        attacker?.let { state.getEntity(it) }
+                            ?.get<com.wingedsheep.engine.state.components.combat.LastCombatAttacksComponent>()
+                            ?.directAttacks?.filter { it.first == ref }?.map { it.second }?.toSet().orEmpty()
+                    }
                     sourceId == null || record == null -> emptySet()
                     sourceId in state.getBattlefield() ->
                         record.attackedPlayersFor(state.turnNumber, state.objectRef(sourceId))
@@ -761,7 +769,8 @@ class ConditionEvaluator(
                     }
                     else -> {
                         val expectedId = resolvePlayer(state, expected, ctx)
-                        subject != null && expectedId != null && subject == expectedId
+                        subject != null && expectedId != null &&
+                            if (condition.opponentOf) state.areOpponents(subject, expectedId) else subject == expectedId
                     }
                 }
             }
@@ -872,9 +881,10 @@ class ConditionEvaluator(
                 // source permanent, readable both at resolution (gating triggered abilities) and
                 // during projection (gating mode-dependent continuous static abilities, e.g.
                 // Frostcliff/Windcrag Sieges' lord and static modes).
-                val sourceId = ctx.sourceId
-                sourceId != null &&
-                    state.getEntity(sourceId)?.chosenModeId() == condition.modeId
+                val source = ctx.sourceId?.let(state::getEntity)
+                val chooser = condition.player
+                if (chooser == null) source?.chosenModeId() == condition.modeId
+                else resolvePlayer(state, chooser, ctx)?.let { source?.playerModes()?.get(it) } == condition.modeId
             }
             is CastChoiceMade -> evaluateCastChoiceMade(state, condition, ctx)
             is CastChoiceIs -> evaluateCastChoiceIs(state, condition, ctx)
@@ -1285,9 +1295,9 @@ class ConditionEvaluator(
                     state, snapshot, condition.filter, context, zone = com.wingedsheep.sdk.core.Zone.BATTLEFIELD
                 ) else predicates.matches(state, state.projectedState, sourceId, condition.filter, context)
             } ?: false
-        // The permanent an ability on the stack came from ("if an ability of an artifact,
-        // creature, or planeswalker is countered this way"): its projected characteristics.
-        is EffectTarget.SourceOfAbility ->
+        // The permanent an ability came from, or the defender an attacker is attacking.
+        // Both are live references at the time a trigger restriction is checked.
+        is EffectTarget.AttackedBy, is EffectTarget.SourceOfAbility ->
             (ctx as? Resolution)?.let {
                 val sourceId = com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
                     .resolveEntity(entity, it.effectContext, state)
@@ -1301,7 +1311,6 @@ class ConditionEvaluator(
         EffectTarget.AffectedEntity,
         EffectTarget.AmassedArmy,
         EffectTarget.AttachedToTriggeringPermanent,
-        is EffectTarget.AttackedBy,
         EffectTarget.ChosenCreature,
         EffectTarget.TokenCreator,
         EffectTarget.Controller,
@@ -1635,6 +1644,7 @@ class ConditionEvaluator(
      * - [Player.TriggeringPlayer]: only resolvable in resolution mode — the bound triggering
      *   player, else the triggering entity when that entity is a player.
      * - [Player.ActivePlayer]: the active player, in both modes.
+     * - [Player.DefendingPlayer]: the bound defender or the source's attack assignment.
      * - [Player.Any] ("any player") has no single answer and returns `null`.
      * - Every other single-player reference resolves at resolution exactly as an effect's does
      *   ([TargetResolutionUtils.resolvePlayerRef]); under projection it returns `null`.
@@ -1655,16 +1665,13 @@ class ConditionEvaluator(
             }
             is Player.ActivePlayer -> state.activePlayerId
             is Player.Any -> null
-            // The attacked player for the source's attack assignment (read from its
-            // AttackingComponent by resolveDefendingPlayer) — Preacher of the Schism's "attacks the
-            // player with the most life".
-            is Player.DefendingPlayer -> (ctx as? Resolution)?.effectContext?.let {
-                TargetResolutionUtils.resolveDefendingPlayer(it, state)
-            }
+            is Player.DefendingPlayer -> boundDefendingPlayer(state, ctx)
             is Player.Candidate -> (ctx as? Resolution)?.effectContext?.candidatePlayerId
-            is Player.ChosenOpponent -> ctx.sourceId?.let { sourceId ->
-                state.getEntity(sourceId)?.chosenOpponent()
-            }
+            // A conditional stat bonus is read during projection after control changes.
+            is Player.ControllerOfAffectedEntity -> (ctx as? Resolution)?.effectContext?.affectedEntityId
+                ?.let { ctx.projectedStateFor(state).getController(it) }
+            is Player.ChosenOpponent -> if (ctx is Resolution) ctx.effectContext.chosenOpponent(state)
+                else ctx.sourceId?.let { sourceId -> state.getEntity(sourceId)?.chosenOpponent() }
             is Player.ChosenPlayer -> ctx.sourceId?.let { state.getEntity(it)?.chosenPlayer() }
             // The player the source Curse is attached to — "any number of target players other than
             // that player" (Curse of Surveillance) restricts its targets against it.
@@ -1847,6 +1854,11 @@ class ConditionEvaluator(
     ): Boolean {
         val attackerId = resolvePlayer(state, condition.attacker, ctx) ?: return false
         val defenderId = resolvePlayer(state, condition.defender, ctx) ?: return false
+        if (condition.lastOwnTurn) {
+            return defenderId in state.getEntity(attackerId)
+                ?.get<com.wingedsheep.engine.state.components.combat.PlayerAttackersLastTurnComponent>()
+                ?.defendingPlayerIds.orEmpty()
+        }
         val attackedPlayers = state.getEntity(attackerId)
             ?.get<com.wingedsheep.engine.state.components.combat.PlayerAttackedPlayersThisTurnComponent>()
             ?.defendingPlayerIds
@@ -2034,6 +2046,7 @@ class ConditionEvaluator(
     ): Boolean {
         val sourceId = ctx.sourceId ?: return false
         if ((ctx as? Resolution)?.effectContext?.sourceReferenceLost == true) return false
+        if (Zone.STACK in condition.zones && sourceId in state.stack) return true
         val filter = condition.directlyAbove
             ?: return state.zones.any { (key, ids) -> key.zoneType in condition.zones && sourceId in ids }
         // GameState.addToZone appends, so newer cards are at higher indices.
@@ -2217,6 +2230,7 @@ class ConditionEvaluator(
             is ChoiceValue.NumberChoice -> cv.amount.toString()
             is ChoiceValue.EntityChoice -> cv.entityId.toString()
             is ChoiceValue.EntitiesChoice -> cv.entityIds.size.toString()
+            is ChoiceValue.ModesByPlayer -> return false // Use SourceChosenModeIs to specify a player.
             ChoiceValue.Flag -> "true"
         }
         return actual.equals(value, ignoreCase = true)

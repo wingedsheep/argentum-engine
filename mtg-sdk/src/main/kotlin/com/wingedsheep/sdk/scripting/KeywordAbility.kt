@@ -1401,6 +1401,22 @@ sealed interface KeywordAbility {
         val sacrificeFilter: GameObjectFilter get() = from ?: GameObjectFilter.Creature
     }
 
+    /**
+     * [quality] offering (CR 702.48, Patron of the Nezumi's "Rat offering"): you may sacrifice a
+     * [quality] permanent as you cast this spell. If you do, its total cost is reduced by the
+     * sacrificed permanent's mana cost, colored pips included, and you may cast it any time you
+     * could cast an instant.
+     */
+    @SerialName("Offering")
+    @Serializable
+    data class Offering(val quality: String) : KeywordAbility {
+        override val keyword: Keyword = Keyword.OFFERING
+        override val description: String = "$quality offering"
+
+        /** What may be sacrificed. */
+        val sacrificeFilter: GameObjectFilter get() = GameObjectFilter.Permanent.withSubtype(quality)
+    }
+
     // =========================================================================
     // Gift
     // =========================================================================
@@ -2119,6 +2135,9 @@ sealed interface KeywordAbility {
         /** Create Evoke with mana cost from string, plus an optional non-mana part. */
         fun evoke(cost: String, additionalCost: AdditionalCost? = null): KeywordAbility =
             Evoke(ManaCost.parse(cost), additionalCost)
+
+        /** Offering (CR 702.48): sacrifice a permanent of [subtype] to cast this at instant speed for less. */
+        fun offering(subtype: String): KeywordAbility = Offering(subtype)
 
         /**
          * Create Emerge with mana cost from string (CR 702.119). Prefer the `emerge(cost)` DSL

@@ -1197,9 +1197,14 @@ data class CopyForOtherPossibleTargetsEffect(
     val selection: PossibleTargetCopies = PossibleTargetCopies.EACH,
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-    val collection: String? = null
+    val collection: String? = null,
+    val includePlayers: Boolean = false,
 ) : Effect {
     override val description: String = buildString {
+        if (includePlayers) {
+            append("Copy that spell or ability for each other ${candidates.description} or player it could target")
+            return@buildString
+        }
         if (collection != null) {
             val copied = if (target == EffectTarget.TargetingSource) "that ability" else "that spell"
             val chosen = if (collection == CREATED_TOKENS) "that token" else "one of those objects"
@@ -1389,9 +1394,7 @@ data class GrantNextSpellRiderEffect(
         val next = "The next ${spellFilter.description} spell you cast this turn"
         when (rider) {
             is ManaSpellRider.MakesSpellUncounterable -> "$next can't be countered"
-            is ManaSpellRider.EntersWithCountersWhenSpent -> "$next enters with " +
-                (if (rider.count == 1) "an additional ${rider.counterType.printed} counter"
-                else "${rider.count} additional ${rider.counterType.printed} counters") + " on it"
+            is ManaSpellRider.EntersWithCountersWhenSpent -> "$next enters with ${rider.counterText}"
             else -> "$next: ${rider.description}"
         }
     }
@@ -1491,10 +1494,15 @@ data class GrantNextSpellResolveDestinationEffect(
 data class GrantFreeCastThisTurnEffect(
     val spellFilter: GameObjectFilter = GameObjectFilter.Any,
     val nextSpellOnly: Boolean = true,
-    val fromZones: Set<Zone>? = null
+    val fromZones: Set<Zone>? = null,
+    /** Nonmana cost paid in place of that spell's mana cost. */
+    val alternativeCost: com.wingedsheep.sdk.scripting.AdditionalCost? = null,
 ) : Effect {
     init {
         require(fromZones == null || fromZones.isNotEmpty()) { "fromZones must be null (any zone) or non-empty" }
+        require(alternativeCost == null || (nextSpellOnly && fromZones == null)) {
+            "A nonmana alternative payment applies to the next matching spell from any zone"
+        }
     }
 
     override val description: String = buildString {
@@ -1502,7 +1510,9 @@ data class GrantFreeCastThisTurnEffect(
         val from = fromZones?.let { zones ->
             " from your " + zones.joinToString(" or ") { it.name.lowercase() }
         } ?: ""
-        if (nextSpellOnly) {
+        if (alternativeCost != null) {
+            append("For the next ${filter}spell you cast this turn, you may ${alternativeCost.description} instead of paying its mana cost")
+        } else if (nextSpellOnly) {
             append("The next ${filter}spell you cast${from} this turn can be cast without paying its mana cost")
         } else {
             append("Until end of turn, you may cast ${filter}spells${from} without paying their mana costs")

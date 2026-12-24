@@ -1,8 +1,10 @@
 package com.wingedsheep.engine.handlers.actions.decision
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.core.ChooseOpponentForSourceContinuation
 import com.wingedsheep.engine.handlers.ContinuationHandler
 import com.wingedsheep.engine.core.EngineServices
+import com.wingedsheep.engine.core.NoteCreatureTypePipelineContinuation
 import com.wingedsheep.engine.handlers.actions.ActionHandler
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.nameVisibleToAll
@@ -35,6 +37,15 @@ class SubmitDecisionHandler(
         return DecisionValidators.validate(pending, action.response, state)
     }
 
+    /** Whether the pending answer is one only its player may know, though everyone sees the question. */
+    private fun answersSecretly(state: GameState): Boolean =
+        when (val answer = (state.peekContinuation() as? Suspension)?.answer) {
+            is SecretChoiceContinuation -> true
+            is ChooseOpponentForSourceContinuation -> answer.secret
+            is NoteCreatureTypePipelineContinuation -> answer.secret
+            else -> false
+        }
+
     override fun execute(state: GameState, action: SubmitDecision): ExecutionResult {
         val pending = state.pendingDecision
             ?: return ExecutionResult.error(state, "No pending decision")
@@ -45,8 +56,7 @@ class SubmitDecisionHandler(
             action.playerId,
             // A secret answer stays out of the shared log until it is revealed, and a private
             // question's answer never enters it: the line alone would say the question was asked.
-            description = if ((state.peekContinuation() as? Suspension)?.answer is SecretChoiceContinuation ||
-                state.pendingQuestionIsPrivate) null
+            description = if (answersSecretly(state) || state.pendingQuestionIsPrivate) null
                 else buildDecisionDescription(state, pending, action.response, nameSource = !privateSource),
             privateSourceName = pending.context.sourceName?.takeIf { privateSource },
         )

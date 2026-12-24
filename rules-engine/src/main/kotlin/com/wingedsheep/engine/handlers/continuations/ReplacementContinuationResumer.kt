@@ -162,7 +162,8 @@ class ReplacementContinuationResumer(
                         val execCtx = result.executionContext ?: context
                         handleReplacedOutcome(stateAfterLifecycle, outcome, execCtx, checkForMore,
                             drawParentChain = state.activeReplacementChain,
-                            restoreDrawChain = continuation.pendingEvent is PendingGameEvent.DrawPending)
+                            restoreDrawChain = continuation.pendingEvent is PendingGameEvent.DrawPending ||
+                                continuation.pendingEvent is PendingGameEvent.DrawAmountPending)
                     }
                     is ReplacementOutcome.Consumed -> checkForMore(stateAfterLifecycle, emptyList())
                     is ReplacementOutcome.Modified -> {

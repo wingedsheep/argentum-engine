@@ -1,3 +1,289 @@
+// Adriana, Captain of the Guard
+{
+    "name": "Adriana, Captain of the Guard",
+    "manaCost": "{3}{R}{W}",
+    "typeLine": "Legendary Creature — Human Knight",
+    "oracleText": "Melee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)\nOther creatures you control have melee. (If a creature has multiple instances of melee, each triggers separately.)",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Adriana, Captain of the Guard:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "TurnTracking",
+                        "player": "You",
+                        "tracker": "OPPONENTS_ATTACKED_THIS_COMBAT"
+                    },
+                    "toughnessModifier": {
+                        "type": "TurnTracking",
+                        "player": "You",
+                        "tracker": "OPPONENTS_ATTACKED_THIS_COMBAT"
+                    },
+                    "target": "Self"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantTriggeredAbility",
+                "ability": {
+                    "id": "Adriana, Captain of the Guard:2",
+                    "trigger": "AttackEvent",
+                    "effect": {
+                        "type": "ModifyStats",
+                        "powerModifier": {
+                            "type": "TurnTracking",
+                            "player": "You",
+                            "tracker": "OPPONENTS_ATTACKED_THIS_COMBAT"
+                        },
+                        "toughnessModifier": {
+                            "type": "TurnTracking",
+                            "player": "You",
+                            "tracker": "OPPONENTS_ATTACKED_THIS_COMBAT"
+                        },
+                        "target": "Self"
+                    }
+                },
+                "filter": {
+                    "baseFilter": "creature ctrl:you",
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "73",
+        "rarity": "RARE",
+        "artist": "Chris Rallis",
+        "flavorText": "\"My sword is pledged to the defense of this city, not to the throne or this usurper.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/7/e7e1443c-2790-40a0-b5fc-c3b1b710f650.jpg?1783937340",
+        "rulings": [
+            {
+                "date": "2016-08-23",
+                "text": "Melee will trigger if the creature with melee attacks a planeswalker. However, the effect counts only opponents (and not planeswalkers) that you attacked with a creature when determining the bonus."
+            },
+            {
+                "date": "2016-08-23",
+                "text": "Creatures that enter the battlefield attacking were never declared as attackers, so they won't count toward melee's effect. Similarly, if a creature with melee enters the battlefield attacking, melee won't trigger."
+            },
+            {
+                "date": "2016-08-23",
+                "text": "You determine the size of the bonus as the melee ability resolves. Count each opponent that you attacked with one or more creatures. It doesn't matter if the attacking creatures are still attacking or even if they are still on the battlefield. It also doesn't matter if the opponent you attacked is still in the game."
+            },
+            {
+                "date": "2016-08-23",
+                "text": "It doesn't matter how many creatures you attacked a player with, only that you attacked a player with at least one creature. For example, if you attack one player with Wings of the Guard and another player with five creatures, Wings of the Guard will get +2/+2 until end of turn."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "RED"
+    ]
+}
+
+// Borderland Explorer
+{
+    "name": "Borderland Explorer",
+    "manaCost": "{1}{G}",
+    "typeLine": "Creature — Elf Scout",
+    "oracleText": "When this creature enters, each player may discard a card. Each player who discarded a card this way may search their library for a basic land card, reveal it, put it into their hand, then shuffle.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Borderland Explorer:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Hand"
+                                        },
+                                        "storeAs": "gathered1"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered1",
+                                        "selection": {
+                                            "type": "ChooseUpTo",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeSelected": "selected2",
+                                        "prompt": "Discard a card to search for a basic land card?"
+                                    },
+                                    {
+                                        "type": "Gated",
+                                        "gate": {
+                                            "type": "Gate.WhenCondition",
+                                            "condition": {
+                                                "type": "CollectionContainsMatch",
+                                                "collection": "selected2"
+                                            }
+                                        },
+                                        "then": {
+                                            "type": "StorePlayer",
+                                            "storeAs": "players3"
+                                        }
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "selected2": "collected4",
+                                "players3": "collected5"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "collected4",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Discard"
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": {
+                                    "type": "InCollection",
+                                    "collection": "collected5"
+                                }
+                            },
+                            "body": {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.MayDecide",
+                                    "prompt": "Search your library for a basic land card?"
+                                },
+                                "then": {
+                                    "type": "StorePlayer",
+                                    "storeAs": "players8"
+                                }
+                            },
+                            "collectCollections": {
+                                "players8": "collected9"
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": {
+                                    "type": "InCollection",
+                                    "collection": "collected9"
+                                }
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Library"
+                                        },
+                                        "storeAs": "gathered11",
+                                        "search": true
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered11",
+                                        "selection": {
+                                            "type": "ChooseUpTo",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "filter": "basicland",
+                                        "storeSelected": "selected12",
+                                        "prompt": "Search your library for a basic land card"
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "selected12": "collected13"
+                            }
+                        },
+                        {
+                            "type": "RevealCollection",
+                            "from": "collected13"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "collected13",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": {
+                                    "type": "InCollection",
+                                    "collection": "collected9"
+                                }
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    "ShuffleLibrary",
+                                    "EmitLibrarySearchedEvent"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "61",
+        "artist": "Lucas Graciano",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/e/dec6181f-c8bc-4858-912a-181b423185cd.jpg?1783937345",
+        "rulings": [
+            {
+                "date": "2016-08-23",
+                "text": "Players decide whether or not they’re discarding a card in turn order. Each player will know if previous players are discarding, but not what they are discarding. All cards to be discarded are set aside, then revealed and discarded simultaneously. Similarly, all basic land cards searched for are set aside, then revealed simultaneously."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Domesticated Hydra
 {
     "name": "Domesticated Hydra",

@@ -176,7 +176,7 @@ class SpellCounterer(
                     destZone,
                     ownerId, oldObject = state.objectRef(spellId), newObject = destinationObject
                 )
-            ) + listOfNotNull(LibraryShuffledEvent(ownerId).takeIf { shuffledIn }) + riderEvents
+            ) + listOfNotNull(LibraryShuffledEvent(ownerId, causeControllerId = counterRedirect.effectControllerId).takeIf { shuffledIn }) + riderEvents
         )
     }
 

@@ -75,6 +75,9 @@ data class StateDelta(
     /** Hotseat indicator. Always present in the delta; overwrites the client field. */
     val hotseat: Boolean? = null,
 
+    /** Whether turns pass the other way. Always present in the delta; overwrites the client field. */
+    val turnOrderReversed: Boolean? = null,
+
     /**
      * The viewer's decklist, sent only when it changed. Its *composition* is fixed for a whole
      * game, so in practice this fires when a card's `remaining` count moves — a draw, a mill, a

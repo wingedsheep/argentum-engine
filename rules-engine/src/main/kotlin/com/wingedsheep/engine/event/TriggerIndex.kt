@@ -46,6 +46,7 @@ enum class TriggerCategory {
     ATTACKERS_DECLARED,
     BLOCKERS_DECLARED,
     DAMAGE_RECEIVED,
+    DAMAGE_PREVENTED,
     SPELL_CAST,
     SPELL_COPIED,
     SPELL_OR_ABILITY,
@@ -388,19 +389,19 @@ class TriggerIndex(
                 is SdkGameEvent.BecomesUnattachedEvent -> BECOMES_UNATTACHED_LIST
                 is SdkGameEvent.SagaChapterResolvedEvent -> SAGA_CHAPTER_RESOLVED_LIST
                 is SdkGameEvent.PlayerLostGameEvent -> PLAYER_LOST_LIST
+                is SdkGameEvent.DamagePreventedEvent -> if (trigger.player != null) DAMAGE_PREVENTED_LIST else emptyList()
                 is SdkGameEvent.RoomFullyUnlockedEvent -> ROOM_FULLY_UNLOCKED_LIST
 
                 // Detected by a dedicated pass in TriggerDetector or the observer detectors, which
                 // need data the per-event loop doesn't carry (the source face of a door, the damage
-                // source, the dying creature's damage history). DamagePreventedEvent and
-                // CardPlayedFromPermissionEvent back linked delayed triggers only. Indexing any of
+                // source, the dying creature's damage history).
+                // CardPlayedFromPermissionEvent backs linked delayed triggers only. Indexing any of
                 // these here would fire them a second time. DamageReceivedEvent with a source filter
                 // ("a source deals damage to this") goes to the damage detector too (branch above).
                 is SdkGameEvent.BecomesPlottedEvent,
                 is SdkGameEvent.CardPlayedFromPermissionEvent,
                 is SdkGameEvent.ControlChangeEvent,
                 is SdkGameEvent.CreatureDealtDamageBySourceDiesEvent,
-                is SdkGameEvent.DamagePreventedEvent,
                 is SdkGameEvent.DealsDamageEvent,
                 is SdkGameEvent.DoorUnlockedEvent -> emptyList()
 
@@ -436,6 +437,7 @@ class TriggerIndex(
             is AttackersDeclaredEvent -> ATTACKERS_DECLARED_LIST
             is BlockersDeclaredEvent, is com.wingedsheep.engine.core.BlocksCreatedEvent -> BLOCKERS_DECLARED_LIST
             is DamageDealtEvent -> DAMAGE_RECEIVED_LIST
+            is com.wingedsheep.engine.core.DamagePreventedEvent -> DAMAGE_PREVENTED_LIST
             is SpellCastEvent -> SPELL_CAST_AND_ABILITY_LIST
             is com.wingedsheep.engine.core.SpellCopiedEvent -> SPELL_COPIED_LIST
             is com.wingedsheep.engine.core.LandPlayedEvent -> LAND_PLAYED_LIST
@@ -508,14 +510,12 @@ class TriggerIndex(
 
             // Read by a dedicated pass in TriggerDetector rather than the per-event loop:
             // sacrifice batches, control changes, plotting, door unlocks and step boundaries
-            // (StepEvent triggers). DamagePreventedEvent and CardPlayedFromPermissionEvent match
-            // only the delayed trigger whose link id they echo back.
+            // (StepEvent triggers). CardPlayedFromPermissionEvent matches its linked delayed trigger.
             is PermanentsSacrificedEvent,
             is ControlChangedEvent,
             is com.wingedsheep.engine.core.CardPlottedEvent,
             is com.wingedsheep.engine.core.DoorUnlockedEvent,
             is com.wingedsheep.engine.core.StepChangedEvent,
-            is com.wingedsheep.engine.core.DamagePreventedEvent,
             is com.wingedsheep.engine.core.CardPlayedFromPermissionEvent -> emptyList()
 
             // No trigger watches these today. A new "whenever …" pattern over one of them needs a
@@ -526,6 +526,7 @@ class TriggerIndex(
             is com.wingedsheep.engine.core.StaticEffectIgnoredEvent,
             is com.wingedsheep.engine.core.DelayedTriggerStoppedEvent,
             is com.wingedsheep.engine.core.OwnershipChangedEvent,
+            is com.wingedsheep.engine.core.TurnOrderReversedEvent,
             is com.wingedsheep.engine.core.TurnEndedByEffectEvent,
             is com.wingedsheep.engine.core.GameRestartedEvent,
             is com.wingedsheep.engine.core.SubgameStartedEvent,
@@ -538,6 +539,7 @@ class TriggerIndex(
             is com.wingedsheep.engine.core.AbilityResolvedEvent,
             is com.wingedsheep.engine.core.AttackerOrderDeclaredEvent,
             is com.wingedsheep.engine.core.RemovedFromCombatEvent,
+            is com.wingedsheep.engine.core.AttackDefenderChangedEvent,
             is com.wingedsheep.engine.core.BlockerOrderDeclaredEvent,
             is com.wingedsheep.engine.core.CardExiledWithMadnessEvent,
             is com.wingedsheep.engine.core.CardRevealedForMiracleEvent,
@@ -611,6 +613,7 @@ class TriggerIndex(
         private val ATTACKERS_DECLARED_LIST = listOf(TriggerCategory.ATTACKERS_DECLARED)
         private val BLOCKERS_DECLARED_LIST = listOf(TriggerCategory.BLOCKERS_DECLARED)
         private val DAMAGE_RECEIVED_LIST = listOf(TriggerCategory.DAMAGE_RECEIVED)
+        private val DAMAGE_PREVENTED_LIST = listOf(TriggerCategory.DAMAGE_PREVENTED)
         private val SPELL_CAST_AND_ABILITY_LIST = listOf(TriggerCategory.SPELL_CAST, TriggerCategory.SPELL_OR_ABILITY)
         private val SPELL_COPIED_LIST = listOf(TriggerCategory.SPELL_COPIED)
         private val LAND_PLAYED_LIST = listOf(TriggerCategory.LAND_PLAYED)

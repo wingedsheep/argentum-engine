@@ -91,6 +91,14 @@ class GrantedKeywordResolver(
         val colors = state.projectedState.spellColors(playerId, cardDef.colors, spellId)
         findNextSpellRider(state, playerId, cardDef, keyword, colors)?.let { return it }
         val spellZone by lazy(LazyThreadSafetyMode.NONE) { castZone(state, spellId) }
+        for (grant in state.projectedState.liveStaticGrants) {
+            val ability = grant.ability as? GrantKeywordToOwnSpells ?: continue
+            if (grant.entityId == playerId && ability.keyword == keyword &&
+                grantApplies(ability, cardDef, colors) { spellZone }
+            ) {
+                return grant.entityId
+            }
+        }
         for (permanentId in state.getBattlefield()) {
             val container = state.getEntity(permanentId) ?: continue
             val controllerId = container.get<ControllerComponent>()?.playerId ?: continue
@@ -124,6 +132,14 @@ class GrantedKeywordResolver(
         val colors = state.projectedState.spellColors(playerId, cardDef.colors, spellId)
         var count = state.pendingNextSpellKeywords.count { riderApplies(it, playerId, cardDef, keyword, colors) }
         val spellZone by lazy(LazyThreadSafetyMode.NONE) { castZone(state, spellId) }
+        for (grant in state.projectedState.liveStaticGrants) {
+            val ability = grant.ability as? GrantKeywordToOwnSpells ?: continue
+            if (grant.entityId == playerId && ability.keyword == keyword &&
+                grantApplies(ability, cardDef, colors) { spellZone }
+            ) {
+                count++
+            }
+        }
         for (permanentId in state.getBattlefield()) {
             val container = state.getEntity(permanentId) ?: continue
             val controllerId = container.get<ControllerComponent>()?.playerId ?: continue

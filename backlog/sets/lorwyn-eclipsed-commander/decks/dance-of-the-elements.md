@@ -49,7 +49,7 @@
 ## Instants (5)
 
 - [ ] 1 Crib Swap
-- [ ] 1 Kindred Summons
+- [x] 1 Kindred Summons
 - [ ] 1 Path to Exile
 - [ ] 1 Reality Shift
 - [ ] 1 Return of the Wildspeaker
@@ -88,13 +88,13 @@
 - [ ] 1 Ancient Ziggurat
 - [ ] 1 Command Tower
 - [ ] 1 Exotic Orchard
-- [ ] 1 Flamekin Village
+- [x] 1 Flamekin Village
 - [ ] 8 Forest
 - [ ] 1 Frontier Bivouac
 - [ ] 2 Island
 - [ ] 1 Jungle Shrine
 - [ ] 2 Mountain
-- [ ] 1 Opal Palace
+- [x] 1 Opal Palace
 - [ ] 1 Opulent Palace
 - [x] 1 Path of Ancestry
 - [ ] 2 Plains

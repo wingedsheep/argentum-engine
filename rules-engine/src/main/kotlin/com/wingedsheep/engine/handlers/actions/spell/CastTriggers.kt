@@ -20,6 +20,7 @@ import com.wingedsheep.engine.state.components.identity.CommanderRegistryCompone
 import com.wingedsheep.engine.state.components.player.GrantedSpellKeywordsComponent
 import com.wingedsheep.engine.state.components.stack.AdditionalEntryCounters
 import com.wingedsheep.engine.state.components.stack.EntryKeywordGrant
+import com.wingedsheep.engine.state.components.identity.CommanderComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
 import com.wingedsheep.sdk.core.Keyword
@@ -37,6 +38,7 @@ import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.effects.CopyTargetSpellEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.effects.EntryCounterScale
 import com.wingedsheep.sdk.scripting.effects.ManaSpellRider
 import com.wingedsheep.sdk.scripting.effects.StormCopyEffect
 import com.wingedsheep.sdk.scripting.references.Player
@@ -148,7 +150,14 @@ internal class CastTriggers(
         val action = spell.action
         val cardDef = spell.cardDef ?: return emptyList()
         val spellEffect = cardDef.script.spellEffect
-        if (action.castFaceDown) return emptyList()
+        // A printed cascade is a self-cast trigger in the card definition. Add one separate
+        // trigger for each grant, including on a face-down spell cast from a covered zone.
+        val grantedCascade = List(grantedKeywordResolver.countGrants(
+            state, action.playerId, cardDef, Keyword.CASCADE, action.cardId,
+        )) {
+            selfTrigger(state, spell, "cascade", com.wingedsheep.sdk.scripting.effects.CascadeEffect, "Cascade")
+        }
+        if (action.castFaceDown) return grantedCascade
         val name = spell.cardComponent.name
 
         val conspire = if (action.conspiredCreatures.isNotEmpty()) {
@@ -167,7 +176,7 @@ internal class CastTriggers(
         val storm = List(stormInstances(state, action, cardDef)) {
             selfTrigger(state, spell, "storm", copyEffect(spell, spellEffect, stormCount), "Storm — copy $name $stormCount time(s)")
         }
-        return conspire + casualty + replicate + storm
+        return conspire + casualty + replicate + storm + grantedCascade
     }
 
     private fun stormInstances(state: GameState, action: CastSpell, cardDef: CardDefinition): Int {
@@ -299,12 +308,19 @@ internal class CastTriggers(
     ): GameState {
         val action = spell.action
         if (!spellMatches(state, action, rider.spellFilter)) return state
+        // SpellCaster has already counted the current cast if it came from the command zone.
+        val multiplier = when (rider.scale) {
+            EntryCounterScale.ONCE -> 1
+            EntryCounterScale.COMMAND_ZONE_CASTS ->
+                state.getEntity(action.cardId)?.get<CommanderComponent>()?.castsFromCommandZone ?: 0
+        }
+        if (multiplier == 0) return state
         return state.updateEntity(action.cardId) { c ->
             val onStack = c.get<SpellOnStackComponent>() ?: return@updateEntity c
             c.with(
                 onStack.copy(
                     additionalEntryCounters = onStack.additionalEntryCounters +
-                        AdditionalEntryCounters(rider.counterType, rider.count)
+                        AdditionalEntryCounters(rider.counterType, rider.count * multiplier)
                 )
             )
         }

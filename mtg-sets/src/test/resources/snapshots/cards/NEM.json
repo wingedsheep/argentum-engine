@@ -425,6 +425,52 @@
     ]
 }
 
+// Dominate
+{
+    "name": "Dominate",
+    "manaCost": "{X}{1}{U}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Gain control of target creature with mana value X or less.",
+    "script": {
+        "spellEffect": {
+            "type": "GainControl",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "CompareNumericProperty",
+                                "property": "MANA_VALUE",
+                                "operator": "LTE",
+                                "amount": "XValue"
+                            }
+                        ]
+                    }
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "31",
+        "rarity": "UNCOMMON",
+        "artist": "Scott Hampton",
+        "flavorText": "\"I've come to reclaim what is mine. And you, Greven, are mine.\"\n—Volrath",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/3/63b2dcb1-8c3e-434c-865a-196d4d799706.jpg?1783945837"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Flowstone Armor
 {
     "name": "Flowstone Armor",

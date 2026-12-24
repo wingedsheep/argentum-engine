@@ -978,6 +978,13 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
         }
     }
 
+    /** Publish the source's private opponent choice and bind it to the activation. */
+    @SerialName("AtomRevealChosenOpponent")
+    @Serializable
+    data object RevealChosenOpponent : CostAtom {
+        override val description: String get() = "reveal the player you chose"
+    }
+
     /**
      * "Reveal the creature type you chose" — turn the source permanent's *secret* noted creature
      * type (see [com.wingedsheep.sdk.scripting.effects.NoteCreatureTypeEffect] with `secret = true`)

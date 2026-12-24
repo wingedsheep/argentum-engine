@@ -1173,8 +1173,8 @@ export function enterPhase(
         }
         case 'ExileFromGraveyard':
           validTargets = [...(costInfo.validExileTargets ?? [])]
-          minTargets = costInfo.exileMinCount ?? 1
-          maxTargets = costInfo.exileMaxCount ?? costInfo.validExileTargets?.length ?? 1
+          minTargets = announcedCostX(costInfo, action) ?? costInfo.exileMinCount ?? 1
+          maxTargets = announcedCostX(costInfo, action) ?? costInfo.exileMaxCount ?? costInfo.validExileTargets?.length ?? 1
           flags.isSacrificeSelection = true
           flags.targetZone = 'Graveyard'
           flags.targetDescription = costInfo.description

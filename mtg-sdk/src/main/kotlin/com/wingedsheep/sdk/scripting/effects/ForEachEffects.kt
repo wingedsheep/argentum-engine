@@ -2,6 +2,7 @@ package com.wingedsheep.sdk.scripting.effects
 
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.references.SeatDirection
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -83,7 +84,11 @@ sealed interface IterationSpace {
         val players: Player,
         @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-        val readsCollections: List<String> = emptyList()
+        val readsCollections: List<String> = emptyList(),
+        /** Keep the first seat fixed and visit the rest in this direction. */
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val direction: SeatDirection? = null,
     ) : IterationSpace
 
     /**
@@ -156,7 +161,18 @@ sealed interface IterationSpace {
      */
     @SerialName("IterationSpace.CounterKindsAmong")
     @Serializable
-    data class CounterKindsAmong(val filter: GroupFilter) : IterationSpace
+    data class CounterKindsAmong(
+        val filter: GroupFilter? = null,
+        /** With a card pool, visit distinct keyword-counter kinds printed on its cards in list order. */
+        val keywordCards: String? = null,
+        val keywords: List<com.wingedsheep.sdk.core.Keyword> = emptyList(),
+    ) : IterationSpace {
+        init {
+            require((filter != null) != (keywordCards != null) && (keywordCards != null) == keywords.isNotEmpty()) {
+                "Provide a group to inspect for counters or a card collection and an ordered list of keywords"
+            }
+        }
+    }
 
     /**
      * Iterate each **kind of counter** on one referenced permanent — "for each kind of counter
@@ -179,7 +195,7 @@ sealed interface IterationSpace {
             if (newFilter !== filter) copy(filter = newFilter) else this
         }
         is CounterKindsAmong -> {
-            val newFilter = filter.applyTextReplacement(replacer)
+            val newFilter = filter?.applyTextReplacement(replacer)
             if (newFilter !== filter) copy(filter = newFilter) else this
         }
         else -> this
@@ -267,8 +283,10 @@ data class ForEachEffect(
             is IterationSpace.Group -> renderGroupDescription(text(body), space.filter, space.noRegenerate)
             is IterationSpace.ColorsOf -> "for each color of ${space.source.description}, ${text(body)}"
             is IterationSpace.ChosenColorsOf -> "for each of the chosen colors, ${text(body)}"
-            is IterationSpace.CounterKindsAmong ->
-                "For each kind of counter among ${space.filter.description.removePrefix("all ").trimStart()}, ${bodyClauses()}"
+            is IterationSpace.CounterKindsAmong -> if (space.keywordCards != null)
+                "For each listed keyword among those cards, ${bodyClauses()}"
+            else
+                "For each kind of counter among ${requireNotNull(space.filter).description.removePrefix("all ").trimStart()}, ${bodyClauses()}"
             is IterationSpace.CounterKindsOn ->
                 "For each kind of counter on ${space.entity.description}, ${bodyClauses()}"
         }

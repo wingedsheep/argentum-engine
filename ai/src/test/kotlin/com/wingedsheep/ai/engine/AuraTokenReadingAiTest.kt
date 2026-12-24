@@ -60,7 +60,10 @@ class AuraTokenReadingAiTest : ScenarioTestBase() {
                     polarity shouldNotBe TargetPolarity.UNKNOWN
                     when (polarity) {
                         TargetPolarity.HARMFUL -> read shouldBe setOf(IntentTag.NEUTRALIZE)
-                        else -> (read == setOf(IntentTag.PUMP) || read == setOf(IntentTag.RAMP)) shouldBe true
+                        else -> if (com.wingedsheep.sdk.core.Keyword.UMBRA_ARMOR in token.keywords) {
+                            polarity shouldBe TargetPolarity.BENEFICIAL
+                            read shouldBe setOf(IntentTag.PROTECTION)
+                        } else (read == setOf(IntentTag.PUMP) || read == setOf(IntentTag.RAMP)) shouldBe true
                     }
                 }
             }

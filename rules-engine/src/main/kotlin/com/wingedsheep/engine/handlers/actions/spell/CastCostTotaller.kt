@@ -109,18 +109,16 @@ internal class CastCostTotaller(
         var effectiveCost = baseCost(state, action, cardDef, cardComponent, playForFree, castingFromCommandZone, calc)
             ?: return null
 
-        // Add kicker/offspring mana cost if kicked (only for mana-based kicker/offspring; not
-        // applicable with alternative costs).
-        if ((!playForFree && !action.useAlternativeCost) ||
-            action.declaredCostSlot == com.wingedsheep.sdk.scripting.ChoiceSlot.ADDITIONAL_COST_PAID
-        ) {
+        // A declared kicker, offspring or replicate is an additional cost, owed on top of an
+        // alternative cost and by a spell cast without paying its mana cost (CR 118.8, 118.9d).
+        if (action.declaredCostSlot != null) {
             // Summed over every declared cost: "Kicker [A] and/or [B]" kicked with both pays both
             // (CR 702.33b); a single-cost declaration is the one-element case.
             val kickerManaCost = optionalCostsManaPaid(
                 declaredOptionalCosts(
                     action,
                     com.wingedsheep.engine.mechanics.OffspringGrants.effectiveOptionalCosts(
-                        state, action.cardId, cardDef, action.playerId, cardRegistry, predicateEvaluator
+                        state, action.cardId, cardDef, action.playerId, cardRegistry, predicateEvaluator, action.faceIndex
                     )
                 ),
                 action.declaredCostTimes, action.declaredSecondCostTimes
@@ -605,7 +603,8 @@ internal class CastCostTotaller(
         AlternativeCostType.EMERGE to {
             EmergeCasts.effectiveEmerge(state, cardId, cardDef, playerId, cardRegistry, predicateEvaluator)?.let {
                 EmergeCasts.reduceForSacrifice(
-                    priced(it.cost), state, action.additionalCostPayment?.sacrificedPermanents?.firstOrNull()
+                    priced(it.cost), state, action.additionalCostPayment?.sacrificedPermanents?.firstOrNull(),
+                    offering = it.offeringType != null
                 )
             }
         },
@@ -675,7 +674,7 @@ internal class CastCostTotaller(
         // is priced here; the grant's non-mana half (Conspiracy Unraveler's "collect evidence 10") is
         // paid with the other additional costs.
         AlternativeCostType.GRANTED to {
-            calc.findAlternativeCastingCosts(state, playerId, cardDef).firstOrNull()?.let { priced(it.manaCost) }
+            calc.findAlternativeCastingCosts(state, playerId, spell).firstOrNull()?.let { priced(it.manaCost) }
         },
     )
 
@@ -767,6 +766,7 @@ internal class CastCostTotaller(
     private companion object {
         /** The alternative costs a split half can be cast for besides escape, which prices its face itself. */
         val FACE_ALTERNATIVES = setOf(
+            AlternativeCostType.GRANTED,
             AlternativeCostType.FLASHBACK, AlternativeCostType.BEAM_ME_UP, AlternativeCostType.HARMONIZE, AlternativeCostType.MAYHEM,
         )
         val GRAVEYARD_ROUTES = setOf(

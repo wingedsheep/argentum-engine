@@ -987,7 +987,7 @@ internal class CombatDamageManager(
             }
         }
         // Combat damage counts toward "sources you controlled dealt damage this turn" too.
-        newState = DamageUtils.trackDamageSourceForController(newState, sourceId)
+        newState = DamageUtils.trackDamageSourceForController(newState, sourceId, amount = effectiveAmount)
         newState = trackProwlDamageTypes(newState, sourceId, effectiveAmount, sourceProjected)
         // "Since your last turn" (Marchesa, Resolute Monarch) outlives this turn's marker.
         newState = newState.copy(
@@ -1093,7 +1093,7 @@ internal class CombatDamageManager(
             recipient = if (newState.projectedState.isCreature(targetId)) DamageRecipientKind.Creature else null
         )
         // Combat damage counts toward "sources you controlled dealt damage this turn" too.
-        newState = DamageUtils.trackDamageSourceForController(newState, sourceId)
+        newState = DamageUtils.trackDamageSourceForController(newState, sourceId, amount = amount)
         // Planeswalkers (not battles) join the source's "dealt damage to this game" memory, the
         // player half of which is recorded in DamageUtils.trackDamageReceivedByPlayer (The Fallen).
         if (counterType == com.wingedsheep.sdk.core.CounterType.LOYALTY) {
@@ -1233,7 +1233,7 @@ internal class CombatDamageManager(
                 newState, sourceId, amount, isCombatDamage = true, recipient = DamageRecipientKind.Creature
             )
             // Combat damage counts toward "sources you controlled dealt damage this turn" too.
-            newState = DamageUtils.trackDamageSourceForController(newState, sourceId)
+            newState = DamageUtils.trackDamageSourceForController(newState, sourceId, amount = amount)
             newState = DamageUtils.trackDamageDealtToCreature(newState, sourceId, targetId)
             // Snapshot the source's last-known controller / subtypes onto the recipient so observer
             // death triggers ("a creature dealt damage this turn by a Spider you controlled dies",

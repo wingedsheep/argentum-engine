@@ -18,6 +18,7 @@ import com.wingedsheep.engine.mechanics.mana.withSpendingColors
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.handlers.effects.ReplacementEffectUtils
 import com.wingedsheep.engine.legalactions.utils.CastPermissionUtils
 import com.wingedsheep.engine.legalactions.utils.donorCardsActivatedAbilities
 import com.wingedsheep.engine.legalactions.utils.donorGrantReaches
@@ -27,7 +28,6 @@ import com.wingedsheep.engine.state.activeManaSpendingScope
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import com.wingedsheep.engine.state.manaAbilitySourceAllowed
 import com.wingedsheep.engine.state.ZoneKey
-import com.wingedsheep.engine.state.components.battlefield.AbilityActivatedThisTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
@@ -59,21 +59,21 @@ import com.wingedsheep.sdk.scripting.values.ManaColorSet
 import com.wingedsheep.sdk.scripting.effects.ManaRestriction
 import com.wingedsheep.sdk.scripting.effects.ManaSpellRider
 import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
+import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.AdditionalManaOnSourceTap
 import com.wingedsheep.sdk.scripting.TappedForManaType
 import com.wingedsheep.sdk.scripting.AdditionalManaOnTap
 import com.wingedsheep.sdk.scripting.DampLandManaProduction
-import com.wingedsheep.sdk.scripting.GrantActivatedAbility
 import com.wingedsheep.sdk.scripting.TimingRule
 import com.wingedsheep.sdk.scripting.MultiplyManaOnSourceTap
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
+import com.wingedsheep.sdk.scripting.effects.AddCountersEffect
 
 /**
  * Represents the mana production capability of a source.
@@ -2037,7 +2037,8 @@ class ManaSolver private constructor(
                 // source. A permanent whose every mana ability is dry is not a mana source at all:
                 // a non-land drops out below on its own, and the land fallback is gated on the flag
                 // set here so it can't quietly re-offer the land as a colorless one.
-                if (addsNoManaRightNow(ability.effect, manaEffect, state, entityId, playerId)) {
+                val producing = afterOwnCounters(ability.effect, manaEffect, state, entityId, playerId)
+                if (addsNoManaRightNow(ability.effect, manaEffect, producing, entityId, playerId)) {
                     hadDryManaAbility = true
                     continue
                 }
@@ -2081,11 +2082,11 @@ class ManaSolver private constructor(
                                 if (!seenPrimary && leaf === manaEffect) {
                                     seenPrimary = true // the primary leaf; handled by the `when` below
                                 } else {
-                                    extraBonusByColor.merge(leaf.color, evaluateManaAmount(leaf.amount, state, entityId, playerId), Int::plus)
+                                    extraBonusByColor.merge(leaf.color, evaluateManaAmount(leaf.amount, producing, entityId, playerId), Int::plus)
                                 }
                             }
                             is AddColorlessManaEffect ->
-                                extraColorlessBonus += evaluateManaAmount(leaf.amount, state, entityId, playerId)
+                                extraColorlessBonus += evaluateManaAmount(leaf.amount, producing, entityId, playerId)
                             else -> {}
                         }
                     }
@@ -2094,7 +2095,7 @@ class ManaSolver private constructor(
                     is AddManaEffect -> {
                         combinedColors.add(effect.color)
                         effectColors.add(effect.color)
-                        val manaAmount = evaluateManaAmount(effect.amount, state, entityId, playerId)
+                        val manaAmount = evaluateManaAmount(effect.amount, producing, entityId, playerId)
                         maxManaAmount = maxOf(maxManaAmount, manaAmount)
                         recordAmount(listOf(effect.color), colorless = false, amount = manaAmount)
                         if (effect.riders.isNotEmpty()) {
@@ -2104,7 +2105,7 @@ class ManaSolver private constructor(
                     }
                     is AddColorlessManaEffect -> {
                         producesColorless = true
-                        val manaAmount = evaluateManaAmount(effect.amount, state, entityId, playerId)
+                        val manaAmount = evaluateManaAmount(effect.amount, producing, entityId, playerId)
                         maxManaAmount = maxOf(maxManaAmount, manaAmount)
                         recordAmount(emptyList(), colorless = true, amount = manaAmount)
                         colorlessRiders.addAll(effect.riders)
@@ -2123,7 +2124,7 @@ class ManaSolver private constructor(
                         // An amount sized by the color picked ("devotion to that color" — Nykthos)
                         // yields per color; a color that would add nothing isn't producible.
                         val perColor = if (effect.amount.readsChosenColor()) {
-                            resolved.associateWith { evaluateManaAmount(effect.amount, state, entityId, playerId, it) }
+                            resolved.associateWith { evaluateManaAmount(effect.amount, producing, entityId, playerId, it) }
                                 .filterValues { it > 0 }
                         } else null
                         val originalColors = perColor?.keys ?: resolved
@@ -2148,7 +2149,7 @@ class ManaSolver private constructor(
                                 recordAmount(if (colorless) emptyList() else listOf(replaced ?: color), colorless = colorless, amount = manaAmount)
                             }
                         } else if (resolved.isNotEmpty()) {
-                            val manaAmount = evaluateManaAmount(effect.amount, state, entityId, playerId)
+                            val manaAmount = evaluateManaAmount(effect.amount, producing, entityId, playerId)
                             maxManaAmount = maxOf(maxManaAmount, manaAmount)
                             recordAmount(producible, colorless = colorless, amount = manaAmount)
                             if (effect.riders.isNotEmpty()) {
@@ -2163,7 +2164,7 @@ class ManaSolver private constructor(
                         combinedColors.addAll(effect.allowedColors)
                         effectColors.addAll(effect.allowedColors)
                         if (effect.differentColors) producesDifferentColors = true
-                        val manaAmount = evaluateManaAmount(effect.amountSource, state, entityId, playerId)
+                        val manaAmount = evaluateManaAmount(effect.amountSource, producing, entityId, playerId)
                             .let { if (effect.differentColors) minOf(it, effect.allowedColors.size) else it }
                         maxManaAmount = maxOf(maxManaAmount, manaAmount)
                         recordAmount(effect.allowedColors, colorless = false, amount = manaAmount)
@@ -2568,6 +2569,30 @@ class ManaSolver private constructor(
             }
         }
         return true
+    }
+
+    /**
+     * [state] with the counters [effect] puts on its own source before [manaEffect] adds mana, so an
+     * amount that counts them reads what the activation will (Empowered Autogenerator).
+     */
+    private fun afterOwnCounters(
+        effect: Effect,
+        manaEffect: Effect,
+        state: GameState,
+        sourceId: EntityId,
+        playerId: EntityId,
+    ): GameState {
+        if (effect !is CompositeEffect) return state
+        return effect.effects.takeWhile { it !== manaEffect }.filterIsInstance<AddCountersEffect>()
+            .filter { it.target == EffectTarget.Self }
+            .fold(state) { current, leaf ->
+                val placed = ReplacementEffectUtils.applyCounterPlacementModifiers(
+                    current, sourceId, leaf.counterType, leaf.count, playerId, predicateEvaluator, byEffect = true
+                )
+                current.updateEntity(sourceId) {
+                    it.with((it.get<CountersComponent>() ?: CountersComponent()).withAdded(leaf.counterType, placed))
+                }
+            }
     }
 
     private fun evaluateManaAmount(

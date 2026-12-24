@@ -162,6 +162,8 @@ class SpellCostOffer {
     var variablePermanentsTargets = emptyList<EntityId>()
     var exileTargets = emptyList<EntityId>()
     var exileMinCount = 0
+    /** Set when "exile X cards" shares its X with the mana cost: the picker takes exactly the announced X. */
+    var exileCountIsX = false
     var collectEvidenceCost: CostAtom.CollectEvidence? = null
     var discardTargets = emptyList<EntityId>()
     var discardCount = 0

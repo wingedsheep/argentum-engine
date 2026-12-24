@@ -62,6 +62,7 @@ class CostAtomSerializationTest : FunSpec({
         // so the one whose round-trip is worth pinning separately from the literal.
         CostAtom.CollectEvidence(CostAtom.CollectEvidence.TARGET_SUM),
         CostAtom.RevealNotedCreatureType,
+        CostAtom.RevealChosenOpponent,
         CostAtom.DiscardHand,
         CostAtom.SacrificeAll(GameObjectFilter.Creature),
         CostAtom.Unattach(),

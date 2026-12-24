@@ -1007,11 +1007,12 @@ data class PlayerProtectionComponent(
     @Serializable
     data class Grant(
         val scope: com.wingedsheep.sdk.scripting.ProtectionScope,
-        val removeOn: PlayerEffectRemoval = PlayerEffectRemoval.UntilYourNextTurn
+        val removeOn: PlayerEffectRemoval = PlayerEffectRemoval.UntilYourNextTurn,
+        val fromPlayer: EntityId? = null,
     )
 
     /** Every quality the player is currently protected from. */
-    val scopes: List<com.wingedsheep.sdk.scripting.ProtectionScope> get() = grants.map { it.scope }
+    val scopes: List<com.wingedsheep.sdk.scripting.ProtectionScope> get() = grants.filter { it.fromPlayer == null }.map { it.scope }
 
     /** This component with the grants that end at [removal] dropped, or null when none remain. */
     fun expire(removal: PlayerEffectRemoval): PlayerProtectionComponent? =
@@ -1916,7 +1917,7 @@ data class OpponentCreaturesExiledThisTurnComponent(
  * turn", Valiant Rescuer).
  */
 @Serializable
-data object CycledThisTurnComponent : Component
+data class CycledThisTurnComponent(val count: Int = 1) : Component
 
 /**
  * Marks that this player has investigated (CR 701.16a) during the current turn. Set by the
@@ -2218,10 +2219,13 @@ data class DamageSourceIdentity(
  */
 @Serializable
 data class DamageSourcesThisTurnComponent(
-    val sources: Set<DamageSourceIdentity> = emptySet()
+    val sources: Set<DamageSourceIdentity> = emptySet(),
+    val greatestAmount: Int = 0,
 ) : Component {
-    fun adding(source: DamageSourceIdentity): DamageSourcesThisTurnComponent =
-        if (source in sources) this else copy(sources = sources + source)
+    fun adding(source: DamageSourceIdentity, amount: Int = 0): DamageSourcesThisTurnComponent = copy(
+        sources = if (source in sources) sources else sources + source,
+        greatestAmount = maxOf(greatestAmount, amount),
+    )
 }
 
 /**
@@ -2746,7 +2750,10 @@ data class SkipNextTurnComponent(
  *   source is unknown (defensive — the sequence still runs).
  */
 @Serializable
-data class EndTheTurnRequestedComponent(val sourceId: EntityId? = null) : Component
+data class EndTheTurnRequestedComponent(
+    val sourceId: EntityId? = null,
+    val scope: com.wingedsheep.sdk.scripting.effects.EndingScope = com.wingedsheep.sdk.scripting.effects.EndingScope.TURN,
+) : Component
 
 /**
  * "You choose which creatures attack this turn. You choose which creatures block this turn and how

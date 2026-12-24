@@ -217,6 +217,7 @@ class ChooseOnePerCategoryExecutor(
     private fun controllerOf(state: GameState, entityId: EntityId): EntityId? =
         state.projectedState.getController(entityId)
             ?: state.getEntity(entityId)?.get<ControllerComponent>()?.playerId
+            ?: state.getEntity(entityId)?.get<CardComponent>()?.ownerId
 
     private fun pauseForChoice(
         state: GameState,
@@ -255,9 +256,8 @@ class ChooseOnePerCategoryExecutor(
             maxSelections = 1,
             ordered = false,
             phase = DecisionPhase.RESOLUTION,
-            // On-battlefield selection: the chooser is picking among permanents already in play,
-            // where counters, auras and duplicates matter (see the UX rules in AGENTS.md).
-            useTargetingUI = true,
+            // Revealed library cards need the card picker, permanents use the battlefield.
+            useTargetingUI = candidates.all { it in state.getBattlefield() },
             answer = continuation
         )
 

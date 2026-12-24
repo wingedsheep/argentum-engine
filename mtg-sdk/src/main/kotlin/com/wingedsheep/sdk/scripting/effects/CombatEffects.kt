@@ -806,8 +806,7 @@ data class RemoveFromCombatEffect(
  * planeswalker or battle, another player) breaks the requirement; if it can't attack that defender
  * at all (the player has left the game, the planeswalker has left the battlefield or stopped being
  * a planeswalker, a "can't attack you" effect protects them), it is under no requirement and may
- * attack anyone or not attack. [MustAttackWindow.ControllersNextCombat] and
- * [MustAttackWindow.ThisCombat] take no defender.
+ * attack anyone or not attack. Only [MustAttackWindow.ControllersNextCombat] takes no defender.
  *
  * @property target The creature to mark (typically EffectTarget.IterationEntity within ForEachInGroup)
  * @property window How long the requirement binds — see [MustAttackWindow].
@@ -822,7 +821,7 @@ data class MarkMustAttackEffect(
     val defender: EffectTarget? = null
 ) : Effect {
     init {
-        require(defender == null || (window != MustAttackWindow.ControllersNextCombat && window != MustAttackWindow.ThisCombat)) {
+        require(defender == null || window != MustAttackWindow.ControllersNextCombat) {
             "MarkMustAttackEffect names no defender for MustAttackWindow.$window"
         }
     }
@@ -1291,3 +1290,23 @@ private fun Duration.asWindow(): String = when (this) {
     Duration.EndOfNextTurn -> "this turn and next turn"
     else -> description
 }
+
+/** The effect controller reselects what [target] is attacking. Attack declarations stay unchanged. */
+@Serializable
+@SerialName("ReselectAttackDefender")
+data class ReselectAttackDefenderEffect(
+    val target: EffectTarget,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val assignment: AttackAssignment = AttackAssignment.RESELECT,
+) : Effect {
+    override val description: String = when (assignment) {
+        AttackAssignment.RESELECT -> "reselect which player or permanent ${target.description} is attacking"
+        AttackAssignment.RESELECT_PLAYER -> "reselect which player ${target.description} is attacking"
+        AttackAssignment.JOIN_ATTACK -> "choose a player or planeswalker its controller is attacking. ${target.description} is attacking it"
+    }
+}
+
+/** Move an existing attacker or add a creature to an attack already in progress. */
+@Serializable
+enum class AttackAssignment { RESELECT, JOIN_ATTACK, RESELECT_PLAYER }

@@ -331,6 +331,9 @@ object Costs {
      */
     val RevealNotedCreatureType: AbilityCost = AbilityCost.Atom(CostAtom.RevealNotedCreatureType)
 
+    /** Reveal the opponent this player secretly chose for this object. */
+    val RevealChosenOpponent: AbilityCost = AbilityCost.Atom(CostAtom.RevealChosenOpponent)
+
     /**
      * "Unattach this Equipment" (Sunforger) — detach the source from the permanent it is attached
      * to, without moving zones (CR 701.3d). Only payable while it *is* attached, which is the whole

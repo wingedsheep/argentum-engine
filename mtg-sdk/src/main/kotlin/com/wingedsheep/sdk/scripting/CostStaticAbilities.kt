@@ -90,7 +90,7 @@ data class ModifySpellCost(
                 "Spells your opponents cast from ${describeZones(target.zones)}"
             is SpellCostTarget.YouCastFromZones ->
                 "Spells you cast from ${describeZones(target.zones)}"
-            SpellCostTarget.FaceDownYouCast -> "Face-down creature spells you cast"
+            SpellCostTarget.FaceDownYouCast -> "Face-down creature $noun you cast"
             SpellCostTarget.MorphActivation -> "All morph costs"
         }
         val verb = when (modification) {
@@ -618,6 +618,13 @@ sealed interface CostGating {
 sealed interface CostReductionSource {
     val description: String
 
+    /** Number of the colors chosen by the modifier's source that the spell has. */
+    @SerialName("ChosenColorsOfSpell")
+    @Serializable
+    data object ChosenColorsOfSpell : CostReductionSource {
+        override val description: String = "the number of chosen colors this spell is"
+    }
+
     /**
      * Vivid - reduces cost by number of colors among permanents you control.
      */
@@ -648,6 +655,17 @@ sealed interface CostReductionSource {
     @Serializable
     data object YourSpeed : CostReductionSource {
         override val description: String = "your speed"
+    }
+
+    /**
+     * Reads the spell's own history if it is one of the modifier controller's commanders.
+     * [Dynamic] can count all commanders but cannot identify the particular spell being priced.
+     * [ChosenTargets] sees that spell's targets, not its identity.
+     */
+    @SerialName("CommanderSpellCasts")
+    @Serializable
+    data object CommanderSpellCasts : CostReductionSource {
+        override val description: String = "each time your commander has been cast from the command zone this game"
     }
 
     /**
@@ -1308,7 +1326,8 @@ data class ReduceActivatedAbilityCost(
     val excludeManaAbilities: Boolean = false,
     val reach: ActivatedAbilityReach = ActivatedAbilityReach.MATCHING_PERMANENTS,
     val keyword: com.wingedsheep.sdk.core.Keyword? = null,
-    val firstEachTurn: Boolean = false
+    val firstEachTurn: Boolean = false,
+    val cyclingOnly: Boolean = false
 ) : StaticAbility {
     init {
         require(!(firstEachTurn && reach != ActivatedAbilityReach.MATCHING_PERMANENTS)) {
@@ -1318,6 +1337,7 @@ data class ReduceActivatedAbilityCost(
 
     override val description: String = buildString {
         val abilities = when {
+            cyclingOnly -> "cycling abilities"
             keyword != null -> "${keyword.displayName.lowercase()} abilities"
             onceOnlyKind != null -> "${onceOnlyKind.displayName} abilities"
             else -> "activated abilities"
@@ -1330,6 +1350,7 @@ data class ReduceActivatedAbilityCost(
             val who = reach.activatorPhrase
             append(
                 when {
+                    cyclingOnly -> "Cycling abilities $who"
                     keyword != null -> "${keyword.displayName} abilities $who"
                     onceOnlyKind != null -> "${onceOnlyKind.displayName.replaceFirstChar { it.uppercase() }} abilities $who"
                     else -> "Abilities $who"

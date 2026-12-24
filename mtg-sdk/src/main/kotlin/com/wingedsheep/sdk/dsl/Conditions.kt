@@ -1632,6 +1632,10 @@ object Conditions {
     fun SourceAttackedPlayerThisTurn(player: Player = Player.You): ConditionInterface =
         com.wingedsheep.sdk.scripting.conditions.SourceAttackedPlayerThisTurn(player)
 
+    /** Whether this permanent attacked [player] during [attacker]'s previous combat. */
+    fun SourceAttackedDuringLastCombat(player: Player, attacker: Player = Player.You): ConditionInterface =
+        com.wingedsheep.sdk.scripting.conditions.SourceAttackedPlayerThisTurn(player, lastCombatOf = attacker)
+
     /**
      * If any of the creatures this "whenever [player] attack(s) with …" trigger counted were
      * declared attacking [player] directly — frozen as the trigger fired. "They draw a card if none
@@ -1916,6 +1920,10 @@ object Conditions {
         defender: Player = Player.You
     ): ConditionInterface =
         com.wingedsheep.sdk.scripting.conditions.PlayerAttackedPlayerThisTurn(attacker, defender)
+
+    /** During the attacker's most recent completed turn, including any extra combats. */
+    fun PlayerAttackedDuringLastTurn(attacker: Player, defender: Player = Player.You): ConditionInterface =
+        com.wingedsheep.sdk.scripting.conditions.PlayerAttackedPlayerThisTurn(attacker, defender, lastOwnTurn = true)
 
     /**
      * As long as you've cast [atLeast] or more spells matching [filter] this turn.
@@ -2372,6 +2380,10 @@ object Conditions {
      */
     fun candidateHasMostLife(): ConditionInterface =
         PlayerHasMostLife(Player.Candidate)
+
+    /** Candidate restriction: the player being considered is an opponent of [player]. */
+    fun candidateIsOpponentOf(player: Player): ConditionInterface =
+        com.wingedsheep.sdk.scripting.conditions.PlayerIs(Player.Candidate, player, opponentOf = true)
 
     /**
      * Candidate restriction: the player being considered is [player]. Wrapped in [Not] it backs

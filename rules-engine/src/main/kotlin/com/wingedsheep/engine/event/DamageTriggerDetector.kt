@@ -1,5 +1,9 @@
 package com.wingedsheep.engine.event
 
+import com.wingedsheep.engine.state.components.battlefield.entitiesChoice
+import com.wingedsheep.sdk.scripting.ChoiceSlot
+import com.wingedsheep.sdk.scripting.events.DamagePredicate
+
 import com.wingedsheep.engine.mechanics.monarch.MonarchService
 import com.wingedsheep.engine.core.DamageDealtEvent
 import com.wingedsheep.engine.core.ZoneChangeEvent
@@ -408,7 +412,10 @@ class DamageTriggerDetector(
                 sourceId = sourceId,
                 sourceName = sourceName,
                 controllerId = controllerId,
-                triggerContext = observerContext(trigger, event, state)
+                triggerContext = observerContext(trigger, event, state).let { context ->
+                    if (DamagePredicate.RecipientInChosenPair !in trigger.requires) context
+                    else context.copy(capturedEntityIds = listOfNotNull(otherChosenPlayer(state, sourceId, event.targetId)))
+                }
             )
         )
     }
@@ -553,4 +560,10 @@ internal fun damageObserverBucket(trigger: EventPattern.DealsDamageEvent): Damag
 private fun isGeneralDamageObserver(ability: TriggeredAbility): Boolean {
     val trigger = ability.trigger
     return trigger is EventPattern.DealsDamageEvent && damageObserverBucket(trigger) == DamageObserverBucket.General
+}
+
+/** Freeze the counterpart at damage time. The source and its choice can disappear before resolution. */
+internal fun otherChosenPlayer(state: GameState, sourceId: EntityId, recipient: EntityId): EntityId? {
+    val pair = state.getEntity(sourceId)?.entitiesChoice(ChoiceSlot.PLAYER)?.entityIds ?: return null
+    return if (recipient in pair) pair.singleOrNull { it != recipient } else null
 }

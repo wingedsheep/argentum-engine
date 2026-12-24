@@ -205,6 +205,7 @@ class GrantMayPlayFromExileExecutor : EffectExecutor<GrantMayPlayFromExileEffect
                     castColorCount = effect.castColorCount,
                     castSpellTypes = effect.castSpellTypes,
                     playsRemaining = effect.maxPlays,
+                    castTypeHistory = if (effect.onePerCardType) emptyList() else null,
                     timestamp = state.timestamp,
                 )
             )

@@ -483,7 +483,12 @@ internal class AttackPhaseManager(
                     updated = updated.with(
                         com.wingedsheep.engine.state.components.combat.PlayerAttackersThisCombatComponent(
                             container.get<com.wingedsheep.engine.state.components.combat.PlayerAttackersThisCombatComponent>()
-                                ?.attackerIds.orEmpty() + memberAttackers.keys
+                                ?.attackerIds.orEmpty() + memberAttackers.keys,
+                            container.get<com.wingedsheep.engine.state.components.combat.PlayerAttackersThisCombatComponent>()
+                                ?.defendingPlayerIds.orEmpty() + attackedPlayers.filter { state.areOpponents(member, it) },
+                            directAttacks = memberAttackers.mapNotNull { (id, defender) ->
+                                if (defender in state.turnOrder) state.objectRef(id)?.let { it to defender } else null
+                            },
                         )
                     )
                     if (attackedPlayers.isNotEmpty()) {

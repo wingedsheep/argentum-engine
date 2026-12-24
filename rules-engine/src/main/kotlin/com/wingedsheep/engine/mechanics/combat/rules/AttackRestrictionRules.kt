@@ -232,7 +232,9 @@ class CantAttackUnlessDefenderRule(
             is CantAttackUnless -> ability.takeIf {
                 (attackingAPlayer || it.coversPlaneswalkers) &&
                     coversAttacker(predicateEvaluator, ctx, holder, you, it.filter) &&
-                    !predicateEvaluator.conditions.evaluate(state, it.condition, restrictionContext(holder, you))
+                    ((!attackingAPlayer && it.excludedDefenderTypes.any { type ->
+                        type.name in projected.getTypes(defenderId)
+                    }) || !predicateEvaluator.conditions.evaluate(state, it.condition, restrictionContext(holder, you)))
             }
             else -> null
         }
@@ -365,9 +367,12 @@ class CantAttackYouDefenderRule(
                     EffectContext(sourceId = holder, controllerId = you)) &&
                     violates(holder, you, ability.ability)
             is CompositeStaticAbility -> ability.abilities.any { violates(holder, you, it) }
-            is CantAttackYou ->
-                you == defendingPlayer && (isPlayer || ability.coversPlaneswalkers) &&
+            is CantAttackYou -> {
+                val protected = if (ability.protectedPlayer == com.wingedsheep.sdk.scripting.references.Player.OwnerOfSource)
+                    state.getEntity(holder)?.get<CardComponent>()?.ownerId else you
+                protected == defendingPlayer && (isPlayer || ability.coversPlaneswalkers) &&
                     coversAttacker(predicateEvaluator, ctx, holder, you, ability.filter)
+            }
             else -> false
         }
 
@@ -391,7 +396,7 @@ class CantAttackYouDefenderRule(
             }
         }
         for (grant in projected.liveStaticGrants) {
-            if (grant.entityId !in battlefield) continue
+            if (grant.entityId !in battlefield && grant.entityId !in state.turnOrder) continue
             val you = grant.controllerId ?: projected.getController(grant.entityId) ?: continue
             if (violates(grant.entityId, you, grant.ability)) return error()
         }

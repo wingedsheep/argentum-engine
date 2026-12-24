@@ -96,6 +96,7 @@ enum class Keyword(val displayName: String) {
     WARD("Ward"),
     PROTECTION("Protection"),
     PROTECTION_FROM_EACH_OPPONENT("Protection from each opponent"),
+    PROTECTION_FROM_CHOSEN_PLAYER("Protection from the chosen player"),
 
     /**
      * Umbra armor (CR 702.89a; printed as "totem armor" before 2023, CR 702.89b). A static ability
@@ -244,6 +245,7 @@ enum class Keyword(val displayName: String) {
      * sacrificed. See [com.wingedsheep.sdk.scripting.KeywordAbility.Emerge].
      */
     EMERGE("Emerge"),
+    OFFERING("Offering"),
 
     // ── Spell mechanics ─────────────────────────────────────
     STORM("Storm"),

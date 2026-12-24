@@ -662,7 +662,7 @@ internal class NonPermanentSpellResolver(
         // not shuffle) is left alone.
         if ((omenFaceShuffle || selfShuffleIntoLibrary) && destinationZone == Zone.LIBRARY) {
             newState = SpellZoneMoves.shuffleOwnerLibrary(newState, ownerId)
-            events.add(LibraryShuffledEvent(ownerId))
+            events.add(LibraryShuffledEvent(ownerId, causeControllerId = spellComponent.casterId))
         }
         return newState
     }
@@ -737,7 +737,7 @@ internal class NonPermanentSpellResolver(
             !destination.omenFaceShuffle && !destination.selfShuffleIntoLibrary
         ) {
             newState = SpellZoneMoves.shuffleOwnerLibrary(newState, ownerId)
-            events.add(LibraryShuffledEvent(ownerId))
+            events.add(LibraryShuffledEvent(ownerId, causeControllerId = redirect.effectControllerId))
         }
 
         redirect.additionalEffect?.let { extra ->

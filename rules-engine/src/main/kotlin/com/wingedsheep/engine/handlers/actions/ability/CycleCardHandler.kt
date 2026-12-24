@@ -155,7 +155,7 @@ class CycleCardHandler(
                     com.wingedsheep.engine.core.ChooseNumberDecision(
                         id = decisionId,
                         playerId = action.playerId,
-                        prompt = if (castPermissionUtils?.hasFreeCycling(state, action.playerId) == true) {
+                        prompt = if (!action.payPrintedCost && castPermissionUtils?.hasFreeCycling(state, action.playerId) == true) {
                             "Choose X for cycling ${cardComponent.name} (0-$maxX; X = 0 cycles it for {0})"
                         } else {
                             "Choose X for cycling ${cardComponent.name} (0-$maxX)"
@@ -302,7 +302,7 @@ class CycleCardHandler(
         val firstCycleThisTurn = currentState.getEntity(action.playerId)?.has<CycledThisTurnComponent>() != true
         currentState = currentState.updateEntity(action.playerId) { player ->
             player.with((player.get<CardsCycledThisGameComponent>() ?: CardsCycledThisGameComponent()).record(cardComponent.name))
-                .with(CycledThisTurnComponent)
+                .with(CycledThisTurnComponent((player.get<CycledThisTurnComponent>()?.count ?: 0) + 1))
         }
 
         // Emit cycling event (for cycling triggers like Astral Slide)
@@ -351,7 +351,7 @@ class CycleCardHandler(
      * see [CastPermissionUtils.cyclingBaseCost].
      */
     private fun baseCost(state: GameState, action: CycleCard, printed: ManaCost, xValue: Int?): ManaCost =
-        castPermissionUtils?.cyclingBaseCost(printed, xValue, state, action.playerId)
+        castPermissionUtils?.cyclingBaseCost(printed, xValue, state, action.playerId, action.payPrintedCost)
             ?: printed.withXAs(xValue ?: 0)
 
     /**
@@ -360,13 +360,13 @@ class CycleCardHandler(
      * the X-substituted cost: the total is locked in once X is announced (CR 601.2f via 602.2b).
      */
     private fun reduced(state: GameState, action: CycleCard, cost: ManaCost): ManaCost =
-        castPermissionUtils?.applyActivatedAbilityCostReduction(cost, state, action.cardId, action.playerId)
+        castPermissionUtils?.applyActivatedAbilityCostReduction(cost, state, action.cardId, action.playerId, isCycling = true)
             ?: cost
 
     /** The life or sacrifice this cycle owes besides mana; null when none, or under a free-cycling grant. */
     private fun nonManaCost(state: GameState, action: CycleCard, option: KeywordAbility.Cycling): CostAtom? =
         if (castPermissionUtils == null) option.nonManaCost
-        else castPermissionUtils.cyclingNonManaCost(option.nonManaCost, state, action.playerId, option.cost)
+        else castPermissionUtils.cyclingNonManaCost(option.nonManaCost, state, action.playerId, option.cost, action.payPrintedCost)
 
     private fun isCyclingPrevented(state: GameState): Boolean {
         for (entityId in state.getBattlefield()) {

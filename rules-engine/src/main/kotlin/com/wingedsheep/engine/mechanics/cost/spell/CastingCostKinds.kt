@@ -1,14 +1,17 @@
 package com.wingedsheep.engine.mechanics.cost.spell
 
+import com.wingedsheep.engine.core.AlternativeCostType
 import com.wingedsheep.engine.state.LifePaymentPurpose
 
 import com.wingedsheep.engine.core.CardsRevealedEvent
+import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.CountersAddedEvent
 import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.core.tap
 import com.wingedsheep.engine.handlers.CostHandler
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.handlers.actions.spell.altAllows
 import com.wingedsheep.engine.handlers.costs.ChoiceCostResolver
 import com.wingedsheep.engine.handlers.costs.ForageCostResolver
 import com.wingedsheep.engine.handlers.effects.DamageUtils
@@ -201,10 +204,33 @@ internal object VariableCardsCostKind : SpellCostKind<AdditionalCost.VariableCar
         costs: List<AdditionalCost>,
         predicateEvaluator: PredicateEvaluator,
         castCardId: EntityId?,
+        manaHasX: Boolean,
     ): Int? = SpellCosts.flattenComposites(costs)
         .filterIsInstance<AdditionalCost.VariableCards>()
-        .filter { it.action == CardCostAction.DISCARD }
-        .minOfOrNull { cost -> handCandidates(state, payerId, castCardId, cost.filter, predicateEvaluator).size }
+        .filter { it.action == CardCostAction.DISCARD || manaHasX }
+        .minOfOrNull { cost ->
+            when (cost.action) {
+                CardCostAction.DISCARD -> handCandidates(state, payerId, castCardId, cost.filter, predicateEvaluator).size
+                CardCostAction.EXILE -> state.getZone(ZoneKey(payerId, cost.fromZone.toZone())).count {
+                    it != castCardId && predicateEvaluator.matches(
+                        state, state.projectedState, it, cost.filter, PredicateContext(controllerId = payerId)
+                    )
+                }
+            }
+        }
+
+    /**
+     * The X an "exile X cards" cost must match: the one paid for in the spell's own `{X}` (Skeletal
+     * Scrying). Null when the exile defines X itself, as in a flashback cost of this shape.
+     */
+    private fun exileX(action: CastSpell, state: GameState): Int? = when {
+        action.useAlternativeCost && action.altAllows(AlternativeCostType.FLASHBACK) -> action.xValue
+        manaCostHasX(state, action.cardId) -> action.xValue ?: 0
+        else -> null
+    }
+
+    private fun manaCostHasX(state: GameState, cardId: EntityId) =
+        state.getEntity(cardId)?.get<CardComponent>()?.manaCost?.hasX == true
 
     // `canPay` has no cast in hand and can't exclude the card being cast; `enumerate` does.
     override fun canPay(state: GameState, payerId: EntityId, cost: AdditionalCost.VariableCards, costHandler: CostHandler): Boolean {
@@ -220,6 +246,7 @@ internal object VariableCardsCostKind : SpellCostKind<AdditionalCost.VariableCar
             CardCostAction.EXILE -> {
                 offer.exileTargets = pool
                 offer.exileMinCount = cost.minCount
+                offer.exileCountIsX = manaCostHasX(env.state, env.castCardId)
             }
             CardCostAction.DISCARD -> {
                 offer.discardTargets = pool
@@ -292,6 +319,10 @@ internal object VariableCardsCostKind : SpellCostKind<AdditionalCost.VariableCar
         val announcedX = check.action.xValue
         if (cost.action == CardCostAction.DISCARD && announcedX != null && picks.size != announcedX) {
             return "You must discard exactly $announcedX card(s) to cast this spell (X = $announcedX)"
+        }
+        if (cost.action == CardCostAction.EXILE) {
+            val x = exileX(check.action, state)
+            if (x != null && picks.size != x) return "You must exile exactly $x card(s) to cast this spell (X = $x)"
         }
         if (picks.size < cost.minCount) {
             return "You must ${cost.verb} at least ${cost.minCount} ${cost.filter.description}(s) from your ${cost.fromZone.description}"

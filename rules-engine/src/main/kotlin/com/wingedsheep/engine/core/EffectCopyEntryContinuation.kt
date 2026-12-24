@@ -13,6 +13,7 @@ data class EffectCopyEntryContinuation(
     val context: EffectContext,
     val entityId: EntityId,
     val replacement: EntersAsCopy,
+    val exilePair: CopyExilePair? = null,
 ) : AnswerContinuation
 
 /**
