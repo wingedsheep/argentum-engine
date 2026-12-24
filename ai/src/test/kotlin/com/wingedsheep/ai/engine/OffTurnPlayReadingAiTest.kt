@@ -29,6 +29,10 @@ class OffTurnPlayReadingAiTest : FunSpec({
         tags("Vedalken Orrery") shouldContain IntentTag.OFF_TURN_PLAY
     }
 
+    test("creature cards that have flash off the battlefield read as off-turn play") {
+        tags("Teferi, Mage of Zhalfir") shouldContain IntentTag.OFF_TURN_PLAY
+    }
+
     test("an untap over creatures alone is combat, not mana on their turn") {
         val drumbellower = tags("Drumbellower")
         drumbellower shouldContain IntentTag.COMBAT_ENHANCEMENT

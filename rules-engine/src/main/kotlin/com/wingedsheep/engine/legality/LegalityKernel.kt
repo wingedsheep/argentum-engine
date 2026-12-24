@@ -284,6 +284,7 @@ class LegalityKernel(
         return CastZoneResolver.matchesCardFilter(
             card, grant.filter, state, granter.granterId, state.projectedState.colorSetOf(cardId),
             subtypes = CastZoneResolver.effectiveSubtypes(state, cardId, card),
+            grantedKeywords = state.projectedState.offBattlefieldGrantedKeywords(state, cardId),
         )
     }
 

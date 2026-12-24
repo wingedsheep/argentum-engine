@@ -15,6 +15,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
+import com.wingedsheep.engine.state.components.identity.isCopyOfSpell
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 
 private val allCreatureTypes = Subtype.ALL_CREATURE_TYPES.toSet()
@@ -166,6 +167,11 @@ data class ProjectedValues(
      */
     val removesGraveyardAbilitiesAt: Long? = null,
     /**
+     * The working "cards you own that aren't on the battlefield have [keyword]" grants of this
+     * permanent (Teferi, Mage of Zhalfir). Read through [ProjectedState.offBattlefieldKeywordRules].
+     */
+    val offBattlefieldKeywordGrants: List<Modification.GrantKeywordOffBattlefield> = emptyList(),
+    /**
      * True when every "loses all abilities" effect on this object spared its mana abilities
      * (Blood Sun: "all lands lose all abilities except mana abilities"). Only meaningful with
      * [lostAllAbilities]; readers of mana abilities ask [ProjectedState.hasLostManaAbilities].
@@ -207,6 +213,19 @@ class OffBattlefieldColorRule(
 }
 
 /**
+ * One working [Modification.GrantKeywordOffBattlefield]: the cards [ownerId] owns off the
+ * battlefield that match [eligibility] have [keyword]. [sourceId] is the permanent granting it.
+ */
+class OffBattlefieldKeywordRule(
+    val ownerId: EntityId,
+    val keyword: String,
+    val eligibility: GameObjectFilter,
+    val sourceId: EntityId,
+    /** Whether the object, as the given state describes it, matches [eligibility]. */
+    val eligible: (GameState, EntityId) -> Boolean,
+)
+
+/**
  * The full projected game state.
  */
 class ProjectedState(
@@ -233,6 +252,12 @@ class ProjectedState(
      * a spell mid-resolution (popped off the stack list, still a spell) is reached too.
      */
     val offBattlefieldColorRules: List<OffBattlefieldColorRule> = emptyList(),
+    /**
+     * Keywords granted to cards **off the battlefield** (Teferi, Mage of Zhalfir). Empty for
+     * virtually every game state. Read lazily per object, so a card judged as the face it is about
+     * to be cast as is matched by that face.
+     */
+    val offBattlefieldKeywordRules: List<OffBattlefieldKeywordRule> = emptyList(),
     /** See [ProjectionReuse.readsOnlyPermanents]. */
     internal val readsOnlyPermanents: Boolean = false
 ) {
@@ -349,6 +374,24 @@ class ProjectedState(
      * checks everywhere a filter is evaluated.
      */
     fun crossZoneGrantedCardTypes(entityId: EntityId): Set<String> = crossZoneCardTypes[entityId] ?: emptySet()
+
+    /**
+     * The keywords an off-battlefield `GrantKeyword` gives [entityId], a card in any zone but the
+     * battlefield or a spell that is a card (a copy of a spell isn't one). [state] is the state
+     * describing the object, which may carry the characteristics it is about to be cast with. A
+     * graveyard card under a newer "Cards in graveyards lose all abilities" has none.
+     */
+    fun offBattlefieldGrantedKeywords(state: GameState, entityId: EntityId): Set<String> {
+        if (offBattlefieldKeywordRules.isEmpty() || projectedValues.containsKey(entityId)) return emptySet()
+        val container = state.getEntity(entityId) ?: return emptySet()
+        val ownerId = container.get<CardComponent>()?.ownerId ?: return emptySet()
+        if (entityId in state.getBattlefield() || container.isCopyOfSpell()) return emptySet()
+        return offBattlefieldKeywordRules
+            .filter {
+                it.ownerId == ownerId && it.eligible(state, entityId) && !graveyardGrantFromLost(entityId, it.sourceId)
+            }
+            .mapTo(linkedSetOf()) { it.keyword }
+    }
 
     fun getBaseState(): GameState = baseState
 

@@ -17,6 +17,7 @@ import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.identity.isCopyOfSpell
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.chosenSubtype
 import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
@@ -2904,10 +2905,7 @@ class TriggerMatcher(
         // is a card (CR 707.10a sweeps them out of every non-stack zone for that reason).
         SpellCastPredicate.IsCard -> {
             val spell = state.getEntity(event.spellEntityId)
-            spell != null &&
-                spell.get<com.wingedsheep.engine.state.components.identity.CopyOfComponent>()
-                    ?.let { it.originalCardComponent == null } != true &&
-                !spell.has<com.wingedsheep.engine.state.components.battlefield.PreparedSpellCopyComponent>()
+            spell != null && !spell.isCopyOfSpell()
         }
         SpellCastPredicate.HasXInCost ->
             state.getEntity(event.spellEntityId)?.get<CardComponent>()?.manaCost?.hasX == true

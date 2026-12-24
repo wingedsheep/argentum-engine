@@ -1033,12 +1033,12 @@ class CastZoneResolver(
                         ?.get<CastFromTopOfLibraryUsesThisTurnComponent>()?.uses ?: 0
                     val maxCasts = unwrapped.maxCastsPerTurn
                     val hasUse = maxCasts == null || uses < maxCasts
-                    if (hasUse && matchesCardFilter(cardComponent, unwrapped.filter, state, entityId, state.projectedState.colorSetOf(cardId), subtypes = effectiveSubtypes(state, cardId, cardComponent))) return true
+                    if (hasUse && matchesCardFilter(cardComponent, unwrapped.filter, state, entityId, state.projectedState.colorSetOf(cardId), subtypes = effectiveSubtypes(state, cardId, cardComponent), grantedKeywords = state.projectedState.offBattlefieldGrantedKeywords(state, cardId))) return true
                 }
                 if (unwrapped is PlayLandsAndCastFilteredFromTopOfLibrary) {
                     // A null spellFilter is a lands-only permission: nothing is castable.
                     val spellFilter = unwrapped.spellFilter
-                    if (spellFilter != null && matchesCardFilter(cardComponent, spellFilter, colors = state.projectedState.colorSetOf(cardId), subtypes = effectiveSubtypes(state, cardId, cardComponent))) return true
+                    if (spellFilter != null && matchesCardFilter(cardComponent, spellFilter, colors = state.projectedState.colorSetOf(cardId), subtypes = effectiveSubtypes(state, cardId, cardComponent), grantedKeywords = state.projectedState.offBattlefieldGrantedKeywords(state, cardId))) return true
                 }
             }
         }
@@ -1070,10 +1070,10 @@ class CastZoneResolver(
                 } else ability
                 if (unwrapped is PlayFromTopOfLibrary) return null
                 if (unwrapped is PlayLandsAndCastFilteredFromTopOfLibrary &&
-                    unwrapped.spellFilter?.let { matchesCardFilter(cardComponent, it, colors = state.projectedState.colorSetOf(cardId), subtypes = effectiveSubtypes(state, cardId, cardComponent)) } == true
+                    unwrapped.spellFilter?.let { matchesCardFilter(cardComponent, it, colors = state.projectedState.colorSetOf(cardId), subtypes = effectiveSubtypes(state, cardId, cardComponent), grantedKeywords = state.projectedState.offBattlefieldGrantedKeywords(state, cardId)) } == true
                 ) return null
                 if (unwrapped !is CastSpellTypesFromTopOfLibrary ||
-                    !matchesCardFilter(cardComponent, unwrapped.filter, state, entityId, state.projectedState.colorSetOf(cardId), subtypes = effectiveSubtypes(state, cardId, cardComponent))
+                    !matchesCardFilter(cardComponent, unwrapped.filter, state, entityId, state.projectedState.colorSetOf(cardId), subtypes = effectiveSubtypes(state, cardId, cardComponent), grantedKeywords = state.projectedState.offBattlefieldGrantedKeywords(state, cardId))
                 ) continue
                 // An unlimited cost-free grant wins outright. An unlimited *costed* one (Falco Spara)
                 // doesn't: a limited free grant covering the card is what waives that cost, so its
@@ -1124,7 +1124,7 @@ class CastZoneResolver(
                     else -> continue
                 }
                 if (filter == null || rider == null) continue
-                if (!matchesCardFilter(cardComponent, filter, state, entityId, state.projectedState.colorSetOf(cardId), subtypes = effectiveSubtypes(state, cardId, cardComponent))) continue
+                if (!matchesCardFilter(cardComponent, filter, state, entityId, state.projectedState.colorSetOf(cardId), subtypes = effectiveSubtypes(state, cardId, cardComponent), grantedKeywords = state.projectedState.offBattlefieldGrantedKeywords(state, cardId))) continue
                 riders.add(TopLibraryCastRider(rider, filter, entityId))
             }
         }
@@ -1158,10 +1158,10 @@ class CastZoneResolver(
                     ability.ability
                 } else ability
                 if (unwrapped is PlayLandsAndCastFilteredFromTopOfLibrary &&
-                    unwrapped.spellFilter?.let { matchesCardFilter(cardComponent, it, colors = state.projectedState.colorSetOf(cardId), subtypes = effectiveSubtypes(state, cardId, cardComponent)) } == true
+                    unwrapped.spellFilter?.let { matchesCardFilter(cardComponent, it, colors = state.projectedState.colorSetOf(cardId), subtypes = effectiveSubtypes(state, cardId, cardComponent), grantedKeywords = state.projectedState.offBattlefieldGrantedKeywords(state, cardId)) } == true
                 ) return null
                 if (unwrapped !is CastSpellTypesFromTopOfLibrary ||
-                    !matchesCardFilter(cardComponent, unwrapped.filter, state, entityId, state.projectedState.colorSetOf(cardId), subtypes = effectiveSubtypes(state, cardId, cardComponent))
+                    !matchesCardFilter(cardComponent, unwrapped.filter, state, entityId, state.projectedState.colorSetOf(cardId), subtypes = effectiveSubtypes(state, cardId, cardComponent), grantedKeywords = state.projectedState.offBattlefieldGrantedKeywords(state, cardId))
                 ) continue
                 val maxCasts = unwrapped.maxCastsPerTurn
                 val uses = state.getEntity(entityId)
@@ -1350,6 +1350,8 @@ class CastZoneResolver(
          * @param subtypes the card's effective subtypes: printed plus cross-zone "is the chosen
          *   type" grants (Maskwood Nexus, Leyline of Transformation). Callers holding the card's id
          *   pass [effectiveSubtypes] so the handler agrees with the enumerator's `PredicateEvaluator`.
+         * @param grantedKeywords keywords the card was given off the battlefield, beside its printed
+         *   ones (Teferi, Mage of Zhalfir) — for the same reason.
          */
         fun matchesCardFilter(
             card: CardComponent,
@@ -1358,9 +1360,10 @@ class CastZoneResolver(
             grantingSourceId: EntityId? = null,
             colors: Set<Color> = card.colors,
             subtypes: Set<String> = card.typeLine.subtypes.mapTo(mutableSetOf()) { it.value },
+            grantedKeywords: Set<String> = emptySet(),
         ): Boolean {
             for (predicate in filter.cardPredicates) {
-                if (!matchesCardPredicate(card, predicate, state, grantingSourceId, colors, subtypes)) return false
+                if (!matchesCardPredicate(card, predicate, state, grantingSourceId, colors, subtypes, grantedKeywords)) return false
             }
             return true
         }
@@ -1372,6 +1375,7 @@ class CastZoneResolver(
             grantingSourceId: EntityId?,
             colors: Set<Color>,
             subtypes: Set<String>,
+            grantedKeywords: Set<String>,
         ): Boolean {
             val cmc = card.manaCost.cmc
             val power = card.baseStats?.basePower
@@ -1425,8 +1429,8 @@ class CastZoneResolver(
                 is CardPredicate.OriginallyPrintedInSet ->
                     card.originalSetCode?.equals(predicate.setCode, ignoreCase = true) == true
                 // --- Keywords ---
-                is CardPredicate.HasKeyword -> predicate.keyword in card.baseKeywords
-                is CardPredicate.NotKeyword -> predicate.keyword !in card.baseKeywords
+                is CardPredicate.HasKeyword -> predicate.keyword in card.baseKeywords || predicate.keyword.name in grantedKeywords
+                is CardPredicate.NotKeyword -> predicate.keyword !in card.baseKeywords && predicate.keyword.name !in grantedKeywords
                 // --- Mana value ---
                 is CardPredicate.ManaValueEquals -> cmc == predicate.value
                 is CardPredicate.ManaValueAtMost -> cmc <= predicate.max
@@ -1462,11 +1466,11 @@ class CastZoneResolver(
                 is CardPredicate.HasKicker -> card.hasKicker
                 is CardPredicate.HasNonManaActivatedAbility -> card.hasNonManaActivatedAbility
                 // --- Combinators ---
-                is CardPredicate.Or -> predicate.predicates.any { matchesCardPredicate(card, it, state, grantingSourceId, colors, subtypes) }
-                is CardPredicate.And -> predicate.predicates.all { matchesCardPredicate(card, it, state, grantingSourceId, colors, subtypes) }
+                is CardPredicate.Or -> predicate.predicates.any { matchesCardPredicate(card, it, state, grantingSourceId, colors, subtypes, grantedKeywords) }
+                is CardPredicate.And -> predicate.predicates.all { matchesCardPredicate(card, it, state, grantingSourceId, colors, subtypes, grantedKeywords) }
                 is CardPredicate.Not ->
                     !com.wingedsheep.engine.handlers.predicates.LiveBattlefieldPredicates.answerableOnlyLive(predicate.predicate) &&
-                        !matchesCardPredicate(card, predicate.predicate, state, grantingSourceId, colors, subtypes)
+                        !matchesCardPredicate(card, predicate.predicate, state, grantingSourceId, colors, subtypes, grantedKeywords)
                 // "shares a card type with a card exiled with this creature" (Cemetery
                 // Illuminator). Unlike its neighbours in the fail-closed bucket below this one
                 // *can* be judged here: the pile hangs off the granting permanent, which every

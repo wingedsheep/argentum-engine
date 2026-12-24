@@ -33,7 +33,7 @@ import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
  * They live in different packages and neither can see the other's private helpers, so the whole
  * decision lives here rather than being written twice. Both delegate; neither keeps a copy.
  *
- * Three sources are consulted, in order:
+ * Four sources are consulted, in order:
  *
  * 1. **The card's own `conditionalFlash`** — "this spell has flash as long as …" printed on the
  *    card itself (ferocious and friends), evaluated in the caster's context. A condition over the
@@ -45,6 +45,9 @@ import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
  *    [FlashGrantsComponent] grants onto the caster (Borne Upon a Wind, Teferi, Time Raveler).
  * 3. **[GrantFlashToSpellType] statics on battlefield permanents** — Quick Sliver, Raff Capashen,
  *    Radagast of Rhosgobel, Captain Mar-Vell.
+ * 4. **A flash the card itself was given off the battlefield** — `GrantKeyword(FLASH)` over the
+ *    cards a player owns (Teferi, Mage of Zhalfir). The card really has flash (CR 702.8a), so this
+ *    follows its owner, not who casts it.
  *
  * ### Conditional grants ("as long as …" — the grant applies only while its condition holds)
  *
@@ -140,6 +143,11 @@ object FlashTypeGrants {
                 else -> state
             }
         }
+
+        // The card was given flash (Teferi, Mage of Zhalfir), judged as the object being cast.
+        val projection = state.projectedState
+        if (projection.offBattlefieldKeywordRules.isNotEmpty() &&
+            Keyword.FLASH.name in projection.offBattlefieldGrantedKeywords(judged, spellCardId)) return true
 
         // 2. Duration-bounded grants on the caster (Borne Upon a Wind, Teferi, Time Raveler's +1,
         // via GrantFlashToSpellsEffect → FlashGrantsComponent).

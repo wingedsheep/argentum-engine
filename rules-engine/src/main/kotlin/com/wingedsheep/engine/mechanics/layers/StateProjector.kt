@@ -609,6 +609,7 @@ class StateProjector {
             crossZoneGrants,
             collectCrossZoneCardTypes(state, sortedEffects, projectedValues, finalValues),
             collectOffBattlefieldColors(state, sortedEffects, projectedValues, finalValues),
+            collectOffBattlefieldKeywords(state, sortedEffects, projectedValues, finalValues),
             // An effect on something that isn't a permanent added an entry for it.
             readsOnlyPermanents = projectedValues.size == permanents && dynamicStatEntities.isEmpty() &&
                 regrant == null && ProjectionReuse.readsOnlyPermanents(state, sortedEffects)
@@ -761,6 +762,38 @@ class StateProjector {
             OffBattlefieldColorRule(players, colors, effect.sourceId, reach.eligibility, eligible = { id ->
                 unrestricted || predicateEvaluator.matches(state, eligibilityProjection, id, reach.eligibility, context)
             }, additive = additive)
+        }
+    }
+
+    /**
+     * The working [Modification.GrantKeywordOffBattlefield]s, read back from the permanents Layer 6
+     * marked with them: a source that lost its abilities carries no mark. Eligibility sees the
+     * off-battlefield types, subtypes and colors (earlier layers), but no granted keywords.
+     */
+    private fun collectOffBattlefieldKeywords(
+        state: GameState,
+        sortedEffects: List<ContinuousEffect>,
+        projectedValues: Map<EntityId, MutableProjectedValues>,
+        finalValues: Map<EntityId, ProjectedValues>
+    ): List<OffBattlefieldKeywordRule> {
+        if (sortedEffects.none { it.modification is Modification.GrantKeywordOffBattlefield }) return emptyList()
+        val eligibilityProjection by lazy {
+            ProjectedState(
+                state,
+                finalValues,
+                collectCrossZoneSubtypes(state, sortedEffects, projectedValues),
+                collectCrossZoneCardTypes(state, sortedEffects, projectedValues, finalValues),
+                collectOffBattlefieldColors(state, sortedEffects, projectedValues, finalValues),
+            )
+        }
+        return finalValues.flatMap { (sourceId, values) ->
+            val ownerId = values.controllerId
+            if (ownerId == null) emptyList() else values.offBattlefieldKeywordGrants.map { grant ->
+                val context = com.wingedsheep.engine.handlers.PredicateContext(controllerId = ownerId, sourceId = sourceId)
+                OffBattlefieldKeywordRule(ownerId, grant.keyword, grant.eligibility, sourceId, eligible = { described, id ->
+                    predicateEvaluator.matches(described, eligibilityProjection, id, grant.eligibility, context)
+                })
+            }
         }
     }
 

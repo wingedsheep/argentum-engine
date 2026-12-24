@@ -1,0 +1,1 @@
+- #0 Reads "creature cards you own that aren't on the battlefield have flash" (Teferi, Mage of Zhalfir) as a plan to play on opponents' turns, like other flash grants.

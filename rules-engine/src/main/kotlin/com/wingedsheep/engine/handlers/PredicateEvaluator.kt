@@ -901,8 +901,8 @@ class PredicateEvaluator(
         // A graveyard card under "Cards in graveyards lose all abilities" (Yixlid Jailer) has none.
         fun lostInGraveyard() = projectedValues == null && projected.hasLostAbilitiesInGraveyard(entityId)
         fun keywords(): Set<String> = projectedValues?.keywords
-            ?: if (lostInGraveyard()) emptySet()
-            else (card.baseKeywords.map { it.name } + card.baseFlags.map { it.name }).toSet()
+            ?: ((if (lostInGraveyard()) emptyList() else card.baseKeywords.map { it.name } + card.baseFlags.map { it.name }) +
+                projected.offBattlefieldGrantedKeywords(state, entityId)).toSet()
 
         return when (predicate) {
             // Type predicates - use projected types

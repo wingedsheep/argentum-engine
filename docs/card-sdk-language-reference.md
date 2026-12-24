@@ -15585,6 +15585,17 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   wraps the ability in a `ConditionalStaticAbility`, and `GrantedKeywordResolver` matches the bare type
   without unwrapping it — so the grant never applies rather than applying conditionally. Teach
   that read site to unwrap first; `FlashTypeGrants.activeGrant` is the worked example.
+- `GrantKeyword(keyword, filter, reach = KeywordGrantReach.OWNED_CARDS_OFF_BATTLEFIELD)` — cards you own
+  in every zone but the battlefield (hand, library, graveyard, exile, command zone, and spells on the
+  stack that are cards, whoever cast them) **have** the keyword: "Creature cards you own that aren't on
+  the battlefield have flash" (Teferi, Mage of Zhalfir) is `GrantKeyword(Keyword.FLASH,
+  GroupFilter(GameObjectFilter.Creature), reach = …)`. Only `filter`'s card predicates count, read on the
+  face being cast. Unlike `GrantFlashToSpellType` it is not an "as though" permission: `HasKeyword(FLASH)`
+  sees it on cards and spells (Slitherwisp, Cunning Nightbonder), and it follows the card's owner, not its
+  caster. Backed by `ProjectedState.offBattlefieldGrantedKeywords`, which every off-battlefield keyword
+  filter reads. Of the keywords' own rules only flash timing is wired off the battlefield; a keyword whose *rules* are read elsewhere off the battlefield (cascade, convoke, …) needs
+  that reader taught first. The default
+  reach is `PERMANENTS`; wrap in a `ConditionalStaticAbility` as usual.
 - `GrantFlashToSpellType(filter, controllerOnly = false, nthOfTypePerTurn = null)` — a battlefield
   static letting matching spells be cast as though they had flash (CR 702.8). `controllerOnly = true`
   is the "**You** may cast …" wording (Raff Capashen, Valley Floodcaller); the default covers "**Any
@@ -15601,7 +15612,8 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   by the suspend paths) and `CastZoneResolver.hasGrantedFlash` (the authoritative cast-time check) —
   are thin delegates to the shared `FlashTypeGrants.hasGrantedFlash`, which is the single source of
   truth for every non-printed flash (the card's own `conditionalFlash`, the turn-scoped
-  `Effects.GrantFlashToSpells` player grant, and this static), so enumeration and the cast handler
+  `Effects.GrantFlashToSpells` player grant, this static, and a `GrantKeyword(FLASH)` reaching owned
+  cards off the battlefield), so enumeration and the cast handler
   cannot disagree. Both pass the actual caster explicitly: conditional flash, player grants, and
   per-turn cast counts use that player even when a linked-exile permission lets them cast an
   opponent-owned card. The owner's personal flash grants do not transfer with the card.

@@ -634,6 +634,10 @@ internal class EffectApplicator(
                     if (!mod.exceptManaAbilities) values.hasUnprojectedManaAbility = false
                     values.hasUnprojectedAbility = values.hasUnprojectedManaAbility
                 }
+                is Modification.GrantKeywordOffBattlefield -> {
+                    // The effect marks its own source; it changes nothing about a permanent.
+                    values.offBattlefieldKeywordGrants += mod
+                }
                 is Modification.RemoveGraveyardAbilities -> {
                     // Marked by StateProjector before Layer 6; it changes nothing about a permanent.
                 }
