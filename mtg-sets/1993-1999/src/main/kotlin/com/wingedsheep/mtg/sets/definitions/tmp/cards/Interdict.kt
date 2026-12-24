@@ -20,7 +20,7 @@ val Interdict = card("Interdict") {
     spell {
         val sources = GameObjectFilter(cardPredicates = listOf(
             CardPredicate.Or(listOf(CardPredicate.IsArtifact, CardPredicate.IsCreature, CardPredicate.IsEnchantment, CardPredicate.IsLand))
-        ))
+        )).onBattlefield()
         val ability = target(TargetFilter.ActivatedAbilityOnStack.abilitySourceMatches(sources))
         effect = Effects.Pipeline {
             val source = storeEntity(EffectTarget.SourceOfAbility(ability))

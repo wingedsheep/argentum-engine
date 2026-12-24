@@ -84,7 +84,10 @@ data class GrantFlashToSpellType(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newEnchantFilter = enchantFilter?.applyTextReplacement(replacer)
+        return if (newFilter !== filter || newEnchantFilter !== enchantFilter) {
+            copy(filter = newFilter, enchantFilter = newEnchantFilter)
+        } else this
     }
 }
 

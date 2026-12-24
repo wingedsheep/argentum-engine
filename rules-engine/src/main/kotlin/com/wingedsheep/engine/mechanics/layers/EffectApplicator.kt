@@ -498,10 +498,11 @@ internal class EffectApplicator(
                             val source = projectedValues[effect.sourceId]
                             val controller = source?.controllerId ?: effect.controllerId
                             val name = source?.name ?: state.getEntity(effect.sourceId)?.get<CardComponent>()?.name
+                            val opponents = controller?.let(state::getOpponents).orEmpty()
                             state.getBattlefield().filter { id ->
                                 val donor = projectedValues[id] ?: return@filter false
                                 val donorName = donor.name ?: state.getEntity(id)?.get<CardComponent>()?.name
-                                "CREATURE" in donor.types && donor.controllerId != controller && donorName != name
+                                "CREATURE" in donor.types && donor.controllerId in opponents && donorName != name
                             }
                         }
                         KeywordCardPool.CREATURE_CARDS_IN_GRAVEYARDS -> if (

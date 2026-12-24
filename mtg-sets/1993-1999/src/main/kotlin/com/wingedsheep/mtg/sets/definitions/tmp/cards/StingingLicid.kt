@@ -27,7 +27,7 @@ val StingingLicid = card("Stinging Licid") {
         effect = Effects.BecomeAura(
             enchant = GameObjectFilter.Creature,
             attachTo = t,
-            endCost = ManaCost.parse("{1}{U}")
+            endCost = ManaCost.parse("{U}")
         )
     }
 

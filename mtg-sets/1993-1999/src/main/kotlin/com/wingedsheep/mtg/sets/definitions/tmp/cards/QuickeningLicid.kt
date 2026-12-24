@@ -27,7 +27,7 @@ val QuickeningLicid = card("Quickening Licid") {
         effect = Effects.BecomeAura(
             enchant = GameObjectFilter.Creature,
             attachTo = t,
-            endCost = ManaCost.parse("{1}{W}")
+            endCost = ManaCost.parse("{W}")
         )
     }
 

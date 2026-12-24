@@ -180,6 +180,24 @@ class CharacteristicsTest : RulesTest({
             you.does(bear) { Effects.Destroy(it) }
             form.inGraveyard shouldBe true
         }
+        rule("116.2c", "an Aura, until its controller pays to be rid of the effect") {
+            val bear = you.controls(creature(2, 2))
+            val licid = you.controls(creature(1, 1) {
+                activatedAbility {
+                    cost = Costs.Free
+                    val host = target(TargetFilter.Creature)
+                    effect = Effects.BecomeAura(creatures, host, endCost = ManaCost.parse("{1}"))
+                }
+                staticAbility { ability = GrantKeyword(Keyword.HASTE, Group.attachedCreature()) }
+            })
+            you.activates(licid, bear)
+            resolve()
+            (licid.isCreature to (bear has Keyword.HASTE)) shouldBe (false to true)
+            illegal { opponent.takes("{1}") { IgnoreStaticEffect(it, licid.id, PaymentStrategy.FromPool) } }
+            you.takes("{1}") { IgnoreStaticEffect(it, licid.id, PaymentStrategy.FromPool) }
+            stackSize shouldBe 0
+            (licid.isCreature to (bear has Keyword.HASTE)) shouldBe (true to false)
+        }
         rule("707.2", "a copy of a permanent, without its counters or its Auras") {
             val dragon = you.controls(creature(5, 5, Keyword.FLYING, type = "Creature — Dragon")).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)
             val bear = you.controls(creature(2, 2))

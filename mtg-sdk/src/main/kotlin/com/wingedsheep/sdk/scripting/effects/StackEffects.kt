@@ -436,6 +436,11 @@ data class ExileTargetSpellEffect(
             append(". Its owner may cast it for $fixedAlternativeManaCost rather than its mana cost")
         }
     }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newCounters = delayCounters?.applyTextReplacement(replacer)
+        return if (newCounters !== delayCounters) copy(delayCounters = newCounters) else this
+    }
 }
 
 /**

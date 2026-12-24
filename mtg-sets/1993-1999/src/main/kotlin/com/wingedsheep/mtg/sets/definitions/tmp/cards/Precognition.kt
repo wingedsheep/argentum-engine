@@ -20,10 +20,14 @@ val Precognition = card("Precognition") {
         val t = target(Targets.Opponent)
         effect = Effects.May(Effects.Pipeline {
             val top = gather(CardSource.TopOfLibrary(1, t.asPlayer))
-            ifNotEmpty(top) {
-                run(Effects.May(Effects.Pipeline { toLibraryBottom(top, t.asPlayer) }))
-            }
-        })
+            val toBottom = chooseUpTo(
+                1,
+                from = top,
+                prompt = "You may put that card on the bottom of that player's library",
+                selectedLabel = "Put on the bottom of their library"
+            )
+            toLibraryBottom(toBottom, t.asPlayer)
+        }, descriptionOverride = "You may look at the top card of target opponent's library")
     }
 
     metadata {

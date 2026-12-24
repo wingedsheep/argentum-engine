@@ -6958,6 +6958,9 @@
                                                 "IsLand"
                                             ]
                                         }
+                                    ],
+                                    "statePredicates": [
+                                        "IsOnBattlefield"
                                     ]
                                 }
                             }
@@ -11075,34 +11078,36 @@
                                 "storeAs": "gathered0"
                             },
                             {
-                                "type": "ConditionalOnCollection",
-                                "collection": "gathered0",
-                                "ifNotEmpty": {
-                                    "type": "Gated",
-                                    "gate": "Gate.MayDecide",
-                                    "then": {
-                                        "type": "Composite",
-                                        "effects": [
-                                            {
-                                                "type": "MoveCollection",
-                                                "from": "gathered0",
-                                                "destination": {
-                                                    "type": "ToZone",
-                                                    "zone": "Library",
-                                                    "player": {
-                                                        "type": "BoundVariable",
-                                                        "name": "t0"
-                                                    },
-                                                    "placement": "Bottom"
-                                                },
-                                                "order": "ControllerChooses"
-                                            }
-                                        ]
+                                "type": "SelectFromCollection",
+                                "from": "gathered0",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
                                     }
-                                }
+                                },
+                                "storeSelected": "selected1",
+                                "prompt": "You may put that card on the bottom of that player's library",
+                                "selectedLabel": "Put on the bottom of their library"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "selected1",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Library",
+                                    "player": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    },
+                                    "placement": "Bottom"
+                                },
+                                "order": "ControllerChooses"
                             }
                         ]
-                    }
+                    },
+                    "descriptionOverride": "You may look at the top card of target opponent's library"
                 },
                 "targetRequirement": {
                     "type": "TargetOpponent",
@@ -11266,7 +11271,7 @@
                         "type": "BoundVariable",
                         "name": "t0"
                     },
-                    "endCost": "{1}{W}"
+                    "endCost": "{W}"
                 },
                 "targetRequirements": [
                     {
@@ -15166,7 +15171,7 @@
                         "type": "BoundVariable",
                         "name": "t0"
                     },
-                    "endCost": "{1}{U}"
+                    "endCost": "{U}"
                 },
                 "targetRequirements": [
                     {

@@ -187,6 +187,24 @@ class PlayerStaticsTest : RulesTest({
             you.does(Effects.DrawCards(2))
             driver.events.filterIsInstance<CardRevealedFromDrawEvent>().map { it.cardEntityId } shouldBe listOf(you.hand.first().id)
         }
+        fact("each card the chosen opponent draws", players = 3) {
+            val trap = you.casts(enchantment {
+                replacementEffect(EntersWithChoice(ChoiceType.OPPONENT))
+                staticAbility { ability = RevealChosenOpponentDraws }
+                countsEach(Triggers.chosenOpponent.revealsDraw(Filter.Land))
+            })
+            resolveTop()
+            chooseOption("Player 3")
+            trap.onBattlefield shouldBe true
+            for (seat in listOf(opponent, thirdPlayer)) {
+                seat.hasOnTopOfLibrary(land())
+                seat.hasOnTopOfLibrary(artifact())
+                seat.hasOnTopOfLibrary(land())
+                seat.does(Effects.DrawCards(3))
+            }
+            driver.events.filterIsInstance<CardRevealedFromDrawEvent>().size shouldBe 3
+            you.counters(CounterType.ENERGY) shouldBe 2
+        }
         fact("cards from the top of the library, played") {
             you.controls(static(PlayFromTopOfLibrary))
             you.casts(you.hasOnTopOfLibrary(spell(gainLife())))

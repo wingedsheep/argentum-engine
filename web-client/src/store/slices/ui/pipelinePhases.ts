@@ -687,6 +687,9 @@ export function mergeResult(
       if (action.type === 'TurnFaceUp') {
         return { ...action, costTargetIds: selectedTargets }
       }
+      if (action.type === 'IgnoreStaticEffect') {
+        return { ...action, sacrificeId: selectedTargets[0] ?? null }
+      }
       return action
     }
 

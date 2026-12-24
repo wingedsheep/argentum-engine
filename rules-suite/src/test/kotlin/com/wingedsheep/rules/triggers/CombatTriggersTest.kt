@@ -112,6 +112,12 @@ class CombatTriggersTest : RulesTest({
             attack(it)
             block(opponent.controls(bear()) to it)
         }
+        fires("a creature you control blocks or becomes blocked by one with less power",
+            Triggers.a(creatures.youControl()).blocksOrBecomesBlocked(by = creatures.powerLessThanEntity(EffectTarget.TriggeringEntity)), theirs = 0) {
+            val attacker = you.controls(creature(3, 3))
+            attack(attacker)
+            block(opponent.controls(bear()) to attacker)
+        }
         itself("it attacks and isn't blocked", Triggers.self.attacksAndIsntBlocked()) {
             attack(it)
             block()

@@ -1275,12 +1275,13 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
     /** "draws their [n]th card each turn" — once, even when one multi-card draw crosses it (CR 121.5: no "draw", no count). */
     fun drawsNth(n: Int): TriggerSpec = spec(NthCardDrawnEvent(nthCard = n, player = player))
 
-    /** "reveals a [card] card from the first draw of a turn" — with `RevealFirstDrawEachTurn` (Primitive Etchings). */
+    /** "draws a [card] card" for a player who reveals each card they draw — with `RevealChosenOpponentDraws` (Booby Trap). */
     fun revealsDraw(card: GameObjectFilter? = null): TriggerSpec {
         only("revealsDraw", Player.ChosenOpponent)
         return spec(CardRevealedFromDrawEvent(cardFilter = card, player = player))
     }
 
+    /** "reveals a [card] card from the first draw of a turn" — with `RevealFirstDrawEachTurn` (Primitive Etchings). */
     fun revealsFirstDraw(card: GameObjectFilter? = null): TriggerSpec {
         only("revealsFirstDraw", Player.You)
         return spec(CardRevealedFromDrawEvent(cardFilter = card))
