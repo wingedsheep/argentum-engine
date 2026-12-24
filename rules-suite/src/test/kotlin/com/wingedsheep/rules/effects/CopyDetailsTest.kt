@@ -96,6 +96,14 @@ class CopyDetailsTest : RulesTest({
             you.does(model) { Effects.CreateTokenCopyOfTarget(it, tapped = true, attacking = true) }
             you.tokens.single().let { it.isTapped && it in matching(Filter.Creature.attacking()) } shouldBe true
         }
+        rule("400.7", "a permanent that became a copy is itself again once it leaves") {
+            val (clone, model) = you.controls(creature(1, 1)) to opponent.controls(creature(5, 5))
+            val name = clone.name
+            you.does(clone, model) { a, b -> Effects.EachPermanentBecomesCopyOfTarget(b, affected = a) }
+            clone.name shouldBe model.name
+            you.does(clone) { Effects.ReturnToHand(it) }
+            clone.name shouldBe name
+        }
         rule("603.7b", "sacrificed at the next end step of your own") {
             advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
             you.does(you.controls(bear)) { Effects.CreateTokenCopyOfTarget(it, sacrificeAtStep = Step.END, sacrificeOnlyOnControllersTurn = true) }

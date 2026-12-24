@@ -52,6 +52,13 @@ class TurnAndPermissionTest : RulesTest({
             advanceTo(Step.UPKEEP)
             you.life shouldBe 22
         }
+        rule("500.8", "several additional phases, the newest first") {
+            advanceTo(Step.POSTCOMBAT_MAIN)
+            you.does(Effects.AddMainPhase)
+            repeat(2) { you.does(Effects.AddCombatPhase) }
+            stepsLeft().filter { it == Step.BEGIN_COMBAT || it == Step.POSTCOMBAT_MAIN } shouldBe
+                listOf(Step.POSTCOMBAT_MAIN, Step.BEGIN_COMBAT, Step.BEGIN_COMBAT, Step.POSTCOMBAT_MAIN)
+        }
         rule("500.8", "an additional main phase after combat") {
             you.does(Effects.AddMainPhaseAfter(ExtraPhaseAnchor.MainPhaseOfTurn(1)))
             stepsLeft().count { it == Step.POSTCOMBAT_MAIN } shouldBe 2
@@ -140,6 +147,9 @@ class TurnAndPermissionTest : RulesTest({
             val theirs = opponent.holds(land())
             opponent.does(Effects.CantPlayLandsThisTurn())
             illegal { opponent.plays(theirs) }
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            opponent.plays(theirs)
         }
         fact("play anything from hand") {
             val (land, bear) = you.holds(land()) to you.holds(creature(1, 1))

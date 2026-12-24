@@ -61,6 +61,11 @@ class UnlessPaidTest : RulesTest({
                 (gone(paid) to you.life) shouldBe (true to 15)
             }
         }
+        for (price in prices.filterNot { it.name in setOf("milled cards", "mana", "the whole hand") }) fact("${price.name}, and there is none") {
+            you.does(Effects.PayOrSuffer(price.cost, suffer = Effects.LoseLife(5, EffectTarget.Controller)))
+            decision shouldBe null
+            you.life shouldBe 15
+        }
     }
 
     section("Unless anyone pays") {

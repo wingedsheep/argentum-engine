@@ -20,6 +20,13 @@ class AttackAndBlockKeywordsTest : RulesTest({
             resolve()
             squire.stats shouldBe (3 to 3)
         }
+        rule("702.83b", "an instance gained counts beside a printed one") {
+            val squire = you.controls(creature(1, 1, Keyword.EXALTED))
+            you.does(squire) { Effects.GrantKeyword(Keyword.EXALTED, it) }
+            attack(squire)
+            resolve()
+            squire.stats shouldBe (3 to 3)
+        }
         rule("702.83b", "doesn't trigger when two creatures attack") {
             val squire = you.controls(creature(1, 1, Keyword.EXALTED))
             attack(squire, you.controls(creature(2, 2)))

@@ -154,6 +154,12 @@ class ObjectEffectsTest : RulesTest({
             you.does(Effects.ForEachInGroup(Group(Filter.Creature), Effects.Move(EffectTarget.IterationEntity, Zone.GRAVEYARD, byDestruction = true), noRegenerate = true))
             second.inGraveyard shouldBe true
         }
+        rule("702.12b", "all at once, so whoever makes the rest indestructible still does as it dies") {
+            val captain = you.controls(creature(2, 2) { staticAbility { ability = GrantKeyword(Keyword.INDESTRUCTIBLE, Group(Filter.Creature.youControl()).other()) } })
+            val (before, after) = List(2) { you.controls(creature(1, 1)) }
+            you.does(Effects.DestroyAll(Filter.Creature))
+            listOf(captain, before, after).map { it.onBattlefield } shouldBe listOf(false, true, true)
+        }
         fact("destroyed, but not the target, or not the one that triggered it") {
             val bears = List(3) { opponent.controls(creature(2, 2)) }
             you.does(bears[0]) { Patterns.Group.destroyAll(Group(Filter.Creature).otherThanTarget()) }

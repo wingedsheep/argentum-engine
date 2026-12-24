@@ -252,6 +252,13 @@ class ManaProductionTest : RulesTest({
         }
     }
 
+    section("Basic land types") {
+        rule("305.6", "a land that spells out its type's mana ability has it once") {
+            val forest = you.controls(land("Basic Land — Forest") { activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddMana(Color.GREEN) } })
+            you.legalActions.count { it is ActivateAbility && it.sourceId == forest.id } shouldBe 1
+        }
+    }
+
     section("Extra mana, and mana that lasts") {
         fun Game.taps(type: String): Obj = you.controls(land(type)).also { you.activates(it) }
         fact("of any color, or of the chosen color only") {

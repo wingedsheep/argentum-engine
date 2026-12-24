@@ -70,6 +70,12 @@ class LayersTest : RulesTest({
     }
 
     section("Dependency") {
+        rule("613.8b", "within one layer too, before timestamps are asked") {
+            val swamp = you.controls(land("Basic Land — Swamp", name = "Swamp"))
+            you.controls(static(SetLandTypesForGroup(Group(Filter.Land.withSubtype("Forest")), setOf("Island"))))
+            you.controls(static(SetLandTypesForGroup(Group(Filter.Land), setOf("Forest"))))
+            swamp.subtypes shouldBe setOf("Island")
+        }
         rule("613.8a", "an effect waits for one that changes what it applies to, however old it is") {
             val swamp = you.controls(land("Basic Land — Swamp", name = "Swamp"))
             you.controls(static(GrantKeyword(Keyword.INDESTRUCTIBLE, Group(Filter.Land.withSubtype("Forest")))))

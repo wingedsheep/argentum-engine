@@ -42,6 +42,11 @@ class DamageTest : RulesTest({
             you.does(three, one) { a, b -> Effects.MutualDamage(a, b, CreatureStat.POWER) }
             listOf(three.damage, one.damage) shouldBe listOf(1, 3)
         }
+        fact("each deals its toughness to the other") {
+            val (wide, tall) = you.controls(creature(3, 8)) to opponent.controls(creature(1, 9))
+            you.does(wide, tall) { a, b -> Effects.MutualDamage(a, b, CreatureStat.TOUGHNESS) }
+            listOf(tall.damage, wide.inGraveyard) shouldBe listOf(8, true)
+        }
         rule("616.1", "more of it this turn, twice as much, or both in the order its recipient chooses") {
             val wall = you.controls(creature(0, 20))
             you.does(opponent) { Effects.DoubleDamageToPlayer(it) }

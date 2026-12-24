@@ -195,6 +195,12 @@ class StackEffectsTest : RulesTest({
             resolve()
             listOf(one.damage, other.damage) shouldBe listOf(3, 3)
         }
+        rule("707.10", "a copy keeps the same targets, players among them") {
+            val bolt = you.casts(damageSpell(3), opponent)
+            you.casts(targeting(TargetFilter.SpellOnStack) { Effects.CopyTargetSpell(it, mayChooseNewTargets = false) }, bolt)
+            resolve()
+            opponent.life shouldBe 14
+        }
         fact("the next spell, or each one this turn") {
             you.does(Effects.CopyNextSpellCast())
             repeat(2) { you.does(gainLife()) }

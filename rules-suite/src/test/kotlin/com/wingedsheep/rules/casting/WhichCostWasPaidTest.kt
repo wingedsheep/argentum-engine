@@ -128,6 +128,16 @@ class WhichCostWasPaidTest : RulesTest({
                 replacementEffect(EntersWithDynamicCounters(count = DynamicAmounts.convokedCreatureCount() * 2))
             }, with = { copy(alternativePayment = AlternativePaymentChoice(convokedCreatures = hands.associate { it.id to ConvokePayment() })) }, paying = "").stats shouldBe (5 to 5)
         }
+        fact("the creatures that convoked, and the cards delved for, a spell that never becomes a permanent") {
+            val hands = List(2) { you.controls(bear) }
+            you.resolves(instant("{2}", text = { keywords(Keyword.CONVOKE) }) { effect = Effects.GainLife(DynamicAmounts.convokedCreatureCount()) },
+                paying = "", with = { copy(alternativePayment = AlternativePaymentChoice(convokedCreatures = hands.associate { it.id to ConvokePayment() })) })
+            you.life shouldBe 22
+            val dug = List(3) { you.hasInGraveyard(bear) }
+            you.resolves(instant("{3}", text = { keywords(Keyword.DELVE) }) { effect = Effects.GainLife(DynamicAmounts.castChoice(ChoiceSlot.DELVED_CARDS)) },
+                paying = "", with = { copy(alternativePayment = AlternativePaymentChoice(delvedCards = dug.map { it.id })) })
+            you.life shouldBe 25
+        }
         fact("both modes if it was blighted for") {
             val strike = instant(text = { additionalCost(Costs.additional.BlightOrPay(blightAmount = 1, alternativeManaCost = "")) }) {
                 modal(chooseCount = 2, minChooseCount = 1, chooseAllIfBlightPaid = true) {

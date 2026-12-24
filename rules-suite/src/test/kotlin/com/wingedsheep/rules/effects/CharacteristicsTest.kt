@@ -206,6 +206,12 @@ class CharacteristicsTest : RulesTest({
             you.does(bear) { Effects.SetBasePowerAndToughness(0, 4, it) }
             bear.stats shouldBe (1 to 5)
         }
+        rule("613.4b", "base power or toughness alone") {
+            val bear = you.controls(creature(2, 2))
+            you.does(bear) { Effects.SetBasePower(it, Amount.Fixed(5)) }
+            you.does(bear) { Effects.SetBaseToughness(it, Amount.Fixed(7)) }
+            bear.stats shouldBe (5 to 7)
+        }
         rule("613.4d", "switching applies after everything else, even later changes") {
             val elf = you.controls(elf())
             you.does(elf) { Effects.SwitchPowerToughness(it) }
