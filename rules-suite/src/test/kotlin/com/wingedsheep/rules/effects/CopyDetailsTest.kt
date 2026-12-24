@@ -1,0 +1,211 @@
+package com.wingedsheep.rules.effects
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+
+/** Copies with exceptions, copies of spells, and tokens that arrive with something extra. */
+class CopyDetailsTest : RulesTest({
+    val creatures = Filter.Creature
+    val bear = creature(2, 2)
+    val dragon = creature(6, 6, Keyword.FLYING, cost = "{R}", type = "Legendary Creature — Dragon")
+    fun free(effect: Effect) = creature(1, 1) { activatedAbility { cost = Costs.Free; this.effect = effect } }
+
+    section("Becoming a copy") {
+        rule("707.9d", "except for its color, or its power and toughness") {
+            val giant = opponent.controls(dragon)
+            val (blue, small) = List(2) { you.controls(creature(1, 1, cost = "{U}")) }
+            for ((it, exceptions) in listOf(blue to CopyExceptions(retainColors = true), small to CopyExceptions(retainPowerToughness = true))) {
+                you.does(giant) { t -> Effects.EachPermanentBecomesCopyOfTarget(t, affected = EffectTarget.SpecificEntity(it.id), exceptions = exceptions) }
+            }
+            listOf(blue, small).map { it.stats to it.colors.toSet() } shouldBe listOf((6 to 6) to setOf("BLUE"), (1 to 1) to setOf("RED"))
+        }
+        rule("707.9a", "except it has the ability that did it, triggered or activated") {
+            val shape = you.controls(creature(1, 1) {
+                triggeredAbility {
+                    trigger = Triggers.you.gainsLife()
+                    val t = target(TargetFilter.Creature)
+                    effect = Effects.EachPermanentBecomesCopyOfTarget(t, affected = EffectTarget.Self, exceptions = CopyExceptions(retainResolvingTriggeredAbility = true))
+                }
+            })
+            val stage = you.controls(land {
+                activatedAbility { cost = Costs.Free; val t = target(TargetFilter.Land); effect = Effects.EachPermanentBecomesCopyOfTarget(t, affected = EffectTarget.Self, retainActivatingAbility = true) }
+            })
+            val (first, second) = opponent.controls(creature(3, 3)) to opponent.controls(creature(4, 4))
+            for (model in listOf(first, second)) {
+                you.casts(spell(gainLife()))
+                resolveTop()
+                chooseTargets(model)
+                resolve()
+                shape.stats shouldBe model.stats
+            }
+            repeat(2) { you.activates(stage, opponent.controls(land())); resolve() }
+        }
+        rule("707.2", "of a card in a graveyard, or as last known") {
+            val card = opponent.hasInGraveyard(dragon)
+            for ((read, effect) in listOf(CopySourceRead.CARD to null, CopySourceRead.ANY_ZONE to { t: EffectTarget -> Effects.Exile(t) })) {
+                val it = you.controls(bear)
+                you.resolves(targeting(TargetFilter.CardInGraveyard) { t ->
+                    val copy = Effects.EachPermanentBecomesCopyOfTarget(t, affected = EffectTarget.SpecificEntity(it.id), sourceRead = read)
+                    effect?.let { e -> e(t) then copy } ?: copy
+                }, card)
+                it.stats shouldBe (6 to 6)
+            }
+        }
+        rule("707.2", "every other creature") {
+            val (model, other) = opponent.controls(creature(3, 3)) to you.controls(bear)
+            you.does(model) { Effects.EachPermanentBecomesCopyOfTarget(it, filter = Group(creatures), excludeTarget = true) }
+            other.stats shouldBe (3 to 3)
+        }
+    }
+
+    section("Token copies") {
+        rule("707.9b", "that aren't legendary, from the equipped creature or itself, with haste") {
+            val hero = you.controls(dragon)
+            val helm = you.controls(equipment { activatedAbility { cost = Costs.Free; effect = Effects.CreateTokenCopyOfEquippedCreature(removeLegendary = true, grantHaste = true) } })
+            you.activates(helm, hero)
+            resolve()
+            you.activates(helm, index = 1)
+            resolve()
+            (you.tokens.single() has Keyword.HASTE) shouldBe true
+            you.activates(you.controls(creature(1, 1, type = "Legendary Creature — Elf") { activatedAbility { cost = Costs.Free; effect = Effects.CreateTokenCopyOfSelf(removeLegendary = true) } }))
+            resolve()
+            decision shouldBe null
+            you.tokens.size shouldBe 2
+        }
+        rule("508.4", "tapped and attacking") {
+            val model = you.controls(bear)
+            attack(you.controls(bear))
+            you.does(model) { Effects.CreateTokenCopyOfTarget(it, tapped = true, attacking = true) }
+            you.tokens.single().let { it.isTapped && it in matching(Filter.Creature.attacking()) } shouldBe true
+        }
+        rule("603.7b", "sacrificed at the next end step of your own") {
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            you.does(you.controls(bear)) { Effects.CreateTokenCopyOfTarget(it, sacrificeAtStep = Step.END, sacrificeOnlyOnControllersTurn = true) }
+            advanceTo(Step.END); resolve()
+            you.tokens.size shouldBe 1
+            advanceTo(Step.END, whose = you); resolve()
+            you.tokens.size shouldBe 0
+        }
+        rule("701.54b", "exiled, unless its maker is your Ring-bearer") {
+            val sauron = you.controls(creature(4, 4) {
+                activatedAbility { cost = Costs.Free; val t = target(TargetFilter.Creature); effect = Effects.CreateTokenCopyOfTarget(t, exileAtStep = Step.END, exileUnlessSourceIsRingBearer = true) }
+            })
+            val model = opponent.controls(bear)
+            fun tokensLeft(): Int { you.activates(sauron, model); resolve(); advanceTo(Step.END); resolve(); return you.tokens.size }
+            tokensLeft() shouldBe 0
+            advanceToNextTurn(); advanceToNextTurn(); advanceTo(Step.PRECOMBAT_MAIN)
+            you.does(Effects.TheRingTemptsYou())
+            if (decision != null) choose(sauron)
+            tokensLeft() shouldBe 1
+        }
+        fact("one that replaces the last one it made") {
+            val artisans = you.controls(creature(1, 1) {
+                activatedAbility {
+                    cost = Costs.Free
+                    val t = target(TargetFilter.Creature)
+                    effect = Effects.Pipeline {
+                        val older = gather(anything.createdBySource())
+                        run(Effects.CreateTokenCopyOfTarget(t, stampCreator = true))
+                        exile(older)
+                    }
+                }
+            })
+            for (size in 3..4) { you.activates(artisans, opponent.controls(creature(size, size))); resolve() }
+            you.tokens.single().stats shouldBe (4 to 4)
+        }
+    }
+
+    section("Copies of spells") {
+        rule("707.10f", "that aren't legendary, sacrificed at the end of your turn") {
+            val spell = you.casts(dragon)
+            you.resolves(targeting(TargetFilter.SpellOnStack) { Effects.CopyTargetSpell(it, removeLegendary = true, sacrificeTokenAtStep = Step.END, sacrificeTokenOnlyOnControllersTurn = true) }, spell)
+            decision shouldBe null
+            you.battlefield.count { it.stats == (6 to 6) } shouldBe 2
+            advanceTo(Step.END); resolve()
+            you.battlefield.count { it.stats == (6 to 6) } shouldBe 1
+        }
+        rule("707.10", "with the same targets, unless you may choose new ones") {
+            val victim = opponent.controls(creature(0, 9))
+            val bolt = you.casts(damageSpell(2), victim)
+            you.casts(targeting(TargetFilter.SpellOnStack) { Effects.CopyTargetSpell(it, mayChooseNewTargets = false) }, bolt)
+            resolveTop()
+            decision shouldBe null
+            resolve()
+            victim.damage shouldBe 4
+        }
+        rule("707.10c", "for one other creature it could target, or for each player") {
+            val (first, second) = List(2) { you.controls(creature(0, 9)) }
+            fun copier(effect: Effect) = you.controls(enchantment { triggeredAbility { trigger = Triggers.you.casts(Filter.Instant); this.effect = effect } })
+            val mage = copier(Effects.CopyForChosenOtherPossibleTarget(creatures.youControl()))
+            you.casts(damageSpell(2), first)
+            resolveTop()
+            if (decision != null) choose(second)
+            resolve()
+            (first.damage to second.damage) shouldBe (2 to 2)
+            opponent.does(mage) { Effects.Destroy(it) }
+            resolve()
+            copier(Effects.CopyForEachOtherPossibleTarget(creatures, includePlayers = true))
+            you.resolves(damageSpell(2), first)
+            (you.life to opponent.life) shouldBe (18 to 18)
+        }
+        rule("707.10", "offered to the player the chain hit, for a price") {
+            fun chain(offerTo: CopyRecipient, cost: PayCost?) = instant {
+                val t = target(Targets.Any)
+                effect = Effects.ChainCopy(Effects.DealDamage(3, t), t, offerTo, Targets.Any, cost)
+            }
+            you.casts(chain(CopyRecipient.AFFECTED_PLAYER, Costs.pay.Mana("{R}")), opponent)
+            opponent.addMana("{R}")
+            resolveTop()
+            yes()
+            choose(you)
+            resolve()
+            (you.life to opponent.life) shouldBe (17 to 17)
+        }
+        rule("707.10", "offered to the target player") {
+            val chain = instant { val t = target(Targets.Player); effect = Effects.ChainCopy(Effects.LoseLife(3, t), t, CopyRecipient.TARGET_PLAYER, Targets.Player) }
+            you.casts(chain, opponent)
+            resolveTop()
+            yes()
+            choose(you)
+            resolveTop()
+            no()
+            (you.life to opponent.life) shouldBe (17 to 17)
+        }
+    }
+
+    section("Tokens") {
+        rule("111.4", "legendary, artifact and enchantment creatures") {
+            for ((legendary, artifact, enchantment) in listOf(Triple(true, true, false), Triple(false, false, true))) {
+                you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Golem"), legendary = legendary, artifactToken = artifact, enchantmentToken = enchantment))
+            }
+            listOf(Filter.Creature.legendary(), Filter.Artifact, Filter.Enchantment).map { matching(it).size } shouldBe listOf(1, 1, 1)
+        }
+        rule("111.10a", "tapped Treasures") {
+            you.does(Effects.CreateTreasure(2, tapped = true))
+            you.tokens.map { it.isTapped } shouldBe listOf(true, true)
+        }
+        rule("614.1a", "one more for each of a kind") {
+            you.controls(replacing(CreateAdditionalToken("Food", scale = AdditionalTokenScale.PER_MATCHING_TOKEN, appliesTo = EventPattern.TokenCreationEvent(tokenFilter = Filter.Artifact.withSubtype("Treasure")))))
+            you.does(Effects.CreateTreasure(2))
+            you.tokens.size shouldBe 4
+        }
+    }
+})
