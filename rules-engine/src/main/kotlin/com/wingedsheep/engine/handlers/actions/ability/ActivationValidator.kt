@@ -106,6 +106,12 @@ internal class ActivationValidator(
         checkManaPaymentWindow(state, action, ability, manaPaymentWindow)?.let { return it }
         checkSplitSecond(state, ability)?.let { return it }
         checkPowerUpActivation(state, ability)?.let { return it }
+        // CR 107.3b: a {0} alternative that omits a player-chosen {X} fixes X at zero.
+        // Enforce this for pre-filled actions too, even though the free offer has no X picker.
+        if (ability.isPowerUp && !action.payPrintedCost && (action.xValue ?: 0) != 0 &&
+            ability.xDefinedAs == null && ability.cost.extractManaCost()?.hasX == true &&
+            castPermissionUtils.mayPayZeroForPowerUp(state, action.playerId, ability.onceOnlyKind)
+        ) return "X must be zero when paying {0} instead of the power-up cost"
         checkSourceZoneAndController(state, action, container, cardComponent, ability)?.let { return it }
 
         // Apply text-changing effects to cost and target filters
@@ -559,7 +565,7 @@ internal class ActivationValidator(
             } else effectiveCost
         } else effectiveCost
 
-        val abilityPaymentContext = buildAbilityPaymentContext(cardComponent, state.projectedState, action.sourceId, ability)
+        val abilityPaymentContext = buildAbilityPaymentContext(cardComponent, state.projectedState, action.sourceId, ability, action.playerId)
 
         // The granter of a statically-granted ability, so AbilityCost.TapGrantingPermanent can be
         // checked against the *Equipment's* tap state rather than the host creature's.

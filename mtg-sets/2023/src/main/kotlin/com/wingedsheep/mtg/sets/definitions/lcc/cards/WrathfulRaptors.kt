@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val WrathfulRaptors = card("Wrathful Raptors") {
@@ -25,7 +26,7 @@ val WrathfulRaptors = card("Wrathful Raptors") {
 
     triggeredAbility {
         trigger = Triggers.a(GameObjectFilter.Creature.youControl().withSubtype("Dinosaur")).isDealtDamage()
-        val t = target(Targets.Any(GameObjectFilter.Any.notSubtype(Subtype.DINOSAUR)))
+        val t = target(Targets.Any(GameObjectFilter.Any.withCardPredicate(CardPredicate.Not(CardPredicate.HasSubtype(Subtype.DINOSAUR)))))
         effect = Effects.DealDamage(DynamicAmounts.triggerDamageAmount(), t, damageSource = EffectTarget.TriggeringEntity)
     }
 

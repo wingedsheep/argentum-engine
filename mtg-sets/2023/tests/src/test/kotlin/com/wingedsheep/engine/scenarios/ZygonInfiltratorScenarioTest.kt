@@ -3,6 +3,7 @@ package com.wingedsheep.engine.scenarios
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
+import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.CounterType
@@ -29,12 +30,16 @@ class ZygonInfiltratorScenarioTest : ScenarioTestBase() {
                 listOf(ChosenTarget.Permanent(giant))
             )).error shouldBe null
             game.resolveStack()
-            game.state.projectedState.getName(infiltrator) shouldBe "Hill Giant"
+            // The copy changes the card's identity in layer 1. getName returns only a layer 3 override.
+            fun identity() = game.state.getEntity(infiltrator)!!.get<CardComponent>()!!.name
+            identity() shouldBe "Hill Giant"
+            game.state.projectedState.getToughness(infiltrator) shouldBe 3
             game.state.getEntity(giant)!!.has<TappedComponent>() shouldBe true
             game.state.getEntity(giant)!!.get<CountersComponent>()!!.getCount(CounterType.STUN) shouldBe 1
             game.castSpell(1, "Unsummon", giant).error shouldBe null
             game.resolveStack()
-            game.state.projectedState.getName(infiltrator) shouldBe "Zygon Infiltrator"
+            identity() shouldBe "Zygon Infiltrator"
+            game.state.projectedState.getToughness(infiltrator) shouldBe 2
         }
     }
 }

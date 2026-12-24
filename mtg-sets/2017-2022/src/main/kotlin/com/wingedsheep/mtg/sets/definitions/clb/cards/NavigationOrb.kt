@@ -25,6 +25,7 @@ val NavigationOrb = card("Navigation Orb") {
         effect = Effects.Pipeline {
             val library = gather(CardSource.FromZone(Zone.LIBRARY, Player.You), search = true)
             val found = chooseUpTo(2, library, filter = GameObjectFilter.BasicLand or GameObjectFilter.Any.withSubtype("Gate"))
+            run(Effects.EmitLibrarySearched())
             reveal(found)
             val (one, other) = chooseExactlySplit(1, found)
             move(one, CardDestination.ToZone(Zone.BATTLEFIELD, placement = ZonePlacement.Tapped))

@@ -20,24 +20,25 @@ class EtherealValkyrieScenarioTest : FunSpec({
         val p = d.activePlayer!!
         val opp = d.getOpponent(p)
         val valkyrie = d.putCardInHand(p, "Ethereal Valkyrie")
-        val farmer = d.putCardInHand(p, "Stoic Farmer")
+        // Its printed foretell cost is {2}{W}, distinct from {2}{W}{W} reduced by {2}.
+        val protector = d.putCardInHand(p, "Glorious Protector")
         d.giveMana(p, Color.WHITE, 5)
         d.giveMana(p, Color.BLUE)
         d.castSpell(p, valkyrie).error shouldBe null
         d.bothPass()
         d.bothPass()
-        d.submitCardSelection(p, listOf(farmer)).error shouldBe null
-        d.state.getEntity(farmer)!!.has<ForetoldComponent>() shouldBe true
+        d.submitCardSelection(p, listOf(protector)).error shouldBe null
+        d.state.getEntity(protector)!!.has<ForetoldComponent>() shouldBe true
         d.giveMana(p, Color.WHITE, 3)
-        d.submitExpectFailure(CastSpell(p, farmer))
+        d.submitExpectFailure(CastSpell(p, protector))
         d.putCreatureOnBattlefield(p, "Ranar the Ever-Watchful")
         val other = d.putCardInHand(p, "Cosmic Intervention")
         d.legalActions(p).single { it.action == ForetellCard(p, other) }.manaCostString shouldBe "{0}"
         d.passPriorityUntil(Step.PRECOMBAT_MAIN, opp)
         d.passPriorityUntil(Step.PRECOMBAT_MAIN, p)
         d.giveMana(p, Color.WHITE, 3)
-        val casts = d.legalActions(p).filter { (it.action as? CastSpell)?.cardId == farmer }
-        casts.map { it.manaCostString }.toSet() shouldBe setOf("{1}{W}", "{2}{W}")
-        d.submitSuccess(casts.single { it.manaCostString == "{1}{W}" }.action)
+        val casts = d.legalActions(p).filter { (it.action as? CastSpell)?.cardId == protector }
+        casts.map { it.manaCostString }.toSet() shouldBe setOf("{W}{W}", "{2}{W}")
+        d.submitSuccess(casts.single { it.manaCostString == "{W}{W}" }.action)
     }
 })

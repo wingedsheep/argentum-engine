@@ -1008,6 +1008,18 @@ class CastPermissionUtils(
         return priceCounters(mapFirstManaComponent(cost) { it.withXAs(x) } ?: cost)
     }
 
+    /** A choice of base costs. Paying either one uses up the first power-up of the turn. */
+    fun mayPayZeroForPowerUp(
+        state: GameState,
+        activatorId: EntityId,
+        onceOnlyKind: OnceOnlyAbilityKind?,
+    ): Boolean = onceOnlyKind == OnceOnlyAbilityKind.POWER_UP &&
+            state.isActiveTurnFor(activatorId) &&
+            state.getEntity(activatorId)?.get<com.wingedsheep.engine.state.components.player.PermanentAbilitiesActivatedThisTurnComponent>()?.activatedPowerUp != true &&
+            hasActiveControllerPermission(state, activatorId) {
+                it is com.wingedsheep.sdk.scripting.ReduceActivatedAbilityCost && it.freeFirstPowerUp
+            }
+
     /**
      * Reduce the generic portion of an activated ability's [cost] by any [ReduceActivatedAbilityCost]
      * static on the battlefield whose [filter] matches the ability's source ([sourceId]) — e.g.
@@ -1050,14 +1062,11 @@ class CastPermissionUtils(
         chosenTargetIds: List<EntityId>? = emptyList(),
         abilityKeyword: com.wingedsheep.sdk.core.Keyword? = null,
         isLoyaltyAbility: Boolean = false,
+        isCycling: Boolean = false,
+        payPrintedCost: Boolean = false,
     ): AbilityCost {
         if (sourceId == null) return cost
-        val firstPowerUp = onceOnlyKind == OnceOnlyAbilityKind.POWER_UP &&
-            state.isActiveTurnFor(activatorId) &&
-            state.getEntity(activatorId)?.get<com.wingedsheep.engine.state.components.player.PermanentAbilitiesActivatedThisTurnComponent>()?.activatedPowerUp != true &&
-            hasActiveControllerPermission(state, activatorId) {
-                it is com.wingedsheep.sdk.scripting.ReduceActivatedAbilityCost && it.freeFirstPowerUp
-            }
+        val firstPowerUp = !payPrintedCost && mayPayZeroForPowerUp(state, activatorId, onceOnlyKind)
         val base = if (firstPowerUp) mapFirstManaComponent(cost) { ManaCost.ZERO } ?: cost else cost
         val taxed = ManaSymbolCosts.activation(state, base)
         val reduced =

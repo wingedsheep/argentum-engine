@@ -20,9 +20,8 @@ val Bribery = card("Bribery") {
     spell {
         val t = target(Targets.Opponent)
         effect = Effects.Pipeline {
-            val creatures = gather(CardSource.FromZone(Zone.LIBRARY, Player.TargetOpponent, GameObjectFilter.Creature))
+            val creatures = gather(CardSource.FromZone(Zone.LIBRARY, Player.TargetOpponent, GameObjectFilter.Creature), search = true)
             val chosen = chooseUpTo(1, creatures, prompt = "Search for a creature card")
-            run(Effects.EmitLibrarySearched())
             move(chosen, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You))
             run(Effects.ShuffleLibrary(t))
         }

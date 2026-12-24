@@ -6,6 +6,7 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.scripting.GrantActivatedAbility
 import io.kotest.matchers.shouldBe
 
 class TarmogoyfNestScenarioTest : ScenarioTestBase() {
@@ -22,8 +23,10 @@ class TarmogoyfNestScenarioTest : ScenarioTestBase() {
                 .build()
 
             val island = game.findPermanent("Island")!!
+            val granted = cardRegistry.getCard("Tarmogoyf Nest")!!.script.staticAbilities
+                .filterIsInstance<GrantActivatedAbility>().single().ability
             val ability = game.getLegalActions(1).mapNotNull { it.action as? ActivateAbility }
-                .single { it.sourceId == island }
+                .single { it.sourceId == island && it.abilityId == granted.id }
             game.execute(ability).error shouldBe null
             if (game.getPendingDecision() is SelectManaSourcesDecision) game.submitManaSourcesAutoPay().error shouldBe null
             game.resolveStack()

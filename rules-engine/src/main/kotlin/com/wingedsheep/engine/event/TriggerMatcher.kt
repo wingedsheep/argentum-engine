@@ -2083,6 +2083,8 @@ class TriggerMatcher(
                         !matchesLkiPredicate(predicate.predicate)
                     // A permanent that left is matched by the colors it left with, frozen on the
                     // event (none while face down); in its new zone it has only its printed colors.
+                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasExactlyColors ->
+                        lastKnownColors?.let { it.size == predicate.count } ?: matchesOnEntity(predicate)
                     is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasColor ->
                         lastKnownColors?.let { predicate.color.name in it } ?: matchesOnEntity(predicate)
                     is com.wingedsheep.sdk.scripting.predicates.CardPredicate.NotColor ->
@@ -2348,6 +2350,8 @@ class TriggerMatcher(
             is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsToken -> isToken()
             is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsNontoken -> !isToken()
             // Face-down permanents are colorless (CR 708.2).
+            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasExactlyColors ->
+                (if (isFaceDown) 0 else colors().size) == predicate.count
             is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasColor ->
                 !isFaceDown && predicate.color.name in colors()
             is com.wingedsheep.sdk.scripting.predicates.CardPredicate.NotColor ->
@@ -2679,6 +2683,9 @@ class TriggerMatcher(
             when (requirement) {
                 DamagePredicate.RecipientInChosenPair -> abilitySourceId != null &&
                     otherChosenPlayer(state, abilitySourceId, event.targetId) != null
+                DamagePredicate.SourceHadToAttackThisCombat -> event.sourceLastKnown?.hadToAttack
+                    ?: (event.sourceId?.let { state.getEntity(it) }
+                        ?.get<com.wingedsheep.engine.state.components.combat.AttackingComponent>()?.hadToAttack == true)
                 DamagePredicate.SourceSoleTargetIsRecipient -> {
                     event.sourceTargetIdsAtDamage?.singleOrNull() == event.targetId
                 }
@@ -2745,6 +2752,9 @@ class TriggerMatcher(
         state: GameState,
         sourceId: EntityId? = null
     ): Boolean {
+        if (trigger is EventPattern.AnyOf) {
+            return trigger.events.any { matchesStepTrigger(it, step, controllerId, state, sourceId) }
+        }
         if (trigger !is EventPattern.StepEvent) return false
         if (step != trigger.step) return false
         // beginUpkeep rotates the active team's snapshots before trigger detection. An empty
@@ -2930,6 +2940,17 @@ class TriggerMatcher(
         // Per-attacker: the trigger's own source was declared as attacking a player (not a
         // planeswalker or battle). Stamped on the event at declaration (CR 508.1 defender kind).
         AttackPredicate.DefenderIsPlayer -> boundEntityId in event.attackersAgainstPlayer
+        // The attacked player must hold the designation at declaration. Attacking a planeswalker
+        // they control or a battle they protect never qualifies (CR 508.1).
+        is AttackPredicate.DefenderHasDesignation -> {
+            val holder = when (predicate.designation) {
+                com.wingedsheep.sdk.core.PlayerDesignation.MONARCH -> state.monarch
+                com.wingedsheep.sdk.core.PlayerDesignation.INITIATIVE -> state.initiative
+            }
+            holder != null && boundEntityId in event.attackersAgainstPlayer &&
+                state.getEntity(boundEntityId)
+                    ?.get<com.wingedsheep.engine.state.components.combat.AttackingComponent>()?.defenderId == holder
+        }
         // Per-attacker: the trigger's own source was declared as attacking a battle.
         AttackPredicate.DefenderIsBattle -> boundEntityId in event.attackersAgainstBattle
         // Per-attacker: the trigger's own source is the only creature declared as attacking its

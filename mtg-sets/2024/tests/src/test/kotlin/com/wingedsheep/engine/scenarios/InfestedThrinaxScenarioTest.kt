@@ -14,9 +14,9 @@ class InfestedThrinaxScenarioTest : ScenarioTestBase() {
                 .withCardInHand(1, "Infested Thrinax")
                 .withCardOnBattlefield(1, "Grizzly Bears")
                 .withCardInHand(1, "Lightning Bolt")
-                .withLandsOnBattlefield(1, "Mountain", 1)
+                .withLandsOnBattlefield(1, "Mountain", 4)
                 .withLandsOnBattlefield(1, "Swamp", 1)
-                .withLandsOnBattlefield(1, "Forest", 4)
+                .withLandsOnBattlefield(1, "Forest", 1)
                 .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                 .build()
 

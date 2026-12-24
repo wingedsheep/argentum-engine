@@ -163,6 +163,7 @@ Families:
 - `AttackPredicate.AttackedAlongsideGreaterPower` — The attacker was declared as attacking **and** at least one *other* declared attacker has strictly greater **projected** power than the attacker's own projected power.
 - `AttackPredicate.AttackerCountAtLeast(n: Int)` — At least n creatures total were declared as attackers this combat (counting the attacker the trigger fires for).
 - `AttackPredicate.AttackersTotalPowerAtLeast(n: Int)` — The creatures declared as attackers this combat have a total **projected** power of at least n — the pack tactics condition (AFR: "Whenever this creature attacks, if you attacked with creatures wit…
+- `AttackPredicate.DefenderHasDesignation(designation: PlayerDesignation)` — The attacker was declared as attacking the player who held the given designation at declaration.
 - `AttackPredicate.DefenderIsBattle` — The attacker was declared as attacking a **battle** — the defender-kind sibling of DefenderIsPlayer (CR 508.1: an attacker is declared as attacking a player, planeswalker, or battle).
 - `AttackPredicate.DefenderIsPlayer` — The attacker was declared as attacking a **player** — not a planeswalker or a battle.
 - `AttackPredicate.FirstTimeEachTurn` — The attacker is attacking *for the first time this turn* — it had not been declared as an attacker in any earlier combat phase this turn.
@@ -612,6 +613,7 @@ Families:
 ## DamagePredicate
 
 - `DamagePredicate.RecipientInChosenPair` — The recipient belongs to the source's chosen player pair.
+- `DamagePredicate.SourceHadToAttackThisCombat` — The damage source was subject to an attack requirement when declared as an attacker this combat.
 - `DamagePredicate.SourceSoleTargetIsRecipient` — The damage source has exactly one chosen target, and that target is this damage recipient.
 
 ## DamageType
@@ -931,7 +933,7 @@ Families:
 - `ForceExileMultiZoneEffect(count: DynamicAmount, target: EffectTarget)` — Force a player to exile cards from multiple zones (battlefield, hand, graveyard).
 - `ForcePlayEffect(from: String, player: EffectTarget, storePlayedTo: String?)` — Instruct a player to play the first gathered card if able, paying its costs.
 - `ForceSacrificeEffect(filter: GameObjectFilter, count: Int, target: EffectTarget, dynamicCount: DynamicAmount?, countPerPlayer: Boolean)` — Force sacrifice effect: Target player sacrifices permanents matching a filter.
-- `GainAllActivatedAbilitiesOfEffect(donor: EffectTarget, target: EffectTarget, duration: Duration)` — The permanent target names **gains all activated abilities of the object donor names**, for duration.
+- `GainAllActivatedAbilitiesOfEffect(donor: EffectTarget, target: EffectTarget, duration: Duration, substituteColor: Color?)` — The permanent target names **gains all activated abilities of the object donor names**, for duration.
 - `GainCitysBlessingEffect(target: EffectTarget)` — Grants the city's blessing to a player (CR 702.131 / 700.5).
 - `GainControlByActivePlayerEffect(target: EffectTarget)` — Gain control of target permanent for the active player (whoever's turn it is).
 - `GainControlByRankEffect(metric: PlayerRankMetric, target: EffectTarget, direction: PlayerRankDirection, tieBreak: RankTieBreak)` — Gain control of a permanent based on which player sits at one end of a PlayerRankMetric.

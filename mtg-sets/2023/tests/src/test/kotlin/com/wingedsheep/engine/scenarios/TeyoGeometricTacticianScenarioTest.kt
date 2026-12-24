@@ -30,7 +30,7 @@ class TeyoGeometricTacticianScenarioTest : FunSpec({
             }
         }
         resolve()
-        game.findPermanent(you, "Wall") shouldNotBe null
+        game.findPermanent(you, "Wall Token") shouldNotBe null
         val ability = TeyoGeometricTactician.script.activatedAbilities.last()
         game.submit(ActivateAbility(you, teyo, ability.id)).error shouldBe null
         resolve()

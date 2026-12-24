@@ -21,7 +21,8 @@ class DetectiveOfTheMonthScenarioTest : ScenarioTestBase() {
             game.castSpell(1, "Divination").error shouldBe null
             if (game.getPendingDecision() is SelectManaSourcesDecision) game.submitManaSourcesAutoPay().error shouldBe null
             game.resolveStack()
-            game.findPermanents("Detective").size shouldBe 1
+            val token = game.findPermanents("Detective Token").single()
+            game.state.projectedState.getColors(token) shouldBe setOf("WHITE", "BLUE")
         }
     }
 }

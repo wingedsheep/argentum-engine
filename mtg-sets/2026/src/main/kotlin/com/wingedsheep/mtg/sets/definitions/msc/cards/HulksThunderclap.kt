@@ -1,6 +1,5 @@
 package com.wingedsheep.mtg.sets.definitions.msc.cards
 
-import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
@@ -28,11 +27,13 @@ val HulksThunderclap = card("Hulk's Thunderclap") {
     spell {
         val source = target(TargetFilter.CreatureYouControl)
         val victim = target(TargetOther(TargetObject(filter = TargetFilter.Creature)))
-        kickerTarget(TargetFilter.CreatureYouControl)
-        kickerTarget(TargetOther(TargetObject(filter = TargetFilter.Creature)))
+        effect = Effects.DealDamage(DynamicAmounts.powerOf(source), victim, damageSource = source)
+
+        val paidSource = kickerTarget(TargetFilter.CreatureYouControl)
+        val paidVictim = kickerTarget(TargetOther(TargetObject(filter = TargetFilter.Creature)))
         val objectToDestroy = kickerTarget(TargetFilter((GameObjectFilter.Artifact or GameObjectFilter.Enchantment).notCreature()))
-        effect = Effects.DealDamage(DynamicAmounts.powerOf(source), victim, damageSource = source) then
-            Effects.If(Conditions.AdditionalCostWasPaid, Effects.Destroy(objectToDestroy))
+        kickerEffect = Effects.DealDamage(DynamicAmounts.powerOf(paidSource), paidVictim, damageSource = paidSource) then
+            Effects.Destroy(objectToDestroy)
     }
 
     metadata {

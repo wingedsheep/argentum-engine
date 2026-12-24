@@ -20,7 +20,7 @@ val AncestralMask = card("Ancestral Mask") {
 
     auraTarget = TargetObject(filter = TargetFilter.Creature)
 
-    val bonus = DynamicAmounts.battlefield(Player.Each, GameObjectFilter.Enchantment, excludeSelf = true).count() * 2
+    val bonus = DynamicAmounts.battlefield(Player.Each, GameObjectFilter.Enchantment.notSourceItself()).count() * 2
 
     staticAbility {
         ability = GrantDynamicStats(Filters.EnchantedCreature, bonus, bonus)

@@ -1393,6 +1393,7 @@ class ZoneTransitionService(
                 >()?.zone,
             blockingOrBlockedByIds = lastKnownBlockingOrBlockedByIds,
             wasAttacking = lastKnownWasAttacking,
+            hadToAttack = container.get<AttackingComponent>()?.hadToAttack == true,
             wasGoaded = projected.isCreature(entityId) &&
                 com.wingedsheep.engine.mechanics.combat.GoadRules(state, cardRegistry, predicateEvaluator)
                     .isGoaded(entityId),

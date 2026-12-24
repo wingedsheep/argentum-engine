@@ -29,6 +29,7 @@ val RootweaverDruid = card("Rootweaver Druid") {
             Effects.May(Effects.Pipeline {
                 val library = gather(CardSource.FromZone(Zone.LIBRARY), search = true)
                 val lands = chooseUpTo(3, from = library, filter = GameObjectFilter.BasicLand, prompt = "Choose up to three basic lands")
+                run(Effects.EmitLibrarySearched())
                 val (gift, kept) = chooseExactlySplit(1, from = lands, prompt = "Choose a land for Rootweaver Druid's controller")
                 move(gift, CardDestination.ToZone(Zone.BATTLEFIELD, Player.ControllerOfSource, ZonePlacement.Tapped))
                 move(kept, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You, ZonePlacement.Tapped))

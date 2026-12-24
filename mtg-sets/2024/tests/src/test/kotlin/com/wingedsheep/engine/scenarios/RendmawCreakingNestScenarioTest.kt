@@ -15,7 +15,7 @@ class RendmawCreakingNestScenarioTest : ScenarioTestBase() {
                 .build()
             game.castSpell(1, "Rendmaw, Creaking Nest").error shouldBe null
             game.resolveStack()
-            val birds = game.findPermanents("Bird")
+            val birds = game.findPermanents("Bird Token")
             birds.size shouldBe 2
             birds.map { game.state.projectedState.getController(it) }.toSet() shouldBe
                 setOf(game.player1Id, game.player2Id)
@@ -34,7 +34,7 @@ class RendmawCreakingNestScenarioTest : ScenarioTestBase() {
             game.castSpell(1, "Ornithopter").error shouldBe null
             game.state.stack.size shouldBe 2
             game.resolveStack()
-            game.findPermanents("Bird").size shouldBe 2
+            game.findPermanents("Bird Token").size shouldBe 2
         }
     }
 }

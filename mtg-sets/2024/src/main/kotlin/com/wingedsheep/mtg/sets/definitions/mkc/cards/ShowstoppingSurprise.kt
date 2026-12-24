@@ -8,7 +8,6 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val ShowstoppingSurprise = card("Showstopping Surprise") {
     manaCost = "{3}{R}{R}"
@@ -20,7 +19,9 @@ val ShowstoppingSurprise = card("Showstopping Surprise") {
     spell {
         val t = target(TargetFilter.CreatureYouControl)
         effect = Effects.If(Conditions.TargetMatchesFilter(GameObjectFilter.Any.faceDown(), t), Effects.TurnFaceUp(t)) then
-            Effects.DealDamage(DynamicAmounts.powerOf(t), EffectTarget.GroupRef(GroupFilter(GameObjectFilter.Creature.otherThan(t))), damageSource = t)
+            Effects.ForEachInGroup(GroupFilter(GameObjectFilter.Creature.otherThan(t))) {
+                Effects.DealDamage(DynamicAmounts.powerOf(t), it, damageSource = t)
+            }
     }
 
     metadata {

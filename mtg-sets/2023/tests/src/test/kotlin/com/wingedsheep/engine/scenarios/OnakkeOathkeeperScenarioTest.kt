@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.ManaSourcesSelectedResponse
+import com.wingedsheep.engine.core.SelectManaSourcesDecision
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
@@ -18,8 +20,11 @@ class OnakkeOathkeeperScenarioTest : ScenarioTestBase() {
 
             game.passUntilPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
             val walkers = mapOf("Grizzly Bears" to "Jace Beleren")
-            (game.declareAttackersWithPermanentTargets(permanentAttackers = walkers).error != null) shouldBe true
+            game.declareAttackersWithPermanentTargets(permanentAttackers = walkers).error shouldBe null
+            val payment = game.getPendingDecision() as SelectManaSourcesDecision
+            game.submitDecision(ManaSourcesSelectedResponse(payment.id, declined = true)).error shouldBe null
             game.declareAttackers(mapOf("Grizzly Bears" to 2)).error shouldBe null
+            game.hasPendingDecision() shouldBe false
         }
     }
 }

@@ -1,6 +1,5 @@
 package com.wingedsheep.mtg.sets.definitions.yotj.cards
 
-import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
@@ -21,7 +20,7 @@ val SapphireCollector = card("Sapphire Collector") {
         "{2}{U}: Target instant or sorcery card in your graveyard gains flashback until end of turn. The " +
         "flashback cost is equal to its mana cost."
 
-    keywords(Keyword.PROWESS)
+    prowess()
 
     triggeredAbility {
         trigger = Triggers.you.castsNth(2, GameObjectFilter.Noncreature)

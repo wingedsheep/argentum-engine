@@ -619,12 +619,14 @@ class StateProjector {
             crossZoneGrants,
             collectCrossZoneCardTypes(state, sortedEffects, projectedValues, finalValues),
             collectOffBattlefieldColors(state, sortedEffects, projectedValues, finalValues),
-            outsideStats = sortedEffects.mapNotNull { effect ->
+            // Reuse the layer 7 ability-loss checks even when no battlefield creature qualifies.
+            outsideStats = resolvedLayer7Effects.mapNotNull { effect ->
                 val modifier = effect.modification as? Modification.ModifyPowerToughness ?: return@mapNotNull null
                 if (!modifier.includeCreatureSpellsAndCards) return@mapNotNull null
                 val player = projectedValues[effect.sourceId]?.controllerId ?: return@mapNotNull null
                 Triple(player, modifier.powerMod, modifier.toughnessMod)
             },
+            outsideAmounts = dynamicAmountEvaluator,
             // An effect on something that isn't a permanent added an entry for it.
             readsOnlyPermanents = projectedValues.size == permanents && dynamicStatEntities.isEmpty() &&
                 regrant == null && ProjectionReuse.readsOnlyPermanents(state, sortedEffects)

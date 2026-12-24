@@ -2241,7 +2241,7 @@ class DynamicAmountEvaluator(
             val base = if (isPower) projection.getBasePower(entityId) else projection.getBaseToughness(entityId)
             if (base != null) return base
         }
-        return offBattlefieldStat(state, entityId, isPower, explicitProjected) ?: 0
+        return offBattlefieldStat(state, entityId, isPower, explicitProjected, baseOnly = true) ?: 0
     }
 
     /**
@@ -2258,19 +2258,22 @@ class DynamicAmountEvaluator(
         state: GameState,
         entityId: EntityId,
         isPower: Boolean,
-        projectedState: ProjectedState? = null
+        projectedState: ProjectedState? = null,
+        baseOnly: Boolean = false
     ): Int? {
         val container = state.getEntity(entityId) ?: return null
         val card = container.get<CardComponent>() ?: return null
         val value = (if (isPower) card.baseStats?.power else card.baseStats?.toughness) ?: return null
-        val modifier = container.get<CountersComponent>()?.statDelta(isPower) ?: 0
+        val modifier = if (baseOnly) 0 else (container.get<CountersComponent>()?.statDelta(isPower) ?: 0) +
+            resolveProjection(state, projectedState).creatureStatBonus(entityId, isPower)
         if (value is CharacteristicValue.Fixed) return value.value + modifier
         // With its characteristic-defining ability gone (Yixlid Jailer), a graveyard card's * is 0
         // (CR 208.5): Tarmogoyf's "*/1+*" is 0/1.
         if (resolveProjection(state, projectedState).hasLostAbilitiesInGraveyard(entityId)) {
             return ((value as? CharacteristicValue.DynamicWithOffset)?.offset ?: 0) + modifier
         }
-        val controllerId = container.get<ControllerComponent>()?.playerId ?: card.ownerId ?: return null
+        val controllerId = container.get<SpellOnStackComponent>()?.casterId
+            ?: container.get<ControllerComponent>()?.playerId ?: card.ownerId ?: return null
         val context = EffectContext(sourceId = entityId, controllerId = controllerId)
         return modifier + when (value) {
             is CharacteristicValue.Fixed -> value.value

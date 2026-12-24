@@ -332,16 +332,18 @@ internal class CardProjector(
         // (Kitesail Larcenist's Treasure, Song of the Dryads' Forest). On the battlefield we
         // therefore only surface P/T for permanents that are creatures in projected state, including
         // face-down creatures but excluding face-down lands.
-        // Non-battlefield zones keep base P/T (a creature card in hand still shows its printed P/T).
+        // A cross-zone effect may modify even a creature card in hand or a spell on the stack.
         val onBattlefield = frame.zoneType == Zone.BATTLEFIELD
         val showsPowerToughness = !onBattlefield || frame.projectedState.isCreature(frame.entityId)
         val carried = if (onBattlefield) null else container.get<CountersComponent>()
         val power = if (!showsPowerToughness) null
             else projectedValues?.power ?: if (frame.isFaceDown) 2
-            else cardComponent.baseStats?.basePower?.plus(carried?.statDelta(isPower = true) ?: 0)
+            else frame.projectedState.getPower(frame.entityId)
+                ?: cardComponent.baseStats?.basePower?.plus(carried?.statDelta(isPower = true) ?: 0)
         val toughness = if (!showsPowerToughness) null
             else projectedValues?.toughness ?: if (frame.isFaceDown) 2
-            else cardComponent.baseStats?.baseToughness?.plus(carried?.statDelta(isPower = false) ?: 0)
+            else frame.projectedState.getToughness(frame.entityId)
+                ?: cardComponent.baseStats?.baseToughness?.plus(carried?.statDelta(isPower = false) ?: 0)
         // Yixlid Jailer: a graveyard card shows none of its printed keywords once it has lost them.
         val lostInGraveyard = projectedValues == null &&
             frame.projectedState.hasLostAbilitiesInGraveyard(frame.entityId)

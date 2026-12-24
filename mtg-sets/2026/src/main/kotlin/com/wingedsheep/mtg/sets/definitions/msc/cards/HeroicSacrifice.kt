@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.msc.cards
 
+import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -31,7 +32,10 @@ val HeroicSacrifice = card("Heroic Sacrifice") {
             watchedTarget = t, fireOnce = true, expiry = DelayedTriggerExpiry.EndOfTurn
         ) {
             val recipient = target(TargetFilter.CreatureYouControl, optional = true)
-            effect = Effects.MoveAllLastKnownCounters(recipient) then Effects.DrawCards(1)
+            effect = Effects.If(
+                Conditions.TargetMatchesFilter(GameObjectFilter.Creature, recipient),
+                Effects.MoveAllLastKnownCounters(recipient)
+            ) then Effects.DrawCards(1)
         }
     }
 

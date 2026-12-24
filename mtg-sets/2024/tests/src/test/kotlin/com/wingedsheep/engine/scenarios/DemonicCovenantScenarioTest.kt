@@ -15,7 +15,7 @@ class DemonicCovenantScenarioTest : ScenarioTestBase() {
                 .build()
             game.passUntilPhase(Phase.ENDING, Step.END)
             game.resolveStack()
-            game.findPermanents("Demon").size shouldBe 1
+            game.findPermanents("Demon Token").size shouldBe 1
             game.isOnBattlefield("Demonic Covenant") shouldBe true
         }
 
@@ -27,7 +27,7 @@ class DemonicCovenantScenarioTest : ScenarioTestBase() {
                 .build()
             game.passUntilPhase(Phase.ENDING, Step.END)
             game.resolveStack()
-            game.findPermanents("Demon").size shouldBe 1
+            game.findPermanents("Demon Token").size shouldBe 1
             game.isOnBattlefield("Demonic Covenant") shouldBe false
         }
     }

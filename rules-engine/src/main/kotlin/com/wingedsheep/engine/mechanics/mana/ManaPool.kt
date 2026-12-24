@@ -190,6 +190,8 @@ data class SpellPaymentContext(
     val spendAsAnyColor: ManaSpentAsAnyColor? = null,
     /** A resolving cumulative upkeep payment, independently of the source’s printed keywords. */
     val isCumulativeUpkeep: Boolean = false,
+    /** Only for this payment, mana of this color can stand in for any colored requirement. */
+    val substituteColor: Color? = null,
 ) {
     init {
         require(!isEquipAbilityActivation || isAbilityActivation) {
@@ -497,7 +499,8 @@ data class ManaPool(
      */
     private fun substitutes(cost: ManaCost, context: SpellPaymentContext?): Boolean =
         spendingColors.isNotEmpty() ||
-            (context?.spendAsAnyColor == ManaSpentAsAnyColor.COLORLESS && cost.symbols.any { it.isColoredRequirement() })
+            ((context?.spendAsAnyColor == ManaSpentAsAnyColor.COLORLESS || context?.substituteColor != null) &&
+                cost.symbols.any { it.isColoredRequirement() })
 
     /**
      * Whether paying [cost] must match exact floating units ([allocateFloating]): activation
@@ -1161,12 +1164,13 @@ data class ManaPool(
         allowMonoHybridGeneric: Boolean = false
     ): PartialPaymentResult {
         val symbols = cost.symbols.filter { it !is ManaSymbol.Generic && it !is ManaSymbol.X && it !is ManaSymbol.Snow }
+        val permissions = spendingColors.withSubstitute(context?.substituteColor)
         fun options(symbol: ManaSymbol): List<Color?> {
             // Colorless spent as though it were a color comes last: native colors first.
             val anyColorless = context?.spendAsAnyColor == ManaSpentAsAnyColor.COLORLESS
             fun colors(vararg required: Color): List<Color?> {
-                val colored = spendingColors.payableColors(required.asList())
-                val colorless = anyColorless || required.any { null in spendingColors[it].orEmpty() }
+                val colored = permissions.payableColors(required.asList())
+                val colorless = anyColorless || required.any { null in permissions[it].orEmpty() }
                 return colored + if (colorless) listOf(null) else emptyList()
             }
             return when (symbol) {

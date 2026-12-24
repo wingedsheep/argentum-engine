@@ -48,5 +48,7 @@ data class GrantedActivatedAbility(
     val controllerId: EntityId? = null,
     val timestamp: Long? = null,
     /** Who may activate it, in addition to the ordinary requirements for activating an ability. */
-    val restrictedActivatorId: EntityId? = null
+    val restrictedActivatorId: EntityId? = null,
+    /** Only [controllerId] may spend this color as any color on this particular grant. */
+    val substituteColor: com.wingedsheep.sdk.core.Color? = null,
 )

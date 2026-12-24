@@ -13,6 +13,7 @@ class RebbecArchitectOfAscensionScenarioTest : ScenarioTestBase() {
                 .withPlayers()
                 .withCardOnBattlefield(1, "Rebbec, Architect of Ascension")
                 .withCardOnBattlefield(1, "Sol Ring")
+                .withCardOnBattlefield(1, "Bonesplitter")
                 .withCardOnBattlefield(1, "Ornithopter")
                 .withCardOnBattlefield(2, "Fellwar Stone")
                 .withActivePlayer(1)
@@ -21,6 +22,12 @@ class RebbecArchitectOfAscensionScenarioTest : ScenarioTestBase() {
             val thopter = game.findPermanent("Ornithopter")!!
             val ring = game.findPermanent("Sol Ring")!!
             fun protectedFrom(value: Int) = game.state.projectedState.hasKeyword(thopter, "PROTECTION_FROM_MANAVALUE_EQ_$value")
+            protectedFrom(0) shouldBe true
+            protectedFrom(1) shouldBe true
+            protectedFrom(2) shouldBe false
+            // Two one-mana artifacts give the same protection. It lasts until both leave.
+            val axe = game.findPermanent("Bonesplitter")!!
+            game.state = zones.moveToZone(game.state, axe, Zone.HAND).state
             protectedFrom(0) shouldBe true
             protectedFrom(1) shouldBe true
             protectedFrom(2) shouldBe false

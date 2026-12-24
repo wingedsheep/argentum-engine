@@ -2,6 +2,7 @@ package com.wingedsheep.sdk.scripting.events
 
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.PlayerDesignation
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -241,6 +242,13 @@ sealed interface AmountFilter {
 @Serializable
 sealed interface DamagePredicate {
     val description: String
+
+    /** The damage source was subject to an attack requirement when declared as an attacker this combat. */
+    @SerialName("DamageSourceHadToAttackThisCombat")
+    @Serializable
+    data object SourceHadToAttackThisCombat : DamagePredicate {
+        override val description = "if that creature had to attack this combat"
+    }
 
     /**
      * The damage source has exactly one chosen target, and that target is this damage recipient.
@@ -677,6 +685,17 @@ sealed interface AttackPredicate {
     @Serializable
     data object DefenderIsPlayer : AttackPredicate {
         override val description = "a player"
+    }
+
+    /** The attacker was declared as attacking the player who held the given designation at declaration. */
+    @SerialName("AttacksDefenderHasDesignation")
+    @Serializable
+    data class DefenderHasDesignation(val designation: PlayerDesignation) : AttackPredicate {
+        override val description: String
+            get() = when (designation) {
+                PlayerDesignation.MONARCH -> designation.noun
+                PlayerDesignation.INITIATIVE -> "the player with ${designation.noun}"
+            }
     }
 
     /**

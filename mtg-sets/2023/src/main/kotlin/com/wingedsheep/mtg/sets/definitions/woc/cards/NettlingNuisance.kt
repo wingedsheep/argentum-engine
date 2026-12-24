@@ -13,6 +13,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.Goaded
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val NettlingNuisance = card("Nettling Nuisance") {
@@ -35,7 +36,7 @@ val NettlingNuisance = card("Nettling Nuisance") {
             creatureTypes = setOf("Pirate"),
             colors = setOf(Color.RED),
             staticAbilities = listOf(CantBlock()),
-            controller = EffectTarget.DamageRecipient,
+            controller = EffectTarget.PlayerRef(Player.TriggeringPlayer),
             imageUri = "https://cards.scryfall.io/normal/front/d/5/d5f108e7-7454-4c11-b1de-97d0bcc3c470.jpg?1783914993"
         ) then Effects.ForEachInCollection(
             CollectionSlot.CreatedTokens,

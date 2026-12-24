@@ -47,6 +47,7 @@ object LinkedExilePlayUtils {
             triggerContext = com.wingedsheep.engine.event.TriggerContext(triggeringPlayerId = player),
             ability = com.wingedsheep.sdk.scripting.TriggeredAbility.create(
                 trigger = com.wingedsheep.sdk.scripting.EventPattern.CardPlayedFromPermissionEvent,
+                id = com.wingedsheep.sdk.scripting.AbilityId("linked-exile-play:${source.value}"),
                 effect = rider
             )
         )

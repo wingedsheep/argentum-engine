@@ -107,6 +107,15 @@ object ManaSpendingRules {
 fun ManaPool.withSpendingColors(state: GameState, payerId: EntityId): ManaPool =
     copy(spendingColors = ManaSpendingRules.colors(state, payerId))
 
+/** Add a payment-local permission, including mana already spendable as the substitute. */
+internal fun Map<Color?, Set<Color?>>.withSubstitute(color: Color?): Map<Color?, Set<Color?>> {
+    if (color == null || color in this[null].orEmpty()) return this
+    val substitutes = this[color].orEmpty() + color
+    return toMutableMap().apply {
+        for (required in Color.entries) this[required] = this[required].orEmpty() + substitutes
+    }
+}
+
 /** Native colors are legal by default. A restriction can confine them to colorless payments. */
 internal fun Map<Color?, Set<Color?>>.payableColors(required: Collection<Color>): List<Color> =
     required.flatMap { color ->

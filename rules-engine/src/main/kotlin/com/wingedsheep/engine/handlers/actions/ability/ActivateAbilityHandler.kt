@@ -221,7 +221,7 @@ class ActivateAbilityHandler(
 
         // 3. Pay the total cost (CR 601.2g–h): mana abilities first, then every cost atom.
         val paymentContext =
-            buildAbilityPaymentContext(activation.cardComponent, state.projectedState, action.sourceId, activation.ability)
+            buildAbilityPaymentContext(activation.cardComponent, state.projectedState, action.sourceId, activation.ability, action.playerId)
         if (lockedCost == null && action.paymentStrategy is com.wingedsheep.engine.core.PaymentStrategy.AutoPay &&
             com.wingedsheep.engine.mechanics.mana.ManaPaymentWindow.hasManualOnlyMana(state, action.playerId, cardRegistry)) {
             var previewMana = activation.effectiveCost.extractManaCost()

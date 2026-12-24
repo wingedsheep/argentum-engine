@@ -28,14 +28,18 @@ val CollisionOfRealms = card("Collision of Realms") {
             )
             // Every player shuffles, even those who returned no creature cards.
             forEachPlayer(Player.Each) { run(Effects.ShuffleLibrary()) }
-            val (hits, remainder) = forEachPlayerCollecting(Player.Each) {
+            // Keep the outer move result visible to every owner. Each library contributes
+            // at most one creature, and those creatures enter together after all reveals.
+            val revealed = forEachPlayerAccumulating(Player.Each) {
                 val eligible = filter(shuffled, GameObjectFilter.Any.ownedByYou().nontoken())
-                val (hit, seen) = gatherUntilMatch(
+                val (_, seen) = gatherUntilMatch(
                     GameObjectFilter.Creature.nontoken(), count = DynamicAmounts.min(eligible.count, DynamicAmounts.fixed(1))
                 )
                 reveal(seen)
-                listOf(hit, exclude(seen, hit))
+                seen
             }
+            val hits = filter(revealed, GameObjectFilter.Creature.nontoken())
+            val remainder = exclude(revealed, hits)
             move(hits, CardDestination.ToZone(Zone.BATTLEFIELD), underOwnersControl = true)
             forEachPlayer(Player.Each) {
                 toLibraryBottom(filter(remainder, GameObjectFilter.Any.ownedByYou()), order = CardOrder.Random)

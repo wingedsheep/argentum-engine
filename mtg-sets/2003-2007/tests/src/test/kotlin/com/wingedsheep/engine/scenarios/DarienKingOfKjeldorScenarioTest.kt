@@ -23,7 +23,7 @@ class DarienKingOfKjeldorScenarioTest : ScenarioTestBase() {
             game.answerYesNo(true).error shouldBe null
             if (game.getPendingDecision() is SelectManaSourcesDecision) game.submitManaSourcesAutoPay().error shouldBe null
             game.resolveStack()
-            game.findPermanents("Soldier").size shouldBe 3
+            game.findPermanents("Soldier Token").size shouldBe 3
         }
     }
 }

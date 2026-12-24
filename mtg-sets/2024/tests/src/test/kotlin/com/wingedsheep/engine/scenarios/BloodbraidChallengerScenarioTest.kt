@@ -20,7 +20,9 @@ class BloodbraidChallengerScenarioTest : ScenarioTestBase() {
                 .build()
 
             val card = game.findCardsInGraveyard(1, "Bloodbraid Challenger").single()
-            game.getLegalActions(1).mapNotNull { it.action as? CastSpell }.none { it.cardId == card } shouldBe true
+            // The UI still shows unaffordable escape costs as disabled actions.
+            val escape = game.getLegalActions(1).single { (it.action as? CastSpell)?.cardId == card }
+            escape.isAffordable shouldBe false
         }
     }
 }

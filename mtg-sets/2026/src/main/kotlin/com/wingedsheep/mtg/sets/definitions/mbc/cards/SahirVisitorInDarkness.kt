@@ -4,11 +4,13 @@ import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.effects.IncrementAbilityResolutionCountEffect
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -31,14 +33,20 @@ val SahirVisitorInDarkness = card("Sahir, Visitor in Darkness") {
         effect = Effects.DealDamage(1, EffectTarget.Controller)
     }
 
+    // Damage and direct life loss share a single resolution count on Sahir.
+    val grow = IncrementAbilityResolutionCountEffect then
+        Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.Self) then
+        Effects.If(Conditions.SourceAbilityResolvedNTimes(2), Effects.DrawCards(1))
+
     triggeredAbility {
-        trigger = Triggers.or(
-            Triggers.a(GameObjectFilter.Any.youControl()).dealsDamage(Recipient.You, exactly = 1),
-            Triggers.you.losesLife(exactly = 1, causedByYourEffectOnly = true)
-        )
-        effect = IncrementAbilityResolutionCountEffect then
-            Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.Self) then
-            Effects.If(Conditions.SourceAbilityResolvedNTimes(2), Effects.DrawCards(1))
+        trigger = Triggers.a(GameObjectFilter.Any.youControl()).dealsDamage(Recipient.You)
+        triggerRestriction = Conditions.CompareAmounts(DynamicAmounts.triggerDamageAmount(), ComparisonOperator.EQ, 1)
+        effect = grow
+    }
+
+    triggeredAbility {
+        trigger = Triggers.you.losesLife(exactly = 1, causedByYourEffectOnly = true)
+        effect = grow
     }
 
     metadata {

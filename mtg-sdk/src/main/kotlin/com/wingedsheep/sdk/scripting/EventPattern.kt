@@ -1300,6 +1300,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
          * [AttackPredicate.AttackersTotalPowerAtLeast],
          * [AttackPredicate.FirstTimeEachTurn],
          * [AttackPredicate.DefenderIsPlayer],
+         * [AttackPredicate.DefenderHasDesignation],
          * [AttackPredicate.DefenderIsBattle],
          * [AttackPredicate.AloneAgainstPlayer],
          * [AttackPredicate.AttackedAlongsideGreaterPower].

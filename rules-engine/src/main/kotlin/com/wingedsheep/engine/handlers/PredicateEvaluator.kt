@@ -1109,11 +1109,11 @@ class PredicateEvaluator(
 
             // Base P/T — the layer-7b snapshot on the battlefield, the printed value elsewhere.
             is CardPredicate.BasePowerEquals -> {
-                val basePower = projectedValues?.basePower ?: amounts.offBattlefieldStat(state, entityId, isPower = true, projected)
+                val basePower = projectedValues?.basePower ?: amounts.offBattlefieldStat(state, entityId, isPower = true, projected, baseOnly = true)
                 predicate.matches(basePower)
             }
             is CardPredicate.BaseToughnessEquals -> {
-                val baseToughness = projectedValues?.baseToughness ?: amounts.offBattlefieldStat(state, entityId, isPower = false, projected)
+                val baseToughness = projectedValues?.baseToughness ?: amounts.offBattlefieldStat(state, entityId, isPower = false, projected, baseOnly = true)
                 predicate.matches(baseToughness)
             }
 

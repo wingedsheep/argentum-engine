@@ -547,24 +547,19 @@ class TargetFinder(
         }
     }
 
-    private fun findGraveyardTargets(
+    private fun findCardTargetsInZone(
         state: GameState,
         filter: TargetFilter,
-        controllerId: EntityId,
-        sourceId: EntityId?,
-        pipelineContext: PredicateContext? = null
+        context: PredicateContext
     ): List<EntityId> {
         val targets = mutableListOf<EntityId>()
 
-        // Check all graveyards - the unified filter's OwnedByYou predicate handles "your graveyard" restriction
+        // Check each owner's zone with the trigger's context, including cards moved "this way".
         for (playerId in state.turnOrder) {
-            val graveyardKey = ZoneKey(playerId, Zone.GRAVEYARD)
-            val graveyard = state.getZone(graveyardKey)
-
-            for (cardId in graveyard) {
-                if (filter.excludeSelf && cardId == sourceId) continue
-                if (filter.excludeTriggeringEntity && cardId == pipelineContext?.triggeringEntityId) continue
-                val predicateContext = targetingContext(controllerId, sourceId, ownerId = playerId, pipelineContext = pipelineContext)
+            val predicateContext = context.copy(ownerId = playerId)
+            for (cardId in state.getZone(ZoneKey(playerId, filter.zone))) {
+                if (filter.excludeSelf && cardId == context.sourceId) continue
+                if (filter.excludeTriggeringEntity && cardId == context.triggeringEntityId) continue
                 if (predicateEvaluator.matches(state, state.projectedState, cardId, filter.baseFilter, predicateContext)) {
                     targets.add(cardId)
                 }
@@ -628,12 +623,11 @@ class TargetFinder(
         }
         return when (filter.zone) {
             Zone.BATTLEFIELD -> findPermanentTargets(state, requirement, controllerId, sourceId, ignoreTargetingRestrictions, targetingSourceType, triggeringEntityId, pipelineContext)
-            Zone.GRAVEYARD -> findGraveyardTargets(
-                state, filter, controllerId, sourceId,
+            Zone.STACK -> findSpellTargets(state, requirement, controllerId, sourceId, pipelineContext)
+            else -> findCardTargetsInZone(
+                state, filter,
                 targetingContext(controllerId, sourceId, triggeringEntityId = triggeringEntityId, pipelineContext = pipelineContext)
             )
-            Zone.STACK -> findSpellTargets(state, requirement, controllerId, sourceId, pipelineContext)
-            else -> findCardTargetsInZone(state, filter, controllerId)
         }
     }
 
@@ -734,30 +728,4 @@ class TargetFinder(
 
     private fun sourceColorNames(state: GameState, projected: ProjectedState, sourceId: EntityId): Set<String> =
         projected.colorsOf(sourceId)
-
-    /**
-     * Find card targets in non-battlefield, non-stack zones (hand, library, exile, command).
-     */
-    private fun findCardTargetsInZone(
-        state: GameState,
-        filter: TargetFilter,
-        controllerId: EntityId
-    ): List<EntityId> {
-        val zoneType = filter.zone
-        val targets = mutableListOf<EntityId>()
-
-        for (playerId in state.turnOrder) {
-            val zoneKey = ZoneKey(playerId, zoneType)
-            val zone = state.getZone(zoneKey)
-
-            for (cardId in zone) {
-                val predicateContext = PredicateContext(controllerId = controllerId, ownerId = playerId)
-                if (predicateEvaluator.matches(state, state.projectedState, cardId, filter.baseFilter, predicateContext)) {
-                    targets.add(cardId)
-                }
-            }
-        }
-
-        return targets
-    }
 }

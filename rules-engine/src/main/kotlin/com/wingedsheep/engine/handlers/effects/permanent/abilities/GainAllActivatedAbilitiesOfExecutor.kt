@@ -79,12 +79,13 @@ class GainAllActivatedAbilitiesOfExecutor(
                 GrantedActivatedAbility(
                     entityId = receiverId,
                     ability = ability.copy(
-                        id = AbilityId("gained_${donorId.value}_${ability.id.value}")
+                        id = AbilityId("gained_${donorId.value}_${state.timestamp}_${ability.id.value}")
                     ),
                     duration = effect.duration,
                     sourceId = context.sourceId,
                     controllerId = context.effectControllerId ?: context.controllerId,
-                    timestamp = state.timestamp
+                    timestamp = state.timestamp,
+                    substituteColor = effect.substituteColor,
                 )
             }
         if (gained.isEmpty()) return EffectResult.success(state)

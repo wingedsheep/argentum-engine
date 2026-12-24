@@ -1,7 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
-import com.wingedsheep.engine.event.TriggerContext
-import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.core.GameEndReason
+import com.wingedsheep.engine.core.PlayerLostEvent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
@@ -26,13 +26,13 @@ class RamsesAssassinLordScenarioTest : ScenarioTestBase() {
             game.castSpell(1, "Lightning Bolt", game.findPermanent("Royal Assassin")!!).error shouldBe null
             game.resolveStack()
             game.isInGraveyard(1, "Royal Assassin") shouldBe true
-            val trigger = cardRegistry.getCard("Ramses, Assassin Lord")!!.script.triggeredAbilities.single()
-            val context = EffectContext(
-                sourceId = game.findPermanent("Ramses, Assassin Lord")!!,
-                controllerId = game.player1Id,
-                triggerContext = TriggerContext(triggeringPlayerId = game.player2Id)
+            val ramses = game.findPermanent("Ramses, Assassin Lord")!!
+            val triggers = services.triggerDetector.detectTriggers(
+                game.state, listOf(PlayerLostEvent(game.player2Id, GameEndReason.LIFE_ZERO))
             )
-            services.conditionEvaluator.evaluate(game.state, trigger.interveningIf!!, context) shouldBe true
+            val trigger = triggers.single { it.sourceId == ramses }
+            trigger.triggerContext.triggeringPlayerId shouldBe game.player2Id
+            (trigger.ability.interveningIf != null) shouldBe true
         }
 
         test("the attack record excludes an attack by a Bear") {
@@ -51,13 +51,11 @@ class RamsesAssassinLordScenarioTest : ScenarioTestBase() {
             game.castSpell(1, "Lightning Bolt", game.findPermanent("Royal Assassin")!!).error shouldBe null
             game.resolveStack()
             game.isInGraveyard(1, "Royal Assassin") shouldBe true
-            val trigger = cardRegistry.getCard("Ramses, Assassin Lord")!!.script.triggeredAbilities.single()
-            val context = EffectContext(
-                sourceId = game.findPermanent("Ramses, Assassin Lord")!!,
-                controllerId = game.player1Id,
-                triggerContext = TriggerContext(triggeringPlayerId = game.player2Id)
+            val ramses = game.findPermanent("Ramses, Assassin Lord")!!
+            val triggers = services.triggerDetector.detectTriggers(
+                game.state, listOf(PlayerLostEvent(game.player2Id, GameEndReason.LIFE_ZERO))
             )
-            services.conditionEvaluator.evaluate(game.state, trigger.interveningIf!!, context) shouldBe false
+            triggers.none { it.sourceId == ramses } shouldBe true
         }
     }
 }

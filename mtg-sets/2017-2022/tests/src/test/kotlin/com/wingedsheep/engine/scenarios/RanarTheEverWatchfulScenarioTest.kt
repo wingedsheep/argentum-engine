@@ -22,7 +22,7 @@ class RanarTheEverWatchfulScenarioTest : FunSpec({
         d.submitSuccess(ForetellCard(p, first))
         d.assertStackSize(1)
         d.bothPass()
-        d.assertPermanentExists(p, "Spirit")
+        d.assertPermanentExists(p, "Spirit Token")
         d.submitExpectFailure(ForetellCard(p, second))
         d.passPriorityUntil(Step.PRECOMBAT_MAIN, opp)
         d.passPriorityUntil(Step.PRECOMBAT_MAIN, p)

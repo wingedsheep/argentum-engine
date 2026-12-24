@@ -692,6 +692,16 @@ data class TriggerContext(
                     unattachedFromEntityId = event.attachedToId
                 )
                 is BecomesTargetEvent -> fromBecomesTargetEvent(event)
+                // "That player" is the one who just took the designation.
+                is com.wingedsheep.engine.core.MonarchChangedEvent -> TriggerContext(
+                    triggeringPlayerId = event.newMonarchId
+                )
+                is com.wingedsheep.engine.core.InitiativeTakenEvent -> TriggerContext(
+                    triggeringPlayerId = event.newHolderId
+                )
+                is com.wingedsheep.engine.core.PlayerActionTakenEvent -> TriggerContext(
+                    triggeringPlayerId = event.playerId
+                )
                 // A library search (CR 701.23): the searcher is "that player", so a payoff on
                 // "whenever an opponent searches their library, that player …" (Ob Nixilis,
                 // Unshackled) resolves Player.TriggeringPlayer to them.

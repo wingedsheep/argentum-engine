@@ -939,7 +939,13 @@ class TriggerProcessor(
             targetRequirements = flatRequirements,
             triggerCause = triggerCause
         )
-        return if (dilemmaEvents.isEmpty()) placed else placed.copy(events = dilemmaEvents + placed.events)
+        // A random mode is chosen before targets. Report it once, even when target selection paused.
+        val choiceEvents = if (randomMode) listOf(
+            com.wingedsheep.engine.core.PlayerActionTakenEvent(
+                ability.controllerId, "Chose a mode at random", randomChoice = true
+            )
+        ) else dilemmaEvents
+        return if (choiceEvents.isEmpty()) placed else placed.copy(events = choiceEvents + placed.events)
     }
 
     /** The context a mode's target-time amounts read: the ability going on the stack. */
@@ -1352,6 +1358,7 @@ class TriggerProcessor(
             // cards looked at while scrying" (ContextPropertyKey.TRIGGER_SCRY_COUNT).
             // Without this the cap resolves to 0 and the player can pick no targets.
             triggerContext = trigger.triggerContext,
+            sacrificedPermanents = trigger.triggerContext.sacrificedPermanents,
             // A reflexive trigger's dynamic cap may read what its action half stashed
             // (e.g. `VariableReference("discarded_count")`, Amass's army reference), and a
             // batch trigger's cap may count what it captured (The Wise Mothman's "up to X
@@ -1372,6 +1379,7 @@ class TriggerProcessor(
         triggeringPlayerId = trigger.triggerContext.triggeringPlayerId,
         xValue = trigger.triggerContext.xValue,
         triggerContext = trigger.triggerContext,
+        sacrificedPermanents = trigger.triggerContext.sacrificedPermanents,
         pipeline = targetingPipeline(trigger),
     )
 

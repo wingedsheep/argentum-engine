@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.ChooseTargetsDecision
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
@@ -15,6 +16,7 @@ class EspersToMagiciteScenarioTest : ScenarioTestBase() {
                 .withCardInGraveyard(1, "Ornithopter")
                 .withCardInGraveyard(2, "Grizzly Bears")
                 .withCardInGraveyard(2, "Forest")
+                .withCardInExile(2, "Hill Giant")
                 .withActivePlayer(1)
                 .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                 .build()
@@ -25,6 +27,8 @@ class EspersToMagiciteScenarioTest : ScenarioTestBase() {
             game.isInExile(2, "Grizzly Bears") shouldBe true
             game.isInExile(2, "Forest") shouldBe true
             game.isInGraveyard(1, "Ornithopter") shouldBe true
+            val decision = game.getPendingDecision() as ChooseTargetsDecision
+            decision.legalTargets.getValue(0) shouldBe listOf(bear)
             game.selectTargets(listOf(bear)).error shouldBe null
             game.resolveStack()
             val copy = game.findPermanent("Grizzly Bears")!!

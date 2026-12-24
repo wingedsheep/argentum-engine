@@ -271,6 +271,8 @@ data class EntitySnapshot(
      * [com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttacking].
      */
     val wasAttacking: Boolean = false,
+    /** An attack requirement applied to this creature when it was declared as an attacker. */
+    val hadToAttack: Boolean = false,
     /** Goad is a designation, so it cannot be recovered from the departed creature's keywords. */
     val wasGoaded: Boolean = false,
     /**
@@ -700,6 +702,7 @@ fun captureLastKnown(state: GameState, entityId: EntityId): EntitySnapshot {
         blockingOrBlockedByIds = (container?.get<BlockedComponent>()?.blockerIds.orEmpty() +
             container?.get<BlockingComponent>()?.blockedAttackerIds.orEmpty()).distinct(),
         wasAttacking = container?.has<AttackingComponent>() ?: false,
+        hadToAttack = container?.get<AttackingComponent>()?.hadToAttack == true,
         wasBlocking = container?.has<BlockingComponent>() ?: false,
         wasAttackingOrBlockingAlone = attackingOrBlockingAlone(state, entityId),
         wasBlockedThisTurn = container?.get<com.wingedsheep.engine.state.components.combat.CombatPartnersThisTurnComponent>()?.becameBlocked == true,

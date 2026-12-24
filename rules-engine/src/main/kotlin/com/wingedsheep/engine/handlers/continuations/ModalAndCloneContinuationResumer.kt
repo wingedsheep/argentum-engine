@@ -2089,13 +2089,11 @@ class ModalAndCloneContinuationResumer(
             else it.copy(programOrigin = com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter.startedBy(com.wingedsheep.sdk.scripting.effects.ChooseActionEffect::class))
         }
 
-        val result = services.effectExecutorRegistry.execute(state, chosenEffect, context).toExecutionResult()
-
-        return if (result.outcome is Outcome.Paused) {
-            result
-        } else {
-            checkForMore(result.state, result.events.toList())
-        }
+        val result = services.effectExecutorRegistry.execute(state, chosenEffect, context)
+        // A chosen branch may produce a collection for an enclosing loop or later step.
+        // Hand it on just as the automatic single-option path does.
+        if (result.outcome is Outcome.Paused) return result.toExecutionResult()
+        return checkForMore(result.stateWithOutputsHandedOn(), result.events.toList())
     }
 
 }

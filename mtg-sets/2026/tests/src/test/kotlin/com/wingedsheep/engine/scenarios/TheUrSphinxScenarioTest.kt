@@ -37,6 +37,12 @@ class TheUrSphinxScenarioTest : ScenarioTestBase() {
             game.declareAttackers(mapOf("The Ur-Sphinx" to 2)).error shouldBe null
 
             game.resolveStack()
+            // The first player's only milled card is a land and cannot be cast.
+            val own = game.state.pendingDecision as SelectCardsDecision
+            own.playerId shouldBe game.player1Id
+            own.options.isEmpty() shouldBe true
+            game.selectCards(emptyList()).error shouldBe null
+            game.resolveStack()
             val choice = game.state.pendingDecision as SelectCardsDecision
             choice.playerId shouldBe game.player1Id
             game.selectCards(listOf(choice.options.single())).error shouldBe null

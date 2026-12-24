@@ -23,6 +23,7 @@ class SapphireCollectorScenarioTest : ScenarioTestBase() {
             game.resolveStack()
 
             game.isInHand(1, "Mox Sapphire") shouldBe false
+            game.state.projectedState.getPower(game.findPermanent("Sapphire Collector")!!) shouldBe 4
             game.castSpellTargetingPlayer(1, "Shock", 2).error shouldBe null
             if (game.getPendingDecision() is SelectManaSourcesDecision) game.submitManaSourcesAutoPay().error shouldBe null
             game.resolveStack()

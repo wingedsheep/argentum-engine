@@ -23,6 +23,8 @@ data class AttackingComponent(
     val attackTargetRemoved: Boolean = false,
     /** Defending seat when this attack began; survives the attacked permanent leaving combat. */
     val defendingPlayerId: EntityId? = null,
+    /** Set only on declaration. Creatures put onto the battlefield attacking were never required to attack. */
+    val hadToAttack: Boolean = false,
 ) : Component
 
 /**

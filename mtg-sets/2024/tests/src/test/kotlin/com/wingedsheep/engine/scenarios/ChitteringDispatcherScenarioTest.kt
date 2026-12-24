@@ -21,7 +21,7 @@ class ChitteringDispatcherScenarioTest : ScenarioTestBase() {
             if (game.getPendingDecision() is SelectManaSourcesDecision) game.submitManaSourcesAutoPay().error shouldBe null
             game.resolveStack()
             game.isInHand(1, "Chittering Dispatcher") shouldBe true
-            val permanent = game.findPermanent("Eldrazi Spawn Token")!!
+            val permanent = game.findPermanent("Eldrazi Spawn")!!
             game.state.projectedState.getPower(permanent) shouldBe 0
             game.state.projectedState.getToughness(permanent) shouldBe 1
         }

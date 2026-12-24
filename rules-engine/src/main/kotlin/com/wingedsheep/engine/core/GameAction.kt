@@ -591,14 +591,10 @@ data class ActivateAbility(
     /** Explicit per-requirement target counts for each mode occurrence. */
     val modeTargetGroupCountsOrdered: List<List<Int>> = emptyList(),
     /** Per-mode target bindings, aligned with chosenModes, in addition to outer ability targets. */
-    val modeTargetsOrdered: List<List<ChosenTarget>> = emptyList()
-) : GameAction {
-    companion object {
-        // The hand menu uses an ability id as its wire handle. This is a permission on the
-        // card, never an activated ability that could be copied, countered or prohibited.
-        internal val DISCARD_FROM_HAND = AbilityId("special_discard_from_hand")
-    }
-}
+    val modeTargetsOrdered: List<List<ChosenTarget>> = emptyList(),
+    /** Decline the optional {0} alternative and pay the ordinary power-up cost, including reductions. */
+    val payPrintedCost: Boolean = false
+) : GameAction
 
 // =============================================================================
 // Cycling Actions

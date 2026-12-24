@@ -11,6 +11,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
+import com.wingedsheep.sdk.scripting.events.AttackPredicate
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -39,12 +40,13 @@ val NamorAtlanteanKing = card("Namor, Atlantean King") {
     }
 
     triggeredAbility {
-        trigger = Triggers.self.attacks()
-        triggerRestriction = Conditions.All(
-            Conditions.TargetMatchesFilter(GameObjectFilter.Creature.attackingAnOpponent(), EffectTarget.Self),
-            Conditions.CompareAmounts(DynamicAmounts.lifeTotal(Player.DefendingPlayer), ComparisonOperator.GT, DynamicAmounts.lifeTotal(Player.You))
+        trigger = Triggers.self.attacks(setOf(AttackPredicate.DefenderIsPlayer))
+        triggerRestriction = Conditions.CompareAmounts(
+            DynamicAmounts.lifeTotal(Player.DefendingPlayer), ComparisonOperator.GT, DynamicAmounts.lifeTotal(Player.You)
         )
-        effect = Patterns.Group.modifyStatsForAll(2, 0, GroupFilter(GameObjectFilter.Creature.youControl().attackingDefenderOf(EffectTarget.Self), excludeSelf = true))
+        val samePlayer = GameObjectFilter.Creature.youControl()
+            .attackingPlayer(EffectTarget.PlayerRef(Player.DefendingPlayer))
+        effect = Patterns.Group.modifyStatsForAll(2, 0, GroupFilter(samePlayer, excludeSelf = true))
     }
 
     metadata {

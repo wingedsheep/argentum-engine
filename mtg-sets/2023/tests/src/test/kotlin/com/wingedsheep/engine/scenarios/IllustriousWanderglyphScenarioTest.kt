@@ -19,7 +19,7 @@ class IllustriousWanderglyphScenarioTest : ScenarioTestBase() {
 
             game.passUntilPhase(Phase.BEGINNING, Step.UPKEEP)
             game.resolveStack()
-            game.state.projectedState.getPower(game.findPermanent("Gnome")!!) shouldBe 3
+            game.state.projectedState.getPower(game.findPermanent("Gnome Token")!!) shouldBe 3
             game.state.projectedState.getPower(game.findPermanent("Illustrious Wanderglyph")!!) shouldBe 2
         }
     }

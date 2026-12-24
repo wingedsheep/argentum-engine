@@ -2,6 +2,7 @@ package com.wingedsheep.mtg.sets.definitions.mkc.cards
 
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.times
 import com.wingedsheep.sdk.model.Rarity
@@ -24,7 +25,7 @@ val MobVerdict = card("Mob Verdict") {
             forEachPlayer(Player.EachOpponent) {
                 val amount = DynamicAmounts.tallyIn(ballots) * 2
                 run(Effects.DealDamage(amount, EffectTarget.Controller))
-                run(Effects.DealDamage(amount, EffectTarget.GroupRef(GroupFilter.AllCreaturesYouControl)))
+                run(Patterns.Group.dealDamageToAll(amount, GroupFilter.AllCreaturesYouControl))
             }
             run(Effects.DrawCards(DynamicAmounts.tallyIn(ballots)))
         }

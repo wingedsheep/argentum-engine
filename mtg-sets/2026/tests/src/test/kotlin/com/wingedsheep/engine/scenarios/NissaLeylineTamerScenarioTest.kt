@@ -13,8 +13,8 @@ class NissaLeylineTamerScenarioTest : ScenarioTestBase() {
             val game = scenario().withPlayers()
                 .withCardOnBattlefield(1, "Nissa, Leyline Tamer")
                 .withCardInHand(1, "Plains")
-                .withCardInLibrary(1, "Grizzly Bears")
                 .withCardInLibrary(1, "Island")
+                .withCardInLibrary(1, "Grizzly Bears")
                 .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                 .build()
 

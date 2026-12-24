@@ -18,7 +18,7 @@ class HellishRebukeScenarioTest : FunSpec({
         game.passPriorityUntil(Step.PRECOMBAT_MAIN)
         val player = game.activePlayer!!
         val opponent = game.getOpponent(player)
-        game.putCreatureOnBattlefield(opponent, "Savannah Lions")
+        game.putCreatureOnBattlefield(opponent, "Grizzly Bears")
         game.passPriorityUntil(Step.PRECOMBAT_MAIN, opponent)
         game.passPriority(opponent)
         game.giveMana(player, Color.BLACK, 3)
@@ -26,11 +26,11 @@ class HellishRebukeScenarioTest : FunSpec({
         game.castSpell(player, spell).error shouldBe null
         game.bothPass()
         game.passPriorityUntil(Step.DECLARE_ATTACKERS)
-        val attacker = game.findPermanent(opponent, "Savannah Lions")!!
+        val attacker = game.findPermanent(opponent, "Grizzly Bears")!!
         game.declareAttackers(opponent, listOf(attacker), player).error shouldBe null
         game.passPriorityUntil(Step.END_COMBAT)
         game.getLifeTotal(player) shouldBe 18
         game.getLifeTotal(opponent) shouldBe 18
-        game.assertInGraveyard(opponent, "Savannah Lions")
+        game.assertInGraveyard(opponent, "Grizzly Bears")
     }
 })

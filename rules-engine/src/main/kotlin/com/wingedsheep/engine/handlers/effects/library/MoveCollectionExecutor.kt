@@ -1347,15 +1347,22 @@ class MoveCollectionExecutor(
                 undefinedDiscards.add(cardId)
             }
 
-            // Apply "enters with counters" replacement effects when a permanent enters the
-            // battlefield from a non-stack zone (e.g., Celestial Reunion tutoring directly to
-            // play, Hideaway's free-cast pile). Face-down entries skip this — morphed creatures
-            // enter as 2/2 nameless with no replacement effects from their face-up identity.
-            if (transitionResult.actualDestination == Zone.BATTLEFIELD && faceDown == null && entryCounterType == null) {
-                val (counterState, counterEvents) = EntersWithReplacements.applyOnEntry(
-                    newState, cardId, actualDestPlayerId, cardRegistry,
-                    predicateEvaluator = predicateEvaluator, preEntryZone = fromZoneKey
-                )
+            // A face-down entrant has no printed replacements, but other permanents still see
+            // it enter as a colorless creature. Supplied counters already ran the global sweep
+            // inside ZoneTransitionService alongside those counters.
+            if (transitionResult.actualDestination == Zone.BATTLEFIELD && entryCounterType == null) {
+                val (counterState, counterEvents) = if (faceDown == null) {
+                    EntersWithReplacements.applyOnEntry(
+                        newState, cardId, actualDestPlayerId, cardRegistry,
+                        predicateEvaluator = predicateEvaluator, preEntryZone = fromZoneKey
+                    )
+                } else {
+                    EntersWithReplacements.applyGlobal(
+                        newState, cardId, actualDestPlayerId, cardRegistry,
+                        predicateEvaluator = predicateEvaluator, preEntryZone = fromZoneKey,
+                        replacementSourceState = replacementSourceState ?: state
+                    )
+                }
                 newState = counterState
                 events.addAll(counterEvents)
             }

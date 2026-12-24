@@ -2459,9 +2459,10 @@ object Effects {
     fun GainAllActivatedAbilitiesOf(
         donor: EffectTarget,
         target: EffectTarget = EffectTarget.Self,
-        duration: Duration = Duration.EndOfTurn
+        duration: Duration = Duration.EndOfTurn,
+        substituteColor: Color? = null,
     ): Effect = com.wingedsheep.sdk.scripting.effects.GainAllActivatedAbilitiesOfEffect(
-        donor = donor, target = target, duration = duration
+        donor = donor, target = target, duration = duration, substituteColor = substituteColor
     )
 
     /**

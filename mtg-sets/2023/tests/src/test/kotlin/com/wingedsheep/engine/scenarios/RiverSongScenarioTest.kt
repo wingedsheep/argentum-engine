@@ -13,6 +13,7 @@ class RiverSongScenarioTest : ScenarioTestBase() {
                 .withCardOnBattlefield(1, "River Song")
                 .withCardInLibrary(1, "Mountain")
                 .withCardInLibrary(1, "Swamp")
+                .withTurnNumber(3)
                 .inPhase(Phase.BEGINNING, Step.UPKEEP)
                 .build()
 

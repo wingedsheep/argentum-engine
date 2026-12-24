@@ -4,6 +4,7 @@ import com.wingedsheep.engine.core.ChooseOptionDecision
 import com.wingedsheep.engine.core.ChooseTargetsDecision
 import com.wingedsheep.engine.core.OptionChosenResponse
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
+import com.wingedsheep.engine.state.components.battlefield.SagaComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
@@ -23,7 +24,7 @@ class GenesisOfTheDaleksScenarioTest : ScenarioTestBase() {
             game.castSpell(1, "Genesis of the Daleks").error shouldBe null
             game.resolveStack()
 
-            val dalek = game.findPermanents("Dalek").single()
+            val dalek = game.findPermanents("Dalek Token").single()
             game.state.projectedState.getPower(dalek) shouldBe 3
             game.state.projectedState.hasKeyword(dalek, Keyword.MENACE) shouldBe true
         }
@@ -39,7 +40,8 @@ class GenesisOfTheDaleksScenarioTest : ScenarioTestBase() {
 
             val saga = game.findPermanent("Genesis of the Daleks")!!
             game.state = game.state.updateEntity(saga) {
-                it.with(CountersComponent(mapOf(CounterType.LORE to 3)))
+                it.with(SagaComponent(triggeredChapters = setOf(1, 2, 3)))
+                    .with(CountersComponent(mapOf(CounterType.LORE to 3)))
             }
             game.passUntilPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
             if (game.getPendingDecision() is ChooseTargetsDecision) {

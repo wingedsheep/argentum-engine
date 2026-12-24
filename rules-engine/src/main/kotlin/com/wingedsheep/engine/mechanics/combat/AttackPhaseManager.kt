@@ -428,9 +428,23 @@ internal class AttackPhaseManager(
             }
         }
 
+        // Snapshot requirements against the same board for every attacker. A requirement on
+        // the player to attack with at least one creature applies to no particular attacker.
+        val taunted = activeTaunt(state, attackingPlayer) != null
+        val goad = GoadRules(state, cardRegistry, predicateEvaluator)
+        val directed = DirectedAttackRequirements(state, cardRegistry, predicateEvaluator)
         for ((attackerId, defenderId) in attackers) {
             newState = newState.updateEntity(attackerId) { container ->
-                container.with(AttackingComponent(defenderId, bandIdByAttacker[attackerId], defendingPlayerId = CombatDefenders.defendingPlayerOf(newState, defenderId)))
+                val joinsOthers = projected.hasKeyword(attackerId, com.wingedsheep.sdk.core.AbilityFlag.MUST_ATTACK_WITH_OTHERS) &&
+                    attackers.keys.any { it != attackerId && projected.getController(it) == projected.getController(attackerId) }
+                val required = taunted || joinsOthers || hasMarkedAttackRequirement(container) ||
+                    mustAttackThisCombat(state, attackerId) || goad.isGoaded(attackerId) ||
+                    (!directed.isEmpty && directed.namedDefendersOf(attackerId).isNotEmpty())
+                container.with(AttackingComponent(
+                    defenderId, bandIdByAttacker[attackerId],
+                    defendingPlayerId = CombatDefenders.defendingPlayerOf(newState, defenderId),
+                    hadToAttack = required,
+                ))
                     .with(AttackedThisCombatComponent)
                     .with(
                         newState.objectRef(attackerId).let { current ->

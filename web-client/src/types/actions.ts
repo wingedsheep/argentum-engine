@@ -235,6 +235,8 @@ export interface ActivateAbilityAction {
   readonly playerId: EntityId
   readonly sourceId: EntityId
   readonly abilityId: string
+  /** Decline an optional {0} power-up payment. */
+  readonly payPrintedCost?: boolean
   readonly targets?: readonly ChosenTarget[]
   /** Announcement-time modes. Absent/null asks the server to collect the choice before payment. */
   readonly chosenModes?: readonly number[] | null

@@ -21,7 +21,7 @@ class CrashThePartyScenarioTest : ScenarioTestBase() {
             game.castSpell(1, "Crash the Party").error shouldBe null
             game.resolveStack()
 
-            val rhino = game.findPermanents("Rhino Warrior").single()
+            val rhino = game.findPermanents("Rhino Warrior Token").single()
             game.state.projectedState.getPower(rhino) shouldBe 4
             game.state.getEntity(rhino)?.has<TappedComponent>() shouldBe true
         }

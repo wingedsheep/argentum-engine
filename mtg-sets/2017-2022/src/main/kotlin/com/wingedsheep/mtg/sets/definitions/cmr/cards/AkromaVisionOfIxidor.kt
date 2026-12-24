@@ -29,17 +29,16 @@ val AkromaVisionOfIxidor = card("Akroma, Vision of Ixidor") {
 
     triggeredAbility {
         trigger = Triggers.anyPlayer.beginningOf(Step.BEGIN_COMBAT)
-        effect = Effects.Composite(
-            listOf(
-                Keyword.FLYING, Keyword.FIRST_STRIKE, Keyword.DOUBLE_STRIKE, Keyword.DEATHTOUCH,
-                Keyword.HASTE, Keyword.HEXPROOF, Keyword.INDESTRUCTIBLE, Keyword.LIFELINK, Keyword.MENACE,
-                Keyword.PROTECTION, Keyword.REACH, Keyword.TRAMPLE, Keyword.VIGILANCE, Keyword.PARTNER,
-            ).map { keyword ->
-                Patterns.Group.modifyStatsForAll(
-                    1, 1, GroupFilter(GameObjectFilter.Creature.youControl().withKeyword(keyword), excludeSelf = true),
-                )
-            },
-        )
+        val bonuses = listOf(
+            Keyword.FLYING, Keyword.FIRST_STRIKE, Keyword.DOUBLE_STRIKE, Keyword.DEATHTOUCH,
+            Keyword.HASTE, Keyword.HEXPROOF, Keyword.INDESTRUCTIBLE, Keyword.LIFELINK, Keyword.MENACE,
+            Keyword.PROTECTION, Keyword.REACH, Keyword.TRAMPLE, Keyword.VIGILANCE, Keyword.PARTNER,
+        ).map { keyword ->
+            Patterns.Group.modifyStatsForAll(
+                1, 1, GroupFilter(GameObjectFilter.Creature.youControl().withKeyword(keyword), excludeSelf = true),
+            )
+        }
+        effect = Effects.Composite(bonuses)
     }
 
     metadata {

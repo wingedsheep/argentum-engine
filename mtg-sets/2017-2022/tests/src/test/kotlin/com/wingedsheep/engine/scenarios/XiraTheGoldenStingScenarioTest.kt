@@ -30,7 +30,7 @@ class XiraTheGoldenStingScenarioTest : ScenarioTestBase() {
             game.castSpell(1, "Lightning Bolt", bear).error shouldBe null
             game.resolveStack()
             game.handSize(1) shouldBe 1
-            val insect = game.state.getBattlefield().single { game.state.projectedState.hasSubtype(it, "Insect") }
+            val insect = game.findPermanents("Insect Token").single()
             game.state.projectedState.hasKeyword(insect, "FLYING") shouldBe true
         }
     }

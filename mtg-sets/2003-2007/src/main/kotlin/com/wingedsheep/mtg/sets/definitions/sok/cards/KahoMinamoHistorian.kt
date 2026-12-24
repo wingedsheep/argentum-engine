@@ -23,7 +23,7 @@ val KahoMinamoHistorian = card("Kaho, Minamo Historian") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         effect = Effects.Pipeline {
-            val instants = gather(CardSource.FromZone(Zone.LIBRARY, Player.You, GameObjectFilter.Instant))
+            val instants = gather(CardSource.FromZone(Zone.LIBRARY, Player.You, GameObjectFilter.Instant), search = true)
             val cards = chooseUpTo(3, instants, prompt = "Search for up to three instant cards")
             run(Effects.EmitLibrarySearched())
             exile(cards, linkToSource = true)

@@ -32,6 +32,7 @@ val DruidOfTheEmeraldGrove = card("Druid of the Emerald Grove") {
         effect = Effects.Pipeline {
             val library = gather(CardSource.FromZone(Zone.LIBRARY, Player.You), search = true)
             val found = chooseUpTo(2, library, filter = GameObjectFilter.BasicLand)
+            run(Effects.EmitLibrarySearched())
             reveal(found)
             val die = rollDiceResult(sides = 20)
             ifThen(Conditions.CompareAmounts(die.amount, ComparisonOperator.LTE, DynamicAmounts.fixed(9))) { toHand(found) }

@@ -1,7 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.mkc.cards
 
 import com.wingedsheep.sdk.core.Zone
-import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
@@ -9,8 +8,6 @@ import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.FaceDownMode
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val UnexplainedAbsence = card("Unexplained Absence") {
     manaCost = "{3}{W}"
@@ -25,13 +22,9 @@ val UnexplainedAbsence = card("Unexplained Absence") {
         targets(TargetFilter.NonlandPermanent, unlimited = true, differentControllers = true)
         effect = Effects.Pipeline {
             val targets = gather(CardSource.ChosenTargets)
-            val controllers = forEachInCollectionAccumulating(targets) {
-                val owner = storePlayer(Player.ControllerOfIterationEntity)
-                val chosen = gather(CardSource.Entity(EffectTarget.IterationEntity))
-                val gone = moveTracked(chosen, CardDestination.ToZone(Zone.EXILE))
-                collectFrom(owner.asPlayers) { storePlayer(onlyIf = Conditions.CollectionContainsMatch(gone)) }
-            }
-            forEachPlayer(controllers.asPlayers) {
+            val controllers = captureControllers(targets)
+            val exiled = moveTracked(targets, CardDestination.ToZone(Zone.EXILE))
+            forEachCaptured(exiled, original = targets, controllers = controllers) {
                 val top = gather(CardSource.TopOfLibrary(1))
                 move(top, CardDestination.ToZone(Zone.BATTLEFIELD), faceDown = FaceDownMode.CLOAK)
             }

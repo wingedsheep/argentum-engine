@@ -802,7 +802,15 @@ data class GameState(
      * Add or update an entity (returns new state).
      */
     fun withEntity(id: EntityId, container: ComponentContainer): GameState =
-        copy(entities = EntityMap.of(entities).with(id, container))
+        copy(entities = EntityMap.of(entities).with(id, container)).pruneCounterWindows(id)
+
+    // CR 611.2b: don't wait for the next state-based action. A later instruction of the
+    // same spell might give the player another counter, which doesn't revive the old window.
+    private fun pruneCounterWindows(changedId: EntityId? = null): GameState {
+        if (delayedTriggers.isEmpty() || (changedId != null && changedId !in turnOrder)) return this
+        if (delayedTriggers.none { it.counterWindowEnded(this) }) return this
+        return copy(delayedTriggers = delayedTriggers.filterNot { it.counterWindowEnded(this) })
+    }
 
     /**
      * Remove an entity (returns new state).
@@ -828,7 +836,7 @@ data class GameState(
     fun updateEntities(update: (EntityId, ComponentContainer) -> ComponentContainer): GameState {
         val before = EntityMap.of(entities)
         val after = before.mapContainers(update)
-        return if (after === before) this else copy(entities = after)
+        return if (after === before) this else copy(entities = after).pruneCounterWindows()
     }
 
     // =========================================================================
@@ -2195,7 +2203,7 @@ data class GameState(
      * Add a delayed trigger to the state.
      */
     fun addDelayedTrigger(trigger: DelayedTriggeredAbility): GameState =
-        copy(delayedTriggers = delayedTriggers + trigger)
+        if (trigger.counterWindowEnded(this)) this else copy(delayedTriggers = delayedTriggers + trigger)
 
     /**
      * Read the cumulative commander damage dealt by [commanderId] to [defendingPlayerId].

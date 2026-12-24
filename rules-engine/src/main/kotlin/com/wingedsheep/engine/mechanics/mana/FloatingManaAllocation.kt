@@ -128,9 +128,10 @@ private fun ManaPool.matchFloating(
         network.add(origin, unitStart + i, unit.capacity, 0)
     }
     val assignments = mutableListOf<Triple<Int, Int, AllocationNetwork.Edge>>()
+    val permissions = spendingColors.withSubstitute(context?.substituteColor)
     fun acceptsColor(unit: PoolUnits, color: Color) = unit.color !in spendingColors[null].orEmpty() &&
         (unit.color == color ||
-        unit.color in spendingColors[color].orEmpty() || when (context?.spendAsAnyColor) {
+        unit.color in permissions[color].orEmpty() || when (context?.spendAsAnyColor) {
             ManaSpentAsAnyColor.COLORLESS -> unit.color == null
             ManaSpentAsAnyColor.SNOW -> unit.snow
             null -> false

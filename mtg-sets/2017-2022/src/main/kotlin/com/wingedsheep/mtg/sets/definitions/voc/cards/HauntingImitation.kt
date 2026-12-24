@@ -39,7 +39,9 @@ val HauntingImitation = card("Haunting Imitation") {
                         )
                     )
                 ),
-                Effects.ReturnSpellToOwnersHand()
+                Effects.Pipeline {
+                    toHand(gather(CardSource.Entity(EffectTarget.Self)), Player.OwnerOfSource)
+                }
             ))
         }
     }

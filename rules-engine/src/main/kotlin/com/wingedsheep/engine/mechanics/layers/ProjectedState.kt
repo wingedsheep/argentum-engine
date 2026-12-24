@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.mechanics.layers
 
 import com.wingedsheep.engine.event.GrantedStaticAbility
+import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -257,7 +258,8 @@ class ProjectedState(
     val offBattlefieldColorRules: List<OffBattlefieldColorRule> = emptyList(),
     private val outsideStats: List<Triple<EntityId, Int, Int>> = emptyList(),
     /** See [ProjectionReuse.readsOnlyPermanents]. */
-    internal val readsOnlyPermanents: Boolean = false
+    internal val readsOnlyPermanents: Boolean = false,
+    private val outsideAmounts: DynamicAmountEvaluator? = null
 ) {
     private val projectedValues: ProjectedValuesMap = ProjectedValuesMap.of(projectedValues)
 
@@ -296,7 +298,10 @@ class ProjectedState(
 
     /** This projection as that of [state], for which [ProjectionReuse] has found it still holds. */
     internal fun carriedTo(state: GameState): ProjectedState =
-        ProjectedState(state, projectedValues, outsideStats = outsideStats, readsOnlyPermanents = true).also {
+        ProjectedState(
+            state, projectedValues, outsideStats = outsideStats, readsOnlyPermanents = true,
+            outsideAmounts = outsideAmounts
+        ).also {
             it.battlefieldByController = battlefieldByController
             // The permanents' definitions, faces and granted statics are the same too.
             it.knownStaticHolders = knownStaticHolders?.takeIf { known -> known.state === baseState }
@@ -427,16 +432,21 @@ class ProjectedState(
         }
     }
 
+    /** Layer 7c applies to spells by controller and to cards in other zones by owner. */
+    internal fun creatureStatBonus(entityId: EntityId, power: Boolean): Int {
+        if (outsideStats.isEmpty() || entityId in baseState.getBattlefield()) return 0
+        val container = baseState.getEntity(entityId) ?: return 0
+        val card = container.get<CardComponent>() ?: return 0
+        if (!card.typeLine.isCreature) return 0
+        val player = container.get<SpellOnStackComponent>()?.casterId ?: card.ownerId
+        return outsideStats.sumOf { (who, p, t) -> if (who != player) 0 else if (power) p else t }
+    }
+
     private fun creatureStatOutsideBattlefield(entityId: EntityId, power: Boolean): Int? {
-        if (outsideStats.isEmpty() || projectedValues.containsKey(entityId)) return null
-        val container = baseState.getEntity(entityId) ?: return null
-        val card = container.get<CardComponent>() ?: return null
-        if (!card.typeLine.isCreature || entityId in baseState.getBattlefield()) return null
-        val spell = container.get<SpellOnStackComponent>()
-        val player = if (spell == null) card.ownerId else container.get<ControllerComponent>()?.playerId ?: spell.casterId
-        val base = if (power) card.baseStats?.power else card.baseStats?.toughness
-        val value = (base as? com.wingedsheep.sdk.model.CharacteristicValue.Fixed)?.value ?: return null
-        return value + outsideStats.sumOf { (who, p, t) -> if (who != player) 0 else if (power) p else t }
+        if (creatureStatBonus(entityId, power) == 0) return null
+        // The same calculation as target predicates, including characteristic-defining abilities,
+        // ability loss in graveyards and counters carried into another zone.
+        return outsideAmounts?.offBattlefieldStat(baseState, entityId, power, this)
     }
 
     fun getPower(entityId: EntityId): Int? = projectedValues.find(entityId)?.power ?: creatureStatOutsideBattlefield(entityId, true)

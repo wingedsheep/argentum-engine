@@ -24,7 +24,7 @@ class TitaniaNaturesForceScenarioTest : ScenarioTestBase() {
             (island in lands) shouldBe false
             game.execute(PlayLand(game.player1Id, forest)).error shouldBe null
             game.resolveStack()
-            val elemental = game.findPermanent("Elemental")!!
+            val elemental = game.findPermanent("Elemental Token")!!
             game.state.projectedState.getPower(elemental) shouldBe 5
             game.state.projectedState.getToughness(elemental) shouldBe 3
         }

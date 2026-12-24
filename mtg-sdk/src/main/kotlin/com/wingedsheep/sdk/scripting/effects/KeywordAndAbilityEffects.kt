@@ -242,17 +242,27 @@ data class GrantActivatedAbilityEffect(
  * @property donor The object whose activated abilities are copied.
  * @property target The permanent that gains them (defaults to the source itself).
  * @property duration How long the gain lasts.
+ * @property substituteColor Mana the effect's controller may spend as any color on these abilities.
  */
 @SerialName("GainAllActivatedAbilitiesOf")
 @Serializable
 data class GainAllActivatedAbilitiesOfEffect(
     val donor: EffectTarget,
     val target: EffectTarget = EffectTarget.Self,
-    val duration: Duration = Duration.EndOfTurn
+    val duration: Duration = Duration.EndOfTurn,
+    val substituteColor: Color? = null,
 ) : Effect, SelfReferentialDescription {
     override val descriptionTemplate: String = buildString {
         append("${target.selfNounToken} gains all activated abilities of ${donor.description}")
         if (duration.description.isNotEmpty()) append(" ${duration.description}")
+        if (substituteColor != null) {
+            append(". You may spend ${substituteColor.name.lowercase()} mana as though it were mana of any color to activate those abilities")
+        }
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val color = substituteColor ?: return this
+        return copy(substituteColor = replacer.replaceColor(color))
     }
     override val description: String get() = defaultResolvedDescription
 }

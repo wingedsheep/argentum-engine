@@ -883,6 +883,7 @@ object CardLinter {
         put("Vote" to "storeWinnersAs", write(Space.COLLECTION))
         put("Goad" to "storeGoadedAs", write(Space.COLLECTION))
         put("RollDice" to "storeHighestPlayersAs", write(Space.COLLECTION))
+        put("SecretNumberChoice" to "storeHighestPlayers", write(Space.COLLECTION))
         put("RollDice" to "storeTotalAs", write(Space.NUMBER))
         put("PlayerGuessesConditionEffect" to "storeGuessedRightAs", write(Space.NUMBER))
         put("ForEachCapturedController" to "countVariable", write(Space.NUMBER))

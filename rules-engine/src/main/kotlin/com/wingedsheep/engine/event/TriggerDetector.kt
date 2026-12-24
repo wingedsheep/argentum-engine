@@ -596,8 +596,7 @@ class TriggerDetector(
         damageDetector.detectDamageObserverBatchTriggers(state, events, triggers, lookBackIndex)
 
         // Detect "whenever one or more creatures you control leave the battlefield without dying"
-        // batching triggers (e.g., Dour Port-Mage). Groups zone changes from battlefield to
-        // non-graveyard zones and fires the trigger at most once per observer.
+        // batching triggers (e.g., Dour Port-Mage). Nefarious Imp also observes deaths.
         detectLeaveBattlefieldWithoutDyingBatchTriggers(state, events, triggers, lookBackIndex)
 
         // Detect "whenever one or more [other] creatures you control die" batching triggers
@@ -1667,14 +1666,15 @@ class TriggerDetector(
                 if (watchedEntityId != null) event is UntappedEvent && event.entityId == watchedEntityId &&
                     isWatchedObject(watchedEntityId, watchedObject, state)
                 else matcher.matchesTrigger(specEvent, spec.binding, event, sourceId, controllerId, state)
-            // Attack-declaration triggers are player-/filter-scoped, not entity-scoped, so they
-            // reuse the canonical matcher rather than the watched-entity narrowing above.
-            // Powers "when you next attack this turn, …" (YouAttackEvent) and the general
-            // "when a [filtered] creature next attacks" (AttackEvent), and the defender-side
-            // "until your next turn, whenever one or more creatures attack one of your opponents"
-            // (Garruk, Curse Breaker) / "…attack you" batch forms.
+            // In "whenever that creature attacks", SELF refers to the watched permanent. Keep
+            // the delayed trigger's actual source and controller for the stack object (CR 603.7).
+            is EventPattern.AttackEvent ->
+                if (watchedEntityId != null) {
+                    isWatchedObject(watchedEntityId, watchedObject, state) &&
+                        matcher.matchesTrigger(specEvent, TriggerBinding.SELF, event, watchedEntityId, controllerId, state)
+                } else matcher.matchesTrigger(specEvent, spec.binding, event, sourceId, controllerId, state)
+            // Whole-declaration triggers remain player-scoped.
             is com.wingedsheep.sdk.scripting.EventPattern.YouAttackEvent,
-            is com.wingedsheep.sdk.scripting.EventPattern.AttackEvent,
             is com.wingedsheep.sdk.scripting.EventPattern.CreaturesAttackYouEvent,
             is com.wingedsheep.sdk.scripting.EventPattern.CreaturesAttackYourOpponentEvent ->
                 matcher.matchesTrigger(specEvent, spec.binding, event, sourceId, controllerId, state)
@@ -3482,6 +3482,11 @@ class TriggerDetector(
         if (fromGravByOwner.isEmpty()) return
 
         for (entry in index.getEntitiesForCategory(TriggerCategory.CARDS_LEFT_GRAVEYARD)) {
+            // CR 603.10a checks the battlefield immediately before cards leave the graveyard.
+            // A creature returning from there cannot witness its own return (Skeleton Crew).
+            if (fromGravByOwner.values.any { moves ->
+                    moves.any { it.entityId == entry.entityId && it.toZone == Zone.BATTLEFIELD }
+                }) continue
             for (ability in entry.abilities) {
                 val trigger = ability.trigger
                 if (trigger !is EventPattern.CardsLeftYourGraveyardEvent) continue
@@ -4780,7 +4785,7 @@ class TriggerDetector(
 
     /**
      * Detect "whenever one or more creatures you control leave the battlefield without dying"
-     * batching triggers. Groups zone changes from battlefield to non-graveyard zones and fires
+     * batching triggers. Groups departures, optionally including deaths, and fires
      * matching triggers at most once per observer, regardless of how many creatures left.
      */
     private fun detectLeaveBattlefieldWithoutDyingBatchTriggers(
@@ -4795,23 +4800,12 @@ class TriggerDetector(
             .groupBy { it.lastKnown?.controllerId ?: it.ownerId }
         if (leavesByController.isEmpty()) return
 
-        for (entry in index.getEntitiesForCategory(TriggerCategory.LEAVE_WITHOUT_DYING)) {
-            for (ability in entry.abilities) {
-                val trigger = ability.trigger
-                if (trigger !is EventPattern.LeaveBattlefieldWithoutDyingEvent) continue
-
-                val controllerId = entry.controllerId
-                val controllerLeaves = leavesByController[controllerId] ?: continue
-
-                // Filter out self if excludeSelf is set
-                val relevantLeaves = if (trigger.excludeSelf) {
-                    controllerLeaves.filter { it.entityId != entry.entityId }
-                } else {
-                    controllerLeaves
-                }
-                if (relevantLeaves.isEmpty()) continue
-
-                val hasMatch = relevantLeaves.any { event ->
+        fun observe(sourceId: EntityId, sourceName: String, controllerId: EntityId, abilities: List<TriggeredAbility>) {
+            val controllerLeaves = leavesByController[controllerId] ?: return
+            for (ability in abilities) {
+                val trigger = ability.trigger as? EventPattern.LeaveBattlefieldWithoutDyingEvent ?: continue
+                val hasMatch = controllerLeaves.any { event ->
+                    if (trigger.excludeSelf && event.entityId == sourceId) return@any false
                     if (!trigger.includeDeaths && event.toZone == Zone.GRAVEYARD) return@any false
                     val typeLine = event.lastKnown?.typeLine
                         ?: state.getEntity(event.entityId)?.get<CardComponent>()?.typeLine
@@ -4830,13 +4824,27 @@ class TriggerDetector(
                     triggers.add(
                         PendingTrigger(
                             ability = ability,
-                            sourceId = entry.entityId,
-                            sourceName = entry.cardComponent.name,
+                            sourceId = sourceId,
+                            sourceName = sourceName,
                             controllerId = controllerId,
                             triggerContext = TriggerContext()
                         )
                     )
                 }
+            }
+        }
+
+        for (entry in index.getEntitiesForCategory(TriggerCategory.LEAVE_WITHOUT_DYING)) {
+            observe(entry.entityId, entry.cardComponent.name, entry.controllerId, entry.abilities)
+        }
+        // CR 603.10a — a departing source sees its own batch using last-known abilities.
+        for ((controller, departures) in leavesByController) {
+            for (event in departures) {
+                if (event.entityId in state.getBattlefield()) continue
+                val definitionId = event.lastKnown?.cardDefinitionId
+                    ?: state.getEntity(event.entityId)?.get<CardComponent>()?.cardDefinitionId ?: continue
+                val abilities = abilityResolver.getDepartedTriggeredAbilities(event, definitionId, state, index.statics)
+                observe(event.entityId, event.entityName, controller, abilities)
             }
         }
     }
@@ -5089,6 +5097,9 @@ class TriggerDetector(
                     is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsNontoken -> !info.isToken
                     is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsDoubleFaced ->
                         info.cardComponent.isDoubleFaced
+                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.BasePowerEquals,
+                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.BaseToughnessEquals ->
+                        predicateEvaluator.matchesCardPredicate(state, state.projectedState, info.entityId, predicate)
                     else -> true
                 }
             }

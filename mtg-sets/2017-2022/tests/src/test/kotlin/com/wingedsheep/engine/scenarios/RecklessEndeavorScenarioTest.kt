@@ -4,6 +4,7 @@ import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.afc.cards.RecklessEndeavor
+import com.wingedsheep.mtg.sets.tokens.PredefinedTokens
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.Deck
@@ -13,7 +14,7 @@ import io.kotest.matchers.shouldBe
 class RecklessEndeavorScenarioTest : FunSpec({
     test("choosing the second result assigns the first to Treasures") {
         val game = GameTestDriver()
-        game.registerCards(TestCards.all + listOf(RecklessEndeavor))
+        game.registerCards(TestCards.all + RecklessEndeavor + PredefinedTokens.Treasure)
         game.initMirrorMatch(Deck.of("Island" to 40))
         game.passPriorityUntil(Step.PRECOMBAT_MAIN)
         val player = game.activePlayer!!

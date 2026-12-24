@@ -212,6 +212,7 @@ object AttachmentMover {
                     hostId = attachmentId,
                     controllerId = state.projectedState.getController(attachmentId) ?: fallbackControllerId,
                     subjectId = hostId,
+                    asAttachedSource = newState.objectRef(attachmentId),
                 )
             }
         if (riders.isNotEmpty()) {

@@ -22,7 +22,7 @@ class KnickknackOupheScenarioTest : ScenarioTestBase() {
             val ouphe = game.findPermanent("Knickknack Ouphe")!!
             game.state.projectedState.getPower(ouphe) shouldBe 3
             game.selectCards(game.findCardsInLibrary(1, "Holy Strength")).error shouldBe null
-            if (game.hasPendingDecision()) game.selectCards(listOf(ouphe)).error shouldBe null
+            if (game.hasPendingDecision()) game.selectTargets(listOf(ouphe)).error shouldBe null
             game.resolveStack()
             game.state.projectedState.getPower(ouphe) shouldBe 4
             game.librarySize(1) shouldBe 1

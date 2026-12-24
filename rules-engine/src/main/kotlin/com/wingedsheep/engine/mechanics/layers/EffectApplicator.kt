@@ -95,7 +95,15 @@ internal class EffectApplicator(
      * ([addKeyword]) drops the keyword's sparing record.
      */
     private fun addProtection(values: MutableProjectedValues, keyword: String, spares: ProtectionSpares, sourceId: EntityId) {
-        if (spares == ProtectionSpares.NONE) return addKeyword(values, keyword)
+        if (spares == ProtectionSpares.NONE) {
+            // Each protected mana value is a distinct quality. Adding two numeric suffixes
+            // would replace both protections with one from a different mana value.
+            if (keyword !in values.prohibitedKeywords) {
+                values.keywords.add(keyword)
+                values.protectionSpares.remove(keyword)
+            }
+            return
+        }
         val sparing = ProtectionSparing(sourceId, spares)
         if (values.keywords.add(keyword)) values.protectionSpares[keyword] = mutableListOf(sparing)
         else values.protectionSpares[keyword]?.add(sparing)

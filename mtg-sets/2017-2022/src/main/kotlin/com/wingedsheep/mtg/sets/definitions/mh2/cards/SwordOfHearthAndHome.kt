@@ -46,6 +46,7 @@ val SwordOfHearthAndHome = card("Sword of Hearth and Home") {
             exile(creature)
             val lands = gather(CardSource.FromZone(Zone.LIBRARY, Player.You, GameObjectFilter.BasicLand), search = true)
             val chosen = chooseUpTo(1, from = lands, prompt = "Search for a basic land card")
+            run(Effects.EmitLibrarySearched())
             val both = shufflePile(listOf(creature, chosen))
             move(both, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You))
             run(Effects.ShuffleLibrary())

@@ -31,7 +31,7 @@ class PrintlifterOozeScenarioTest : ScenarioTestBase() {
             if (game.getPendingDecision() is SelectManaSourcesDecision) game.submitManaSourcesAutoPay().error shouldBe null
             game.resolveStack()
 
-            val ooze = game.findPermanent("Ooze")!!
+            val ooze = game.findPermanents("Ooze Token").single()
             game.state.getEntity(ooze)!!.get<CountersComponent>()!!.getCount(CounterType.PLUS_ONE_PLUS_ONE) shouldBe 2
             game.state.projectedState.hasKeyword(ooze, Keyword.TRAMPLE) shouldBe true
         }

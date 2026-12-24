@@ -108,7 +108,7 @@ class LegalActionEnricher(
                 // it, and the server's own payment check (which always has the ability) decides.
                 val ability = com.wingedsheep.engine.state.components.identity.ownActivatedAbilities(card, cardRegistry.getCard(card.cardDefinitionId), classLevel = null)
                     .find { it.id == gameAction.abilityId }
-                buildAbilityPaymentContext(card, state.projectedState, gameAction.sourceId, ability)
+                buildAbilityPaymentContext(card, state.projectedState, gameAction.sourceId, ability, gameAction.playerId)
             }
             else -> null
         } ?: return null

@@ -30,7 +30,7 @@ val BronzebeakForagers = card("Bronzebeak Foragers") {
             dynamicMaxCount = DynamicAmounts.playerCount(),
             differentControllers = true
         )
-        effect = Effects.ForEachTarget(Effects.ExileUntilLeaves(EffectTarget.ContextTarget(0)))
+        effect = Effects.ForEachTarget(Effects.MoveUntilSourceLeaves(EffectTarget.ContextTarget(0), Zone.EXILE))
     }
 
     activatedAbility {

@@ -3,6 +3,8 @@ package com.wingedsheep.engine.event
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.battlefield.CountersComponent
+import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.TriggerSpec
 import com.wingedsheep.sdk.scripting.effects.DelayedTriggerExpiry
@@ -153,6 +155,13 @@ data class DelayedTriggeredAbility(
     /** Untap clock captured for a repeating trigger with a source-tapped expiry. */
     val sourceUntapCount: Int? = null
 ) {
+    /** A player-specific "for as long as they have a counter" window ends on the first gap. */
+    internal fun counterWindowEnded(state: GameState): Boolean {
+        val player = watchedEntityId ?: return false
+        val kind = (trigger?.event as? EventPattern.PlayerLostGameEvent)?.requiredCounter ?: return false
+        return (state.getEntity(player)?.get<CountersComponent>()?.getCount(kind) ?: 0) == 0
+    }
+
     fun sourceWindowEnded(state: GameState): Boolean =
         expiry == DelayedTriggerExpiry.WhileSourceTapped &&
             (!objectReferences.isCurrent(objectReferences.source, state) ||

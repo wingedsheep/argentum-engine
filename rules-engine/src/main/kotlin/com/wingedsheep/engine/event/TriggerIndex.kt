@@ -529,7 +529,6 @@ class TriggerIndex(
             // No trigger watches these today. A new "whenever …" pattern over one of them needs a
             // TriggerCategory here and a branch in TriggerMatcher.
             is com.wingedsheep.engine.core.PlayerActionPermissionsChangedEvent,
-            is com.wingedsheep.engine.core.PlayerActionTakenEvent,
             is com.wingedsheep.engine.core.CompanionPutIntoHandEvent,
             is com.wingedsheep.engine.core.StaticEffectIgnoredEvent,
             is com.wingedsheep.engine.core.DelayedTriggerStoppedEvent,

@@ -21,16 +21,16 @@ class TipTheScalesScenarioTest : FunSpec({
         val me = d.player1
         val opp = d.player2
         val spider = d.putCreatureOnBattlefield(me, "Giant Spider")
-        val enemy = d.putCreatureOnBattlefield(opp, "Craw Wurm")
+        val enemy = d.putCreatureOnBattlefield(opp, TestCards.ForceOfNature.name)
         d.giveMana(me, Color.BLACK, 3)
         d.castSpell(me, d.putCardInHand(me, TipTheScales.name)).error shouldBe null
         (spider in d.getCreatures(me)) shouldBe true
         d.bothPass()
         (spider in d.getGraveyard(me)) shouldBe true
         d.stackSize shouldBe 1
-        d.state.projectedState.getPower(enemy) shouldBe 6
+        d.state.projectedState.getPower(enemy) shouldBe 5
         d.bothPass()
-        d.state.projectedState.getPower(enemy) shouldBe 2
+        d.state.projectedState.getPower(enemy) shouldBe 1
         d.state.projectedState.getToughness(enemy) shouldBe 1
     }
 

@@ -24,8 +24,6 @@ class SivitriDragonMasterScenarioTest : ScenarioTestBase() {
             game.execute(ActivateAbility(game.player1Id, source, ability.id)).error shouldBe null
             game.resolveStack()
 
-            game.passUntilPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
-            game.declareAttackers(emptyMap()).error shouldBe null
             game.passUntilPhase(Phase.ENDING, Step.END)
             game.passUntilPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
             game.declareAttackersWithPermanentTargets(

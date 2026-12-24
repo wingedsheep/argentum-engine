@@ -32,6 +32,7 @@ val BilboBirthdayCelebrant = card("Bilbo, Birthday Celebrant") {
         effect = Effects.Pipeline {
             val creatures = gather(CardSource.FromZone(Zone.LIBRARY, Player.You, GameObjectFilter.Creature), search = true)
             val chosen = chooseAnyNumber(from = creatures, prompt = "Choose creature cards to put onto the battlefield")
+            run(Effects.EmitLibrarySearched())
             move(chosen, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You))
             run(Effects.ShuffleLibrary())
         }

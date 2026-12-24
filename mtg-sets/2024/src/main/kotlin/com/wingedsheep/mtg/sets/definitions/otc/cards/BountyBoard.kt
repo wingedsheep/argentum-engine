@@ -1,7 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.otc.cards
 
 import com.wingedsheep.sdk.core.CounterType
-import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
@@ -11,7 +10,6 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.TimingRule
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val BountyBoard = card("Bounty Board") {
     manaCost = "{3}"
@@ -38,13 +36,11 @@ val BountyBoard = card("Bounty Board") {
 
     triggeredAbility {
         trigger = Triggers.a(GameObjectFilter.Creature.withCounter(CounterType.BOUNTY)).dies()
-        effect = Effects.Pipeline {
-            val opponents = filter(Player.Each, Conditions.candidateIsOpponentOf(Player.ControllerOfTriggeringEntity))
-            run(Effects.ForEachInCollection(
-                opponents,
-                Effects.DrawCards(1, EffectTarget.IterationEntity) then Effects.GainLife(2, EffectTarget.IterationEntity)
-            ))
-        }
+        // A dies event binds the triggering player to the creature's last controller.
+        effect = Effects.ForEachPlayer(
+            Player.TriggeringPlayer,
+            Effects.ForEachPlayer(Player.EachOpponent, Effects.DrawCards(1) then Effects.GainLife(2))
+        )
     }
 
     metadata {
