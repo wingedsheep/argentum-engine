@@ -139,11 +139,7 @@ jobs:
           JSTACK="${JAVA_HOME}/bin/jstack"
           WATCHDOG_TIMEOUT=$((20 * 60))
 
-          # Parallel code generation intermittently crashes the Kotlin compiler
-          # (ArrayIndexOutOfBoundsException in JvmIrCodegenFactory.invokeCodegen), so keep the
-          # compile retry that gradle.properties turns off for local builds.
-          ./gradlew ${{ matrix.tasks }} -PtestForks=${{ matrix.forks || 1 }} -PkotlinBackendThreads=4 \
-            -Pkotlin.daemon.useFallbackStrategy=true &
+          ./gradlew ${{ matrix.tasks }} -PtestForks=${{ matrix.forks || 1 }} &
           BUILD_PID=$!
 
           (
