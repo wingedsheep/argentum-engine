@@ -109,7 +109,9 @@ class EquipmentAndVehicleKeywordsTest : RulesTest({
             val withMana = you.casts(tamiyo, paying = "{1}{G}")
             resolve()
             withMana.counters(CounterType.LOYALTY) shouldBe 5
-            val withLife = opponent.also { advanceTo(Step.PRECOMBAT_MAIN, it) }.casts(tamiyo, paying = "{1}")
+            val withLife = opponent.also { advanceTo(Step.PRECOMBAT_MAIN, it) }.casts(tamiyo, paying = "{1}") {
+                copy(paymentStrategy = PaymentStrategy.Explicit(emptyList(), phyrexianLifePayments = listOf(Color.GREEN)))
+            }
             resolve()
             withLife.counters(CounterType.LOYALTY) shouldBe 3
             opponent.life shouldBe 18

@@ -1,0 +1,218 @@
+package com.wingedsheep.rules.costs
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.CostReductionSource as Per
+import com.wingedsheep.sdk.scripting.values.EntityNumericProperty as Its
+
+/** What makes a spell cost more or less, and by exactly how much. */
+class CostModificationTest : RulesTest({
+
+    val creatures = Filter.Creature
+    val idle = Effects.Composite(emptyList())
+    val plusOne = CounterType.PLUS_ONE_PLUS_ONE
+
+    /** A creature spell costing {9}{R}, "This spell costs {1} less to cast for each [source]." */
+    fun discounted(source: Per) = creature(1, 1, cost = "{9}{R}", type = "Creature — Bear", name = "Discounted") {
+        staticAbility { ability = ModifySpellCost(SpellCostTarget.SelfCast, CostModification.ReduceGenericBy(source)) }
+    }
+
+    fun Section.lessFor(what: String, source: Per, less: Int, board: Game.() -> Unit) =
+        fact("{$less} less for $what") {
+            board()
+            you.casts(discounted(source), paying = if (less == 9) "{R}" else "{${9 - less}}{R}")
+        }
+
+    section("A spell costs less for each…") {
+        lessFor("a fixed amount", Per.Fixed(2), 2) {}
+        lessFor("artifacts you control", Per.ArtifactsYouControl, 2) {
+            repeat(2) { you.controls(artifact()) }; opponent.controls(artifact())
+        }
+        lessFor("creatures you control", Per.CreaturesYouControl, 2) {
+            repeat(2) { you.controls(creature(1, 1)) }; opponent.controls(creature(1, 1))
+        }
+        lessFor("total power you control", Per.TotalPowerYouControl, 5) {
+            you.controls(creature(2, 2)); you.controls(creature(3, 3))
+        }
+        lessFor("matching permanents you control", Per.PermanentsYouControlMatching(Filter.Land), 1) {
+            you.controls(land()); opponent.controls(land()); you.controls(artifact())
+        }
+        lessFor("matching permanents anywhere", Per.PermanentsOnBattlefieldMatching(Filter.Land), 2) {
+            you.controls(land()); opponent.controls(land())
+        }
+        lessFor("differently named permanents", Per.DifferentlyNamedPermanentsYouControl(Filter.Land), 2) {
+            repeat(2) { you.controls(land(name = "Plot")) }; you.controls(land(name = "Field"))
+        }
+        lessFor("permanents with a counter", Per.PermanentsWithCounterYouControl(creatures, plusOne), 1) {
+            you.controls(creature(1, 1)).withCounters(plusOne, 2); you.controls(creature(1, 1))
+        }
+        lessFor("the greatest power", Per.GreatestPropertyAmongPermanentsYouControl(Its.Power, creatures), 4) {
+            you.controls(creature(4, 4)); you.controls(creature(2, 2)); opponent.controls(creature(7, 7))
+        }
+        lessFor("the total mana value", Per.TotalPropertyAmongPermanentsYouControl(Its.ManaValue, creatures), 5) {
+            you.controls(creature(1, 1, cost = "{3}")); you.controls(creature(1, 1, cost = "{G}{G}"))
+        }
+        lessFor("cards in your graveyard", Per.CardsInGraveyardMatchingFilter(creatures), 2) {
+            repeat(2) { you.hasInGraveyard(creature(1, 1)) }; you.hasInGraveyard(artifact()); opponent.hasInGraveyard(creature(1, 1))
+        }
+        lessFor("cards in your graveyard and exile", Per.CardsInGraveyardAndExileMatchingFilter(creatures), 2) {
+            you.hasInGraveyard(creature(1, 1)); you.hasInExile(creature(1, 1))
+        }
+        lessFor("cards with this spell's name", Per.CardsInGraveyardSharingNameWithSpell(), 1) {
+            you.hasInGraveyard(discounted(Per.Fixed(0))); you.hasInGraveyard(creature(1, 1))
+        }
+        lessFor("card types in your graveyard", Per.CardTypesInYourGraveyard(), 2) {
+            you.hasInGraveyard(permanent("Artifact Creature — Golem") { power = 1; toughness = 1 }); you.hasInGraveyard(artifact())
+        }
+        lessFor("creatures that attacked this turn", Per.CreaturesThatAttackedThisTurn(), 2) {
+            attack(you.controls(creature(1, 1)), you.controls(creature(1, 1))); combatDamage()
+        }
+        lessFor("permanents sacrificed this turn", Per.PermanentsSacrificedThisTurn(), 1) {
+            you.controls(creature(1, 1)); you.resolves(spell(Effects.SacrificeOwn(creatures)))
+        }
+        lessFor("a permanent you control", Per.FixedIfControlFilter(3, Filter.Land), 3) { you.controls(land()) }
+        lessFor("a creature having died", Per.FixedIfCreatureDiedThisTurn(3), 3) {
+            you.resolves(destroySpell, opponent.controls(creature(1, 1)))
+        }
+        lessFor("nothing, when no creature died", Per.FixedIfCreatureDiedThisTurn(3), 0) {}
+        lessFor("void", Per.FixedIfVoid(2), 2) { you.resolves(destroySpell, you.controls(artifact())) }
+        lessFor("your speed", Per.YourSpeed, 1) {
+            you.controls(creature(1, 1) { startYourEngines() }); you.resolves(spell(idle))
+        }
+        lessFor("any amount", Per.Dynamic(DynamicAmounts.lifeTotal(Player.You)), 9) {} // never below the colored part
+        fact("a creature attacking you, or a target it chose") {
+            val giant = opponent.controls(creature(6, 6))
+            val bear = opponent.controls(creature(2, 2))
+            fun removal(source: Per) = instant("{5}", text = {
+                staticAbility { ability = ModifySpellCost(SpellCostTarget.SelfCast, CostModification.ReduceGenericBy(source)) }
+            }) { val it = target(TargetFilter.Creature); effect = Effects.Tap(it) }
+            you.resolves(removal(Per.FixedIfAnyTargetMatches(3, creatures.powerAtLeast(4))), giant, paying = "{2}")
+            you.resolves(removal(Per.FixedIfAnyTargetMatches(3, creatures.powerAtLeast(4))), bear, paying = "{5}")
+            you.resolves(removal(Per.ChosenTargets()), bear, paying = "{4}")
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            attack(opponent.controls(creature(1, 1)))
+            you.resolves(removal(Per.FixedIfCreatureAttackingYou(2)), bear, paying = "{3}")
+        }
+        fact("the permanent it is attached to") {
+            val host = you.controls(creature(3, 3))
+            you.resolves(aura {
+                staticAbility {
+                    ability = ModifySpellCost(SpellCostTarget.YouCast(Filter.Artifact),
+                        CostModification.ReduceGenericBy(Per.AttachedPermanentProperty(Its.Power)))
+                }
+            }, host)
+            you.casts(artifact("{4}"), paying = "{1}")
+        }
+    }
+
+    section("Taxes and discounts on colored mana and life") {
+        fun Section.changes(words: String, change: CostModification, cost: String, paying: String, board: Game.() -> Unit = {}) =
+            fact(words) {
+                board()
+                you.controls(static(ModifySpellCost(SpellCostTarget.YouCast(creatures), change)))
+                you.casts(creature(1, 1, cost = cost), paying = paying)
+            }
+        changes("{W} more", CostModification.IncreaseColored("{W}"), "{1}{R}", "{1}{R}{W}")
+        changes("{R} less", CostModification.ReduceColored("{R}"), "{1}{R}{R}", "{1}{R}")
+        changes("{R} less doesn't touch generic mana", CostModification.ReduceColored("{R}"), "{2}{G}", "{2}{G}")
+        changes("{R} less for each creature", CostModification.ReduceColoredPerUnit("{R}", Per.CreaturesYouControl), "{R}{R}{R}", "{R}") {
+            repeat(2) { you.controls(creature(1, 1)) }
+        }
+        changes("{1} more for each creature", CostModification.IncreaseGenericBy(Per.CreaturesYouControl), "{R}", "{2}{R}") {
+            repeat(2) { you.controls(creature(1, 1)) }
+        }
+        changes("{1}{U} more for each creature", CostModification.IncreaseManaPerUnit("{1}{U}", Per.CreaturesYouControl), "{R}", "{2}{U}{U}{R}") {
+            repeat(2) { you.controls(creature(1, 1)) }
+        }
+        changes("{1} more for each other spell this turn", CostModification.IncreaseGenericPerOtherSpellThisTurn(1), "{R}", "{2}{R}") {
+            repeat(2) { you.resolves(spell(idle)) }
+        }
+        fact("2 life more, for an opponent's spell that targets your creature") {
+            you.controls(static(ModifySpellCost(
+                SpellCostTarget.OpponentsCastTargeting(GroupFilter(creatures.youControl())), CostModification.IncreaseLife(2))))
+            val bear = you.controls(creature(1, 1))
+            opponent.casts(destroySpell, bear)
+            opponent.life shouldBe 18
+            you.casts(destroySpell, bear)
+            you.life shouldBe 20
+        }
+        fact("depending on the target") {
+            val dragon = opponent.controls(creature(4, 4, type = "Creature — Dragon"))
+            val bear = opponent.controls(creature(1, 1))
+            val dragons = Filter.Any.withSubtype("Dragon")
+            fun removal(change: CostModification) = instant("{1}{B}", text = {
+                staticAbility { ability = ModifySpellCost(SpellCostTarget.SelfCast, change) }
+            }) { val it = target(TargetFilter.Creature); effect = Effects.Tap(it) }
+            you.resolves(removal(CostModification.IncreaseGenericIfAnyTargetMatches(2, dragons)), dragon, paying = "{3}{B}")
+            you.resolves(removal(CostModification.IncreaseGenericIfAnyTargetMatches(2, dragons)), bear, paying = "{1}{B}")
+            you.resolves(removal(CostModification.ReduceColoredIfAnyTargetMatches("{B}", dragons)), dragon, paying = "{1}")
+        }
+    }
+
+    section("Whose spells") {
+        val tax = CostModification.IncreaseGeneric(1)
+        fun Section.taxes(words: String, target: SpellCostTarget, yours: Int, theirs: Int) = fact(words) {
+            you.controls(static(ModifySpellCost(target, tax)))
+            you.resolves(spell(idle, "{1}"), paying = "{${1 + yours}}")
+            opponent.resolves(spell(idle, "{1}"), paying = "{${1 + theirs}}")
+        }
+        taxes("any player's", SpellCostTarget.AnyCaster(anything), 1, 1)
+        taxes("your opponents'", SpellCostTarget.OpponentsCast(anything), 0, 1)
+        fact("enchanted player's") {
+            you.resolves(permanent("Enchantment — Aura Curse") {
+                auraTarget = Targets.Player
+                staticAbility { ability = ModifySpellCost(SpellCostTarget.PlayerCasts(Player.EnchantedPlayer, anything), tax) }
+            }, opponent)
+            you.resolves(spell(idle, "{1}"), paying = "{1}")
+            opponent.resolves(spell(idle, "{1}"), paying = "{2}")
+        }
+        fact("those cast from certain zones") {
+            you.controls(static(ModifySpellCost(SpellCostTarget.YouCastFromZones(setOf(Zone.GRAVEYARD)), CostModification.ReduceGeneric(1))))
+            opponent.controls(static(ModifySpellCost(SpellCostTarget.OpponentsCastFromZones(setOf(Zone.GRAVEYARD)), CostModification.IncreaseGeneric(3))))
+            val card = instant("{1}", text = { keywordAbility(KeywordAbility.flashback("{2}")) }) { effect = gainLife() }
+            you.resolves(card, paying = "{1}")
+            you.casts(you.graveyard.single(), paying = "{4}", with = via(AlternativeCostType.FLASHBACK))
+        }
+        fact("those targeting your permanents") {
+            you.controls(static(ModifySpellCost(SpellCostTarget.OpponentsCastTargeting(GroupFilter(creatures.youControl())), tax)))
+            opponent.resolves(destroySpell, you.controls(creature(1, 1)), paying = "{1}")
+            opponent.resolves(destroySpell, opponent.controls(creature(1, 1)), paying = "{0}")
+        }
+        fact("face-down spells, and turning face up") {
+            you.controls(static(ModifySpellCost(SpellCostTarget.FaceDownYouCast, CostModification.ReduceGeneric(1))))
+            you.controls(static(ModifySpellCost(SpellCostTarget.MorphActivation, tax)))
+            val spy = you.casts(creature(5, 5, cost = "{6}") { keywordAbility(KeywordAbility.morph("{1}")) }, paying = "{2}") {
+                copy(castFaceDown = true)
+            }
+            resolve()
+            you.takes("{2}") { TurnFaceUp(it, spy.id, PaymentStrategy.FromPool) }
+            spy.stats shouldBe (5 to 5)
+        }
+        fact("only the first each turn, or only while something is true") {
+            you.controls(static(ModifySpellCost(SpellCostTarget.YouCast(creatures), CostModification.ReduceGeneric(1), CostGating.NthOfTypePerTurn(1))))
+            you.resolves(creature(1, 1, cost = "{3}"), paying = "{2}")
+            you.resolves(creature(1, 1, cost = "{3}"), paying = "{3}")
+            you.controls(static(ModifySpellCost(SpellCostTarget.YouCast(Filter.Artifact), CostModification.ReduceGeneric(2),
+                CostGating.OnlyIf(Conditions.YouControl(Filter.Land)))))
+            you.resolves(artifact("{3}"), paying = "{3}")
+            you.controls(land())
+            you.resolves(artifact("{3}"), paying = "{1}")
+        }
+    }
+})

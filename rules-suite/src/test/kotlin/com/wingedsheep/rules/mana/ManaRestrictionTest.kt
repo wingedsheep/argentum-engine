@@ -1,0 +1,171 @@
+package com.wingedsheep.rules.mana
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import io.kotest.matchers.ints.shouldBeLessThan
+import com.wingedsheep.engine.state.components.identity.RoomFaceId
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.effects.ManaRestriction as Only
+
+/** Mana that may be spent only on some things. */
+class ManaRestrictionTest : RulesTest({
+
+    val idle = Effects.Composite(emptyList())
+
+    /** Something one mana pays for. [need] sets it up; what it returns spends the mana. */
+    class Use(val words: String, val need: Game.() -> (EntityId) -> GameAction) {
+        override fun toString() = words
+    }
+
+    fun casting(words: String, card: CardDefinition, from: Seat.(CardDefinition) -> Obj = Seat::holds, with: CastSpell.() -> CastSpell = { this }) =
+        Use(words) { you.from(card).let { obj -> { player -> CastSpell(player, obj.id, paymentStrategy = PaymentStrategy.FromPool).with() } } }
+
+    fun activating(words: String, card: CardDefinition, from: Seat.(CardDefinition) -> Obj = { controls(it) }) =
+        Use(words) { you.from(card).let { obj -> { player -> ActivateAbility(player, obj.id, card.activatedAbilities.first().id, paymentStrategy = PaymentStrategy.FromPool) } } }
+
+    fun ability(cost: String = "{1}"): CardBuilder.() -> Unit = { activatedAbility { this.cost = Costs.Mana(cost); effect = gainLife() } }
+
+    val creature = casting("a creature spell", creature(1, 1, cost = "{1}"))
+    val redElf = casting("a red Elf spell", creature(1, 1, cost = "{R}", type = "Creature — Elf"))
+    val legend = casting("a legendary spell", creature(1, 1, cost = "{1}", type = "Legendary Creature — Bear"))
+    val flyer = casting("a spell with flying", creature(1, 1, Keyword.FLYING, cost = "{1}"))
+    val instant = casting("an instant spell", spell(idle, "{1}"))
+    val artifact = casting("an artifact spell", artifact("{1}"))
+    val xSpell = casting("a spell with {X}", spell(idle, "{X}{R}"), with = { copy(xValue = 0) })
+    val kicked = casting("a kicked spell", instant("{0}", text = { keywordAbility(KeywordAbility.kicker("{1}")) }) { effect = idle },
+        with = paying(ChoiceSlot.KICKED))
+    val flashback = casting("a spell from your graveyard", instant("{5}", text = { keywordAbility(KeywordAbility.flashback("{1}")) }) { effect = idle },
+        from = Seat::hasInGraveyard, with = via(AlternativeCostType.FLASHBACK))
+    val disturbed = casting("a disturb cost", CardDefinition.doubleFacedCreature(
+        creature(1, 1, cost = "{5}") { disturb("{1}") }, creature(3, 2, cost = "", type = "Creature — Spirit"),
+    ), from = Seat::hasInGraveyard, with = via(AlternativeCostType.DISTURB))
+    val fromExile = Use("a spell from exile") {
+        val card = you.holds(instant("{5}", text = { keywordAbility(KeywordAbility.foretell("{1}")) }) { effect = idle })
+        you.takes("{2}") { ForetellCard(it, card.id, PaymentStrategy.FromPool) }
+        advanceTo(Step.PRECOMBAT_MAIN, opponent);
+        { player -> CastSpell(player, card.id, paymentStrategy = PaymentStrategy.FromPool) }
+    }
+    val levelling = Use("gaining a level") {
+        val school = you.resolves(permanent("Enchantment — Class") { classLevel(2, "{1}") {} });
+        { player -> driver.legalActions(player).map { it.action }.filterIsInstance<ActivateAbility>().first { it.sourceId == school.id }
+            .copy(paymentStrategy = PaymentStrategy.FromPool) }
+    }
+    val creatureAbility = activating("a creature's ability", creature(1, 1, text = ability()))
+    val artifactAbility = activating("an artifact's ability", artifact(text = ability()))
+    val redAbility = activating("a red Elf's ability", creature(1, 1, cost = "{R}", type = "Creature — Elf", text = ability()))
+    val foretelling = Use("foretelling") {
+        you.addMana("{1}")
+        you.holds(instant("{5}", text = { keywordAbility(KeywordAbility.foretell("{1}")) }) { effect = idle }).let { card ->
+            { player -> ForetellCard(player, card.id, PaymentStrategy.FromPool) }
+        }
+    }
+    val unmorphing = Use("turning face up") {
+        val spy = you.casts(creature(5, 5, cost = "{6}") { keywordAbility(KeywordAbility.morph("{1}")) }, paying = "{3}") { copy(castFaceDown = true) }
+        resolve();
+        { player -> TurnFaceUp(player, spy.id, PaymentStrategy.FromPool) }
+    }
+    val faceDown = Use("a face-down spell") {
+        you.addMana("{2}")
+        you.holds(creature(5, 5, cost = "{6}") { keywordAbility(KeywordAbility.morph("{1}")) }).let { card ->
+            { player -> CastSpell(player, card.id, paymentStrategy = PaymentStrategy.FromPool, castFaceDown = true) }
+        }
+    }
+    val unlocking = Use("unlocking a door") {
+        val room = you.casts(card("Hall // Attic") {
+            layout = CardLayout.SPLIT
+            face("Hall") { manaCost = "{1}"; typeLine = "Enchantment — Room" }
+            face("Attic") { manaCost = "{1}"; typeLine = "Enchantment — Room" }
+        }, paying = "{1}") { copy(faceIndex = 0) }
+        resolve();
+        { player -> UnlockRoomDoor(player, room.id, RoomFaceId("Attic"), PaymentStrategy.FromPool) }
+    }
+    val equipping = Use("equipping") {
+        val bear = you.controls(creature(1, 1))
+        val sword = you.controls(equipment("{1}"));
+        { player -> ActivateAbility(player, sword.id, sword.printed.activatedAbilities.first().id, listOf(chosenTarget(bear)), paymentStrategy = PaymentStrategy.FromPool) }
+    }
+
+    val everything = listOf(creature, redElf, legend, flyer, instant, artifact, xSpell, kicked, flashback, disturbed,
+        fromExile, creatureAbility, artifactAbility, redAbility, levelling, foretelling, unmorphing, faceDown, unlocking, equipping)
+
+    fun Section.only(restriction: Only, vararg pays: Use) = fact(restriction.description.ifEmpty { "Any mana" }) {
+        fun Game.accepts(use: Use): Boolean {
+            val action = use.need(this)
+            you.resolves(spell(Effects.AddMana(Color.RED, 1, restriction)))
+            val before = you.floatingMana
+            return try {
+                you.takes(action = action)
+                you.floatingMana shouldBeLessThan before
+                true
+            } catch (refused: IllegalMove) {
+                false
+            }
+        }
+        // Each use gets a game of its own, so mana left by a refusal can't pay for the next.
+        everything.filter { use -> Game().accepts(use) } shouldBe everything.filter { it in pays }
+    }
+
+    val spells = arrayOf(creature, redElf, legend, flyer, instant, artifact, xSpell, kicked, flashback, disturbed, fromExile, faceDown)
+    val abilities = arrayOf(creatureAbility, artifactAbility, redAbility, levelling, equipping)
+
+    section("Spells") {
+        only(Only.AnySpend, *everything.toTypedArray())
+        only(Only.SpellsOnly, *spells)
+        only(Only.CreatureSpellsOnly, creature, redElf, legend, flyer, disturbed, faceDown)
+        only(Only.InstantOrSorceryOnly, instant, xSpell, kicked, flashback, fromExile)
+        only(Only.KickedSpellsOnly, kicked)
+        only(Only.LegendarySpellsOnly(), legend)
+        only(Only.SpellsWithKeywordOnly(Keyword.FLYING), flyer)
+        only(Only.SpellsWithManaValueAtLeast(5), flashback, disturbed, fromExile)
+        only(Only.SubtypeSpellsOnly(setOf("Elf")), redElf)
+        only(Only.ColoredSpellsOnly(), redElf, xSpell)
+        only(Only.SpellsWithExactColorCount(1), redElf, xSpell)
+        only(Only.FaceDownSpellsOnly, faceDown)
+        only(Only.CastFromGraveyardOnly(), flashback, disturbed)
+        only(Only.CastFromNonHandOnly, flashback, disturbed, fromExile)
+        only(Only.CastFromExileOnly, fromExile)
+        only(Only.DisturbCostOnly, disturbed)
+    }
+
+    section("Abilities and special actions") {
+        only(Only.AbilityActivationOnly, *abilities)
+        only(Only.EquipAbilityActivationOnly, equipping)
+        only(Only.ForetellOnly, foretelling)
+        only(Only.UnlockDoorOnly, unlocking)
+        only(Only.TurnPermanentsFaceUpOnly(), unmorphing)
+        only(Only.ClassLevelUpOnly, levelling)
+        only(Only.CumulativeUpkeepOnly)
+    }
+
+    section("Spells and abilities of a kind") {
+        only(Only.CardTypeSpellsOrAbilitiesOnly(CardType.CREATURE, allowAbilities = true),
+            creature, redElf, legend, flyer, disturbed, faceDown, creatureAbility, redAbility)
+        only(Only.ColorlessSpellsOrAbilitiesOnly(allowAbilities = true),
+            creature, legend, flyer, instant, artifact, kicked, flashback, disturbed, fromExile, faceDown, creatureAbility, artifactAbility, levelling, equipping)
+        only(Only.SubtypeSpellsOrAbilitiesOnly("Elf"), redElf, redAbility)
+        only(Only.CostsContainingSymbolOnly(ManaSymbol.X), xSpell)
+        only(Only.AnyOf(listOf(Only.LegendarySpellsOnly(), Only.UnlockDoorOnly)), legend, unlocking)
+        only(Only.AllOf(listOf(Only.CreatureSpellsOnly, Only.ColoredSpellsOnly())), redElf)
+    }
+
+    section("Mana that can't be spent on something") {
+        only(Only.CannotCastSpellsFromHand, *(everything - setOf(creature, redElf, legend, flyer, instant, artifact, xSpell, kicked, faceDown)).toTypedArray())
+        only(Only.CannotCastSpellsOtherThan(setOf(CardType.ARTIFACT)), artifact, *abilities, foretelling, unmorphing, unlocking)
+        only(Only.CannotPayGenericCosts, redElf, xSpell)
+    }
+})

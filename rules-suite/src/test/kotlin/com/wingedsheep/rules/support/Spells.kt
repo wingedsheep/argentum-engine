@@ -54,6 +54,11 @@ fun costs(
     returning: List<Obj> = emptyList(),
     exiling: List<Obj> = emptyList(),
     discarding: List<Obj> = emptyList(),
+    revealing: List<Obj> = emptyList(),
+    beholding: List<Obj> = emptyList(),
+    puttingOnLibrary: List<Obj> = emptyList(),
+    puttingCountersOn: List<Obj> = emptyList(),
+    blighting: List<Obj> = emptyList(),
 ) = AdditionalCostPayment(
     sacrificedPermanents = sacrificing.map { it.id },
     tappedPermanents = tapping.map { it.id },
@@ -61,6 +66,11 @@ fun costs(
     bouncedPermanents = returning.map { it.id },
     exiledCards = exiling.map { it.id },
     discardedCards = discarding.map { it.id },
+    revealedCards = revealing.map { it.id },
+    beheldCards = beholding.map { it.id },
+    cardsPutOnLibrary = puttingOnLibrary.map { it.id },
+    counterPlacementTargets = puttingCountersOn.map { it.id },
+    blightTargets = blighting.map { it.id },
 )
 
 /** "You gain [amount] life", the plainest way to see that something resolved, and how many times. */
