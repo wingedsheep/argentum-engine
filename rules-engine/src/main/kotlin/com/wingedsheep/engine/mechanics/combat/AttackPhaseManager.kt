@@ -1359,10 +1359,11 @@ internal class AttackPhaseManager(
         excused: Set<EntityId>
     ): String? {
         val validAttackers = getValidAttackers(state, attackingPlayer)
+        val groups = jointAttackGroups(state)
 
         for (attackerId in validAttackers) {
             if (!mustAttackThisCombat(state, attackerId) &&
-                requiredToJoinAttack(state, attackingPlayer, attackerId, attackers) == null
+                requiredToJoinAttack(state, attackingPlayer, attackerId, attackers, groups) == null
             ) continue
 
             if (attackerId !in attackers.keys && attackerId !in excused) {
@@ -1384,13 +1385,19 @@ internal class AttackPhaseManager(
         attackingPlayer: EntityId,
         attackerId: EntityId,
         attackers: Map<EntityId, EntityId>,
+        groups: List<CombatStaticScan.Entry<MustAttack>>,
     ): EntityId? {
         val projected = state.projectedState
-        if (attackerId in attackers ||
-            !projected.hasKeyword(attackerId, com.wingedsheep.sdk.core.AbilityFlag.MUST_ATTACK_WITH_OTHERS) ||
-            attackers.keys.none { projected.getController(it) == projected.getController(attackerId) } ||
-            LoneAttackers.of(state, attackers.keys + attackerId, cardRegistry, projected).isNotEmpty()
-        ) return null
+        if (attackerId in attackers || attackers.isEmpty()) return null
+        val followsAny = projected.hasKeyword(attackerId, com.wingedsheep.sdk.core.AbilityFlag.MUST_ATTACK_WITH_OTHERS) &&
+            attackers.keys.any { projected.getController(it) == projected.getController(attackerId) }
+        if (!followsAny && groups.none { group ->
+                fun member(id: EntityId) = CombatStaticScan.covers(
+                    state, predicateEvaluator, group.holder, group.controller, group.ability.filter, id
+                )
+                member(attackerId) && attackers.keys.any(::member)
+            }) return null
+        if (LoneAttackers.of(state, attackers.keys + attackerId, cardRegistry, projected).isNotEmpty()) return null
         return CombatDefenders.attackTargets(state, projected, attackingPlayer).firstOrNull { defender ->
             attacksFreely(state, projected, attackingPlayer, attackerId, defender) &&
                 validateAttackerCountLimits(state, projected, attackers + (attackerId to defender)) == null
@@ -1430,15 +1437,20 @@ internal class AttackPhaseManager(
         return mandatory + joiningMandatory(state, attackingPlayer, mandatory)
     }
 
+    private fun jointAttackGroups(state: GameState): List<CombatStaticScan.Entry<MustAttack>> =
+        CombatStaticScan.collect(state, cardRegistry, predicateEvaluator) { (it as? MustAttack)?.takeIf { rule -> rule.ifAnyAttack } }
+
     /** The creatures [mandatory] attackers drag along with them ([requiredToJoinAttack]). */
     private fun joiningMandatory(
         state: GameState,
         attackingPlayer: EntityId,
         mandatory: List<EntityId>,
     ): List<EntityId> {
+        if (mandatory.isEmpty()) return emptyList()
+        val groups = jointAttackGroups(state)
         val projected = state.projectedState
         val candidates = getValidAttackers(state, attackingPlayer).filter {
-            it !in mandatory && projected.hasKeyword(it, com.wingedsheep.sdk.core.AbilityFlag.MUST_ATTACK_WITH_OTHERS)
+            it !in mandatory && (groups.isNotEmpty() || projected.hasKeyword(it, com.wingedsheep.sdk.core.AbilityFlag.MUST_ATTACK_WITH_OTHERS))
         }
         if (candidates.isEmpty()) return emptyList()
         val defenders = CombatDefenders.attackTargets(state, projected, attackingPlayer)
@@ -1446,7 +1458,7 @@ internal class AttackPhaseManager(
             defenders.firstOrNull { attacksFreely(state, projected, attackingPlayer, attacker, it) }?.let { attacker to it }
         }.toMap(linkedMapOf())
         return candidates.filter { candidate ->
-            requiredToJoinAttack(state, attackingPlayer, candidate, declared)?.also { declared[candidate] = it } != null
+            requiredToJoinAttack(state, attackingPlayer, candidate, declared, groups)?.also { declared[candidate] = it } != null
         }
     }
 

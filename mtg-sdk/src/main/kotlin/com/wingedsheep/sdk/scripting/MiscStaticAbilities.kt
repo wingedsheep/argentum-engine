@@ -1400,7 +1400,9 @@ data class PreventActivatedAbilities(
     val abilities: ActivatedAbilityScope = ActivatedAbilityScope.ALL,
     val anyZone: Boolean = false,
     /** Only activations with the source's own {T} symbol in their costs. */
-    val tapSymbolOnly: Boolean = false
+    val tapSymbolOnly: Boolean = false,
+    /** The enchanted permanent's controller can ignore this source's restrictions for this turn. */
+    val maySacrificeToIgnore: Boolean = false
 ) : StaticAbility {
     override val description: String = if (tapSymbolOnly) {
         "${abilities.phrase.replaceFirstChar { it.uppercase() }} of ${filter.description} with {T} in their costs can't be activated"
@@ -2805,4 +2807,11 @@ data class ReduceEquipCost(
 @Serializable
 data object DamagePersistsThroughCleanup : StaticAbility {
     override val description: String = "Damage isn't removed from this permanent during cleanup steps"
+}
+
+/** Reveal each draw of the opponent chosen as this permanent entered. */
+@SerialName("RevealChosenOpponentDraws")
+@Serializable
+data object RevealChosenOpponentDraws : StaticAbility {
+    override val description: String = "The chosen player reveals each card they draw"
 }

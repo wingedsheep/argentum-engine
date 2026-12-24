@@ -2819,6 +2819,7 @@ class Strategist(
             is CastSpell -> gameAction.playerId
             is ActivateAbility -> gameAction.playerId
             is CycleCard -> gameAction.playerId
+            is IgnoreStaticEffect -> gameAction.playerId
             else -> null
         }
         val cheapestFirst = SelectionCostPayment.CandidateOrder(
@@ -2873,6 +2874,7 @@ class Strategist(
             is CastSpell -> gameAction.copy(additionalCostPayment = payment)
             is ActivateAbility -> gameAction.copy(costPayment = payment)
             is CycleCard -> gameAction.copy(costPayment = payment)
+            is IgnoreStaticEffect -> gameAction.copy(sacrificeId = payment.sacrificedPermanents.firstOrNull())
             else -> gameAction
         }
     }

@@ -1668,10 +1668,13 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
          * creature" reads the set from live combat state instead
          * (`GameObjectFilter.Creature.blockingOrBlockedBySource()`).
          */
-        val oncePerCombat: Boolean = false
+        val oncePerCombat: Boolean = false,
+        /** For a global trigger, the creature paired with each candidate partner. */
+        val subjectFilter: GameObjectFilter? = null
     ) : EventPattern {
         override val description: String = buildString {
-            append("this creature blocks or becomes blocked")
+            append(subjectFilter?.let { describeObjectForEvent(it) } ?: "this creature")
+            append(" blocks or becomes blocked")
             if (!oncePerCombat || partnerFilter != null) {
                 append(" by ")
                 if (partnerFilter != null) {
@@ -1683,9 +1686,10 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         }
 
         override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
-            val f = partnerFilter ?: return this
-            val newFilter = f.applyTextReplacement(replacer)
-            return if (newFilter !== f) copy(partnerFilter = newFilter) else this
+            val partner = partnerFilter?.applyTextReplacement(replacer)
+            val subject = subjectFilter?.applyTextReplacement(replacer)
+            return if (partner === partnerFilter && subject === subjectFilter) this
+            else copy(partnerFilter = partner, subjectFilter = subject)
         }
     }
 
@@ -3533,10 +3537,11 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
     @SerialName("CardRevealedFromDrawEvent")
     @Serializable
     data class CardRevealedFromDrawEvent(
-        val cardFilter: GameObjectFilter? = null
+        val cardFilter: GameObjectFilter? = null,
+        val player: Player = Player.You
     ) : EventPattern {
         override val description: String = buildString {
-            append("you reveal ")
+            append(if (player == Player.You) "you reveal " else "the chosen opponent reveals ")
             if (cardFilter != null) {
                 append(describeObjectForEvent(cardFilter))
             } else {

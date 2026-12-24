@@ -2,7 +2,7 @@ package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
-import com.wingedsheep.mtg.sets.definitions.inv.cards.Lobotomy
+import com.wingedsheep.mtg.sets.definitions.tmp.cards.Lobotomy
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.Deck
@@ -12,7 +12,7 @@ import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 
 /**
- * Lobotomy (INV #255) — Invasion engine gap #10, the "capture a card's name" half.
+ * Lobotomy — capture a card name before searching several zones.
  *
  * "Target player reveals their hand, then you choose a card other than a basic land card
  * from it. Search that player's graveyard, hand, and library for all cards with the same

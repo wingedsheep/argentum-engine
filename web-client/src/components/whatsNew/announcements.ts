@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-tmp',
+    date: '2026-12-24',
+    kind: 'set',
+    setCode: 'TMP',
+    title: 'Tempest is complete',
+    body:
+      "Race across Rath with shadow creatures, or build a board of Slivers and watch which abilities you share with your opponent. Buyback can turn one Capsize into a late-game plan.",
+    tryIf: 'evasive attacks, shared Sliver abilities and buyback',
+  },
+  {
     id: 'set-tsp',
     date: '2026-12-24',
     kind: 'set',

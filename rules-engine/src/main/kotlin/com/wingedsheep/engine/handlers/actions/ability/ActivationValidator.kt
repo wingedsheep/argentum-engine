@@ -34,6 +34,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.AbilityActivatedThisTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
+import com.wingedsheep.engine.state.components.battlefield.GainedEnchantRestrictionComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.EmblemOwnedActivatedAbilityComponent
@@ -90,6 +91,9 @@ internal class ActivationValidator(
         val container = state.getEntity(action.sourceId)
             ?: return "Source not found: ${action.sourceId}"
 
+        if (container.get<GainedEnchantRestrictionComponent>()?.lostAbility == action.abilityId) {
+            return "The permanent lost this ability when it became an Aura"
+        }
         val cardComponent = container.get<CardComponent>()
             ?: return "Source is not a card"
 

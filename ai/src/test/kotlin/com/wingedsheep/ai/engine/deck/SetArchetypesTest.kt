@@ -133,6 +133,27 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
 
+    "Tempest follows the five allied gold uncommons" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("tmp"))
+
+        synergies.setName shouldBe "Tempest"
+        synergies.archetypes.map { it.name } shouldContainExactly listOf(
+            "Sky Patrol",
+            "Shadow and Discard",
+            "Sacrifice and Burn",
+            "Wurms and Burn",
+            "First Strike",
+        )
+        synergies.archetypes.map { it.colors.toSet() } shouldContainExactly listOf(
+            setOf(Color.WHITE, Color.BLUE),
+            setOf(Color.BLUE, Color.BLACK),
+            setOf(Color.BLACK, Color.RED),
+            setOf(Color.RED, Color.GREEN),
+            setOf(Color.GREEN, Color.WHITE),
+        )
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
     "Rise of the Eldrazi models seven colour-pair plans from its mechanics, none tribal" {
         val synergies = requireNotNull(SetArchetypes.getForSet("roe"))
 

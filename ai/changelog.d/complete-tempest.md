@@ -1,0 +1,1 @@
+- #5384 Chooses hosts for the Tempest Licids by what they do while attached, reads Reap's opponent as the one whose black permanents it counts, and pays Volrath's Curse with its least valuable permanent

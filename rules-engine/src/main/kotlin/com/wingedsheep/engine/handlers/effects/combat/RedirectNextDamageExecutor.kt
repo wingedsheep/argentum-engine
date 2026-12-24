@@ -38,9 +38,11 @@ class RedirectNextDamageExecutor(
         val redirectToId = context.resolveTarget(effect.redirectTo, state)
             ?: return EffectResult.success(state)
 
-        val protectedIds = effect.protectedTargets.mapNotNull { target ->
-            context.resolveTarget(target, state)
-        }.toSet()
+        val protectedIds = effect.protectedTargets.flatMapTo(linkedSetOf()) { target ->
+            if (target is com.wingedsheep.sdk.scripting.targets.EffectTarget.PlayerRef) {
+                context.resolvePlayerTargets(target, state)
+            } else listOfNotNull(context.resolveTarget(target, state))
+        }
 
         // "By target attacking creature" / "by target sorcery spell": the shield is keyed to that
         // one object, through the same chosen-source path RedirectDamageFromChosenSource uses. A

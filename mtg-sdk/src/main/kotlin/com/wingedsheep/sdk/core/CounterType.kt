@@ -1030,6 +1030,13 @@ value class CounterType(val name: String) {
         /** Corrosion compares the number of rust counters with each artifact's mana value. */
         val RUST = CounterType("RUST")
 
+        /** Tempest counters. */
+        val ELIXIR = CounterType("ELIXIR")
+        val PAIN = CounterType("PAIN")
+        val TREASURE = CounterType("TREASURE")
+        val MAGNET = CounterType("MAGNET")
+        val DELAY = CounterType("DELAY")
+
         /** Ice Age counters for Fylgja, Dread Wight, Chromatic Armor and Musician. */
         val HEALING = CounterType("HEALING")
         val PARALYZATION = CounterType("PARALYZATION")
@@ -1306,6 +1313,11 @@ value class CounterType(val name: String) {
             PREY,
             DEATH,
             RUST,
+            ELIXIR,
+            PAIN,
+            TREASURE,
+            MAGNET,
+            DELAY,
             HEALING,
             PARALYZATION,
             SLEIGHT,

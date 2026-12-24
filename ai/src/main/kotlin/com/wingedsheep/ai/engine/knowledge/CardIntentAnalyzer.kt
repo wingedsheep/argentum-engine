@@ -1827,8 +1827,13 @@ object CardIntentAnalyzer {
         addAll(destroyAllTags(root))
         addAll(handDisruptionTags(root, eachPlayer = null))
         addAll(symmetricDiscardTags(root))
-        // Tariff collects the unpaid permanents across players, then sacrifices them together.
         val stages = readingLeaves(root)
+        // A creature that sets its own base power and toughness from an entry sacrifice
+        // (Dracoplasm) can convert an existing board into a single larger threat.
+        if (stages.any { it is MoveCollectionEffect && it.moveType == MoveType.Sacrifice } &&
+            stages.any { it is SetBaseStatsEffect && it.target == EffectTarget.Self && it.duration == Duration.Permanent }
+        ) add(IntentTag.SACRIFICE_OUTLET)
+        // Tariff collects the unpaid permanents across players, then sacrifices them together.
         if (stages.any { move ->
                 move is MoveCollectionEffect && move.moveType == MoveType.Sacrifice &&
                     stages.any { loop ->
@@ -2771,7 +2776,7 @@ object CardIntentAnalyzer {
     /**
      * "Look at the top three cards of target player's library, then put them back in any order"
      * (Architects of Will, Natural Selection): a gather off a *target* player's library top whose
-     * every move puts the cards back on top of that same library in an order someone chooses. No
+     * every move puts the cards back into that same library in an order someone chooses. No
      * card changes zone; the library is only arranged — scry's card flow ([IntentTag.CARD_SELECTION])
      * on ourselves, setting up our draws, and the same arranging on an opponent, burying what they want.
      *
@@ -2790,12 +2795,17 @@ object CardIntentAnalyzer {
         if (gathers.isEmpty()) return ordersRandomRemainder(leaves)
         return gathers.all { gather ->
             val player = (gather.source as CardSource.TopOfLibrary).player
-            val moves = leaves.filterIsInstance<MoveCollectionEffect>().filter { it.from == gather.storeAs }
+            // "You may put that card on the bottom of that player's library" (Precognition): a pick we
+            // make off the look, the rest left where it was.
+            val picks = leaves.filterIsInstance<SelectFromCollectionEffect>().filter { it.from == gather.storeAs }
+            val piles = setOf(gather.storeAs) + picks.flatMap { listOfNotNull(it.storeSelected, it.storeRemainder) }
+            val moves = leaves.filterIsInstance<MoveCollectionEffect>().filter { it.from in piles }
             moves.isNotEmpty() && moves.all { move ->
                 val to = move.destination as? CardDestination.ToZone
-                to != null && to.zone == Zone.LIBRARY && to.player == player && to.placement == ZonePlacement.Top &&
+                to != null && to.zone == Zone.LIBRARY && to.player == player &&
+                    (to.placement == ZonePlacement.Top || to.placement == ZonePlacement.Bottom) &&
                     (move.order == CardOrder.ControllerChooses || move.order == CardOrder.OwnerChooses)
-            } && leaves.none { it is SelectFromCollectionEffect && it.from == gather.storeAs }
+            } && picks.none { it.selection is SelectionMode.Random || it.chooser != Chooser.Controller }
         }
     }
 
@@ -5406,6 +5416,7 @@ object CardIntentAnalyzer {
      * self-grown flash creature [IntentTag.PUMP] would make [AmbushWindow] stop holding it.
      */
     private fun counterTags(type: CounterType, target: EffectTarget): Set<IntentTag> {
+        if (type == CounterType.MAGNET && hitsAnotherPermanent(target)) return setOf(IntentTag.COMBAT_ENHANCEMENT)
         if (type == CounterType.WIND && target == EffectTarget.TriggeringEntity) return setOf(IntentTag.UNTAP_LOCK)
         if (type == CounterType.MUSIC && hitsAnotherPermanent(target)) return setOf(IntentTag.UPKEEP_TAX)
         // "Target player gets a poison counter" (Hand of the Praetors), "its controller gets a
@@ -6244,7 +6255,9 @@ object CardIntentAnalyzer {
                 static.families.map {
                     when (it) {
                         com.wingedsheep.sdk.scripting.KeywordFamily.LANDWALK -> IntentTag.EVASION_GRANT
-                        com.wingedsheep.sdk.scripting.KeywordFamily.PROTECTION, com.wingedsheep.sdk.scripting.KeywordFamily.HEXPROOF -> IntentTag.PROTECTION
+                        com.wingedsheep.sdk.scripting.KeywordFamily.PROTECTION,
+                        com.wingedsheep.sdk.scripting.KeywordFamily.COLOR_PROTECTION,
+                        com.wingedsheep.sdk.scripting.KeywordFamily.HEXPROOF -> IntentTag.PROTECTION
                     }
                 }
         // "Whenever you tap a land for mana, add one mana of any type that land produced" (Zendikar
@@ -6496,6 +6509,8 @@ object CardIntentAnalyzer {
             ownSpellsOnly(static.target) && taxes(static.modification) -> setOf(IntentTag.OWN_SPELL_TAX)
             else -> emptySet()
         }
+        is com.wingedsheep.sdk.scripting.GrantAlternativeCastingCost ->
+            if (!static.controllerOnly) setOf(IntentTag.SYMMETRIC_RULE) else emptySet()
         // "You may cast spells from your hand without paying their mana costs" (Omniscience,
         // Omnipresence, Fires of Invention): a free spell every time, ours alone. A symmetric grant
         // (Weftwalking's "each player") pays the opponent as well and earns no tag.
@@ -6603,6 +6618,7 @@ object CardIntentAnalyzer {
         // their hands revealed" (Telepathy, Seer's Vision): information, nothing more. The
         // every-player form (Revelation) shows our hand as much as theirs and earns no tag.
         is LookAtFaceDownCreatures, is LookAtTopOfLibrary,
+        com.wingedsheep.sdk.scripting.RevealChosenOpponentDraws,
         is MayLookAtLinkedExile, com.wingedsheep.sdk.scripting.OpponentsPlayWithHandsRevealed -> setOf(IntentTag.HIDDEN_INFO)
         // "Play with the top card of your library revealed" (Skill Borrower, Conspicuous Snoop,
         // Vampire Nocturnus): its controller always knows the next draw — information, like Lens of

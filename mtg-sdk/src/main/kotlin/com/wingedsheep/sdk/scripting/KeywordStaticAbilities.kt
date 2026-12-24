@@ -115,6 +115,8 @@ data class GainKeywordsOfCards(
             families.sortedBy { it.ordinal }.map { it.displayName }
         val first = names.firstOrNull() ?: "an ability"
         when (cards) {
+            KeywordCardPool.OPPOSING_CREATURES_WITH_DIFFERENT_NAME ->
+                append("As long as an opponent controls a creature with a different name and $first, ")
             KeywordCardPool.CREATURE_CARDS_IN_GRAVEYARDS ->
                 append("As long as a creature card with $first is in a graveyard, ")
             KeywordCardPool.CREATURE_CARDS_IN_EXILE ->
@@ -141,6 +143,9 @@ data class GainKeywordsOfCards(
 /** Which cards [GainKeywordsOfCards] reads keywords off. */
 @Serializable
 enum class KeywordCardPool {
+    /** Opposing creatures whose current name differs from the source's name. */
+    OPPOSING_CREATURES_WITH_DIFFERENT_NAME,
+
     /** Every creature card in every graveyard (Cairn Wanderer). */
     CREATURE_CARDS_IN_GRAVEYARDS,
 
@@ -171,6 +176,9 @@ enum class KeywordFamily(val displayName: String) {
 
     /** Every protection ability, with its quality. */
     PROTECTION("protection"),
+
+    /** Only individual color qualities, excluding colorless and multicolored. */
+    COLOR_PROTECTION("protection from any color"),
 
     /** Plain hexproof and every "hexproof from [quality]". */
     HEXPROOF("hexproof")
