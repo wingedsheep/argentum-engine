@@ -15,7 +15,7 @@ import kotlin.reflect.KClass
  *
  * The restart replaces the whole game, so it can't happen in the middle of a resolution whose
  * stack object, resolution bookkeeping and priority hand-off are still to be wrapped up. Like
- * "end the turn" ([EndTheTurnExecutor]) this executor only records the request on the state, and
+ * "end the turn" ([EndTurnOrPhaseExecutor]) this executor only records the request on the state, and
  * the settle boundary ([com.wingedsheep.engine.core.Settler]) carries it out through
  * [com.wingedsheep.engine.core.GameRestarter] once the resolution finishes.
  *

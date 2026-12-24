@@ -6832,7 +6832,7 @@
                     "to": "Graveyard"
                 },
                 "effect": {
-                    "type": "MoveAllLastKnownCounters",
+                    "type": "PutSameCounters",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"

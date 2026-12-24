@@ -2555,9 +2555,20 @@ class CostCalculator(
         matchesCardDefinition(spellCardDef, grant.spellFilter, grant.sourceId, state, state.projectedState)
 
     /**
-     * The alternative casting costs that cover [spellCardDef] specifically — every read site that
-     * prices or pays a `GRANTED` cast goes through this, so they all pick the same grant.
+     * The granted alternative cost [action] is cast for: the one its
+     * [com.wingedsheep.engine.core.CastSpell.alternativeCostSource] names, or the first that covers
+     * the spell when it names none. Every read site that prices or pays a `GRANTED` cast goes
+     * through this, so they all read the same grant.
      */
+    fun chosenAlternativeCastingCost(
+        state: GameState,
+        action: com.wingedsheep.engine.core.CastSpell,
+        spellCardDef: CardDefinition
+    ): AlternativeCastingCostGrant? =
+        findAlternativeCastingCosts(state, action.playerId, spellCardDef)
+            .firstOrNull { action.alternativeCostSource == null || it.sourceId == action.alternativeCostSource }
+
+    /** The alternative casting costs that cover [spellCardDef] specifically. */
     fun findAlternativeCastingCosts(
         state: GameState,
         casterId: EntityId,
@@ -2671,7 +2682,7 @@ class CostCalculator(
     /**
      * The pending-rider half of [hasFreeCastPermission]: a
      * [com.wingedsheep.engine.state.PendingFreeCastSpell] installed by
-     * [com.wingedsheep.sdk.scripting.effects.GrantFreeCastThisTurnEffect] (World War Hulk I,
+     * [com.wingedsheep.sdk.scripting.effects.GrantAlternativeCastThisTurnEffect] (World War Hulk I,
      * Chandra, Flame's Catalyst). A rider scoped to cast zones covers only a cast from one of them;
      * the coarse probe (no [castFromZone]) reads as a hand cast, as the battlefield scan does.
      *

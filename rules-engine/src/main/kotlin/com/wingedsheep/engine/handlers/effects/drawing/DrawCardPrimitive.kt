@@ -108,8 +108,10 @@ class DrawCardPrimitive(
         }
 
         // Move top card from library → hand.
-        var newState = state.removeFromZone(libraryZone, cardId)
-        newState = newState.addToZone(handZone, cardId)
+        val (asked, destination) = com.wingedsheep.engine.replacement.CommanderReplacement
+            .destination(state, cardId, Zone.LIBRARY, Zone.HAND)
+        var newState = asked.removeFromZone(libraryZone, cardId)
+        newState = newState.addToZone(if (destination == Zone.HAND) handZone else ZoneKey(playerId, destination), cardId)
 
         // Track cards-drawn-this-turn and emit reveal on the first draw of the turn.
         val drawCountBefore = newState.getEntity(playerId)?.get<CardsDrawnThisTurnComponent>()?.count ?: 0
@@ -122,7 +124,7 @@ class DrawCardPrimitive(
                 entityId = cardId,
                 entityName = newState.getEntity(cardId)?.get<CardComponent>()?.name ?: "Unknown",
                 fromZone = Zone.LIBRARY,
-                toZone = Zone.HAND,
+                toZone = destination,
                 ownerId = playerId,
                 oldObject = state.objectRef(cardId),
                 newObject = newState.objectRef(cardId)
@@ -130,7 +132,7 @@ class DrawCardPrimitive(
         )
         var miracle: com.wingedsheep.sdk.scripting.KeywordAbility.Miracle? = null
         var optionalRevealSources = emptyList<EntityId>()
-        if (drawCountBefore == 0) {
+        if (drawCountBefore == 0 && destination == Zone.HAND) {
             val (mandatory, optional) = revealFirstDrawSources(newState, playerId).partition { !it.second }
             if (mandatory.isNotEmpty()) {
                 firstDrawRevealEvent(newState, playerId, cardId, mandatory.map { it.first })?.let(events::add)

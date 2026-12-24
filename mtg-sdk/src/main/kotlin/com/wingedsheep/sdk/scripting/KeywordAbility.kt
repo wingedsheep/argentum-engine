@@ -331,16 +331,21 @@ sealed interface KeywordAbility {
      * meaningful for Crew ("Crew 1. Activate only once each turn." — Luxurious Locomotive). It
      * defaults to false and, with `encodeDefaults = false`, is omitted from the compiled JSON so
      * existing numeric-keyword cards are unaffected.
+     *
+     * [amount] is an N the rules work out instead: "bushido X, where X is the number of attacking
+     * creatures" (Fumiko the Lowblood). [n] is then unused. The engine reads it for bushido, both
+     * for the trigger (as it resolves) and for `EntityNumericProperty.KeywordValue` (Takeno).
      */
     @SerialName("Numeric")
     @Serializable
     data class Numeric(
         override val keyword: Keyword,
         val n: Int,
-        val onceEachTurn: Boolean = false
+        val onceEachTurn: Boolean = false,
+        val amount: DynamicAmount? = null
     ) : KeywordAbility {
         override val description: String = buildString {
-            append("${keyword.displayName} $n")
+            append(if (amount == null) "${keyword.displayName} $n" else "${keyword.displayName} X, where X is ${amount.description}")
             if (onceEachTurn) append(". Activate only once each turn.")
         }
     }
@@ -2253,6 +2258,8 @@ sealed interface KeywordAbility {
         // `Numeric(Keyword.<X>, n)`; these helpers exist purely for readability.
         fun annihilator(n: Int): KeywordAbility = Numeric(Keyword.ANNIHILATOR, n)
         fun bushido(n: Int): KeywordAbility = Numeric(Keyword.BUSHIDO, n)
+        /** "Bushido X, where X is [amount]" (Fumiko the Lowblood). */
+        fun bushido(amount: DynamicAmount): KeywordAbility = Numeric(Keyword.BUSHIDO, 0, amount = amount)
         fun rampage(n: Int): KeywordAbility = Numeric(Keyword.RAMPAGE, n)
         /** Absorb N (CR 702.64) — engine-live: the engine prevents the damage from the keyword alone; see [Absorb]. */
         fun absorb(n: Int): KeywordAbility = Numeric(Keyword.ABSORB, n)

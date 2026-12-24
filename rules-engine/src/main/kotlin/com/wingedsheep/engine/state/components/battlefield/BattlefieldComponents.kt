@@ -1043,7 +1043,7 @@ data class AbilityResolutionCountThisTurnComponent(
 
 /**
  * Marks an attachment source that has already offered its token creation replacement
- * this turn. Used by ReplaceTokenCreationWithAttachedCopy (Mirrormind Crown,
+ * this turn. Used by ReplaceTokenCreationWithCopy (Mirrormind Crown,
  * Moonlit Meditation) to enforce "first time each turn".
  * Cleared at end of turn by CleanupPhaseManager.
  */

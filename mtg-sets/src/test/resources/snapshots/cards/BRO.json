@@ -7548,7 +7548,7 @@
                         "zone": "Hand"
                     }
                 },
-                "EndTheTurn"
+                "EndTurnOrPhase"
             ]
         },
         "staticAbilities": [

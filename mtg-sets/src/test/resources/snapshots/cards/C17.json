@@ -3929,7 +3929,7 @@
                     "id": "t0"
                 },
                 "interveningIf": {
-                    "type": "PlayerAttackedPlayerThisTurn",
+                    "type": "PlayerAttackedPlayer",
                     "attacker": "TriggeringPlayer",
                     "lastOwnTurn": true
                 }
@@ -5005,7 +5005,7 @@
                                     "condition": {
                                         "type": "Not",
                                         "condition": {
-                                            "type": "SourceAttackedPlayerThisTurn",
+                                            "type": "SourceAttackedPlayer",
                                             "player": "You",
                                             "lastCombatOf": "ControllerOfSource"
                                         }

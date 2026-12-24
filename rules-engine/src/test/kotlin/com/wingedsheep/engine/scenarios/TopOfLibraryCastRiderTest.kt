@@ -21,6 +21,7 @@ import com.wingedsheep.sdk.scripting.PlayFromTopOfLibrary
 import com.wingedsheep.sdk.scripting.PlayFromTopWithAlternativeCost
 import com.wingedsheep.sdk.scripting.PlayLandsAndCastFilteredFromTopOfLibrary
 import com.wingedsheep.sdk.scripting.effects.ManaSpellRider
+import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
@@ -253,7 +254,7 @@ class TopOfLibraryCastRiderTest : FunSpec({
         driver.submit(
             CastSpell(
                 you, top, paymentStrategy = PaymentStrategy.FromPool,
-                topLibraryCastRider = ManaSpellRider.EntersWithCountersWhenSpent(GameObjectFilter.Creature, count = 5),
+                topLibraryCastRider = ManaSpellRider.EntersWithCountersWhenSpent(GameObjectFilter.Creature, count = DynamicAmount.Fixed(5)),
             )
         ).error shouldBe null
         driver.bothPass()

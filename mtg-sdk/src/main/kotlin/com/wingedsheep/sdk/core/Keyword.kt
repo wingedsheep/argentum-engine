@@ -397,6 +397,14 @@ enum class Keyword(val displayName: String) {
     NINJUTSU("Ninjutsu"),
 
     /**
+     * Cycling and typecycling (CR 702.29) as a *kind of activated ability*, for effects about
+     * "cycling abilities" (Fluctuator). A card's own cycling is
+     * [com.wingedsheep.sdk.scripting.KeywordAbility.Cycling]; to find cards that have it, filter with
+     * `GameObjectFilter.withCycling()`, not with this keyword.
+     */
+    CYCLING("Cycling"),
+
+    /**
      * Web-slinging [cost] (CR 702.188, Marvel's Spider-Man).
      * "You may cast this spell by paying [cost] and returning a tapped creature you control to
      * its owner's hand rather than paying its mana cost." (CR 702.188a)

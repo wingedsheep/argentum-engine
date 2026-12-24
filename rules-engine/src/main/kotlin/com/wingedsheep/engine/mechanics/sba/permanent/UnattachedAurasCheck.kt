@@ -14,6 +14,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.AttachmentHostLeftComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.player.PlayerLeftGameComponent
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.model.EntityId
 
@@ -190,11 +191,15 @@ class UnattachedAurasCheck(
                 }
                 // Equipment not attached to anything is fine - stays on battlefield
             } else if (isAura && attachedTo.targetId in state.turnOrder) {
+                // A player who has left the game can't be enchanted (CR 303.4c). One who left during
+                // this pass was still a legal host as it began, so the Aura goes in the next one.
                 // Player protection also forbids enchantment, including protection acquired
                 // after the Aura entered (CR 702.16c).
-                if (com.wingedsheep.engine.mechanics.targeting.PlayerProtectionRules.isProtectedFromSource(
+                if (passStartState.getEntity(attachedTo.targetId)?.has<PlayerLeftGameComponent>() == true ||
+                    com.wingedsheep.engine.mechanics.targeting.PlayerProtectionRules.isProtectedFromSource(
                         state, attachedTo.targetId, entityId, projected.getController(entityId), predicateEvaluator)) {
-                    val result = SbaZoneMovementHelper.putPermanentInGraveyard(zones, newState, entityId, cardComponent)
+                    val result = SbaZoneMovementHelper.putPermanentInGraveyard(
+                        zones, newState, entityId, cardComponent, lastKnownAttachedTo = attachedTo.targetId)
                     newState = result.newState
                     events.addAll(result.events)
                 }

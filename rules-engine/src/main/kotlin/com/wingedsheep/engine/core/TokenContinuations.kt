@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * Resume token creation after the player answers a "may" question for
- * ReplaceTokenCreationWithAttachedCopy (Mirrormind Crown, Moonlit Meditation).
+ * ReplaceTokenCreationWithCopy (Mirrormind Crown, Moonlit Meditation).
  *
  * If yes: create [tokenCount] token copies of the attached permanent.
  * If no: execute the original [originalEffect] normally — this can be any

@@ -28,30 +28,22 @@
         "power": 3,
         "toughness": 2
     },
-    "script": {
-        "triggeredAbilities": [
-            {
-                "id": "Fumiko the Lowblood:1",
-                "trigger": {
-                    "type": "BlocksOrBecomesBlockedByEvent",
-                    "oncePerCombat": true
-                },
-                "effect": {
-                    "type": "ModifyStats",
-                    "powerModifier": {
-                        "type": "AggregateBattlefield",
-                        "player": "Each",
-                        "filter": "creature attacking"
-                    },
-                    "toughnessModifier": {
-                        "type": "AggregateBattlefield",
-                        "player": "Each",
-                        "filter": "creature attacking"
-                    },
-                    "target": "Self"
-                }
+    "keywords": [
+        "BUSHIDO"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Numeric",
+            "keyword": "BUSHIDO",
+            "n": 0,
+            "amount": {
+                "type": "AggregateBattlefield",
+                "player": "Each",
+                "filter": "creature attacking"
             }
-        ],
+        }
+    ],
+    "script": {
         "staticAbilities": [
             {
                 "type": "MustAttack",

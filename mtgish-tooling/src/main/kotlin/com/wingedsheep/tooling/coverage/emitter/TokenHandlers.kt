@@ -249,7 +249,7 @@ private fun EmitCtx.dynamicPtTokenDsl(ptSpec: JsonObject, outer: JsonArray, cont
 }
 
 /**
- * `ReplaceAPlayerWouldCreateTokens` -> `replacementEffect(ReplaceTokenCreationWithAttachedCopy(...))`.
+ * `ReplaceAPlayerWouldCreateTokens` -> `replacementEffect(ReplaceTokenCreationWithCopy(...))`.
  *
  * We render exactly the printed shape this primitive models: "the first time you would create one or
  * more tokens each turn, you may instead create that many tokens that are copies of [attached]
@@ -271,7 +271,7 @@ internal fun EmitCtx.replaceTokenCreationBlock(card: JsonObject, rule: JsonObjec
         "NoTokenCopyEffects" in blob                                   // plain copy, no riders
     if (!faithful) { reasons.add("ReplaceAPlayerWouldCreateTokens"); return null }
     val verb = attachmentVerb(card) ?: run { reasons.add("ReplaceAPlayerWouldCreateTokens"); return null }
-    val effect = call("ReplaceTokenCreationWithAttachedCopy", arg("attachmentVerb", "\"$verb\""))
+    val effect = call("ReplaceTokenCreationWithCopy", arg("attachmentVerb", "\"$verb\""))
     return listOf(Eval(call("replacementEffect", arg(effect))))
 }
 

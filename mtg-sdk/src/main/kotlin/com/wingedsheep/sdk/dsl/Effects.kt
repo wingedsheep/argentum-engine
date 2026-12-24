@@ -32,7 +32,7 @@ import com.wingedsheep.sdk.scripting.effects.OpenLifeBidEffect
 import com.wingedsheep.sdk.scripting.effects.AddCountersEffect
 import com.wingedsheep.sdk.scripting.effects.AddCountersUpToEffect
 import com.wingedsheep.sdk.scripting.effects.AddDynamicCountersEffect
-import com.wingedsheep.sdk.scripting.effects.MoveAllLastKnownCountersEffect
+import com.wingedsheep.sdk.scripting.effects.PutSameCountersEffect
 import com.wingedsheep.sdk.scripting.effects.AddSubtypeEffect
 import com.wingedsheep.sdk.scripting.effects.SetLandTypeEffect
 import com.wingedsheep.sdk.scripting.effects.AddCountersToCollectionEffect
@@ -2645,10 +2645,10 @@ object Effects {
      * control" style triggered abilities (e.g., Essence Channeler).
      */
     fun MoveAllLastKnownCounters(target: EffectTarget): Effect =
-        MoveAllLastKnownCountersEffect(target)
+        PutSameCountersEffect(target)
 
     fun RepeatCounterPlacement(target: EffectTarget): Effect =
-        MoveAllLastKnownCountersEffect(target, fromPlacement = true)
+        PutSameCountersEffect(target, fromPlacement = true)
 
     /**
      * Install a temporary, duration-scoped counter-placement *modifier* controlled by the
@@ -6456,7 +6456,7 @@ object Effects {
         count: Int = 1,
     ): Effect = com.wingedsheep.sdk.scripting.effects.GrantNextSpellRiderEffect(
         com.wingedsheep.sdk.scripting.effects.ManaSpellRider.EntersWithCountersWhenSpent(
-            GameObjectFilter.Any, counterType, count
+            GameObjectFilter.Any, counterType, DynamicAmount.Fixed(count)
         ),
         spellFilter
     )
@@ -6484,12 +6484,12 @@ object Effects {
      */
     fun GrantNextSpellFreeCast(
         spellFilter: GameObjectFilter = GameObjectFilter.Any
-    ): Effect = com.wingedsheep.sdk.scripting.effects.GrantFreeCastThisTurnEffect(spellFilter)
+    ): Effect = com.wingedsheep.sdk.scripting.effects.GrantAlternativeCastThisTurnEffect(spellFilter)
 
     fun GrantNextSpellAlternativeCost(
         cost: com.wingedsheep.sdk.scripting.AdditionalCost,
         spellFilter: GameObjectFilter = GameObjectFilter.Any,
-    ): Effect = com.wingedsheep.sdk.scripting.effects.GrantFreeCastThisTurnEffect(spellFilter, alternativeCost = cost)
+    ): Effect = com.wingedsheep.sdk.scripting.effects.GrantAlternativeCastThisTurnEffect(spellFilter, alternativeCost = cost)
 
     /**
      * Until end of turn, you may cast spells matching [spellFilter] from [fromZones] without paying
@@ -6500,7 +6500,7 @@ object Effects {
     fun GrantFreeCastThisTurn(
         spellFilter: GameObjectFilter = GameObjectFilter.Any,
         fromZones: Set<com.wingedsheep.sdk.core.Zone>? = null
-    ): Effect = com.wingedsheep.sdk.scripting.effects.GrantFreeCastThisTurnEffect(
+    ): Effect = com.wingedsheep.sdk.scripting.effects.GrantAlternativeCastThisTurnEffect(
         spellFilter,
         nextSpellOnly = false,
         fromZones = fromZones
@@ -7431,10 +7431,10 @@ object Effects {
      * maximum hand size, damage wears off, "until end of turn" effects end) and begin the next
      * turn. Used for Ultima ("Destroy all artifacts and creatures. End the turn."), Time Stop, etc.
      */
-    val EndTheTurn: Effect = com.wingedsheep.sdk.scripting.effects.EndTheTurnEffect()
+    val EndTheTurn: Effect = com.wingedsheep.sdk.scripting.effects.EndTurnOrPhaseEffect()
 
     /** End combat, clearing the stack, and advance to the phase following this combat. */
-    val EndCombatPhase: Effect = com.wingedsheep.sdk.scripting.effects.EndTheTurnEffect(
+    val EndCombatPhase: Effect = com.wingedsheep.sdk.scripting.effects.EndTurnOrPhaseEffect(
         com.wingedsheep.sdk.scripting.effects.EndingScope.COMBAT_PHASE
     )
 

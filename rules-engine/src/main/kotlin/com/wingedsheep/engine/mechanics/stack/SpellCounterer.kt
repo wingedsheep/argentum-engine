@@ -304,8 +304,8 @@ class SpellCounterer(
      *
      * Neither a hand nor a library is reachable by `RedirectZoneChange` replacements the way a
      * graveyard is (those key on "put into a graveyard from anywhere"), so no redirect check runs
-     * here; an on-counter [AfterResolveDestinationComponent] (flashback's exile) is the only thing
-     * that can move the destination.
+     * here; an on-counter [AfterResolveDestinationComponent] (flashback's exile) and a commander's
+     * owner choosing the command zone (CR 903.9b) are the only things that can move the destination.
      */
     private fun counterSpellIntoOwnersZone(
         state: GameState,
@@ -335,12 +335,12 @@ class SpellCounterer(
             ?: spellComponent?.casterId
             ?: return ExecutionResult.error(state, "Cannot determine spell owner")
 
-        var newState = state.removeFromStack(spellId)
-
         // A flashback/foretell-style "exile it instead" rider that applies on a counter still
         // overrides the printed destination — the same precedence [counterSpell] gives it.
         val riderOnCounter = counterRiderZone(container)
-        val destZone = riderOnCounter ?: printedZone
+        val (asked, destZone) = if (riderOnCounter != null) state to riderOnCounter
+            else com.wingedsheep.engine.replacement.CommanderReplacement.destination(state, spellId, Zone.STACK, printedZone)
+        var newState = asked.removeFromStack(spellId)
         val destZoneKey = ZoneKey(ownerId, destZone)
         newState = if (riderOnCounter == null && destZone == Zone.LIBRARY && position != null) {
             val librarySize = newState.getZone(destZoneKey).size

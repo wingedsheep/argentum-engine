@@ -26,6 +26,7 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.CommanderComponent
 import com.wingedsheep.engine.state.components.identity.CommanderRegistryComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
+import com.wingedsheep.engine.state.components.identity.OwnerComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
 import com.wingedsheep.engine.state.components.identity.NumericKeywordValuesComponent
@@ -1263,7 +1264,7 @@ class DynamicAmountEvaluator(
             (selfId == null || record.sourceEntityId != selfId) &&
                 // Zone qualifier is checked independently of the filter (see condition note).
                 (amount.fromZone == null || record.castFromZone == amount.fromZone) &&
-                predicates.matchesFilter(record, amount.filter, predicateContext)
+                predicates.matchesFilter(record, amount.filter, predicateContext, state)
         // beforeTriggeringSpell truncates each player's history at the triggering spell's own
         // cast record ("each other spell you've cast BEFORE IT this turn"), so neither the
         // triggering spell nor anything cast in response to the trigger is counted. A history
@@ -2050,7 +2051,14 @@ class DynamicAmountEvaluator(
         explicitProjected: ProjectedState?
     ): Int {
         val entity = state.getEntity(entityId) ?: return 0
-        val printed = entity.get<NumericKeywordValuesComponent>()?.values?.get(keyword) ?: 0
+        val numeric = entity.get<NumericKeywordValuesComponent>()
+        // "Bushido X, where X is …": X as it is right now, on the projection being read.
+        val worked = numeric?.dynamic?.get(keyword)?.sumOf { amount ->
+            val controllerId = explicitProjected?.getController(entityId)
+                ?: entity.get<ControllerComponent>()?.playerId ?: entity.get<OwnerComponent>()?.playerId ?: return@sumOf 0
+            evaluate(state, amount, EffectContext(sourceId = entityId, controllerId = controllerId), explicitProjected)
+        } ?: 0
+        val printed = (numeric?.values?.get(keyword) ?: 0) + worked
         if (!useProjected || entityId !in state.getBattlefield()) {
             if (entity.has<FaceDownComponent>()) return 0
             // Printed toxic lives on ToxicComponent, not in the numeric-values map.

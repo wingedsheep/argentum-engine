@@ -1,9 +1,9 @@
 package com.wingedsheep.engine.scenarios
 
-import com.wingedsheep.engine.state.components.player.SkipNextTurnComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.engine.support.pendingExtraTurns
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 
@@ -13,14 +13,13 @@ import io.kotest.matchers.shouldBe
  * Oracle: "Target player takes an extra turn after this one."
  *
  * Reuses [com.wingedsheep.sdk.scripting.effects.TakeExtraTurnEffect] with a player target.
- * In a 2-player game an extra turn is modeled by the other player skipping their next turn
- * ([SkipNextTurnComponent]). The test confirms the targeted player's opponent is set to skip.
+ * The test confirms the extra turn waits for the targeted player.
  */
 class TimeWarpScenarioTest : ScenarioTestBase() {
 
     init {
         context("Time Warp — target player takes an extra turn") {
-            test("self-target: caster's opponent skips their next turn") {
+            test("self-target: the caster takes the extra turn") {
                 val game = scenario()
                     .withPlayers("Player1", "Player2")
                     .withCardInHand(1, "Time Warp")
@@ -35,13 +34,13 @@ class TimeWarpScenarioTest : ScenarioTestBase() {
                 }
                 game.resolveStack()
 
-                withClue("Player 1 takes the extra turn, so Player 2 (its opponent) skips a turn") {
-                    game.state.getEntity(game.player2Id)?.has<SkipNextTurnComponent>() shouldBe true
-                    game.state.getEntity(game.player1Id)?.has<SkipNextTurnComponent>() shouldBe false
+                withClue("Player 1 takes the extra turn") {
+                    game.state.pendingExtraTurns(game.player1Id) shouldBe 1
+                    game.state.pendingExtraTurns(game.player2Id) shouldBe 0
                 }
             }
 
-            test("targeting the opponent: opponent takes the extra turn, caster skips") {
+            test("targeting the opponent: opponent takes the extra turn") {
                 val game = scenario()
                     .withPlayers("Player1", "Player2")
                     .withCardInHand(1, "Time Warp")
@@ -56,9 +55,9 @@ class TimeWarpScenarioTest : ScenarioTestBase() {
                 }
                 game.resolveStack()
 
-                withClue("Player 2 takes the extra turn, so Player 1 (its opponent) skips a turn") {
-                    game.state.getEntity(game.player1Id)?.has<SkipNextTurnComponent>() shouldBe true
-                    game.state.getEntity(game.player2Id)?.has<SkipNextTurnComponent>() shouldBe false
+                withClue("Player 2 takes the extra turn") {
+                    game.state.pendingExtraTurns(game.player2Id) shouldBe 1
+                    game.state.pendingExtraTurns(game.player1Id) shouldBe 0
                 }
             }
         }

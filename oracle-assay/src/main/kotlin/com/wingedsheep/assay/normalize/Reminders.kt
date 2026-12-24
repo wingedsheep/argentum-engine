@@ -132,6 +132,7 @@ object Reminders {
     }
 
     private fun numericGloss(ability: KeywordAbility.Numeric, self: String): String? {
+        if (ability.amount != null) return null
         val n = ability.n
         return when (ability.keyword) {
             Keyword.CREW -> "Tap any number of creatures you control with total power $n or more: " +

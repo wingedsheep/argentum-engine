@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.usg.cards
 
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
@@ -19,7 +20,7 @@ val Fluctuator = card("Fluctuator") {
             filter = GroupFilter(GameObjectFilter.Any),
             amount = DynamicAmounts.fixed(2),
             reach = ActivatedAbilityReach.ACTIVATED_BY_YOU,
-            cyclingOnly = true
+            keyword = Keyword.CYCLING
         )
     }
 

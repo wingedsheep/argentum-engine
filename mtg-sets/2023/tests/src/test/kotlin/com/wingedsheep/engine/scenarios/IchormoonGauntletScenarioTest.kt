@@ -4,13 +4,13 @@ import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.ChooseOptionDecision
 import com.wingedsheep.engine.core.OptionChosenResponse
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
-import com.wingedsheep.engine.state.components.player.SkipNextTurnComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.engine.support.pendingExtraTurns
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -130,7 +130,7 @@ class IchormoonGauntletScenarioTest : ScenarioTestBase() {
             game.execute(action.copy(targets = emptyList<ChosenTarget>())).error shouldBe null
             game.resolveStack()
 
-            game.state.getEntity(game.player2Id)?.get<SkipNextTurnComponent>() shouldNotBe null
+            game.state.pendingExtraTurns(game.player1Id) shouldBe 1
         }
     }
 }

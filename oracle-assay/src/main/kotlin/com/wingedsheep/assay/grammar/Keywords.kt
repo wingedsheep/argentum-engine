@@ -75,7 +75,7 @@ object Keywords {
         build { toModel(it.int("n")) }
         match { ability ->
             (ability as? KeywordAbility.Numeric)
-                ?.takeIf { it.keyword == keyword && !it.onceEachTurn }
+                ?.takeIf { it.keyword == keyword && !it.onceEachTurn && it.amount == null }
                 ?.let { bind("n" to it.n) }
         }
     }

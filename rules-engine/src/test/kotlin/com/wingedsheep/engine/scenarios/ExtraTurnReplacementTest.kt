@@ -79,7 +79,6 @@ class ExtraTurnReplacementTest : ScenarioTestBase() {
                 end(game)
                 val remaining = game.state.getEntity(game.player2Id)!!.get<SkipNextTurnComponent>()!!
                 remaining.turns shouldBe 1
-                remaining.extraTurnBypasses shouldBe 0
                 end(game)
                 val decision = game.state.pendingDecision as ChooseOptionDecision
                 game.submitDecision(OptionChosenResponse(decision.id, decision.options.lastIndex)).error shouldBe null

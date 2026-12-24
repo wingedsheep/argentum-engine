@@ -86,12 +86,16 @@ class CommanderZoneChoiceCheckTest : FunSpec({
         frame.currentZone shouldBe Zone.GRAVEYARD
     }
 
-    test("pauses for a commander in exile, hand, or library too") {
-        for (zone in listOf(Zone.EXILE, Zone.HAND, Zone.LIBRARY)) {
-            val result = check.check(stateWithCommanderIn(zone))
-            (result.outcome is Outcome.Paused) shouldBe true
-            (result.state.continuationStack.last().shouldBeInstanceOf<Suspension>().answer as CommanderZoneChoiceContinuation)
-                .currentZone shouldBe zone
+    test("pauses for a commander in exile too") {
+        val result = check.check(stateWithCommanderIn(Zone.EXILE))
+        (result.outcome is Outcome.Paused) shouldBe true
+        (result.state.continuationStack.last().shouldBeInstanceOf<Suspension>().answer as CommanderZoneChoiceContinuation)
+            .currentZone shouldBe Zone.EXILE
+    }
+
+    test("a hand or library is asked about before the move (CR 903.9b), not here") {
+        for (zone in listOf(Zone.HAND, Zone.LIBRARY)) {
+            (check.check(stateWithCommanderIn(zone)).outcome is Outcome.Paused) shouldBe false
         }
     }
 

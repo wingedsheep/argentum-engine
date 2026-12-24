@@ -13,7 +13,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 
 /**
  * "Whenever a creature you control dies, put its counters on up to one target creature"
- * ([com.wingedsheep.sdk.scripting.effects.MoveAllLastKnownCountersEffect]). The slot reads FLEXIBLE
+ * ([com.wingedsheep.sdk.scripting.effects.PutSameCountersEffect]). The slot reads FLEXIBLE
  * ([CounterManipulationReadingAiTest]): the counters' kinds decide which side wants them, so the
  * simulation weighs each candidate. This pins the decision that reading has to produce when the
  * counters are +1/+1 and the target may be any creature: ours, never the opponent's.

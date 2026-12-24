@@ -1604,7 +1604,7 @@
                     "from": "Battlefield"
                 },
                 "effect": {
-                    "type": "MoveAllLastKnownCounters",
+                    "type": "PutSameCounters",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
@@ -3552,7 +3552,7 @@
                     "to": "Graveyard"
                 },
                 "effect": {
-                    "type": "MoveAllLastKnownCounters",
+                    "type": "PutSameCounters",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
@@ -10205,7 +10205,7 @@
     "script": {
         "replacementEffects": [
             {
-                "type": "ReplaceTokenCreationWithAttachedCopy",
+                "type": "ReplaceTokenCreationWithCopy",
                 "attachmentVerb": "enchanted"
             }
         ],

@@ -2,7 +2,6 @@ package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.player.ExtraTurnsComponent
-import com.wingedsheep.engine.state.components.player.SkipNextTurnComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Phase
@@ -34,9 +33,6 @@ class LighthouseChronologistScenarioTest : ScenarioTestBase() {
 
     private fun TestGame.pendingExtraTurns(playerId: EntityId): Int =
         state.getEntity(playerId)?.get<ExtraTurnsComponent>()?.pending?.size ?: 0
-
-    private fun TestGame.skippedTurns(playerId: EntityId): Int =
-        state.getEntity(playerId)?.get<SkipNextTurnComponent>()?.turns ?: 0
 
     /** A board with the Chronologist at [levels] level counters, starting in [activePlayer]'s main phase. */
     private fun board(activePlayer: Int, levels: Int): TestGame {
@@ -72,7 +68,7 @@ class LighthouseChronologistScenarioTest : ScenarioTestBase() {
 
             withClue("the extra turn is created for the Chronologist's controller") {
                 game.pendingExtraTurns(game.player1Id) shouldBe 1
-                game.skippedTurns(game.player2Id) shouldBe 1
+                game.pendingExtraTurns(game.player2Id) shouldBe 0
             }
 
             // Turn order from here: Player1 (extra), Player1, then Player2.
@@ -93,7 +89,7 @@ class LighthouseChronologistScenarioTest : ScenarioTestBase() {
             game.resolveStack()
 
             game.pendingExtraTurns(game.player1Id) shouldBe 0
-            game.skippedTurns(game.player2Id) shouldBe 0
+            game.pendingExtraTurns(game.player2Id) shouldBe 0
         }
 
         test("below level 7 the opponent's end step grants no extra turn") {
@@ -103,7 +99,7 @@ class LighthouseChronologistScenarioTest : ScenarioTestBase() {
             game.resolveStack()
 
             game.pendingExtraTurns(game.player1Id) shouldBe 0
-            game.skippedTurns(game.player2Id) shouldBe 0
+            game.pendingExtraTurns(game.player2Id) shouldBe 0
         }
     }
 }

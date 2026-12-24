@@ -10,7 +10,6 @@ import com.wingedsheep.engine.core.OptionChosenResponse
 import com.wingedsheep.engine.core.Outcome
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.stack.StackPlacement
-import com.wingedsheep.engine.state.components.player.SkipNextTurnComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
@@ -20,6 +19,7 @@ import com.wingedsheep.mtg.sets.definitions.blc.cards.PerchProtection
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.Deck
+import com.wingedsheep.engine.support.pendingExtraTurns
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -102,7 +102,7 @@ class GiftSpellCastTest : FunSpec({
         driver.bothPass()
         driver.state.activePlayers.size shouldBe 2
         for (player in driver.state.activePlayers) {
-            driver.state.getEntity(player)?.get<SkipNextTurnComponent>() shouldBe null
+            driver.state.pendingExtraTurns(player) shouldBe 0
         }
         driver.events.filterIsInstance<GiftGivenEvent>().single().controllerId shouldBe caster
         driver.pendingDecision shouldBe null

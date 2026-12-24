@@ -86,6 +86,8 @@ internal object RetiredSdkTypeLift {
     private fun JsonObject.int(key: String): Int = getValue(key).jsonPrimitive.int
     private fun JsonObject.string(key: String): String = getValue(key).jsonPrimitive.content
 
+    private fun renamed(current: String): (JsonObject) -> JsonObject = { old -> JsonObject(old + ("type" to JsonPrimitive(current))) }
+
     /** Retired discriminator → the current object for it. */
     private val rewrites: Map<String, (JsonObject) -> JsonObject> = mapOf(
         // CardPredicate — the X comparisons and the name-not-shared pair
@@ -106,6 +108,13 @@ internal object RetiredSdkTypeLift {
         "SuppressHexproofForGroup" to { old ->
             JsonObject(old + ("type" to JsonPrimitive("SuppressTargetingKeywordForGroup")))
         },
+        // Renamed when they widened past what their names said.
+        "GrantFreeCastThisTurn" to renamed("GrantAlternativeCastThisTurn"),
+        "ReplaceTokenCreationWithAttachedCopy" to renamed("ReplaceTokenCreationWithCopy"),
+        "EndTheTurn" to renamed("EndTurnOrPhase"),
+        "MoveAllLastKnownCounters" to renamed("PutSameCounters"),
+        "PlayerAttackedPlayerThisTurn" to renamed("PlayerAttackedPlayer"),
+        "SourceAttackedPlayerThisTurn" to renamed("SourceAttackedPlayer"),
         // Condition — the life comparisons and the last-known type checks
         "AnOpponentLifeAtMost" to { old -> condition(Conditions.AnOpponentLifeAtMost(old.int("threshold"))) },
         "EachPlayerLifeAtMost" to { old -> condition(Conditions.EachPlayerLifeAtMost(old.int("threshold"))) },
@@ -258,13 +267,13 @@ internal object RetiredSdkTypeLift {
     }
 
     /**
-     * `PlayAdditionalLandsEffect.count` and `RedirectNextDamageEffect.amount` were bare numbers; they
+     * `PlayAdditionalLandsEffect.count`, `EntersWithCountersWhenSpent.count` and `RedirectNextDamageEffect.amount` were bare numbers; they
      * are now `DynamicAmount`s, so a stored `2` becomes `Fixed(2)`. The stored redirection *shield*
      * shares the effect's discriminator and keeps its resolved number (it names a `redirectToId`).
      */
     private fun withDynamicAmounts(element: JsonObject, type: String?): JsonObject {
         val field = when {
-            type == "PlayAdditionalLands" -> "count"
+            type == "PlayAdditionalLands" || type == "EntersWithCountersWhenSpent" -> "count"
             type == "RedirectNextDamage" && "redirectTo" in element -> "amount"
             else -> return element
         }

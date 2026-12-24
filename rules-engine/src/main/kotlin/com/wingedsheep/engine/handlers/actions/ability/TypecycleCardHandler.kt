@@ -322,7 +322,7 @@ class TypecycleCardHandler(
         // Typecycling is cycling (CR 702.29e): a free-cycling grant (New Perspectives) swaps the
         // printed cost for {0} before the reductions apply.
         val base = utils.cyclingBaseCost(cost, null, state, action.playerId, action.payPrintedCost)
-        return utils.applyActivatedAbilityCostReduction(base, state, action.cardId, action.playerId, isCycling = true)
+        return utils.applyActivatedAbilityCostReduction(base, state, action.cardId, action.playerId, abilityKeyword = com.wingedsheep.sdk.core.Keyword.CYCLING)
     }
 
     /** What the board adds to a typecycling cost besides mana (Drought's Swamps); null when nothing. */

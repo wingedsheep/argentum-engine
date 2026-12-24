@@ -23958,7 +23958,7 @@
                     },
                     "moveType": "Destroy"
                 },
-                "EndTheTurn"
+                "EndTurnOrPhase"
             ]
         }
     },
@@ -26565,7 +26565,7 @@
                             }
                         },
                         {
-                            "type": "MoveAllLastKnownCounters",
+                            "type": "PutSameCounters",
                             "target": {
                                 "type": "BoundVariable",
                                 "name": "t0"

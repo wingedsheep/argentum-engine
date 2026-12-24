@@ -233,9 +233,9 @@ enum class CounterKindSource {
  * source left the battlefield (every counter type, not just +1/+1) and places one
  * of each kind on the target.
  */
-@SerialName("MoveAllLastKnownCounters")
+@SerialName("PutSameCounters")
 @Serializable
-data class MoveAllLastKnownCountersEffect(
+data class PutSameCountersEffect(
     val target: EffectTarget = EffectTarget.ContextTarget(0),
     val fromPlacement: Boolean = false,
 ) : Effect {
@@ -639,7 +639,7 @@ data class MoveCountersEffect(
  * "You may move all counters from The Ozolith onto target creature." (The Ozolith.)
  *
  * The all-kinds, all-of-them sibling of [MoveCountersEffect] (one kind, a counted amount) and the
- * live-source counterpart to [MoveAllLastKnownCountersEffect] (which reads a permanent that already
+ * live-source counterpart to [PutSameCountersEffect] (which reads a permanent that already
  * left the battlefield). Deterministic — no per-kind prompt, so "you may" wraps the whole move in
  * `Effects.May`, never a partial one. Each kind is added to the destination as its own placement,
  * honoring counter-placement replacement effects (Hardened Scales). No-op when source/destination

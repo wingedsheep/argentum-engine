@@ -596,7 +596,9 @@ object TargetResolutionUtils {
             // single-player arm.
             Player.Each, Player.EachOpponent, Player.EachOtherPlayer, Player.EachTeammate, Player.EachDefendingPlayer, Player.EachAttackedPlayer, Player.ActivePlayerFirst,
             Player.EachStartingWithYou, Player.EachStartingWithNextOpponent,
-            Player.EachTargetedPlayer, Player.OwnersOfLinkedExile, is Player.InCollection -> null
+            Player.EachTargetedPlayer, Player.OwnersOfLinkedExile -> null
+            // One recorded player is that player ("a single graveyard", Jötun Grunt); several are a group.
+            is Player.InCollection -> playersInCollection(state, context, player.collection).singleOrNull()
         }
     }
 

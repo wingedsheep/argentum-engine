@@ -6,7 +6,7 @@ import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.ReplaceTokenCreationWithAttachedCopy
+import com.wingedsheep.sdk.scripting.ReplaceTokenCreationWithCopy
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 
 val EsixFractalBloom = card("Esix, Fractal Bloom") {
@@ -22,7 +22,7 @@ val EsixFractalBloom = card("Esix, Fractal Bloom") {
     keywords(Keyword.FLYING)
 
     replacementEffect(
-        ReplaceTokenCreationWithAttachedCopy(
+        ReplaceTokenCreationWithCopy(
             chooseCopy = GameObjectFilter.Creature.notSourceItself(),
             restrictions = listOf(
                 Conditions.IsYourTurn,

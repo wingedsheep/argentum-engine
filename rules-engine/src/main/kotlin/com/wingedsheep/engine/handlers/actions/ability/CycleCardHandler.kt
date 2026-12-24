@@ -360,7 +360,7 @@ class CycleCardHandler(
      * the X-substituted cost: the total is locked in once X is announced (CR 601.2f via 602.2b).
      */
     private fun reduced(state: GameState, action: CycleCard, cost: ManaCost): ManaCost =
-        castPermissionUtils?.applyActivatedAbilityCostReduction(cost, state, action.cardId, action.playerId, isCycling = true)
+        castPermissionUtils?.applyActivatedAbilityCostReduction(cost, state, action.cardId, action.playerId, abilityKeyword = com.wingedsheep.sdk.core.Keyword.CYCLING)
             ?: cost
 
     /** The life or sacrifice this cycle owes besides mana; null when none, or under a free-cycling grant. */

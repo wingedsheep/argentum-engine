@@ -19,7 +19,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 
 /**
- * "End the turn" ([com.wingedsheep.sdk.scripting.effects.EndTheTurnEffect] — Time Stop,
+ * "End the turn" ([com.wingedsheep.sdk.scripting.effects.EndTurnOrPhaseEffect] — Time Stop,
  * Discontinuity, Hurkyl's Final Meditation, Ultima, Glorious End) exiles every spell and ability on
  * the stack: as a card's whole payoff, a counter-everything read as [IntentTag.COUNTERSPELL] — dead
  * on an empty stack, except as a fog while the opponent's creatures attack. Beside another payoff

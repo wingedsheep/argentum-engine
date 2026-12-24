@@ -2,7 +2,7 @@ package com.wingedsheep.mtg.sets.definitions.eoe.cards
 
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.ReplaceTokenCreationWithAttachedCopy
+import com.wingedsheep.sdk.scripting.ReplaceTokenCreationWithCopy
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 
@@ -25,7 +25,7 @@ val MoonlitMeditation = card("Moonlit Meditation") {
     auraTarget = TargetObject(filter = TargetFilter.CreatureOrArtifact.youControl())
 
     replacementEffect(
-        ReplaceTokenCreationWithAttachedCopy(
+        ReplaceTokenCreationWithCopy(
             optional = true,
             oncePerTurn = true,
             attachmentVerb = "enchanted"

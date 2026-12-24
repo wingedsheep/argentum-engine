@@ -1426,7 +1426,7 @@ data class GrantNextSpellRiderEffect(
  * @property destination Where the card goes instead (Soulfire: [AfterResolveDestination.HAND]).
  * @property spellFilter Which spell the rider waits for.
  * @property fromZones The zones the spell must be cast from, or `null` for any zone. Same axis as
- *   [GrantFreeCastThisTurnEffect.fromZones].
+ *   [GrantAlternativeCastThisTurnEffect.fromZones].
  */
 @SerialName("GrantNextSpellResolveDestination")
 @Serializable
@@ -1489,9 +1489,9 @@ data class GrantNextSpellResolveDestinationEffect(
  * @property nextSpellOnly Whether only the next matching spell is covered (see above).
  * @property fromZones The zones a covered spell is cast from, or `null` for any zone.
  */
-@SerialName("GrantFreeCastThisTurn")
+@SerialName("GrantAlternativeCastThisTurn")
 @Serializable
-data class GrantFreeCastThisTurnEffect(
+data class GrantAlternativeCastThisTurnEffect(
     val spellFilter: GameObjectFilter = GameObjectFilter.Any,
     val nextSpellOnly: Boolean = true,
     val fromZones: Set<Zone>? = null,

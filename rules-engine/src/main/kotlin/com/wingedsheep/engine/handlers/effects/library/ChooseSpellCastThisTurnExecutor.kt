@@ -31,7 +31,7 @@ class ChooseSpellCastThisTurnExecutor(
         val casterId = context.resolvePlayerTarget(effect.caster, state)
         val predicateContext = PredicateContext.fromEffectContext(context)
         val spells = casterId?.let { state.spellsCastThisTurnByPlayer[it] }.orEmpty()
-            .filter { predicateEvaluator.matchesFilter(it, effect.spellFilter, predicateContext) }
+            .filter { predicateEvaluator.matchesFilter(it, effect.spellFilter, predicateContext, state) }
 
         val distinctDamage = spells.map { it.damageDealt }.distinct()
         if (distinctDamage.size <= 1) {

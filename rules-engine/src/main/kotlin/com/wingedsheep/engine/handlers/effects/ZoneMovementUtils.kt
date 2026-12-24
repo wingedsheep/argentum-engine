@@ -1018,6 +1018,23 @@ object ZoneMovementUtils {
         predicateEvaluator: PredicateEvaluator,
         entersAsCreature: (() -> Boolean)? = null,
         frozenOwnGrants: List<com.wingedsheep.sdk.scripting.ReplacementEffect>? = null
+    ): ZoneChangeRedirectResult = com.wingedsheep.engine.replacement.CommanderReplacement.apply(
+        state, entityId, fromZone,
+        otherZoneChangeRedirect(
+            state, entityId, fromZone, toZone, battlefieldSourceState, predicateEvaluator, entersAsCreature, frozenOwnGrants
+        )
+    )
+
+    /** [checkZoneChangeRedirect] before the commander's own replacement (CR 903.9b), which comes last. */
+    private fun otherZoneChangeRedirect(
+        state: GameState,
+        entityId: EntityId,
+        fromZone: Zone?,
+        toZone: Zone,
+        battlefieldSourceState: GameState,
+        predicateEvaluator: PredicateEvaluator,
+        entersAsCreature: (() -> Boolean)?,
+        frozenOwnGrants: List<com.wingedsheep.sdk.scripting.ReplacementEffect>?
     ): ZoneChangeRedirectResult {
         val container = state.getEntity(entityId) ?: return ZoneChangeRedirectResult(toZone)
         val enteringIsCreature = entersAsCreature?.takeIf { toZone == Zone.BATTLEFIELD }?.let { lazy(it) }
@@ -1081,9 +1098,9 @@ object ZoneMovementUtils {
         // command zone. Token copies of a commander aren't the commander itself (CR 903.10a)
         // and never carry CommanderComponent, so the TokenComponent guard is implicit.
         //
-        // The default path leaves the destination unchanged — the commander reaches the
-        // intended zone and the CR 903.9a state-based action (see CommanderZoneChoiceCheck)
-        // prompts the owner before priority is granted.
+        // The default path asks the owner: before the move for a hand or library
+        // (CommanderReplacement, CR 903.9b), after it for a graveyard or exile
+        // (CommanderZoneChoiceCheck, CR 903.9a).
         if (container.has<CommanderComponent>() &&
             toZone in COMMANDER_DIVERT_DESTINATIONS &&
             fromZone != Zone.COMMAND

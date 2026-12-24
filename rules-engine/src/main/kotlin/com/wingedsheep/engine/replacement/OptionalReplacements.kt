@@ -257,6 +257,7 @@ object OptionalReplacements {
         val sourceName = q.sourceId?.let { start.getEntity(it)?.get<CardComponent>()?.name }
         val would = when (q.originalDestination) {
             Zone.GRAVEYARD -> "be put into a graveyard"
+            Zone.HAND, Zone.LIBRARY -> "be put into its owner's ${q.originalDestination.name.lowercase()}"
             else -> "be put into ${q.originalDestination.displayName}"
         }
         return suspend(start, { id ->
@@ -271,6 +272,7 @@ object OptionalReplacements {
                 noText = q.alternative ?: when (q.declinedDestination) {
                     Zone.GRAVEYARD -> "Put it into the graveyard"
                     Zone.EXILE -> "Exile it"
+                    Zone.HAND, Zone.LIBRARY -> "Put it into its owner's ${q.declinedDestination.name.lowercase()}"
                     else -> "Decline"
                 },
             )

@@ -61,7 +61,7 @@ val AngelOfDestiny = card("Angel of Destiny") {
         effect = Effects.ForEachPlayer(
             Player.Each,
             Effects.If(
-                condition = Conditions.SourceAttackedPlayerThisTurn(Player.You),
+                condition = Conditions.SourceAttackedPlayer(Player.You),
                 then = Effects.LoseGame(EffectTarget.Controller),
             ),
         )

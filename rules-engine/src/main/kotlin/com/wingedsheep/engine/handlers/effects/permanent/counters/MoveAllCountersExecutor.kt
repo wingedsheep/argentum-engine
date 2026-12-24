@@ -20,7 +20,7 @@ import kotlin.reflect.KClass
  *
  * "Move all counters from The Ozolith onto target creature." Clears every counter kind off the
  * source, then adds each kind to the destination as its own placement — honoring counter-placement
- * replacement effects (Hardened Scales) per kind, the same way [MoveAllLastKnownCountersExecutor]
+ * replacement effects (Hardened Scales) per kind, the same way [PutSameCountersExecutor]
  * places a last-known map. No-op when source/destination is missing, they're the same permanent,
  * the source has no counters, or the destination can't receive counters (nothing leaves the source).
  */

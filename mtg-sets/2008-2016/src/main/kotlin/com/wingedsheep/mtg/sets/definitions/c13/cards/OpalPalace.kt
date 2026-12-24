@@ -1,13 +1,14 @@
 package com.wingedsheep.mtg.sets.definitions.c13.cards
 
 import com.wingedsheep.sdk.dsl.Costs
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.EntryCounterScale
 import com.wingedsheep.sdk.scripting.effects.ManaSpellRider
 import com.wingedsheep.sdk.scripting.values.ManaColorSet
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val OpalPalace = card("Opal Palace") {
     colorIdentity = ""
@@ -30,7 +31,7 @@ val OpalPalace = card("Opal Palace") {
             riders = setOf(
                 ManaSpellRider.EntersWithCountersWhenSpent(
                     spellFilter = GameObjectFilter.Any.commander().ownedByYou(),
-                    scale = EntryCounterScale.COMMAND_ZONE_CASTS,
+                    count = DynamicAmounts.commanderCastCount(EffectTarget.Self),
                 )
             ),
         )

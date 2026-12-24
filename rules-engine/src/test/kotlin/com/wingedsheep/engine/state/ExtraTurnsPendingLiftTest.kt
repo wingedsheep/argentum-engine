@@ -3,6 +3,7 @@ package com.wingedsheep.engine.state
 import com.wingedsheep.engine.core.engineSerializersModule
 import com.wingedsheep.engine.state.components.player.ExtraTurnsComponent
 import com.wingedsheep.engine.state.components.player.PendingExtraTurn
+import com.wingedsheep.engine.state.components.player.SkipNextTurnComponent
 import com.wingedsheep.sdk.model.EntityId
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -48,5 +49,21 @@ class ExtraTurnsPendingLiftTest : FunSpec({
         val current = stateWith(ExtraTurnsComponent(pending = listOf(PendingExtraTurn(loseAtEndStep = true)), begun = 0))
         json.decodeFromString<GameState>(json.encodeToString(current)).getEntity(player)?.get<ExtraTurnsComponent>() shouldBe
             current.getEntity(player)?.get<ExtraTurnsComponent>()
+    }
+
+    test("a skip that only stood in for another player's extra turn is dropped, a real one kept") {
+        val skipKey = SkipNextTurnComponent::class.java.name
+        fun load(turns: Int, bypasses: Int): SkipNextTurnComponent? {
+            val state = GameState().withEntity(player, ComponentContainer.of(SkipNextTurnComponent(turns)))
+            val encoded = json.parseToJsonElement(json.encodeToString(state)).jsonObject
+            val entities = encoded.getValue("entities").jsonObject
+            val container = entities.getValue(player.value).jsonObject
+            val old = JsonObject(container.getValue(skipKey).jsonObject + ("extraTurnBypasses" to JsonPrimitive(bypasses)))
+            val saved = JsonObject(encoded + ("entities" to JsonObject(entities + (player.value to JsonObject(container + (skipKey to old))))))
+            return json.decodeFromString<GameState>(saved.toString()).getEntity(player)?.get<SkipNextTurnComponent>()
+        }
+        load(turns = 1, bypasses = 1) shouldBe null
+        load(turns = 3, bypasses = 2) shouldBe SkipNextTurnComponent(1)
+        load(turns = 2, bypasses = 0) shouldBe SkipNextTurnComponent(2)
     }
 })

@@ -18,10 +18,10 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
 /**
- * The per-creature record behind `Conditions.SourceAttackedPlayerThisTurn`: which players a
+ * The per-creature record behind `Conditions.SourceAttackedPlayer`: which players a
  * creature was declared attacking directly this turn, scoped to that object and that turn.
  */
-class SourceAttackedPlayerThisTurnTest : FunSpec({
+class SourceAttackedPlayerTest : FunSpec({
     val walker = card("Attacked Walker Probe") { typeLine = "Planeswalker — Test"; startingLoyalty = 20 }
     fun setup(): GameTestDriver = GameTestDriver().apply {
         registerCards(TestCards.all + listOf(walker))
@@ -34,7 +34,7 @@ class SourceAttackedPlayerThisTurnTest : FunSpec({
     fun attacked(d: GameTestDriver, source: EntityId, player: EntityId): Boolean =
         evaluator.conditions.evaluate(
             d.state,
-            Conditions.SourceAttackedPlayerThisTurn(Player.You),
+            Conditions.SourceAttackedPlayer(Player.You),
             EffectContext(source, player),
         )
     fun attacker(d: GameTestDriver): EntityId =

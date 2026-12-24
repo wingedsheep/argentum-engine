@@ -620,7 +620,7 @@ internal class CastValidator(
         // alternative cost and must not borrow this one's timing.
         val grantedAltCostFlash = action.useAlternativeCost && cardDef != null &&
             action.alternativeCostType == AlternativeCostType.GRANTED &&
-            costCalculator.findAlternativeCastingCosts(state, action.playerId, castDefinition(action, cardDef)).firstOrNull()?.asThoughFlash == true
+            costCalculator.chosenAlternativeCastingCost(state, action, castDefinition(action, cardDef))?.asThoughFlash == true
         // The card's own alternative cost with a flash rider (Qasali Ambusher: "you may cast this
         // creature without paying its mana cost and as though it had flash"). Explicit
         // `SELF_ALTERNATIVE` only, for the same reason as the granted rider above.
@@ -750,7 +750,7 @@ internal class CastValidator(
         // CR 107.3b: a granted alternative cost with no X symbol leaves no choice of X.
         if (action.useAlternativeCost && action.alternativeCostType == AlternativeCostType.GRANTED &&
             (action.xValue ?: 0) > 0 && castDefinition(action, cardDef).manaCost.hasX && cardDef.script.xDefinedByOpponent == null &&
-            costCalculator.findAlternativeCastingCosts(state, action.playerId, castDefinition(action, cardDef)).firstOrNull()?.manaCost?.hasX == false
+            costCalculator.chosenAlternativeCastingCost(state, action, castDefinition(action, cardDef))?.manaCost?.hasX == false
         ) return "X must be 0 when the alternative cost contains no X"
         if (action.xValue != null && action.xValue != announcedX(action, cardDef)) {
             return "X must match the amount of life paid"

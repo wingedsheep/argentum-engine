@@ -17,7 +17,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.effects.GrantFreeCastThisTurnEffect
+import com.wingedsheep.sdk.scripting.effects.GrantAlternativeCastThisTurnEffect
 import com.wingedsheep.sdk.scripting.AdditionalCostPayment
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.MayCastWithoutPayingManaCost
@@ -32,7 +32,7 @@ import com.wingedsheep.engine.core.Outcome
 
 /**
  * Tests for the state-held free-cast permission
- * ([com.wingedsheep.sdk.scripting.effects.GrantFreeCastThisTurnEffect]): the one-shot "the next
+ * ([com.wingedsheep.sdk.scripting.effects.GrantAlternativeCastThisTurnEffect]): the one-shot "the next
  * matching spell you cast this turn can be cast without paying its mana cost" rider behind World War
  * Hulk chapter I, and the whole-turn "until end of turn, you may cast spells from your hand without
  * paying their mana costs" behind Chandra, Flame's Catalyst's −8 (the tests at the end).
@@ -109,7 +109,7 @@ class GrantFreeCastThisTurnTest : FunSpec({
         manaCost = "{G}"
         typeLine = "Sorcery"
         spell {
-            effect = GrantFreeCastThisTurnEffect(fromZones = setOf(Zone.HAND))
+            effect = GrantAlternativeCastThisTurnEffect(fromZones = setOf(Zone.HAND))
         }
     }
 

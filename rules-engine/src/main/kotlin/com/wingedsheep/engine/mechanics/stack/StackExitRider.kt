@@ -44,6 +44,15 @@ object StackExitRider {
             (spell.alternativeCost == AlternativeCostType.FLASHBACK || spell.alternativeCost == AlternativeCostType.BEAM_ME_UP)
 
     /**
+     * Where a spell being put into its owner's [wanted] hand or library really goes: the exile its
+     * cost calls for ([overrideZone]), or the command zone if it is a commander whose owner says so
+     * (CR 903.9b). The returned state has that question on record while it is still unasked.
+     */
+    fun exitZone(state: GameState, spellId: EntityId, container: ComponentContainer, wanted: Zone): Pair<GameState, Zone> =
+        overrideZone(container)?.let { state to it }
+            ?: com.wingedsheep.engine.replacement.CommanderReplacement.destination(state, spellId, Zone.STACK, wanted)
+
+    /**
      * Move [spellId] off the stack into its owner's [zone] as the rider directs — the shared move
      * for exits that would otherwise put the spell somewhere positional (a chosen library slot), so
      * they skip that placement entirely. Returns null when [spellId] is no longer on the stack.
