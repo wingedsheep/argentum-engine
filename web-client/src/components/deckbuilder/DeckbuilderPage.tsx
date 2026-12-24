@@ -72,7 +72,7 @@ import {
 import {
   canCrown,
   canPairAsCommanders,
-  commanderIdentityOf,
+  deckIdentityOf,
   isWithinIdentity,
   toggleCommanderDesignation,
 } from './commanderPairing'
@@ -754,8 +754,10 @@ export function DeckbuilderPage() {
   // whenever the designation changes; the chip in the search bar turns it off.
   const designatedCommanderCards = useCommanderCards(commanders, catalogIndex)
   const catalogIdentity = useMemo(
-    () => (isCommanderFormat && designatedCommanderCards.length > 0 ? commanderIdentityOf(designatedCommanderCards) : null),
-    [isCommanderFormat, designatedCommanderCards],
+    () => (isCommanderFormat && designatedCommanderCards.length > 0
+      ? deckIdentityOf(designatedCommanderCards, Object.keys(deckCards).flatMap((name) => catalogIndex[name] ?? []))
+      : null),
+    [isCommanderFormat, designatedCommanderCards, deckCards, catalogIndex],
   )
   const [restrictToIdentity, setRestrictToIdentity] = useState(true)
   const commandersKey = commanders.join('\n')

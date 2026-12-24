@@ -3,6 +3,7 @@ package com.wingedsheep.mtg.sets.definitions.cmm.cards
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
@@ -27,7 +28,7 @@ val BattleAtTheHelvault = card("Battle at the Helvault") {
             ownerDistribution = OwnerDistribution.UP_TO_ONE,
             distributeByController = true
         )
-        effect = Effects.ForEachTarget(Effects.ExileUntilLeaves(EffectTarget.ContextTarget(0)))
+        effect = Effects.ForEachTarget(Effects.MoveUntilSourceLeaves(EffectTarget.ContextTarget(0), Zone.EXILE))
     }
 
     sagaChapter(2) {
@@ -36,7 +37,7 @@ val BattleAtTheHelvault = card("Battle at the Helvault") {
             ownerDistribution = OwnerDistribution.UP_TO_ONE,
             distributeByController = true
         )
-        effect = Effects.ForEachTarget(Effects.ExileUntilLeaves(EffectTarget.ContextTarget(0)))
+        effect = Effects.ForEachTarget(Effects.MoveUntilSourceLeaves(EffectTarget.ContextTarget(0), Zone.EXILE))
     }
 
     sagaChapter(3) {

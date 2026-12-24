@@ -42,8 +42,9 @@ sealed interface SecretChoice {
 
     /**
      * Each participant chooses one entity from [from], or abstains when [optional] is true.
-     * [storeMostChosen] receives each distinct entity with the greatest positive ballot count,
-     * including every tied winner; it is empty when everyone abstains or the pool is empty.
+     * [storeChosen] receives the outcome: each distinct entity with the greatest positive ballot
+     * count, including every tied winner, or with [onePerControlGroup] every distinct entity chosen.
+     * It is empty when everyone abstains or the pool is empty.
      * This is a choice, not targeting. The outer follow-up consumes the resulting collection
      * under the original context, permitting simultaneous movement of all winning entities.
      */
@@ -52,10 +53,32 @@ sealed interface SecretChoice {
     data class Entity(
         val from: String,
         val optional: Boolean = true,
-        val storeMostChosen: String,
-        /** Choose one from each side without voting. The output contains all distinct choices. */
+        @SerialName("storeMostChosen")
+        val storeChosen: String,
+        /** Each participant chooses one they control and one they don't, and nothing is tallied (Call to the Void). */
         val onePerControlGroup: Boolean = false,
     ) : SecretChoice
+
+    /**
+     * Each participant chooses one of [choices], words the card connects to different outcomes
+     * ("each opponent secretly chooses silence or snitch", Prisoner's Dilemma). [storeChoosers] maps
+     * a pipeline collection name to the word whose choosers it holds after the reveal; a word nobody
+     * chose leaves its collection empty. This is a choice, not a vote (CR 701.38): voting abilities
+     * don't trigger and nobody gets an additional one, so [VoteEffect] can't express it.
+     */
+    @SerialName("SecretWordChoice")
+    @Serializable
+    data class Word(
+        val choices: List<String>,
+        val storeChoosers: Map<String, String> = emptyMap(),
+    ) : SecretChoice {
+        init {
+            require(choices.size >= 2 && choices.none { it.isBlank() } && choices.toSet().size == choices.size) {
+                "Choose between at least two distinct words"
+            }
+            require(storeChoosers.values.all { it in choices }) { "Choosers must be stored for one of the choices" }
+        }
+    }
 }
 
 /**
@@ -91,6 +114,11 @@ data class SecretChoiceEffect(
                     append("$players secretly choose an object they control and one they don't control. Then reveal those choices.")
                 } else append("$players secretly choose $count object. Then those choices are revealed.")
             }
+            is SecretChoice.Word -> {
+                val words = if (spec.choices.size == 2) spec.choices.joinToString(" or ")
+                else spec.choices.dropLast(1).joinToString(", ") + ", or " + spec.choices.last()
+                append("$players secretly choose $words. Then those choices are revealed.")
+            }
         }
         then?.let { append(" ${it.description}") }
     }
@@ -106,7 +134,7 @@ data class SecretChoiceEffect(
                 unmatchedEffect = spec.unmatchedEffect?.applyTextReplacement(replacer),
                 aboveLowestEffect = spec.aboveLowestEffect?.applyTextReplacement(replacer),
             )
-            is SecretChoice.Entity -> spec
+            is SecretChoice.Entity, is SecretChoice.Word -> spec
         },
         then = then?.applyTextReplacement(replacer),
     )

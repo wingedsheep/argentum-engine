@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -43,7 +44,10 @@ val OldOneEye = card("Old One Eye") {
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.PRECOMBAT_MAIN)
         triggerZone = Zone.GRAVEYARD
-        effect = Effects.May(Effects.IfYouDo(Effects.Discard(2), Effects.ReturnToHandFromGraveyard(EffectTarget.Self)))
+        effect = Effects.If(
+            Conditions.CardsInHandAtLeast(2),
+            Effects.May(Effects.IfYouDo(Effects.Discard(2), Effects.ReturnToHandFromGraveyard(EffectTarget.Self)))
+        )
     }
 
     metadata {

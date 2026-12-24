@@ -714,6 +714,11 @@ data class CastAnyNumberFromCollectionWithoutPayingCostEffect(
             null -> {}
         }
     }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newBudget = dynamicManaValueBudget?.applyTextReplacement(replacer)
+        return if (newBudget === dynamicManaValueBudget) this else copy(dynamicManaValueBudget = newBudget)
+    }
 }
 
 @SerialName("Cascade")

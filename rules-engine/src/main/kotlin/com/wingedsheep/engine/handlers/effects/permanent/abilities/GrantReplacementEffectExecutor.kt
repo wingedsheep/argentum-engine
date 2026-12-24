@@ -103,7 +103,7 @@ class GrantReplacementEffectExecutor(
             return EffectResult.error(state, "Target is not on the battlefield")
         }
 
-        val controllerId = if (onBattlefield) {
+        val controllerId = if (onBattlefield && !effect.yours) {
             state.projectedState.getController(targetId)
                 ?: targetContainer?.get<ControllerComponent>()?.playerId ?: context.controllerId
         } else {

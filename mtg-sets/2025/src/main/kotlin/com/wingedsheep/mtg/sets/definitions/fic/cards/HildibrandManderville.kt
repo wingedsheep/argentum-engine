@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.fic.cards
 
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -10,7 +11,7 @@ import com.wingedsheep.sdk.scripting.ModifyStats
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.references.Player
 
 val HildibrandManderville = card("Hildibrand Manderville") {
     manaCost = "{1}{W}"
@@ -29,7 +30,7 @@ val HildibrandManderville = card("Hildibrand Manderville") {
     triggeredAbility {
         trigger = Triggers.self.dies()
         effect = Effects.Pipeline {
-            val card = gather(CardSource.Entity(EffectTarget.Self))
+            val card = gather(CardSource.FromZone(Zone.GRAVEYARD, Player.You, GameObjectFilter.Any.sourceItself()))
             run(Effects.GrantMayPlayFromExile(card, MayPlayExpiry.UntilEndOfNextTurn, castFaceIndex = 0))
         }
     }

@@ -2429,7 +2429,14 @@
                 "binding": "ANY",
                 "effect": {
                     "type": "Gated",
-                    "gate": "Gate.MayDecide",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "feasibility": {
+                            "type": "HasCardsInZone",
+                            "zone": "Library",
+                            "count": 3
+                        }
+                    },
                     "then": {
                         "type": "Composite",
                         "effects": [

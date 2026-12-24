@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.who.cards
 
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -22,7 +23,7 @@ val CrackInTime = card("Crack in Time") {
     triggeredAbility {
         trigger = Triggers.or(Triggers.self.enters(), Triggers.you.beginningOf(Step.PRECOMBAT_MAIN))
         val t = target(TargetFilter.CreatureOpponentControls)
-        effect = Effects.ExileUntilLeaves(t)
+        effect = Effects.MoveUntilSourceLeaves(t, Zone.EXILE)
     }
 
     metadata {

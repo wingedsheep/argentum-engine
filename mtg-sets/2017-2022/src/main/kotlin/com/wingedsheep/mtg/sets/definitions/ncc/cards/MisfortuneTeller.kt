@@ -37,7 +37,7 @@ val MisfortuneTeller = card("Misfortune Teller") {
             Effects.If(
                 Conditions.TargetMatchesFilter(GameObjectFilter.Land, t),
                 Effects.CreateTreasure(),
-                Effects.GainLife(3)
+                Effects.If(Conditions.Not(Conditions.TargetMatchesFilter(GameObjectFilter.Creature, t)), Effects.GainLife(3))
             )
     }
 

@@ -484,12 +484,13 @@ class DamageTriggerDetector(
                 val matching = damageEvents.filter { event ->
                     matcher.matchesDealsDamageTrigger(trigger, event, state, entry.controllerId, entry.entityId)
                 }
-                val firstMatching = matching.firstOrNull()
-                if (firstMatching != null) {
-                    val players = matching.filter { it.targetIsPlayer }.map { it.targetId }.distinct()
+                val batches = if (trigger.perSource) matching.groupBy { it.sourceId }.values else listOf(matching)
+                for (batch in batches) {
+                    val firstMatching = batch.firstOrNull() ?: continue
+                    val players = batch.filter { it.targetIsPlayer }.map { it.targetId }.distinct()
                     // "Those creatures" refers to the sources at damage time, even if they
                     // stop being creatures. Capture battlefield visits so a blink breaks the link.
-                    val sources = matching.mapNotNull { it.sourceId }.distinct()
+                    val sources = batch.mapNotNull { it.sourceId }.distinct()
                     triggers.add(
                         PendingTrigger(
                             ability = ability,

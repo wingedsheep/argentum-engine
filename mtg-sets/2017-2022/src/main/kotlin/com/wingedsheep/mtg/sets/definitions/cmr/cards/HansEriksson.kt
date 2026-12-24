@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val HansEriksson = card("Hans Eriksson") {
@@ -33,6 +34,7 @@ val HansEriksson = card("Hans Eriksson") {
                 creature,
                 CardDestination.ToZone(Zone.BATTLEFIELD, placement = ZonePlacement.TappedAndAttacking),
                 attackDefender = EnteringAttackDefender.CONTROLLER_CHOOSES,
+                attackedPlayer = EffectTarget.PlayerRef(Player.DefendingPlayer),
             )
             ifNotEmpty(entered) {
                 run(Effects.ReflexiveTrigger(

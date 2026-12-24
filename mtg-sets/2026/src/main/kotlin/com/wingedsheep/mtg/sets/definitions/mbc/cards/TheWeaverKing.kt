@@ -13,6 +13,7 @@ import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.Chooser
 import com.wingedsheep.sdk.scripting.events.Recipient
+import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -33,7 +34,7 @@ val TheWeaverKing = card("The Weaver King") {
         trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)
         effect = Patterns.Library.mill(DynamicAmounts.triggerDamageAmount(), EffectTarget.PlayerRef(Player.TriggeringPlayer)) then Effects.Pipeline {
             val creatures = collectFrom(Player.EachOpponent) {
-                val graveyard = gather(CardSource.FromZone(Zone.GRAVEYARD, Player.You, GameObjectFilter.Creature.milledThisTurn()))
+                val graveyard = gather(CardSource.FromZone(Zone.GRAVEYARD, Player.You, GameObjectFilter.Creature.withStatePredicate(StatePredicate.PutIntoGraveyardFromLibraryThisTurn)))
                 chooseExactly(1, graveyard, chooser = Chooser.SourceController)
             }
             move(creatures, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You))

@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val FromTheCatacombs = card("From the Catacombs") {
     manaCost = "{3}{B}{B}"
@@ -21,7 +22,9 @@ val FromTheCatacombs = card("From the Catacombs") {
 
     spell {
         val t = target(TargetFilter.CreatureInGraveyard)
-        effect = Effects.Move(t, Zone.BATTLEFIELD, fromZone = Zone.GRAVEYARD) then Effects.AddCounters(CounterType.CORPSE, 1, t) then Effects.TakeTheInitiative() then Effects.GrantExileOnLeave(t)
+        effect = Effects.Move(
+            t, Zone.BATTLEFIELD, controllerOverride = EffectTarget.Controller, fromZone = Zone.GRAVEYARD, addCounterType = CounterType.CORPSE
+        ) then Effects.TakeTheInitiative() then Effects.GrantExileOnLeave(t)
     }
 
     keywordAbility(KeywordAbility.escape("{3}{B}{B}", Costs.additional.ExileOtherCards(5)))

@@ -33,6 +33,12 @@ val HideousTaskmaster = card("Hideous Taskmaster") {
     keywordAbility(KeywordAbility.annihilator(1))
 
     triggeredAbility {
+        trigger = Triggers.self.attacks()
+        description = "Annihilator 1"
+        effect = Effects.Sacrifice(GameObjectFilter.Permanent, 1, EffectTarget.PlayerRef(Player.DefendingPlayer))
+    }
+
+    triggeredAbility {
         trigger = Triggers.self.isCast()
         target = TargetObject(
             filter = TargetFilter.CreatureOpponentControls,

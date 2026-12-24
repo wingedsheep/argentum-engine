@@ -40,16 +40,16 @@ fun recordPermanentActivation(
     playerId: EntityId,
     snapshot: EntitySnapshot?,
     tappedForMana: Boolean = false,
-    powerUp: Boolean = false
+    onceOnlyKind: com.wingedsheep.sdk.scripting.OnceOnlyAbilityKind? = null
 ): GameState {
     if (snapshot == null) return state
     val tracker = state.getEntity(playerId)?.get<PermanentAbilitiesActivatedThisTurnComponent>()
         ?: PermanentAbilitiesActivatedThisTurnComponent()
     val landTap = tappedForMana && snapshot.typeLine?.isLand == true
     val recorded = snapshot in tracker.sources
-    if (recorded && !landTap && !powerUp) return state
+    if (recorded && !landTap && (onceOnlyKind == null || onceOnlyKind in tracker.onceOnlyKinds)) return state
     val updated = tracker.copy(
-        activatedPowerUp = tracker.activatedPowerUp || powerUp,
+        onceOnlyKinds = tracker.onceOnlyKinds + setOfNotNull(onceOnlyKind),
         sources = if (recorded) tracker.sources else tracker.sources + snapshot,
         landsTappedForMana = tracker.landsTappedForMana + if (landTap) 1 else 0
     )

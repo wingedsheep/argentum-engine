@@ -6488,6 +6488,14 @@
         "CASCADE"
     ],
     "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Throes of Chaos:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": "Cascade",
+                "descriptionOverride": "Cascade"
+            }
+        ],
         "staticAbilities": [
             {
                 "type": "MayCastSelfFromZones",
@@ -6816,7 +6824,7 @@
                 },
                 "binding": "ANY",
                 "effect": {
-                    "type": "DoubleSpellX",
+                    "type": "ChangeSpellX",
                     "target": "TriggeringEntity"
                 }
             },

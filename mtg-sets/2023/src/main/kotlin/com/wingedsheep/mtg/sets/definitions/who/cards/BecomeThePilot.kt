@@ -38,7 +38,7 @@ val BecomeThePilot = card("Become the Pilot") {
         condition = Conditions.Not(
             Conditions.EntityMatches(
                 EffectTarget.EnchantedCreature,
-                GameObjectFilter.Creature.attackingPlayer(EffectTarget.PlayerRef(Player.OwnerOf("enchanted creature", EffectTarget.EnchantedCreature)))
+                GameObjectFilter.Creature.attackingPlayer(EffectTarget.PlayerRef(Player.OwnerOf("enchanted creature", EffectTarget.EnchantedCreature)), orTheirPermanents = true)
             )
         )
     }

@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.who.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
@@ -11,7 +12,6 @@ import com.wingedsheep.sdk.scripting.HasAbilitiesOfChosenLinkedExiledCard
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
-import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val IdrisSoulOfTheTardis = card("Idris, Soul of the TARDIS") {
@@ -29,10 +29,12 @@ val IdrisSoulOfTheTardis = card("Idris, Soul of the TARDIS") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        val t = target(TargetFilter(GameObjectFilter.Artifact.youControl()).other())
-        effect = Effects.ExileUntilLeaves(t) then Effects.Pipeline {
-            val artifact = gather(CardSource.FromLinkedExile(1))
-            run(Effects.RecordChosenLinkedExile(artifact))
+        effect = Effects.Pipeline {
+            val artifact = chooseExactly(1, gather(GameObjectFilter.Artifact.youControl(), excludeSelf = true))
+            ifNotEmpty(artifact) {
+                run(Effects.MoveUntilSourceLeaves(artifact.asTarget, Zone.EXILE))
+                run(Effects.RecordChosenLinkedExile(gather(CardSource.FromLinkedExile(1))))
+            }
         }
     }
 

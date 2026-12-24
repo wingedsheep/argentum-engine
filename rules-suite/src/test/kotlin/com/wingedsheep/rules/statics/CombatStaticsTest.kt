@@ -203,7 +203,7 @@ class CombatStaticsTest : RulesTest({
         }
         rule("508.1d", "opponents must attack you with something") {
             opponent.controls(vanilla)
-            you.controls(static(OpponentsMustAttackYou))
+            you.controls(static(OpponentsMustAttackYou()))
             advanceTo(Step.BEGIN_COMBAT, opponent)
             illegal { attack() }
         }

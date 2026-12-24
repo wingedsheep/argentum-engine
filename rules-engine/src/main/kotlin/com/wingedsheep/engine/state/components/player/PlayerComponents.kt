@@ -1630,7 +1630,8 @@ data class PermanentAbilitiesActivatedThisTurnComponent(
     val graveyardActivations: Int = 0,
     /** Count activations separately from the deduplicated list of sources. */
     val landsTappedForMana: Int = 0,
-    val activatedPowerUp: Boolean = false,
+    /** Which of exhaust, power-up and boast this player has activated an ability of. */
+    val onceOnlyKinds: Set<com.wingedsheep.sdk.scripting.OnceOnlyAbilityKind> = emptySet(),
     /** Permanent targets as of announcement, even when the activation source was in another zone. */
     val targetedPermanents: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot> = emptyList(),
 ) : Component
@@ -2223,6 +2224,8 @@ data class DamageSourceIdentity(
 data class DamageSourcesThisTurnComponent(
     val sources: Set<DamageSourceIdentity> = emptySet(),
     val greatestAmount: Int = 0,
+    /** Those that were creatures dealing combat damage to a player (`CREATURES_DEALT_COMBAT_DAMAGE_TO_PLAYER`). */
+    val creaturesThatHitPlayersInCombat: Set<DamageSourceIdentity> = emptySet(),
 ) : Component {
     fun adding(source: DamageSourceIdentity, amount: Int = 0): DamageSourcesThisTurnComponent = copy(
         sources = if (source in sources) sources else sources + source,
@@ -2634,6 +2637,20 @@ data class CardTypesPutIntoGraveyardFromBattlefieldThisTurnComponent(
     val types: Set<CardType> = emptySet()
 ) : Component {
     fun with(added: Collection<CardType>): CardTypesPutIntoGraveyardFromBattlefieldThisTurnComponent =
+        if (types.containsAll(added)) this else copy(types = types + added)
+}
+
+/**
+ * The card types of permanents this player controlled that were put into a graveyard from the
+ * battlefield this turn, whoever owned them ("if a land you controlled was put into a graveyard from
+ * the battlefield this turn", The Lady of Otaria). The controller-keyed sibling of
+ * [CardTypesPutIntoGraveyardFromBattlefieldThisTurnComponent].
+ */
+@Serializable
+data class ControlledCardTypesPutIntoGraveyardThisTurnComponent(
+    val types: Set<CardType> = emptySet()
+) : Component {
+    fun with(added: Collection<CardType>): ControlledCardTypesPutIntoGraveyardThisTurnComponent =
         if (types.containsAll(added)) this else copy(types = types + added)
 }
 

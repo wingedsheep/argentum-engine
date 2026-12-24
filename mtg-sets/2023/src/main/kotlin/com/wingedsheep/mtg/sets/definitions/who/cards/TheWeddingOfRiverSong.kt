@@ -25,7 +25,7 @@ val TheWeddingOfRiverSong = card("The Wedding of River Song") {
             val chosen = chooseUpTo(1, gather(Zone.HAND, filter = GameObjectFilter.Nonland))
             exile(chosen)
             ifNotEmpty(chosen) { run(Effects.Suspend(chosen.asTarget, DynamicAmounts.manaValueOf(chosen))) }
-        }) then Effects.ForEachPlayer(Player.TargetOpponent, Effects.Pipeline {
+        }) then Effects.ForEachPlayer(Player.TargetOpponent, Effects.DrawCards(2) then Effects.Pipeline {
             val chosen = chooseUpTo(1, gather(Zone.HAND, filter = GameObjectFilter.Nonland))
             exile(chosen)
             ifNotEmpty(chosen) { run(Effects.Suspend(chosen.asTarget, DynamicAmounts.manaValueOf(chosen))) }

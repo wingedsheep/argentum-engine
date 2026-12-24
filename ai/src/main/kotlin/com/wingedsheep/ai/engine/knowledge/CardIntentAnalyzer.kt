@@ -4567,7 +4567,7 @@ object CardIntentAnalyzer {
             effect.designation == PlayerDesignation.MONARCH -> setOf(IntentTag.BECOME_MONARCH)
             else -> setOf(IntentTag.TAKE_INITIATIVE)
         }
-        is DoubleSpellXEffect -> setOf(IntentTag.CHANGE_X)
+        is ChangeSpellXEffect -> setOf(IntentTag.CHANGE_X)
         is ConjureEffect -> if (effect.destination == Zone.HAND && effect.player == EffectTarget.Controller)
             setOf(IntentTag.CONJURE, IntentTag.DRAW) else setOf(IntentTag.CONJURE)
         // "The next time you cast an instant or sorcery spell from your hand this turn, put that card
@@ -6725,6 +6725,7 @@ object CardIntentAnalyzer {
         // controller's own permanents or activations, so only an opponents' reach is excluded.
         is ReduceActivatedAbilityCost ->
             if (static.reach != ActivatedAbilityReach.ACTIVATED_BY_OPPONENTS) setOf(IntentTag.COST_REDUCER) else emptySet()
+        is com.wingedsheep.sdk.scripting.FreeFirstOnceOnlyAbilityEachTurn -> setOf(IntentTag.COST_REDUCER)
         is IncreaseActivatedAbilityCost -> when {
             static.targeting != null && static.reach == ActivatedAbilityReach.ACTIVATED_BY_OPPONENTS ->
                 setOf(IntentTag.PROTECTION)

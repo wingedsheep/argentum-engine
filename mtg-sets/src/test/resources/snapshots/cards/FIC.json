@@ -683,11 +683,12 @@
                     },
                     "optional": false,
                     "reflexiveEffect": {
-                        "type": "ExileUntilLeaves",
+                        "type": "MoveUntilSourceLeaves",
                         "target": {
                             "type": "BoundVariable",
                             "name": "t0"
-                        }
+                        },
+                        "destination": "Exile"
                     },
                     "reflexiveTargetRequirements": [
                         {
@@ -1085,14 +1086,9 @@
                                 "effect": {
                                     "type": "DrawCards",
                                     "count": {
-                                        "type": "AggregateBattlefield",
-                                        "player": "Each",
-                                        "filter": {
-                                            "statePredicates": [
-                                                "IsSource"
-                                            ]
-                                        },
-                                        "aggregation": "DISTINCT_COUNTER_TYPES"
+                                        "type": "EntityProperty",
+                                        "entity": "Self",
+                                        "numericProperty": "CounterKindCount"
                                     }
                                 }
                             },
@@ -3635,7 +3631,6 @@
                                 "type": "BoundVariable",
                                 "name": "t0"
                             },
-                            "overrideSubtypes": [],
                             "overrideCardTypes": [
                                 "ARTIFACT"
                             ]
@@ -4584,7 +4579,11 @@
                         "type": "BoundVariable",
                         "name": "t1"
                     },
-                    "duration": "WhileTriggeringPlayerIsMonarch"
+                    "duration": {
+                        "type": "WhilePlayerHasDesignation",
+                        "player": "TriggeringPlayer",
+                        "designation": "MONARCH"
+                    }
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -5322,8 +5321,13 @@
                         {
                             "type": "GatherCards",
                             "source": {
-                                "type": "Entity",
-                                "entity": "Self"
+                                "type": "FromZone",
+                                "zone": "Graveyard",
+                                "filter": {
+                                    "statePredicates": [
+                                        "IsSource"
+                                    ]
+                                }
                             },
                             "storeAs": "gathered0"
                         },
@@ -8813,8 +8817,12 @@
                                     {
                                         "type": "LoseLife",
                                         "amount": {
-                                            "type": "StoredCardManaValue",
-                                            "collectionName": "selected1"
+                                            "type": "EntityProperty",
+                                            "entity": {
+                                                "type": "PipelineTarget",
+                                                "collectionName": "selected1"
+                                            },
+                                            "numericProperty": "ManaValue"
                                         },
                                         "target": {
                                             "type": "PlayerRef",
@@ -12269,11 +12277,15 @@
                 },
                 "additionalTargetRequirements": [
                     {
-                        "type": "TargetObject",
-                        "filter": {
-                            "baseFilter": "creature ctrl:you"
+                        "type": "TargetOther",
+                        "baseRequirement": {
+                            "type": "TargetObject",
+                            "filter": {
+                                "baseFilter": "creature ctrl:you"
+                            }
                         },
-                        "id": "t1"
+                        "id": "t1",
+                        "excludeSource": false
                     }
                 ]
             },
@@ -12629,9 +12641,17 @@
                 "effect": {
                     "type": "RepeatDynamicTimes",
                     "amount": {
-                        "type": "TurnTracking",
+                        "type": "AggregateBattlefield",
                         "player": "You",
-                        "tracker": "NONTOKEN_CREATURES_ENTERED_UNDER_CONTROL"
+                        "filter": {
+                            "cardPredicates": [
+                                "IsCreature",
+                                "IsNontoken"
+                            ],
+                            "statePredicates": [
+                                "EnteredThisTurn"
+                            ]
+                        }
                     },
                     "body": "Proliferate"
                 }

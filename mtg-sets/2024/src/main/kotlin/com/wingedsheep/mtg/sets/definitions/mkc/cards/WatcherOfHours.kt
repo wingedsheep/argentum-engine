@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.effects.WardCost
+import com.wingedsheep.sdk.scripting.references.Player
 
 val WatcherOfHours = card("Watcher of Hours") {
     manaCost = "{5}{U}"
@@ -27,7 +28,7 @@ val WatcherOfHours = card("Watcher of Hours") {
     keywordAbility(KeywordAbility.Ward(WardCost.Mana("{3}")))
 
     triggeredAbility {
-        trigger = Triggers.self.losesCounters(CounterType.TIME)
+        trigger = Triggers.self.losesCounters(CounterType.TIME, by = Player.You, perCounter = true)
         triggerZone = Zone.EXILE
         effect = Effects.Surveil(1)
     }

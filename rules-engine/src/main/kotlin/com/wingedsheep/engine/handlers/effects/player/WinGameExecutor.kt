@@ -60,7 +60,7 @@ class WinGameExecutor(
             newState = newState.updateEntity(opponentId) { c ->
                 c.with(PlayerLostComponent(LossReason.CARD_EFFECT))
             }
-            events.add(PlayerLostEvent(opponentId, GameEndReason.CARD_EFFECT, effect.message).capturePermanents(state))
+            events.add(PlayerLostEvent(opponentId, GameEndReason.CARD_EFFECT, effect.message).capturePermanents(state, predicateEvaluator))
         }
 
         return EffectResult.success(newState, events)

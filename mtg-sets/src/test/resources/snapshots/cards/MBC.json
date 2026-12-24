@@ -180,25 +180,13 @@
                     "type": "CreatePredefinedToken",
                     "tokenType": "Forest Dryad"
                 }
-            },
+            }
+        ],
+        "staticAbilities": [
             {
-                "id": "Autumn Willow, Harmony:2",
-                "trigger": {
-                    "type": "PermanentTappedForMana",
-                    "player": "You",
-                    "permanentFilter": {
-                        "cardPredicates": [
-                            "IsLand",
-                            "IsLand",
-                            "IsCreature"
-                        ]
-                    }
-                },
-                "binding": "ANY",
-                "effect": {
-                    "type": "AddMana",
-                    "color": "GREEN"
-                }
+                "type": "AdditionalManaOnSourceTap",
+                "sourceFilter": "land creature ctrl:you",
+                "color": "GREEN"
             }
         ]
     },
@@ -265,12 +253,16 @@
                             "tapped": true
                         },
                         {
-                            "type": "Goad",
-                            "target": {
-                                "type": "PipelineTarget",
-                                "collectionName": "createdTokens"
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Collection",
+                                "collection": "createdTokens"
                             },
-                            "duration": "Permanent"
+                            "body": {
+                                "type": "Goad",
+                                "target": "IterationEntity",
+                                "duration": "Permanent"
+                            }
                         }
                     ]
                 },
@@ -1123,7 +1115,7 @@
                     "type": "Gated",
                     "gate": "Gate.MayDecide",
                     "then": {
-                        "type": "DoubleSpellX",
+                        "type": "ChangeSpellX",
                         "target": "TriggeringEntity",
                         "setTo": 5
                     }
@@ -1490,7 +1482,11 @@
             }
         ],
         "commanderDeckRule": {
-            "allowAllLands": true
+            "offIdentity": {
+                "cardPredicates": [
+                    "IsLand"
+                ]
+            }
         }
     },
     "metadata": {
@@ -2293,55 +2289,56 @@
                                 }
                             },
                             "then": {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "LinkCollectionToPermanent",
-                                        "from": "matching2",
-                                        "permanent": "TriggeringEntity"
+                                "type": "GrantTriggeredAbility",
+                                "ability": {
+                                    "id": "Massimo, the Magician:1",
+                                    "trigger": {
+                                        "type": "DealsDamageEvent",
+                                        "damageType": "DamageCombat",
+                                        "recipient": {
+                                            "type": "RecipientPlayer",
+                                            "player": "Any"
+                                        }
                                     },
-                                    {
-                                        "type": "GrantTriggeredAbility",
-                                        "ability": {
-                                            "id": "Massimo, the Magician:1",
-                                            "trigger": {
-                                                "type": "DealsDamageEvent",
-                                                "damageType": "DamageCombat",
-                                                "recipient": {
-                                                    "type": "RecipientPlayer",
-                                                    "player": "Any"
-                                                }
+                                    "effect": {
+                                        "type": "Composite",
+                                        "effects": [
+                                            {
+                                                "type": "FilterCollection",
+                                                "from": "matching2",
+                                                "filter": {
+                                                    "statePredicates": [
+                                                        {
+                                                            "type": "InZone",
+                                                            "zone": "Exile"
+                                                        }
+                                                    ]
+                                                },
+                                                "storeMatching": "matching3"
                                             },
-                                            "effect": {
-                                                "type": "Composite",
-                                                "effects": [
-                                                    {
-                                                        "type": "GatherCards",
-                                                        "source": "FromLinkedExile",
-                                                        "storeAs": "gathered3"
-                                                    },
-                                                    {
-                                                        "type": "CopyCollectionIntoCollection",
-                                                        "from": "gathered3",
-                                                        "storeAs": "copies4"
-                                                    },
-                                                    {
-                                                        "type": "SelectFromCollection",
-                                                        "from": "copies4",
-                                                        "selection": "ChooseSpell",
-                                                        "storeSelected": "selected5",
-                                                        "selectedLabel": "Cast for free"
-                                                    },
-                                                    {
-                                                        "type": "CastFromCollectionWithoutPayingCost",
-                                                        "from": "selected5"
-                                                    }
-                                                ]
+                                            {
+                                                "type": "CopyCollectionIntoCollection",
+                                                "from": "matching3",
+                                                "storeAs": "copies4"
+                                            },
+                                            {
+                                                "type": "SelectFromCollection",
+                                                "from": "copies4",
+                                                "selection": "ChooseSpell",
+                                                "storeSelected": "selected5",
+                                                "selectedLabel": "Cast for free"
+                                            },
+                                            {
+                                                "type": "CastFromCollectionWithoutPayingCost",
+                                                "from": "selected5"
                                             }
-                                        },
-                                        "target": "TriggeringEntity",
-                                        "duration": "Permanent"
+                                        ]
                                     }
+                                },
+                                "target": "TriggeringEntity",
+                                "duration": "Permanent",
+                                "carryCollections": [
+                                    "matching2"
                                 ]
                             }
                         }
@@ -2389,7 +2386,9 @@
                 "trigger": {
                     "type": "DealsDamageEvent",
                     "sourceFilter": "ctrl:you",
-                    "exactAmount": 2
+                    "batch": true,
+                    "exactAmount": 2,
+                    "perSource": true
                 },
                 "binding": "ANY",
                 "effect": {
@@ -2526,8 +2525,26 @@
             }
         ],
         "commanderDeckRule": {
-            "allowBasicLands": true,
-            "unrestrictedCreaturesFromManaValue": 7
+            "offIdentity": {
+                "cardPredicates": [
+                    {
+                        "type": "Or",
+                        "predicates": [
+                            "IsBasicLand",
+                            {
+                                "type": "And",
+                                "predicates": [
+                                    "IsCreature",
+                                    {
+                                        "type": "ManaValueAtLeast",
+                                        "min": 7
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
         }
     },
     "metadata": {
@@ -2715,7 +2732,17 @@
                                     "event": {
                                         "type": "PlayerLostGameEvent",
                                         "requiredCounter": "CONTRACT",
-                                        "captureArtifactsAndCreatures": true
+                                        "capture": {
+                                            "cardPredicates": [
+                                                {
+                                                    "type": "Or",
+                                                    "predicates": [
+                                                        "IsCreature",
+                                                        "IsArtifact"
+                                                    ]
+                                                }
+                                            ]
+                                        }
                                     },
                                     "binding": "ANY"
                                 },
@@ -2970,7 +2997,7 @@
                 "id": "Olag and Miau, New Friends:1",
                 "trigger": {
                     "type": "ZoneChangeEvent",
-                    "filter": "creature Zombie ctrl:you",
+                    "filter": "permanent Zombie ctrl:you",
                     "to": "Battlefield"
                 },
                 "binding": "OTHER",
@@ -2986,7 +3013,7 @@
                 "targetRequirement": {
                     "type": "TargetObject",
                     "filter": {
-                        "baseFilter": "creature Cat ctrl:you"
+                        "baseFilter": "permanent Cat ctrl:you"
                     },
                     "id": "t0"
                 }
@@ -2995,7 +3022,7 @@
                 "id": "Olag and Miau, New Friends:2",
                 "trigger": {
                     "type": "ZoneChangeEvent",
-                    "filter": "creature Cat ctrl:you",
+                    "filter": "permanent Cat ctrl:you",
                     "to": "Battlefield"
                 },
                 "binding": "OTHER",
@@ -3011,7 +3038,7 @@
                 "targetRequirement": {
                     "type": "TargetObject",
                     "filter": {
-                        "baseFilter": "creature Zombie ctrl:you"
+                        "baseFilter": "permanent Zombie ctrl:you"
                     },
                     "id": "t1"
                 }
@@ -3028,7 +3055,7 @@
                     "amount": {
                         "type": "AggregateBattlefield",
                         "player": "You",
-                        "filter": "creature Cat|Zombie tapped"
+                        "filter": "permanent Cat|Zombie tapped"
                     },
                     "target": {
                         "type": "PlayerRef",
@@ -3227,44 +3254,6 @@
                         }
                     ]
                 }
-            },
-            {
-                "id": "Rikala, Homarid King:2",
-                "trigger": {
-                    "type": "PermanentTappedForMana",
-                    "player": "You",
-                    "permanentFilter": {
-                        "cardPredicates": [
-                            "IsLand",
-                            "IsLand",
-                            {
-                                "type": "HasSubtype",
-                                "subtype": "Island"
-                            }
-                        ]
-                    }
-                },
-                "binding": "ANY",
-                "effect": {
-                    "type": "AddMana",
-                    "color": "BLUE"
-                },
-                "interveningIf": {
-                    "type": "Compare",
-                    "left": {
-                        "type": "EntityProperty",
-                        "entity": "Self",
-                        "numericProperty": {
-                            "type": "CounterCount",
-                            "counterType": "TIDE"
-                        }
-                    },
-                    "operator": "GTE",
-                    "right": {
-                        "type": "Fixed",
-                        "amount": 3
-                    }
-                }
             }
         ],
         "staticAbilities": [
@@ -3284,6 +3273,38 @@
                 "toughnessBonus": {
                     "type": "Fixed",
                     "amount": 0
+                }
+            },
+            {
+                "type": "AdditionalManaOnSourceTap",
+                "sourceFilter": "land Island ctrl:you",
+                "color": "BLUE",
+                "amount": {
+                    "type": "Conditional",
+                    "condition": {
+                        "type": "Compare",
+                        "left": {
+                            "type": "EntityProperty",
+                            "entity": "Self",
+                            "numericProperty": {
+                                "type": "CounterCount",
+                                "counterType": "TIDE"
+                            }
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 3
+                        }
+                    },
+                    "ifTrue": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "ifFalse": {
+                        "type": "Fixed",
+                        "amount": 0
+                    }
                 }
             }
         ]
@@ -3484,7 +3505,8 @@
                 "effect": {
                     "type": "GrantKeyword",
                     "keyword": "CANT_BE_BLOCKED",
-                    "target": "TriggeringEntity"
+                    "target": "TriggeringEntity",
+                    "duration": "EndOfCombat"
                 }
             }
         ],
@@ -3639,8 +3661,20 @@
             }
         ],
         "commanderDeckRule": {
-            "allowBasicLands": true,
-            "unrestrictedCreatureType": "Angel"
+            "offIdentity": {
+                "cardPredicates": [
+                    {
+                        "type": "Or",
+                        "predicates": [
+                            "IsBasicLand",
+                            {
+                                "type": "HasSubtype",
+                                "subtype": "Angel"
+                            }
+                        ]
+                    }
+                ]
+            }
         }
     },
     "metadata": {
@@ -3842,9 +3876,32 @@
             }
         ],
         "commanderDeckRule": {
-            "allowBasicLands": true,
-            "unrestrictedSubtype": "Equipment",
-            "allowArtifactCreatures": true
+            "offIdentity": {
+                "cardPredicates": [
+                    {
+                        "type": "Or",
+                        "predicates": [
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    "IsBasicLand",
+                                    {
+                                        "type": "And",
+                                        "predicates": [
+                                            "IsArtifact",
+                                            "IsCreature"
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "HasSubtype",
+                                "subtype": "Equipment"
+                            }
+                        ]
+                    }
+                ]
+            }
         }
     },
     "metadata": {
@@ -3981,7 +4038,8 @@
                     },
                     "excludeSelf": true
                 },
-                "includeCreatureSpellsAndCards": true
+                "includeControlledSpells": true,
+                "includeOwnedCardsOutsideBattlefield": true
             }
         ]
     },
@@ -4114,8 +4172,20 @@
             }
         ],
         "commanderDeckRule": {
-            "allowBasicLands": true,
-            "unrestrictedSubtype": "Aura"
+            "offIdentity": {
+                "cardPredicates": [
+                    {
+                        "type": "Or",
+                        "predicates": [
+                            "IsBasicLand",
+                            {
+                                "type": "HasSubtype",
+                                "subtype": "Aura"
+                            }
+                        ]
+                    }
+                ]
+            }
         }
     },
     "metadata": {
@@ -4202,7 +4272,7 @@
                                                             "IsCreature"
                                                         ],
                                                         "statePredicates": [
-                                                            "MilledThisTurn"
+                                                            "PutIntoGraveyardFromLibraryThisTurn"
                                                         ]
                                                     }
                                                 },
@@ -4383,7 +4453,11 @@
             }
         ],
         "commanderDeckRule": {
-            "allowBasicLands": true,
+            "offIdentity": {
+                "cardPredicates": [
+                    "IsBasicLand"
+                ]
+            },
             "additionalInstantSorceryColors": 1
         }
     },
@@ -4593,8 +4667,20 @@
             }
         ],
         "commanderDeckRule": {
-            "allowBasicLands": true,
-            "unrestrictedCreatureType": "Phyrexian"
+            "offIdentity": {
+                "cardPredicates": [
+                    {
+                        "type": "Or",
+                        "predicates": [
+                            "IsBasicLand",
+                            {
+                                "type": "HasSubtype",
+                                "subtype": "Phyrexian"
+                            }
+                        ]
+                    }
+                ]
+            }
         }
     },
     "metadata": {

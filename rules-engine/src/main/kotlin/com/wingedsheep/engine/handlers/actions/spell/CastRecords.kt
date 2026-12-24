@@ -377,7 +377,7 @@ internal class CastRecords(
         authorization.limitedTopLibraryCastSource?.let { source ->
             newState = newState.updateEntity(source) { c ->
                 val tracker = c.get<CastFromTopOfLibraryUsesThisTurnComponent>()
-                c.with(CastFromTopOfLibraryUsesThisTurnComponent(uses = (tracker?.uses ?: 0) + 1))
+                c.with(CastFromTopOfLibraryUsesThisTurnComponent(uses = (tracker?.uses ?: 0) + 1, lastPlayed = action.cardId))
             }
         }
 

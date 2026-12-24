@@ -20,7 +20,7 @@ val MaularTheNextEvolution = card("Maular, the Next Evolution") {
         "Whenever a creature you control with mana value 7 or greater attacks, double its power and " +
         "toughness until end of turn."
 
-    commanderDeckRule = CommanderDeckRule(allowBasicLands = true, unrestrictedCreaturesFromManaValue = 7)
+    commanderDeckRule = CommanderDeckRule(offIdentity = GameObjectFilter.BasicLand or GameObjectFilter.Creature.manaValueAtLeast(7))
 
     triggeredAbility {
         trigger = Triggers.a(GameObjectFilter.Creature.youControl().manaValueAtLeast(7)).attacks()

@@ -1,8 +1,12 @@
 package com.wingedsheep.ai.engine
 
 import com.wingedsheep.engine.core.CardsSelectedResponse
+import com.wingedsheep.engine.core.ChooseOptionDecision
+import com.wingedsheep.engine.core.DecisionContext
 import com.wingedsheep.engine.core.NumberChosenResponse
+import com.wingedsheep.engine.core.OptionChosenResponse
 import com.wingedsheep.engine.core.SecretChoiceContinuation
+import com.wingedsheep.engine.core.suspendForDecision
 import com.wingedsheep.engine.handlers.DecisionHandler
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.support.GameTestDriver
@@ -68,7 +72,7 @@ class SecretChoiceDecisionTest : FunSpec({
         val d = driver()
         val enemy = d.putPermanentOnBattlefield(d.player1, "Grizzly Bears")
         val own = d.putPermanentOnBattlefield(d.player2, "Serra Angel")
-        val effect = SecretChoiceEffect(choice = SecretChoice.Entity("pool", storeMostChosen = "winners"))
+        val effect = SecretChoiceEffect(choice = SecretChoice.Entity("pool", storeChosen = "winners"))
         fun withHiddenVote(vote: com.wingedsheep.sdk.model.EntityId?) = DecisionHandler().createCardSelectionDecision(
             state = d.state, playerId = d.player2, sourceId = null, sourceName = null,
             prompt = "Secretly choose a permanent", options = listOf(enemy, own), minSelections = 0, maxSelections = 1,
@@ -86,7 +90,7 @@ class SecretChoiceDecisionTest : FunSpec({
     test("optional secret creature ballots abstain when only our own creatures are eligible") {
         val d = driver()
         val own = d.putPermanentOnBattlefield(d.player2, "Grizzly Bears")
-        val effect = SecretChoiceEffect(choice = SecretChoice.Entity("pool", storeMostChosen = "winners"))
+        val effect = SecretChoiceEffect(choice = SecretChoice.Entity("pool", storeChosen = "winners"))
         val state = DecisionHandler().createCardSelectionDecision(
             state = d.state, playerId = d.player2, sourceId = null, sourceName = null,
             prompt = "Secretly choose a permanent", options = listOf(own), minSelections = 0, maxSelections = 1,
@@ -95,5 +99,23 @@ class SecretChoiceDecisionTest : FunSpec({
         val responder = DecisionResponder(GameSimulator(d.cardRegistry), AIPlayer.defaultEvaluator())
         val response = responder.respond(state, state.pendingDecision!!, d.player2) as CardsSelectedResponse
         response.selectedCards shouldBe emptyList()
+    }
+
+    test("a secret word choice is independent of the opponent's committed word") {
+        val d = driver()
+        val effect = SecretChoiceEffect(choice = SecretChoice.Word(listOf("Silence", "Snitch")))
+        val question = ChooseOptionDecision("word", d.player2, "Choose secretly", DecisionContext(), effect.choice.let { it as SecretChoice.Word }.choices)
+        fun answersAgainst(word: String): List<Int> {
+            val state = d.state.suspendForDecision(
+                { question },
+                SecretChoiceContinuation(effect, EffectContext(null, d.player1), d.player2,
+                    remainingPlayers = emptyList(), words = mapOf(d.player1 to word)),
+            ).state
+            val responder = DecisionResponder(GameSimulator(d.cardRegistry), AIPlayer.defaultEvaluator(), secretChoiceRandom = Random(42))
+            return List(30) { (responder.respond(state, state.pendingDecision!!, d.player2) as OptionChosenResponse).optionIndex }
+        }
+        val answers = answersAgainst("Silence")
+        answers shouldBe answersAgainst("Snitch")
+        answers.toSet() shouldBe setOf(0, 1)
     }
 })

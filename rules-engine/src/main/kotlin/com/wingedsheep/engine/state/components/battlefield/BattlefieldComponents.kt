@@ -56,6 +56,10 @@ data class PhasedOutComponent(
     val phaseInOnSourceLeaves: EntityId? = null,
     /** Tap this permanent when it phases back in (Oubliette: "Tap that creature as it phases in"). */
     val tapOnPhaseIn: Boolean = false,
+    /** The source's own printed ability phases this in, so its leaving alone doesn't (The Pandorica). */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val returnsByAbility: Boolean = false,
     /**
      * When non-null, this permanent can't phase in until the lock is released (The Phasing of
      * Zhalfir, Teferi, Timeless Voyager). The untap step skips it while the lock is present.
@@ -119,7 +123,11 @@ data object CastFromHandComponent : Component
 data class WasCastComponent(
     val castBy: EntityId? = null,
     /** The keyword whose alternative cost was paid, for enters triggers such as "if it emerged". */
-    val castUsing: Keyword? = null
+    val castUsing: Keyword? = null,
+    /** What was sacrificed to cast it, for "the sacrificed creature's toughness" (Adipose Offspring). */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val sacrificed: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot> = emptyList()
 ) : Component
 
 /**
@@ -2052,7 +2060,9 @@ data object MayCastFromGraveyardUsedThisTurnComponent : Component
  */
 @Serializable
 data class CastFromTopOfLibraryUsesThisTurnComponent(
-    val uses: Int = 1
+    val uses: Int = 1,
+    /** The card played with the latest use, for the permission's own "when you do" (The Fourth Doctor). */
+    val lastPlayed: EntityId? = null
 ) : Component
 
 /**

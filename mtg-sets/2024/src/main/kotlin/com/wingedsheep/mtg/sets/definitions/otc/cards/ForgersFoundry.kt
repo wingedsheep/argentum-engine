@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.TimingRule
 import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.scripting.effects.ExiledSpellRider
 import com.wingedsheep.sdk.scripting.events.SpellCastPredicate
 
 val ForgersFoundry = card("Forger's Foundry") {
@@ -33,7 +34,7 @@ val ForgersFoundry = card("Forger's Foundry") {
             requires = setOf(SpellCastPredicate.PaidWithManaFromSource)
         )
         optional = true
-        effect = Effects.MarkSpellExileWithCounters(count = 0)
+        effect = Effects.MarkSpellExileOnResolve(ExiledSpellRider.LINK_TO_SOURCE)
     }
 
     activatedAbility {

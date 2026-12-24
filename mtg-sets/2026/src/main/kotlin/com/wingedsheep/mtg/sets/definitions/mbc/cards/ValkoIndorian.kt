@@ -18,7 +18,7 @@ val ValkoIndorian = card("Valko Indorian") {
         "basic land cards.\n" +
         "Phyrexian creatures you control have menace and lifelink."
 
-    commanderDeckRule = CommanderDeckRule(allowBasicLands = true, unrestrictedCreatureType = "Phyrexian")
+    commanderDeckRule = CommanderDeckRule(offIdentity = GameObjectFilter.BasicLand or GameObjectFilter.Any.withSubtype("Phyrexian"))
 
     staticAbility {
         ability = GrantKeyword(Keyword.MENACE, GroupFilter(GameObjectFilter.Creature.youControl().withSubtype("Phyrexian")))

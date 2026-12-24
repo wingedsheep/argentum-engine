@@ -33,8 +33,7 @@ val CaptainKirkBoldlyGoing = card("Captain Kirk, Boldly Going") {
         effect = Patterns.Library.searchLibraryAndOrGraveyard(
             filter = GameObjectFilter.BasicLand or GameObjectFilter.Any.named("Starship Enterprise"),
             destination = SearchDestination.HAND,
-            reveal = true,
-            optional = true
+            reveal = true
         )
     }
 

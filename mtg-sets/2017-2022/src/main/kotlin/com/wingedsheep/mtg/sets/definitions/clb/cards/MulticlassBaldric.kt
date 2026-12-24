@@ -22,22 +22,22 @@ val MulticlassBaldric = card("Multiclass Baldric") {
 
     staticAbility {
         ability = GrantKeyword(Keyword.LIFELINK, Filters.EquippedCreature)
-        condition = Conditions.YouControl(GameObjectFilter.Creature.withSubtype("Cleric"))
+        condition = Conditions.YouControl(GameObjectFilter.Permanent.withSubtype("Cleric"))
     }
 
     staticAbility {
         ability = GrantKeyword(Keyword.DEATHTOUCH, Filters.EquippedCreature)
-        condition = Conditions.YouControl(GameObjectFilter.Creature.withSubtype("Rogue"))
+        condition = Conditions.YouControl(GameObjectFilter.Permanent.withSubtype("Rogue"))
     }
 
     staticAbility {
         ability = GrantKeyword(Keyword.HASTE, Filters.EquippedCreature)
-        condition = Conditions.YouControl(GameObjectFilter.Creature.withSubtype("Warrior"))
+        condition = Conditions.YouControl(GameObjectFilter.Permanent.withSubtype("Warrior"))
     }
 
     staticAbility {
         ability = GrantKeyword(Keyword.FLYING, Filters.EquippedCreature)
-        condition = Conditions.YouControl(GameObjectFilter.Creature.withSubtype("Wizard"))
+        condition = Conditions.YouControl(GameObjectFilter.Permanent.withSubtype("Wizard"))
     }
 
     replacementEffect(

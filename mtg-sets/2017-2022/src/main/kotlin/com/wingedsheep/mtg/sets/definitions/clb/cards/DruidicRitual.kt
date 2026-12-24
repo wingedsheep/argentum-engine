@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.FeasibilityCheck
 
 val DruidicRitual = card("Druidic Ritual") {
     manaCost = "{2}{G}"
@@ -15,7 +16,7 @@ val DruidicRitual = card("Druidic Ritual") {
         "graveyard to your hand. (To mill a card, put the top card of your library into your graveyard.)"
 
     spell {
-        effect = Effects.May(Patterns.Library.mill(3)) then Effects.Pipeline {
+        effect = Effects.May(Patterns.Library.mill(3), feasibility = FeasibilityCheck.HasCardsInZone(Zone.LIBRARY, count = 3)) then Effects.Pipeline {
             val grave = gather(Zone.GRAVEYARD)
             toHand(chooseUpTo(1, grave, filter = GameObjectFilter.Creature))
             toHand(chooseUpTo(1, grave, filter = GameObjectFilter.Land))

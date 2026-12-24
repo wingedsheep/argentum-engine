@@ -23,7 +23,7 @@ val SelumaLightOfAysen = card("Seluma, Light of Aysen") {
         "Whenever Seluma deals combat damage to a player, return target Angel creature card from your " +
         "graveyard to the battlefield."
 
-    commanderDeckRule = CommanderDeckRule(allowBasicLands = true, unrestrictedCreatureType = "Angel")
+    commanderDeckRule = CommanderDeckRule(offIdentity = GameObjectFilter.BasicLand or GameObjectFilter.Any.withSubtype("Angel"))
 
     keywords(Keyword.FLYING)
 

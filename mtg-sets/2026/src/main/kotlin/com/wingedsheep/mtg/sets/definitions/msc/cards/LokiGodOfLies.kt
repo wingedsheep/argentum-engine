@@ -23,7 +23,6 @@ val LokiGodOfLies = card("Loki, God of Lies") {
 
     triggeredAbility {
         trigger = Triggers.you.casts(requires = setOf(SpellCastPredicate.TargetsMatching(GameObjectFilter.Creature, only = true)))
-        triggerRestriction = Conditions.TriggeringSpellHasSingleTarget
         effect = Effects.ForEachInCollection(
             CollectionSlot.TriggerCaptured,
             Effects.GainControl(EffectTarget.IterationEntity, Duration.EndOfTurn) then

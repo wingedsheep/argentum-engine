@@ -1035,7 +1035,8 @@
                 "amount": {
                     "type": "SpellsCastThisTurn",
                     "excludeSelf": true,
-                    "sumManaValue": true
+                    "aggregation": "SUM",
+                    "property": "MANA_VALUE"
                 },
                 "target": "IterationEntity"
             }
@@ -1874,7 +1875,7 @@
                             "type": "ForEach",
                             "space": {
                                 "type": "IterationSpace.Players",
-                                "players": "Each",
+                                "players": "ActivePlayerFirst",
                                 "readsCollections": [
                                     "players1",
                                     "collected2",
@@ -1893,7 +1894,7 @@
                             "type": "ForEach",
                             "space": {
                                 "type": "IterationSpace.Players",
-                                "players": "Each",
+                                "players": "ActivePlayerFirst",
                                 "readsCollections": [
                                     "players1",
                                     "collected2",
@@ -7272,8 +7273,12 @@
                         "gate": {
                             "type": "Gate.MayPay",
                             "cost": {
-                                "type": "PayLife",
-                                "amount": 3
+                                "type": "PayDynamicLife",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                },
+                                "payer": "TriggeringPlayer"
                             }
                         },
                         "then": {
@@ -7596,10 +7601,7 @@
                     "type": "ForEach",
                     "space": {
                         "type": "IterationSpace.Players",
-                        "players": "EachOpponent",
-                        "readsCollections": [
-                            "number0"
-                        ]
+                        "players": "EachOpponent"
                     },
                     "body": {
                         "type": "Composite",
@@ -7643,54 +7645,56 @@
                                 },
                                 "storeSelected": "selected3",
                                 "prompt": "Exile a creature with the greatest power"
-                            },
-                            {
-                                "type": "StoreNumber",
-                                "name": "number4",
-                                "amount": {
-                                    "type": "EntityProperty",
-                                    "entity": {
-                                        "type": "PipelineTarget",
-                                        "collectionName": "selected3"
-                                    },
-                                    "numericProperty": "Power"
-                                }
-                            },
-                            {
-                                "type": "MoveCollection",
-                                "from": "selected3",
-                                "destination": {
-                                    "type": "ToZone",
-                                    "zone": "Exile"
-                                }
-                            },
-                            {
-                                "type": "Gated",
-                                "gate": {
-                                    "type": "Gate.WhenCondition",
-                                    "condition": {
-                                        "type": "Compare",
-                                        "left": {
-                                            "type": "VariableReference",
-                                            "variableName": "number0"
-                                        },
-                                        "operator": "GTE",
-                                        "right": {
-                                            "type": "Fixed",
-                                            "amount": 2
-                                        }
-                                    }
-                                },
-                                "then": {
-                                    "type": "DealDamage",
-                                    "amount": {
-                                        "type": "VariableReference",
-                                        "variableName": "number4"
-                                    },
-                                    "target": "Controller"
-                                }
                             }
                         ]
+                    },
+                    "collectCollections": {
+                        "selected3": "collected4"
+                    }
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "collected4",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Exile"
+                    }
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "VariableReference",
+                                "variableName": "number0"
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 2
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "ForEach",
+                        "space": {
+                            "type": "IterationSpace.Collection",
+                            "collection": "collected4"
+                        },
+                        "body": {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "EntityProperty",
+                                "entity": "IterationEntity",
+                                "numericProperty": "Power"
+                            },
+                            "target": {
+                                "type": "PlayerRef",
+                                "player": "ControllerOfIterationEntity"
+                            }
+                        }
                     }
                 }
             ]
@@ -9059,9 +9063,8 @@
                                 }
                             },
                             {
-                                "type": "MarkSpellExileWithCounters",
-                                "target": "Self",
-                                "count": 0
+                                "type": "MarkSpellExileOnResolve",
+                                "target": "Self"
                             }
                         ]
                     }

@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.conditions.PlayerHasDesignation
+import com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender
 import com.wingedsheep.sdk.scripting.references.Player
 
 val UndercellarSweep = card("Undercellar Sweep") {
@@ -30,7 +31,7 @@ val UndercellarSweep = card("Undercellar Sweep") {
             power = 1, toughness = 1, count = 2,
             creatureTypes = setOf("Soldier"),
             colors = setOf(Color.WHITE),
-            tapped = true, attacking = true,
+            tapped = true, attacking = true, attackDefender = EnteringAttackDefender.CONTROLLER_CHOOSES,
             imageUri = "https://cards.scryfall.io/normal/front/b/5/b5000cf8-2104-4d85-95df-29efa92256f6.jpg?1783922324"
         )
     }

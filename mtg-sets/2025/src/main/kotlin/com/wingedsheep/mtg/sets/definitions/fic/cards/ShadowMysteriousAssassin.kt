@@ -32,7 +32,7 @@ val ShadowMysteriousAssassin = card("Shadow, Mysterious Assassin") {
             ifNotEmpty(chosen) {
                 sacrifice(chosen)
                 run(Effects.DrawCards(2))
-                run(Effects.LoseLife(DynamicAmounts.manaValueOf(chosen), EffectTarget.PlayerRef(Player.EachOpponent)))
+                run(Effects.LoseLife(DynamicAmounts.manaValueOf(chosen.asTarget), EffectTarget.PlayerRef(Player.EachOpponent)))
             }
         }
     }

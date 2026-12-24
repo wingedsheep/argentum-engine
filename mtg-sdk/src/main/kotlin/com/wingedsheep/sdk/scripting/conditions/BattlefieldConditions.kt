@@ -264,6 +264,16 @@ data object TriggeringSpellHasSingleTarget : Condition {
 }
 
 /**
+ * "When you do", for a source whose own once-each-turn permission lets you play a card: the triggering
+ * card is the one just played with that permission, not one played some other way (The Fourth Doctor).
+ */
+@SerialName("TriggeringCardPlayedWithSourcePermission")
+@Serializable
+data object TriggeringCardPlayedWithSourcePermission : Condition {
+    override val description: String = "if you played it this way"
+}
+
+/**
  * Condition: "if [target] is a player".
  *
  * True when the context target at [targetIndex] is a player (rather than a permanent, spell, or

@@ -1028,7 +1028,8 @@ class CastZoneResolver(
                 if (unwrapped is PlayLandsAndCastFilteredFromTopOfLibrary) {
                     // A null spellFilter is a lands-only permission: nothing is castable.
                     val spellFilter = unwrapped.spellFilter
-                    if (spellFilter != null && admits(state, playerId, entityId, spellFilter, cardId)) return true
+                    if (spellFilter != null && !unwrapped.isSpent(state, entityId) &&
+                        admits(state, playerId, entityId, spellFilter, cardId)) return true
                 }
             }
         }
@@ -1059,9 +1060,13 @@ class CastZoneResolver(
                     ability.ability
                 } else ability
                 if (unwrapped is PlayFromTopOfLibrary) return null
-                if (unwrapped is PlayLandsAndCastFilteredFromTopOfLibrary &&
+                if (unwrapped is PlayLandsAndCastFilteredFromTopOfLibrary && !unwrapped.isSpent(state, entityId) &&
                     unwrapped.spellFilter?.let { admits(state, playerId, entityId, it, cardId) } == true
-                ) return null
+                ) {
+                    if (!unwrapped.oncePerTurn) return null
+                    if (limitedSource == null) limitedSource = entityId
+                    continue
+                }
                 if (unwrapped !is CastSpellTypesFromTopOfLibrary ||
                     !admits(state, playerId, entityId, unwrapped.filter, cardId)
                 ) continue
@@ -1147,7 +1152,7 @@ class CastZoneResolver(
                     if (!conditionEvaluator.evaluate(state, ability.condition, ctx)) continue
                     ability.ability
                 } else ability
-                if (unwrapped is PlayLandsAndCastFilteredFromTopOfLibrary &&
+                if (unwrapped is PlayLandsAndCastFilteredFromTopOfLibrary && !unwrapped.isSpent(state, entityId) &&
                     unwrapped.spellFilter?.let { admits(state, playerId, entityId, it, cardId) } == true
                 ) return null
                 if (unwrapped !is CastSpellTypesFromTopOfLibrary ||
@@ -1333,8 +1338,12 @@ internal fun PlayLandsAndCastFilteredFromTopOfLibrary.allowsLand(
     playerId: EntityId,
     source: EntityId,
     cardId: EntityId,
-): Boolean = landFilter == GameObjectFilter.Land ||
+): Boolean = !isSpent(state, source) && (landFilter == GameObjectFilter.Land ||
     predicates.matches(
         state, state.projectedState, cardId, landFilter,
         PredicateContext(controllerId = playerId, sourceId = source),
-    )
+    ))
+
+/** Whether a "once each turn" top-of-library permission of [source] has been used this turn. */
+internal fun PlayLandsAndCastFilteredFromTopOfLibrary.isSpent(state: GameState, source: EntityId): Boolean =
+    oncePerTurn && state.getEntity(source)?.has<CastFromTopOfLibraryUsesThisTurnComponent>() == true

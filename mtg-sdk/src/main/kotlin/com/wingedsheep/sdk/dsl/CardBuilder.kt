@@ -371,7 +371,6 @@ class CardBuilder(private val name: String) : ScriptDeclarations() {
      * [auraTarget] as the printed enchant restriction; this only narrows the cast-time choice.
      */
     var auraCastTarget: TargetRequirement? = null
-    var flashAuraTarget: com.wingedsheep.sdk.scripting.targets.TargetObject? = null
 
     /**
      * Morph cost as a mana cost string (e.g., "{2}{U}").
@@ -974,7 +973,6 @@ class CardBuilder(private val name: String) : ScriptDeclarations() {
             spellWaterbend = spellWaterbend,
             auraTarget = auraTarget,
             auraCastTarget = auraCastTarget,
-            flashAuraTarget = flashAuraTarget,
             castRestrictions = spellBuilder?.restrictions ?: emptyList(),
             castTimeCreatureTypeChoice = castTimeCreatureTypeChoice,
             cantBeCountered = cantBeCountered,

@@ -73,6 +73,15 @@ object DefenderBypass {
         predicateEvaluator: PredicateEvaluator
     ): Boolean {
         val projected = state.projectedState
+        // A grant held by a player ("creatures you control with defender can attack this turn as though
+        // they didn't have defender", Wakestone Gargoyle) covers whatever that player controls by now.
+        for (grant in projected.liveStaticGrants) {
+            val ability = grant.ability as? CanAttackDespiteDefender ?: continue
+            if (grant.entityId !in state.turnOrder) continue
+            if (!predicateEvaluator.matchesStaticGroup(state, projected, grant.entityId, entityId, ability.filter, grant.entityId)) continue
+            val holder = EffectContext(sourceId = grant.entityId, controllerId = grant.entityId)
+            if (conditionHolds(state, ability, holder, predicateEvaluator = predicateEvaluator)) return true
+        }
         for (permanentId in state.getBattlefield()) {
             val permanent = state.getEntity(permanentId) ?: continue
             if (permanent.has<FaceDownComponent>()) continue

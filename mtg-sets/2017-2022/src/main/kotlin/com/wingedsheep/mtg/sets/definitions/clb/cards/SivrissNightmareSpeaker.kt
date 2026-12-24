@@ -21,10 +21,13 @@ val SivrissNightmareSpeaker = card("Sivriss, Nightmare Speaker") {
         "Choose a Background (You can have a Background as a second commander.)"
 
     activatedAbility {
-        cost = Costs.Composite(Costs.Tap, Costs.SacrificeAnother(GameObjectFilter.Creature or GameObjectFilter.Artifact))
+        cost = Costs.Composite(Costs.Tap, Costs.Sacrifice(GameObjectFilter.Creature.notSourceItself() or GameObjectFilter.Artifact))
         effect = Effects.ForEachPlayer(Player.EachOpponent, Effects.Pipeline {
-            val milled = mill(1)
-            run(Effects.May(Effects.LoseLife(3, EffectTarget.IterationEntity), otherwise = Effects.Pipeline { toHand(milled) }, decisionMaker = EffectTarget.IterationEntity))
+            // You mill; the opponent being visited decides and pays.
+            val milled = mill(1, Player.ControllerOfSource)
+            run(Effects.PayOrSuffer(
+                cost = Costs.pay.PayLife(3), suffer = Effects.Pipeline { toHand(milled) }, player = EffectTarget.Controller
+            ))
         })
     }
 

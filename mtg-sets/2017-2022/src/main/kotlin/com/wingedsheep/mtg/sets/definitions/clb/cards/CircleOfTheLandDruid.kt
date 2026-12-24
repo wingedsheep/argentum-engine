@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.FeasibilityCheck
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 val CircleOfTheLandDruid = card("Circle of the Land Druid") {
@@ -22,7 +23,7 @@ val CircleOfTheLandDruid = card("Circle of the Land Druid") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        effect = Effects.May(Patterns.Library.mill(4))
+        effect = Effects.May(Patterns.Library.mill(4), feasibility = FeasibilityCheck.HasCardsInZone(Zone.LIBRARY, count = 4))
     }
 
     triggeredAbility {

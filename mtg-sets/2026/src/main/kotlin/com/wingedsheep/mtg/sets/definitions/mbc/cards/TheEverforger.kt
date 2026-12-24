@@ -19,7 +19,10 @@ val TheEverforger = card("The Everforger") {
         "Whenever you cast an artifact creature or Equipment spell, you may copy that spell. Do this only " +
         "once each turn. (The copy becomes a token.)"
 
-    commanderDeckRule = CommanderDeckRule(allowBasicLands = true, allowArtifactCreatures = true, unrestrictedSubtype = "Equipment")
+    commanderDeckRule = CommanderDeckRule(
+        offIdentity = GameObjectFilter.BasicLand or GameObjectFilter.ArtifactCreature or
+            GameObjectFilter.Any.withSubtype("Equipment")
+    )
 
     triggeredAbility {
         trigger = Triggers.you.casts(GameObjectFilter.ArtifactCreature or GameObjectFilter.Any.withSubtype("Equipment"))

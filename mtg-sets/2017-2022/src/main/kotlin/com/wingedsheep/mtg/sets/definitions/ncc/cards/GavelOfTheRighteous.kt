@@ -48,6 +48,7 @@ val GavelOfTheRighteous = card("Gavel of the Righteous") {
         cost = Costs.RemoveCounterFromSelf(null)
         val t = target(TargetFilter.CreatureYouControl)
         effect = Effects.AttachEquipment(t)
+        isEquipAbility = true
         timing = TimingRule.SorcerySpeed
     }
 

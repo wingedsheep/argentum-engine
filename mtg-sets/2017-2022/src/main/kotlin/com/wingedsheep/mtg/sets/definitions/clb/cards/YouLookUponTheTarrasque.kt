@@ -5,10 +5,9 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.BlockerQuota
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.MustBeBlocked
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val YouLookUponTheTarrasque = card("You Look Upon the Tarrasque") {
     manaCost = "{4}{G}"
@@ -23,7 +22,7 @@ val YouLookUponTheTarrasque = card("You Look Upon the Tarrasque") {
     spell {
         modal(chooseCount = 1) {
             mode("Run and Hide") {
-                effect = Effects.PreventDamage(combatOnly = true) then Effects.ForEachInGroup(GroupFilter.AllCreaturesYouControl, Effects.PreventDamage(target = EffectTarget.IterationEntity, combatOnly = true))
+                effect = Effects.PreventDamage(toGroup = GameObjectFilter.Creature.youControl(), alsoToYou = true, combatOnly = true)
             }
             mode("Gather Your Courage") {
                 val t = target(TargetFilter.Creature)

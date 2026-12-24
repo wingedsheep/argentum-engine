@@ -221,7 +221,7 @@ class DiscardAndDrawContinuationResumer(
 
         // All players have discarded - apply life loss
         val lifeLossResult = EachPlayerDiscardsOrLoseLifeExecutor.applyLifeLoss(
-            newState, newDiscardedCreature, continuation.lifeLoss, services.predicateEvaluator
+            newState, newDiscardedCreature, continuation.lifeLoss, services.predicateEvaluator, continuation.controllerId
         )
 
         return ExecutionResult(
@@ -240,7 +240,7 @@ class DiscardAndDrawContinuationResumer(
         if (continuation.remainingPlayers.isEmpty()) {
             // All done - apply life loss
             val lifeLossResult = EachPlayerDiscardsOrLoseLifeExecutor.applyLifeLoss(
-                state, continuation.discardedCreature, continuation.lifeLoss, services.predicateEvaluator
+                state, continuation.discardedCreature, continuation.lifeLoss, services.predicateEvaluator, continuation.controllerId
             )
             return ExecutionResult(
                 lifeLossResult.state,

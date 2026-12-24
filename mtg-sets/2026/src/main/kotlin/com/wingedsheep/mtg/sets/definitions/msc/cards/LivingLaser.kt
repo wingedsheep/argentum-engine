@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val LivingLaser = card("Living Laser") {
@@ -27,6 +28,7 @@ val LivingLaser = card("Living Laser") {
         trigger = Triggers.self.attacks()
         effect = Effects.CreateTokenCopyOfTarget(
             target = EffectTarget.Self, count = DynamicAmounts.cardsDiscardedThisTurn(), tapped = true, attacking = true,
+            attackDefender = EnteringAttackDefender.CONTROLLER_CHOOSES,
             removedSupertypes = setOf(Supertype.LEGENDARY), exileAtStep = Step.END
         )
     }

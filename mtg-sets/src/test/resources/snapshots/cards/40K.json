@@ -2240,8 +2240,22 @@
                             }
                         },
                         {
-                            "type": "SelectFromCollection",
+                            "type": "FilterCollection",
                             "from": "collected3",
+                            "filter": {
+                                "cardPredicates": [
+                                    "IsPermanent",
+                                    {
+                                        "type": "NotKeyword",
+                                        "keyword": "INDESTRUCTIBLE"
+                                    }
+                                ]
+                            },
+                            "storeMatching": "matching4"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "matching4",
                             "selection": {
                                 "type": "Random",
                                 "count": {
@@ -2249,11 +2263,11 @@
                                     "amount": 1
                                 }
                             },
-                            "storeSelected": "selected4"
+                            "storeSelected": "selected5"
                         },
                         {
                             "type": "MoveCollection",
-                            "from": "selected4",
+                            "from": "selected5",
                             "destination": {
                                 "type": "ToZone",
                                 "zone": "Graveyard"
@@ -3512,9 +3526,8 @@
                     "scope": "AttachedTo"
                 },
                 "powerBonus": {
-                    "type": "EntityProperty",
-                    "entity": "LinkedExiledCard",
-                    "numericProperty": "Power"
+                    "type": "ContextProperty",
+                    "key": "LINKED_EXILE_TOTAL_POWER"
                 },
                 "toughnessBonus": {
                     "type": "Fixed",
@@ -3587,7 +3600,7 @@
                                         "type": "ManaValueAtMostDynamic",
                                         "amount": {
                                             "type": "AggregateBattlefield",
-                                            "player": "You",
+                                            "player": "Each",
                                             "filter": "creature attacking"
                                         }
                                     }
@@ -4943,6 +4956,16 @@
         "FLYING",
         "CASCADE"
     ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Heralds of Tzeentch:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": "Cascade",
+                "descriptionOverride": "Cascade"
+            }
+        ]
+    },
     "metadata": {
         "collectorNumber": "23",
         "rarity": "UNCOMMON",
@@ -5680,7 +5703,8 @@
                                 "VIGILANCE"
                             ],
                             "imageUri": "https://cards.scryfall.io/normal/front/2/0/2077e1c1-744b-4379-b4ab-220642873c2d.jpg?1783920668",
-                            "attacking": true
+                            "attacking": true,
+                            "attackDefender": "CONTROLLER_CHOOSES"
                         },
                         {
                             "type": "ForEach",
@@ -5824,8 +5848,17 @@
             {
                 "id": "Khârn the Betrayer:1",
                 "trigger": {
-                    "type": "ControlChangeEvent",
-                    "direction": "LOST"
+                    "type": "AnyOfEvents",
+                    "events": [
+                        {
+                            "type": "ZoneChangeEvent",
+                            "from": "Battlefield"
+                        },
+                        {
+                            "type": "ControlChangeEvent",
+                            "direction": "LOST"
+                        }
+                    ]
                 },
                 "effect": {
                     "type": "DrawCards",
@@ -6168,7 +6201,15 @@
                 },
                 "target": "IterationEntity"
             }
-        }
+        },
+        "triggeredAbilities": [
+            {
+                "id": "Let the Galaxy Burn:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": "Cascade",
+                "descriptionOverride": "Cascade"
+            }
+        ]
     },
     "metadata": {
         "collectorNumber": "81",
@@ -7361,6 +7402,10 @@
                                 "amount": 3
                             },
                             "target": "Controller"
+                        },
+                        "flipper": {
+                            "type": "PlayerRef",
+                            "player": "ControllerOfSource"
                         }
                     }
                 }
@@ -7882,6 +7927,12 @@
         "triggeredAbilities": [
             {
                 "id": "Noise Marine:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": "Cascade",
+                "descriptionOverride": "Cascade"
+            },
+            {
+                "id": "Noise Marine:2",
                 "trigger": {
                     "type": "ZoneChangeEvent",
                     "to": "Battlefield"
@@ -8141,52 +8192,71 @@
                 "binding": "ANY",
                 "effect": {
                     "type": "Gated",
-                    "gate": "Gate.MayDecide",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "AggregateZone",
+                                "player": "You",
+                                "zone": "Hand"
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 2
+                            }
+                        }
+                    },
                     "then": {
                         "type": "Gated",
-                        "gate": {
-                            "type": "Gate.DoAction",
-                            "action": {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "GatherCards",
-                                        "source": {
-                                            "type": "FromZone",
-                                            "zone": "Hand"
-                                        },
-                                        "storeAs": "hand"
-                                    },
-                                    {
-                                        "type": "SelectFromCollection",
-                                        "from": "hand",
-                                        "selection": {
-                                            "type": "ChooseExactly",
-                                            "count": {
-                                                "type": "Fixed",
-                                                "amount": 2
-                                            }
-                                        },
-                                        "storeSelected": "discarded",
-                                        "prompt": "Choose 2 cards to discard"
-                                    },
-                                    {
-                                        "type": "MoveCollection",
-                                        "from": "discarded",
-                                        "destination": {
-                                            "type": "ToZone",
-                                            "zone": "Graveyard"
-                                        },
-                                        "moveType": "Discard"
-                                    }
-                                ]
-                            }
-                        },
+                        "gate": "Gate.MayDecide",
                         "then": {
-                            "type": "MoveToZone",
-                            "target": "Self",
-                            "destination": "Hand",
-                            "fromZone": "Graveyard"
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.DoAction",
+                                "action": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "GatherCards",
+                                            "source": {
+                                                "type": "FromZone",
+                                                "zone": "Hand"
+                                            },
+                                            "storeAs": "hand"
+                                        },
+                                        {
+                                            "type": "SelectFromCollection",
+                                            "from": "hand",
+                                            "selection": {
+                                                "type": "ChooseExactly",
+                                                "count": {
+                                                    "type": "Fixed",
+                                                    "amount": 2
+                                                }
+                                            },
+                                            "storeSelected": "discarded",
+                                            "prompt": "Choose 2 cards to discard"
+                                        },
+                                        {
+                                            "type": "MoveCollection",
+                                            "from": "discarded",
+                                            "destination": {
+                                                "type": "ToZone",
+                                                "zone": "Graveyard"
+                                            },
+                                            "moveType": "Discard"
+                                        }
+                                    ]
+                                }
+                            },
+                            "then": {
+                                "type": "MoveToZone",
+                                "target": "Self",
+                                "destination": "Hand",
+                                "fromZone": "Graveyard"
+                            }
                         }
                     }
                 },
@@ -8694,7 +8764,7 @@
                     "space": {
                         "type": "IterationSpace.Group",
                         "filter": {
-                            "baseFilter": "creature attacking ctrl:you",
+                            "baseFilter": "creature attacking",
                             "excludeSelf": true
                         }
                     },
@@ -8857,6 +8927,16 @@
                     "events": [
                         {
                             "type": "ZoneChangeEvent",
+                            "from": "Battlefield",
+                            "to": "Graveyard"
+                        },
+                        {
+                            "type": "ZoneChangeEvent",
+                            "from": "Battlefield",
+                            "to": "Exile"
+                        },
+                        {
+                            "type": "ZoneChangeEvent",
                             "filter": "artifact nontoken ctrl:you",
                             "from": "Battlefield",
                             "to": "Graveyard"
@@ -8867,6 +8947,12 @@
                             "from": "Battlefield",
                             "to": "Exile"
                         }
+                    ],
+                    "bindings": [
+                        "SELF",
+                        "SELF",
+                        "OTHER",
+                        "OTHER"
                     ]
                 },
                 "binding": "ANY",
@@ -13098,10 +13184,15 @@
                         {
                             "type": "GatherCards",
                             "source": {
-                                "type": "Entity",
-                                "entity": "Self"
+                                "type": "FromZone",
+                                "zone": "Graveyard",
+                                "filter": {
+                                    "statePredicates": [
+                                        "IsSource"
+                                    ]
+                                }
                             },
-                            "storeAs": "entities0"
+                            "storeAs": "gathered0"
                         },
                         {
                             "type": "GatherCards",
@@ -13115,38 +13206,52 @@
                             "storeAs": "gathered1"
                         },
                         {
-                            "type": "MoveCollection",
-                            "from": "entities0",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Exile"
-                            },
-                            "faceDown": "HIDDEN"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "gathered1",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Exile"
-                            },
-                            "faceDown": "HIDDEN"
-                        },
-                        {
-                            "type": "ShufflePile",
-                            "from": [
-                                "entities0",
-                                "gathered1"
-                            ],
-                            "storeAs": "pile4"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "pile4",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Library",
-                                "placement": "Top"
+                            "type": "ConditionalOnCollection",
+                            "collection": "gathered0",
+                            "ifNotEmpty": {
+                                "type": "ConditionalOnCollection",
+                                "collection": "gathered1",
+                                "ifNotEmpty": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "MoveCollection",
+                                            "from": "gathered0",
+                                            "destination": {
+                                                "type": "ToZone",
+                                                "zone": "Exile"
+                                            },
+                                            "faceDown": "HIDDEN"
+                                        },
+                                        {
+                                            "type": "MoveCollection",
+                                            "from": "gathered1",
+                                            "destination": {
+                                                "type": "ToZone",
+                                                "zone": "Exile"
+                                            },
+                                            "faceDown": "HIDDEN"
+                                        },
+                                        {
+                                            "type": "ShufflePile",
+                                            "from": [
+                                                "gathered0",
+                                                "gathered1"
+                                            ],
+                                            "storeAs": "pile6"
+                                        },
+                                        {
+                                            "type": "MoveCollection",
+                                            "from": "pile6",
+                                            "destination": {
+                                                "type": "ToZone",
+                                                "zone": "Library",
+                                                "placement": "Top"
+                                            }
+                                        }
+                                    ]
+                                },
+                                "minSize": 6
                             }
                         }
                     ]
@@ -13326,13 +13431,30 @@
             {
                 "id": "Tyranid Harridan:1",
                 "trigger": {
-                    "type": "DealsDamageEvent",
-                    "damageType": "DamageCombat",
-                    "recipient": {
-                        "type": "RecipientPlayer",
-                        "player": "Any"
-                    },
-                    "sourceFilter": "creature Tyranid ctrl:you"
+                    "type": "AnyOfEvents",
+                    "events": [
+                        {
+                            "type": "DealsDamageEvent",
+                            "damageType": "DamageCombat",
+                            "recipient": {
+                                "type": "RecipientPlayer",
+                                "player": "Any"
+                            }
+                        },
+                        {
+                            "type": "DealsDamageEvent",
+                            "damageType": "DamageCombat",
+                            "recipient": {
+                                "type": "RecipientPlayer",
+                                "player": "Any"
+                            },
+                            "sourceFilter": "creature Tyranid ctrl:you"
+                        }
+                    ],
+                    "bindings": [
+                        "SELF",
+                        "OTHER"
+                    ]
                 },
                 "binding": "ANY",
                 "effect": {

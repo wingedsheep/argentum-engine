@@ -12,6 +12,7 @@ import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val ZaraRenegadeRecruiter = card("Zara, Renegade Recruiter") {
     manaCost = "{3}{U}{R}"
@@ -35,6 +36,7 @@ val ZaraRenegadeRecruiter = card("Zara, Renegade Recruiter") {
                 chosen,
                 CardDestination.ToZone(Zone.BATTLEFIELD, Player.You, ZonePlacement.TappedAndAttacking),
                 attackDefender = EnteringAttackDefender.CONTROLLER_CHOOSES,
+                attackedPlayer = EffectTarget.PlayerRef(Player.DefendingPlayer),
             )
             ifNotEmpty(entered) {
                 run(Effects.CreateDelayedTrigger(

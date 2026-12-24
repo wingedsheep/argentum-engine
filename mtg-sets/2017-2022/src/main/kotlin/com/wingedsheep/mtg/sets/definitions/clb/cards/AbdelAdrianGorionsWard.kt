@@ -1,6 +1,8 @@
 package com.wingedsheep.mtg.sets.definitions.clb.cards
 
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -22,16 +24,16 @@ val AbdelAdrianGorionsWard = card("Abdel Adrian, Gorion's Ward") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        effect = Effects.Pipeline {
+        effect = Effects.If(Conditions.SourceInZone(Zone.BATTLEFIELD), Effects.Pipeline {
             val held = chooseAnyNumber(gather(GameObjectFilter.NonlandPermanent.youControl(), excludeSelf = true), useTargetingUI = true)
-            run(Effects.ForEachInCollection(held, Effects.ExileUntilLeaves(EffectTarget.IterationEntity)))
+            run(Effects.ForEachInCollection(held, Effects.MoveUntilSourceLeaves(EffectTarget.IterationEntity, Zone.EXILE)))
             run(Effects.CreateToken(
                     power = 1, toughness = 1, count = held.count,
                     creatureTypes = setOf("Soldier"),
                     colors = setOf(Color.WHITE),
                 imageUri = "https://cards.scryfall.io/normal/front/b/5/b5000cf8-2104-4d85-95df-29efa92256f6.jpg?1783922324"
             ))
-        }
+        })
     }
 
     keywordAbility(KeywordAbility.chooseABackground())

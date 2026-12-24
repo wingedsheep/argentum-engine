@@ -29,11 +29,15 @@ val DisorientingChoice = card("Disorienting Choice") {
         )
         effect = Effects.Pipeline {
             val chosen = gather(CardSource.ChosenTargets)
-            run(Effects.ForEachInCollection(chosen, Effects.May(
-                Effects.Exile(EffectTarget.IterationEntity),
-                decisionMaker = EffectTarget.PlayerRef(Player.ControllerOfIterationEntity),
-                prompt = "Exile this permanent to prevent a land search?"
-            )))
+            exile(forEachInCollectionAccumulating(chosen) {
+                runCollecting({ store ->
+                    Effects.May(
+                        store,
+                        decisionMaker = EffectTarget.PlayerRef(Player.ControllerOfIterationEntity),
+                        prompt = "Exile this permanent to prevent a land search?"
+                    )
+                }) { storeEntity() }
+            })
             val remaining = filter(chosen, GameObjectFilter.Any.onBattlefield())
             run(Effects.If(whenMatches(remaining), Patterns.Library.searchLibrary(
                 filter = GameObjectFilter.Land, count = remaining.count,

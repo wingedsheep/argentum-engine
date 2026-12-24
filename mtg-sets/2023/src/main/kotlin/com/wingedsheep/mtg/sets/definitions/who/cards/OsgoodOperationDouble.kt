@@ -32,7 +32,7 @@ val OsgoodOperationDouble = card("Osgood, Operation Double") {
 
     activatedAbility {
         cost = Costs.Tap
-        effect = Effects.AddColorlessMana(1, ManaRestriction.CardTypeSpellsOrAbilitiesOnly(CardType.ARTIFACT))
+        effect = Effects.AddColorlessMana(1, ManaRestriction.CardTypeSpellsOrAbilitiesOnly(CardType.ARTIFACT, allowAbilities = true))
         manaAbility = true
         timing = TimingRule.ManaAbility
     }

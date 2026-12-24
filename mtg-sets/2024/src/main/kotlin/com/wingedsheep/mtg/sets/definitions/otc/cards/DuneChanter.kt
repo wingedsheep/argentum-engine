@@ -1,6 +1,5 @@
 package com.wingedsheep.mtg.sets.definitions.otc.cards
 
-import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.Costs
@@ -33,7 +32,7 @@ val DuneChanter = card("Dune Chanter") {
         ability = GrantSubtype(
             subtype = Subtype.DESERT.value,
             filter = GroupFilter(GameObjectFilter.Land.youControl()),
-            ownedCardType = CardType.LAND
+            includeOwnedCardsOutsideBattlefield = true
         )
     }
 

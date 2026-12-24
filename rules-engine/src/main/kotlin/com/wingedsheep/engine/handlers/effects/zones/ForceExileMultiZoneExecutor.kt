@@ -71,10 +71,9 @@ class ForceExileMultiZoneExecutor(
 
         val continuation = ExileMultiZoneContinuation(
             playerId = playerId,
-            effectControllerId = context.effectControllerId ?: context.controllerId,
             sourceId = sourceId,
             sourceName = sourceName,
-            exiledBy = context.controllerId
+            exiledBy = context.effectControllerId ?: context.controllerId
         )
 
         val decisionResult = decisionHandler.createCardSelectionDecision(

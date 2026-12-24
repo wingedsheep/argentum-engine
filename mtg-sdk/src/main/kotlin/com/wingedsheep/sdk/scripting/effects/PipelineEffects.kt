@@ -1248,7 +1248,7 @@ data class GatherSubtypesEffect(
     val from: String,
     val storeAs: String
 ) : Effect {
-    override val description: String = "gather subtypes of those cards"
+    override val description: String = "note the creature types of those cards"
 }
 
 /**
@@ -1621,6 +1621,14 @@ data class MoveCollectionEffect(
      */
     val attackDefender: EnteringAttackDefender = EnteringAttackDefender.JOIN_SOURCE,
     /**
+     * With [EnteringAttackDefender.CONTROLLER_CHOOSES], narrows the choice to this player and the
+     * planeswalkers they control: "tapped and attacking that player or a planeswalker they control"
+     * (Hans Eriksson, Zara). Null leaves every defender open.
+     */
+    val attackedPlayer: EffectTarget? = null,
+    /** Of the cards put onto the battlefield, only those matching this enter tapped ("lands return tapped", Silver Surfer). */
+    val tappedIf: GameObjectFilter? = null,
+    /**
      * Characteristics each card moved to the battlefield has as it enters — "they enter as 5/5
      * creatures in addition to their other types" (Dance of the Manse). See [EntersWithCharacteristics].
      */
@@ -1634,6 +1642,12 @@ data class MoveCollectionEffect(
             attackDefender == EnteringAttackDefender.JOIN_SOURCE ||
                 (destination as? CardDestination.ToZone)?.placement == ZonePlacement.TappedAndAttacking
         ) { "attackDefender needs a ToZone destination with placement = TappedAndAttacking" }
+        require(attackedPlayer == null || attackDefender == EnteringAttackDefender.CONTROLLER_CHOOSES) {
+            "attackedPlayer narrows the controller's choice; set attackDefender = CONTROLLER_CHOOSES"
+        }
+        require(tappedIf == null || (destination as? CardDestination.ToZone)?.let {
+            it.zone == Zone.BATTLEFIELD && it.placement == ZonePlacement.Default
+        } == true) { "tappedIf needs a plain battlefield destination" }
         require(auraHostFilter == null || attachTo == null) {
             "auraHostFilter narrows a chosen host; attachTo names the host outright — set one, not both"
         }
@@ -2655,7 +2669,9 @@ data class ChooseOnePerCategoryEffect(
     val categories: List<GameObjectFilter>,
     val storeAs: String,
     val purpose: CategoryPickPurpose = CategoryPickPurpose.KEEP,
-    val distinctPicks: Boolean = false
+    val distinctPicks: Boolean = false,
+    /** Each pick may be declined: "choose up to one each of Cleric, Rogue, Warrior, and Wizard" (Stick Together). */
+    val optional: Boolean = false
 ) : Effect {
     init {
         require(categories.isNotEmpty()) {

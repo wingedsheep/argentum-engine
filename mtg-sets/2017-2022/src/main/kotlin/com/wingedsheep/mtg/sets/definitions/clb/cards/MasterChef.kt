@@ -16,6 +16,12 @@ val MasterChef = card("Master Chef") {
     oracleText = "Commander creatures you own have \"This creature enters with an additional +1/+1 counter on it\" " +
         "and \"Other creatures you control enter with an additional +1/+1 counter on them.\""
 
+    // The commander has the ability as it enters, so it gets its own counter too.
+    replacementEffect(EntersWithCounters(
+        count = 1,
+        appliesTo = EventPattern.ZoneChangeEvent(filter = GameObjectFilter.Creature.commander().ownedByYou(), to = Zone.BATTLEFIELD)
+    ))
+
     staticAbility {
         ability = GrantReplacementEffect(
             EntersWithCounters(count = 1, appliesTo = EventPattern.ZoneChangeEvent(filter = GameObjectFilter.Creature.youControl(), to = Zone.BATTLEFIELD)),

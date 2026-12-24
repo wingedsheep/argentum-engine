@@ -288,17 +288,8 @@
                     "count": {
                         "type": "Conditional",
                         "condition": {
-                            "type": "Compare",
-                            "left": {
-                                "type": "EntityProperty",
-                                "entity": "Self",
-                                "numericProperty": "PermanentsSacrificedToCast"
-                            },
-                            "operator": "GT",
-                            "right": {
-                                "type": "Fixed",
-                                "amount": 0
-                            }
+                            "type": "TriggeringEntityWasCast",
+                            "castUsing": "EMERGE"
                         },
                         "ifTrue": {
                             "type": "EntityProperty",
@@ -863,6 +854,71 @@
             {
                 "id": "Amy Pond:1",
                 "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "body": {
+                        "type": "Gated",
+                        "gate": "Gate.MayDecide",
+                        "then": {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "FromZone",
+                                        "zone": "Library",
+                                        "filter": "name:Rory Williams"
+                                    },
+                                    "storeAs": "searchable",
+                                    "search": true
+                                },
+                                {
+                                    "type": "SelectFromCollection",
+                                    "from": "searchable",
+                                    "selection": {
+                                        "type": "ChooseUpTo",
+                                        "count": {
+                                            "type": "Fixed",
+                                            "amount": 1
+                                        }
+                                    },
+                                    "storeSelected": "found",
+                                    "prompt": "Search your library for a card named Rory Williams to put into your hand",
+                                    "selectedLabel": "Put into your hand"
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "found",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Hand"
+                                    },
+                                    "revealed": true
+                                },
+                                "ShuffleLibrary",
+                                "EmitLibrarySearchedEvent"
+                            ]
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetPlayer",
+                    "id": "t0"
+                }
+            },
+            {
+                "id": "Amy Pond:2",
+                "trigger": {
                     "type": "DealsDamageEvent",
                     "damageType": "DamageCombat",
                     "recipient": {
@@ -1254,9 +1310,7 @@
                     ]
                 },
                 "keywordParameter": 2,
-                "firstOfTypesEachTurn": [
-                    "ARTIFACT"
-                ]
+                "firstEachTurn": true
             }
         ]
     },
@@ -1581,11 +1635,12 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "ExileUntilLeaves",
+                    "type": "MoveUntilSourceLeaves",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "destination": "Exile"
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -1730,7 +1785,8 @@
                                             "targetDescription": "enchanted creature",
                                             "entity": "EnchantedCreature"
                                         }
-                                    }
+                                    },
+                                    "orTheirPermanents": true
                                 }
                             ]
                         }
@@ -1978,13 +2034,14 @@
                             "type": "BecomesTargetEvent",
                             "byYou": true,
                             "abilitiesOnly": true,
-                            "targetsOnlyIt": true
+                            "targetsOnlyIt": true,
+                            "activatedOnly": true
                         }
                     ]
                 },
                 "effect": {
                     "type": "CopyTargetSpellOrAbility",
-                    "target": "TriggeringEntity"
+                    "target": "TargetingSource"
                 },
                 "oncePerTurn": true
             }
@@ -2967,11 +3024,12 @@
                 },
                 "binding": "ANY",
                 "effect": {
-                    "type": "ExileUntilLeaves",
+                    "type": "MoveUntilSourceLeaves",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "destination": "Exile"
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -3185,30 +3243,19 @@
     "oracleText": "Turn target creature face down. It's a 2/2 Cyberman artifact creature.",
     "script": {
         "spellEffect": {
-            "type": "Composite",
-            "effects": [
-                {
-                    "type": "TurnFaceDown",
-                    "target": {
-                        "type": "BoundVariable",
-                        "name": "t0"
-                    }
-                },
-                {
-                    "type": "BecomeArtifact",
-                    "target": {
-                        "type": "BoundVariable",
-                        "name": "t0"
-                    },
-                    "cardTypes": [
-                        "ARTIFACT",
-                        "CREATURE"
-                    ],
-                    "subtypes": [
-                        "Cyberman"
-                    ]
-                }
-            ]
+            "type": "TurnFaceDown",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "characteristics": {
+                "addedCardTypes": [
+                    "ARTIFACT"
+                ],
+                "addedSubtypes": [
+                    "Cyberman"
+                ]
+            }
         },
         "targetRequirements": [
             {
@@ -3849,11 +3896,44 @@
         "MENTOR"
     ],
     "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Danny Pink:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 1,
+                    "target": {
+                        "type": "ContextTarget",
+                        "index": 0
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature",
+                                {
+                                    "type": "PowerLessThanEntity",
+                                    "reference": "Self"
+                                }
+                            ],
+                            "statePredicates": [
+                                "IsAttacking"
+                            ]
+                        }
+                    }
+                },
+                "descriptionOverride": "Mentor (Whenever this creature attacks, put a +1/+1 counter on target attacking creature with lesser power.)"
+            }
+        ],
         "staticAbilities": [
             {
                 "type": "GrantTriggeredAbility",
                 "ability": {
-                    "id": "Danny Pink:1",
+                    "id": "Danny Pink:2",
                     "trigger": {
                         "type": "CountersPlacedEvent",
                         "counterType": null,
@@ -4095,7 +4175,7 @@
                         {
                             "type": "ChooseOption",
                             "optionType": "CARD_NAME",
-                            "storeAs": "chosenCardName",
+                            "storeAs": "named",
                             "cardNamePool": "CREATURE",
                             "sourceSlot": "CARD_NAME"
                         },
@@ -4106,8 +4186,28 @@
                                 "filter": {
                                     "baseFilter": {
                                         "cardPredicates": [
-                                            "IsCreature",
-                                            "NameEqualsChosenComponent"
+                                            {
+                                                "type": "Or",
+                                                "predicates": [
+                                                    {
+                                                        "type": "And",
+                                                        "predicates": [
+                                                            "IsCreature",
+                                                            {
+                                                                "type": "NameEqualsChosen",
+                                                                "variableName": "named"
+                                                            }
+                                                        ]
+                                                    },
+                                                    {
+                                                        "type": "And",
+                                                        "predicates": [
+                                                            "IsCreature",
+                                                            "NameEqualsChosenComponent"
+                                                        ]
+                                                    }
+                                                ]
+                                            }
                                         ]
                                     }
                                 }
@@ -4128,7 +4228,7 @@
                         {
                             "type": "ChooseOption",
                             "optionType": "CARD_NAME",
-                            "storeAs": "chosenCardName",
+                            "storeAs": "named",
                             "cardNamePool": "CREATURE",
                             "sourceSlot": "SECOND_CARD_NAME"
                         },
@@ -4143,10 +4243,25 @@
                                                 "type": "Or",
                                                 "predicates": [
                                                     {
-                                                        "type": "And",
+                                                        "type": "Or",
                                                         "predicates": [
-                                                            "IsCreature",
-                                                            "NameEqualsChosenComponent"
+                                                            {
+                                                                "type": "And",
+                                                                "predicates": [
+                                                                    "IsCreature",
+                                                                    {
+                                                                        "type": "NameEqualsChosen",
+                                                                        "variableName": "named"
+                                                                    }
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "And",
+                                                                "predicates": [
+                                                                    "IsCreature",
+                                                                    "NameEqualsChosenComponent"
+                                                                ]
+                                                            }
                                                         ]
                                                     },
                                                     {
@@ -4181,7 +4296,7 @@
                         {
                             "type": "ChooseOption",
                             "optionType": "CARD_NAME",
-                            "storeAs": "chosenCardName",
+                            "storeAs": "named",
                             "cardNamePool": "CREATURE",
                             "sourceSlot": "THIRD_CARD_NAME"
                         },
@@ -4199,10 +4314,25 @@
                                                         "type": "Or",
                                                         "predicates": [
                                                             {
-                                                                "type": "And",
+                                                                "type": "Or",
                                                                 "predicates": [
-                                                                    "IsCreature",
-                                                                    "NameEqualsChosenComponent"
+                                                                    {
+                                                                        "type": "And",
+                                                                        "predicates": [
+                                                                            "IsCreature",
+                                                                            {
+                                                                                "type": "NameEqualsChosen",
+                                                                                "variableName": "named"
+                                                                            }
+                                                                        ]
+                                                                    },
+                                                                    {
+                                                                        "type": "And",
+                                                                        "predicates": [
+                                                                            "IsCreature",
+                                                                            "NameEqualsChosenComponent"
+                                                                        ]
+                                                                    }
                                                                 ]
                                                             },
                                                             {
@@ -4595,7 +4725,8 @@
                 "id": "Dinosaurs on a Spaceship:1",
                 "trigger": {
                     "type": "CountersRemovedEvent",
-                    "counterType": "TIME"
+                    "counterType": "TIME",
+                    "perCounter": true
                 },
                 "effect": {
                     "type": "CreateToken",
@@ -4876,6 +5007,124 @@
         "triggeredAbilities": [
             {
                 "id": "Donna Noble:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": "IsPaired"
+                                            }
+                                        ]
+                                    },
+                                    "excludeSelf": true
+                                },
+                                "player": "You"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "You may pair this creature with an unpaired creature you control",
+                            "useTargetingUI": true
+                        },
+                        {
+                            "type": "PairWithSource",
+                            "from": "selected1"
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": {
+                        "statePredicates": [
+                            {
+                                "type": "StateNot",
+                                "predicate": "IsPaired"
+                            }
+                        ]
+                    }
+                },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
+                },
+                "descriptionOverride": "Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)"
+            },
+            {
+                "id": "Donna Noble:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "OTHER",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "Entity",
+                                    "entity": "TriggeringEntity"
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "PairWithSource",
+                                "from": "gathered0"
+                            }
+                        ]
+                    }
+                },
+                "interveningIf": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": {
+                        "statePredicates": [
+                            {
+                                "type": "StateNot",
+                                "predicate": "IsPaired"
+                            }
+                        ]
+                    }
+                },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
+                },
+                "descriptionOverride": "You may pair that creature with this creature"
+            },
+            {
+                "id": "Donna Noble:3",
                 "trigger": {
                     "type": "DamageReceivedEvent",
                     "recipient": {
@@ -5560,48 +5809,66 @@
     ],
     "script": {
         "spellEffect": {
-            "type": "ForEach",
-            "space": {
-                "type": "IterationSpace.Group",
-                "filter": {
-                    "baseFilter": {
-                        "cardPredicates": [
-                            {
-                                "type": "Or",
-                                "predicates": [
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": "CreaturesThatConvokedSource",
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "GatherSubtypes",
+                    "from": "gathered0",
+                    "storeAs": "subtypes1"
+                },
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "BattlefieldMatching",
+                        "group": {
+                            "baseFilter": {
+                                "cardPredicates": [
                                     {
                                         "type": "Or",
                                         "predicates": [
                                             {
-                                                "type": "And",
+                                                "type": "Or",
                                                 "predicates": [
-                                                    "IsCreature",
                                                     {
-                                                        "type": "DoesNotShareCreatureTypeWithPermanentYouControl",
-                                                        "filter": {
-                                                            "cardPredicates": [
-                                                                "IsCreature",
-                                                                "ConvokedSource"
-                                                            ]
-                                                        }
-                                                    }
+                                                        "type": "And",
+                                                        "predicates": [
+                                                            "IsCreature",
+                                                            {
+                                                                "type": "Not",
+                                                                "predicate": {
+                                                                    "type": "HasSubtypeInEachStoredGroup",
+                                                                    "groupName": "subtypes1",
+                                                                    "anyGroup": true
+                                                                }
+                                                            }
+                                                        ]
+                                                    },
+                                                    "IsArtifact"
                                                 ]
                                             },
-                                            "IsArtifact"
+                                            "IsEnchantment"
                                         ]
-                                    },
-                                    "IsEnchantment"
+                                    }
                                 ]
                             }
-                        ]
+                        }
+                    },
+                    "storeAs": "gathered2"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered2",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Exile"
                     }
                 }
-            },
-            "body": {
-                "type": "MoveToZone",
-                "target": "IterationEntity",
-                "destination": "Exile"
-            }
+            ]
         }
     },
     "metadata": {
@@ -7431,38 +7698,58 @@
                     "type": "Composite",
                     "effects": [
                         {
-                            "type": "ExileUntilLeaves",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
-                            }
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "group": {
+                                    "baseFilter": "artifact ctrl:you",
+                                    "excludeSelf": true
+                                }
+                            },
+                            "storeAs": "gathered0"
                         },
                         {
-                            "type": "Composite",
-                            "effects": [
-                                {
-                                    "type": "GatherCards",
-                                    "source": {
-                                        "type": "FromLinkedExile",
-                                        "count": 1
-                                    },
-                                    "storeAs": "gathered0"
-                                },
-                                {
-                                    "type": "RecordChosenLinkedExile",
-                                    "from": "gathered0"
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
                                 }
-                            ]
+                            },
+                            "storeSelected": "selected1"
+                        },
+                        {
+                            "type": "ConditionalOnCollection",
+                            "collection": "selected1",
+                            "ifNotEmpty": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "MoveUntilSourceLeaves",
+                                        "target": {
+                                            "type": "PipelineTarget",
+                                            "collectionName": "selected1"
+                                        },
+                                        "destination": "Exile"
+                                    },
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromLinkedExile",
+                                            "count": 1
+                                        },
+                                        "storeAs": "gathered4"
+                                    },
+                                    {
+                                        "type": "RecordChosenLinkedExile",
+                                        "from": "gathered4"
+                                    }
+                                ]
+                            }
                         }
                     ]
-                },
-                "targetRequirement": {
-                    "type": "TargetObject",
-                    "filter": {
-                        "baseFilter": "artifact ctrl:you",
-                        "excludeSelf": true
-                    },
-                    "id": "t0"
                 }
             }
         ],
@@ -7636,6 +7923,16 @@
         "CASCADE",
         "REBOUND"
     ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Into the Time Vortex:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": "Cascade",
+                "descriptionOverride": "Cascade"
+            }
+        ]
+    },
     "metadata": {
         "collectorNumber": "88",
         "rarity": "RARE",
@@ -7912,6 +8209,96 @@
             {
                 "id": "Jenny Flint:1",
                 "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "body": {
+                        "type": "Gated",
+                        "gate": "Gate.MayDecide",
+                        "then": {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "FromZone",
+                                        "zone": "Library",
+                                        "filter": "name:Madame Vastra"
+                                    },
+                                    "storeAs": "searchable",
+                                    "search": true
+                                },
+                                {
+                                    "type": "SelectFromCollection",
+                                    "from": "searchable",
+                                    "selection": {
+                                        "type": "ChooseUpTo",
+                                        "count": {
+                                            "type": "Fixed",
+                                            "amount": 1
+                                        }
+                                    },
+                                    "storeSelected": "found",
+                                    "prompt": "Search your library for a card named Madame Vastra to put into your hand",
+                                    "selectedLabel": "Put into your hand"
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "found",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Hand"
+                                    },
+                                    "revealed": true
+                                },
+                                "ShuffleLibrary",
+                                "EmitLibrarySearchedEvent"
+                            ]
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetPlayer",
+                    "id": "t0"
+                }
+            },
+            {
+                "id": "Jenny Flint:2",
+                "trigger": {
+                    "type": "AttackEvent",
+                    "requires": [
+                        "AttacksAlongsideGreaterPower"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "PLUS_ONE_PLUS_ONE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "EmitKeywordCounterEvent",
+                            "keyword": "TRAINING"
+                        }
+                    ]
+                },
+                "descriptionOverride": "Training (Whenever this creature attacks with another creature with greater power, put a +1/+1 counter on this creature.)"
+            },
+            {
+                "id": "Jenny Flint:3",
+                "trigger": {
                     "type": "PermanentsSacrificedEvent",
                     "filter": "Clue|Food",
                     "perPermanent": true
@@ -7923,7 +8310,7 @@
                     "count": 1,
                     "target": {
                         "type": "BoundVariable",
-                        "name": "t0"
+                        "name": "t1"
                     }
                 },
                 "targetRequirement": {
@@ -7932,7 +8319,7 @@
                         "baseFilter": "creature ctrl:you",
                         "excludeSelf": true
                     },
-                    "id": "t0"
+                    "id": "t1"
                 }
             }
         ]
@@ -9030,6 +9417,71 @@
         "triggeredAbilities": [
             {
                 "id": "Madame Vastra:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "body": {
+                        "type": "Gated",
+                        "gate": "Gate.MayDecide",
+                        "then": {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "FromZone",
+                                        "zone": "Library",
+                                        "filter": "name:Jenny Flint"
+                                    },
+                                    "storeAs": "searchable",
+                                    "search": true
+                                },
+                                {
+                                    "type": "SelectFromCollection",
+                                    "from": "searchable",
+                                    "selection": {
+                                        "type": "ChooseUpTo",
+                                        "count": {
+                                            "type": "Fixed",
+                                            "amount": 1
+                                        }
+                                    },
+                                    "storeSelected": "found",
+                                    "prompt": "Search your library for a card named Jenny Flint to put into your hand",
+                                    "selectedLabel": "Put into your hand"
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "found",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Hand"
+                                    },
+                                    "revealed": true
+                                },
+                                "ShuffleLibrary",
+                                "EmitLibrarySearchedEvent"
+                            ]
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetPlayer",
+                    "id": "t0"
+                }
+            },
+            {
+                "id": "Madame Vastra:2",
                 "trigger": {
                     "type": "ZoneChangeEvent",
                     "filter": {
@@ -10203,7 +10655,8 @@
                     },
                     "restriction": {
                         "type": "CardTypeSpellsOrAbilitiesOnly",
-                        "cardType": "ARTIFACT"
+                        "cardType": "ARTIFACT",
+                        "allowAbilities": true
                     }
                 },
                 "timing": "ManaAbility",
@@ -10279,7 +10732,7 @@
                         }
                     ]
                 },
-                "firstHistoricEachTurn": true
+                "firstEachTurn": true
             }
         ]
     },
@@ -10979,17 +11432,9 @@
                 },
                 {
                     "effect": {
-                        "type": "ForEach",
-                        "space": {
-                            "type": "IterationSpace.Group",
-                            "filter": {
-                                "baseFilter": "creature"
-                            }
-                        },
-                        "body": {
-                            "type": "GrantKeyword",
-                            "keyword": "CANT_BE_BLOCKED",
-                            "target": "IterationEntity"
+                        "type": "CantBeBlockedGroup",
+                        "filter": {
+                            "baseFilter": "creature"
                         }
                     },
                     "description": "Creatures cannot be blocked"
@@ -11379,6 +11824,71 @@
         "triggeredAbilities": [
             {
                 "id": "Rory Williams:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "body": {
+                        "type": "Gated",
+                        "gate": "Gate.MayDecide",
+                        "then": {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "FromZone",
+                                        "zone": "Library",
+                                        "filter": "name:Amy Pond"
+                                    },
+                                    "storeAs": "searchable",
+                                    "search": true
+                                },
+                                {
+                                    "type": "SelectFromCollection",
+                                    "from": "searchable",
+                                    "selection": {
+                                        "type": "ChooseUpTo",
+                                        "count": {
+                                            "type": "Fixed",
+                                            "amount": 1
+                                        }
+                                    },
+                                    "storeSelected": "found",
+                                    "prompt": "Search your library for a card named Amy Pond to put into your hand",
+                                    "selectedLabel": "Put into your hand"
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "found",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Hand"
+                                    },
+                                    "revealed": true
+                                },
+                                "ShuffleLibrary",
+                                "EmitLibrarySearchedEvent"
+                            ]
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetPlayer",
+                    "id": "t0"
+                }
+            },
+            {
+                "id": "Rory Williams:2",
                 "trigger": "CastThisSpellEvent",
                 "effect": {
                     "type": "Composite",
@@ -13855,6 +14365,14 @@
                                 "type": "Fixed",
                                 "amount": 6
                             }
+                        },
+                        {
+                            "type": "AddCardType",
+                            "cardType": "LEGENDARY",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
                         }
                     ]
                 },
@@ -13888,11 +14406,15 @@
                 },
                 "additionalTargetRequirements": [
                     {
-                        "type": "TargetObject",
-                        "filter": {
-                            "baseFilter": "creature name:Fenric"
+                        "type": "TargetOther",
+                        "baseRequirement": {
+                            "type": "TargetObject",
+                            "filter": {
+                                "baseFilter": "creature name:Fenric"
+                            }
                         },
-                        "id": "t2"
+                        "id": "t2",
+                        "excludeSource": false
                     }
                 ]
             }
@@ -16017,105 +16539,45 @@
                     "type": "CreatePredefinedToken",
                     "tokenType": "Food"
                 },
-                "triggerRestriction": {
-                    "type": "EntityMatches",
-                    "entity": "TriggeringEntity",
-                    "filter": {
-                        "cardPredicates": [
-                            {
-                                "type": "Or",
-                                "predicates": [
-                                    "IsArtifact",
-                                    "IsLegendary",
-                                    {
-                                        "type": "HasSubtype",
-                                        "subtype": "Saga"
-                                    }
-                                ]
-                            }
-                        ]
-                    }
-                },
-                "oncePerTurn": true
+                "triggerRestriction": "TriggeringCardPlayedWithSourcePermission"
             }
         ],
         "staticAbilities": [
             "LookAtTopOfLibrary",
             {
-                "type": "ConditionalStaticAbility",
-                "ability": {
-                    "type": "PlayLandsAndCastFilteredFromTopOfLibrary",
-                    "spellFilter": {
-                        "cardPredicates": [
-                            {
-                                "type": "Or",
-                                "predicates": [
-                                    "IsArtifact",
-                                    "IsLegendary",
-                                    {
-                                        "type": "HasSubtype",
-                                        "subtype": "Saga"
-                                    }
-                                ]
-                            }
-                        ]
-                    },
-                    "landFilter": {
-                        "cardPredicates": [
-                            "IsLand",
-                            {
-                                "type": "Or",
-                                "predicates": [
-                                    "IsArtifact",
-                                    "IsLegendary",
-                                    {
-                                        "type": "HasSubtype",
-                                        "subtype": "Saga"
-                                    }
-                                ]
-                            }
-                        ]
-                    }
-                },
-                "condition": {
-                    "type": "All",
-                    "conditions": [
+                "type": "PlayLandsAndCastFilteredFromTopOfLibrary",
+                "spellFilter": {
+                    "cardPredicates": [
                         {
-                            "type": "Not",
-                            "condition": {
-                                "type": "PlayerPlayedLandThisTurn",
-                                "fromZone": "Library"
-                            }
-                        },
-                        {
-                            "type": "Compare",
-                            "left": {
-                                "type": "SpellsCastThisTurn",
-                                "filter": {
-                                    "cardPredicates": [
-                                        {
-                                            "type": "Or",
-                                            "predicates": [
-                                                "IsArtifact",
-                                                "IsLegendary",
-                                                {
-                                                    "type": "HasSubtype",
-                                                    "subtype": "Saga"
-                                                }
-                                            ]
-                                        }
-                                    ]
-                                },
-                                "fromZone": "Library"
-                            },
-                            "operator": "EQ",
-                            "right": {
-                                "type": "Fixed",
-                                "amount": 0
-                            }
+                            "type": "Or",
+                            "predicates": [
+                                "IsArtifact",
+                                "IsLegendary",
+                                {
+                                    "type": "HasSubtype",
+                                    "subtype": "Saga"
+                                }
+                            ]
                         }
                     ]
-                }
+                },
+                "landFilter": {
+                    "cardPredicates": [
+                        "IsLand",
+                        {
+                            "type": "Or",
+                            "predicates": [
+                                "IsArtifact",
+                                "IsLegendary",
+                                {
+                                    "type": "HasSubtype",
+                                    "subtype": "Saga"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "oncePerTurn": true
             }
         ]
     },
@@ -17424,7 +17886,8 @@
                                 "target": {
                                     "type": "BoundVariable",
                                     "name": "t0"
-                                }
+                                },
+                                "returnsByAbility": true
                             },
                             "otherwise": {
                                 "type": "PhaseOut",
@@ -17445,7 +17908,8 @@
                         },
                         "id": "t0"
                     }
-                ]
+                ],
+                "timing": "SorcerySpeed"
             }
         ]
     },
@@ -19709,7 +20173,8 @@
                                         }
                                     },
                                     "target": "IterationEntity",
-                                    "duration": "WhileSourceOnBattlefield"
+                                    "duration": "WhileSourceOnBattlefield",
+                                    "gainsAbility": false
                                 }
                             }
                         ]
@@ -19794,21 +20259,34 @@
                                         }
                                     },
                                     {
-                                        "type": "GatherCards",
-                                        "source": {
-                                            "type": "BattlefieldMatching",
-                                            "group": {
-                                                "baseFilter": "permanent Warrior"
-                                            }
+                                        "type": "ReflexiveTrigger",
+                                        "action": {
+                                            "type": "Composite",
+                                            "effects": []
                                         },
-                                        "storeAs": "gathered4"
-                                    },
-                                    {
-                                        "type": "MoveCollection",
-                                        "from": "gathered4",
-                                        "destination": {
-                                            "type": "ToZone",
-                                            "zone": "Exile"
+                                        "optional": false,
+                                        "reflexiveEffect": {
+                                            "type": "Composite",
+                                            "effects": [
+                                                {
+                                                    "type": "GatherCards",
+                                                    "source": {
+                                                        "type": "BattlefieldMatching",
+                                                        "group": {
+                                                            "baseFilter": "permanent Warrior"
+                                                        }
+                                                    },
+                                                    "storeAs": "gathered4"
+                                                },
+                                                {
+                                                    "type": "MoveCollection",
+                                                    "from": "gathered4",
+                                                    "destination": {
+                                                        "type": "ToZone",
+                                                        "zone": "Exile"
+                                                    }
+                                                }
+                                            ]
                                         }
                                     }
                                 ]
@@ -19926,61 +20404,73 @@
                         "type": "Composite",
                         "effects": [
                             {
-                                "type": "GatherCards",
-                                "source": {
-                                    "type": "FromZone",
-                                    "zone": "Hand",
-                                    "filter": "nonland"
-                                },
-                                "storeAs": "gathered0"
-                            },
-                            {
-                                "type": "SelectFromCollection",
-                                "from": "gathered0",
-                                "selection": {
-                                    "type": "ChooseUpTo",
-                                    "count": {
-                                        "type": "Fixed",
-                                        "amount": 1
-                                    }
-                                },
-                                "storeSelected": "selected1"
-                            },
-                            {
-                                "type": "MoveCollection",
-                                "from": "selected1",
-                                "destination": {
-                                    "type": "ToZone",
-                                    "zone": "Exile"
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 2
                                 }
                             },
                             {
-                                "type": "ConditionalOnCollection",
-                                "collection": "selected1",
-                                "ifNotEmpty": {
-                                    "type": "Composite",
-                                    "effects": [
-                                        {
-                                            "type": "AddDynamicCounters",
-                                            "counterType": "TIME",
-                                            "amount": {
-                                                "type": "StoredCardManaValue",
-                                                "collectionName": "selected1"
-                                            },
-                                            "target": {
-                                                "type": "PipelineTarget",
-                                                "collectionName": "selected1"
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Hand",
+                                            "filter": "nonland"
+                                        },
+                                        "storeAs": "gathered0"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered0",
+                                        "selection": {
+                                            "type": "ChooseUpTo",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
                                             }
                                         },
-                                        {
-                                            "type": "GrantSuspend",
-                                            "target": {
-                                                "type": "PipelineTarget",
-                                                "collectionName": "selected1"
-                                            }
+                                        "storeSelected": "selected1"
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "selected1",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Exile"
                                         }
-                                    ]
-                                }
+                                    },
+                                    {
+                                        "type": "ConditionalOnCollection",
+                                        "collection": "selected1",
+                                        "ifNotEmpty": {
+                                            "type": "Composite",
+                                            "effects": [
+                                                {
+                                                    "type": "AddDynamicCounters",
+                                                    "counterType": "TIME",
+                                                    "amount": {
+                                                        "type": "StoredCardManaValue",
+                                                        "collectionName": "selected1"
+                                                    },
+                                                    "target": {
+                                                        "type": "PipelineTarget",
+                                                        "collectionName": "selected1"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "GrantSuspend",
+                                                    "target": {
+                                                        "type": "PipelineTarget",
+                                                        "collectionName": "selected1"
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
                             }
                         ]
                     }
@@ -20939,11 +21429,12 @@
             {
                 "chapter": 1,
                 "effect": {
-                    "type": "ExileUntilLeaves",
+                    "type": "MoveUntilSourceLeaves",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "destination": "Exile"
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -20956,11 +21447,12 @@
             {
                 "chapter": 2,
                 "effect": {
-                    "type": "ExileUntilLeaves",
+                    "type": "MoveUntilSourceLeaves",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t1"
-                    }
+                    },
+                    "destination": "Exile"
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -20973,11 +21465,12 @@
             {
                 "chapter": 3,
                 "effect": {
-                    "type": "ExileUntilLeaves",
+                    "type": "MoveUntilSourceLeaves",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t2"
-                    }
+                    },
+                    "destination": "Exile"
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -21359,7 +21852,8 @@
                                     }
                                 },
                                 "target": "Self",
-                                "duration": "WhileControlledByController"
+                                "duration": "WhileControlledByController",
+                                "gainsAbility": false
                             }
                         ]
                     }

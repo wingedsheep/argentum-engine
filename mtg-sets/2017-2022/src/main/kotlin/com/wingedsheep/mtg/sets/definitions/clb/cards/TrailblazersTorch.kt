@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val TrailblazersTorch = card("Trailblazer's Torch") {
@@ -21,8 +22,11 @@ val TrailblazersTorch = card("Trailblazer's Torch") {
     }
 
     triggeredAbility {
-        trigger = Triggers.attached.becomesBlocked(by = GameObjectFilter.Creature)
-        effect = Effects.DealDamage(2, EffectTarget.TriggeringEntity, damageSource = EffectTarget.EquippedCreature)
+        trigger = Triggers.attached.becomesBlocked()
+        effect = Effects.ForEachInGroup(
+            GroupFilter(GameObjectFilter.Creature.blockingEntity(EffectTarget.TriggeringEntity)),
+            Effects.DealDamage(2, EffectTarget.IterationEntity, damageSource = EffectTarget.TriggeringEntity)
+        )
     }
 
     equipAbility("{1}")

@@ -1310,7 +1310,7 @@ object DamageUtils {
      * new object it is (CR 400.7). A source that isn't a permanent — a spell resolving off the
      * stack — carries no timestamp and is identified by its entity alone.
      */
-    fun trackDamageSourceForController(state: GameState, sourceId: EntityId, sourceSnapshot: EntitySnapshot? = null, amount: Int = 0): GameState {
+    fun trackDamageSourceForController(state: GameState, sourceId: EntityId, sourceSnapshot: EntitySnapshot? = null, amount: Int = 0, creatureHitPlayerInCombat: Boolean = false): GameState {
         val container = state.getEntity(sourceId).takeIf { sourceSnapshot == null }
         val controllerId = damageSourceController(state, state.projectedState, sourceId, sourceSnapshot)
             ?: container?.get<ControllerComponent>()?.playerId
@@ -1325,11 +1325,18 @@ object DamageUtils {
                 ?: 0L
         )
         val existing = state.getEntity(controllerId)?.get<DamageSourcesThisTurnComponent>()
-        if (existing != null && identity in existing.sources && existing.greatestAmount >= amount) return state
+        if (existing != null && identity in existing.sources && existing.greatestAmount >= amount &&
+            (!creatureHitPlayerInCombat || identity in existing.creaturesThatHitPlayersInCombat)
+        ) return state
         return state.updateEntity(controllerId) { playerContainer ->
             val current = playerContainer.get<DamageSourcesThisTurnComponent>()
                 ?: DamageSourcesThisTurnComponent()
-            playerContainer.with(current.adding(identity, amount))
+            val added = current.adding(identity, amount)
+            playerContainer.with(
+                if (creatureHitPlayerInCombat) added.copy(
+                    creaturesThatHitPlayersInCombat = added.creaturesThatHitPlayersInCombat + identity
+                ) else added
+            )
         }
     }
 

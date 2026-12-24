@@ -28,7 +28,7 @@ val TheUnluckiestPlaneswalker = card("The Unluckiest Planeswalker") {
 
     startingLoyalty = 4
 
-    commanderDeckRule = CommanderDeckRule(allowBasicLands = true, unrestrictedSubtype = "Aura")
+    commanderDeckRule = CommanderDeckRule(offIdentity = GameObjectFilter.BasicLand or GameObjectFilter.Any.withSubtype("Aura"))
 
     loyaltyAbility(1) {
         effect = Effects.AddManaOfChoice(

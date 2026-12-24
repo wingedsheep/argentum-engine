@@ -1,9 +1,9 @@
 package com.wingedsheep.mtg.sets.definitions.who.cards
 
-import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.mentor
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
 import com.wingedsheep.sdk.scripting.TriggeredAbility
@@ -20,7 +20,7 @@ val DannyPink = card("Danny Pink") {
         "Creatures you control have \"Whenever one or more counters are put on this creature for the first " +
         "time each turn, draw a card.\""
 
-    keywords(Keyword.MENTOR)
+    mentor()
 
     staticAbility {
         ability = GrantTriggeredAbility(

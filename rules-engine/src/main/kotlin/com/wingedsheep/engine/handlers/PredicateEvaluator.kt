@@ -115,6 +115,23 @@ class PredicateEvaluator(
         com.wingedsheep.engine.mechanics.combat.CombatDefenders.isCombatDefender(state, playerId)
 
     /**
+     * "Defending player" as [context]'s ability means it. An ability of an attacking creature, or one
+     * about an attacking creature (the attack trigger of an Equipment it wears, "whenever a creature
+     * you control attacks"), means the one player that creature is attacking (CR 508.5a), not every
+     * player who could be attacked. Anything else means any defending player.
+     */
+    private fun isDefendingPlayerFor(state: GameState, playerId: EntityId?, context: PredicateContext): Boolean {
+        val attack = sequenceOf(
+            context.triggeringEntityId, context.sourceId,
+            context.sourceId?.let { state.getEntity(it)?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()?.targetId }
+        ).filterNotNull().firstNotNullOfOrNull {
+            state.getEntity(it)?.get<com.wingedsheep.engine.state.components.combat.AttackingComponent>()
+        } ?: return isCombatDefender(state, playerId)
+        return playerId != null &&
+            playerId == com.wingedsheep.engine.mechanics.combat.CombatDefenders.defendingPlayerOf(state, attack, state.projectedState)
+    }
+
+    /**
      * The union of [playerId]'s commanders' color identities (CR 903.4) — the same read Command
      * Tower's [com.wingedsheep.sdk.scripting.values.ManaColorSet.CommanderIdentity] makes. Null on
      * a registry-free evaluator, which has no definitions to read identity off; callers decide
@@ -392,6 +409,8 @@ class PredicateEvaluator(
         when (predicate) {
             StatePredicate.IsAttacking -> snapshot.wasAttacking
             StatePredicate.IsGoaded -> snapshot.wasGoaded
+            StatePredicate.AttackingOrBlockingAlone -> snapshot.wasAttackingOrBlockingAlone
+            StatePredicate.TurnedFaceUpThisTurn -> snapshot.wasTurnedFaceUpThisTurn
             StatePredicate.WasDealtDamageBySourceThisTurn ->
                 matchesWasDealtDamageBySourceThisTurn(state, snapshot.entityId, context)
             StatePredicate.IsBlocking -> snapshot.wasBlocking
@@ -596,7 +615,7 @@ class PredicateEvaluator(
             is CardPredicate.HasBasicLandType -> hadSubtype(Subtype(predicate.landType))
             is CardPredicate.HasExactlyColors -> snapshot.colors?.let { it.size == predicate.count }
             is CardPredicate.NotColor -> snapshot.colors?.let { predicate.color.name !in it }
-            is CardPredicate.NotKeyword -> !snapshot.keywords.containsKeyword(predicate.keyword)
+            is CardPredicate.NotKeyword -> !snapshot.keywords.matchesKeywordPredicate(predicate.keyword)
             // Power, toughness and mana value as they last were; null when it had, or froze, none.
             is CardPredicate.PowerAtLeast -> snapshot.power?.let { it >= predicate.min }
             is CardPredicate.PowerAtMost -> snapshot.power?.let { it <= predicate.max }
@@ -604,8 +623,8 @@ class PredicateEvaluator(
             is CardPredicate.ToughnessAtLeast -> snapshot.toughness?.let { it >= predicate.min }
             is CardPredicate.ToughnessAtMost -> snapshot.toughness?.let { it <= predicate.max }
             is CardPredicate.ToughnessEquals -> snapshot.toughness?.let { it == predicate.value }
-            is CardPredicate.BasePowerEquals -> snapshot.basePower?.let { it == predicate.value }
-            is CardPredicate.BaseToughnessEquals -> snapshot.baseToughness?.let { it == predicate.value }
+            is CardPredicate.BasePowerEquals -> snapshot.basePower?.let(predicate::matches)
+            is CardPredicate.BaseToughnessEquals -> snapshot.baseToughness?.let(predicate::matches)
             is CardPredicate.PowerOrToughnessAtLeast -> stats { power, toughness -> power >= predicate.min || toughness >= predicate.min }
             is CardPredicate.PowerOrToughnessAtMost -> stats { power, toughness -> power <= predicate.max || toughness <= predicate.max }
             is CardPredicate.TotalPowerAndToughnessAtMost -> stats { power, toughness -> power + toughness <= predicate.max }
@@ -715,7 +734,7 @@ class PredicateEvaluator(
             ControllerPredicate.ControlledByAny -> true
             is ControllerPredicate.ControlledByDesignationHolder -> controllerId == state.designationHolder(predicate.designation)
             ControllerPredicate.ControlledByActivePlayer -> controllerId == state.activePlayerId
-            ControllerPredicate.ControlledByDefendingPlayer -> isCombatDefender(state, controllerId)
+            ControllerPredicate.ControlledByDefendingPlayer -> isDefendingPlayerFor(state, controllerId, context)
             ControllerPredicate.ControlledByTargetOpponent ->
                 context.targetOpponentId?.let { controllerId == it } ?: false
             ControllerPredicate.ControlledByTargetPlayer ->
@@ -1850,6 +1869,7 @@ class PredicateEvaluator(
     ): Boolean {
         val groups = context?.storedSubtypeGroups?.get(predicate.groupName) ?: return false
         val subtypes = projected.subtypesOf(state, entityId)
+        if (predicate.anyGroup) return groups.any { group -> group.any { subtypes.hasSubtype(it) } }
         return groups.isNotEmpty() && groups.all { group -> group.any { subtypes.hasSubtype(it) } }
     }
 
@@ -1959,7 +1979,7 @@ class PredicateEvaluator(
         ControllerPredicate.ControlledByAny -> true
         is ControllerPredicate.ControlledByDesignationHolder -> playerId == state.designationHolder(predicate.designation)
         ControllerPredicate.ControlledByActivePlayer -> playerId == state.activePlayerId
-        ControllerPredicate.ControlledByDefendingPlayer -> isCombatDefender(state, playerId)
+        ControllerPredicate.ControlledByDefendingPlayer -> isDefendingPlayerFor(state, playerId, context)
         ControllerPredicate.ControlledByTargetOpponent ->
             context.targetOpponentId?.let { playerId == it } ?: false
         ControllerPredicate.ControlledByTargetPlayer ->
@@ -2053,13 +2073,13 @@ class PredicateEvaluator(
             // don't control" (Sadistic Shell Game) is `Not(ControlledByReferencedPlayer(this))`
             // evaluated with each chooser as `Player.You`. A spell or ability on the stack answers
             // with its caster / controller, a permanent with its projected controller.
-            Player.ControllerOfSource -> context.sourceId
+            Player.ControllerOfSource -> context.resolution?.effectControllerId ?: context.sourceId
                 ?.let { TargetResolutionUtils.controllerOf(state, it, projected) }
             // "the same owner as this" — the source card's immutable owner, in any zone.
-            is Player.OwnerOf -> context.sourceId?.takeIf { player.entity == EffectTarget.Self }?.let { state.getEntity(it) }?.let {
+            is Player.OwnerOf -> if (player.entity == EffectTarget.Self) context.sourceId?.let { state.getEntity(it) }?.let {
                 it.get<com.wingedsheep.engine.state.components.identity.OwnerComponent>()?.playerId
                     ?: it.get<CardComponent>()?.ownerId
-            }
+            } else TargetResolutionUtils.resolvePlayerRef(player, context.toEffectContext(), state)
             // "creatures enchanted player controls" (Radiant Restraints) — the controller scope a
             // Curse needs, and the only one that reads the *source's* attachment rather than the
             // ability's controller. The `in state.turnOrder` guard keeps a permanent host out, so
@@ -2273,7 +2293,8 @@ class PredicateEvaluator(
                         ?: resolveReferencedPlayerFromState(state, projected, predicate.player, it)
                 }
                 val defenderId = container.get<AttackingComponent>()?.defenderId
-                player != null && defenderId == player
+                player != null && defenderId != null && (defenderId == player ||
+                    predicate.orTheirPermanents && projected.getController(defenderId) == player)
             }
             StatePredicate.IsAttackingYouOrYourPlaneswalkers -> matchesIsAttackingYouOrYourPlaneswalkers(state, container, context, projected)
             // "Attacking enchanted player": the defender has to be the player the *source* Aura is
@@ -2815,6 +2836,9 @@ class PredicateEvaluator(
             StatePredicate.HasSingleTarget ->
                 container.get<TargetsComponent>()?.targets?.size == 1
 
+            StatePredicate.HasTargets ->
+                container.get<TargetsComponent>()?.targets?.isNotEmpty() == true
+
             // Relative power
             StatePredicate.HasGreatestPower -> matchesHasGreatestPower(state, entityId, container, projected)
 
@@ -3159,7 +3183,7 @@ class PredicateEvaluator(
                     ControllerPredicate.ControlledByYou -> auraController == you
                     ControllerPredicate.ControlledByOpponent -> state.areOpponents(auraController, you)
                     ControllerPredicate.ControlledByAny -> true
-                    ControllerPredicate.ControlledByDefendingPlayer -> isCombatDefender(state, auraController)
+                    ControllerPredicate.ControlledByDefendingPlayer -> isDefendingPlayerFor(state, auraController, context)
                     is ControllerPredicate.ControlledByDesignationHolder ->
                         auraController == state.designationHolder(leaf.designation)
                     ControllerPredicate.ControlledByActivePlayer ->

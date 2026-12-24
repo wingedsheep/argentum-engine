@@ -2,6 +2,8 @@ package com.wingedsheep.mtg.sets.definitions.m3c.cards
 
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Costs
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.KeywordAbility
@@ -18,6 +20,13 @@ val BloodbraidChallenger = card("Bloodbraid Challenger") {
         "graveyard for its escape cost.)"
 
     keywords(Keyword.CASCADE, Keyword.HASTE)
+
+    // Cascade: the cast trigger the keyword abbreviates (CR 702.85a).
+    triggeredAbility {
+        trigger = Triggers.self.isCast()
+        effect = Effects.Cascade
+        description = "Cascade"
+    }
 
     keywordAbility(KeywordAbility.escape("{3}{R}{G}", Costs.additional.ExileOtherCards(3)))
 

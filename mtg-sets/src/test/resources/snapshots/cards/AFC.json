@@ -3691,7 +3691,7 @@
                 "id": "Lorcan, Warlock Collector:1",
                 "trigger": {
                     "type": "ZoneChangeEvent",
-                    "filter": "creature own:opponent",
+                    "filter": "creature nontoken own:opponent",
                     "to": "Graveyard"
                 },
                 "binding": "ANY",
@@ -4753,7 +4753,8 @@
                     "addedSubtypes": [
                         "Illusion"
                     ],
-                    "sacrificeAtStep": "END_COMBAT"
+                    "sacrificeAtStep": "END_COMBAT",
+                    "attackDefender": "CONTROLLER_CHOOSES"
                 }
             }
         ]
@@ -5492,8 +5493,8 @@
                 },
                 "binding": "ANY",
                 "effect": {
-                    "type": "MarkSpellExileWithCounters",
-                    "count": 0
+                    "type": "MarkSpellExileOnResolve",
+                    "then": "LINK_TO_SOURCE"
                 }
             }
         ],
@@ -5585,11 +5586,11 @@
                 "id": "Sefris of the Hidden Ways:1",
                 "trigger": {
                     "type": "CardsPutIntoGraveyardEvent",
-                    "filter": "creature",
-                    "firstTimeEachTurn": true
+                    "filter": "creature"
                 },
                 "binding": "ANY",
-                "effect": "VentureIntoTheDungeon"
+                "effect": "VentureIntoTheDungeon",
+                "oncePerTurn": true
             },
             {
                 "id": "Sefris of the Hidden Ways:2",
@@ -7190,7 +7191,7 @@
                 "keyword": "CASCADE",
                 "spellFilter": {},
                 "fromZone": "Exile",
-                "firstFromZoneEachTurn": true
+                "firstEachTurn": true
             }
         ]
     },

@@ -1029,6 +1029,8 @@ object CardLinter {
             type == "RollDice" ->
                 (obj["storeResultsAs"] as? JsonArray).orEmpty().map { Kind.WRITE to (Space.NUMBER to it.jsonPrimitive.content) } +
                     (obj["resultCounts"] as? JsonObject)?.keys.orEmpty().map { Kind.WRITE to (Space.NUMBER to it) }
+            type == "SecretWordChoice" ->
+                (obj["storeChoosers"] as? JsonObject)?.keys.orEmpty().map { Kind.WRITE to (Space.COLLECTION to it) }
             type == "Vote" ->
                 (obj["voteCounts"] as? JsonObject)?.keys.orEmpty().map { Kind.WRITE to (Space.NUMBER to it) } +
                     (obj["storeVoters"] as? JsonObject)?.keys.orEmpty().map { Kind.WRITE to (Space.COLLECTION to it) }

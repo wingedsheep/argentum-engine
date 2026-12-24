@@ -245,17 +245,12 @@
         ],
         "staticAbilities": [
             {
-                "type": "ReduceActivatedAbilityCost",
-                "filter": {
-                    "baseFilter": "permanent ctrl:you"
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "FreeFirstOnceOnlyAbilityEachTurn",
+                    "kind": "POWER_UP"
                 },
-                "amount": {
-                    "type": "Fixed",
-                    "amount": 0
-                },
-                "onceOnlyKind": "POWER_UP",
-                "firstEachTurn": true,
-                "freeFirstPowerUp": true
+                "condition": "IsYourTurn"
             }
         ]
     },
@@ -13399,7 +13394,10 @@
                     "dynamicMaxCount": "PlayerCount",
                     "differentControllers": true
                 },
-                "interveningIf": "WasCast"
+                "interveningIf": {
+                    "type": "WasCast",
+                    "caster": "You"
+                }
             }
         ],
         "activatedAbilities": [
@@ -13811,7 +13809,8 @@
                     "removedSupertypes": [
                         "LEGENDARY"
                     ],
-                    "exileAtStep": "END"
+                    "exileAtStep": "END",
+                    "attackDefender": "CONTROLLER_CHOOSES"
                 }
             }
         ]
@@ -14186,8 +14185,7 @@
                             }
                         ]
                     }
-                },
-                "triggerRestriction": "TriggeringSpellHasSingleTarget"
+                }
             }
         ]
     },
@@ -14300,7 +14298,8 @@
                     "addedSubtypes": [
                         "Illusion"
                     ],
-                    "sacrificeAtStep": "END"
+                    "sacrificeAtStep": "END",
+                    "attackDefender": "CONTROLLER_CHOOSES"
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -20703,30 +20702,18 @@
                                 "type": "Composite",
                                 "effects": [
                                     {
-                                        "type": "FilterCollection",
+                                        "type": "MoveCollection",
                                         "from": "moved1",
-                                        "filter": "land",
-                                        "storeMatching": "matching2",
-                                        "storeNonMatching": "rest2"
-                                    },
-                                    {
-                                        "type": "MoveCollection",
-                                        "from": "matching2",
-                                        "destination": {
-                                            "type": "ToZone",
-                                            "zone": "Battlefield",
-                                            "placement": "Tapped"
-                                        },
-                                        "underOwnersControl": true
-                                    },
-                                    {
-                                        "type": "MoveCollection",
-                                        "from": "rest2",
                                         "destination": {
                                             "type": "ToZone",
                                             "zone": "Battlefield"
                                         },
-                                        "underOwnersControl": true
+                                        "underOwnersControl": true,
+                                        "tappedIf": {
+                                            "cardPredicates": [
+                                                "IsLand"
+                                            ]
+                                        }
                                     }
                                 ]
                             },
@@ -23014,7 +23001,13 @@
                                     "IsCreature"
                                 ],
                                 "statePredicates": [
-                                    "IsAttackingAnOpponent"
+                                    {
+                                        "type": "IsAttackingPlayer",
+                                        "player": {
+                                            "type": "PlayerRef",
+                                            "player": "DefendingPlayer"
+                                        }
+                                    }
                                 ]
                             }
                         },
@@ -25329,11 +25322,12 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "ExileUntilLeaves",
+                    "type": "MoveUntilSourceLeaves",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "destination": "Exile"
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -27583,17 +27577,22 @@
     "oracleText": "Return up to three target Hero creature cards from your graveyard to the battlefield.",
     "script": {
         "spellEffect": {
-            "type": "ForEach",
-            "space": "IterationSpace.Targets",
-            "body": {
-                "type": "MoveToZone",
-                "target": {
-                    "type": "ContextTarget",
-                    "index": 0
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": "ChosenTargets",
+                    "storeAs": "gathered0"
                 },
-                "destination": "Battlefield",
-                "fromZone": "Graveyard"
-            }
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered0",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Battlefield"
+                    }
+                }
+            ]
         },
         "targetRequirements": [
             {

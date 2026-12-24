@@ -3,9 +3,12 @@ package com.wingedsheep.mtg.sets.definitions.otc.cards
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.AdditionalCombatDamageToPlayerTriggers
+import com.wingedsheep.sdk.scripting.AdditionalDamageTriggers
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.effects.WardCost
+import com.wingedsheep.sdk.scripting.events.DamageType
+import com.wingedsheep.sdk.scripting.events.Recipient
 
 val FelixFiveBoots = card("Felix Five-Boots") {
     manaCost = "{2}{B}{G}{U}"
@@ -22,7 +25,11 @@ val FelixFiveBoots = card("Felix Five-Boots") {
     keywordAbility(KeywordAbility.Ward(WardCost.Mana("{2}")))
 
     staticAbility {
-        ability = AdditionalCombatDamageToPlayerTriggers
+        ability = AdditionalDamageTriggers(
+            sourceFilter = GameObjectFilter.Creature.youControl(),
+            recipient = Recipient.AnyPlayer,
+            damageType = DamageType.Combat,
+        )
     }
 
     metadata {

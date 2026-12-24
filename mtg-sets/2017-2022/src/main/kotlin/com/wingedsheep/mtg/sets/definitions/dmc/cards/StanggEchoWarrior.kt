@@ -35,7 +35,7 @@ val StanggEchoWarrior = card("Stangg, Echo Warrior") {
                 sacrificeAtStep = Step.END,
                 imageUri = "https://cards.scryfall.io/normal/front/e/d/edc84f49-86e9-43a2-b98c-a59b1e0c72ed.jpg?1783921124"
             ))
-            val twins = selectAll(CollectionSlot.CreatedTokens)
+            val twin = chooseExactly(1, CollectionSlot.CreatedTokens, prompt = "Choose the Stangg Twin to attach the copies to")
             val attachments = gather(
                 GameObjectFilter.Enchantment.withSubtype("Aura").attachedToSource() or
                     GameObjectFilter.Artifact.withSubtype("Equipment").attachedToSource()
@@ -43,7 +43,7 @@ val StanggEchoWarrior = card("Stangg, Echo Warrior") {
             run(Effects.ForEachInCollection(
                 attachments,
                 Effects.CreateTokenCopyOfTarget(
-                    EffectTarget.IterationEntity, attachedTo = twins.asTarget, sacrificeAtStep = Step.END
+                    EffectTarget.IterationEntity, attachedTo = twin.asTarget, sacrificeAtStep = Step.END
                 )
             ))
         }

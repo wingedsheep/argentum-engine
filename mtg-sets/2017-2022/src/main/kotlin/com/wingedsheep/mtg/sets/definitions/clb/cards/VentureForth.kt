@@ -8,7 +8,6 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardOrder
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val VentureForth = card("Venture Forth") {
     manaCost = "{3}{G}"
@@ -20,12 +19,12 @@ val VentureForth = card("Venture Forth") {
         "Suspend 3—{1}{G}"
 
     spell {
+        selfExile(timeCounters = 3)
         effect = Effects.Pipeline {
             val (land, cards) = gatherUntilMatch(GameObjectFilter.Land)
             move(cards, CardDestination.ToZone(Zone.EXILE))
             move(land, CardDestination.ToZone(Zone.BATTLEFIELD))
             toLibraryBottom(exclude(cards, land), order = CardOrder.Random)
-            run(Effects.Suspend(EffectTarget.Self, 3))
         }
     }
 

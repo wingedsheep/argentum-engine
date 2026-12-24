@@ -74,9 +74,6 @@ sealed interface ManaRestriction {
         }
     }
 
-    /**
-     * "Spend this mana only to cast creature spells."
-     */
     /** A commander's designation follows the card across zones. Neither [LegendarySpellsOnly]
      * nor [SpecificCard] identifies a player's commanders independently of the zone of casting. */
     @SerialName("CommanderSpellsOnly")
@@ -95,6 +92,9 @@ sealed interface ManaRestriction {
         override val description: String = "Spend this mana only to cast spells with no abilities"
     }
 
+    /**
+     * "Spend this mana only to cast creature spells."
+     */
     @SerialName("CreatureSpellsOnly")
     @Serializable
     data object CreatureSpellsOnly : ManaRestriction {
@@ -552,6 +552,13 @@ sealed interface ManaRestriction {
         override val description: String = "Spend this mana only to activate equip abilities"
     }
 
+    /** The power-up (CR 702.193) sibling of [EquipAbilityActivationOnly]. */
+    @SerialName("PowerUpOnly")
+    @Serializable
+    data object PowerUpOnly : ManaRestriction {
+        override val description = "Spend this mana only to activate power-up abilities"
+    }
+
     /**
      * "Spend this mana only to … gain a Class level." Satisfied only by paying the cost of a
      * Class's level-up ability (CR 716.2c: "to gain a Class level" means to activate an ability
@@ -566,12 +573,6 @@ sealed interface ManaRestriction {
      * Sorcerer Class's "Spend this mana only to cast an instant or sorcery spell or to gain a
      * Class level" is `AnyOf(InstantOrSorceryOnly, ClassLevelUpOnly)`.
      */
-    @SerialName("PowerUpOnly")
-    @Serializable
-    data object PowerUpOnly : ManaRestriction {
-        override val description = "Spend this mana only to activate power-up abilities"
-    }
-
     @SerialName("ClassLevelUpOnly")
     @Serializable
     data object ClassLevelUpOnly : ManaRestriction {

@@ -1389,7 +1389,7 @@
                 "filter": {
                     "baseFilter": "land ctrl:you"
                 },
-                "ownedCardType": "LAND"
+                "includeOwnedCardsOutsideBattlefield": true
             },
             {
                 "type": "GrantActivatedAbility",
@@ -1708,7 +1708,15 @@
     ],
     "script": {
         "staticAbilities": [
-            "AdditionalCombatDamageToPlayerTriggers"
+            {
+                "type": "AdditionalDamageTriggers",
+                "sourceFilter": "creature ctrl:you",
+                "recipient": {
+                    "type": "RecipientPlayer",
+                    "player": "Any"
+                },
+                "damageType": "DamageCombat"
+            }
         ]
     },
     "metadata": {
@@ -1783,8 +1791,8 @@
                     "type": "Gated",
                     "gate": "Gate.MayDecide",
                     "then": {
-                        "type": "MarkSpellExileWithCounters",
-                        "count": 0
+                        "type": "MarkSpellExileOnResolve",
+                        "then": "LINK_TO_SOURCE"
                     }
                 }
             }

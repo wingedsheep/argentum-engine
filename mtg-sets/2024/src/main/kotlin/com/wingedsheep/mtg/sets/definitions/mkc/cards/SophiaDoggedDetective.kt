@@ -37,7 +37,7 @@ val SophiaDoggedDetective = card("Sophia, Dogged Detective") {
 
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{1}"), Costs.Sacrifice(GameObjectFilter.Artifact.token()))
-        effect = Effects.ForEachInGroup(GroupFilter(GameObjectFilter.Creature.youControl().withSubtype("Dog")), Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.IterationEntity))
+        effect = Effects.ForEachInGroup(GroupFilter(GameObjectFilter.Permanent.youControl().withSubtype("Dog")), Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.IterationEntity))
     }
 
     triggeredAbility {

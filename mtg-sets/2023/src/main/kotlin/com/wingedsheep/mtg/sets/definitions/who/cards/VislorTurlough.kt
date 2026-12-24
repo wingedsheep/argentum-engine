@@ -30,7 +30,7 @@ val VislorTurlough = card("Vislor Turlough") {
         effect = Effects.May(
             Effects.ChooseOpponent() then
                 Effects.GiveControl(EffectTarget.Self, EffectTarget.PlayerRef(Player.ChosenOpponent)) then
-                Effects.GrantStaticAbility(Goaded(GroupFilter.source()), EffectTarget.Self, Duration.WhileControlledByController)
+                Effects.GrantStaticAbility(Goaded(GroupFilter.source()), EffectTarget.Self, Duration.WhileControlledByController, gainsAbility = false)
         )
     }
 

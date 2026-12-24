@@ -88,7 +88,7 @@ class TwoHeadedGiantTeamLossTest : FunSpec({
 
     test("conceding makes the whole team lose (CR 810.8b)") {
         val (state, p) = boot()
-        val result = ConcedeHandler(checker()).execute(state, Concede(p[2]))
+        val result = ConcedeHandler(checker(), PredicateEvaluator(cardRegistry = null)).execute(state, Concede(p[2]))
         val s = result.newState
 
         // p2 conceded; teammate p3 goes down with the team; team 0 wins.

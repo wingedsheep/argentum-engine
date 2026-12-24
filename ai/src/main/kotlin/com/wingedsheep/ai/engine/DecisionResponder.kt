@@ -170,6 +170,9 @@ class DecisionResponder(
                         secretChoiceRandom.nextLong(decision.minValue.toLong(), decision.maxValue.toLong() + 1).toInt())
                 }
                 is SelectCardsDecision -> return respondSecretEntity(state, decision, playerId)
+                is ChooseOptionDecision -> if (secret.effect.choice is SecretChoice.Word) {
+                    return OptionChosenResponse(decision.id, secretChoiceRandom.nextInt(decision.options.size))
+                }
                 else -> {}
             }
         }

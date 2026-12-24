@@ -289,10 +289,7 @@
                     ]
                 },
                 "keywordParameter": 2,
-                "firstOfTypesEachTurn": [
-                    "INSTANT",
-                    "SORCERY"
-                ]
+                "firstEachTurn": true
             }
         ]
     },
@@ -3149,7 +3146,8 @@
                         "id": "t0"
                     }
                 ],
-                "timing": "SorcerySpeed"
+                "timing": "SorcerySpeed",
+                "isEquipAbility": true
             }
         ],
         "staticAbilities": [
@@ -3629,7 +3627,8 @@
                         ],
                         "imageUri": "https://cards.scryfall.io/normal/front/f/8/f801903a-5db6-4566-ad33-2c1de8ac4287.jpg?1793363573",
                         "tapped": true,
-                        "attacking": true
+                        "attacking": true,
+                        "attackDefender": "CONTROLLER_CHOOSES"
                     },
                     "trigger": {
                         "event": {
@@ -3654,21 +3653,9 @@
                     "type": "CreatePredefinedToken",
                     "tokenType": "Treasure",
                     "dynamicCount": {
-                        "type": "AggregateBattlefield",
+                        "type": "TurnTracking",
                         "player": "You",
-                        "filter": {
-                            "cardPredicates": [
-                                "IsCreature"
-                            ],
-                            "statePredicates": [
-                                {
-                                    "type": "HasDealtDamage",
-                                    "thisTurnOnly": true,
-                                    "combatOnly": true,
-                                    "recipient": "Player"
-                                }
-                            ]
-                        }
+                        "tracker": "CREATURES_DEALT_COMBAT_DAMAGE_TO_PLAYER"
                     }
                 }
             }
@@ -4164,33 +4151,31 @@
                     "gate": {
                         "type": "Gate.MayPay",
                         "cost": {
-                            "type": "PayManaCost",
-                            "cost": "{2}"
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "PayManaCost",
+                                    "cost": "{2}"
+                                },
+                                {
+                                    "type": "Sacrifice",
+                                    "filter": "permanent token"
+                                }
+                            ]
                         }
                     },
                     "then": {
-                        "type": "Gated",
-                        "gate": {
-                            "type": "Gate.DoAction",
-                            "action": {
-                                "type": "Sacrifice",
-                                "filter": "permanent token"
-                            },
-                            "successCriterion": "SuccessCriterion.PermanentsSacrificed"
-                        },
-                        "then": {
-                            "type": "CreateToken",
-                            "power": 4,
-                            "toughness": 4,
-                            "colors": [
-                                "GREEN"
-                            ],
-                            "creatureTypes": [
-                                "Rhino",
-                                "Warrior"
-                            ],
-                            "imageUri": "https://cards.scryfall.io/normal/front/2/3/230419f9-a9f7-441d-bad7-0ed867326aa1.jpg?1783922959"
-                        }
+                        "type": "CreateToken",
+                        "power": 4,
+                        "toughness": 4,
+                        "colors": [
+                            "GREEN"
+                        ],
+                        "creatureTypes": [
+                            "Rhino",
+                            "Warrior"
+                        ],
+                        "imageUri": "https://cards.scryfall.io/normal/front/2/3/230419f9-a9f7-441d-bad7-0ed867326aa1.jpg?1783922959"
                     }
                 }
             }
@@ -4266,98 +4251,117 @@
                 },
                 "binding": "ANY",
                 "effect": {
-                    "type": "ReflexiveTrigger",
-                    "action": {
-                        "type": "Composite",
-                        "effects": [
-                            {
-                                "type": "GatherCards",
-                                "source": {
-                                    "type": "BattlefieldMatching",
-                                    "group": {
-                                        "baseFilter": "creature untapped ctrl:you"
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "AggregateBattlefield",
+                                "player": "You",
+                                "filter": "creature untapped"
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 2
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "ReflexiveTrigger",
+                        "action": {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "BattlefieldMatching",
+                                        "group": {
+                                            "baseFilter": "creature untapped ctrl:you"
+                                        }
+                                    },
+                                    "storeAs": "gathered0"
+                                },
+                                {
+                                    "type": "ConditionalOnCollection",
+                                    "collection": "gathered0",
+                                    "ifNotEmpty": {
+                                        "type": "Composite",
+                                        "effects": [
+                                            {
+                                                "type": "SelectFromCollection",
+                                                "from": "gathered0",
+                                                "selection": {
+                                                    "type": "ChooseExactly",
+                                                    "count": {
+                                                        "type": "Fixed",
+                                                        "amount": 2
+                                                    }
+                                                },
+                                                "storeSelected": "selected2",
+                                                "prompt": "Tap two untapped creatures"
+                                            },
+                                            {
+                                                "type": "TapUntapCollection",
+                                                "collectionName": "selected2"
+                                            }
+                                        ]
+                                    },
+                                    "minSize": 2
+                                }
+                            ]
+                        },
+                        "reflexiveEffect": {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "ModifyStats",
+                                    "powerModifier": {
+                                        "type": "Fixed",
+                                        "amount": 2
+                                    },
+                                    "toughnessModifier": {
+                                        "type": "Fixed",
+                                        "amount": 2
+                                    },
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
                                     }
                                 },
-                                "storeAs": "gathered0"
-                            },
-                            {
-                                "type": "ConditionalOnCollection",
-                                "collection": "gathered0",
-                                "ifNotEmpty": {
-                                    "type": "Composite",
-                                    "effects": [
-                                        {
-                                            "type": "SelectFromCollection",
-                                            "from": "gathered0",
-                                            "selection": {
-                                                "type": "ChooseExactly",
-                                                "count": {
-                                                    "type": "Fixed",
-                                                    "amount": 2
-                                                }
-                                            },
-                                            "storeSelected": "selected2",
-                                            "prompt": "Tap two untapped creatures"
-                                        },
-                                        {
-                                            "type": "TapUntapCollection",
-                                            "collectionName": "selected2"
-                                        }
-                                    ]
+                                {
+                                    "type": "GrantKeyword",
+                                    "keyword": "TRAMPLE",
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    }
                                 },
-                                "minSize": 2
+                                {
+                                    "type": "Goad",
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    }
+                                }
+                            ]
+                        },
+                        "reflexiveTargetRequirements": [
+                            {
+                                "type": "TargetObject",
+                                "filter": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "controllerPredicate": "ControlledByActivePlayer"
+                                    }
+                                },
+                                "id": "t0"
                             }
                         ]
-                    },
-                    "reflexiveEffect": {
-                        "type": "Composite",
-                        "effects": [
-                            {
-                                "type": "ModifyStats",
-                                "powerModifier": {
-                                    "type": "Fixed",
-                                    "amount": 2
-                                },
-                                "toughnessModifier": {
-                                    "type": "Fixed",
-                                    "amount": 2
-                                },
-                                "target": {
-                                    "type": "BoundVariable",
-                                    "name": "t0"
-                                }
-                            },
-                            {
-                                "type": "GrantKeyword",
-                                "keyword": "TRAMPLE",
-                                "target": {
-                                    "type": "BoundVariable",
-                                    "name": "t0"
-                                }
-                            },
-                            {
-                                "type": "Goad",
-                                "target": {
-                                    "type": "BoundVariable",
-                                    "name": "t0"
-                                }
-                            }
-                        ]
-                    },
-                    "reflexiveTargetRequirements": [
-                        {
-                            "type": "TargetObject",
-                            "filter": {
-                                "baseFilter": {
-                                    "cardPredicates": [
-                                        "IsCreature"
-                                    ],
-                                    "controllerPredicate": "ControlledByActivePlayer"
-                                }
-                            },
-                            "id": "t0"
-                        }
-                    ]
+                    }
                 }
             }
         ]
@@ -4749,24 +4753,38 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "ForEach",
-                    "space": {
-                        "type": "IterationSpace.Players",
-                        "players": "EachOpponent"
-                    },
-                    "body": {
-                        "type": "CreateTokenCopyOfTarget",
-                        "target": "Self",
-                        "addedStaticAbilities": [
-                            {
-                                "type": "Goaded",
-                                "filter": {
-                                    "baseFilter": "permanent",
-                                    "scope": "Self"
-                                }
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachOpponent",
+                                "readsCollections": [
+                                    "collected1"
+                                ]
+                            },
+                            "body": {
+                                "type": "CreateTokenCopyOfTarget",
+                                "target": "Self"
+                            },
+                            "collectCollections": {
+                                "createdTokens": "collected1"
                             }
-                        ]
-                    }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Collection",
+                                "collection": "collected1"
+                            },
+                            "body": {
+                                "type": "Goad",
+                                "target": "IterationEntity",
+                                "duration": "Permanent"
+                            }
+                        }
+                    ]
                 },
                 "interveningIf": {
                     "type": "EntityMatches",
@@ -5702,10 +5720,27 @@
                                 "tokenType": "Treasure"
                             },
                             "otherwise": {
-                                "type": "GainLife",
-                                "amount": {
-                                    "type": "Fixed",
-                                    "amount": 3
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.WhenCondition",
+                                    "condition": {
+                                        "type": "Not",
+                                        "condition": {
+                                            "type": "EntityMatches",
+                                            "entity": {
+                                                "type": "BoundVariable",
+                                                "name": "t0"
+                                            },
+                                            "filter": "creature"
+                                        }
+                                    }
+                                },
+                                "then": {
+                                    "type": "GainLife",
+                                    "amount": {
+                                        "type": "Fixed",
+                                        "amount": 3
+                                    }
                                 }
                             }
                         }
@@ -9082,19 +9117,16 @@
                 "id": "Vazi, Keen Negotiator:1",
                 "cost": "CostTap",
                 "effect": {
-                    "type": "RepeatDynamicTimes",
-                    "amount": {
+                    "type": "CreatePredefinedToken",
+                    "tokenType": "Treasure",
+                    "controller": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "dynamicCount": {
                         "type": "PermanentsEnteredUnderControlThisTurn",
                         "player": "You",
                         "filter": "artifact token Treasure"
-                    },
-                    "body": {
-                        "type": "CreatePredefinedToken",
-                        "tokenType": "Treasure",
-                        "controller": {
-                            "type": "BoundVariable",
-                            "name": "t0"
-                        }
                     }
                 },
                 "targetRequirements": [
@@ -9187,6 +9219,7 @@
                         }
                     },
                     "fireOnce": true,
+                    "timing": "ThisTurnOnly",
                     "stepScope": "AnyMainPhase"
                 }
             ]

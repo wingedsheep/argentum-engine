@@ -32,16 +32,15 @@ val MassimoTheMagician = card("Massimo, the Magician") {
             exile(targetCard)
             val exiled = filter(targetCard, GameObjectFilter.Any.currentlyIn(Zone.EXILE))
             run(Effects.If(whenMatches(exiled),
-                Effects.LinkCollectionToPermanent(exiled, EffectTarget.TriggeringEntity) then
-                    Effects.GrantTriggeredAbility(
+                Effects.GrantTriggeredAbility(
                         TriggeredAbility.create(
                             trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer),
                             effect = Effects.Pipeline {
-                                val linked = gather(CardSource.FromLinkedExile())
-                                castOneForFree(copyCards(linked))
+                                val card = filter(exiled, GameObjectFilter.Any.currentlyIn(Zone.EXILE))
+                                castOneForFree(copyCards(card))
                             }
                         ),
-                        EffectTarget.TriggeringEntity, Duration.Permanent
+                        EffectTarget.TriggeringEntity, Duration.Permanent, carry = listOf(exiled)
                     )
             ))
         }

@@ -34,7 +34,7 @@ val ForebodingSteamboat = card("Foreboding Steamboat") {
                 ))
                 chooseExactly(2, options, prompt = "Choose two nontoken, non-Vehicle creatures to exile")
             }
-            run(Effects.ForEachInCollection(chosen, Effects.ExileUntilLeaves(EffectTarget.IterationEntity)))
+            run(Effects.ForEachInCollection(chosen, Effects.MoveUntilSourceLeaves(EffectTarget.IterationEntity, Zone.EXILE)))
         }
     }
 

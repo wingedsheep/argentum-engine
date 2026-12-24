@@ -2,10 +2,12 @@ package com.wingedsheep.mtg.sets.definitions.mbc.cards
 
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.AdditionalManaOnSourceTap
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 
 val AutumnWillowHarmony = card("Autumn Willow, Harmony") {
@@ -26,9 +28,13 @@ val AutumnWillowHarmony = card("Autumn Willow, Harmony") {
         effect = Effects.CreatePredefinedToken("Forest Dryad")
     }
 
-    triggeredAbility {
-        trigger = Triggers.you.tapsLandForMana(GameObjectFilter.Land and GameObjectFilter.Creature)
-        effect = Effects.AddMana(Color.GREEN)
+    // A triggered mana ability (CR 605.1b): it never uses the stack.
+    staticAbility {
+        ability = AdditionalManaOnSourceTap(
+            sourceFilter = (GameObjectFilter.Land and GameObjectFilter.Creature).youControl(),
+            color = Color.GREEN,
+            amount = DynamicAmounts.fixed(1)
+        )
     }
 
     metadata {

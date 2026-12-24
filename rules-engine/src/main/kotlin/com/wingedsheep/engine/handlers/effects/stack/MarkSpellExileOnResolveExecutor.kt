@@ -37,7 +37,7 @@ class MarkSpellExileOnResolveExecutor : EffectExecutor<MarkSpellExileOnResolveEf
         val ownerId = state.getEntity(targetId)?.get<CardComponent>()?.ownerId
         if (targetId !in state.stack) return EffectResult.success(state)
         val link = effect.then == com.wingedsheep.sdk.scripting.effects.ExiledSpellRider.LINK_TO_SOURCE
-        if (!link && ownerId != context.controllerId) return EffectResult.success(state)
+        if (effect.then != null && !link && ownerId != context.controllerId) return EffectResult.success(state)
         val source = if (link) context.resolveTarget(
             com.wingedsheep.sdk.scripting.targets.EffectTarget.Self, state
         )?.let { state.objectRef(it) } else null
@@ -45,9 +45,9 @@ class MarkSpellExileOnResolveExecutor : EffectExecutor<MarkSpellExileOnResolveEf
             val existing = container.get<AfterResolveDestinationComponent>()
             // An existing exile rider (a cast-this-way "exile it instead", Dreadhorde Arcanist) keeps
             // its own on-counter / on-fizzle reach; the follow-up below only ever runs on resolution.
-            val merged = existing?.copy(
-                exiledRider = effect.then, linkedExileSource = source
-            ) ?: AfterResolveDestinationComponent(
+            val merged = existing?.let {
+                if (effect.then == null) it else it.copy(exiledRider = effect.then, linkedExileSource = source)
+            } ?: AfterResolveDestinationComponent(
                 onlyIfResolved = true,
                 exiledRider = effect.then, linkedExileSource = source
             )

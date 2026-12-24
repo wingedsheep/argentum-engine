@@ -1,14 +1,14 @@
 package com.wingedsheep.mtg.sets.definitions.who.cards
 
-import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.soulbond
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.dsl.Targets
 
 val DonnaNoble = card("Donna Noble") {
     manaCost = "{3}{R}"
@@ -22,7 +22,7 @@ val DonnaNoble = card("Donna Noble") {
         "damage to target opponent.\n" +
         "Doctor's companion (You can have two commanders if the other is the Doctor.)"
 
-    keywords(Keyword.SOULBOND)
+    soulbond()
 
     triggeredAbility {
         trigger = Triggers.a(GameObjectFilter.Creature.sourceItself() or GameObjectFilter.Creature.pairedWith(GameObjectFilter.Creature.sourceItself())).isDealtDamage()

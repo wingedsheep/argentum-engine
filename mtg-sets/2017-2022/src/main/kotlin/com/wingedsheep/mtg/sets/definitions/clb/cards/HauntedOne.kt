@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.clb.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -24,7 +25,10 @@ val HauntedOne = card("Haunted One") {
         ability = GrantTriggeredAbility(
             ability = TriggeredAbility.create(
                 trigger = Triggers.self.becomesTapped(),
-                effect = Patterns.Group.modifyStatsForAll(2, 0, GroupFilter(GameObjectFilter.Creature.youControl().sharingCreatureTypeWith(EffectTarget.Self))) then Patterns.Group.grantKeywordToAll(Keyword.UNDYING, GroupFilter(GameObjectFilter.Creature.youControl().sharingCreatureTypeWith(EffectTarget.Self)))
+                effect = Effects.ModifyStats(2, 0, EffectTarget.Self) then
+                    Effects.GrantKeyword(Keyword.UNDYING, EffectTarget.Self) then
+                    Patterns.Group.modifyStatsForAll(2, 0, GroupFilter(GameObjectFilter.Creature.youControl().sharingCreatureTypeWith(EffectTarget.Self), excludeSelf = true)) then
+                    Patterns.Group.grantKeywordToAll(Keyword.UNDYING, GroupFilter(GameObjectFilter.Creature.youControl().sharingCreatureTypeWith(EffectTarget.Self), excludeSelf = true))
             ),
             filter = GroupFilter(GameObjectFilter.Creature.commander().ownedByYou())
         )

@@ -27,7 +27,7 @@ val JeanLucMonCapitaine = card("Jean-Luc, Mon Capitaine") {
             count = DynamicAmounts.creatureTypesAmong(GameObjectFilter.Creature.notSubtype(Subtype("Borg"))),
             otherOnly = true,
             appliesTo = EventPattern.ZoneChangeEvent(
-                filter = GameObjectFilter.Creature.youControl().withSubtype("Faerie"),
+                filter = GameObjectFilter.Permanent.youControl().withSubtype("Faerie"),
                 to = Zone.BATTLEFIELD
             )
         )

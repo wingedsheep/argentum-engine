@@ -169,7 +169,7 @@ class ActivatedAbilityEnumerator(
                 context.castPermissionUtils.isActivationPrevented(state, entityId, hasTapSymbol = true)
             }
             for (ability in nonManaAbilities) for (payPrintedCost in
-                if (context.castPermissionUtils.mayPayZeroForPowerUp(state, playerId, ability.onceOnlyKind))
+                if (context.castPermissionUtils.mayPayZeroForFirst(state, playerId, ability.onceOnlyKind))
                     optionalPayments else standardPayment
             ) {
                 if (ability.cost.hasTapCost() && tapAbilitiesPrevented) continue

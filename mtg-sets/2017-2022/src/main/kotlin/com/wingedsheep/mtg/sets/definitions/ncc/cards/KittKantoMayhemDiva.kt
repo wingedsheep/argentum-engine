@@ -3,6 +3,7 @@ package com.wingedsheep.mtg.sets.definitions.ncc.cards
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -33,7 +34,7 @@ val KittKantoMayhemDiva = card("Kitt Kanto, Mayhem Diva") {
 
     triggeredAbility {
         trigger = Triggers.anyPlayer.beginningOf(Step.BEGIN_COMBAT)
-        effect = Effects.ReflexiveTrigger(
+        effect = Effects.If(Conditions.YouControlAtLeast(2, GameObjectFilter.Creature.untapped()), Effects.ReflexiveTrigger(
             action = Effects.Pipeline {
             val untapped = gather(GameObjectFilter.Creature.untapped().youControl())
             ifNotEmpty(untapped, minSize = 2) {
@@ -47,7 +48,7 @@ val KittKantoMayhemDiva = card("Kitt Kanto, Mayhem Diva") {
             effect = Effects.ModifyStats(2, 2, t) then
             Effects.GrantKeyword(Keyword.TRAMPLE, t) then
             Effects.Goad(t)
-        }
+        })
     }
 
     metadata {

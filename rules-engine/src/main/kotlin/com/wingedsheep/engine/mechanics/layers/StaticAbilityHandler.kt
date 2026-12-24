@@ -59,6 +59,7 @@ import com.wingedsheep.sdk.scripting.GrantProtection
 import com.wingedsheep.sdk.scripting.GrantSubtype
 import com.wingedsheep.sdk.scripting.GrantChosenSubtype
 import com.wingedsheep.sdk.scripting.IsAllCreatureTypes
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantCardType
 import com.wingedsheep.sdk.scripting.RemoveCardType
 import com.wingedsheep.sdk.scripting.GrantSupertype
@@ -97,8 +98,7 @@ import com.wingedsheep.sdk.scripting.OpponentsCantCauseYouTo
 import com.wingedsheep.sdk.scripting.StationUsingToughness
 import com.wingedsheep.sdk.scripting.AdditionalAttackTriggers
 import com.wingedsheep.sdk.scripting.AdditionalCastOrCopyTriggers
-import com.wingedsheep.sdk.scripting.AdditionalCombatDamageToPlayerTriggers
-import com.wingedsheep.sdk.scripting.AdditionalDamageReceivedTriggers
+import com.wingedsheep.sdk.scripting.AdditionalDamageTriggers
 import com.wingedsheep.sdk.scripting.AdditionalLifeGainTriggers
 import com.wingedsheep.sdk.scripting.AdditionalDungeonRoomTriggers
 import com.wingedsheep.sdk.scripting.AdditionalDeathTriggers
@@ -1041,7 +1041,10 @@ class StaticAbilityHandler(
             }
             is ModifyStats -> {
                 ContinuousEffectData(
-                    modification = Modification.ModifyPowerToughness(ability.powerBonus, ability.toughnessBonus, ability.includeCreatureSpellsAndCards),
+                    modification = Modification.ModifyPowerToughness(
+                        ability.powerBonus, ability.toughnessBonus,
+                        crossZoneReach(ability.filter, ability.includeControlledSpells, ability.includeOwnedCardsOutsideBattlefield)
+                    ),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
             }
@@ -1147,7 +1150,10 @@ class StaticAbilityHandler(
             }
             is GrantSubtype -> {
                 ContinuousEffectData(
-                    modification = Modification.AddSubtype(ability.subtype, ability.ownedCardType),
+                    modification = Modification.AddSubtype(
+                        ability.subtype,
+                        crossZoneReach(ability.filter, spells = false, ownedCards = ability.includeOwnedCardsOutsideBattlefield)
+                    ),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
             }
@@ -1174,32 +1180,18 @@ class StaticAbilityHandler(
                 ContinuousEffectData(
                     modification = Modification.AddType(
                         ability.supertype.uppercase(),
-                        ability.ownedZones.takeIf { it.isNotEmpty() }?.let { zones ->
-                            Modification.CrossZoneReach(
-                                includeControlledSpells = false,
-                                includeOwnedCardsOutsideBattlefield = true,
-                                eligibility = com.wingedsheep.sdk.scripting.GameObjectFilter(
-                                    cardPredicates = ability.filter.baseFilter.cardPredicates
-                                ),
-                                ownedZones = zones
-                            )
-                        }
+                        crossZoneReach(
+                            ability.filter, spells = false, ownedCards = ability.ownedZones.isNotEmpty(),
+                            zones = ability.ownedZones
+                        )
                     ),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
             }
             is GrantCardType -> {
-                val crossZone = if (ability.includeControlledSpells || ability.includeOwnedCardsOutsideBattlefield) {
-                    Modification.CrossZoneReach(
-                        includeControlledSpells = ability.includeControlledSpells,
-                        includeOwnedCardsOutsideBattlefield = ability.includeOwnedCardsOutsideBattlefield,
-                        // Off the battlefield only the card predicates qualify an object; the
-                        // controller/state half of the filter describes the battlefield group.
-                        eligibility = com.wingedsheep.sdk.scripting.GameObjectFilter(
-                            cardPredicates = ability.filter.baseFilter.cardPredicates
-                        )
-                    )
-                } else null
+                val crossZone = crossZoneReach(
+                    ability.filter, ability.includeControlledSpells, ability.includeOwnedCardsOutsideBattlefield
+                )
                 ContinuousEffectData(
                     modification = Modification.AddType(ability.cardType.uppercase(), crossZone),
                     affectsFilter = convertGroupFilter(ability.filter)
@@ -1377,8 +1369,7 @@ class StaticAbilityHandler(
             is AdditionalCastOrCopyTriggers,
             is AdditionalDungeonRoomTriggers,
             is AdditionalETBOrLTBTriggers,
-            is AdditionalCombatDamageToPlayerTriggers,
-            is AdditionalDamageReceivedTriggers,
+            is AdditionalDamageTriggers,
             is AdditionalLifeGainTriggers,
             is AdditionalSourceTriggers,
 
@@ -1464,6 +1455,7 @@ class StaticAbilityHandler(
             // ActivatedAbilityEnumerator / ActivateAbilityHandler, not continuous effects):
             is EquipAbilitiesAtInstantSpeed,
             is FreeFirstEquipEachTurn,
+            is com.wingedsheep.sdk.scripting.FreeFirstOnceOnlyAbilityEachTurn,
             is com.wingedsheep.sdk.scripting.FreeCyclingCosts,
             is com.wingedsheep.sdk.scripting.FreeKeywordCosts,
             is ReduceEquipCost,
@@ -1767,6 +1759,23 @@ class StaticAbilityHandler(
         // A permanent granting itself an ability prints that ability already.
         if (filter.scope is com.wingedsheep.sdk.scripting.filters.unified.Scope.Self) null
         else ContinuousEffectData(Modification.GrantUnprojectedAbility(donated, isManaAbility), convertGroupFilter(filter))
+
+    /**
+     * The off-battlefield half of a static over [filter], or null when it has none. Off the
+     * battlefield only the card predicates qualify an object; the controller and state half of the
+     * filter describes the battlefield group. [zones] narrows the owned cards; empty means every zone.
+     */
+    private fun crossZoneReach(
+        filter: GroupFilter,
+        spells: Boolean,
+        ownedCards: Boolean,
+        zones: Set<com.wingedsheep.sdk.core.Zone> = emptySet(),
+    ): Modification.CrossZoneReach? {
+        if (!spells && !ownedCards) return null
+        fun cardHalf(node: GameObjectFilter): GameObjectFilter =
+            GameObjectFilter(cardPredicates = node.cardPredicates, anyOf = node.anyOf.map(::cardHalf))
+        return Modification.CrossZoneReach(spells, ownedCards, cardHalf(filter.baseFilter), zones.ifEmpty { null })
+    }
 
     /**
      * Convert a GroupFilter to an AffectsFilter.

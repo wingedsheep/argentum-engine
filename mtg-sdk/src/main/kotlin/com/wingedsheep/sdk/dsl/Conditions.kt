@@ -1962,15 +1962,16 @@ object Conditions {
     fun YouActivatedExhaustAbilitiesThisTurn(atLeast: Int = 1): ConditionInterface =
         com.wingedsheep.sdk.scripting.conditions.PlayerActivatedExhaustAbilitiesThisTurn(Player.You, atLeast)
 
+    /** "If you activated an ability of a card in your graveyard this turn." */
+    val YouActivatedGraveyardAbilityThisTurn: ConditionInterface =
+        trackerAtLeast(com.wingedsheep.sdk.scripting.values.TurnTracker.GRAVEYARD_ABILITIES_ACTIVATED)
+
     /**
      * "If you've activated a loyalty ability this turn" (CR 606) — Kiora of Salt and Sand. Turn
      * history backed by the per-player `LoyaltyAbilitiesActivatedThisTurnComponent`
      * ([com.wingedsheep.sdk.scripting.values.TurnTracker.LOYALTY_ABILITIES_ACTIVATED]), so it stays
      * true after that planeswalker leaves the battlefield or the ability is countered.
      */
-    val YouActivatedGraveyardAbilityThisTurn: ConditionInterface =
-        trackerAtLeast(com.wingedsheep.sdk.scripting.values.TurnTracker.GRAVEYARD_ABILITIES_ACTIVATED)
-
     fun YouActivatedLoyaltyAbilityThisTurn(atLeast: Int = 1, player: Player = Player.You): ConditionInterface =
         trackerAtLeast(
             com.wingedsheep.sdk.scripting.values.TurnTracker.LOYALTY_ABILITIES_ACTIVATED,
@@ -2376,12 +2377,13 @@ object Conditions {
     ): ConditionInterface =
         com.wingedsheep.sdk.scripting.conditions.SourceDealtDamageToPlayer(Player.Candidate, damageType)
 
-    /** Any damage dealt by this object, even in an earlier turn. */
+    /** "If [player] was dealt combat damage by a creature named [name] this game." */
     fun CombatDamageByCreatureNamedThisGame(name: String, player: Player = Player.You): ConditionInterface =
         com.wingedsheep.sdk.scripting.conditions.SourceDealtDamageToPlayer(
             player, com.wingedsheep.sdk.scripting.events.DamageType.Combat, thisTurnOnly = false, creatureName = name
         )
 
+    /** Any damage dealt by this object, even in an earlier turn. */
     fun candidateWasDealtDamageBySource(): ConditionInterface =
         com.wingedsheep.sdk.scripting.conditions.SourceDealtDamageToPlayer(Player.Candidate, thisTurnOnly = false)
 
@@ -2583,14 +2585,16 @@ object Conditions {
      *
      * Kami of Transience (NEO): "if an enchantment was put into your graveyard from the battlefield
      * this turn". Miles O'Brien, Transporter Ops (TRK): "if a permanent was returned to your hand from
-     * the battlefield this turn".
+     * the battlefield this turn". [byController] counts what the player controlled instead: "if a land
+     * you controlled was put into a graveyard from the battlefield this turn" (The Lady of Otaria).
      */
     fun PermanentPutIntoZoneFromBattlefieldThisTurn(
         toZone: Zone,
         cardType: CardType? = null,
-        player: Player = Player.You
+        player: Player = Player.You,
+        byController: Boolean = false
     ): ConditionInterface =
-        com.wingedsheep.sdk.scripting.conditions.PermanentPutIntoZoneFromBattlefieldThisTurn(toZone, cardType, player)
+        com.wingedsheep.sdk.scripting.conditions.PermanentPutIntoZoneFromBattlefieldThisTurn(toZone, cardType, player, byController)
 
     /**
      * "If you've scried or surveilled this turn" — Surveillance Phantasm, Desperate Futurescribe,
@@ -3087,6 +3091,10 @@ object Conditions {
      */
     val TriggeringEntityWasNotPutByThisSource: ConditionInterface =
         com.wingedsheep.sdk.scripting.conditions.TriggeringEntityWasNotPutByThisSource
+
+    /** If the triggering card was played using a permission this ability's source granted. */
+    val TriggeringCardPlayedWithSourcePermission: ConditionInterface =
+        com.wingedsheep.sdk.scripting.conditions.TriggeringCardPlayedWithSourcePermission
 
     /**
      * If the triggering spell or ability has exactly one target.

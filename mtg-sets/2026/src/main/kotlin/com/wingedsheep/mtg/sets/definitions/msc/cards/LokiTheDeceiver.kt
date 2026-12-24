@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 val LokiTheDeceiver = card("Loki, the Deceiver") {
@@ -26,6 +27,7 @@ val LokiTheDeceiver = card("Loki, the Deceiver") {
         val t = target(TargetFilter(GameObjectFilter.Permanent.withSubtype("Villain").youControl()).other())
         effect = Effects.CreateTokenCopyOfTarget(
             target = t, tapped = true, attacking = true,
+            attackDefender = EnteringAttackDefender.CONTROLLER_CHOOSES,
             removedSupertypes = setOf(Supertype.LEGENDARY),
             addedSubtypes = setOf(Subtype.ILLUSION),
             sacrificeAtStep = Step.END

@@ -26,7 +26,8 @@ val TheMuckslingerGang = card("The Muckslinger Gang") {
                     .withStatePredicate(StatePredicate.Not(StatePredicate.IsBlocking)),
                 excludeSelf = true
             ),
-            includeCreatureSpellsAndCards = true
+            includeControlledSpells = true,
+            includeOwnedCardsOutsideBattlefield = true
         )
     }
 

@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender
 
 val CarefreeSwinemaster = card("Carefree Swinemaster") {
     manaCost = "{2}{G}"
@@ -22,7 +23,7 @@ val CarefreeSwinemaster = card("Carefree Swinemaster") {
             power = 2, toughness = 2, count = 1,
             creatureTypes = setOf("Boar"),
             colors = setOf(Color.GREEN),
-            tapped = true, attacking = true,
+            tapped = true, attacking = true, attackDefender = EnteringAttackDefender.CONTROLLER_CHOOSES,
             imageUri = "https://cards.scryfall.io/normal/front/a/f/afb796a0-4eb0-4fc5-bf84-92a71bec4466.jpg?1783922319"
         ))
     }

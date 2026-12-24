@@ -134,24 +134,7 @@ class AnnouncedCharacteristicsCastEnumerator(private val kind: CharacteristicsAn
                     AlternativePaymentHandler(context.grantedKeywordResolver), zones, context.predicateEvaluator)
                 val cost = totals.totalCost(state, action, def, card, false, zones.hasCommanderCastPermission(state, player, id)) ?: continue
                 val sources = context.availableManaSources
-                val paymentContext = com.wingedsheep.engine.mechanics.mana.SpellPaymentContext(
-                    isCreature = card.typeLine.isCreature, isLegendary = card.typeLine.isLegendary,
-                    hasNoAbilities = card.oracleText.isBlank() && card.baseKeywords.isEmpty() &&
-                        context.grantedKeywordResolver.findGrant(state, player, def, null, id) == null,
-                    manaValue = card.manaCost.cmc, hasXInCost = card.manaCost.hasX,
-                    costSymbols = card.manaCost.symbols.toSet(),
-                    isColorless = state.projectedState.colorSetOf(id).isEmpty(),
-                    colorCount = state.projectedState.colorSetOf(id).size,
-                    colors = state.projectedState.colorSetOf(id),
-                    subtypes = card.typeLine.subtypes.mapTo(mutableSetOf()) { it.value }, cardTypes = card.typeLine.cardTypes,
-                    isFromHand = inHand,
-                    notOwnedByCaster = card.ownerId != null && card.ownerId != player,
-                    spellCard = state.objectRef(id),
-                    isFromExile = state.turnOrder.any { id in state.getZone(ZoneKey(it, Zone.EXILE)) },
-                    isFromGraveyard = id in state.getZone(ZoneKey(player, Zone.GRAVEYARD)),
-                    isFromAnyGraveyard = state.turnOrder.any { id in state.getZone(ZoneKey(it, Zone.GRAVEYARD)) },
-                    keywords = card.baseKeywords,
-                )
+                val paymentContext = context.paymentFor(id)
                 fun hasKeyword(keyword: Keyword) =
                     context.grantedKeywordResolver.hasKeyword(state, player, def, keyword, id)
                 val hasConvoke = hasKeyword(Keyword.CONVOKE)

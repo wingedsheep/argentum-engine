@@ -170,11 +170,12 @@ internal class EffectApplicator(
                     if (other.controllerId == sourceController) colors.addAll(other.colors)
                 }
                 ProtectionQualities.MISSING_COMMANDER_COLORS -> {
-                    val commanders = state.getEntity(sourceController)?.get<CommanderRegistryComponent>()
-                    val identity = commanders?.commanderIds.orEmpty().flatMap { id ->
+                    val commanders = state.getEntity(sourceController)?.get<CommanderRegistryComponent>()?.commanderIds.orEmpty()
+                    val identity = commanders.flatMap { id ->
                         state.getEntity(id)?.get<CommanderComponent>()?.colorIdentity.orEmpty()
                     }
-                    for (color in com.wingedsheep.sdk.core.Color.entries) {
+                    // Without a commander the quality is undefined and grants nothing (CR 903.4f).
+                    if (commanders.isNotEmpty()) for (color in com.wingedsheep.sdk.core.Color.entries) {
                         if (color !in identity) colors.add(color.name)
                     }
                 }

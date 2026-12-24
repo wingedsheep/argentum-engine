@@ -36,11 +36,6 @@ val Oubliette = card("Oubliette") {
         effect = Effects.PhaseOutUntilLeaves(creature, tapOnPhaseIn = true)
     }
 
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.PhaseInLinkedToSource()
-    }
-
     metadata {
         rarity = Rarity.COMMON
         collectorNumber = "31"

@@ -10,7 +10,6 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GrantDynamicStats
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val DrachNyen = card("Drach'Nyen") {
     manaCost = "{4}{B}{R}"
@@ -33,7 +32,7 @@ val DrachNyen = card("Drach'Nyen") {
     staticAbility {
         ability = GrantDynamicStats(
             filter = Filters.EquippedCreature,
-            powerBonus = DynamicAmounts.powerOf(EffectTarget.LinkedExiledCard(0)),
+            powerBonus = DynamicAmounts.linkedExileTotalPower(),
             toughnessBonus = DynamicAmounts.fixed(0)
         )
     }

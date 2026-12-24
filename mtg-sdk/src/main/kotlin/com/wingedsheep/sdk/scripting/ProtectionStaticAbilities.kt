@@ -249,6 +249,19 @@ data class GrantProtectionFromToGroup(
     }
 }
 
+/** What [GrantProtectionFromControlledColors] grants protection from; each is worked out from the source's controller. */
+@Serializable
+enum class ProtectionQualities {
+    /** The colors of the permanents they control. */
+    PERMANENT_COLORS,
+
+    /** Each color outside their commander's color identity (Commander's Plate). */
+    MISSING_COMMANDER_COLORS,
+
+    /** Each mana value among the artifacts they control (Rebbec, Architect of Ascension). */
+    ARTIFACT_MANA_VALUES
+}
+
 /**
  * Grants each affected creature protection from the colors of permanents the source's
  * controller currently controls. The protection set is board-derived and re-evaluated at
@@ -259,11 +272,11 @@ data class GrantProtectionFromToGroup(
  * you control."). The "you" is the controller of the permanent holding this ability; the
  * default filter applies it to the enchanted creature.
  *
+ * The name is older than [qualities], which extends the same shape to other qualities read off the
+ * controller's permanents or commander.
+ *
  * @property filter The group of creatures that gain the dynamic protection
  */
-@Serializable
-enum class ProtectionQualities { PERMANENT_COLORS, MISSING_COMMANDER_COLORS, ARTIFACT_MANA_VALUES }
-
 @SerialName("GrantProtectionFromControlledColors")
 @Serializable
 data class GrantProtectionFromControlledColors(

@@ -2,7 +2,6 @@ package com.wingedsheep.mtg.sets.definitions.who.cards
 
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
-import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -10,9 +9,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.LookAtTopOfLibrary
 import com.wingedsheep.sdk.scripting.PlayLandsAndCastFilteredFromTopOfLibrary
-import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.events.SpellCastPredicate
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val TheFourthDoctor = card("The Fourth Doctor") {
     manaCost = "{2}{G}{U}"
@@ -32,11 +29,8 @@ val TheFourthDoctor = card("The Fourth Doctor") {
     staticAbility {
         ability = PlayLandsAndCastFilteredFromTopOfLibrary(
             spellFilter = GameObjectFilter.Historic,
-            landFilter = GameObjectFilter.Land and GameObjectFilter.Historic
-        )
-        condition = Conditions.All(
-            Conditions.Not(Conditions.YouPlayedLandThisTurn(fromZone = Zone.LIBRARY)),
-            Conditions.CompareAmounts(DynamicAmounts.spellsCastThisTurn(filter = GameObjectFilter.Historic, fromZone = Zone.LIBRARY), ComparisonOperator.EQ, 0)
+            landFilter = GameObjectFilter.Land and GameObjectFilter.Historic,
+            oncePerTurn = true
         )
     }
 
@@ -45,8 +39,7 @@ val TheFourthDoctor = card("The Fourth Doctor") {
             Triggers.you.casts(GameObjectFilter.Historic, requires = setOf(SpellCastPredicate.CastFromZone(Zone.LIBRARY))),
             Triggers.you.playsLandFrom(Zone.LIBRARY)
         )
-        triggerRestriction = Conditions.EntityMatches(EffectTarget.TriggeringEntity, GameObjectFilter.Historic)
-        oncePerTurn = true
+        triggerRestriction = Conditions.TriggeringCardPlayedWithSourcePermission
         effect = Effects.CreateFood()
     }
 

@@ -19,6 +19,8 @@ object DoctorWhoSet : MtgSet {
     override val displayName = "Doctor Who"
     override val releaseDate = "2023-10-13"
     override val sealedSupported = false
+    // The planes, phenomena and schemes sold with these decks are not implemented.
+    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

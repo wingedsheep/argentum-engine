@@ -1,8 +1,8 @@
 package com.wingedsheep.mtg.sets.definitions.clb.cards
 
-import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.CostGating
 import com.wingedsheep.sdk.scripting.CostModification
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantStaticAbility
@@ -17,10 +17,10 @@ val AcolyteOfBahamut = card("Acolyte of Bahamut") {
     oracleText = "Commander creatures you own have \"The first Dragon spell you cast each turn costs {2} less to cast.\""
 
     staticAbility {
-        condition = Conditions.Not(Conditions.YouCastSpellsThisTurn(1, GameObjectFilter.Any.withSubtype("Dragon")))
         ability = GrantStaticAbility(ModifySpellCost(
             target = SpellCostTarget.YouCast(GameObjectFilter.Any.withSubtype("Dragon")),
-            modification = CostModification.ReduceGeneric(2)
+            modification = CostModification.ReduceGeneric(2),
+            gating = CostGating.NthOfTypePerTurn(1)
         ), GroupFilter(GameObjectFilter.Creature.commander().ownedByYou()))
     }
 

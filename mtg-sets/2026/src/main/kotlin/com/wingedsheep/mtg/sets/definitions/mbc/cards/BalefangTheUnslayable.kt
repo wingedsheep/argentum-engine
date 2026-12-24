@@ -12,6 +12,7 @@ import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.PreventLifeGain
 import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val BalefangTheUnslayable = card("Balefang the Unslayable") {
     manaCost = "{3}{R}{R}"
@@ -37,7 +38,7 @@ val BalefangTheUnslayable = card("Balefang the Unslayable") {
         trigger = Triggers.self.enters()
         val t = target(Targets.Opponent)
         effect = Effects.CreatePredefinedToken("Baneslayer Angel", controller = t, tapped = true) then
-            Effects.Goad(CollectionSlot.CreatedTokens.asTarget, Duration.Permanent)
+            Effects.ForEachInCollection(CollectionSlot.CreatedTokens, Effects.Goad(EffectTarget.IterationEntity, Duration.Permanent))
     }
 
     metadata {

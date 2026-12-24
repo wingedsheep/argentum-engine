@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.scripting.effects.ExiledSpellRider
 
 val RodOfAbsorption = card("Rod of Absorption") {
     manaCost = "{2}{U}"
@@ -20,7 +21,7 @@ val RodOfAbsorption = card("Rod of Absorption") {
 
     triggeredAbility {
         trigger = Triggers.anyPlayer.casts(GameObjectFilter.InstantOrSorcery)
-        effect = Effects.MarkSpellExileWithCounters(count = 0)
+        effect = Effects.MarkSpellExileOnResolve(ExiledSpellRider.LINK_TO_SOURCE)
     }
 
     activatedAbility {

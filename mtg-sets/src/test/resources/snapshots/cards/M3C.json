@@ -266,12 +266,12 @@
                                             {
                                                 "type": "BasePowerEquals",
                                                 "value": 1,
-                                                "atMost": true
+                                                "comparison": "LTE"
                                             },
                                             {
                                                 "type": "BaseToughnessEquals",
                                                 "value": 1,
-                                                "atMost": true
+                                                "comparison": "LTE"
                                             }
                                         ]
                                     }
@@ -1218,6 +1218,16 @@
             }
         }
     ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Bloodbraid Challenger:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": "Cascade",
+                "descriptionOverride": "Cascade"
+            }
+        ]
+    },
     "metadata": {
         "collectorNumber": "70",
         "rarity": "RARE",
@@ -2012,6 +2022,7 @@
                         "type": "MoveToZone",
                         "target": "TriggeringEntity",
                         "destination": "Battlefield",
+                        "controllerOverride": "Controller",
                         "fromZone": "Graveyard"
                     },
                     "fireOnPlayer": "Controller"
@@ -2044,6 +2055,7 @@
                         "type": "MoveToZone",
                         "target": "TriggeringEntity",
                         "destination": "Battlefield",
+                        "controllerOverride": "Controller",
                         "fromZone": "Graveyard"
                     },
                     "fireOnPlayer": "Controller"
@@ -3018,7 +3030,20 @@
     "script": {
         "triggeredAbilities": [
             {
-                "id": "Hideous Taskmaster:2",
+                "id": "Hideous Taskmaster:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "ForceSacrifice",
+                    "filter": "permanent",
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": "DefendingPlayer"
+                    }
+                },
+                "descriptionOverride": "Annihilator 1"
+            },
+            {
+                "id": "Hideous Taskmaster:3",
                 "trigger": "CastThisSpellEvent",
                 "effect": {
                     "type": "ForEach",
@@ -3061,7 +3086,7 @@
                             {
                                 "type": "GrantTriggeredAbility",
                                 "ability": {
-                                    "id": "Hideous Taskmaster:1",
+                                    "id": "Hideous Taskmaster:2",
                                     "trigger": "AttackEvent",
                                     "effect": {
                                         "type": "ForceSacrifice",
@@ -5937,7 +5962,8 @@
                                 "name": "t0"
                             },
                             "tapped": true,
-                            "attacking": true
+                            "attacking": true,
+                            "attackDefender": "CONTROLLER_CHOOSES"
                         },
                         {
                             "type": "AddCounters",

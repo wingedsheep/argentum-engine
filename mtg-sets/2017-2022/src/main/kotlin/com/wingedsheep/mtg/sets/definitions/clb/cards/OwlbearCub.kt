@@ -12,9 +12,11 @@ import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardOrder
 import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.scripting.events.AttackPredicate
 import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val OwlbearCub = card("Owlbear Cub") {
     manaCost = "{2}{G}"
@@ -29,11 +31,13 @@ val OwlbearCub = card("Owlbear Cub") {
 
     triggeredAbility {
         trigger = Triggers.self.attacks(setOf(AttackPredicate.DefenderIsPlayer))
-        interveningIf = Conditions.CompareAmounts(DynamicAmounts.battlefield(Player.DefendingPlayer, GameObjectFilter.Land).count(), ComparisonOperator.GTE, DynamicAmounts.fixed(8))
+        triggerRestriction = Conditions.CompareAmounts(DynamicAmounts.battlefield(Player.DefendingPlayer, GameObjectFilter.Land).count(), ComparisonOperator.GTE, DynamicAmounts.fixed(8))
         effect = Effects.Pipeline {
             val cards = gather(CardSource.TopOfLibrary(DynamicAmounts.fixed(8), Player.You))
             val (picked, rest) = chooseUpToSplit(1, cards, filter = GameObjectFilter.Creature)
-            move(picked, CardDestination.ToZone(Zone.BATTLEFIELD, placement = ZonePlacement.TappedAndAttacking))
+            move(picked, CardDestination.ToZone(Zone.BATTLEFIELD, placement = ZonePlacement.TappedAndAttacking),
+                attackDefender = EnteringAttackDefender.CONTROLLER_CHOOSES,
+                attackedPlayer = EffectTarget.PlayerRef(Player.DefendingPlayer))
             toLibraryBottom(rest, order = CardOrder.Random)
         }
     }

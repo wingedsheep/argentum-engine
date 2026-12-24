@@ -26,7 +26,8 @@ val IronMastiff = card("Iron Mastiff") {
         trigger = Triggers.self.attacks()
         effect = Effects.Pipeline {
             val result = rollDiceResult(sides = 20, count = DynamicAmounts.playerCount(Player.EachAttackedPlayer), keepHighestOnly = true)
-            run(Effects.If(Conditions.CompareAmounts(result.amount, ComparisonOperator.LTE, DynamicAmounts.fixed(9)), Effects.DealDamage(DynamicAmounts.sourcePower(), EffectTarget.Controller), Effects.If(Conditions.CompareAmounts(result.amount, ComparisonOperator.LTE, DynamicAmounts.fixed(19)), Effects.DealDamage(DynamicAmounts.sourcePower(), EffectTarget.PlayerRef(Player.DefendingPlayer)), Effects.DealDamage(DynamicAmounts.sourcePower(), EffectTarget.PlayerRef(Player.EachOpponent)))))
+            // Attacking only a planeswalker rolls no die, so there is no result to read.
+            ifThen(Conditions.CompareAmounts(result.amount, ComparisonOperator.GTE, DynamicAmounts.fixed(1))) { run(Effects.If(Conditions.CompareAmounts(result.amount, ComparisonOperator.LTE, DynamicAmounts.fixed(9)), Effects.DealDamage(DynamicAmounts.sourcePower(), EffectTarget.Controller), Effects.If(Conditions.CompareAmounts(result.amount, ComparisonOperator.LTE, DynamicAmounts.fixed(19)), Effects.DealDamage(DynamicAmounts.sourcePower(), EffectTarget.PlayerRef(Player.DefendingPlayer)), Effects.DealDamage(DynamicAmounts.sourcePower(), EffectTarget.PlayerRef(Player.EachOpponent))))) }
         }
     }
 

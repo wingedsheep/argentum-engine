@@ -14,6 +14,7 @@ import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -40,8 +41,8 @@ val CaptainNGhathrod = card("Captain N'ghathrod") {
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.END)
-        val t = target(TargetFilter(((GameObjectFilter.Artifact or GameObjectFilter.Creature).milledThisTurn()).ownedByOpponent(), zone = Zone.GRAVEYARD))
-        effect = Effects.Move(t, Zone.BATTLEFIELD, fromZone = Zone.GRAVEYARD)
+        val t = target(TargetFilter(((GameObjectFilter.Artifact or GameObjectFilter.Creature).withStatePredicate(StatePredicate.PutIntoGraveyardFromLibraryThisTurn)).ownedByOpponent(), zone = Zone.GRAVEYARD))
+        effect = Effects.Move(t, Zone.BATTLEFIELD, controllerOverride = EffectTarget.Controller, fromZone = Zone.GRAVEYARD)
     }
 
     metadata {

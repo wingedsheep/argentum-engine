@@ -1,6 +1,8 @@
 package com.wingedsheep.mtg.sets.definitions.`40k`.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 
@@ -16,6 +18,13 @@ val HeraldsOfTzeentch = card("Heralds of Tzeentch") {
         "on the bottom in a random order.)"
 
     keywords(Keyword.FLYING, Keyword.CASCADE)
+
+    // Cascade: the cast trigger the keyword abbreviates (CR 702.85a).
+    triggeredAbility {
+        trigger = Triggers.self.isCast()
+        effect = Effects.Cascade
+        description = "Cascade"
+    }
 
     metadata {
         rarity = Rarity.UNCOMMON

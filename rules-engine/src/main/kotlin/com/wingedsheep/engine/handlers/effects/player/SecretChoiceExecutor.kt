@@ -41,7 +41,11 @@ class SecretChoiceExecutor(
             if (participants.size != 2 || context.controllerId !in participants) return EffectResult.success(state)
             listOf(context.controllerId) + (participants - context.controllerId)
         } else state.apnapOrder.filter { it in participants }
-        val collections = if (choice is SecretChoice.Entity) mapOf(choice.storeMostChosen to emptyList<EntityId>()) else emptyMap()
+        val collections: Map<String, List<EntityId>> = when (choice) {
+            is SecretChoice.Entity -> mapOf(choice.storeChosen to emptyList())
+            is SecretChoice.Word -> choice.storeChoosers.mapValues { emptyList() }
+            is SecretChoice.Number -> emptyMap()
+        }
         if (players.isEmpty() || (choice is SecretChoice.Entity && context.pipeline.storedCollections[choice.from].isNullOrEmpty()) ||
             (choice is SecretChoice.Number && amounts.evaluate(state, choice.maxValue, context) < choice.minValue)) {
             val result = effect.then?.let { executeEffect(state, it, context.copy(
@@ -106,6 +110,17 @@ object SecretChoiceLogic {
                     useTargetingUI = !choice.onePerControlGroup, answer = frame,
                 )
             }
+            is SecretChoice.Word -> {
+                val words = if (choice.choices.size == 2) choice.choices.joinToString(" or ")
+                else choice.choices.dropLast(1).joinToString(", ") + ", or " + choice.choices.last()
+                state.suspendForDecision({ id ->
+                    ChooseOptionDecision(
+                        id, frame.currentPlayerId, "Choose secretly: $words",
+                        DecisionContext(context.sourceId, frame.sourceName, DecisionPhase.RESOLUTION),
+                        choice.choices.map { word -> word.replaceFirstChar { it.uppercase() } }
+                    )
+                }, frame)
+            }
         }
     }
 
@@ -135,6 +150,12 @@ object SecretChoiceLogic {
                     ), amounts)
                 }
                 frame.copy(entities = frame.entities + (player to selected))
+            }
+            is SecretChoice.Word -> {
+                if (response !is OptionChosenResponse) return ExecutionResult.error(state, "Expected word choice")
+                val word = choice.choices.getOrNull(response.optionIndex)
+                    ?: return ExecutionResult.error(state, "Invalid choice: ${response.optionIndex}")
+                frame.copy(words = frame.words + (frame.currentPlayerId to word))
             }
         }.copy(decisionIds = frame.decisionIds + (frame.currentPlayerId to response.decisionId))
         return advance(state, answered, amounts)
@@ -226,7 +247,14 @@ object SecretChoiceLogic {
                     val most = votes.values.maxOrNull()
                     original.pipeline.storedCollections[choice.from].orEmpty().distinct().filter { votes[it] == most && most != null }
                 }
-                collections = mapOf(choice.storeMostChosen to winners)
+                collections = mapOf(choice.storeChosen to winners)
+                context = original.copy(pipeline = original.pipeline.copy(storedCollections = original.pipeline.storedCollections + collections))
+            }
+            is SecretChoice.Word -> {
+                frame.words.forEach { (player, word) ->
+                    revealed += DecisionSubmittedEvent(frame.decisionIds[player].orEmpty(), player, "Revealed choice: $word")
+                }
+                collections = choice.storeChoosers.mapValues { (_, word) -> frame.words.filterValues { it == word }.keys.toList() }
                 context = original.copy(pipeline = original.pipeline.copy(storedCollections = original.pipeline.storedCollections + collections))
             }
         }

@@ -52,7 +52,7 @@ class SecretChoiceTest : FunSpec({
             d.submitDecision(q.playerId, CardsSelectedResponse(q.id, listOfNotNull(pick))).error shouldBe null
         }
     }
-    fun voteEffect(then: Effect? = null) = SecretChoiceEffect(choice = SecretChoice.Entity("pool", storeMostChosen = "winners"), then = then)
+    fun voteEffect(then: Effect? = null) = SecretChoiceEffect(choice = SecretChoice.Entity("pool", storeChosen = "winners"), then = then)
     fun context(d: GameTestDriver, pool: List<EntityId>) = EffectContext(null, d.player1,
         pipeline = PipelineState(storedCollections = mapOf("pool" to pool)))
     val tapWinners = ForEachEffect(IterationSpace.Collection("winners"), Effects.Tap(EffectTarget.IterationEntity))
@@ -227,7 +227,7 @@ class SecretChoiceTest : FunSpec({
         val d = driver()
         val a = d.putPermanentOnBattlefield(d.player1, "Grizzly Bears")
         val outside = d.putPermanentOnBattlefield(d.player2, "Grizzly Bears")
-        start(d, SecretChoiceEffect(choice = SecretChoice.Entity("pool", optional = false, storeMostChosen = "winners"),
+        start(d, SecretChoiceEffect(choice = SecretChoice.Entity("pool", optional = false, storeChosen = "winners"),
             then = tapWinners), context(d, listOf(a)))
         val q = d.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()
         q.minSelections shouldBe 1

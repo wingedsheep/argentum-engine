@@ -8,8 +8,6 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.emerge
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val AdiposeOffspring = card("Adipose Offspring") {
     manaCost = "{3}{W}"
@@ -27,7 +25,7 @@ val AdiposeOffspring = card("Adipose Offspring") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         effect = Effects.CreateToken(
-            power = 2, toughness = 2, count = DynamicAmounts.conditional(Conditions.CompareAmounts(DynamicAmounts.permanentsSacrificedToCast(EffectTarget.Self), ComparisonOperator.GT, 0), DynamicAmounts.sacrificedToughness(), DynamicAmounts.fixed(1)),
+            power = 2, toughness = 2, count = DynamicAmounts.conditional(Conditions.TriggeringEntityEmerged, DynamicAmounts.sacrificedToughness(), DynamicAmounts.fixed(1)),
             creatureTypes = setOf("Alien"),
             colors = setOf(Color.WHITE),
             imageUri = "https://cards.scryfall.io/normal/front/2/c/2ce150eb-7d3d-4882-8e1a-2eafe9d9b356.jpg?1783914720"

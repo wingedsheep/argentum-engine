@@ -1,15 +1,16 @@
 package com.wingedsheep.mtg.sets.definitions.ncc.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.dsl.CollectionSlot
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.Goaded
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -36,13 +37,14 @@ val LifeOfTheParty = card("Life of the Party") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         interveningIf = Conditions.SourceMatches(GameObjectFilter.Creature.nontoken())
-        effect = Effects.ForEachPlayer(
-            Player.EachOpponent,
-            Effects.CreateTokenCopyOfTarget(
-                EffectTarget.Self,
-                addedStaticAbilities = listOf(Goaded(GroupFilter.source()))
-            )
-        )
+        // Goaded outside the player loop, so that you are the one goading them.
+        effect = Effects.Pipeline {
+            val tokens = forEachPlayerAccumulating(Player.EachOpponent) {
+                run(Effects.CreateTokenCopyOfTarget(EffectTarget.Self))
+                CollectionSlot.CreatedTokens
+            }
+            run(Effects.ForEachInCollection(tokens, Effects.Goad(EffectTarget.IterationEntity, Duration.Permanent)))
+        }
     }
 
     metadata {

@@ -798,7 +798,7 @@ class CleanupPhaseManager(
                 is Duration.WhileAffectedTapped -> true  // Gated per-frame by StateProjector / activation-legality checks; latched off by EndedDurationExpiryCheck when the permanent untaps
                 is Duration.WhileAffectedEnchanted -> true  // Gated per-frame by StateProjector; latched off by EndedDurationExpiryCheck when its last Aura leaves
                 is Duration.UntilAfterAffectedControllersNextUntap -> true  // Expires after affected entity's controller's untap
-                Duration.WhileTriggeringPlayerIsMonarch -> true
+                is Duration.WhilePlayerHasDesignation -> true  // Ended by DesignationDurations when the title passes on
             }
         }
         return state.copy(floatingEffects = remainingEffects)
@@ -1162,6 +1162,9 @@ class CleanupPhaseManager(
                 }
                 if (result.has<CardTypesPutIntoGraveyardFromBattlefieldThisTurnComponent>()) {
                     result = result.without<CardTypesPutIntoGraveyardFromBattlefieldThisTurnComponent>()
+                }
+                if (result.has<com.wingedsheep.engine.state.components.player.ControlledCardTypesPutIntoGraveyardThisTurnComponent>()) {
+                    result = result.without<com.wingedsheep.engine.state.components.player.ControlledCardTypesPutIntoGraveyardThisTurnComponent>()
                 }
                 if (result.has<CardTypesReturnedToHandFromBattlefieldThisTurnComponent>()) {
                     result = result.without<CardTypesReturnedToHandFromBattlefieldThisTurnComponent>()

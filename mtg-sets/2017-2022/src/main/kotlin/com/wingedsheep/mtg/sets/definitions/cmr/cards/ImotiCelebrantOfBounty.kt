@@ -1,6 +1,8 @@
 package com.wingedsheep.mtg.sets.definitions.cmr.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -18,6 +20,13 @@ val ImotiCelebrantOfBounty = card("Imoti, Celebrant of Bounty") {
         "Spells you cast with mana value 6 or greater have cascade."
 
     keywords(Keyword.CASCADE)
+
+    // Cascade: the cast trigger the keyword abbreviates (CR 702.85a).
+    triggeredAbility {
+        trigger = Triggers.self.isCast()
+        effect = Effects.Cascade
+        description = "Cascade"
+    }
 
     staticAbility {
         ability = GrantKeywordToOwnSpells(Keyword.CASCADE, GameObjectFilter.Any.manaValueAtLeast(6))

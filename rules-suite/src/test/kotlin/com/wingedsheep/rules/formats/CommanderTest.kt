@@ -43,6 +43,10 @@ class CommanderTest : RulesTest({
             illegal { you.casts(chief, paying = "{1}{G}") }
             you.resolves(chief, paying = "{3}{G}")
         }
+        commander("202.3", "its mana value counts wherever it is") {
+            you.does(Effects.GainLife(DynamicAmounts.commanderMaxManaValue()))
+            you.life shouldBe 42
+        }
         commander("903.9a", "or its owner leaves it in the graveyard") {
             val chief = commander()
             you.resolves(chief, paying = "{1}{G}")

@@ -24,20 +24,20 @@ val OlagAndMiauNewFriends = card("Olag and Miau, New Friends") {
         "and/or Zombies you control."
 
     triggeredAbility {
-        trigger = Triggers.another(GameObjectFilter.Creature.youControl().withSubtype("Zombie")).enters()
-        val t = target(TargetFilter(GameObjectFilter.Creature.youControl().withSubtype("Cat")))
+        trigger = Triggers.another(GameObjectFilter.Permanent.youControl().withSubtype("Zombie")).enters()
+        val t = target(TargetFilter(GameObjectFilter.Permanent.youControl().withSubtype("Cat")))
         effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, t)
     }
 
     triggeredAbility {
-        trigger = Triggers.another(GameObjectFilter.Creature.youControl().withSubtype("Cat")).enters()
-        val t = target(TargetFilter(GameObjectFilter.Creature.youControl().withSubtype("Zombie")))
+        trigger = Triggers.another(GameObjectFilter.Permanent.youControl().withSubtype("Cat")).enters()
+        val t = target(TargetFilter(GameObjectFilter.Permanent.youControl().withSubtype("Zombie")))
         effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, t)
     }
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.END)
-        effect = Effects.LoseLife(DynamicAmounts.battlefield(Player.You, GameObjectFilter.Creature.tapped().withAnySubtype("Cat", "Zombie")).count(), EffectTarget.PlayerRef(Player.EachOpponent))
+        effect = Effects.LoseLife(DynamicAmounts.battlefield(Player.You, GameObjectFilter.Permanent.tapped().withAnySubtype("Cat", "Zombie")).count(), EffectTarget.PlayerRef(Player.EachOpponent))
     }
 
     metadata {

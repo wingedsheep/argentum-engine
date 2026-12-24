@@ -30,7 +30,7 @@ val KingSolomonsFrogs = card("King Solomon's Frogs") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCast
+        interveningIf = Conditions.YouCastIt()
         targets(
             TargetFilter(GameObjectFilter.Permanent.opponentControls().manaValueAtLeast(3)),
             optional = true,

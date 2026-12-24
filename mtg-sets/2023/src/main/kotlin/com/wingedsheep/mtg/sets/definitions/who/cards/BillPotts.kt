@@ -22,10 +22,10 @@ val BillPotts = card("Bill Potts") {
     triggeredAbility {
         trigger = Triggers.or(
             Triggers.self.becomesTarget(of = GameObjectFilter.InstantOrSorcery, byYou = true, spellsOnly = true, targetsOnlyIt = true),
-            Triggers.self.becomesTarget(byYou = true, abilitiesOnly = true, targetsOnlyIt = true)
+            Triggers.self.becomesTarget(byYou = true, activatedOnly = true, targetsOnlyIt = true)
         )
         oncePerTurn = true
-        effect = Effects.CopyTargetSpellOrAbility(EffectTarget.TriggeringEntity)
+        effect = Effects.CopyTargetSpellOrAbility(EffectTarget.TargetingSource)
     }
 
     keywordAbility(KeywordAbility.doctorsCompanion())

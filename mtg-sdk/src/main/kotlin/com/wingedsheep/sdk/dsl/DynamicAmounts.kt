@@ -279,9 +279,18 @@ object DynamicAmounts {
     fun lastKnownCounterCount(): DynamicAmount =
         DynamicAmount.ContextProperty(ContextPropertyKey.LAST_KNOWN_TOTAL_COUNTER_COUNT)
 
-    /** The number of cards exiled with the source (its linked exile). */
+    /** The greatest mana value noted for cards exiled with the source. */
     fun highestExiledManaValueNoted(): DynamicAmount = DynamicAmount.ContextProperty(ContextPropertyKey.MAX_NOTED_EXILE_MANA_VALUE)
+
+    /** The number of cards exiled with the source (its linked exile). */
     fun linkedExileCardCount(): DynamicAmount = DynamicAmount.ContextProperty(ContextPropertyKey.LINKED_EXILE_CARD_COUNT)
+
+    /** "The exiled card's power" for the card exiled with the source, or their total if there are several (CR 607.3). */
+    fun linkedExileTotalPower(): DynamicAmount = DynamicAmount.ContextProperty(ContextPropertyKey.LINKED_EXILE_TOTAL_POWER)
+
+    /** "Each kind of counter on [entity]", using last known information once it has left (Blitzball Stadium). */
+    fun counterKindsOn(entity: EffectTarget.SingleEntity): DynamicAmount =
+        DynamicAmount.EntityProperty(entity, EntityNumericProperty.CounterKindCount)
 
     /** The number of card types among the cards exiled with the source. */
     fun linkedExileDistinctCardTypeCount(): DynamicAmount =
@@ -1151,15 +1160,16 @@ object DynamicAmounts {
     fun nonlandPermanentsEnteredUnderControlThisTurn(player: Player = Player.You): DynamicAmount =
         DynamicAmount.TurnTracking(player, TurnTracker.NONLAND_PERMANENTS_ENTERED)
 
+    /** The total power, as they last existed, of the [filter] creatures that died this turn. */
+    fun totalPowerOfCreaturesDiedThisTurn(filter: GameObjectFilter, player: Player = Player.Each): DynamicAmount =
+        DynamicAmount.CreaturesDiedThisTurnMatching(filter, player, CardNumericProperty.POWER)
+
     /**
      * "The number of [filter] creatures that died this turn" — game-wide by default ([Player.Each]).
      * See [DynamicAmount.CreaturesDiedThisTurnMatching]. "For each Zubera that died this turn" is
      * `Creature.withSubtype("Zubera")`; "for each creature put into your graveyard from the
      * battlefield this turn" is `Creature.ownedByYou()` (Fresh Meat).
      */
-    fun totalPowerOfCreaturesDiedThisTurn(filter: GameObjectFilter, player: Player = Player.Each): DynamicAmount =
-        DynamicAmount.CreaturesDiedThisTurnMatching(filter, player, CardNumericProperty.POWER)
-
     fun creaturesDiedThisTurnMatching(
         filter: GameObjectFilter,
         player: Player = Player.Each
@@ -1305,15 +1315,6 @@ object DynamicAmounts {
      *     filter = GameObjectFilter.InstantOrSorcery, beforeTriggeringSpell = true)
      * ```
      */
-    fun totalManaValueOfSpellsCastThisTurn(
-        player: Player = Player.You, filter: GameObjectFilter = GameObjectFilter.Any, excludeSelf: Boolean = false
-    ): DynamicAmount = DynamicAmount.SpellsCastThisTurn(player, filter, excludeSelf, sumManaValue = true)
-
-    /** The greatest mana value among matching spells as cast this turn, or zero. */
-    fun greatestManaValueOfSpellsCastThisTurn(
-        player: Player = Player.You, filter: GameObjectFilter = GameObjectFilter.Any
-    ): DynamicAmount = DynamicAmount.SpellsCastThisTurn(player, filter, maxManaValue = true)
-
     fun spellsCastThisTurn(
         player: Player = Player.You,
         filter: GameObjectFilter = GameObjectFilter.Any,
@@ -1325,6 +1326,22 @@ object DynamicAmounts {
         DynamicAmount.SpellsCastThisTurn(
             player, filter, excludeSelf, fromZone, countDistinctCardTypes, beforeTriggeringSpell
         )
+
+    /** The total mana value of the matching spells cast this turn ([excludeSelf] leaves out the resolving spell). */
+    fun totalManaValueOfSpellsCastThisTurn(
+        player: Player = Player.You, filter: GameObjectFilter = GameObjectFilter.Any, excludeSelf: Boolean = false
+    ): DynamicAmount = DynamicAmount.SpellsCastThisTurn(
+        player, filter, excludeSelf,
+        aggregation = Aggregation.SUM, property = CardNumericProperty.MANA_VALUE
+    )
+
+    /** The greatest mana value among matching spells as cast this turn, or zero. */
+    fun greatestManaValueOfSpellsCastThisTurn(
+        player: Player = Player.You, filter: GameObjectFilter = GameObjectFilter.Any
+    ): DynamicAmount = DynamicAmount.SpellsCastThisTurn(
+        player, filter,
+        aggregation = Aggregation.MAX, property = CardNumericProperty.MANA_VALUE
+    )
 
     /**
      * Spells [player] cast during the immediately preceding turn, on anyone's turn. The default
@@ -1361,9 +1378,10 @@ object DynamicAmounts {
     fun nontokenPermanentsPutDuringTheirLastTurn(player: Player): DynamicAmount =
         DynamicAmount.TurnTracking(player, TurnTracker.NONTOKEN_PERMANENTS_PUT_DURING_THEIR_LAST_TURN)
 
-    /** The starting life total of a player (20 in standard, 40 in commander). */
+    /** How many cards [player] started the game with in their deck. */
     fun startingDeckSize(player: Player = Player.You): DynamicAmount = DynamicAmount.StartingDeckSize(player)
 
+    /** The starting life total of a player (20 in standard, 40 in commander). */
     fun startingLifeTotal(player: Player = Player.You): DynamicAmount =
         DynamicAmount.StartingLifeTotal(player)
 

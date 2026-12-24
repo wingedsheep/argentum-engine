@@ -20,7 +20,7 @@ val WildMagicSorcerer = card("Wild-Magic Sorcerer") {
     staticAbility {
         ability = GrantKeywordToOwnSpells(
             keyword = Keyword.CASCADE, spellFilter = GameObjectFilter.Any,
-            fromZone = Zone.EXILE, firstFromZoneEachTurn = true
+            fromZone = Zone.EXILE, firstEachTurn = true
         )
     }
 

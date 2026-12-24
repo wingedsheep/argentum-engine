@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 val InquisitorialRosette = card("Inquisitorial Rosette") {
@@ -26,7 +27,7 @@ val InquisitorialRosette = card("Inquisitorial Rosette") {
             creatureTypes = setOf("Astartes", "Warrior"),
             colors = setOf(Color.WHITE),
             keywords = setOf(Keyword.VIGILANCE),
-            attacking = true,
+            attacking = true, attackDefender = EnteringAttackDefender.CONTROLLER_CHOOSES,
             imageUri = "https://cards.scryfall.io/normal/front/2/0/2077e1c1-744b-4379-b4ab-220642873c2d.jpg?1783920668"
         ) then Patterns.Group.grantKeywordToAll(Keyword.MENACE, GroupFilter(GameObjectFilter.Creature.attacking()))
     }

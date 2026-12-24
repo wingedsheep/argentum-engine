@@ -339,7 +339,10 @@ class TriggerProcessor(
         if (allRequirements.size == 1 && allRequirements[0].chooser == TargetChooser.Random) {
             val legalTargets = allLegalTargets[0].orEmpty()
             val (pick, advanced) = state.nextRandom { nextInt(legalTargets.size) }
-            return putTriggerOnStack(advanced, trigger, listOf(createChosenTarget(advanced, legalTargets[pick])))
+            val placed = putTriggerOnStack(advanced, trigger, listOf(createChosenTarget(advanced, legalTargets[pick])))
+            return placed.copy(events = listOf(com.wingedsheep.engine.core.PlayerActionTakenEvent(
+                trigger.controllerId, "Selected a target at random", randomChoice = true
+            )) + placed.events)
         }
 
         // Auto-select player targets when there's exactly one legal target and requirement is for exactly one target.

@@ -18,7 +18,7 @@ val PeriBrown = card("Peri Brown") {
         "Doctor's companion (You can have two commanders if the other is the Doctor.)"
 
     staticAbility {
-        ability = GrantKeywordToOwnSpells(Keyword.CONVOKE, spellFilter = GameObjectFilter.Historic, firstHistoricEachTurn = true)
+        ability = GrantKeywordToOwnSpells(Keyword.CONVOKE, spellFilter = GameObjectFilter.Historic, firstEachTurn = true)
     }
 
     keywordAbility(KeywordAbility.doctorsCompanion())

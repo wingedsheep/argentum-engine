@@ -146,6 +146,17 @@ class ManaRestrictionTest : RulesTest({
         only(Only.ColoredSpellsOnly(withoutXInCost = true), redElf)
         only(Only.SpellsWithExactColorCount(1), redElf, xSpell, xCreature)
         only(Only.FaceDownSpellsOnly, faceDown)
+        fact("a spell with no abilities, read off its rules text") {
+            fun pays(card: CardDefinition) = Game().run {
+                val spell = you.holds(card)
+                you.does(Effects.AddMana(Color.RED, 1, Only.SpellsWithoutAbilitiesOnly))
+                you.canCast(spell)
+            }
+            pays(creature(1, 1, cost = "{1}")) shouldBe true
+            pays(creature(1, 1, Keyword.FLYING, cost = "{1}")) shouldBe false
+            pays(creature(1, 1, cost = "{1}").copy(oracleText = "When this creature dies, draw a card.")) shouldBe false
+        }
+        only(Only.SpellsNotOwnedByCaster, stolenFlashback)
         only(Only.CastFromGraveyardOnly(), flashback, disturbed)
         only(Only.CastFromGraveyardOnly(anyGraveyard = true), flashback, disturbed, stolenFlashback)
         only(Only.CastFromNonHandOnly, flashback, disturbed, fromExile, stolenFlashback)

@@ -7,6 +7,8 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.targets.TargetObject
+import com.wingedsheep.sdk.scripting.targets.TargetOther
 
 val TidusYunasGuardian = card("Tidus, Yuna's Guardian") {
     manaCost = "{G}{W}{U}"
@@ -22,7 +24,7 @@ val TidusYunasGuardian = card("Tidus, Yuna's Guardian") {
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.BEGIN_COMBAT)
         val first = target(TargetFilter.CreatureYouControl)
-        val second = target(TargetFilter.CreatureYouControl)
+        val second = target(TargetOther(TargetObject(filter = TargetFilter.CreatureYouControl), excludeSource = false))
         effect = Effects.May(Effects.MoveCounterOfAnyKind(first, second))
     }
 

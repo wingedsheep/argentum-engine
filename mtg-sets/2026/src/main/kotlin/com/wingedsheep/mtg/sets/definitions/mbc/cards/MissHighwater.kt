@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.effects.DelayedTriggerExpiry
 import com.wingedsheep.sdk.scripting.events.Recipient
@@ -42,7 +43,7 @@ val MissHighwater = card("Miss Highwater") {
                 Effects.CreateDelayedTrigger(
                     trigger = Triggers.anyPlayer.losesGame(
                         requiredCounter = CounterType.CONTRACT,
-                        captureArtifactsAndCreatures = true
+                        capture = GameObjectFilter.CreatureOrArtifact
                     ),
                     watchedTarget = EffectTarget.PlayerRef(Player.TriggeringPlayer),
                     expiry = DelayedTriggerExpiry.Never,

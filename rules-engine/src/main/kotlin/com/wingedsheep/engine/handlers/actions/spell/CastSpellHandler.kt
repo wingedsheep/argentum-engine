@@ -400,8 +400,9 @@ class CastSpellHandler(
      */
     override fun execute(state: GameState, action: CastSpell): ExecutionResult = executeWithLockedManaCost(state, action, null)
 
-    internal fun executeWithLockedManaCost(state: GameState, action: CastSpell, lockedCost: ManaCost?, lockedAdditionalCosts: List<AdditionalCost>? = null): ExecutionResult {
-        val result = executeAnnounced(state, action, lockedCost, lockedAdditionalCosts)
+    internal fun executeWithLockedManaCost(state: GameState, action: CastSpell, lockedCost: ManaCost?, lockedAdditionalCosts: List<AdditionalCost>? = null,
+        assist: AssistPayment? = null): ExecutionResult {
+        val result = executeAnnounced(state, action, lockedCost, lockedAdditionalCosts, assist)
         // An unfinished cost/target picker still presents a card in its original zone. Rebuild
         // the announcement when resumed; cancellation must not leave Aura characteristics behind.
         return if (action.cardId !in result.state.stack && action.cardId !in result.state.getBattlefield()) {
@@ -600,20 +601,24 @@ class CastSpellHandler(
         answer = CastGiftRecipientContinuation(action, opponents, choosingMode),
     )
 
+    /** A helper's agreed [share] and how to charge it, run as the spell itself is paid for. */
+    internal class AssistPayment(val share: Assist.Share, val charge: (GameState) -> ExecutionResult)
+
     internal fun resumeAssist(
         state: GameState,
         frame: com.wingedsheep.engine.core.CastAssistContinuation,
-        paid: Int
+        assist: AssistPayment?,
     ): ExecutionResult = executeAnnounced(
-        state.withPriority(frame.action.playerId), frame.action, frame.cost.reduceGeneric(paid),
-        assistedBy = frame.helper.takeIf { paid > 0 }, contribution = paid
+        state.withPriority(frame.action.playerId), frame.action, frame.cost.reduceGeneric(assist?.share?.amount ?: 0),
+        assist = assist, assistAnswered = true,
     )
 
     private fun executeAnnounced(
         inputState: GameState, declaration: CastSpell, lockedCost: ManaCost? = null,
         lockedAdditionalCosts: List<AdditionalCost>? = null,
-        assistedBy: EntityId? = null, contribution: Int = 0,
+        assist: AssistPayment? = null, assistAnswered: Boolean = false,
     ): ExecutionResult {
+        val contribution = assist?.share?.amount ?: 0
         val state = com.wingedsheep.engine.mechanics.CastCharacteristics.announce(inputState, declaration, cardRegistry)
         val cardComponent = state.getEntity(declaration.cardId)?.get<CardComponent>()
             ?: return ExecutionResult.error(state, "Card not found")
@@ -707,30 +712,33 @@ class CastSpellHandler(
             }
         }
 
-        val assist = if (totalCost.genericAmount > 0 || assistedBy != null)
+        val assistGrant = if (totalCost.genericAmount > 0 || assist != null)
             Assist.grant(announcedState, action.playerId, cardRegistry) else null
-        if (lockedCost == null && assist != null) {
+        if (lockedCost == null && assistGrant != null) {
+            // A spell cast face down has no name to give away (CR 708.4).
+            val spellName = if (action.castFaceDown) com.wingedsheep.engine.state.FACE_DOWN_DISPLAY_NAME else cardComponent.name
             val candidates = announcedState.getOtherPlayers(action.playerId)
             if (candidates.isNotEmpty()) return inputState.withPriority(action.playerId).suspendForDecision(
                 question = { id -> ChooseOptionDecision(
-                    id = id, playerId = action.playerId, prompt = "Ask another player to help pay for ${cardComponent.name}?",
-                    context = DecisionContext(action.cardId, cardComponent.name, DecisionPhase.CASTING),
+                    id = id, playerId = action.playerId, prompt = "Ask another player to help pay for ${spellName}?",
+                    context = DecisionContext(action.cardId, spellName, DecisionPhase.CASTING),
                     options = listOf("Pay on my own") + candidates.map {
                         announcedState.getEntity(it)?.get<PlayerComponent>()?.name ?: "Player"
                     },
                     canCancel = true
                 ) },
-                answer = com.wingedsheep.engine.core.CastAssistContinuation(action, totalCost, candidates, cardComponent.name)
+                answer = com.wingedsheep.engine.core.CastAssistContinuation(action, totalCost, candidates, spellName)
             )
         }
 
         // Mana auto-pay never spends — a life-funded mana action, a hand mana ability — is produced
         // by the player, so when auto-pay alone falls short surface the mana window
         // before any cost is committed, retaining both the announcement and its locked price.
-        if (lockedCost == null && action.paymentStrategy is com.wingedsheep.engine.core.PaymentStrategy.AutoPay &&
+        if ((lockedCost == null || assistAnswered) && action.paymentStrategy is com.wingedsheep.engine.core.PaymentStrategy.AutoPay &&
             com.wingedsheep.engine.mechanics.mana.ManaPaymentWindow.hasManualOnlyMana(announcedState, action.playerId, cardRegistry)) {
             val computed = castCostTotaller.validationCost(announcedState, action, cardDef, cardComponent, playForFree,
                 zoneResolver.hasCommanderCastPermission(announcedState, action.playerId, action.cardId))
+                ?.let { it.copy(cost = it.cost.reduceGeneric(contribution)) }
             if (computed != null) {
                 val sources = manaSolver.findAvailableManaSources(announcedState, action.playerId)
                     .filter { !it.requiresSacrifice && it.tapPermanentsSubCost == null }.map { it.entityId }
@@ -756,7 +764,7 @@ class CastSpellHandler(
                             spellContext = castCostPayer.spellPaymentContext(announcedState, action, cardComponent),
                         ) },
                         answer = com.wingedsheep.engine.core.ManaActionPaymentContinuation(action, cost, lockedCastCost = totalCost, lockedAdditionalCosts = owedCosts,
-                            excludedSources = refused,
+                            excludedSources = refused, assist = assist?.share,
                             paymentContext = castCostPayer.spellPaymentContext(announcedState, action, cardComponent)),
                     )
                 }
@@ -775,8 +783,10 @@ class CastSpellHandler(
 
         // --- 3. Pay (CR 601.2g–h) ----------------------------------------------------------------
 
+        val helped = assist?.charge?.invoke(announcedState)
+        helped?.error?.let { return ExecutionResult.error(announcedState, it) }
         val ledger = SpellCostLedger(
-            state = announcedState,
+            state = helped?.state ?: announcedState,
             action = action,
             castCardName = cardComponent.name,
             cardDefinitionName = cardDef?.name,
@@ -784,6 +794,7 @@ class CastSpellHandler(
             zones = zones,
             costHandler = costHandler,
             declaredSlotCosts = declaredSlotCosts,
+            events = helped?.events.orEmpty().toMutableList(),
         )
         val casterPayment = when (val outcome = castCostPayer.pay(ledger, cardComponent, cardDef, totalCost, owedCosts, playForFree)) {
             is CastPaymentOutcome.Failed -> return ExecutionResult.error(ledger.state, outcome.reason)
@@ -890,8 +901,8 @@ class CastSpellHandler(
         // the cast events (including additional-cost events like a sacrifice). Within a player's own
         // triggers that order is kept, so Storm goes on the stack just above the spell that caused it
         // (CR 702.40a), and APNAP order puts non-active players' triggers above.
-        val assistTriggers = if (assistedBy == null) emptyList() else listOfNotNull(
-            assist?.whenAssisted?.let { castTriggers.assisted(currentState, spell, assistedBy, it) }
+        val assistTriggers = if (assist == null) emptyList() else listOfNotNull(
+            assistGrant?.whenAssisted?.let { castTriggers.assisted(currentState, spell, assist.share.helper, it) }
         )
         val synthesizedTriggers = permissionTriggers + riderTriggers + copyTriggers + assistTriggers
         if (synthesizedTriggers.isNotEmpty()) {

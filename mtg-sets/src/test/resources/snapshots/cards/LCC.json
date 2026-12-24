@@ -1252,9 +1252,12 @@
                 "id": "t0"
             },
             {
-                "type": "TargetObject",
-                "filter": {
-                    "baseFilter": "creature"
+                "type": "TargetOther",
+                "baseRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    }
                 },
                 "id": "t1"
             }
@@ -4876,6 +4879,37 @@
         "triggeredAbilities": [
             {
                 "id": "Tributary Instructor:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 1,
+                    "target": {
+                        "type": "ContextTarget",
+                        "index": 0
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature",
+                                {
+                                    "type": "PowerLessThanEntity",
+                                    "reference": "Self"
+                                }
+                            ],
+                            "statePredicates": [
+                                "IsAttacking"
+                            ]
+                        }
+                    }
+                },
+                "descriptionOverride": "Mentor (Whenever this creature attacks, put a +1/+1 counter on target attacking creature with lesser power.)"
+            },
+            {
+                "id": "Tributary Instructor:2",
                 "trigger": {
                     "type": "ZoneChangeEvent",
                     "filter": {
@@ -5065,7 +5099,13 @@
             }
         ],
         "staticAbilities": [
-            "AdditionalDamageReceivedTriggers"
+            {
+                "type": "AdditionalDamageTriggers",
+                "recipient": {
+                    "type": "RecipientObject",
+                    "filter": "creature ctrl:you"
+                }
+            }
         ]
     },
     "metadata": {

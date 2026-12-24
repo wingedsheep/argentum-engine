@@ -1,6 +1,8 @@
 package com.wingedsheep.mtg.sets.definitions.who.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 
@@ -15,6 +17,13 @@ val IntoTheTimeVortex = card("Into the Time Vortex") {
         "next upkeep, you may cast this card from exile without paying its mana cost.)"
 
     keywords(Keyword.CASCADE, Keyword.REBOUND)
+
+    // Cascade: the cast trigger the keyword abbreviates (CR 702.85a).
+    triggeredAbility {
+        trigger = Triggers.self.isCast()
+        effect = Effects.Cascade
+        description = "Cascade"
+    }
 
     metadata {
         rarity = Rarity.RARE

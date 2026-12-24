@@ -1,6 +1,8 @@
 package com.wingedsheep.mtg.sets.definitions.cmr.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.EntersAsCopy
@@ -19,6 +21,13 @@ val SakashimasProtege = card("Sakashima's Protege") {
         "You may have this creature enter as a copy of any permanent that entered this turn."
 
     keywords(Keyword.FLASH, Keyword.CASCADE)
+
+    // Cascade: the cast trigger the keyword abbreviates (CR 702.85a).
+    triggeredAbility {
+        trigger = Triggers.self.isCast()
+        effect = Effects.Cascade
+        description = "Cascade"
+    }
 
     replacementEffect(EntersAsCopy(copyFilter = GameObjectFilter.Permanent.enteredThisTurn()))
 

@@ -22,7 +22,13 @@ val ExplosionOfRiches = card("Explosion of Riches") {
             val chosen = target(TargetOpponent(chooser = TargetChooser.Random))
             effect = Effects.DealDamage(5, chosen)
         }
-        effect = draw then Effects.ForEachPlayer(Player.EachOtherPlayer, Effects.May(draw, prompt = "Draw a card?"))
+        effect = Effects.Pipeline {
+            run(draw)
+            val drawing = collectFrom(Player.EachOtherPlayer) {
+                runStoringCollection { key -> Effects.May(Effects.StorePlayerIn(key), prompt = "Draw a card?") }
+            }
+            run(Effects.ForEachPlayer(drawing.asPlayers, draw))
+        }
     }
 
     metadata {

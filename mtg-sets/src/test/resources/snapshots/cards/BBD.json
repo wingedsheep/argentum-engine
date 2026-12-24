@@ -1343,6 +1343,7 @@
                     },
                     "expiry": "DelayedTriggerExpiry.Never",
                     "fireOnce": true,
+                    "timing": "NextTurn",
                     "fireOnPlayer": {
                         "type": "BoundVariable",
                         "name": "t0"
@@ -2417,6 +2418,65 @@
                         "players": "EachStartingWithYou"
                     },
                     "body": {
+                        "type": "ChooseAction",
+                        "choices": [
+                            {
+                                "label": "{player} is a friend",
+                                "effect": {
+                                    "type": "StorePlayer",
+                                    "storeAs": "stored1"
+                                }
+                            },
+                            {
+                                "label": "{player} is a foe",
+                                "effect": {
+                                    "type": "Composite",
+                                    "effects": []
+                                }
+                            }
+                        ],
+                        "player": {
+                            "type": "PlayerRef",
+                            "player": "ControllerOfSource"
+                        }
+                    },
+                    "collectCollections": {
+                        "stored1": "collected2"
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "Each"
+                    },
+                    "body": {
+                        "type": "StorePlayer",
+                        "storeAs": "players4"
+                    },
+                    "collectCollections": {
+                        "players4": "collected5"
+                    }
+                },
+                {
+                    "type": "FilterCollection",
+                    "from": "collected5",
+                    "collectionFilter": {
+                        "type": "ExcludeOtherCollection",
+                        "otherCollectionName": "collected2"
+                    },
+                    "storeMatching": "matching6"
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": {
+                            "type": "InCollection",
+                            "collection": "collected2"
+                        }
+                    },
+                    "body": {
                         "type": "Composite",
                         "effects": [
                             {
@@ -2427,54 +2487,89 @@
                                         "baseFilter": "creature ctrl:you"
                                     }
                                 },
-                                "storeAs": "gathered1"
+                                "storeAs": "gathered8"
                             },
                             {
-                                "type": "ChooseAction",
-                                "choices": [
-                                    {
-                                        "label": "Friend",
-                                        "effect": {
-                                            "type": "CreateTokenCopyOfChosenPermanent",
-                                            "filter": "creature ctrl:you"
-                                        }
-                                    },
-                                    {
-                                        "label": "Foe",
-                                        "effect": {
-                                            "type": "Composite",
-                                            "effects": [
-                                                {
-                                                    "type": "SelectFromCollection",
-                                                    "from": "gathered1",
-                                                    "selection": {
-                                                        "type": "ChooseExactly",
-                                                        "count": {
-                                                            "type": "Fixed",
-                                                            "amount": 1
-                                                        }
-                                                    },
-                                                    "storeSelected": "selected2",
-                                                    "prompt": "Choose a creature to return to hand"
-                                                },
-                                                {
-                                                    "type": "MoveToZone",
-                                                    "target": {
-                                                        "type": "PipelineTarget",
-                                                        "collectionName": "selected2"
-                                                    },
-                                                    "destination": "Hand"
-                                                }
-                                            ]
-                                        }
+                                "type": "SelectFromCollection",
+                                "from": "gathered8",
+                                "selection": {
+                                    "type": "ChooseExactly",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
                                     }
-                                ],
-                                "player": {
-                                    "type": "PlayerRef",
-                                    "player": "ControllerOfSource"
-                                }
+                                },
+                                "storeSelected": "selected9",
+                                "prompt": "Choose a creature to copy"
                             }
                         ]
+                    },
+                    "collectCollections": {
+                        "selected9": "collected10"
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Collection",
+                        "collection": "collected10"
+                    },
+                    "body": {
+                        "type": "CreateTokenCopyOfTarget",
+                        "target": "IterationEntity",
+                        "controller": {
+                            "type": "PlayerRef",
+                            "player": "ControllerOfIterationEntity"
+                        }
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": {
+                            "type": "InCollection",
+                            "collection": "matching6"
+                        }
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "BattlefieldMatching",
+                                    "group": {
+                                        "baseFilter": "creature ctrl:you"
+                                    }
+                                },
+                                "storeAs": "gathered13"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered13",
+                                "selection": {
+                                    "type": "ChooseExactly",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeSelected": "selected14",
+                                "prompt": "Choose a creature to return to hand"
+                            }
+                        ]
+                    },
+                    "collectCollections": {
+                        "selected14": "collected15"
+                    }
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "collected15",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Hand"
                     }
                 }
             ]

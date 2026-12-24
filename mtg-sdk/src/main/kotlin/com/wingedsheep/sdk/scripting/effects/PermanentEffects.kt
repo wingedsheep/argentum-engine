@@ -460,7 +460,13 @@ data class UnprepareEffect(
 @SerialName("TurnFaceDown")
 @Serializable
 data class TurnFaceDownEffect(
-    val target: EffectTarget = EffectTarget.ContextTarget(0)
+    val target: EffectTarget = EffectTarget.ContextTarget(0),
+    /**
+     * What the face-down permanent has besides being a 2/2 creature (CR 708.2a): "It's a 2/2 Cyberman
+     * artifact creature" (Cyber Conversion). Part of the face-down status, so it ends when the
+     * permanent is turned face up, and nothing gets it if it can't be turned face down.
+     */
+    val characteristics: EntersWithCharacteristics? = null
 ) : Effect {
     override val description: String = "Turn ${target.description} face down"
 }

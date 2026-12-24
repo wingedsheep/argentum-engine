@@ -492,7 +492,8 @@ class DynamicAmountEvaluator(
                 val cards = context.pipeline.storedCollections[amount.collectionName] ?: return 0
                 cards.sumOf { cardId ->
                     if (cardId in context.pipeline.storedCollections[com.wingedsheep.engine.handlers.effects.EffectDiscardDestinations.UNDEFINED + ":" + amount.collectionName].orEmpty()) 0
-                    else GraveyardTotalExileResolver.weightOf(state, cardId, amount.measure)
+                    else departedManaValue(context, cardId).takeIf { amount.measure is com.wingedsheep.sdk.scripting.costs.CardMeasure.ManaValue }
+                        ?: GraveyardTotalExileResolver.weightOf(state, cardId, amount.measure)
                 }
             }
 
@@ -690,7 +691,7 @@ class DynamicAmountEvaluator(
             // the owner every seat's record froze rather than the controller it is filed under.
             is DynamicAmount.CreaturesDiedThisTurnMatching -> evaluateCreaturesDiedThisTurnMatching(state, amount, context, projectedState)
 
-            is DynamicAmount.PermanentsSacrificedThisWay -> context.sacrificedPermanents.size
+            is DynamicAmount.PermanentsSacrificedThisWay -> sacrificedFor(state, context).size
             is DynamicAmount.CountersRemovedAsCost -> context.countersRemovedAsCost
 
             // "Their total power" over the same snapshots — last-known power as each permanent was
@@ -699,7 +700,7 @@ class DynamicAmountEvaluator(
             // nothing rather than being an error: "sacrifice any number of other creatures" is the
             // only shape that reaches here today, but the amount is defined over permanents.
             is DynamicAmount.TotalPowerSacrificedThisWay ->
-                context.sacrificedPermanents.sumOf { it.power ?: 0 }
+                sacrificedFor(state, context).sumOf { it.power ?: 0 }
 
             // "The greatest number of creatures you control that have a creature type in common"
             // (White Lotus Tile). For every creature type present among the player's creatures,
@@ -1055,6 +1056,7 @@ class DynamicAmountEvaluator(
                     if (lki.wasFaceDown) return 0
                     lki.copiableCard?.let { return it.manaCost.coloredSymbolCount(property.colors.toSet()) }
                 }
+                EntityNumericProperty.CounterKindCount -> snapshot?.let { return it.counters.count { (_, n) -> n > 0 } }
                 is EntityNumericProperty.CounterCount -> snapshot?.let {
                     return property.counterType?.let { type -> it.counters[type] ?: 0 } ?: it.totalCounters
                 }
@@ -1252,6 +1254,8 @@ class DynamicAmountEvaluator(
             TurnTracker.GREATEST_DAMAGE_DEALT -> everyoneIncludingDeparted(state, amount.player, playerIds).maxOfOrNull {
                 state.getEntity(it)?.get<com.wingedsheep.engine.state.components.player.DamageSourcesThisTurnComponent>()?.greatestAmount ?: 0
             } ?: 0
+            TurnTracker.CREATURES_DEALT_COMBAT_DAMAGE_TO_PLAYER ->
+                playerIds.sumTracked<com.wingedsheep.engine.state.components.player.DamageSourcesThisTurnComponent>(state) { it.creaturesThatHitPlayersInCombat?.size }
             TurnTracker.DAMAGE_SOURCES -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.DamageSourcesThisTurnComponent>(state) { it.sources?.size }
             TurnTracker.DISTINCT_BENDS -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.BendsThisTurnComponent>(state) { it.types?.size }
             TurnTracker.GRAVEYARD_ABILITIES_ACTIVATED ->
@@ -1310,13 +1314,14 @@ class DynamicAmountEvaluator(
             val boundary = records.indexOfFirst { it.sourceEntityId == context.triggeringEntityId }
             return if (boundary < 0) emptyList() else records.subList(0, boundary)
         }
-        if (amount.maxManaValue) {
-            return playerIds.maxOfOrNull { playerId ->
-                history(playerId).asSequence().filter(::matches).maxOfOrNull { it.manaValue } ?: 0
-            } ?: 0
-        }
-        if (amount.sumManaValue) {
-            return playerIds.sumOf { playerId -> history(playerId).filter(::matches).sumOf { it.manaValue } }
+        if (amount.aggregation != com.wingedsheep.sdk.scripting.values.Aggregation.COUNT) {
+            // The mana value is the only property a cast record keeps (SpellsCastThisTurn requires it).
+            val values = playerIds.flatMap { history(it) }.filter(::matches).map { it.manaValue }
+            return when (amount.aggregation) {
+                com.wingedsheep.sdk.scripting.values.Aggregation.SUM -> values.sum()
+                com.wingedsheep.sdk.scripting.values.Aggregation.MAX -> values.maxOrNull() ?: 0
+                else -> values.minOrNull() ?: 0
+            }
         }
         return if (amount.countDistinctCardTypes) {
             // "for each card type among spells you've cast this turn" — union the card types
@@ -1623,7 +1628,7 @@ class DynamicAmountEvaluator(
         } ?: 0
 
         ContextPropertyKey.GREATEST_POWER_SACRIFICED_THIS_WAY ->
-            context.sacrificedPermanents.maxOfOrNull { it.power ?: 0 } ?: 0
+            sacrificedFor(state, context).maxOfOrNull { it.power ?: 0 } ?: 0
 
         ContextPropertyKey.MAX_NOTED_EXILE_MANA_VALUE ->
             context.sourceId?.let { state.notedExileManaValues[it] } ?: 0
@@ -1634,6 +1639,16 @@ class DynamicAmountEvaluator(
                 ?.get<com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent>()
                 ?.exiledIds?.size ?: 0
         }
+
+        ContextPropertyKey.LINKED_EXILE_TOTAL_POWER -> context.sourceId
+            ?.let { state.getEntity(it)?.get<com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent>() }
+            ?.exiledIds.orEmpty().sumOf {
+                evaluate(
+                    state, DynamicAmount.EntityProperty(
+                        com.wingedsheep.sdk.scripting.targets.EffectTarget.SpecificEntity(it), EntityNumericProperty.Power
+                    ), context
+                )
+            }
 
         ContextPropertyKey.LINKED_EXILE_DISTINCT_CARD_TYPE_COUNT -> {
             val sourceId = context.sourceId
@@ -1651,6 +1666,24 @@ class DynamicAmountEvaluator(
             }
         }
     }
+
+    /**
+     * The mana value a permanent this resolution moved off the battlefield had there: "the total mana
+     * value of permanents destroyed this way" counts a destroyed token copy and a copy's own cost
+     * (CR 608.2h). Null for a card that wasn't a permanent.
+     */
+    private fun departedManaValue(context: EffectContext, cardId: EntityId): Int? =
+        context.departedPermanents.lastOrNull { it.entityId == cardId }
+            ?.let { if (it.wasFaceDown) 0 else it.copiableCard?.manaValue }
+
+    /** What was sacrificed for this: its own cost, or for an enters ability the cost of the spell that became it. */
+    private fun sacrificedFor(state: GameState, context: EffectContext): List<com.wingedsheep.engine.state.components.stack.EntitySnapshot> =
+        context.sacrificedPermanents.ifEmpty {
+            val sourceId = context.sourceId ?: return@ifEmpty emptyList()
+            context.lastKnownSourceSnapshot?.sacrificedToCast
+                ?: state.getEntity(sourceId)?.get<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>()?.sacrificed
+                ?: emptyList()
+        }
 
     // =========================================================================
     // Unified Filter Evaluation
@@ -1997,7 +2030,14 @@ class DynamicAmountEvaluator(
             }
 
             is EntityNumericProperty.PermanentsSacrificedToCast ->
-                state.getEntity(entityId)?.get<SpellOnStackComponent>()?.sacrificedPermanents?.size ?: 0
+                state.getEntity(entityId)?.let {
+                    it.get<SpellOnStackComponent>()?.sacrificedPermanents
+                        ?: it.get<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>()?.sacrificed
+                }?.size ?: 0
+
+            EntityNumericProperty.CounterKindCount ->
+                state.getEntity(entityId)?.get<com.wingedsheep.engine.state.components.battlefield.CountersComponent>()
+                    ?.counters?.count { (_, n) -> n > 0 } ?: 0
 
             is EntityNumericProperty.CounterCount ->
                 counterCountOf(state, entityId, property.counterType)

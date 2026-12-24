@@ -32,7 +32,9 @@ val CadricSoulKindler = card("Cadric, Soul Kindler") {
         trigger = Triggers.another(GameObjectFilter.Permanent.legendary().nontoken().youControl()).enters()
         effect = Effects.MayPay(ManaCost.parse("{1}"), Effects.CreateTokenCopyOfTarget(
             EffectTarget.TriggeringEntity, sacrificeAtStep = Step.END
-        ) then Effects.GrantKeyword(Keyword.HASTE, CollectionSlot.CreatedTokens.asTarget, Duration.Permanent))
+        ) then Effects.ForEachInCollection(
+            CollectionSlot.CreatedTokens, Effects.GrantKeyword(Keyword.HASTE, EffectTarget.IterationEntity, Duration.Permanent)
+        ))
     }
 
     metadata {

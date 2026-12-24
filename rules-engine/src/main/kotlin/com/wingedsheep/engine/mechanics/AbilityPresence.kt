@@ -58,6 +58,30 @@ internal object AbilityPresence {
     private fun printsManaAbility(card: CardComponent): Boolean =
         MANA_ABILITY_LINE.containsMatchIn(card.oracleText.replace(REMINDER_TEXT, ""))
 
+    /**
+     * Whether a permanent has a mana ability while [projected] is still being built (no registry, so
+     * its own are read from its rules text). [hasGrantedByStatic] is the layers' own record of a
+     * static that gives it one (Cryptolith Rite), which a snapshot in progress doesn't expose.
+     */
+    fun hasManaAbilityMidProjection(
+        state: GameState,
+        projected: ProjectedState,
+        entityId: EntityId,
+        card: CardComponent,
+        hasGrantedByStatic: Boolean,
+    ): Boolean {
+        if (hasGrantedByStatic) return true
+        if (IntrinsicManaAbilities.retainsIntrinsic(projected, entityId) &&
+            IntrinsicManaAbilities.forEntity(state, projected, entityId).isNotEmpty()
+        ) return true
+        if (!projected.hasLostManaAbilities(entityId) &&
+            (printsManaAbility(card) || card.copyActivatedAbilities.any { it.isManaAbility })
+        ) return true
+        return state.grantedActivatedAbilities.any {
+            it.entityId == entityId && it.ability.isManaAbility && GrantDurationGate.activatedGrantLive(state, it, projected)
+        }
+    }
+
     fun hasAny(
         state: GameState,
         projected: ProjectedState,

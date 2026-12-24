@@ -3,6 +3,7 @@ package com.wingedsheep.mtg.sets.definitions.cmr.cards
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -19,6 +20,13 @@ val VolcanicTorrent = card("Volcanic Torrent") {
         "is the number of spells you've cast this turn."
 
     keywords(Keyword.CASCADE)
+
+    // Cascade: the cast trigger the keyword abbreviates (CR 702.85a).
+    triggeredAbility {
+        trigger = Triggers.self.isCast()
+        effect = Effects.Cascade
+        description = "Cascade"
+    }
 
     spell {
         effect = Effects.ForEachInGroup(GroupFilter(GameObjectFilter.CreatureOrPlaneswalker.opponentControls())) {

@@ -236,6 +236,10 @@ data class EntitySnapshot(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val castUsing: Keyword? = null,
+    /** What was sacrificed to cast it (`WasCastComponent.sacrificed`). */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val sacrificedToCast: List<EntitySnapshot> = emptyList(),
     /** Whether this permanent was its controller's Ring-bearer at capture. */
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
@@ -276,6 +280,8 @@ data class EntitySnapshot(
     val hadToAttack: Boolean = false,
     /** Goad is a designation, so it cannot be recovered from the departed creature's keywords. */
     val wasGoaded: Boolean = false,
+    /** Whether it had been turned face up during the turn it was last seen. */
+    val wasTurnedFaceUpThisTurn: Boolean = false,
     /**
      * True if this permanent was a blocking creature (CR 509.1g) at capture time — the blocking
      * half of [wasAttacking]. Frozen because damage that kills a blocker moves it (and tears down
@@ -706,6 +712,7 @@ fun captureLastKnown(state: GameState, entityId: EntityId): EntitySnapshot {
         hadToAttack = container?.get<AttackingComponent>()?.hadToAttack == true,
         wasBlocking = container?.has<BlockingComponent>() ?: false,
         wasAttackingOrBlockingAlone = attackingOrBlockingAlone(state, entityId),
+        wasTurnedFaceUpThisTurn = container?.has<com.wingedsheep.engine.state.components.identity.TurnedFaceUpThisTurnComponent>() == true,
         wasBlockedThisTurn = container?.get<com.wingedsheep.engine.state.components.combat.CombatPartnersThisTurnComponent>()?.becameBlocked == true,
         enteredOnTurn = com.wingedsheep.engine.handlers.effects.PermanentEntryTracker.enteredOnTurn(state, container),
         // CR 700.9, frozen like the zone-exit snapshot: a cost that sacrifices or exiles the
@@ -718,6 +725,7 @@ fun captureLastKnown(state: GameState, entityId: EntityId): EntitySnapshot {
         wasCast = container?.has<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>() == true,
         castBy = container?.get<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>()?.castBy,
         castUsing = container?.get<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>()?.castUsing,
+        sacrificedToCast = container?.get<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>()?.sacrificed.orEmpty(),
         wasRingBearer = com.wingedsheep.engine.mechanics.targeting.SourceKindProtection.isRingBearer(state, entityId),
         wasMonstrous = container?.has<com.wingedsheep.engine.state.components.battlefield.MonstrousComponent>() == true,
         castFromZone = container?.let(::castFromZoneOf),

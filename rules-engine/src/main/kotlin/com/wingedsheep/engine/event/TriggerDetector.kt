@@ -650,8 +650,8 @@ class TriggerDetector(
         // Duality). The cast-cause analogue of duplicateAttackTriggers.
         duplicateCastOrCopyTriggers(state, events, triggers)
 
-        duplicateCombatDamageToPlayerTriggers(state, events, triggers)
-        duplicateDamageReceivedTriggers(state, events, triggers)
+        // Duplicate triggers caused by matching damage (Felix Five-Boots; Wayta, Trainer Prodigy).
+        duplicateDamageTriggers(state, events, triggers)
 
         // Duplicate life-gain triggers caused by the doubler's controller gaining life (Dr. Beverly
         // Crusher). The life-gain-cause analogue of duplicateCastOrCopyTriggers.
@@ -1518,12 +1518,11 @@ class TriggerDetector(
                 // Match the battlefield observer's binding: a source-filtered damage trigger's
                 // "it" is the damage source, while the recipient remains a separate trigger fact.
                 val eventContext = TriggerContext.fromEvent(event).let { context ->
-                    if (specEvent is EventPattern.PlayerLostGameEvent && specEvent.captureArtifactsAndCreatures &&
+                    if (specEvent is EventPattern.PlayerLostGameEvent && specEvent.capture != null &&
                         event is com.wingedsheep.engine.core.PlayerLostEvent
-                    ) context.copy(
-                        capturedEntityIds = event.artifactsAndCreatures.map { it.entityId },
-                        capturedEntitySnapshots = event.artifactsAndCreatures
-                    ) else if (specEvent is com.wingedsheep.sdk.scripting.EventPattern.DealsDamageEvent &&
+                    ) event.captured[delayed.id].orEmpty().let { captured ->
+                        context.copy(capturedEntityIds = captured.map { it.entityId }, capturedEntitySnapshots = captured)
+                    } else if (specEvent is com.wingedsheep.sdk.scripting.EventPattern.DealsDamageEvent &&
                         specEvent.sourceFilter != null && event is DamageDealtEvent && event.sourceId != null
                     ) context.copy(
                         triggeringEntityId = event.sourceId,
@@ -5636,97 +5635,86 @@ class TriggerDetector(
         triggers.addAll(duplicates)
     }
 
-    private fun duplicateCombatDamageToPlayerTriggers(
+    /**
+     * Duplicate triggers caused by damage for [AdditionalDamageTriggers] statics (Felix Five-Boots;
+     * Wayta, Trainer Prodigy). A damage-triggered ability of a permanent the doubler's controller
+     * controls fires an additional time per copy when a hit that raised it matches the doubler's
+     * source, recipient and damage type. Several matching hits behind one trigger still add one copy.
+     */
+    private fun duplicateDamageTriggers(
         state: GameState,
         events: List<EngineGameEvent>,
         triggers: MutableList<PendingTrigger>
     ) {
-        if (triggers.isEmpty() || events.none { it is DamageDealtEvent && it.isCombatDamage }) return
-        val projected = state.projectedState
-        val hits = events.filterIsInstance<DamageDealtEvent>().mapNotNull { event ->
-            val source = event.sourceId ?: return@mapNotNull null
-            if (!event.isCombatDamage || event.targetId !in state.turnOrder) return@mapNotNull null
-            if (event.sourceLastKnown?.typeLine?.isCreature != true && !projected.isCreature(source)) return@mapNotNull null
-            val controller = event.sourceLastKnown?.controllerId ?: projected.getController(source) ?: return@mapNotNull null
-            (source to event.targetId) to controller
-        }.toMap()
+        if (triggers.isEmpty()) return
+        val hits = events.filterIsInstance<DamageDealtEvent>()
         if (hits.isEmpty()) return
-
+        val projected = state.projectedState
         val battlefield = state.getBattlefield().toSet()
-        val counts = mutableMapOf<EntityId, Int>()
+        val duplicates = mutableListOf<PendingTrigger>()
         for (id in battlefield) {
             val controller = projected.getController(id) ?: continue
-            if (controller !in hits.values) continue
             val permanent = state.getEntity(id) ?: continue
             if (permanent.has<FaceDownComponent>() || projected.hasLostAllAbilities(id)) continue
             val card = permanent.get<CardComponent>() ?: continue
             val definition = cardRegistry.getCard(card.cardDefinitionId) ?: continue
             for (ability in definition.script.effectiveStaticAbilities(permanent.get<ClassLevelComponent>()?.currentLevel)) {
-                if (ability is AdditionalCombatDamageToPlayerTriggers ||
-                    (ability is ConditionalStaticAbility && ability.ability is AdditionalCombatDamageToPlayerTriggers &&
-                        conditionEvaluator.evaluate(state, ability.condition, EffectContext(sourceId = id, controllerId = controller)))
-                ) counts.merge(controller, 1, Int::plus)
+                val doubler = when (ability) {
+                    is AdditionalDamageTriggers -> ability
+                    is ConditionalStaticAbility -> (ability.ability as? AdditionalDamageTriggers)?.takeIf {
+                        conditionEvaluator.evaluate(
+                            state, ability.condition, EffectContext(sourceId = id, controllerId = controller)
+                        )
+                    }
+                    else -> null
+                } ?: continue
+                val causes = hits.filter { hit ->
+                    matcher.matchesDamageType(doubler.damageType, hit) &&
+                        (doubler.sourceFilter == null || hit.sourceId != null) &&
+                        matcher.matchesDamageSourceFilter(doubler.sourceFilter, hit, state, controller, id) &&
+                        predicateEvaluator.matchesRecipient(
+                            state, projected, hit.targetId, doubler.recipient,
+                            PredicateContext(controllerId = controller, sourceId = id),
+                            lastKnown = hit.targetLastKnown,
+                        )
+                }
+                if (causes.isEmpty()) continue
+                triggers.filterTo(duplicates) { trigger ->
+                    trigger.controllerId == controller && trigger.sourceId in battlefield &&
+                        causes.any { raisedByDamage(state, trigger, it) }
+                }
             }
         }
-        if (counts.isEmpty()) return
-        val extra = mutableListOf<PendingTrigger>()
-        for (trigger in triggers) {
-            val copies = counts[trigger.controllerId] ?: continue
-            if (trigger.sourceId !in battlefield) continue
-            val ctx = trigger.triggerContext
-            // A batch trigger represents the entire matching group, once per damaged player.
-            val batch = trigger.ability.trigger is EventPattern.OneOrMoreDealCombatDamageToPlayerEvent ||
-                trigger.ability.trigger is EventPattern.OneOrMoreDealCombatDamageToYouEvent
-            val source = ctx.damageSourceId ?: ctx.triggeringEntityId?.takeIf { batch } ?: continue
-            val recipient = ctx.damageRecipientId ?: ctx.triggeringPlayerId?.takeIf { batch }
-            val eligible = if (recipient != null) hits[source to recipient] == trigger.controllerId
-                else batch && hits.any { (hit, controller) -> hit.first == source && controller == trigger.controllerId }
-            if (eligible) repeat(copies) { extra.add(trigger) }
-        }
-        triggers.addAll(extra)
+        triggers.addAll(duplicates)
     }
 
-    /** Both dealing and receiving damage may trigger an ability. Match the damaged object. */
-    private fun duplicateDamageReceivedTriggers(
-        state: GameState,
-        events: List<EngineGameEvent>,
-        triggers: MutableList<PendingTrigger>
-    ) {
-        if (triggers.none { it.triggerContext.damageRecipientId != null }) return
-        val projected = state.projectedState
-        val recipients = events.filterIsInstance<DamageDealtEvent>().mapNotNull { event ->
-            val recipient = event.targetId
-            if (event.targetLastKnown?.typeLine?.isCreature != true && !projected.isCreature(recipient))
-                return@mapNotNull null
-            val controller = event.targetLastKnown?.controllerId ?: projected.getController(recipient)
-            recipient to controller
-        }.toMap()
-        if (recipients.isEmpty()) return
-
-        val battlefield = state.getBattlefield().toSet()
-        val counts = mutableMapOf<EntityId, Int>()
-        for (id in battlefield) {
-            val controller = projected.getController(id) ?: continue
-            if (controller !in recipients.values) continue
-            val permanent = state.getEntity(id) ?: continue
-            if (permanent.has<FaceDownComponent>() || projected.hasLostAllAbilities(id)) continue
-            val card = permanent.get<CardComponent>() ?: continue
-            val definition = cardRegistry.getCard(card.cardDefinitionId) ?: continue
-            for (ability in definition.script.effectiveStaticAbilities(permanent.get<ClassLevelComponent>()?.currentLevel)) {
-                if (ability is AdditionalDamageReceivedTriggers ||
-                    (ability is ConditionalStaticAbility && ability.ability is AdditionalDamageReceivedTriggers &&
-                        conditionEvaluator.evaluate(state, ability.condition, EffectContext(sourceId = id, controllerId = controller)))
-                ) counts.merge(controller, 1, Int::plus)
+    /**
+     * Whether [hit] is (part of) the damage event that raised [trigger]; false for anything but a
+     * damage trigger. A trigger that stands for several simultaneous hits is matched against each of
+     * them, not just the one its context names: see [foldSimultaneousEvents] and the batch detectors.
+     */
+    private fun raisedByDamage(state: GameState, trigger: PendingTrigger, hit: DamageDealtEvent): Boolean {
+        val context = trigger.triggerContext
+        val sources = context.capturedEntityIds.orEmpty().ifEmpty { listOfNotNull(context.triggeringEntityId) }
+        return when (val event = trigger.ability.trigger) {
+            is EventPattern.OneOrMoreDealCombatDamageToPlayerEvent -> hit.isCombatDamage && hit.sourceId in sources &&
+                if (event.toOneOrMorePlayers) hit.targetId in context.damagedPlayerIds.orEmpty()
+                // The "or battle" firing names no player.
+                else hit.targetId.takeIf { it in state.turnOrder } == context.triggeringPlayerId
+            is EventPattern.OneOrMoreDealCombatDamageToYouEvent -> hit.isCombatDamage && hit.sourceId in sources &&
+                hit.targetId == (context.damageRecipientId ?: trigger.controllerId)
+            EventPattern.OpponentsDealtCombatDamageEvent ->
+                hit.isCombatDamage && state.isOpponentOf(hit.targetId, trigger.controllerId)
+            is EventPattern.DealsDamageEvent -> when {
+                event.batch -> matcher.matchesDealsDamageTrigger(event, hit, state, trigger.controllerId, trigger.sourceId) &&
+                    (trigger.ability.binding != TriggerBinding.SELF || hit.sourceId == trigger.sourceId)
+                context.damageSourceId != hit.sourceId -> false
+                else -> event.recipient == Recipient.Any || hit.targetId == context.damageRecipientId
             }
+            is EventPattern.DamageReceivedEvent -> hit.targetId == context.damageRecipientId &&
+                (event.source == null || hit.sourceId == context.damageSourceId)
+            else -> context.damageRecipientId == hit.targetId && context.damageSourceId == hit.sourceId
         }
-        if (counts.isEmpty()) return
-        val extra = mutableListOf<PendingTrigger>()
-        for (trigger in triggers) {
-            val id = trigger.triggerContext.damageRecipientId ?: continue
-            if (trigger.sourceId !in battlefield || recipients[id] != trigger.controllerId) continue
-            repeat(counts[trigger.controllerId] ?: 0) { extra.add(trigger) }
-        }
-        triggers.addAll(extra)
     }
 
     /**

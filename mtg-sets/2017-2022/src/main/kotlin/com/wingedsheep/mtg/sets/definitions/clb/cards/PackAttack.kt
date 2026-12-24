@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
+import com.wingedsheep.sdk.scripting.references.Player
 
 val PackAttack = card("Pack Attack") {
     manaCost = "{2}{R}"
@@ -16,7 +17,7 @@ val PackAttack = card("Pack Attack") {
         "Draw a card."
 
     spell {
-        effect = Patterns.Group.modifyStatsForAll(DynamicAmounts.opponentsAttackedThisCombat(), DynamicAmounts.fixed(0), GroupFilter(GameObjectFilter.Creature.attacking())) then Effects.DrawCards(1)
+        effect = Patterns.Group.modifyStatsForAll(DynamicAmounts.playerCount(Player.EachAttackedPlayer), DynamicAmounts.fixed(0), GroupFilter(GameObjectFilter.Creature.attacking())) then Effects.DrawCards(1)
     }
 
     metadata {

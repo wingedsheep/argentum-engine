@@ -18,7 +18,7 @@ val MarchingDuodrone = card("Marching Duodrone") {
 
     triggeredAbility {
         trigger = Triggers.self.attacks()
-        effect = Effects.ForEachPlayer(Player.Each, Effects.CreateTreasure(controller = EffectTarget.IterationEntity))
+        effect = Effects.ForEachPlayer(Player.Each, Effects.CreateTreasure(controller = EffectTarget.Controller))
     }
 
     metadata {

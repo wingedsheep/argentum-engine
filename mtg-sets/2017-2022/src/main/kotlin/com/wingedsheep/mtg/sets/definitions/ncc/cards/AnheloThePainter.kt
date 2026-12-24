@@ -1,6 +1,5 @@
 package com.wingedsheep.mtg.sets.definitions.ncc.cards
 
-import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
@@ -23,7 +22,7 @@ val AnheloThePainter = card("Anhelo, the Painter") {
     staticAbility {
         ability = GrantKeywordToOwnSpells(
             Keyword.CASUALTY, GameObjectFilter.InstantOrSorcery, keywordParameter = 2,
-            firstOfTypesEachTurn = setOf(CardType.INSTANT, CardType.SORCERY)
+            firstEachTurn = true
         )
     }
 

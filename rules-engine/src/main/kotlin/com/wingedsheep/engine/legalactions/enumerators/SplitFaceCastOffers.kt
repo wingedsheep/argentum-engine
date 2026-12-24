@@ -69,11 +69,11 @@ internal object SplitFaceCastOffers {
         val effectiveCost = pricing?.min ?: context.costCalculator.calculateFreeCastCost(state,
             faceDef, playerId, fromZone = com.wingedsheep.sdk.core.Zone.HAND, card = cardDef, spellId = cardId)
         val costByTargetCount = pricing?.byCountStrings()
-        if (!context.manaSolver.canPay(state, playerId, effectiveCost, spellContext = context.paymentFor(cardId, state.getEntity(cardId)?.get<com.wingedsheep.engine.state.components.identity.CardComponent>()?.asFace(faceDef), state.projectedState.spellColors(playerId, faceDef.colors, cardId)), precomputedSources = cachedSources)) return
+        if (!context.canPayForSpell(effectiveCost, context.paymentForFace(cardId, faceDef))) return
 
         val autoTapPreview = if (context.skipAutoTapPreview) null else {
             context.manaSolver
-                .solve(state, playerId, effectiveCost, spellContext = context.paymentFor(cardId, state.getEntity(cardId)?.get<com.wingedsheep.engine.state.components.identity.CardComponent>()?.asFace(faceDef), state.projectedState.spellColors(playerId, faceDef.colors, cardId)), precomputedSources = cachedSources)
+                .solve(state, playerId, effectiveCost, spellContext = context.paymentForFace(cardId, faceDef), precomputedSources = cachedSources)
                 ?.sources?.map { it.entityId }
         }
         val manaCostString = effectiveCost.toString()

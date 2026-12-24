@@ -1491,8 +1491,9 @@
                                 "collection": "collected3"
                             },
                             "body": {
-                                "type": "ExileUntilLeaves",
-                                "target": "IterationEntity"
+                                "type": "MoveUntilSourceLeaves",
+                                "target": "IterationEntity",
+                                "destination": "Exile"
                             }
                         }
                     ]
@@ -1882,7 +1883,8 @@
                     "type": "GrantStaticAbility",
                     "ability": {
                         "type": "CantAttackYou",
-                        "coversPlaneswalkers": true
+                        "coversPlaneswalkers": true,
+                        "coversBattles": true
                     },
                     "target": {
                         "type": "BoundVariable",
@@ -3207,18 +3209,21 @@
             "type": "Composite",
             "effects": [
                 {
-                    "type": "Vote",
-                    "choices": [
-                        "Silence",
-                        "Snitch"
+                    "type": "SecretChoice",
+                    "participants": [
+                        "EachOpponent"
                     ],
-                    "secret": true,
-                    "storeVoters": {
-                        "choosers0": "Silence",
-                        "choosers1": "Snitch"
-                    },
-                    "choiceOnly": true,
-                    "participants": "EachOpponent"
+                    "choice": {
+                        "type": "SecretWordChoice",
+                        "choices": [
+                            "Silence",
+                            "Snitch"
+                        ],
+                        "storeChoosers": {
+                            "choosers0": "Silence",
+                            "choosers1": "Snitch"
+                        }
+                    }
                 },
                 {
                     "type": "Gated",
@@ -3817,7 +3822,7 @@
                     "space": {
                         "type": "IterationSpace.Group",
                         "filter": {
-                            "baseFilter": "creature Dog ctrl:you"
+                            "baseFilter": "permanent Dog ctrl:you"
                         }
                     },
                     "body": {
@@ -4872,7 +4877,9 @@
                 "id": "Watcher of Hours:1",
                 "trigger": {
                     "type": "CountersRemovedEvent",
-                    "counterType": "TIME"
+                    "counterType": "TIME",
+                    "removedBy": "You",
+                    "perCounter": true
                 },
                 "effect": {
                     "type": "Surveil",

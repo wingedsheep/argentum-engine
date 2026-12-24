@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.clb.cards
 
 import com.wingedsheep.sdk.core.AbilityFlag
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
@@ -8,8 +9,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.GrantSubtype
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetObject
@@ -26,7 +26,7 @@ val IllithidHarvester = card("Illithid Harvester") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         target = TargetObject(filter = TargetFilter(GameObjectFilter.Creature.nontoken().tapped()), unlimited = true)
-        effect = Effects.ForEachTarget(Effects.TurnFaceDown(EffectTarget.ContextTarget(0)) then Effects.GrantStaticAbility(GrantSubtype("Horror", GroupFilter.source()), EffectTarget.ContextTarget(0), Duration.Permanent))
+        effect = Effects.ForEachTarget(Effects.TurnFaceDown(EffectTarget.ContextTarget(0), EntersWithCharacteristics(addedSubtypes = setOf(Subtype("Horror")))))
     }
 
     adventure("Plant Tadpoles") {

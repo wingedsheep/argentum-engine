@@ -42,7 +42,8 @@ data class CantAttack(
  * control for as long as it has a vow counter on it" grants `CantAttackYou(coversPlaneswalkers =
  * true)` to each chosen creature with `Duration.WhileAffectedHasCounter(CounterType.VOW)`.
  *
- * Attacking a battle is never restricted — no printed wording names battles.
+ * [coversBattles] extends it to battles you control: "can't attack you or a permanent you control"
+ * (Immortal Obligation).
  */
 @SerialName("CantAttackYou")
 @Serializable
@@ -59,6 +60,9 @@ data class CantAttackYou(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val planeswalkersOnly: GameObjectFilter? = null,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val coversBattles: Boolean = false,
 ) : StaticAbility {
     init {
         require(protectedPlayer == Player.You || protectedPlayer == Player.OwnerOfSource)
@@ -126,11 +130,16 @@ enum class MustAttackDefender(
     Any(""),
 
     /**
+     * "attacks **an opponent with the most life among your opponents** each combat if able"
+     * (Galactus, Devourer of Worlds): compared as attackers are declared, and a tied opponent will do.
+     */
+    OpponentWithMostLife(" an opponent with the most life among your opponents"),
+
+    /**
      * "attacks **a player** each combat if able" (Nahiri, the Unforgiving): attacking a
      * planeswalker or battle is an error while some player could legally be attacked. Mirrors the
      * player-only half of goad (CR 701.15b).
      */
-    OpponentWithMostLife(" an opponent with the most life among your opponents"),
     APlayer(" a player"),
 
     /**

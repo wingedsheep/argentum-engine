@@ -352,15 +352,17 @@ class ObjectTriggerSubject internal constructor(
         batch: Boolean = false,
         requires: Set<DamagePredicate> = emptySet(),
         exactly: Int? = null,
+        perSource: Boolean = false,
     ): TriggerSpec = spec(
         DealsDamageEvent(
+            perSource = perSource,
             exactAmount = exactly,
             damageType = damageType,
             recipient = to,
             sourceFilter = filter,
             requires = requires,
             requireExcess = requireExcess,
-            batch = batch,
+            batch = batch || perSource,
         )
     )
 
@@ -529,6 +531,7 @@ class ObjectTriggerSubject internal constructor(
         byOpponent: Boolean = false,
         spellsOnly: Boolean = false,
         abilitiesOnly: Boolean = false,
+        activatedOnly: Boolean = false,
         firstTimeEachTurn: Boolean = false,
         includeSpellTargets: Boolean = false,
         players: Player? = null,
@@ -544,7 +547,8 @@ class ObjectTriggerSubject internal constructor(
             includeSpellTargets = includeSpellTargets,
             spellsOnly = spellsOnly,
             playerTargets = players,
-            abilitiesOnly = abilitiesOnly,
+            abilitiesOnly = abilitiesOnly || activatedOnly,
+            activatedOnly = activatedOnly,
             sourceFilter = of,
             backupAbilitiesOnly = ofBackupAbility,
             targetsOnlyIt = targetsOnlyIt,
@@ -1115,6 +1119,7 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
         byOpponent: Boolean = false,
         spellsOnly: Boolean = false,
         abilitiesOnly: Boolean = false,
+        activatedOnly: Boolean = false,
     ): TriggerSpec {
         only("becomesTarget", Player.You, Player.EachOpponent, Player.Each)
         return spec(
@@ -1123,7 +1128,8 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
                 byOpponent = byOpponent,
                 spellsOnly = spellsOnly,
                 playerTargets = player,
-                abilitiesOnly = abilitiesOnly,
+                abilitiesOnly = abilitiesOnly || activatedOnly,
+                activatedOnly = activatedOnly,
                 sourceFilter = of,
                 includeObjectTargets = false,
             )
@@ -1196,11 +1202,15 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
 
     /**
      * "a permanent entering causes a triggered ability [player] controls to trigger" —
-     * [Triggers.anyPlayer] for Strict Proctor's unscoped form. The triggering ability is
+     * [Triggers.anyPlayer] for Strict Proctor's unscoped form. [ofEntering] keeps only abilities *of
+     * the entering permanent*, which must match it ("a triggered ability of that creature", Aboleth Spawn). The triggering ability is
      * `EffectTarget.TriggeringEntity`.
      */
-    fun permanentEnteringTriggersAbility(): TriggerSpec =
-        spec(AbilityTriggeredEvent(player = player, cause = AbilityTriggerCause.PERMANENT_ENTERING))
+    fun permanentEnteringTriggersAbility(ofEntering: GameObjectFilter? = null): TriggerSpec =
+        spec(AbilityTriggeredEvent(
+            player = player, cause = AbilityTriggerCause.PERMANENT_ENTERING,
+            sourceFilter = ofEntering, ofEntering = ofEntering != null
+        ))
 
     /**
      * "the final chapter ability of a Saga [player] controls triggers" (Historian's Boon) — fires as
@@ -1425,9 +1435,9 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
      */
     fun paysLife(): TriggerSpec = spec(LifePaymentEvent(player))
 
-    /** "loses the game" (CR 104.3). */
-    fun losesGame(requiredCounter: CounterType? = null, captureArtifactsAndCreatures: Boolean = false): TriggerSpec =
-        spec(PlayerLostGameEvent(player, requiredCounter, captureArtifactsAndCreatures))
+    /** "loses the game" (CR 104.3). [capture] remembers the matching permanents they controlled. See [PlayerLostGameEvent]. */
+    fun losesGame(requiredCounter: CounterType? = null, capture: GameObjectFilter? = null): TriggerSpec =
+        spec(PlayerLostGameEvent(player, requiredCounter, capture))
 
     // ---- Permanents the player acts on -------------------------------------------------------
 

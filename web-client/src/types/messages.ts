@@ -1770,6 +1770,8 @@ export interface SealedCardInfo {
   readonly keywords?: readonly string[]
   /** Can be a commander on its own (CR 903.3). Absent from older servers. */
   readonly canBeCommander?: boolean
+  /** How this commander loosens the colour identity rule (server-decided); absent when it doesn’t. */
+  readonly commanderIdentityException?: 'CHOOSE_COLOR' | 'RELAXED' | null
   /** Partner abilities by printed name (CR 702.124) — "Partner", "Choose a Background", …. */
   readonly partnerAbilities?: readonly string[]
 }

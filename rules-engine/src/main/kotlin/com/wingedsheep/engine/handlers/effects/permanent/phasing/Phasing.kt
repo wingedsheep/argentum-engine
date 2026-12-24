@@ -61,7 +61,8 @@ internal object Phasing {
         events: MutableList<GameEvent>,
         phaseInLock: PhaseInLock? = null,
         phaseInOnSourceLeaves: EntityId? = null,
-        tapOnPhaseIn: Boolean = false
+        tapOnPhaseIn: Boolean = false,
+        returnsByAbility: Boolean = false
     ): GameState {
         val projected = state.projectedState
         // An attachment phasing out both directly and indirectly follows its host (702.26h).
@@ -80,6 +81,7 @@ internal object Phasing {
                     it.with(PhasedOutComponent(
                         phasedOutByController = controller,
                         phaseInOnSourceLeaves = phaseInOnSourceLeaves,
+                        returnsByAbility = returnsByAbility,
                         tapOnPhaseIn = tapOnPhaseIn && id == root,
                         phaseInLock = phaseInLock,
                         indirectHost = root.takeUnless { it == id }

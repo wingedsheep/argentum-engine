@@ -20,7 +20,7 @@ val StreetUrchin = card("Street Urchin") {
     staticAbility {
         ability = GrantActivatedAbility(
             ability = grantedActivatedAbility {
-                cost = Costs.Composite(Costs.Mana("{1}"), Costs.SacrificeAnother(GameObjectFilter.Creature or GameObjectFilter.Artifact))
+                cost = Costs.Composite(Costs.Mana("{1}"), Costs.Sacrifice(GameObjectFilter.Creature.notSourceItself() or GameObjectFilter.Artifact))
                 val chosen = target(Targets.Any)
                 effect = Effects.DealDamage(1, chosen)
             },

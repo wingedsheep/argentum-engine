@@ -2,15 +2,16 @@ package com.wingedsheep.mtg.sets.definitions.ncc.cards
 
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.CardLayout
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.predicates.DamageRecipientKind
+import com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender
 import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.values.DynamicAmount
+import com.wingedsheep.sdk.scripting.values.TurnTracker
 
 val IndulgeExcess = card("Indulge // Excess") {
     colorIdentity = "R"
@@ -26,7 +27,7 @@ val IndulgeExcess = card("Indulge // Excess") {
                 trigger = Triggers.a(GameObjectFilter.Creature.youControl()).attacks(),
                 effect = Effects.CreateToken(
                     power = 1, toughness = 1, creatureTypes = setOf("Citizen"),
-                    colors = setOf(Color.GREEN, Color.WHITE), tapped = true, attacking = true,
+                    colors = setOf(Color.GREEN, Color.WHITE), tapped = true, attacking = true, attackDefender = EnteringAttackDefender.CONTROLLER_CHOOSES,
                     imageUri = "https://cards.scryfall.io/normal/front/f/8/f801903a-5db6-4566-ad33-2c1de8ac4287.jpg?1793363573"
                 )
             )
@@ -41,7 +42,7 @@ val IndulgeExcess = card("Indulge // Excess") {
         keywords(Keyword.AFTERMATH)
 
         spell {
-            effect = Effects.CreateTreasure(DynamicAmounts.battlefield(Player.You, GameObjectFilter.Creature.hasDealtDamageThisTurn(combatOnly = true, to = DamageRecipientKind.Player)).count())
+            effect = Effects.CreateTreasure(DynamicAmount.TurnTracking(Player.You, TurnTracker.CREATURES_DEALT_COMBAT_DAMAGE_TO_PLAYER))
         }
     }
 

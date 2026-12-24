@@ -5529,14 +5529,6 @@
                         }
                     ]
                 }
-            },
-            {
-                "id": "Out of Time:2",
-                "trigger": {
-                    "type": "ZoneChangeEvent",
-                    "from": "Battlefield"
-                },
-                "effect": "PhaseInLinkedToSource"
             }
         ]
     },

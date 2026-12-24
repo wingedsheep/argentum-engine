@@ -7,6 +7,8 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.targets.TargetObject
+import com.wingedsheep.sdk.scripting.targets.TargetOther
 
 val ContestOfClaws = card("Contest of Claws") {
     manaCost = "{1}{G}"
@@ -19,7 +21,7 @@ val ContestOfClaws = card("Contest of Claws") {
 
     spell {
         val source = target(TargetFilter.CreatureYouControl)
-        val victim = target(TargetFilter.Creature)
+        val victim = target(TargetOther(TargetObject(filter = TargetFilter.Creature)))
         effect = Effects.Pipeline {
             val excess = runStoringNumber {
                 Effects.DealDamage(DynamicAmounts.powerOf(source), victim, damageSource = source, excessDamageVariable = it)

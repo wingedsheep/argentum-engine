@@ -370,7 +370,8 @@ class CantAttackYouDefenderRule(
         val projected = ctx.projected
         val isPlayer = state.getEntity(defenderId)?.has<LifeTotalComponent>() == true
         val isPlaneswalker = !isPlayer && projected.isPlaneswalker(defenderId)
-        if (!isPlayer && !isPlaneswalker) return null
+        val isBattle = !isPlayer && !isPlaneswalker && projected.isBattle(defenderId)
+        if (!isPlayer && !isPlaneswalker && !isBattle) return null
         val defendingPlayer = if (isPlayer) defenderId else projected.getController(defenderId) ?: return null
 
         fun violates(holder: EntityId, you: EntityId, ability: StaticAbility): Boolean = when (ability) {
@@ -392,7 +393,7 @@ class CantAttackYouDefenderRule(
                     isPlaneswalker && predicateEvaluator.matches(
                         state, projected, defenderId, filter, PredicateContext(controllerId = you, sourceId = holder)
                     )
-                } ?: (isPlayer || ability.coversPlaneswalkers)
+                } ?: (isPlayer || (if (isBattle) ability.coversBattles else ability.coversPlaneswalkers))
                 protected && matchesDefender && coversAttacker(predicateEvaluator, ctx, holder, you, ability.filter)
             }
             else -> false
@@ -400,7 +401,7 @@ class CantAttackYouDefenderRule(
 
         fun error(): String {
             val name = state.getEntity(ctx.attackerId)?.get<CardComponent>()?.name ?: "Creature"
-            return if (isPlayer) "$name can't attack that player" else "$name can't attack that planeswalker"
+            return "$name can't attack that " + (if (isPlayer) "player" else if (isBattle) "battle" else "planeswalker")
         }
 
         val battlefield = state.getBattlefield()

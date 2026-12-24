@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.who.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
@@ -32,7 +33,7 @@ val BanishToAnotherUniverse = card("Banish to Another Universe") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val t = target(TargetFilter.NonlandPermanent.opponentControls())
-        effect = Effects.ExileUntilLeaves(t)
+        effect = Effects.MoveUntilSourceLeaves(t, Zone.EXILE)
     }
 
     metadata {

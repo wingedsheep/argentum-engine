@@ -21,7 +21,7 @@ val WyllsReversal = card("Wyll's Reversal") {
         "targets for the copy."
 
     spell {
-        val t = target(TargetFilter.SpellOrAbilityOnStack)
+        val t = target(TargetFilter.SpellOrAbilityOnStack.withTargets())
         effect = Effects.Pipeline {
             val result = rollDiceResult(sides = 20, modifier = DynamicAmounts.battlefield(Player.You, GameObjectFilter.Creature).maxPower())
             run(Effects.If(Conditions.CompareAmounts(result.amount, ComparisonOperator.LTE, DynamicAmounts.fixed(14)), Effects.May(Effects.ChangeTriggeringObjectTargets(spell = t)), Effects.May(Effects.ChangeTriggeringObjectTargets(spell = t)) then Effects.CopyTargetSpellOrAbility(t)))

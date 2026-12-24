@@ -54,6 +54,7 @@ val JeskaThriceReborn = card("Jeska, Thrice Reborn") {
             ),
             target = t,
             duration = Duration.UntilYourNextTurn,
+            yours = true,
         )
     }
 

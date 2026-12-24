@@ -22,7 +22,7 @@ val PrimarisChaplain = card("Primaris Chaplain") {
 
     triggeredAbility {
         trigger = Triggers.self.attacks()
-        effect = Patterns.Group.modifyStatsForAll(1, 0, GroupFilter(GameObjectFilter.Creature.youControl().attacking(), excludeSelf = true))
+        effect = Patterns.Group.modifyStatsForAll(1, 0, GroupFilter(GameObjectFilter.Creature.attacking(), excludeSelf = true))
     }
 
     triggeredAbility {

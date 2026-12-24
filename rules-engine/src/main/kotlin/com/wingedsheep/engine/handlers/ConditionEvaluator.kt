@@ -390,6 +390,7 @@ class ConditionEvaluator(
             is PlayerIs,
             TriggeringSpellCastWithoutPayingMana,
             TriggeringSpellHasSingleTarget,
+            com.wingedsheep.sdk.scripting.conditions.TriggeringCardPlayedWithSourcePermission,
             is TriggeringSpellManaSpentAtLeast,
             VoidCondition,
             is WasCast,
@@ -794,7 +795,10 @@ class ConditionEvaluator(
                 evaluatePermanentTypeEnteredBattlefieldThisTurnCtx(state, condition, ctx)
             is PermanentPutIntoZoneFromBattlefieldThisTurn -> {
                 val player = resolvePlayer(state, condition.player, ctx)?.let { state.getEntity(it) }
-                val types = when (condition.toZone) {
+                val types = if (condition.byController) player
+                    ?.get<com.wingedsheep.engine.state.components.player.ControlledCardTypesPutIntoGraveyardThisTurnComponent>()
+                    ?.types.orEmpty()
+                else when (condition.toZone) {
                     Zone.HAND -> player
                         ?.get<com.wingedsheep.engine.state.components.player.CardTypesReturnedToHandFromBattlefieldThisTurnComponent>()
                         ?.types
@@ -927,6 +931,11 @@ class ConditionEvaluator(
                 ifResolution { it.triggerContext?.clashWon == true }
             is TriggeringEntityWasNotPutByThisSource ->
                 ifResolution { evaluateTriggeringEntityWasNotPutByThisSource(state, it) }
+            is com.wingedsheep.sdk.scripting.conditions.TriggeringCardPlayedWithSourcePermission -> ifResolution { context ->
+                context.triggeringEntityId != null && context.sourceId?.let { state.getEntity(it) }
+                    ?.get<com.wingedsheep.engine.state.components.battlefield.CastFromTopOfLibraryUsesThisTurnComponent>()
+                    ?.lastPlayed == context.triggeringEntityId
+            }
             is TriggeringSpellHasSingleTarget -> ifResolution { evaluateTriggeringSpellHasSingleTarget(state, it) }
             is TargetIsPlayer -> ifResolution { evaluateTargetIsPlayer(condition, it) }
             is TargetIsCreatureCard -> ifResolution { evaluateTargetIsCreatureCard(state, condition, it) }

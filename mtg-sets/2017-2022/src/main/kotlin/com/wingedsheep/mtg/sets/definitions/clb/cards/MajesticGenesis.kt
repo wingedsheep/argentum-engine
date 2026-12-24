@@ -21,7 +21,7 @@ val MajesticGenesis = card("Majestic Genesis") {
 
     spell {
         effect = Effects.Pipeline {
-            val shown = gather(CardSource.TopOfLibrary(DynamicAmounts.max(DynamicAmounts.battlefield(Player.You, GameObjectFilter.Permanent.commander().ownedByYou()).maxManaValue(), DynamicAmounts.zone(Player.You, Zone.COMMAND, GameObjectFilter.Any.commander()).maxManaValue()), Player.You), revealed = true)
+            val shown = gather(CardSource.TopOfLibrary(DynamicAmounts.max(DynamicAmounts.battlefield(Player.Each, GameObjectFilter.Permanent.commander().ownedByYou()).maxManaValue(), DynamicAmounts.zone(Player.You, Zone.COMMAND, GameObjectFilter.Any.commander()).maxManaValue()), Player.You), revealed = true)
             val (permanents, rest) = chooseAnyNumberSplit(shown, filter = GameObjectFilter.Permanent)
             move(permanents, CardDestination.ToZone(Zone.BATTLEFIELD))
             toLibraryBottom(rest, order = CardOrder.Random)

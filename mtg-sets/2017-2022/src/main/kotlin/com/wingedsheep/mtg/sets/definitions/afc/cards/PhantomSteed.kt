@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -35,7 +36,7 @@ val PhantomSteed = card("Phantom Steed") {
         trigger = Triggers.self.attacks()
         effect = Effects.CreateTokenCopyOfTarget(
             target = EffectTarget.LinkedExiledCard(),
-            tapped = true, attacking = true, addedSubtypes = setOf(Subtype.ILLUSION),
+            tapped = true, attacking = true, attackDefender = EnteringAttackDefender.CONTROLLER_CHOOSES, addedSubtypes = setOf(Subtype.ILLUSION),
             sacrificeAtStep = Step.END_COMBAT
         )
     }

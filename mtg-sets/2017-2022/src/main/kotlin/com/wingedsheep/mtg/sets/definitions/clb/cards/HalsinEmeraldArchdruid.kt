@@ -22,7 +22,7 @@ val HalsinEmeraldArchdruid = card("Halsin, Emerald Archdruid") {
     activatedAbility {
         cost = Costs.Mana("{1}")
         val t = target(TargetFilter.TokenYouControl)
-        effect = Effects.BecomeCreature(t, 4, 4, creatureTypes = setOf("Bear")) then Effects.AddColor(Color.GREEN, t, Duration.EndOfTurn)
+        effect = Effects.BecomeCreature(t, 4, 4) then Effects.AddCreatureType("Bear", t, Duration.EndOfTurn) then Effects.AddColor(Color.GREEN, t, Duration.EndOfTurn)
     }
 
     keywordAbility(KeywordAbility.chooseABackground())

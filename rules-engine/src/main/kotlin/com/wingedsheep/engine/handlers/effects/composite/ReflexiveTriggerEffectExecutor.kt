@@ -503,7 +503,7 @@ class ReflexiveTriggerEffectExecutor(
             reflexiveTargetRequirements = effect.reflexiveTargetRequirements,
             effectContext = context,
             descriptionOverride = effect.descriptionOverride,
-            requireNewSacrifice = if (effect.action is SacrificeEffect) context.sacrificedPermanents.size else null
+            requireNewSacrifice = if (effect.action.isSacrifice()) context.sacrificedPermanents.size else null
         )
         val stateWithCont = state.pushContinuation(continuation)
 
@@ -547,7 +547,7 @@ class ReflexiveTriggerEffectExecutor(
             context
         }
 
-        if (effect.action is SacrificeEffect && result.updatedSacrificedPermanents.isEmpty()) {
+        if (effect.action.isSacrifice() && result.updatedSacrificedPermanents.isEmpty()) {
             return EffectResult.success(stateWithoutCont, result.events.toList())
         }
         val event = buildReflexiveTriggeredEvent(
@@ -565,6 +565,10 @@ class ReflexiveTriggerEffectExecutor(
         }
         return EffectResult.success(stateWithoutCont, result.events.toList() + event)
     }
+
+    /** "Sacrifice …. When you do": the trigger needs a permanent to have actually been sacrificed. */
+    private fun Effect.isSacrifice(): Boolean =
+        this is SacrificeEffect || this is com.wingedsheep.sdk.scripting.effects.SacrificeTargetEffect
 
     companion object {
         /** Engine-internal pipeline collection: the permanents on the battlefield that can't be sacrificed. */

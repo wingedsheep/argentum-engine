@@ -2998,17 +2998,14 @@
                     }
                 },
                 "effect": {
-                    "type": "ForEach",
-                    "space": {
-                        "type": "IterationSpace.Group",
+                    "type": "GrantStaticAbility",
+                    "ability": {
+                        "type": "CanAttackDespiteDefender",
                         "filter": {
                             "baseFilter": "creature kw:defender ctrl:you"
                         }
                     },
-                    "body": {
-                        "type": "CanAttackDespiteDefenderThisTurn",
-                        "target": "IterationEntity"
-                    }
+                    "target": "Controller"
                 }
             }
         ]

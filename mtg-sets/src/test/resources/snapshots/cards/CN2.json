@@ -935,39 +935,13 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "MoveToZone",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
-                            },
-                            "destination": "Exile"
-                        },
-                        {
-                            "type": "CreateDelayedTrigger",
-                            "effect": {
-                                "type": "MoveToZone",
-                                "target": {
-                                    "type": "BoundVariable",
-                                    "name": "t0"
-                                },
-                                "destination": "Battlefield",
-                                "fromZone": "Exile"
-                            },
-                            "trigger": {
-                                "event": {
-                                    "type": "DesignationTakenEvent",
-                                    "designation": "MONARCH",
-                                    "player": "EachOpponent"
-                                },
-                                "binding": "ANY"
-                            },
-                            "expiry": "DelayedTriggerExpiry.Never",
-                            "fireOnce": true
-                        }
-                    ]
+                    "type": "MoveUntilSourceLeaves",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Exile",
+                    "untilOpponentIsMonarch": true
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -1298,24 +1272,28 @@
                     "type": "TakeDesignation",
                     "designation": "MONARCH"
                 }
-            },
+            }
+        ],
+        "staticAbilities": [
             {
-                "id": "Regal Behemoth:2",
-                "trigger": {
-                    "type": "PermanentTappedForMana",
-                    "player": "You",
-                    "permanentFilter": {
-                        "cardPredicates": [
-                            "IsLand"
-                        ]
+                "type": "AdditionalManaOnSourceTap",
+                "sourceFilter": "land ctrl:you",
+                "amount": {
+                    "type": "Conditional",
+                    "condition": {
+                        "type": "PlayerHasDesignation",
+                        "designation": "MONARCH"
+                    },
+                    "ifTrue": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "ifFalse": {
+                        "type": "Fixed",
+                        "amount": 0
                     }
                 },
-                "binding": "ANY",
-                "effect": "AddManaOfChoice",
-                "interveningIf": {
-                    "type": "PlayerHasDesignation",
-                    "designation": "MONARCH"
-                }
+                "anyColor": true
             }
         ]
     },

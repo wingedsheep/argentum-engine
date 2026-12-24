@@ -45,6 +45,8 @@ class PutSameCountersExecutor(
         val lastKnown = if (effect.copyFrom != null) {
             context.resolveTarget(requireNotNull(effect.copyFrom), state)
                 ?.let { state.getEntity(it)?.get<CountersComponent>()?.counters }
+                ?.takeIf { effect.copyFrom != com.wingedsheep.sdk.scripting.targets.EffectTarget.Self || context.sourceId in state.getBattlefield() }
+                ?: context.lastKnownSourceSnapshot?.counters?.takeIf { it.isNotEmpty() }
                 ?: context.lastKnownSourceCounters
         } else if (effect.fromPlacement) context.triggerContext?.placedCounters.orEmpty()
             else context.triggerContext?.lastKnownCounters?.takeIf { it.isNotEmpty() }

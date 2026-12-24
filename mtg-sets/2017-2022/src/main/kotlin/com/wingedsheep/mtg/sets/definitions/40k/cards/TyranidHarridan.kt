@@ -26,7 +26,10 @@ val TyranidHarridan = card("Tyranid Harridan") {
     keywordAbility(KeywordAbility.Ward(WardCost.Mana("{4}")))
 
     triggeredAbility {
-        trigger = Triggers.a(GameObjectFilter.Creature.youControl().withSubtype("Tyranid")).dealsCombatDamage(Recipient.AnyPlayer)
+        trigger = Triggers.or(
+            Triggers.self.dealsCombatDamage(Recipient.AnyPlayer),
+            Triggers.another(GameObjectFilter.Creature.youControl().withSubtype("Tyranid")).dealsCombatDamage(Recipient.AnyPlayer)
+        )
         effect = Effects.CreateToken(
             power = 1, toughness = 1, count = 1,
             creatureTypes = setOf("Tyranid", "Gargoyle"),

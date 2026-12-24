@@ -5,7 +5,6 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.effects.DelayedTriggerExpiry
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 val PalaceJailer = card("Palace Jailer") {
@@ -26,12 +25,7 @@ val PalaceJailer = card("Palace Jailer") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val t = target(TargetFilter.CreatureOpponentControls)
-        effect = Effects.Exile(t) then Effects.CreateDelayedTrigger(
-            trigger = Triggers.anOpponent.becomesTheMonarch(),
-            expiry = DelayedTriggerExpiry.Never,
-            fireOnce = true,
-            effect = Effects.Move(t, Zone.BATTLEFIELD, fromZone = Zone.EXILE)
-        )
+        effect = Effects.MoveUntilOpponentBecomesMonarch(t, Zone.EXILE)
     }
 
     metadata {

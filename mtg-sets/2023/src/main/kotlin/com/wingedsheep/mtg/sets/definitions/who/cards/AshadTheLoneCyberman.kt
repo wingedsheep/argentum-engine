@@ -1,6 +1,5 @@
 package com.wingedsheep.mtg.sets.definitions.who.cards
 
-import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Effects
@@ -23,7 +22,7 @@ val AshadTheLoneCyberman = card("Ashad, the Lone Cyberman") {
         "Whenever you sacrifice another creature, put a +1/+1 counter on Ashad."
 
     staticAbility {
-        ability = GrantKeywordToOwnSpells(Keyword.CASUALTY, spellFilter = GameObjectFilter.Artifact.nonlegendary(), keywordParameter = 2, firstOfTypesEachTurn = setOf(CardType.ARTIFACT))
+        ability = GrantKeywordToOwnSpells(Keyword.CASUALTY, spellFilter = GameObjectFilter.Artifact.nonlegendary(), keywordParameter = 2, firstEachTurn = true)
     }
 
     triggeredAbility {

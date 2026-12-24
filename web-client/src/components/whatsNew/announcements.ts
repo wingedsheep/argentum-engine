@@ -149,15 +149,6 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     tryIf: 'finding a commander for a favorite creature',
   },
   {
-    id: 'set-dsc',
-    date: '2026-12-24',
-    kind: 'set',
-    setCode: 'DSC',
-    title: 'Duskmourn: House of Horror Commander deck cards are available',
-    body: 'Fill your graveyard with different card types for delirium or turn an innocent-looking face-down creature into a nightmare.',
-    tryIf: 'surprising an attacker',
-  },
-  {
     id: 'set-m3c',
     date: '2026-12-24',
     kind: 'set',
@@ -194,15 +185,6 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     tryIf: 'creature decks with a sense of adventure',
   },
   {
-    id: 'set-who',
-    date: '2026-12-24',
-    kind: 'set',
-    setCode: 'WHO',
-    title: 'Doctor Who deck cards are available',
-    body: 'Pair a Doctor with a companion. Travel through time to adjust time counters and bring suspended spells closer to resolving.',
-    tryIf: 'planning several turns ahead',
-  },
-  {
     id: 'set-woc',
     date: '2026-12-24',
     kind: 'set',
@@ -230,15 +212,6 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     tryIf: 'turning a favorite story into a deck',
   },
   {
-    id: 'set-moc',
-    date: '2026-12-24',
-    kind: 'set',
-    setCode: 'MOC',
-    title: 'March of the Machine Commander deck cards are available',
-    body: 'Back up a single attacker, rally Knights or use convoke to cast spells with help from your creatures.',
-    tryIf: 'creatures that work together',
-  },
-  {
     id: 'set-onc',
     date: '2026-12-24',
     kind: 'set',
@@ -262,7 +235,7 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     kind: 'set',
     setCode: 'BRC',
     title: 'The Brothers\' War Commander is complete',
-    body: 'Build a Thopter fleet with Urza or discard a giant artifact and let Mishra make a short-lived copy.',
+    body: 'Build a Thopter fleet with Urza or let Mishra turn an artifact you control into a hasty copy that attacks once.',
     tryIf: 'turning a pile of artifacts into an army',
   },
   {
@@ -361,7 +334,7 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     kind: 'set',
     setCode: 'ZNC',
     title: 'Zendikar Rising Commander is complete',
-    body: 'Obuun turns lands into attackers. Anowon sends Rogues past blockers to mill opponents and draw cards.',
+    body: 'Obuun turns lands into attackers. Anowon makes your Rogues bigger and mills whoever they connect with.',
     tryIf: 'choosing between big landfall turns and sneaky attacks',
   },
   {

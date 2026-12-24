@@ -26,7 +26,10 @@ val BarbflareGremlin = card("Barbflare Gremlin") {
         ability = AdditionalManaOnSourceTap(
             sourceFilter = GameObjectFilter.Land,
             amount = DynamicAmounts.conditional(Conditions.SourceMatches(GameObjectFilter.Any.tapped()), 1, 0),
-            rider = Effects.DealDamage(1, EffectTarget.Controller, damageSource = EffectTarget.TriggeringEntity)
+            rider = Effects.If(
+                Conditions.SourceMatches(GameObjectFilter.Any.tapped()),
+                Effects.DealDamage(1, EffectTarget.Controller, damageSource = EffectTarget.TriggeringEntity)
+            )
         )
     }
 

@@ -28,7 +28,7 @@ val AbolethSpawn = card("Aboleth Spawn") {
     keywordAbility(KeywordAbility.Ward(WardCost.Mana("{2}")))
 
     triggeredAbility {
-        trigger = Triggers.anOpponent.permanentEnteringTriggersAbility()
+        trigger = Triggers.anOpponent.permanentEnteringTriggersAbility(ofEntering = GameObjectFilter.Creature)
         triggerRestriction = Conditions.EntityMatches(EffectTarget.SourceOfAbility(EffectTarget.TriggeringEntity), GameObjectFilter.Creature.opponentControls())
         effect = Effects.May(Effects.CopyTargetTriggeredAbility(EffectTarget.TriggeringEntity))
     }

@@ -30,7 +30,15 @@ class GatherSubtypesExecutor : EffectExecutor<GatherSubtypesEffect> {
             ?: return EffectResult.error(state, "No collection named '${effect.from}' in storedCollections")
 
         return EffectResult.success(state).copy(
-            updatedSubtypeGroups = mapOf(effect.storeAs to entities.map { state.projectedState.subtypesOf(state, it) })
+            // A creature that convoked the spell and has since left is read as it last existed (CR 608.2h).
+            updatedSubtypeGroups = mapOf(effect.storeAs to entities.map { id ->
+                val departed = context.sourceId?.let { state.getEntity(it) }
+                    ?.get<com.wingedsheep.engine.state.components.stack.SpellOnStackComponent>()?.convokedLastKnown?.get(id)
+                // "Shares a creature type": a land or artifact type in common doesn't count.
+                (departed?.subtypes ?: state.projectedState.subtypesOf(state, id)).filterTo(linkedSetOf()) { it in creatureTypes }
+            })
         )
     }
 }
+
+private val creatureTypes: Set<String> = com.wingedsheep.sdk.core.Subtype.ALL_CREATURE_TYPES.toSet()

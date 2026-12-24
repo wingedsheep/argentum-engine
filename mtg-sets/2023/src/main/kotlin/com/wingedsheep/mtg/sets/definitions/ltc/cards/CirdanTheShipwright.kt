@@ -31,10 +31,11 @@ val CirdanTheShipwright = card("Círdan the Shipwright") {
         effect = Effects.Pipeline {
             val players = collectFrom(Player.Each) { storePlayer() }
             val votes = secretVote(players)
-            forEachPlayer(Player.Each) {
+            forEachPlayer(Player.ActivePlayerFirst) {
                 run(Effects.DrawCards(DynamicAmounts.tallyIn(votes)))
             }
-            forEachPlayer(Player.Each) {
+            // One player after another, not together (2023-06-16 ruling).
+            forEachPlayer(Player.ActivePlayerFirst) {
                 ifThen(Conditions.CompareAmounts(DynamicAmounts.tallyIn(votes), ComparisonOperator.EQ, 0)) {
                     val cards = gather(Zone.HAND, filter = GameObjectFilter.Permanent)
                     val chosen = chooseUpTo(1, from = cards, prompt = "Put a permanent onto the battlefield")

@@ -280,6 +280,5 @@ data class VoteContinuation(
     val storeBallotsAs: String? = null,
     val storeVoters: Map<String, String> = emptyMap(),
     val excludeVoter: Boolean = false,
-    val choiceOnly: Boolean = false,
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
 ) : AnswerContinuation

@@ -2,6 +2,7 @@ package com.wingedsheep.mtg.sets.definitions.fic.cards
 
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -30,7 +31,7 @@ val AuronVeneratedGuardian = card("Auron, Venerated Guardian") {
             optional = false,
         ) {
             val t = target(TargetFilter(GameObjectFilter.Creature.defendingPlayerControls().powerLessThanEntity(EffectTarget.Self)))
-            effect = Effects.ExileUntilLeaves(t)
+            effect = Effects.MoveUntilSourceLeaves(t, Zone.EXILE)
         }
     }
 

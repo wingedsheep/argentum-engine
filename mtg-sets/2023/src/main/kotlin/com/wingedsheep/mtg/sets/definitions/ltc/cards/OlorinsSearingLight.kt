@@ -23,17 +23,19 @@ val OlorinsSearingLight = card("Olórin's Searing Light") {
     spell {
         effect = Effects.Pipeline {
             val mastery = storeNumber(DynamicAmounts.count(Player.You, Zone.GRAVEYARD, GameObjectFilter.InstantOrSorcery))
-            forEachPlayer(Player.EachOpponent) {
+            // Every opponent chooses and exiles before any damage is dealt.
+            val exiled = collectFrom(Player.EachOpponent) {
                 val strongest = gather(GameObjectFilter.Creature.youControl().compareNumericProperty(
                     CardNumericProperty.POWER, ComparisonOperator.EQ,
                     DynamicAmounts.battlefield(Player.You, GameObjectFilter.Creature).maxPower()
                 ))
-                val chosen = chooseExactly(1, from = strongest, prompt = "Exile a creature with the greatest power")
-                val damage = storeNumber(DynamicAmounts.powerOf(chosen.asTarget))
-                exile(chosen)
-                ifThen(Conditions.CompareAmounts(mastery.amount, ComparisonOperator.GTE, 2)) {
-                    run(Effects.DealDamage(damage.amount, EffectTarget.Controller))
-                }
+                chooseExactly(1, from = strongest, prompt = "Exile a creature with the greatest power")
+            }
+            exile(exiled)
+            ifThen(Conditions.CompareAmounts(mastery.amount, ComparisonOperator.GTE, 2)) {
+                run(Effects.ForEachInCollection(exiled, Effects.DealDamage(
+                    DynamicAmounts.powerOf(EffectTarget.IterationEntity), EffectTarget.PlayerRef(Player.ControllerOfIterationEntity)
+                )))
             }
         }
     }

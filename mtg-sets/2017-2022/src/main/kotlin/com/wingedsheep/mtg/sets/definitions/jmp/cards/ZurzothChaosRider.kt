@@ -11,6 +11,7 @@ import com.wingedsheep.sdk.dsl.grantedTriggeredAbility
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val ZurzothChaosRider = card("Zurzoth, Chaos Rider") {
     manaCost = "{2}{R}"
@@ -39,15 +40,17 @@ val ZurzothChaosRider = card("Zurzoth, Chaos Rider") {
         )
     }
 
-    val loot = Effects.Pipeline {
-        run(Effects.DrawCards(1))
-        val hand = gather(Zone.HAND)
-        discard(chooseRandom(1, hand))
-    }
-
     triggeredAbility {
         trigger = Triggers.you.attacks(GameObjectFilter.Creature.withSubtype("Devil").attackingAnOpponent())
-        effect = loot then Effects.ForEachPlayer(Player.EachAttackedPlayer, loot)
+        effect = Effects.Pipeline {
+            // "Those players" are the ones the Devils attack, not everyone attacked this combat.
+            val devils = selectAll(triggerCaptured)
+            val attacked = filter(Player.EachAttackedPlayer, whenMatches(devils, GameObjectFilter.Any.attackingPlayer(EffectTarget.Controller)))
+            run(Effects.DrawCards(1))
+            run(Effects.ForEachPlayer(attacked.asPlayers, Effects.DrawCards(1)))
+            discard(chooseRandom(1, gather(Zone.HAND)))
+            forEachPlayer(attacked.asPlayers) { discard(chooseRandom(1, gather(Zone.HAND))) }
+        }
     }
 
     metadata {

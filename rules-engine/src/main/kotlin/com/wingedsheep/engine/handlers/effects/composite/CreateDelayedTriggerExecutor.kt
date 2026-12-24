@@ -808,6 +808,9 @@ class CreateDelayedTriggerExecutor(
                 val target = bakedPlayer(effect.target, context, state)
                 if (target !== effect.target) effect.copy(target = target) else effect
             }
+            // "Copy it X times" (Storm King's Thunder): X belongs to the spell that set this up.
+            is com.wingedsheep.sdk.scripting.effects.CopyTargetSpellOrAbilityEffect ->
+                effect.copy(copies = snapshotAmount(effect.copies, context, state))
             is CompositeEffect -> effect.copy(
                 effects = effect.effects.map { resolveContextTargets(it, context, state, bound, snapshots, lateBoundTriggering, ownTargets) }
             )

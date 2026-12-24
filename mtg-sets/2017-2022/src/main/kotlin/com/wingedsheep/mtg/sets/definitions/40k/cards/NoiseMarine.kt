@@ -22,6 +22,13 @@ val NoiseMarine = card("Noise Marine") {
 
     keywords(Keyword.CASCADE)
 
+    // Cascade: the cast trigger the keyword abbreviates (CR 702.85a).
+    triggeredAbility {
+        trigger = Triggers.self.isCast()
+        effect = Effects.Cascade
+        description = "Cascade"
+    }
+
     triggeredAbility {
         trigger = Triggers.self.enters()
         val t = target(Targets.Any)

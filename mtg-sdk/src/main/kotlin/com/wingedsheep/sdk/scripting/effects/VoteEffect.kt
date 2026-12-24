@@ -32,8 +32,6 @@ data class VoteEffect(
     val storeBallotsAs: String? = null,
     val storeVoters: Map<String, String> = emptyMap(),
     val excludeVoter: Boolean = false,
-    val choiceOnly: Boolean = false,
-    val participants: com.wingedsheep.sdk.scripting.references.Player = com.wingedsheep.sdk.scripting.references.Player.Each,
 ) : Effect {
     init {
         require((from == null) == (storeWinnersAs == null && storeBallotsAs == null))
@@ -45,7 +43,7 @@ data class VoteEffect(
         require(voteCounts.values.all { it in choices }) { "A vote count must name one of the choices" }
     }
 
-    override val description: String = (if (choiceOnly) "Each opponent secretly chooses " else if (secret) "Each player secretly votes for " else "Starting with you, each player votes for ") + when (choices.size) {
+    override val description: String = (if (secret) "Each player secretly votes for " else "Starting with you, each player votes for ") + when (choices.size) {
         0 -> "one of the gathered objects"
         2 -> "${choices[0]} or ${choices[1]}"
         else -> choices.dropLast(1).joinToString(", ") + ", or " + choices.last()

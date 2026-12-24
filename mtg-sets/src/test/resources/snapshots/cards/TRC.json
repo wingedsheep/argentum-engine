@@ -1739,13 +1739,6 @@
                                     "EmitLibrarySearchedEvent"
                                 ]
                             }
-                        },
-                        {
-                            "label": "Don't search",
-                            "effect": {
-                                "type": "Composite",
-                                "effects": []
-                            }
                         }
                     ]
                 }
@@ -5831,7 +5824,7 @@
                 "otherOnly": true,
                 "appliesTo": {
                     "type": "ZoneChangeEvent",
-                    "filter": "creature Faerie ctrl:you",
+                    "filter": "permanent Faerie ctrl:you",
                     "to": "Battlefield"
                 }
             }

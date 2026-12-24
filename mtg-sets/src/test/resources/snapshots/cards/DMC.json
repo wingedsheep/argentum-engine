@@ -386,13 +386,17 @@
                                 "sacrificeAtStep": "END"
                             },
                             {
-                                "type": "GrantKeyword",
-                                "keyword": "HASTE",
-                                "target": {
-                                    "type": "PipelineTarget",
-                                    "collectionName": "createdTokens"
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Collection",
+                                    "collection": "createdTokens"
                                 },
-                                "duration": "Permanent"
+                                "body": {
+                                    "type": "GrantKeyword",
+                                    "keyword": "HASTE",
+                                    "target": "IterationEntity",
+                                    "duration": "Permanent"
+                                }
                             }
                         ]
                     }
@@ -3073,8 +3077,15 @@
                         {
                             "type": "SelectFromCollection",
                             "from": "createdTokens",
-                            "selection": "SelectAll",
-                            "storeSelected": "selected1"
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "Choose the Stangg Twin to attach the copies to"
                         },
                         {
                             "type": "GatherCards",
@@ -3456,7 +3467,8 @@
                 },
                 "interveningIf": {
                     "type": "PermanentPutIntoZoneFromBattlefieldThisTurn",
-                    "cardType": "LAND"
+                    "cardType": "LAND",
+                    "byController": true
                 }
             }
         ],

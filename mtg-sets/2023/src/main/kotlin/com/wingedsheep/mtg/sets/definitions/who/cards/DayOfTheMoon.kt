@@ -19,26 +19,29 @@ val DayOfTheMoon = card("Day of the Moon") {
         "than you if able.)"
 
     sagaChapter(1) {
-        effect = Effects.ChooseCardName(pool = CardNamePool.CREATURE, sourceSlot = ChoiceSlot.CARD_NAME) then
+        effect = Effects.ChooseCardName(pool = CardNamePool.CREATURE, storeAs = "named", sourceSlot = ChoiceSlot.CARD_NAME) then
             Effects.ForEachInGroup(
-                GroupFilter(GameObjectFilter.Creature.namedFromChosenComponent(ChoiceSlot.CARD_NAME)),
+                GroupFilter(GameObjectFilter.Creature.namedFromVariable("named") or
+                    GameObjectFilter.Creature.namedFromChosenComponent(ChoiceSlot.CARD_NAME)),
                 Effects.Goad(EffectTarget.IterationEntity)
             )
     }
 
     sagaChapter(2) {
-        effect = Effects.ChooseCardName(pool = CardNamePool.CREATURE, sourceSlot = ChoiceSlot.SECOND_CARD_NAME) then
+        effect = Effects.ChooseCardName(pool = CardNamePool.CREATURE, storeAs = "named", sourceSlot = ChoiceSlot.SECOND_CARD_NAME) then
             Effects.ForEachInGroup(
-                GroupFilter(GameObjectFilter.Creature.namedFromChosenComponent(ChoiceSlot.CARD_NAME) or
+                GroupFilter(GameObjectFilter.Creature.namedFromVariable("named") or
+                    GameObjectFilter.Creature.namedFromChosenComponent(ChoiceSlot.CARD_NAME) or
                     GameObjectFilter.Creature.namedFromChosenComponent(ChoiceSlot.SECOND_CARD_NAME)),
                 Effects.Goad(EffectTarget.IterationEntity)
             )
     }
 
     sagaChapter(3) {
-        effect = Effects.ChooseCardName(pool = CardNamePool.CREATURE, sourceSlot = ChoiceSlot.THIRD_CARD_NAME) then
+        effect = Effects.ChooseCardName(pool = CardNamePool.CREATURE, storeAs = "named", sourceSlot = ChoiceSlot.THIRD_CARD_NAME) then
             Effects.ForEachInGroup(
-                GroupFilter(GameObjectFilter.Creature.namedFromChosenComponent(ChoiceSlot.CARD_NAME) or
+                GroupFilter(GameObjectFilter.Creature.namedFromVariable("named") or
+                    GameObjectFilter.Creature.namedFromChosenComponent(ChoiceSlot.CARD_NAME) or
                     GameObjectFilter.Creature.namedFromChosenComponent(ChoiceSlot.SECOND_CARD_NAME) or
                     GameObjectFilter.Creature.namedFromChosenComponent(ChoiceSlot.THIRD_CARD_NAME)),
                 Effects.Goad(EffectTarget.IterationEntity)

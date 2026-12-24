@@ -313,6 +313,11 @@ enum class TurnTracker {
      * a creature that pings twice with its own ability still counts once.
      */
     DAMAGE_SOURCES,
+    /**
+     * Creatures the player controlled that dealt combat damage to a player this turn (Indulge //
+     * Excess), credited like [DAMAGE_SOURCES] to whoever controlled each one as it dealt the damage.
+     */
+    CREATURES_DEALT_COMBAT_DAMAGE_TO_PLAYER,
     /** Largest amount dealt at once by a single source to a single recipient this turn. */
     GREATEST_DAMAGE_DEALT,
     /**
@@ -492,6 +497,8 @@ enum class TurnTracker {
         CARDS_PUT_INTO_EXILE -> "the number of cards put into exile this turn"
         RED_NONCOMBAT_DAMAGE_DEALT -> "the noncombat damage red sources ${player.description} controlled dealt this turn"
         GREATEST_DAMAGE_DEALT -> "the greatest amount of damage dealt to a permanent or player this turn"
+        CREATURES_DEALT_COMBAT_DAMAGE_TO_PLAYER ->
+            "the number of creatures ${player.description} controlled that dealt combat damage to a player this turn"
         DAMAGE_SOURCES -> "the number of sources ${player.description} controlled that dealt damage this turn"
         DISTINCT_BENDS -> "the number of different ways ${player.description} bent this turn"
         ARTIFACTS_DIED -> if (player == Player.Each) {
@@ -638,6 +645,8 @@ enum class ContextPropertyKey(val description: String) {
     LAST_KNOWN_TOTAL_COUNTER_COUNT("the number of counters on it"),
     /** Total cards exiled and linked to the source permanent (Veteran Survivor). */
     LINKED_EXILE_CARD_COUNT("the number of cards exiled with this creature"),
+    /** Total power of the cards exiled with the source: "the exiled card's power" is the sum when several are (CR 607.3). */
+    LINKED_EXILE_TOTAL_POWER("the exiled card's power"),
     MAX_NOTED_EXILE_MANA_VALUE("the greatest mana value noted for this permanent this turn"),
     /** Distinct card types among cards exiled and linked to the source permanent (Keen-Eyed Curator). */
     LINKED_EXILE_DISTINCT_CARD_TYPE_COUNT("the number of card types among cards exiled with this creature"),
@@ -2189,6 +2198,10 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
      *   [excludeSelf] (which keys off the resolving *source*, so it is inert for a permanent's
      *   triggered ability) this keys off the triggering entity. A player whose history
      *   holds no record for the triggering spell contributes nothing.
+     * @param aggregation What to work out from the matching spells, as on [AggregateZone]: their number
+     *   ([Aggregation.COUNT]), or the total, greatest or least [property] among them (0 for no spells).
+     *   Card types have [countDistinctCardTypes] instead.
+     * @param property What a non-count [aggregation] reads. A cast record keeps only the mana value.
      */
     @SerialName("SpellsCastThisTurn")
     @Serializable
@@ -2199,17 +2212,29 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
         val fromZone: Zone? = null,
         val countDistinctCardTypes: Boolean = false,
         val beforeTriggeringSpell: Boolean = false,
-        val sumManaValue: Boolean = false,
-        val maxManaValue: Boolean = false
+        val aggregation: Aggregation = Aggregation.COUNT,
+        val property: CardNumericProperty? = null
     ) : DynamicAmount {
+        init {
+            require(aggregation in setOf(Aggregation.COUNT, Aggregation.SUM, Aggregation.MAX, Aggregation.MIN)) {
+                "SpellsCastThisTurn supports COUNT, SUM, MAX and MIN, not $aggregation"
+            }
+            if (aggregation == Aggregation.COUNT) require(property == null) { "A count reads no property" }
+            else {
+                require(property == CardNumericProperty.MANA_VALUE) { "Cast records keep only the mana value, not $property" }
+                require(!countDistinctCardTypes) { "countDistinctCardTypes is a count of its own; leave aggregation at COUNT" }
+            }
+        }
+
         override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
             val newFilter = filter.applyTextReplacement(replacer)
             return if (newFilter !== filter) copy(filter = newFilter) else this
         }
         override val description: String = buildString {
-            append(when {
-                maxManaValue -> "the greatest mana value among "
-                sumManaValue -> "the total mana value of "
+            append(when (aggregation) {
+                Aggregation.MAX -> "the greatest ${property?.description} among "
+                Aggregation.MIN -> "the least ${property?.description} among "
+                Aggregation.SUM -> "the total ${property?.description} of "
                 else -> "the number of "
             })
             if (countDistinctCardTypes) {

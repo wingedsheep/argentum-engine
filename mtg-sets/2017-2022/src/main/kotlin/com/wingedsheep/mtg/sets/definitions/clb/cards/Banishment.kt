@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.clb.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -8,7 +9,6 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val Banishment = card("Banishment") {
     manaCost = "{3}{W}"
@@ -24,7 +24,9 @@ val Banishment = card("Banishment") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val t = target(TargetFilter.NonlandPermanentOpponentControls)
-        effect = Effects.ForEachInGroup(GroupFilter(GameObjectFilter.NonlandPermanent.opponentControls().sharingNameWith(t)), Effects.ExileUntilLeaves(EffectTarget.IterationEntity))
+        effect = Effects.MoveUntilSourceLeaves(
+            GroupFilter(GameObjectFilter.NonlandPermanent.opponentControls().sharingNameWith(t), excludeTarget = true), Zone.EXILE
+        ) then Effects.MoveUntilSourceLeaves(t, Zone.EXILE)
     }
 
     metadata {

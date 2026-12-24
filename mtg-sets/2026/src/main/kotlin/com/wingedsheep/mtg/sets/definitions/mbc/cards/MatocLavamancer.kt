@@ -22,7 +22,7 @@ val MatocLavamancer = card("Matoc, Lavamancer") {
         "{R}, {T}, Exile two cards from your graveyard: Matoc deals 2 damage to any other target."
 
     triggeredAbility {
-        trigger = Triggers.a(GameObjectFilter.Any.youControl()).dealsDamage(exactly = 2)
+        trigger = Triggers.a(GameObjectFilter.Any.youControl()).dealsDamage(exactly = 2, perSource = true)
         effect = Patterns.Exile.impulse(1, MayPlayExpiry.UntilEndOfNextTurn)
     }
 

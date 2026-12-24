@@ -13,7 +13,7 @@ class SecretChoiceLinterTest : FunSpec({
             typeLine = "Sorcery"
             spell {
                 effect = Effects.SecretChoice(
-                    choice = SecretChoice.Entity("missingPool", storeMostChosen = "winners"),
+                    choice = SecretChoice.Entity("missingPool", storeChosen = "winners"),
                     then = Effects.GainLife(DynamicAmount.DistinctEntitiesInCollections(listOf("winners"))),
                 )
             }

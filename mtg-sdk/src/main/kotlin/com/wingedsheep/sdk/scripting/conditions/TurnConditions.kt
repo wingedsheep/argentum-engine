@@ -340,6 +340,11 @@ data class PlayerAttackedPlayer(
         "if ${attacker.description} attacked ${defender.description} " +
             (attackerFilter?.let { "with ${it.description} " } ?: "") +
             if (lastOwnTurn) "during their last turn" else "this turn"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Condition {
+        val newFilter = attackerFilter?.applyTextReplacement(replacer)
+        return if (newFilter === attackerFilter) this else copy(attackerFilter = newFilter)
+    }
 }
 
 /**
@@ -645,9 +650,15 @@ data class PermanentTypeEnteredBattlefieldThisTurn(
 data class PermanentPutIntoZoneFromBattlefieldThisTurn(
     val toZone: Zone = Zone.GRAVEYARD,
     val cardType: CardType? = null,
-    val player: Player = Player.You
+    val player: Player = Player.You,
+    /**
+     * True for "a land [player] **controlled** was put into **a** graveyard": counts by who last
+     * controlled the permanent instead of whose graveyard it reached (The Lady of Otaria).
+     */
+    val byController: Boolean = false
 ) : Condition {
     init {
+        require(!byController || toZone == Zone.GRAVEYARD) { "byController is tracked for GRAVEYARD only" }
         require(toZone == Zone.GRAVEYARD || toZone == Zone.HAND) {
             "PermanentPutIntoZoneFromBattlefieldThisTurn tracks GRAVEYARD and HAND only, not $toZone"
         }
@@ -656,6 +667,7 @@ data class PermanentPutIntoZoneFromBattlefieldThisTurn(
     override val description: String
         get() {
             val what = cardType?.let { anA(it.displayName) } ?: "a permanent"
+            if (byController) return "if $what ${player.description} controlled was put into a graveyard from the battlefield this turn"
             val verb = if (toZone == Zone.HAND) "returned to" else "put into"
             return "if $what was $verb ${player.possessive} ${toZone.noun} from the battlefield this turn"
         }

@@ -809,7 +809,9 @@ data class TargetObject(
 
     override fun applyTextReplacement(replacer: TextReplacer): TargetRequirement {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newOwnerCondition = otherOwnerCondition?.applyTextReplacement(replacer)
+        return if (newFilter === filter && newOwnerCondition === otherOwnerCondition) this
+        else copy(filter = newFilter, otherOwnerCondition = newOwnerCondition)
     }
 }
 

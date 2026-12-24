@@ -20,7 +20,8 @@ val SefrisOfTheHiddenWays = card("Sefris of the Hidden Ways") {
         "to the battlefield."
 
     triggeredAbility {
-        trigger = Triggers.oneOrMore(GameObjectFilter.Creature).putIntoYourGraveyard(firstTimeEachTurn = true)
+        trigger = Triggers.oneOrMore(GameObjectFilter.Creature).putIntoYourGraveyard()
+        oncePerTurn = true
         effect = Effects.VentureIntoTheDungeon()
     }
 

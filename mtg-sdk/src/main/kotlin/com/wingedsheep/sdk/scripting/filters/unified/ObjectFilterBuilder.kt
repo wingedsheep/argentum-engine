@@ -183,9 +183,10 @@ interface ObjectFilterBuilder<out Self> {
     /** Match cards whose name is **not** [name] — e.g. "creatures … that don't have the same name". */
     fun notNamed(name: String) = withCardPredicate(CardPredicate.Not(CardPredicate.NameEquals(name)))
 
-    /** Match cards whose name equals the card name stored in chosenValues[variableName] */
+    /** Match cards whose name is the one chosen into [slot]. */
     fun namedFromVariable(slot: com.wingedsheep.sdk.dsl.ChosenSlot) = namedFromVariable(slot.key)
 
+    /** Match cards whose name equals the card name stored in chosenValues[variableName] */
     fun namedFromVariable(variableName: String) =
         withCardPredicate(CardPredicate.NameEqualsChosen(variableName))
 
@@ -348,8 +349,8 @@ interface ObjectFilterBuilder<out Self> {
 
     fun basePowerOrToughnessAtMost(value: Int) = withCardPredicate(
         CardPredicate.Or(listOf(
-            CardPredicate.BasePowerEquals(value, atMost = true),
-            CardPredicate.BaseToughnessEquals(value, atMost = true),
+            CardPredicate.BasePowerEquals(value, ComparisonOperator.LTE),
+            CardPredicate.BaseToughnessEquals(value, ComparisonOperator.LTE),
         ))
     )
 
@@ -447,9 +448,10 @@ interface ObjectFilterBuilder<out Self> {
     /** Must not be of the creature type chosen on the source permanent */
     fun notOfSourceChosenType() = withCardPredicate(CardPredicate.NotOfSourceChosenType)
 
-    /** Must have a subtype matching the value stored in chosenValues[variableName] */
+    /** Must have the subtype chosen into [slot]. */
     fun withSubtypeFromVariable(slot: com.wingedsheep.sdk.dsl.ChosenSlot) = withSubtypeFromVariable(slot.key)
 
+    /** Must have a subtype matching the value stored in chosenValues[variableName] */
     fun withSubtypeFromVariable(variableName: String) =
         withCardPredicate(CardPredicate.HasSubtypeFromVariable(variableName))
 
@@ -472,6 +474,10 @@ interface ObjectFilterBuilder<out Self> {
      */
     fun withSubtypeInEachStoredGroup(groupName: String) =
         withCardPredicate(CardPredicate.HasSubtypeInEachStoredGroup(groupName))
+
+    /** Must share no creature type with any group in the stored list ("don't share a creature type with a creature that convoked this spell"). */
+    fun sharingNoSubtypeWithStoredGroups(groupName: String) =
+        withCardPredicate(CardPredicate.Not(CardPredicate.HasSubtypeInEachStoredGroup(groupName, anyGroup = true)))
 
     /** Must have any one of the given subtypes (OR logic) */
     fun withAnyOfSubtypes(subtypes: List<Subtype>) =
@@ -669,14 +675,15 @@ interface ObjectFilterBuilder<out Self> {
     /** Must be attacking, with no other creature attacking (CR 506.5). */
     fun attackingAlone() = withStatePredicate(StatePredicate.IsAttackingAlone)
 
+    /** Must be attacking one of your opponents or a planeswalker one of them controls. */
+    fun attackingAnOpponentOrTheirPlaneswalkers() =
+        withStatePredicate(StatePredicate.IsAttackingAnOpponentOrTheirPlaneswalkers)
+
     /**
      * Must be attacking one of *your* opponents — the player themselves, so an attacker pointed at
      * an opponent's planeswalker or battle doesn't match. Narrower than [attacking]; "you" is the
      * controller of whatever ability applies the filter.
      */
-    fun attackingAnOpponentOrTheirPlaneswalkers() =
-        withStatePredicate(StatePredicate.IsAttackingAnOpponentOrTheirPlaneswalkers)
-
     fun attackingAnOpponent() = withStatePredicate(StatePredicate.IsAttackingAnOpponent)
 
     /** Must be attacking a battle, not a player or planeswalker (Rampaging Geoderm). */
@@ -695,8 +702,8 @@ interface ObjectFilterBuilder<out Self> {
         withStatePredicate(StatePredicate.IsAttackingDefenderOf(reference))
 
     /** "attacking [player]" — that player themself, not their planeswalkers or battles. */
-    fun attackingPlayer(player: com.wingedsheep.sdk.scripting.targets.EffectTarget) =
-        withStatePredicate(StatePredicate.IsAttackingPlayer(player))
+    fun attackingPlayer(player: com.wingedsheep.sdk.scripting.targets.EffectTarget, orTheirPermanents: Boolean = false) =
+        withStatePredicate(StatePredicate.IsAttackingPlayer(player, orTheirPermanents))
 
     /**
      * Must be attacking the player the filtering ability's source is attached to — "creatures
@@ -1400,6 +1407,9 @@ interface ObjectFilterBuilder<out Self> {
      * sorcery spell with a single target" (Hydroelectric Specimen). See [StatePredicate.HasSingleTarget].
      */
     fun withSingleTarget() = withStatePredicate(StatePredicate.HasSingleTarget)
+
+    /** "With one or more targets" (Wyll's Reversal). */
+    fun withTargets() = withStatePredicate(StatePredicate.HasTargets)
 
     // =============================================================================
     // Fluent Builder Methods - Controller Predicates

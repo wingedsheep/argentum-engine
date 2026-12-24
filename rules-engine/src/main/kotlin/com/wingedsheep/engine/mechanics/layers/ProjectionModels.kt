@@ -370,7 +370,7 @@ sealed interface Modification {
     }
 
     /**
-     * Where a type grant reaches beyond the battlefield — the "the same is true for … spells you
+     * Where a type grant or stat bonus reaches beyond the battlefield — the "the same is true for … spells you
      * control and … cards you own that aren't on the battlefield" clause. [eligibility] carries the
      * card predicates an off-battlefield object must match (its printed characteristics).
      */
@@ -379,6 +379,7 @@ sealed interface Modification {
         val includeControlledSpells: Boolean,
         val includeOwnedCardsOutsideBattlefield: Boolean,
         val eligibility: GameObjectFilter,
+        /** The zones [includeOwnedCardsOutsideBattlefield] covers; null for all of them. Read by [AddType] only. */
         val ownedZones: Set<com.wingedsheep.sdk.core.Zone>? = null
     )
     @Serializable
@@ -398,12 +399,12 @@ sealed interface Modification {
     /**
      * Add a subtype (also adds to types set).
      * Used for effects like "is a Wall in addition to its other creature types."
+     *
+     * As with [AddType], [StateProjector] reads [crossZone] to register the off-battlefield half
+     * (Dune Chanter) in [ProjectedState.crossZoneSubtypeGrants].
      */
     @Serializable
-    data class AddSubtype(
-        val subtype: String,
-        val ownedCardType: com.wingedsheep.sdk.core.CardType? = null
-    ) : Modification {
+    data class AddSubtype(val subtype: String, val crossZone: CrossZoneReach? = null) : Modification {
         override val layer get() = Layer.TYPE
     }
 
@@ -963,7 +964,7 @@ sealed interface Modification {
         override val sublayer get() = Sublayer.SET_VALUES
     }
     @Serializable
-    data class ModifyPowerToughness(val powerMod: Int, val toughnessMod: Int, val includeCreatureSpellsAndCards: Boolean = false) : Modification {
+    data class ModifyPowerToughness(val powerMod: Int, val toughnessMod: Int, val crossZone: CrossZoneReach? = null) : Modification {
         override val layer get() = Layer.POWER_TOUGHNESS
         override val sublayer get() = Sublayer.MODIFICATIONS
     }

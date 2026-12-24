@@ -2732,6 +2732,7 @@ class ManaSolver private constructor(
         var totalBonus = 0
         var bonusColor: Color? = null
         var totalColorlessBonus = 0
+        var anyColorBonus = false
 
         for (entry in manaStatics.sourceTapBonuses) {
             val onSourceTap = entry.static
@@ -2780,6 +2781,12 @@ class ManaSolver private constructor(
             val amount = dynamicAmountEvaluator.evaluate(state, onSourceTap.amount, effectContext)
             if (amount <= 0) continue
 
+            if (onSourceTap.anyColor) {
+                totalBonus += amount
+                anyColorBonus = true
+                continue
+            }
+
             // A colorless bonus arises when the ability adds {C}: either it's explicitly gated to
             // colorless taps, or it's a mirror (color = null) over a colorless-only source.
             val isColorlessBonus = onSourceTap.color == null &&
@@ -2799,6 +2806,7 @@ class ManaSolver private constructor(
             source.copy(
                 bonusManaPerTap = source.bonusManaPerTap + totalBonus,
                 bonusManaColor = source.bonusManaColor ?: bonusColor,
+                bonusManaIsAnyColor = source.bonusManaIsAnyColor || anyColorBonus,
                 bonusManaColorlessPerTap = source.bonusManaColorlessPerTap + totalColorlessBonus
             )
         } else {

@@ -15,7 +15,7 @@ val StickTogether = card("Stick Together") {
     spell {
         effect = Effects.Pipeline {
             val creatures = gather(GameObjectFilter.Creature)
-            val party = chooseOnePerCategory(creatures, listOf(GameObjectFilter.Creature.withSubtype("Cleric"), GameObjectFilter.Creature.withSubtype("Rogue"), GameObjectFilter.Creature.withSubtype("Warrior"), GameObjectFilter.Creature.withSubtype("Wizard")), distinctPicks = true)
+            val party = chooseOnePerCategory(creatures, listOf(GameObjectFilter.Creature.withSubtype("Cleric"), GameObjectFilter.Creature.withSubtype("Rogue"), GameObjectFilter.Creature.withSubtype("Warrior"), GameObjectFilter.Creature.withSubtype("Wizard")), distinctPicks = true, optional = true)
             sacrifice(exclude(creatures, party))
         }
     }

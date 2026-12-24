@@ -664,15 +664,28 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
      * For "when the chosen player loses the game" (Shinryu, Transcendent Rival) pair
      * [Player.Each] with a `triggerRestriction` comparing the triggering player to the source's
      * chosen opponent, so `Player.TriggeringPlayer` inside the effect resolves to the loser.
+     *
+     * @property requiredCounter The losing player must have a counter of this kind. A delayed trigger
+     *   with one also ends for good once its watched player has no such counter left ("for as long as
+     *   they have a contract counter").
+     * @property capture The permanents of the losing player to remember as they last existed under
+     *   that player's control, before they leave the game (CR 800.4a): "for each artifact and creature
+     *   they controlled". The effect reads them as `CollectionSlot.TriggerCaptured`. Delayed triggers only.
      */
     @SerialName("PlayerLostGameEvent")
     @Serializable
     data class PlayerLostGameEvent(
         val player: Player = Player.Each,
         val requiredCounter: CounterType? = null,
-        val captureArtifactsAndCreatures: Boolean = false,
+        val capture: GameObjectFilter? = null,
     ) : EventPattern {
-        override val description: String = "${player.description} loses the game"
+        override val description: String = "${player.description} loses the game" +
+            (requiredCounter?.let { " while they have a ${it.printed} counter" } ?: "")
+
+        override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
+            val newCapture = capture?.applyTextReplacement(replacer)
+            return if (newCapture !== capture) copy(capture = newCapture) else this
+        }
     }
 
     @Serializable
@@ -1757,14 +1770,26 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
          * matching recipients the source hit, where the unbatched form fires per recipient.
          */
         val batch: Boolean = false,
+        /** Only damage of exactly this amount ("dealt exactly 2 damage"); null for any amount. */
         val exactAmount: Int? = null,
+        /**
+         * With [batch], one trigger for each source: "whenever a source you control deals damage, if at
+         * least one permanent or player was dealt exactly 2 …" (Matoc, Lavamancer). Two attackers that
+         * connect trigger it twice, a sweeper once.
+         */
+        val perSource: Boolean = false,
     ) : EventPattern {
+        init {
+            require(!perSource || batch) { "perSource narrows a batch" }
+        }
+
         override val description: String = buildString {
             if (batch) {
                 // Recipient-side batch wording: "one or more [recipients] are dealt … damage".
                 append("one or more ")
                 append(if (recipient != Recipient.Any) recipient.description else "permanents or players")
                 append(" are dealt ")
+                exactAmount?.let { append("exactly $it ") }
                 if (requireExcess) append("excess ")
                 if (damageType != DamageType.Any) {
                     append(damageType.description)
@@ -1781,6 +1806,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
                     append(" ")
                 }
                 append("deals ")
+                exactAmount?.let { append("exactly $it ") }
                 if (requireExcess) append("excess ")
                 if (damageType != DamageType.Any) {
                     append(damageType.description)
@@ -2597,7 +2623,9 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         val backupAbilitiesOnly: Boolean = false,
         val targetsOnlyIt: Boolean = false,
         val batch: Boolean = false,
-        val includeObjectTargets: Boolean = true
+        val includeObjectTargets: Boolean = true,
+        /** With [abilitiesOnly], only an activated ability: "whenever you … activate an ability that targets" (Bill Potts). */
+        val activatedOnly: Boolean = false
     ) : EventPattern {
         init {
             require(includeObjectTargets || playerTargets != null) {
@@ -2606,6 +2634,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
             require(includeObjectTargets || (targetFilter == GameObjectFilter.Any && !includeSpellTargets && !targetsOnlyIt && !batch)) {
                 "A player-only BecomesTargetEvent has no object half for targetFilter/includeSpellTargets/targetsOnlyIt/batch to narrow"
             }
+            require(!activatedOnly || abilitiesOnly) { "activatedOnly narrows abilitiesOnly" }
             require(!(spellsOnly && (abilitiesOnly || backupAbilitiesOnly))) {
                 "BecomesTargetEvent cannot be both spellsOnly and abilitiesOnly — nothing would match"
             }
@@ -2670,7 +2699,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
                 sourceNoun != null -> append("$verb $sourceNoun")
                 backupAbilitiesOnly -> append("$verb a backup ability")
                 spellsOnly -> append("$verb a spell")
-                abilitiesOnly -> append("$verb an ability")
+                abilitiesOnly -> append(if (activatedOnly) "$verb an activated ability" else "$verb an ability")
                 else -> append("$verb a spell or ability")
             }
             if (byYou) append(" you control")
@@ -3420,6 +3449,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         val requireLoyalty: Boolean = false,
         val minLoyaltyRemoved: Int = 0,
         val keywords: Set<com.wingedsheep.sdk.core.Keyword> = emptySet(),
+        /** Mana from a permanent of this subtype was spent on this activation ("with mana from a Treasure"). */
         val paidWithManaFrom: com.wingedsheep.sdk.core.Subtype? = null,
         @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
@@ -3430,7 +3460,14 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         /** The actual mana spent on this activation after cost adjustments. */
         val minimumManaSpent: Int = 0,
     ) : EventPattern {
-        override val description: String = buildString {
+        override val description: String = activationDescription() + manaSpentDescription()
+
+        private fun manaSpentDescription(): String = buildString {
+            if (paidWithManaFrom != null) append(" with mana from a ${paidWithManaFrom.value}")
+            if (minimumManaSpent > 0) append(", if at least $minimumManaSpent mana was spent to activate it")
+        }
+
+        private fun activationDescription(): String = buildString {
             if (keywords.isNotEmpty()) {
                 val names = keywords.map { it.displayName.lowercase() }
                 append(player.description)
@@ -3525,7 +3562,9 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
     data class AbilityTriggeredEvent(
         val player: Player = Player.You,
         val cause: AbilityTriggerCause? = null,
-        val sourceFilter: GameObjectFilter? = null
+        val sourceFilter: GameObjectFilter? = null,
+        /** With [AbilityTriggerCause.PERMANENT_ENTERING], only an ability of the permanent that entered (Aboleth Spawn). */
+        val ofEntering: Boolean = false
     ) : EventPattern {
         override val description: String = buildString {
             if (cause == AbilityTriggerCause.ATTACK) {

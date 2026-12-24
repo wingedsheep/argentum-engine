@@ -21,7 +21,7 @@ val TolabowLochRascal = card("Tolabow, Loch Rascal") {
         "Whenever you cast an instant or sorcery spell, create a 1/1 blue and red Otter creature token " +
         "with prowess. (Whenever you cast a noncreature spell, it gets +1/+1 until end of turn.)"
 
-    commanderDeckRule = CommanderDeckRule(allowBasicLands = true, additionalInstantSorceryColors = 1)
+    commanderDeckRule = CommanderDeckRule(offIdentity = GameObjectFilter.BasicLand, additionalInstantSorceryColors = 1)
 
     triggeredAbility {
         trigger = Triggers.you.casts(GameObjectFilter.InstantOrSorcery)

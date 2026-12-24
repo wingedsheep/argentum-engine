@@ -3,6 +3,7 @@ package com.wingedsheep.mtg.sets.definitions.`40k`.cards
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.plus
 import com.wingedsheep.sdk.model.Rarity
@@ -21,6 +22,13 @@ val LetTheGalaxyBurn = card("Let the Galaxy Burn") {
         "Let the Galaxy Burn deals X plus 2 damage to each creature that didn't enter this turn."
 
     keywords(Keyword.CASCADE)
+
+    // Cascade: the cast trigger the keyword abbreviates (CR 702.85a).
+    triggeredAbility {
+        trigger = Triggers.self.isCast()
+        effect = Effects.Cascade
+        description = "Cascade"
+    }
 
     spell {
         effect = Effects.ForEachInGroup(

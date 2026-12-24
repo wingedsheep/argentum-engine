@@ -12,9 +12,7 @@ import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.DelayedTriggerExpiry
 import com.wingedsheep.sdk.scripting.effects.DelayedTriggerTiming
-import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-import com.wingedsheep.sdk.scripting.references.Player
 
 val SilverSurferCosmicVoyager = card("Silver Surfer, Cosmic Voyager") {
     manaCost = "{4}{U}{U}"
@@ -40,9 +38,10 @@ val SilverSurferCosmicVoyager = card("Silver Surfer, Cosmic Voyager") {
                 step = Step.END, timing = DelayedTriggerTiming.NEXT_END_STEP,
                 expiry = DelayedTriggerExpiry.Never, fireOnce = true, carry = listOf(exiled),
                 effect = Effects.Pipeline {
-                    val (lands, others) = filterSplit(exiled, GameObjectFilter.Land)
-                    move(lands, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You, ZonePlacement.Tapped), underOwnersControl = true)
-                    move(others, CardDestination.ToZone(Zone.BATTLEFIELD), underOwnersControl = true)
+                    move(
+                        exiled, CardDestination.ToZone(Zone.BATTLEFIELD), underOwnersControl = true,
+                        tappedIf = GameObjectFilter.Land
+                    )
                 }
             ))
         }

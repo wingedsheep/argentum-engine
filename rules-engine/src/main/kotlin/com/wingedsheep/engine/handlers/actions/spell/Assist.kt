@@ -1,13 +1,28 @@
 package com.wingedsheep.engine.handlers.actions.spell
 
+import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.scripting.GrantAssist
+import com.wingedsheep.sdk.scripting.costs.CostAtom
+import com.wingedsheep.sdk.scripting.costs.PayCost
 
 /** A granted assist applies on announcement, before the cast is recorded. */
-internal object Assist {
+object Assist {
+    /** What [helper] agreed to pay. The mana is taken only as the spell is paid for, so backing out before then costs them nothing. */
+    @kotlinx.serialization.Serializable
+    data class Share(val helper: EntityId, val amount: Int) {
+        internal val cost get() = PayCost.Atom(CostAtom.Mana(ManaCost.parse("{$amount}")))
+    }
+
+    /** The most generic mana any one other player could pay toward a spell of [caster]; 0 without assist. */
+    fun reach(state: GameState, caster: EntityId, registry: CardRegistry, solver: ManaSolver): Int =
+        if (grant(state, caster, registry) == null) 0
+        else state.getOtherPlayers(caster).maxOfOrNull { solver.getAvailableManaCount(state, it) } ?: 0
+
     fun grant(state: GameState, caster: EntityId, registry: CardRegistry): GrantAssist? {
         val projected = state.projectedState
         for (id in projected.staticAbilityHolders(state, registry)) {

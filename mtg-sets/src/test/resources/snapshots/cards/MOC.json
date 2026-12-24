@@ -5205,19 +5205,46 @@
                     "type": "Composite",
                     "effects": [
                         {
-                            "type": "MoveToZone",
-                            "target": "Self",
-                            "destination": "Battlefield",
-                            "fromZone": "Graveyard"
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "Entity",
+                                "entity": "Self"
+                            },
+                            "storeAs": "gathered0"
                         },
                         {
-                            "type": "MoveToZone",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
+                            "type": "FilterCollection",
+                            "from": "gathered0",
+                            "filter": {
+                                "statePredicates": [
+                                    {
+                                        "type": "InZone",
+                                        "zone": "Graveyard"
+                                    }
+                                ]
                             },
-                            "destination": "Battlefield",
-                            "fromZone": "Graveyard"
+                            "storeMatching": "matching1"
+                        },
+                        {
+                            "type": "GatherCards",
+                            "source": "ChosenTargets",
+                            "storeAs": "gathered2"
+                        },
+                        {
+                            "type": "ShufflePile",
+                            "from": [
+                                "matching1",
+                                "gathered2"
+                            ],
+                            "storeAs": "pile3"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "pile3",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            }
                         }
                     ]
                 },

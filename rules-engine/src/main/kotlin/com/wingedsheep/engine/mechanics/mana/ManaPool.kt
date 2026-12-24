@@ -166,13 +166,14 @@ data class SpellPaymentContext(
      * through, so a new activation site can't forget it.
      */
     val isEquipAbilityActivation: Boolean = false,
+    /** True when the payment is for a power-up ability (CR 702.193); read by [ManaRestriction.PowerUpOnly]. */
+    val isPowerUpActivation: Boolean = false,
     /**
      * True when the payment is for a Class's **level-up** ability (CR 716.2c) — the activation
      * whose effect is a `LevelUpClassEffect`. Like [isEquipAbilityActivation], a strictly narrower
      * fact about an ability activation that [ManaRestriction.ClassLevelUpOnly] reads, set only by
      * [buildAbilityPaymentContext].
      */
-    val isPowerUpActivation: Boolean = false,
     val isClassLevelUpActivation: Boolean = false,
     /**
      * Which mana may be spent **as though it were mana of any color** on this payment

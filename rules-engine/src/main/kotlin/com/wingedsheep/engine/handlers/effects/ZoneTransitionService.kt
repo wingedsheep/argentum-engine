@@ -305,6 +305,19 @@ class ZoneTransitionService(
     /** Evaluates the `unless` clause of an entering card's own [EntersTapped]. */
     private val conditionEvaluator = predicateEvaluator.conditions
 
+    /** Phases in what the departed [sources] held "until it leaves the battlefield". */
+    fun phaseInHeldBy(state: GameState, sources: Collection<EntityId>): Pair<GameState, List<EngineGameEvent>> {
+        var current = state
+        val events = mutableListOf<EngineGameEvent>()
+        for (source in sources) {
+            val (next, more) = com.wingedsheep.engine.handlers.effects.permanent.phasing.LinkedPhaseIn
+                .onSourceLeft(current, source, cardRegistry, predicateEvaluator)
+            current = next
+            events += more
+        }
+        return current to events
+    }
+
     /**
      * Move one entity between zones with full cleanup + setup.
      *
@@ -1067,6 +1080,13 @@ class ZoneTransitionService(
         // this turn" — Miles O'Brien). Last-known projected type line, like 8b1; tokens count.
         if (leavingBattlefield && (actualDestZone == Zone.GRAVEYARD || actualDestZone == Zone.HAND)) {
             val leftTypes = (lastKnownTypeLine ?: cardComponent.typeLine).cardTypes
+            if (leftTypes.isNotEmpty() && actualDestZone == Zone.GRAVEYARD) {
+                newState = newState.updateEntity(controllerId) { playerContainer ->
+                    val existing = playerContainer.get<com.wingedsheep.engine.state.components.player.ControlledCardTypesPutIntoGraveyardThisTurnComponent>()
+                        ?: com.wingedsheep.engine.state.components.player.ControlledCardTypesPutIntoGraveyardThisTurnComponent()
+                    playerContainer.with(existing.with(leftTypes))
+                }
+            }
             if (leftTypes.isNotEmpty()) {
                 newState = newState.updateEntity(ownerId) { playerContainer ->
                     if (actualDestZone == Zone.GRAVEYARD) {
@@ -1203,6 +1223,11 @@ class ZoneTransitionService(
             }
         }
 
+        if (leavingBattlefield) {
+            val (phasedIn, phaseEvents) = phaseInHeldBy(newState, listOf(entityId))
+            newState = phasedIn
+            events.addAll(phaseEvents)
+        }
         val immediateReturns = ZoneReturnService.returnDepartedSources(this, newState)
         newState = immediateReturns.state
         events.addAll(immediateReturns.events)
@@ -1401,6 +1426,7 @@ class ZoneTransitionService(
             wasCast = container.has<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>(),
             castBy = container.get<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>()?.castBy,
             castUsing = container.get<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>()?.castUsing,
+            sacrificedToCast = container.get<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>()?.sacrificed.orEmpty(),
             wasRingBearer = com.wingedsheep.engine.mechanics.targeting.SourceKindProtection.isRingBearer(state, entityId),
             wasMonstrous = container.has<com.wingedsheep.engine.state.components.battlefield.MonstrousComponent>(),
             castFromZone = com.wingedsheep.engine.state.components.stack.castFromZoneOf(container),
@@ -1423,6 +1449,7 @@ class ZoneTransitionService(
             damageDealtByPlayers = lastKnownDamageDealtByPlayers,
             damageSources = lastKnownDamageSources,
             wasFaceDown = lastKnownWasFaceDown,
+            wasTurnedFaceUpThisTurn = container.has<com.wingedsheep.engine.state.components.identity.TurnedFaceUpThisTurnComponent>(),
             wasBlitzed = container.has<com.wingedsheep.engine.state.components.battlefield.BlitzedComponent>(),
             enteredOnTurn = state.turnNumber.takeIf {
                 container.has<com.wingedsheep.engine.state.components.battlefield.EnteredThisTurnComponent>()

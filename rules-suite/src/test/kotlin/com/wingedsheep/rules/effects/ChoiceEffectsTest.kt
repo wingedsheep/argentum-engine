@@ -78,7 +78,7 @@ class ChoiceEffectsTest : RulesTest({
             val (bear, other) = List(2) { opponent.controls(creature(1, 1)) }
             you.does(Effects.Pipeline {
                 val creatures = gather(Filter.Creature)
-                destroy(runStoringCollection { Effects.SecretEntities(from = creatures, storeMostChosen = it) })
+                destroy(runStoringCollection { Effects.SecretEntities(from = creatures, storeChosen = it) })
             })
             choose(bear)
             choose(bear)

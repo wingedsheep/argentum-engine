@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender
 import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 
 val GutTrueSoulZealot = card("Gut, True Soul Zealot") {
@@ -23,12 +24,12 @@ val GutTrueSoulZealot = card("Gut, True Soul Zealot") {
 
     triggeredAbility {
         trigger = Triggers.you.attacks()
-        effect = Effects.May(Effects.IfYouDo(Effects.SacrificeOwn(GameObjectFilter.Creature or GameObjectFilter.Artifact, excludeSource = true), Effects.CreateToken(
+        effect = Effects.May(Effects.IfYouDo(Effects.SacrificeOwn(GameObjectFilter.Creature.notSourceItself() or GameObjectFilter.Artifact), Effects.CreateToken(
             power = 4, toughness = 1, count = 1,
             creatureTypes = setOf("Skeleton"),
             colors = setOf(Color.BLACK),
             keywords = setOf(Keyword.MENACE),
-            tapped = true, attacking = true,
+            tapped = true, attacking = true, attackDefender = EnteringAttackDefender.CONTROLLER_CHOOSES,
             imageUri = "https://cards.scryfall.io/normal/front/c/f/cf4c245f-af2f-46a7-81f3-670a04940901.jpg?1783922321"
         ),
             successCriterion = SuccessCriterion.PermanentsSacrificed

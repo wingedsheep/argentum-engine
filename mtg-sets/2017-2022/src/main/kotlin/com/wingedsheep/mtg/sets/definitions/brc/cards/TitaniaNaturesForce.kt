@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.brc.cards
 
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Triggers
@@ -8,6 +9,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.MayCastFromGraveyard
+import com.wingedsheep.sdk.scripting.effects.FeasibilityCheck
 
 val TitaniaNaturesForce = card("Titania, Nature's Force") {
     manaCost = "{4}{G}{G}"
@@ -35,7 +37,7 @@ val TitaniaNaturesForce = card("Titania, Nature's Force") {
 
     triggeredAbility {
         trigger = Triggers.a(GameObjectFilter.Creature.withSubtype("Elemental").youControl()).dies()
-        effect = Effects.May(Patterns.Library.mill(3))
+        effect = Effects.May(Patterns.Library.mill(3), feasibility = FeasibilityCheck.HasCardsInZone(Zone.LIBRARY, count = 3))
     }
 
     metadata {

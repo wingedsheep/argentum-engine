@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardDestination
+import com.wingedsheep.sdk.scripting.effects.FeasibilityCheck
 
 val SummonUndead = card("Summon Undead") {
     manaCost = "{4}{B}"
@@ -16,7 +17,7 @@ val SummonUndead = card("Summon Undead") {
         "mill a card, put the top card of your library into your graveyard.)"
 
     spell {
-        effect = Effects.May(Patterns.Library.mill(3)) then Effects.Pipeline {
+        effect = Effects.May(Patterns.Library.mill(3), feasibility = FeasibilityCheck.HasCardsInZone(Zone.LIBRARY, count = 3)) then Effects.Pipeline {
             val pool = gather(Zone.GRAVEYARD, filter = GameObjectFilter.Creature)
             val picked = chooseExactly(1, pool)
             move(picked, CardDestination.ToZone(Zone.BATTLEFIELD))

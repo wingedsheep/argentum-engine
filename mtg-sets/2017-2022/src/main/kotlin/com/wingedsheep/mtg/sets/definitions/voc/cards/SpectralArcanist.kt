@@ -30,7 +30,9 @@ val SpectralArcanist = card("Spectral Arcanist") {
         effect = Effects.Pipeline {
             val eligible = gather(
                 Zone.GRAVEYARD, Player.Each,
-                GameObjectFilter.InstantOrSorcery.manaValueAtMostDynamic(DynamicAmounts.permanentsWithSubtype(Subtype.SPIRIT))
+                GameObjectFilter.InstantOrSorcery.manaValueAtMostDynamic(
+                    DynamicAmounts.battlefield(Player.You, GameObjectFilter.Permanent.withSubtype(Subtype.SPIRIT)).count()
+                )
             )
             val chosen = chooseSpell(eligible, prompt = "You may cast an instant or sorcery for free")
             run(Effects.CastFromCollectionWithoutPayingCost(chosen, insteadOfGraveyard = AfterResolveDestination.EXILE))

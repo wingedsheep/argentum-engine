@@ -31,9 +31,10 @@ val VaziKeenNegotiator = card("Vazi, Keen Negotiator") {
     activatedAbility {
         cost = Costs.Tap
         val t = target(Targets.Opponent)
-        effect = Effects.Repeat(
+        effect = Effects.CreatePredefinedToken(
+            "Treasure",
             DynamicAmounts.permanentsEnteredUnderControlThisTurn(GameObjectFilter.Artifact.token().withSubtype("Treasure")),
-            Effects.CreateTreasure(controller = t)
+            controller = t
         )
     }
 

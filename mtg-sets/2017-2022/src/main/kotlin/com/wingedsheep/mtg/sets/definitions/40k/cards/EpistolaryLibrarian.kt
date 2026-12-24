@@ -25,7 +25,7 @@ val EpistolaryLibrarian = card("Epistolary Librarian") {
             val hand = gather(CardSource.FromZone(Zone.HAND, Player.You, GameObjectFilter.Nonland))
             castOneForFree(
                 hand, filter = GameObjectFilter.Any.manaValueAtMostDynamic(
-                    DynamicAmounts.battlefield(Player.You, GameObjectFilter.Creature.attacking()).count()
+                    DynamicAmounts.battlefield(Player.Each, GameObjectFilter.Creature.attacking()).count()
                 )
             )
         }

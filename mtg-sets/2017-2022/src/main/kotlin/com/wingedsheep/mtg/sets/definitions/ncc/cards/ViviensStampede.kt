@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.effects.DelayedTriggerStepScope
+import com.wingedsheep.sdk.scripting.effects.DelayedTriggerTiming
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -39,7 +40,8 @@ val ViviensStampede = card("Vivien's Stampede") {
             effect = Effects.DrawCards(DynamicAmounts.playersDealtCombatDamageThisTurn()),
             step = Step.POSTCOMBAT_MAIN,
             stepScope = DelayedTriggerStepScope.ANY_MAIN_PHASE,
-            fireOnce = true
+            fireOnce = true,
+            timing = DelayedTriggerTiming.THIS_TURN_ONLY
         )
     }
 

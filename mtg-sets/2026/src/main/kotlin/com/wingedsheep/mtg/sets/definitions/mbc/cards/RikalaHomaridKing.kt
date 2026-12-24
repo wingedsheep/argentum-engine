@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.AdditionalManaOnSourceTap
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantDynamicStats
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
@@ -40,10 +41,13 @@ val RikalaHomaridKing = card("Rikala, Homarid King") {
         )
     }
 
-    triggeredAbility {
-        trigger = Triggers.you.tapsLandForMana(GameObjectFilter.Land.withSubtype("Island"))
-        interveningIf = Conditions.SourceCounterCountAtLeast(CounterType.TIDE, 3)
-        effect = Effects.AddMana(Color.BLUE)
+    // A triggered mana ability (CR 605.1b): it never uses the stack.
+    staticAbility {
+        ability = AdditionalManaOnSourceTap(
+            sourceFilter = GameObjectFilter.Land.withSubtype("Island").youControl(),
+            color = Color.BLUE,
+            amount = DynamicAmounts.conditional(Conditions.SourceCounterCountAtLeast(CounterType.TIDE, 3), 1, 0)
+        )
     }
 
     metadata {

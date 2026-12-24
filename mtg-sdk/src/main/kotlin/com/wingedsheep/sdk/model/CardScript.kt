@@ -183,8 +183,6 @@ data class CardScript(
      * restriction. Read through [castAuraTarget].
      */
     val auraCastTarget: TargetRequirement? = null,
-    /** Narrower cast target for an aura whose flash permission depends on what it targets. */
-    val flashAuraTarget: com.wingedsheep.sdk.scripting.targets.TargetObject? = null,
 
     /**
      * Timing and conditional restrictions on when this spell can be cast.
@@ -562,15 +560,18 @@ data class CardScript(
         get() = auraCastTarget ?: auraTarget
 
     /**
-     * A single-target spell may get flash only for a subset of its normal targets. Restrict the
-     * cast offer and announcement, leaving its printed requirement intact for resolution.
+     * A single-target spell may get flash only for a subset of its normal targets: [conditionalFlash]
+     * is `Conditions.TargetMatchesFilter(filter)` and the spell's one target, or the target of an
+     * Aura spell ([castAuraTarget]), must match [filter][com.wingedsheep.sdk.scripting.conditions.EntityMatches.filter]
+     * too. Restrict the cast offer and announcement, leaving the printed requirement intact for
+     * resolution. Null when the card has no such permission.
      */
     val conditionalFlashTarget: com.wingedsheep.sdk.scripting.targets.TargetObject?
         get() {
             val condition = conditionalFlash as? com.wingedsheep.sdk.scripting.conditions.EntityMatches ?: return null
             if (condition.entity != com.wingedsheep.sdk.scripting.targets.EffectTarget.ContextTarget(0)) return null
-            val target = targetRequirements.singleOrNull() as? com.wingedsheep.sdk.scripting.targets.TargetObject
-                ?: return null
+            val target = (targetRequirements + listOfNotNull(castAuraTarget)).singleOrNull()
+                as? com.wingedsheep.sdk.scripting.targets.TargetObject ?: return null
             if (target.count != 1 || target.unlimited || target.minCount != 1) return null
             return target.copy(filter = target.filter.copy(baseFilter = target.filter.baseFilter and condition.filter))
         }

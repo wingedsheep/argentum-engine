@@ -372,21 +372,19 @@ data class GrantKeywordToOwnSpells(
     val spellFilter: GameObjectFilter = GameObjectFilter.Creature,
     val keywordParameter: Int? = null,
     val fromZone: Zone? = null,
-    val firstFromZoneEachTurn: Boolean = false,
-    val firstHistoricEachTurn: Boolean = false,
-    /** Only the first spell this turn with at least one of these card types gets the keyword. */
-    val firstOfTypesEachTurn: Set<com.wingedsheep.sdk.core.CardType> = emptySet(),
+    /** Only the first spell each turn that this grant covers ([spellFilter] and [fromZone]) gets the keyword. */
+    val firstEachTurn: Boolean = false,
     /** An explicit cost including colored mana, e.g. replicate {2}{U}. */
     val keywordCost: ManaCost? = null,
 ) : StaticAbility {
     override val description: String = buildString {
-        append(
-            if (spellFilter == GameObjectFilter.Any) "Spells"
-            else "${spellFilter.description.replaceFirstChar { it.uppercase() }} spells"
-        )
+        val noun = if (firstEachTurn) "spell" else "spells"
+        val covered = if (spellFilter == GameObjectFilter.Any) noun else "${spellFilter.description} $noun"
+        append(if (firstEachTurn) "The first $covered" else covered.replaceFirstChar { it.uppercase() })
         append(" you cast")
         fromZone?.let { append(" from ${it.displayName.lowercase()}") }
-        append(" have ${keyword.displayName.lowercase()}")
+        append(if (firstEachTurn) " each turn has " else " have ")
+        append(keyword.displayName.lowercase())
         keywordParameter?.let { append(" $it") }
         keywordCost?.let { append(" $it") }
     }
@@ -2034,5 +2032,10 @@ data class GrantAssist(
         if (duringYourTurnOnly) append(" during each of your turns")
         append(if (firstSpellOnly) " has assist" else " have assist")
         if (whenAssisted != null) append(". When another player helps pay, ${whenAssisted.description}")
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newReward = whenAssisted?.applyTextReplacement(replacer)
+        return if (newReward === whenAssisted) this else copy(whenAssisted = newReward)
     }
 }

@@ -1,14 +1,15 @@
 package com.wingedsheep.mtg.sets.definitions.clb.cards
 
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantMayCastFromLinkedExile
-import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val IntellectDevourer = card("Intellect Devourer") {
     manaCost = "{3}{B}"
@@ -23,17 +24,12 @@ val IntellectDevourer = card("Intellect Devourer") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        effect = Effects.Pipeline {
+        effect = Effects.If(Conditions.SourceInZone(Zone.BATTLEFIELD), Effects.Pipeline {
             val taken = collectFrom(Player.EachOpponent) {
                 chooseExactly(1, gather(Zone.HAND))
             }
-            move(taken, CardDestination.ToZone(Zone.EXILE), linkToSource = true)
-        }
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileToHand()
+            run(Effects.ForEachInCollection(taken, Effects.MoveUntilSourceLeaves(EffectTarget.IterationEntity, Zone.EXILE)))
+        })
     }
 
     staticAbility {

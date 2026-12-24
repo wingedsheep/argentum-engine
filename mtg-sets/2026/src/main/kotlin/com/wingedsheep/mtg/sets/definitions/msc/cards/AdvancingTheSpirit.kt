@@ -1,14 +1,12 @@
 package com.wingedsheep.mtg.sets.definitions.msc.cards
 
-import com.wingedsheep.sdk.dsl.DynamicAmounts
+import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.FreeFirstOnceOnlyAbilityEachTurn
 import com.wingedsheep.sdk.scripting.OnceOnlyAbilityKind
-import com.wingedsheep.sdk.scripting.ReduceActivatedAbilityCost
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 val AdvancingTheSpirit = card("Advancing the Spirit") {
     manaCost = "{2}{G}"
@@ -24,11 +22,8 @@ val AdvancingTheSpirit = card("Advancing the Spirit") {
     }
 
     staticAbility {
-        ability = ReduceActivatedAbilityCost(
-            filter = GroupFilter(GameObjectFilter.Permanent.youControl()), amount = DynamicAmounts.fixed(0),
-            onceOnlyKind = OnceOnlyAbilityKind.POWER_UP, firstEachTurn = true,
-            freeFirstPowerUp = true
-        )
+        condition = Conditions.IsYourTurn
+        ability = FreeFirstOnceOnlyAbilityEachTurn(OnceOnlyAbilityKind.POWER_UP)
     }
 
     metadata {

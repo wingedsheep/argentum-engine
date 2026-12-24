@@ -29,7 +29,7 @@ val LorcanWarlockCollector = card("Lorcan, Warlock Collector") {
     keywords(Keyword.FLYING)
 
     triggeredAbility {
-        trigger = Triggers.a(GameObjectFilter.Creature.ownedByOpponent()).changesZone(to = Zone.GRAVEYARD)
+        trigger = Triggers.a(GameObjectFilter.Creature.nontoken().ownedByOpponent()).changesZone(to = Zone.GRAVEYARD)
         effect = Effects.MayPay(
             cost = Effects.PayDynamicLife(DynamicAmounts.triggeringManaValue()),
             then = Effects.PutOntoBattlefieldFromGraveyard(

@@ -84,6 +84,14 @@ class LegalActionEnricher(
                     colors = state.projectedState.colorSetOf(gameAction.cardId),
                     isKicked = gameAction.declaredCostSlot == ChoiceSlot.KICKED,
                     spellCard = state.objectRef(gameAction.cardId),
+                    isOwnCommander = state.getEntity(gameAction.cardId)
+                        ?.get<com.wingedsheep.engine.state.components.identity.CommanderComponent>()?.ownerId == gameAction.playerId,
+                    hasGrantedAbility = {
+                        cardRegistry.getCard(card.cardDefinitionId)?.let {
+                            com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver(cardRegistry)
+                                .findGrant(state, gameAction.playerId, it, null, gameAction.cardId)
+                        } != null
+                    },
                     isFromExile = action.sourceZone == "EXILE",
                     // Null sourceZone means the standard hand cast.
                     isFromHand = action.sourceZone == null || action.sourceZone == "HAND",

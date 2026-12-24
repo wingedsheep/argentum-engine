@@ -24,6 +24,13 @@ val SweetGumRecluse = card("Sweet-Gum Recluse") {
 
     keywords(Keyword.FLASH, Keyword.CASCADE, Keyword.REACH)
 
+    // Cascade: the cast trigger the keyword abbreviates (CR 702.85a).
+    triggeredAbility {
+        trigger = Triggers.self.isCast()
+        effect = Effects.Cascade
+        description = "Cascade"
+    }
+
     triggeredAbility {
         trigger = Triggers.self.enters()
         targets(TargetFilter(GameObjectFilter.Creature.enteredThisTurn()), unlimited = true)

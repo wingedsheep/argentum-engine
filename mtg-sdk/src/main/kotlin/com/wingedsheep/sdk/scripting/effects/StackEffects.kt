@@ -1781,11 +1781,11 @@ data class MarkSpellExileWithCountersEffect(
     val count: Int = 1,
     val grantSuspend: Boolean = false
 ) : Effect {
+    init {
+        require(count >= 1) { "Without counters, use MarkSpellExileOnResolveEffect" }
+    }
+
     override val description: String = buildString {
-        if (count == 0) {
-            append("Exile that spell instead of putting it into a graveyard as it resolves")
-            return@buildString
-        }
         append("Exile that card with ")
         if (count == 1) append("a ${counterType.printed} counter") else append("$count ${counterType.printed} counters")
         append(" on it instead of putting it into your graveyard as it resolves")
@@ -1809,19 +1809,22 @@ data class MarkSpellExileWithCountersEffect(
  * as it resolves. If you do, it becomes plotted." — [ExiledSpellRider.BECOMES_PLOTTED]) and
  * Feather, the Redeemed ("exile that card instead of putting it into your graveyard as it
  * resolves. If you do, return it to your hand at the beginning of the next end step." —
- * [ExiledSpellRider.RETURN_TO_HAND_AT_NEXT_END_STEP]).
+ * [ExiledSpellRider.RETURN_TO_HAND_AT_NEXT_END_STEP]). Rod of Absorption keeps the card with itself
+ * ([ExiledSpellRider.LINK_TO_SOURCE]), and Sail into the West's "exile Sail into the West" is this
+ * effect on [com.wingedsheep.sdk.scripting.targets.EffectTarget.Self] with nothing following.
  *
  * @property target The spell on the stack to mark (typically the triggering entity).
- * @property then What happens to the card once it lands in exile.
+ * @property then What happens to the card once it lands in exile; null for nothing. The riders that
+ *   print "your graveyard" (all but [ExiledSpellRider.LINK_TO_SOURCE]) leave a spell you don't own alone.
  */
 @SerialName("MarkSpellExileOnResolve")
 @Serializable
 data class MarkSpellExileOnResolveEffect(
     val target: com.wingedsheep.sdk.scripting.targets.EffectTarget = com.wingedsheep.sdk.scripting.targets.EffectTarget.TriggeringEntity,
-    val then: ExiledSpellRider,
+    val then: ExiledSpellRider? = null,
 ) : Effect {
     override val description: String =
-        if (then == ExiledSpellRider.LINK_TO_SOURCE)
+        if (then == null || then == ExiledSpellRider.LINK_TO_SOURCE)
             "Exile that spell instead of putting it into a graveyard as it resolves"
         else "Exile that spell instead of putting it into your graveyard as it resolves. If you do, ${then.riderText}"
 }
@@ -1902,10 +1905,13 @@ data class ReturnSpellOrPermanentToOwnersHandEffect(
     override val description: String = "Return target spell or permanent to its owner's hand"
 }
 
-/** Change X on a spell still on the stack without changing its payment or its cast history. */
+/**
+ * Change the X of a spell or activated ability on the stack without changing its payment or its cast
+ * history: double it ([setTo] null, Unbound Flourishing) or set it to [setTo].
+ */
 @Serializable
-@SerialName("DoubleSpellX")
-data class DoubleSpellXEffect(val target: EffectTarget, val setTo: Int? = null) : Effect {
+@SerialName("ChangeSpellX")
+data class ChangeSpellXEffect(val target: EffectTarget, val setTo: Int? = null) : Effect {
     override val description: String = if (setTo == null) "Double the value of X for ${target.description}"
         else "Set the value of X for ${target.description} to $setTo"
 }

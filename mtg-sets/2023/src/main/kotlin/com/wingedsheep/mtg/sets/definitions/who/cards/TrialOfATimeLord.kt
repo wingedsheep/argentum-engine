@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.who.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
@@ -21,17 +22,17 @@ val TrialOfATimeLord = card("Trial of a Time Lord") {
 
     sagaChapter(1) {
         val t = target(TargetFilter(GameObjectFilter.Creature.opponentControls().nontoken()))
-        effect = Effects.ExileUntilLeaves(t)
+        effect = Effects.MoveUntilSourceLeaves(t, Zone.EXILE)
     }
 
     sagaChapter(2) {
         val t = target(TargetFilter(GameObjectFilter.Creature.opponentControls().nontoken()))
-        effect = Effects.ExileUntilLeaves(t)
+        effect = Effects.MoveUntilSourceLeaves(t, Zone.EXILE)
     }
 
     sagaChapter(3) {
         val t = target(TargetFilter(GameObjectFilter.Creature.opponentControls().nontoken()))
-        effect = Effects.ExileUntilLeaves(t)
+        effect = Effects.MoveUntilSourceLeaves(t, Zone.EXILE)
     }
 
     sagaChapter(4) {

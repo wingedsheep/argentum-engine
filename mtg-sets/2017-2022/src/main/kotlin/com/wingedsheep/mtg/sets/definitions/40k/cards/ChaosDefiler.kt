@@ -31,7 +31,7 @@ val ChaosDefiler = card("Chaos Defiler") {
                     prompt = "Choose a nonland permanent this opponent controls"
                 )
             }
-            destroy(chooseRandom(1, chosen))
+            destroy(chooseRandom(1, filter(chosen, GameObjectFilter.Permanent.withoutKeyword(Keyword.INDESTRUCTIBLE))))
         }
     }
 

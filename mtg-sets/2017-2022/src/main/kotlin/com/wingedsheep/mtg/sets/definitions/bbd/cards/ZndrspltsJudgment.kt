@@ -17,19 +17,25 @@ val ZndrspltsJudgment = card("Zndrsplt's Judgment") {
 
     spell {
         effect = Effects.Pipeline {
-            forEachPlayer(Player.EachStartingWithYou) {
-                val creatures = gather(GameObjectFilter.Creature.youControl())
-                run(Effects.ChooseAction(
-                    choices = listOf(
-                        EffectChoice("Friend", Effects.CreateTokenCopyOfChosenPermanent(GameObjectFilter.Creature.youControl())),
-                        EffectChoice("Foe", Effects.Pipeline {
-                            val chosen = chooseExactly(1, creatures, prompt = "Choose a creature to return to hand")
-                            run(Effects.ReturnToHand(chosen.asTarget))
-                        })
-                    ),
-                    player = EffectTarget.PlayerRef(Player.ControllerOfSource)
-                ))
+            // Every label first, then the friends act together, then the foes (2018-06-08 ruling).
+            val friends = collectFrom(Player.EachStartingWithYou) {
+                runStoringCollection { key ->
+                    Effects.ChooseAction(
+                        choices = listOf(EffectChoice("{player} is a friend", Effects.StorePlayerIn(key)), EffectChoice("{player} is a foe", Effects.Nothing)),
+                        player = EffectTarget.PlayerRef(Player.ControllerOfSource)
+                    )
+                }
             }
+            val foes = exclude(collectFrom(Player.Each) { storePlayer() }, friends)
+            val copied = collectFrom(friends.asPlayers) {
+                chooseExactly(1, gather(GameObjectFilter.Creature.youControl()), prompt = "Choose a creature to copy")
+            }
+            run(Effects.ForEachInCollection(copied, Effects.CreateTokenCopyOfTarget(
+                EffectTarget.IterationEntity, controller = EffectTarget.PlayerRef(Player.ControllerOfIterationEntity)
+            )))
+            toHand(collectFrom(foes.asPlayers) {
+                chooseExactly(1, gather(GameObjectFilter.Creature.youControl()), prompt = "Choose a creature to return to hand")
+            })
         }
     }
 

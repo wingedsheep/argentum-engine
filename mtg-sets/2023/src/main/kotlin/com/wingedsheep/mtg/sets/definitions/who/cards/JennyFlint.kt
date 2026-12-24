@@ -3,11 +3,15 @@ package com.wingedsheep.mtg.sets.definitions.who.cards
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Patterns
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.training
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.effects.SearchDestination
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 val JennyFlint = card("Jenny Flint") {
@@ -24,7 +28,17 @@ val JennyFlint = card("Jenny Flint") {
 
     keywordAbility(KeywordAbility.partnerWith("Madame Vastra"))
 
-    keywords(Keyword.FIRST_STRIKE, Keyword.TRAINING)
+    triggeredAbility {
+        trigger = Triggers.self.enters()
+        val player = target(Targets.Player)
+        effect = Effects.ForEachPlayer(player.asPlayer, Effects.May(Patterns.Library.searchLibrary(
+            filter = GameObjectFilter.Any.named("Madame Vastra"), count = 1,
+            destination = SearchDestination.HAND, reveal = true, shuffleAfter = true
+        )))
+    }
+
+    keywords(Keyword.FIRST_STRIKE)
+    training()
 
     triggeredAbility {
         trigger = Triggers.you.sacrifices(GameObjectFilter.Any.withAnySubtype("Clue", "Food"))

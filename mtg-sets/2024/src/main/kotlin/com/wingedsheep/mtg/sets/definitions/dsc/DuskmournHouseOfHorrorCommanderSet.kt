@@ -21,6 +21,8 @@ object DuskmournHouseOfHorrorCommanderSet : MtgSet {
     override val displayName = "Duskmourn: House of Horror Commander"
     override val releaseDate = "2024-09-27"
     override val sealedSupported = false
+    // The planes, phenomena and schemes sold with these decks are not implemented.
+    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

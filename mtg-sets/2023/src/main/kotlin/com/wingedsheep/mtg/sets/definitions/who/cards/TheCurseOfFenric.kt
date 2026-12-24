@@ -12,6 +12,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.OwnerDistribution
 import com.wingedsheep.sdk.scripting.targets.TargetObject
+import com.wingedsheep.sdk.scripting.targets.TargetOther
 
 val TheCurseOfFenric = card("The Curse of Fenric") {
     manaCost = "{2}{G}{W}"
@@ -50,12 +51,15 @@ val TheCurseOfFenric = card("The Curse of Fenric") {
             subtypes = setOf("Horror"),
             colors = null,
             name = "Fenric"
-        ) then Effects.SetBasePowerAndToughness(6, 6, creature, Duration.Permanent)
+        ) then Effects.SetBasePowerAndToughness(6, 6, creature, Duration.Permanent) then
+            Effects.AddCardType("LEGENDARY", creature, Duration.Permanent)
     }
 
     sagaChapter(3) {
         val mutant = target(TargetFilter(GameObjectFilter.Creature.withSubtype("Mutant")))
-        val fenric = target(TargetFilter(GameObjectFilter.Creature.named("Fenric")))
+        val fenric = target(TargetOther(
+            TargetObject(filter = TargetFilter(GameObjectFilter.Creature.named("Fenric"))), excludeSource = false
+        ))
         effect = Effects.Fight(mutant, fenric)
     }
 

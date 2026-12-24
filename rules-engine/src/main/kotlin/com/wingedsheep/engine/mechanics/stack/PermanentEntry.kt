@@ -398,6 +398,7 @@ internal class PermanentEntry(
                 com.wingedsheep.engine.state.components.battlefield.WasCastComponent(
                     castBy = spellComponent.castBy,
                     // Offering shares emerge's cost payment path but is a different keyword.
+                    sacrificed = spellComponent.sacrificedPermanents,
                     castUsing = when (val cost = spellComponent.alternativeCost) {
                         AlternativeCostType.EMERGE ->
                             Keyword.EMERGE.takeIf { EmergeCasts.printedEmerge(cardDef)?.offeringType == null }

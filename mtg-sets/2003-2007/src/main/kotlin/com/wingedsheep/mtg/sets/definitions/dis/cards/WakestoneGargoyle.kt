@@ -5,8 +5,11 @@ import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.CanAttackDespiteDefender
+import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val WakestoneGargoyle = card("Wakestone Gargoyle") {
     manaCost = "{3}{W}"
@@ -22,9 +25,11 @@ val WakestoneGargoyle = card("Wakestone Gargoyle") {
 
     activatedAbility {
         cost = Costs.Mana("{1}{W}")
-        effect = Effects.ForEachInGroup(GroupFilter(GameObjectFilter.Creature.youControl().withKeyword(Keyword.DEFENDER))) {
-            Effects.CanAttackDespiteDefenderThisTurn(it)
-        }
+        // Held by you, so it also covers creatures with defender you gain later this turn.
+        effect = Effects.GrantStaticAbility(
+            CanAttackDespiteDefender(filter = GroupFilter(GameObjectFilter.Creature.youControl().withKeyword(Keyword.DEFENDER))),
+            target = EffectTarget.Controller, duration = Duration.EndOfTurn
+        )
     }
 
     metadata {

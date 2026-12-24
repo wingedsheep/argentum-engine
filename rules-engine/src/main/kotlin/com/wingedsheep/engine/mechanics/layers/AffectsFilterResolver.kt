@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.mechanics.layers
 
 import com.wingedsheep.engine.handlers.predicates.matchesFilterTree
+import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
 import com.wingedsheep.engine.state.components.battlefield.chosenColor
 import com.wingedsheep.engine.state.components.battlefield.chosenSubtype
 import com.wingedsheep.engine.state.components.battlefield.CastChoicesComponent
@@ -238,7 +239,20 @@ internal class AffectsFilterResolver(
      * on (CR 613.8a); see [keywordsReadBy] and [readsAbilityPresence].
      */
     fun isAbilityDependentFilter(filter: AffectsFilter): Boolean =
-        keywordsReadBy(filter).isNotEmpty() || readsAbilityPresence(filter)
+        keywordsReadBy(filter).isNotEmpty() || readsAbilityPresence(filter) || readsManaAbility(filter)
+
+    /** "Each creature you control with a mana ability" (Raggadragga), settled once Layer 6 is done. */
+    private fun readsManaAbility(filter: AffectsFilter): Boolean {
+        fun reads(p: StatePredicate): Boolean = when (p) {
+            StatePredicate.HasManaAbility -> true
+            is StatePredicate.And -> p.predicates.any(::reads)
+            is StatePredicate.Or -> p.predicates.any(::reads)
+            is StatePredicate.Not -> reads(p.predicate)
+            else -> false
+        }
+        return filter is AffectsFilter.Generic &&
+            nestedFilters(filter.groupFilter.baseFilter).any { it.statePredicates.any(::reads) }
+    }
 
     /**
      * True when the filter reads power or toughness ("creatures with power 3 or less" — Temur
@@ -457,8 +471,14 @@ internal class AffectsFilterResolver(
         // Everything this resolver is handed is already a battlefield permanent, so the predicate
         // is trivially satisfied here; it only does work in PredicateEvaluator, where an object
         // that has left the battlefield can still be asked about.
+        StatePredicate.HasManaAbility -> container.get<CardComponent>()?.let { card ->
+            com.wingedsheep.engine.mechanics.AbilityPresence.hasManaAbilityMidProjection(
+                state, relationalProjection(), entityId, card,
+                hasGrantedByStatic = projectedValues[entityId]?.hasUnprojectedManaAbility == true
+            )
+        } == true
         // Script introspection needs a card registry, which this projection stage does not carry.
-        StatePredicate.HasManaAbility, is StatePredicate.HasActivatedAbilities -> false
+        is StatePredicate.HasActivatedAbilities -> false
         StatePredicate.IsOnBattlefield -> true
         is StatePredicate.InZone -> predicate.zone == com.wingedsheep.sdk.core.Zone.BATTLEFIELD
         StatePredicate.IsTapped -> container.has<TappedComponent>()
@@ -517,9 +537,21 @@ internal class AffectsFilterResolver(
             }
             player != null && defendingPlayer != null && player in state.sharedTurnTeam(defendingPlayer)
         }
-        // A referenced player ("that player") needs a trigger or effect context that projection
-        // doesn't carry; no static uses it today, so fail closed rather than guess.
-        is StatePredicate.IsAttackingPlayer -> false
+        // "Creatures attacking you" or "the last chosen player" (Triarch Stalker). Any other referenced
+        // player needs a trigger or effect context that projection doesn't carry, so it fails closed.
+        is StatePredicate.IsAttackingPlayer -> {
+            val reference = predicate.player
+            val player = when {
+                reference == com.wingedsheep.sdk.scripting.targets.EffectTarget.Controller -> sourceController
+                reference is com.wingedsheep.sdk.scripting.targets.EffectTarget.PlayerRef &&
+                    reference.player == com.wingedsheep.sdk.scripting.references.Player.ChosenOpponent ->
+                    sourceId?.let(state::getEntity)?.chosenOpponent()
+                else -> null
+            }
+            val defenderId = container.get<AttackingComponent>()?.defenderId
+            player != null && defenderId != null && (defenderId == player ||
+                predicate.orTheirPermanents && projectedController(state, defenderId, projectedValues) == player)
+        }
         StatePredicate.IsAttackingYouOrYourPlaneswalkers -> {
             val defenderId = container.get<AttackingComponent>()?.defenderId
             sourceController != null && defenderId != null && (
@@ -910,7 +942,7 @@ internal class AffectsFilterResolver(
         // PredicateEvaluator. Never match here.
         is StatePredicate.WasCast -> false
         // Stack-only, like WasCast: a permanent has no chosen targets.
-        StatePredicate.HasSingleTarget -> false
+        StatePredicate.HasSingleTarget, StatePredicate.HasTargets -> false
         StatePredicate.HasGreatestPower -> hasGreatestPowerInProjection(state, entityId, container, projectedValues)
         StatePredicate.HasLeastPowerAmongAllCreatures -> hasLeastPowerAmongAllCreaturesInProjection(state, entityId, container, projectedValues)
         // Relational minimum-mana-value matching is intended for point-of-use filters (targeting

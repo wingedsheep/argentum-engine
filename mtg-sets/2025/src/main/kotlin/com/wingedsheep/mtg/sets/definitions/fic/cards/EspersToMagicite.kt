@@ -27,7 +27,7 @@ val EspersToMagicite = card("Espers to Magicite") {
                 run(Effects.ReflexiveTrigger(action = Effects.Nothing, optional = false) {
                     val creature = target(TargetFilter(GameObjectFilter.Creature.inCollection(exiled), Zone.EXILE), optional = true)
                     effect = Effects.CreateTokenCopyOfTarget(
-                        creature, overrideCardTypes = setOf(CardType.ARTIFACT), overrideSubtypes = emptySet()
+                        creature, overrideCardTypes = setOf(CardType.ARTIFACT)
                     )
                 })
             }

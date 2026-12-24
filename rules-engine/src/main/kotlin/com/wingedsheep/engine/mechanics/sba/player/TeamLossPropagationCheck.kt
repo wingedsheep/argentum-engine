@@ -28,7 +28,9 @@ import com.wingedsheep.engine.state.components.player.PlayerLostComponent
  * can be knocked out while their teammates fight on. In a non-team game every player is a team of one,
  * so it never marks anyone regardless.
  */
-class TeamLossPropagationCheck : StateBasedActionCheck {
+class TeamLossPropagationCheck(
+    private val predicateEvaluator: com.wingedsheep.engine.handlers.PredicateEvaluator
+) : StateBasedActionCheck {
     override val name = "810.8a Team Loss Propagation"
     override val order = SbaOrder.TEAM_LOSS_PROPAGATION
 
@@ -48,7 +50,7 @@ class TeamLossPropagationCheck : StateBasedActionCheck {
                 newState = newState.updateEntity(teammate) { c ->
                     c.with(PlayerLostComponent(LossReason.TEAM_DEFEATED))
                 }
-                events.add(PlayerLostEvent(teammate, GameEndReason.TEAM_DEFEATED).capturePermanents(state))
+                events.add(PlayerLostEvent(teammate, GameEndReason.TEAM_DEFEATED).capturePermanents(state, predicateEvaluator))
             }
         }
 

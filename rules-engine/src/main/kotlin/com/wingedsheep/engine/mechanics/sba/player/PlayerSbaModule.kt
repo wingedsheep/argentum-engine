@@ -21,7 +21,7 @@ class PlayerSbaModule(
         CommanderDamageLossCheck(predicateEvaluator = zones.predicateEvaluator),
         PoisonLossCheck(predicateEvaluator = zones.predicateEvaluator),
         GameLossSourceChoiceCheck(zones, decisionHandler),
-        TeamLossPropagationCheck(),
+        TeamLossPropagationCheck(predicateEvaluator = zones.predicateEvaluator),
         PlayerLeavesGameCheck(zones, finishAbandonedResolution)
     )
 }

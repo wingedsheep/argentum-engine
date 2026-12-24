@@ -9,6 +9,8 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.TimingRule
+import com.wingedsheep.sdk.scripting.effects.CardDestination
+import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -34,9 +36,13 @@ val SlimefootAndSquee = card("Slimefoot and Squee") {
 
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{1}{B}{R}{G}"), Costs.Sacrifice(GameObjectFilter.Permanent.withSubtype("Saproling")))
-        val t = target(TargetFilter.CreatureInYourGraveyard.other(), optional = true)
-        effect = Effects.Move(EffectTarget.Self, Zone.BATTLEFIELD, fromZone = Zone.GRAVEYARD) then
-            Effects.Move(t, Zone.BATTLEFIELD, fromZone = Zone.GRAVEYARD)
+        target(TargetFilter.CreatureInYourGraveyard.other(), optional = true)
+        // One move, so each sees the other enter.
+        effect = Effects.Pipeline {
+            val self = filter(gather(CardSource.Entity(EffectTarget.Self)), GameObjectFilter.Any.currentlyIn(Zone.GRAVEYARD))
+            val both = shufflePile(listOf(self, gather(CardSource.ChosenTargets)))
+            move(both, CardDestination.ToZone(Zone.BATTLEFIELD))
+        }
         activateFromZone = Zone.GRAVEYARD
         timing = TimingRule.SorcerySpeed
     }

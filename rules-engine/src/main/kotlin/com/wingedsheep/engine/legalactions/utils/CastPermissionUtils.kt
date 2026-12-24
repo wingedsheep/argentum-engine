@@ -564,7 +564,9 @@ class CastPermissionUtils(
             val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
             for (ability in cardDef.liveStaticAbilities(state, entityId)) {
                 val active = activeStaticAbility(state, ability, entityId, playerId)
-                if (active is PlayLandsAndCastFilteredFromTopOfLibrary) {
+                if (active is PlayLandsAndCastFilteredFromTopOfLibrary &&
+                    !(active.oncePerTurn && state.getEntity(entityId)?.has<com.wingedsheep.engine.state.components.battlefield.CastFromTopOfLibraryUsesThisTurnComponent>() == true)
+                ) {
                     active.spellFilter?.let { filters += it }
                 }
             }
@@ -1008,17 +1010,22 @@ class CastPermissionUtils(
         return priceCounters(mapFirstManaComponent(cost) { it.withXAs(x) } ?: cost)
     }
 
-    /** A choice of base costs. Paying either one uses up the first power-up of the turn. */
-    fun mayPayZeroForPowerUp(
+    /**
+     * Whether [activatorId] may pay {0} for an ability of [onceOnlyKind]: they have a
+     * [com.wingedsheep.sdk.scripting.FreeFirstOnceOnlyAbilityEachTurn] for it and have activated none
+     * this turn. Paying either cost uses up the turn's first activation.
+     */
+    fun mayPayZeroForFirst(
         state: GameState,
         activatorId: EntityId,
         onceOnlyKind: OnceOnlyAbilityKind?,
-    ): Boolean = onceOnlyKind == OnceOnlyAbilityKind.POWER_UP &&
-            state.isActiveTurnFor(activatorId) &&
-            state.getEntity(activatorId)?.get<com.wingedsheep.engine.state.components.player.PermanentAbilitiesActivatedThisTurnComponent>()?.activatedPowerUp != true &&
-            hasActiveControllerPermission(state, activatorId) {
-                it is com.wingedsheep.sdk.scripting.ReduceActivatedAbilityCost && it.freeFirstPowerUp
-            }
+    ): Boolean = onceOnlyKind != null &&
+        state.getEntity(activatorId)
+            ?.get<com.wingedsheep.engine.state.components.player.PermanentAbilitiesActivatedThisTurnComponent>()
+            ?.onceOnlyKinds.orEmpty().none { it == onceOnlyKind } &&
+        hasActiveControllerPermission(state, activatorId) {
+            it is com.wingedsheep.sdk.scripting.FreeFirstOnceOnlyAbilityEachTurn && it.kind == onceOnlyKind
+        }
 
     /**
      * Reduce the generic portion of an activated ability's [cost] by any [ReduceActivatedAbilityCost]
@@ -1065,8 +1072,8 @@ class CastPermissionUtils(
         payPrintedCost: Boolean = false,
     ): AbilityCost {
         if (sourceId == null) return cost
-        val firstPowerUp = !payPrintedCost && mayPayZeroForPowerUp(state, activatorId, onceOnlyKind)
-        val base = if (firstPowerUp) mapFirstManaComponent(cost) { ManaCost.ZERO } ?: cost else cost
+        val free = !payPrintedCost && mayPayZeroForFirst(state, activatorId, onceOnlyKind)
+        val base = if (free) mapFirstManaComponent(cost) { ManaCost.ZERO } ?: cost else cost
         val taxed = ManaSymbolCosts.activation(state, base)
         val reduced =
             if (onceOnlyKind == OnceOnlyAbilityKind.POWER_UP) applyPowerUpSelfReduction(taxed, state, sourceId) else taxed

@@ -10,8 +10,13 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.ActivationRestriction
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
+import com.wingedsheep.sdk.scripting.effects.CardDestination
+import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val NemesisPhoenix = card("Nemesis Phoenix") {
@@ -28,7 +33,14 @@ val NemesisPhoenix = card("Nemesis Phoenix") {
 
     activatedAbility {
         cost = Costs.Mana("{2}{R}")
-        effect = Effects.Move(EffectTarget.Self, Zone.BATTLEFIELD, ZonePlacement.TappedAndAttacking)
+        effect = Effects.Pipeline {
+            move(
+                gather(CardSource.Entity(EffectTarget.Self)),
+                CardDestination.ToZone(Zone.BATTLEFIELD, Player.You, ZonePlacement.TappedAndAttacking),
+                filter = GameObjectFilter.Any.currentlyIn(Zone.GRAVEYARD),
+                attackDefender = EnteringAttackDefender.CONTROLLER_CHOOSES,
+            )
+        }
         activateFromZone = Zone.GRAVEYARD
         restrictions = listOf(ActivationRestriction.OnlyIfCondition(Conditions.All(Conditions.IsInStep(Step.DECLARE_ATTACKERS, yoursOnly = false), Conditions.CompareAmounts(DynamicAmounts.opponentsAttackedThisCombat(), ComparisonOperator.GTE, DynamicAmounts.fixed(2)))))
     }

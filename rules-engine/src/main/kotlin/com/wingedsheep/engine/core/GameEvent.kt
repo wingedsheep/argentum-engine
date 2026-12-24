@@ -2399,22 +2399,31 @@ data class PlayerLostEvent(
     val playerId: EntityId,
     val reason: GameEndReason,
     val message: String? = null,
-    val artifactsAndCreatures: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot> = emptyList()
+    /**
+     * What each delayed trigger with a `PlayerLostGameEvent.capture` remembers of this player's
+     * permanents, by the trigger's id: taken before CR 800.4a removes them or ends the effects that
+     * gave this player control of them.
+     */
+    val captured: Map<String, List<com.wingedsheep.engine.state.components.stack.EntitySnapshot>> = emptyMap()
 ) : GameEvent {
-    /** Capture before CR 800.4 removes the objects or ends control-changing effects. */
-    fun capturePermanents(state: com.wingedsheep.engine.state.GameState): PlayerLostEvent {
-        if (state.delayedTriggers.none {
-                (it.watchedEntityId == null || it.watchedEntityId == playerId) &&
-                    (it.trigger?.event as? com.wingedsheep.sdk.scripting.EventPattern.PlayerLostGameEvent)
-                        ?.captureArtifactsAndCreatures == true
-            }) return this
-        val projected = state.projectedState
-        return copy(artifactsAndCreatures = state.getBattlefield().mapNotNull { id ->
-            if (projected.getController(id) == playerId &&
-                (projected.isCreature(id) || projected.hasType(id, "ARTIFACT"))
-            ) com.wingedsheep.engine.state.components.identity.captureCopiableSnapshot(state, id)
-            else null
-        })
+    /** This event with [captured] read off [state], the game as the player loses. */
+    fun capturePermanents(
+        state: com.wingedsheep.engine.state.GameState,
+        predicateEvaluator: com.wingedsheep.engine.handlers.PredicateEvaluator,
+    ): PlayerLostEvent {
+        val captured = state.delayedTriggers.mapNotNull { delayed ->
+            val filter = (delayed.trigger?.event as? com.wingedsheep.sdk.scripting.EventPattern.PlayerLostGameEvent)
+                ?.capture ?: return@mapNotNull null
+            if (delayed.watchedEntityId != null && delayed.watchedEntityId != playerId) return@mapNotNull null
+            val projected = state.projectedState
+            val context = com.wingedsheep.engine.handlers.PredicateContext(
+                controllerId = delayed.controllerId, sourceId = delayed.sourceId
+            )
+            delayed.id to state.getBattlefield()
+                .filter { projected.getController(it) == playerId && predicateEvaluator.matches(state, projected, it, filter, context) }
+                .mapNotNull { com.wingedsheep.engine.state.components.identity.captureCopiableSnapshot(state, it) }
+        }
+        return if (captured.isEmpty()) this else copy(captured = captured.toMap())
     }
 }
 

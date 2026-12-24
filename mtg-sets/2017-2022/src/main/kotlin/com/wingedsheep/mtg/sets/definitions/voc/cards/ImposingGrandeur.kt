@@ -3,6 +3,7 @@ package com.wingedsheep.mtg.sets.definitions.voc.cards
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -21,10 +22,13 @@ val ImposingGrandeur = card("Imposing Grandeur") {
             DynamicAmounts.battlefield(Player.Each, commanders).maxManaValue(),
             DynamicAmounts.zone(Player.You, Zone.COMMAND, commanders).maxManaValue()
         )
-        effect = Effects.ForEachPlayer(
-            Player.ActivePlayerFirst,
-            Effects.May(Effects.Discard(DynamicAmounts.cardsInYourHand()) then Effects.DrawCards(greatest))
-        )
+        // Everyone decides in turn order before anyone discards (CR 101.4).
+        effect = Effects.Pipeline {
+            val participants = collectFrom(Player.ActivePlayerFirst) {
+                runStoringCollection { key -> Effects.May(Effects.StorePlayerIn(key), prompt = "Discard your hand and draw cards?") }
+            }
+            run(Effects.ForEachPlayer(participants.asPlayers, Patterns.Hand.discardHand() then Effects.DrawCards(greatest)))
+        }
     }
 
     metadata {

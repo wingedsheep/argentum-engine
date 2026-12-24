@@ -2,8 +2,10 @@ package com.wingedsheep.engine.mechanics.initiative
 
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.InitiativeTakenEvent
+import com.wingedsheep.engine.mechanics.monarch.DesignationDurations
 import com.wingedsheep.engine.mechanics.monarch.DesignationSuccession
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.sdk.core.PlayerDesignation
 import com.wingedsheep.sdk.model.EntityId
 
 /**
@@ -28,8 +30,11 @@ object InitiativeService {
     /** [playerId] takes the initiative (CR 726.3); the previous holder, if any, ceases to have it. */
     fun take(state: GameState, playerId: EntityId, sourceName: String): Pair<GameState, List<GameEvent>> {
         val previous = state.initiative
-        return state.copy(initiative = playerId) to
-            listOf(InitiativeTakenEvent(previousHolderId = previous, newHolderId = playerId, sourceName = sourceName))
+        val (after, ended) = DesignationDurations.endOnHandOff(
+            state, state.copy(initiative = playerId), PlayerDesignation.INITIATIVE
+        )
+        return after to
+            listOf(InitiativeTakenEvent(previousHolderId = previous, newHolderId = playerId, sourceName = sourceName)) + ended
     }
 
     /**
@@ -43,7 +48,7 @@ object InitiativeService {
     fun onPlayerLeft(state: GameState, leaver: EntityId): Pair<GameState, List<GameEvent>> {
         if (state.initiative != leaver) return state to emptyList()
         val successor = DesignationSuccession.successor(state)
-            ?: return state.copy(initiative = null) to emptyList()
+            ?: return DesignationDurations.endOnHandOff(state, state.copy(initiative = null), PlayerDesignation.INITIATIVE)
         return take(state, successor, SOURCE_NAME)
     }
 }

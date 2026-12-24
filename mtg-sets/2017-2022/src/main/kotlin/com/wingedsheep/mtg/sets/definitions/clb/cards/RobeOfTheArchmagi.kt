@@ -25,7 +25,7 @@ val RobeOfTheArchmagi = card("Robe of the Archmagi") {
     equipAbility("{4}")
 
     equipAbility("{1}", quality = "Shaman, Warlock, or Wizard",
-        targetFilter = TargetFilter((GameObjectFilter.Any.withSubtype("Shaman") or GameObjectFilter.Any.withSubtype("Warlock") or GameObjectFilter.Any.withSubtype("Wizard")).youControl()))
+        targetFilter = TargetFilter(GameObjectFilter.Creature.withAnySubtype("Shaman", "Warlock", "Wizard").youControl()))
 
     metadata {
         rarity = Rarity.RARE

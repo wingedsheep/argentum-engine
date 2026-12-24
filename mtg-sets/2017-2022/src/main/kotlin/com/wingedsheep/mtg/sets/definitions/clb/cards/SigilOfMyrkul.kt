@@ -22,13 +22,13 @@ val SigilOfMyrkul = card("Sigil of Myrkul") {
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.BEGIN_COMBAT)
-        effect = Effects.ReflexiveTrigger(
-            action = Patterns.Library.mill(1),
+        effect = Patterns.Library.mill(1) then Effects.If(Conditions.CreatureCardsInGraveyardAtLeast(4), Effects.ReflexiveTrigger(
+            action = Effects.Nothing,
             optional = false,
         ) {
             val chosen = target(TargetFilter.CreatureYouControl)
             effect = Effects.If(Conditions.CreatureCardsInGraveyardAtLeast(4), Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, chosen) then Effects.GrantKeyword(Keyword.DEATHTOUCH, chosen))
-        }
+        })
     }
 
     metadata {

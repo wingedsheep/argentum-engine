@@ -30,7 +30,7 @@ val TheWarGames = card("The War Games") {
             colors = setOf(Color.WHITE),
             tapped = true,
             imageUri = "https://cards.scryfall.io/normal/front/1/b/1b566e0d-5680-4b06-8360-b722beedef2e.jpg?1783914706"
-        ) then Effects.ForEachInCollection(CollectionSlot.CreatedTokens, Effects.GrantStaticAbility(Goaded(filter = GroupFilter.source()), EffectTarget.IterationEntity, Duration.WhileSourceOnBattlefield())))
+        ) then Effects.ForEachInCollection(CollectionSlot.CreatedTokens, Effects.GrantStaticAbility(Goaded(filter = GroupFilter.source()), EffectTarget.IterationEntity, Duration.WhileSourceOnBattlefield(), gainsAbility = false)))
     }
 
     sagaChapter(2) {
@@ -46,7 +46,9 @@ val TheWarGames = card("The War Games") {
             val cost = chooseUpTo(1, gather(GameObjectFilter.Creature.youControl().nontoken()))
             ifNotEmpty(cost) {
                 exile(cost)
-                exile(gather(GameObjectFilter.Permanent.withSubtype("Warrior")))
+                run(Effects.ReflexiveTrigger(action = Effects.Nothing, optional = false) {
+                    effect = Effects.Pipeline { exile(gather(GameObjectFilter.Permanent.withSubtype("Warrior"))) }
+                })
             }
         }
     }

@@ -15,6 +15,7 @@ data class SecretChoiceContinuation(
     val remainingPlayers: List<EntityId>,
     val numbers: Map<EntityId, Int> = emptyMap(),
     val entities: Map<EntityId, EntityId?> = emptyMap(),
+    val words: Map<EntityId, String> = emptyMap(),
     val decisionIds: Map<EntityId, String> = emptyMap(),
     val sourceName: String? = null,
     val controlledChoices: Map<EntityId, EntityId?> = emptyMap(),

@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantDynamicStats
 import com.wingedsheep.sdk.scripting.GrantKeyword
+import com.wingedsheep.sdk.scripting.GrantStaticAbility
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 val CriminalPast = card("Criminal Past") {
@@ -22,7 +23,10 @@ val CriminalPast = card("Criminal Past") {
     }
 
     staticAbility {
-        ability = GrantDynamicStats(GroupFilter(GameObjectFilter.Creature.commander().ownedByYou()), DynamicAmounts.creatureCardsInYourGraveyard(), DynamicAmounts.fixed(0))
+        ability = GrantStaticAbility(
+            GrantDynamicStats(GroupFilter.source(), DynamicAmounts.creatureCardsInYourGraveyard(), DynamicAmounts.fixed(0)),
+            GroupFilter(GameObjectFilter.Creature.commander().ownedByYou())
+        )
     }
 
     metadata {

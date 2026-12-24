@@ -280,6 +280,14 @@ class PlayLandHandler(
             }
         }
 
+        if (fromZone == Zone.LIBRARY) {
+            limitedTopOfLibraryLandGranter(state, action.playerId, action.cardId)?.let { granter ->
+                newState = newState.updateEntity(granter) { c ->
+                    c.with(com.wingedsheep.engine.state.components.battlefield.CastFromTopOfLibraryUsesThisTurnComponent(1, lastPlayed = action.cardId))
+                }
+            }
+        }
+
         // Record Muldrotha graveyard land permission usage
         if (fromZone == Zone.GRAVEYARD && graveyardZone.ownerId == action.playerId) {
             newState = recordGraveyardPlayPermissionUsage(newState, action.playerId, CardType.LAND.name)
@@ -899,6 +907,25 @@ class PlayLandHandler(
             else -> true
         }
         return riders.takeUnless { riderFreeRoute }
+    }
+
+    /** The "once each turn" permission this land play uses up; null when an unlimited one covers it. */
+    private fun limitedTopOfLibraryLandGranter(state: GameState, playerId: EntityId, cardId: EntityId): EntityId? {
+        var limited: EntityId? = null
+        for (entityId in state.getBattlefield(playerId)) {
+            val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
+            for (ability in cardDef.liveStaticAbilities(state, entityId)) {
+                val unwrapped = if (ability is ConditionalStaticAbility) {
+                    if (!evaluateStaticGate(state, ability.condition, entityId, playerId)) continue
+                    ability.ability
+                } else ability
+                if (unwrapped is PlayFromTopOfLibrary) return null
+                if (unwrapped is PlayLandsAndCastFilteredFromTopOfLibrary &&
+                    unwrapped.allowsLand(predicateEvaluator, state, playerId, entityId, cardId)
+                ) if (unwrapped.oncePerTurn) limited = limited ?: entityId else return null
+            }
+        }
+        return limited
     }
 
     private fun hasPlayFromTopOfLibrary(state: GameState, playerId: EntityId, cardId: EntityId): Boolean {

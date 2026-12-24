@@ -35,7 +35,7 @@ class VoteContinuationResumer : ContinuationResumerModule {
         val cast = listOfNotNull(choice?.let { VoteCastEvent(voter, it, continuation.sourceId, continuation.sourceName) })
         val ballots = continuation.ballots + cast
         val events = if (continuation.secret) emptyList() else cast
-        val extra = if (continuation.choiceOnly) 0 else if (continuation.optionalVotesRemaining > 0) continuation.optionalVotesRemaining - 1
+        val extra = if (continuation.optionalVotesRemaining > 0) continuation.optionalVotesRemaining - 1
             else state.controlledBattlefield(voter).count {
                 state.projectedState.hasKeyword(it, com.wingedsheep.sdk.core.AbilityFlag.MAY_VOTE_AGAIN)
             }
@@ -69,9 +69,8 @@ class VoteContinuationResumer : ContinuationResumerModule {
         val newState = exposeOutputsToNextFrame(state, PipelineOutputs(numbers = numbers, collections = collections))
         val reveal = if (continuation.secret) ballots else events
         val announcements = if (continuation.secret) ballots.mapIndexed { index, ballot ->
-            DecisionSubmittedEvent("vote-$index", ballot.playerId, if (continuation.choiceOnly) "Chose ${ballot.choice}" else "Revealed vote: ${ballot.choice}")
+            DecisionSubmittedEvent("vote-$index", ballot.playerId, "Revealed vote: ${ballot.choice}")
         } else emptyList()
-        if (continuation.choiceOnly) return checkForMore(newState, announcements)
         return checkForMore(newState, reveal + announcements + VotingFinishedEvent(ballots))
     }
 }

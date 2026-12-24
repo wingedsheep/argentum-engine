@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.fic.cards
 
+import com.wingedsheep.sdk.core.PlayerDesignation
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
@@ -12,6 +13,7 @@ import com.wingedsheep.sdk.scripting.ModifyStats
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
+import com.wingedsheep.sdk.scripting.references.Player
 
 val GarlandRoyalKidnapper = card("Garland, Royal Kidnapper") {
     manaCost = "{2}{U}{B}"
@@ -33,7 +35,7 @@ val GarlandRoyalKidnapper = card("Garland, Royal Kidnapper") {
     triggeredAbility {
         trigger = Triggers.anOpponent.becomesTheMonarch()
         val t = target(TargetFilter(GameObjectFilter.Creature.controlledByTriggeringPlayer()))
-        effect = Effects.GainControl(t, Duration.WhileTriggeringPlayerIsMonarch)
+        effect = Effects.GainControl(t, Duration.WhilePlayerHasDesignation(Player.TriggeringPlayer, PlayerDesignation.MONARCH))
     }
 
     val stolen = GroupFilter(GameObjectFilter.Creature.withControllerPredicate(

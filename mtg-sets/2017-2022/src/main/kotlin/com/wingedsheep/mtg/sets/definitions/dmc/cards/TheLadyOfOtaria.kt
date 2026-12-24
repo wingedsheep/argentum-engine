@@ -35,7 +35,7 @@ val TheLadyOfOtaria = card("The Lady of Otaria") {
 
     triggeredAbility {
         trigger = Triggers.anyPlayer.beginningOf(Step.END)
-        interveningIf = Conditions.PermanentPutIntoZoneFromBattlefieldThisTurn(Zone.GRAVEYARD, CardType.LAND)
+        interveningIf = Conditions.PermanentPutIntoZoneFromBattlefieldThisTurn(Zone.GRAVEYARD, CardType.LAND, byController = true)
         effect = Effects.Pipeline {
             val cards = gather(CardSource.TopOfLibrary(4), revealed = true)
             val (chosen, rest) = chooseAnyNumberSplit(

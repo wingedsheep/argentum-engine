@@ -311,11 +311,13 @@ data class CreateTokenEffect(
         val newPower = dynamicPower?.applyTextReplacement(replacer)
         val newToughness = dynamicToughness?.applyTextReplacement(replacer)
         val newStatics = staticAbilities.applyTextReplacement(replacer)
-        return if (newCount === count && newPower === dynamicPower && newToughness === dynamicToughness &&
+        val newCounters = dynamicInitialCounters.mapValues { (_, amount) -> amount.applyTextReplacement(replacer) }
+        return if (newCounters == dynamicInitialCounters && newCount === count && newPower === dynamicPower && newToughness === dynamicToughness &&
             newStatics === staticAbilities && newTypes == creatureTypes && newColors == colors &&
             newAbilities === activatedAbilities) this
         else copy(count = newCount, creatureTypes = newTypes, colors = newColors, activatedAbilities = newAbilities,
-            dynamicPower = newPower, dynamicToughness = newToughness, staticAbilities = newStatics)
+            dynamicPower = newPower, dynamicToughness = newToughness, staticAbilities = newStatics,
+            dynamicInitialCounters = newCounters)
     }
 }
 
@@ -393,7 +395,10 @@ data class CreatePredefinedTokenEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newDynamicCount = dynamicCount?.applyTextReplacement(replacer)
-        return if (newDynamicCount === dynamicCount) this else copy(dynamicCount = newDynamicCount)
+        val newPower = dynamicPower?.applyTextReplacement(replacer)
+        val newToughness = dynamicToughness?.applyTextReplacement(replacer)
+        return if (newDynamicCount === dynamicCount && newPower === dynamicPower && newToughness === dynamicToughness) this
+        else copy(dynamicCount = newDynamicCount, dynamicPower = newPower, dynamicToughness = newToughness)
     }
 }
 

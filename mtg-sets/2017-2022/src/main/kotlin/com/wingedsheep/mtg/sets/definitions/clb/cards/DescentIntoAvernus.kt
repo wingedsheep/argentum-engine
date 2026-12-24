@@ -20,7 +20,7 @@ val DescentIntoAvernus = card("Descent into Avernus") {
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
-        effect = Effects.AddCounters(CounterType.DESCENT, 2, EffectTarget.Self) then Effects.ForEachPlayer(Player.Each, Effects.CreatePredefinedToken("Treasure", count = DynamicAmounts.countersOnSelf(CounterType.DESCENT), controller = EffectTarget.IterationEntity)) then Effects.DealDamage(DynamicAmounts.countersOnSelf(CounterType.DESCENT), EffectTarget.PlayerRef(Player.Each))
+        effect = Effects.AddCounters(CounterType.DESCENT, 2, EffectTarget.Self) then Effects.ForEachPlayer(Player.Each, Effects.CreatePredefinedToken("Treasure", count = DynamicAmounts.countersOnSelf(CounterType.DESCENT), controller = EffectTarget.Controller)) then Effects.DealDamage(DynamicAmounts.countersOnSelf(CounterType.DESCENT), EffectTarget.PlayerRef(Player.Each))
     }
 
     metadata {

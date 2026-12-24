@@ -11,6 +11,8 @@ import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.ManaSpellRider
 import com.wingedsheep.sdk.scripting.effects.ManaSpentAsAnyColor
+import com.wingedsheep.sdk.scripting.events.DamageType
+import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -54,7 +56,17 @@ data class CrewSaddleContribution(
                 else -> "saddles Mounts and crews Vehicles"
             }
             return when {
-                multiplier == 3 -> "This creature $verbs as though its power were tripled"
+                multiplier != 1 -> {
+                    val stat = characteristic.name.lowercase()
+                    val scaled = when (multiplier) {
+                        2 -> "doubled"
+                        3 -> "tripled"
+                        else -> "multiplied by $multiplier"
+                    }
+                    val using = if (characteristic == CrewSaddleCharacteristic.POWER) "as though its power were $scaled"
+                    else "using its $stat $scaled"
+                    "This creature $verbs $using" + if (modifier == 0) "" else " with a ${modifier.signed()} modifier"
+                }
                 characteristic == CrewSaddleCharacteristic.TOUGHNESS && modifier == 0 ->
                     "This creature $verbs using its toughness rather than its power"
                 characteristic == CrewSaddleCharacteristic.POWER && modifier > 0 ->
@@ -402,9 +414,12 @@ data class AdditionalManaOnSourceTap(
     /** What the added mana may be spent on (Snowfall: only cumulative upkeep costs). Needs [optional]. */
     val restriction: com.wingedsheep.sdk.scripting.effects.ManaRestriction? = null,
     /** Who adds the bonus: "that player" / "you" (the tapper) or "its controller". */
-    val recipient: BonusManaRecipient = BonusManaRecipient.TAPPING_PLAYER
+    val recipient: BonusManaRecipient = BonusManaRecipient.TAPPING_PLAYER,
+    /** "Add an additional one mana of any color": the player adding it picks the color (Regal Behemoth). */
+    val anyColor: Boolean = false
 ) : StaticAbility {
     init {
+        require(!anyColor || (color == null && !optional && rider == null)) { "An any-color bonus has no fixed color, option or rider" }
         require(!optional || color != null) { "An optional mana bonus needs a fixed color" }
         require(restriction == null || optional) { "Only an optional mana bonus carries a spending restriction" }
     }
@@ -423,6 +438,10 @@ data class AdditionalManaOnSourceTap(
         )
         append(", ")
         when {
+            anyColor -> append(
+                (if (recipient == BonusManaRecipient.PERMANENT_CONTROLLER) "its controller adds" else "add") +
+                    " an additional ${amount.description} mana of any color."
+            )
             optional && color != null -> {
                 append(if (recipient == BonusManaRecipient.PERMANENT_CONTROLLER) "its controller" else "that player")
                 append(" may add an additional ${amount.description} {${color.symbol}}.")
@@ -960,9 +979,11 @@ data class PlayLandsAndCastFilteredFromTopOfLibrary(
     val spellFilter: GameObjectFilter?,
     val landFilter: GameObjectFilter = GameObjectFilter.Land,
     val castThisWayRider: ManaSpellRider? = null,
+    /** "Once each turn": one land or spell per turn, counted on the granting permanent (The Fourth Doctor). */
+    val oncePerTurn: Boolean = false,
 ) : StaticAbility {
     override val description: String = buildString {
-        append("You may play ")
+        append(if (oncePerTurn) "Once each turn, you may play " else "You may play ")
         append(if (landFilter == GameObjectFilter.Land) "lands" else "${landFilter.description}s")
         if (spellFilter != null) append(" and cast spells matching ${spellFilter.description}")
         append(" from the top of your library.")
@@ -2535,20 +2556,48 @@ data object AdditionalLifeGainTriggers : StaticAbility {
         "If you gaining life causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time"
 }
 
+/**
+ * If matching damage causes a triggered ability of a permanent you control to trigger, that ability
+ * triggers an additional time (CR 603.2d). The **damage-cause** analogue of
+ * [AdditionalAttackTriggers] and [AdditionalDeathTriggers]; neither takes this axis, because damage
+ * has two ends to match (what deals it and what is dealt it) plus a combat/noncombat kind.
+ *
+ * - "a creature you control dealing combat damage to a player" (Felix Five-Boots) is
+ *   `AdditionalDamageTriggers(sourceFilter = Creature.youControl(), recipient = Recipient.AnyPlayer,
+ *   damageType = DamageType.Combat)`.
+ * - "a creature you control being dealt damage" (Wayta, Trainer Prodigy) is
+ *   `AdditionalDamageTriggers(recipient = Recipient.CreatureYouControl)`.
+ *
+ * [sourceFilter] `null` means any source. Both ends are read as they were when the damage was dealt
+ * (CR 603.10) and relative to this ability's controller. Only abilities that trigger on the damage
+ * itself are doubled, not ones that trigger on its results, such as life gained from lifelink.
+ * Multiple copies are additive: N copies add N extra firings of each affected trigger.
+ */
+@SerialName("AdditionalDamageTriggers")
 @Serializable
-@SerialName("AdditionalCombatDamageToPlayerTriggers")
-data object AdditionalCombatDamageToPlayerTriggers : StaticAbility {
-    override val description: String =
-        "If a creature you control dealing combat damage to a player causes a triggered ability " +
-            "of a permanent you control to trigger, that ability triggers an additional time"
-}
+data class AdditionalDamageTriggers(
+    val sourceFilter: GameObjectFilter? = null,
+    val recipient: Recipient = Recipient.Any,
+    val damageType: DamageType = DamageType.Any,
+) : StaticAbility {
+    override val description: String
+        get() {
+            val damage = if (damageType == DamageType.Any) "damage" else "${damageType.description} damage"
+            val cause = when {
+                sourceFilter == null -> "${recipient.description} being dealt $damage"
+                recipient == Recipient.Any -> "${sourceFilter.description} dealing $damage"
+                else -> "${sourceFilter.description} dealing $damage to ${recipient.description}"
+            }
+            return "If $cause causes a triggered ability of a permanent you control to trigger, " +
+                "that ability triggers an additional time"
+        }
 
-/** CR 603.2d — damage to your creature causes an ability of a permanent you control to trigger. */
-@Serializable
-@SerialName("AdditionalDamageReceivedTriggers")
-data object AdditionalDamageReceivedTriggers : StaticAbility {
-    override val description: String =
-        "If a creature you control being dealt damage causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time"
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newSource = sourceFilter?.applyTextReplacement(replacer)
+        val newRecipient = recipient.applyTextReplacement(replacer)
+        return if (newSource === sourceFilter && newRecipient === recipient) this
+        else copy(sourceFilter = newSource, recipient = newRecipient)
+    }
 }
 
 /**
@@ -2728,6 +2777,22 @@ data object EquipAbilitiesAtInstantSpeed : StaticAbility {
 @Serializable
 data object FreeFirstEquipEachTurn : StaticAbility {
     override val description: String = "You may pay {0} rather than pay the equip cost of the first equip ability you activate each turn"
+}
+
+/**
+ * The controller may pay {0} rather than the [kind] cost of the first [kind] ability they activate each
+ * turn. Advancing the Spirit's "during each of your turns" wraps it in a [ConditionalStaticAbility]
+ * with `Conditions.IsYourTurn`.
+ *
+ * The {0} replaces the mana in the cost, before taxes and reductions; other costs are still paid.
+ * `ActivateAbility.payPrintedCost` declines it. Either way the activation is the turn's first, and so
+ * is one made before this permission existed (`PermanentAbilitiesActivatedThisTurnComponent`).
+ */
+@SerialName("FreeFirstOnceOnlyAbilityEachTurn")
+@Serializable
+data class FreeFirstOnceOnlyAbilityEachTurn(val kind: OnceOnlyAbilityKind) : StaticAbility {
+    override val description: String =
+        "You may pay {0} rather than pay the ${kind.displayName} cost of the first ${kind.displayName} ability you activate each turn"
 }
 
 /**

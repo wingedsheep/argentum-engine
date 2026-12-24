@@ -3354,17 +3354,9 @@
                     }
                 },
                 "effect": {
-                    "type": "ForEach",
-                    "space": {
-                        "type": "IterationSpace.Group",
-                        "filter": {
-                            "baseFilter": "creature name:Leitmotif Composer"
-                        }
-                    },
-                    "body": {
-                        "type": "GrantKeyword",
-                        "keyword": "CANT_BE_BLOCKED",
-                        "target": "IterationEntity"
+                    "type": "CantBeBlockedGroup",
+                    "filter": {
+                        "baseFilter": "creature name:Leitmotif Composer"
                     }
                 }
             }
@@ -5170,12 +5162,14 @@
                     "dynamicPower": {
                         "type": "SpellsCastThisTurn",
                         "filter": "instant|sorcery",
-                        "maxManaValue": true
+                        "aggregation": "MAX",
+                        "property": "MANA_VALUE"
                     },
                     "dynamicToughness": {
                         "type": "SpellsCastThisTurn",
                         "filter": "instant|sorcery",
-                        "maxManaValue": true
+                        "aggregation": "MAX",
+                        "property": "MANA_VALUE"
                     }
                 },
                 "interveningIf": {

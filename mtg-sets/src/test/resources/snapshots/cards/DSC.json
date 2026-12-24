@@ -229,13 +229,24 @@
                     }
                 },
                 "rider": {
-                    "type": "DealDamage",
-                    "amount": {
-                        "type": "Fixed",
-                        "amount": 1
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "EntityMatches",
+                            "entity": "Self",
+                            "filter": "tapped"
+                        }
                     },
-                    "target": "Controller",
-                    "damageSource": "TriggeringEntity"
+                    "then": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "target": "Controller",
+                        "damageSource": "TriggeringEntity"
+                    }
                 }
             }
         ]
@@ -1087,14 +1098,28 @@
                             "prompt": "Exile this permanent to prevent a land search?"
                         },
                         "then": {
-                            "type": "MoveToZone",
-                            "target": "IterationEntity",
-                            "destination": "Exile"
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "Entity",
+                                "entity": "IterationEntity"
+                            },
+                            "storeAs": "entities3"
                         },
                         "decisionMaker": {
                             "type": "PlayerRef",
                             "player": "ControllerOfIterationEntity"
                         }
+                    },
+                    "collectCollections": {
+                        "entities3": "collected2"
+                    }
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "collected2",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Exile"
                     }
                 },
                 {
@@ -1105,7 +1130,7 @@
                             "IsOnBattlefield"
                         ]
                     },
-                    "storeMatching": "matching2"
+                    "storeMatching": "matching5"
                 },
                 {
                     "type": "Gated",
@@ -1113,7 +1138,7 @@
                         "type": "Gate.WhenCondition",
                         "condition": {
                             "type": "CollectionContainsMatch",
-                            "collection": "matching2"
+                            "collection": "matching5"
                         }
                     },
                     "then": {
@@ -1136,7 +1161,7 @@
                                     "type": "ChooseUpTo",
                                     "count": {
                                         "type": "VariableReference",
-                                        "variableName": "matching2_count"
+                                        "variableName": "matching5_count"
                                     }
                                 },
                                 "storeSelected": "found",
@@ -4046,6 +4071,25 @@
                     "type": "Composite",
                     "effects": [
                         {
+                            "type": "FilterCollection",
+                            "from": "trigger.captured",
+                            "filter": {
+                                "statePredicates": [
+                                    {
+                                        "type": "InZone",
+                                        "zone": "Battlefield"
+                                    }
+                                ]
+                            },
+                            "storeMatching": "matching0"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "matching0",
+                            "collectionFilter": "GreatestPower",
+                            "storeMatching": "matching1"
+                        },
+                        {
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
@@ -4053,11 +4097,11 @@
                                     "baseFilter": "land"
                                 }
                             },
-                            "storeAs": "gathered0"
+                            "storeAs": "gathered2"
                         },
                         {
                             "type": "SelectFromCollection",
-                            "from": "gathered0",
+                            "from": "gathered2",
                             "selection": {
                                 "type": "ChooseUpTo",
                                 "count": {
@@ -4067,15 +4111,16 @@
                                         "amount": 0
                                     },
                                     "right": {
-                                        "type": "AggregateBattlefield",
-                                        "player": "You",
-                                        "filter": "creature attacking",
-                                        "aggregation": "MAX",
-                                        "property": "POWER"
+                                        "type": "EntityProperty",
+                                        "entity": {
+                                            "type": "PipelineTarget",
+                                            "collectionName": "matching1"
+                                        },
+                                        "numericProperty": "Power"
                                     }
                                 }
                             },
-                            "storeSelected": "selected1",
+                            "storeSelected": "selected3",
                             "prompt": "Choose lands to untap",
                             "useTargetingUI": true
                         },
@@ -4083,7 +4128,7 @@
                             "type": "ForEach",
                             "space": {
                                 "type": "IterationSpace.Collection",
-                                "collection": "selected1"
+                                "collection": "selected3"
                             },
                             "body": {
                                 "type": "TapUntap",
@@ -5376,65 +5421,103 @@
                         {
                             "label": "Odd",
                             "effect": {
-                                "type": "ForEach",
-                                "space": {
-                                    "type": "IterationSpace.Group",
-                                    "filter": {
-                                        "baseFilter": "creature"
-                                    }
-                                },
-                                "body": {
-                                    "type": "Gated",
-                                    "gate": {
-                                        "type": "Gate.WhenCondition",
-                                        "condition": {
-                                            "type": "NumberMatches",
-                                            "amount": {
-                                                "type": "EntityProperty",
-                                                "entity": "IterationEntity",
-                                                "numericProperty": "Power"
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "ForEach",
+                                        "space": {
+                                            "type": "IterationSpace.Group",
+                                            "filter": {
+                                                "baseFilter": "creature"
+                                            }
+                                        },
+                                        "body": {
+                                            "type": "Gated",
+                                            "gate": {
+                                                "type": "Gate.WhenCondition",
+                                                "condition": {
+                                                    "type": "NumberMatches",
+                                                    "amount": {
+                                                        "type": "EntityProperty",
+                                                        "entity": "IterationEntity",
+                                                        "numericProperty": "Power"
+                                                    },
+                                                    "property": "Odd"
+                                                }
                                             },
-                                            "property": "Odd"
+                                            "then": {
+                                                "type": "GatherCards",
+                                                "source": {
+                                                    "type": "Entity",
+                                                    "entity": "IterationEntity"
+                                                },
+                                                "storeAs": "entities4"
+                                            }
+                                        },
+                                        "collectCollections": {
+                                            "entities4": "collected5"
                                         }
                                     },
-                                    "then": {
-                                        "type": "MoveToZone",
-                                        "target": "IterationEntity",
-                                        "destination": "Hand"
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "collected5",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Hand"
+                                        }
                                     }
-                                }
+                                ]
                             }
                         },
                         {
                             "label": "Even",
                             "effect": {
-                                "type": "ForEach",
-                                "space": {
-                                    "type": "IterationSpace.Group",
-                                    "filter": {
-                                        "baseFilter": "creature"
-                                    }
-                                },
-                                "body": {
-                                    "type": "Gated",
-                                    "gate": {
-                                        "type": "Gate.WhenCondition",
-                                        "condition": {
-                                            "type": "NumberMatches",
-                                            "amount": {
-                                                "type": "EntityProperty",
-                                                "entity": "IterationEntity",
-                                                "numericProperty": "Power"
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "ForEach",
+                                        "space": {
+                                            "type": "IterationSpace.Group",
+                                            "filter": {
+                                                "baseFilter": "creature"
+                                            }
+                                        },
+                                        "body": {
+                                            "type": "Gated",
+                                            "gate": {
+                                                "type": "Gate.WhenCondition",
+                                                "condition": {
+                                                    "type": "NumberMatches",
+                                                    "amount": {
+                                                        "type": "EntityProperty",
+                                                        "entity": "IterationEntity",
+                                                        "numericProperty": "Power"
+                                                    },
+                                                    "property": "Even"
+                                                }
                                             },
-                                            "property": "Even"
+                                            "then": {
+                                                "type": "GatherCards",
+                                                "source": {
+                                                    "type": "Entity",
+                                                    "entity": "IterationEntity"
+                                                },
+                                                "storeAs": "entities8"
+                                            }
+                                        },
+                                        "collectCollections": {
+                                            "entities8": "collected9"
                                         }
                                     },
-                                    "then": {
-                                        "type": "MoveToZone",
-                                        "target": "IterationEntity",
-                                        "destination": "Hand"
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "collected9",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Hand"
+                                        }
                                     }
-                                }
+                                ]
                             }
                         }
                     ]

@@ -26,7 +26,8 @@ val MutalithVortexBeast = card("Mutalith Vortex Beast") {
             Player.EachOpponent,
             Effects.FlipCoin(
                 wonEffect = Effects.DrawCards(1, EffectTarget.PlayerRef(Player.ControllerOfSource)),
-                lostEffect = Effects.DealDamage(3, EffectTarget.Controller)
+                lostEffect = Effects.DealDamage(3, EffectTarget.Controller),
+                flipper = EffectTarget.PlayerRef(Player.ControllerOfSource)
             )
         )
     }

@@ -1,17 +1,18 @@
 package com.wingedsheep.mtg.sets.definitions.`40k`.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.effects.CardOrder
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.FaceDownMode
 import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val TriumphOfSaintKatherine = card("Triumph of Saint Katherine") {
     manaCost = "{4}{W}"
@@ -32,12 +33,16 @@ val TriumphOfSaintKatherine = card("Triumph of Saint Katherine") {
         trigger = Triggers.self.dies()
         triggerRestriction = Conditions.PlayerIs(Player.OwnerOfSource, Player.You)
         effect = Effects.Pipeline {
-            val creature = storeEntity(EffectTarget.Self)
+            val creature = gather(CardSource.FromZone(Zone.GRAVEYARD, Player.You, GameObjectFilter.Any.sourceItself()))
             val cards = gather(CardSource.TopOfLibrary(6))
-            exile(creature, faceDown = FaceDownMode.HIDDEN)
-            exile(cards, faceDown = FaceDownMode.HIDDEN)
-            val pile = shufflePile(listOf(creature, cards))
-            toLibraryTop(pile, order = CardOrder.Preserve)
+            ifNotEmpty(creature) {
+                ifNotEmpty(cards, minSize = 6) {
+                    exile(creature, faceDown = FaceDownMode.HIDDEN)
+                    exile(cards, faceDown = FaceDownMode.HIDDEN)
+                    val pile = shufflePile(listOf(creature, cards))
+                    toLibraryTop(pile, order = CardOrder.Preserve)
+                }
+            }
         }
     }
 

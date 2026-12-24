@@ -27,16 +27,20 @@ import kotlinx.serialization.Serializable
  *
  * @property subtype The creature subtype to add (e.g., "Knight")
  * @property filter What this ability applies to; defaults to the source, NOT the enchanted creature
+ * @property includeOwnedCardsOutsideBattlefield Whether cards the controller owns outside the
+ *   battlefield and the stack that match the card predicates of [filter] have the subtype too
+ *   (Dune Chanter). No printed card extends a fixed subtype to spells, so unlike [GrantCardType]
+ *   there is no flag for them.
  */
 @SerialName("GrantSubtype")
 @Serializable
 data class GrantSubtype(
     val subtype: String,
     val filter: GroupFilter = GroupFilter.source(),
-    /** Also grant this subtype to cards of this type you own outside the battlefield. */
-    val ownedCardType: com.wingedsheep.sdk.core.CardType? = null
+    val includeOwnedCardsOutsideBattlefield: Boolean = false
 ) : StaticAbility {
-    override val description: String = "is a $subtype in addition to its other types"
+    override val description: String = "is a $subtype in addition to its other types" +
+        if (includeOwnedCardsOutsideBattlefield) "; so are your matching cards outside the battlefield" else ""
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newSubtype = replacer.replaceCreatureType(subtype)
         val newFilter = filter.applyTextReplacement(replacer)
@@ -268,13 +272,16 @@ data class RemoveCardType(
  *
  * @property supertype The supertype to add (e.g., "LEGENDARY")
  * @property filter What this ability applies to (typically AttachedCreature for auras)
+ * @property ownedZones Zones other than the battlefield where cards the controller owns that match
+ *   the card predicates of [filter] have the supertype too. A set of zones instead of the
+ *   `includeOwnedCardsOutsideBattlefield` flag of [GrantCardType], because "land cards in your
+ *   library are basic" (Rootpath Purifier) leaves out the cards in every other zone.
  */
 @SerialName("GrantSupertype")
 @Serializable
 data class GrantSupertype(
     val supertype: String,
     val filter: GroupFilter = GroupFilter.attachedCreature(),
-    /** Additionally apply the card predicates to cards in these zones of your own. */
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val ownedZones: Set<Zone> = emptySet()

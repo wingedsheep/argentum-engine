@@ -3,10 +3,12 @@ package com.wingedsheep.mtg.sets.definitions.clb.cards
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 
 val AmberGristleOMaul = card("Amber Gristle O'Maul") {
     manaCost = "{3}{R}"
@@ -23,7 +25,10 @@ val AmberGristleOMaul = card("Amber Gristle O'Maul") {
 
     triggeredAbility {
         trigger = Triggers.self.attacks()
-        effect = Effects.May(Effects.IfYouDo(Effects.Discard(DynamicAmounts.cardsInYourHand()), Effects.DrawCards(DynamicAmounts.opponentsAttackedThisCombat())))
+        effect = Effects.May(Effects.IfYouDo(
+            Patterns.Hand.discardHand(), Effects.DrawCards(DynamicAmounts.opponentsAttackedThisCombat()),
+            successCriterion = SuccessCriterion.Always
+        ))
     }
 
     keywordAbility(KeywordAbility.chooseABackground())

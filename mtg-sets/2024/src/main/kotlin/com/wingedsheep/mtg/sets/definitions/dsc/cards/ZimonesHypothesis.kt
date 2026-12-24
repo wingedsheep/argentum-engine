@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.dsc.cards
 
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
@@ -8,6 +9,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.conditions.Condition
+import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.EffectChoice
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -27,10 +29,11 @@ val ZimonesHypothesis = card("Zimone's Hypothesis") {
             )
             run(Effects.AddCountersToCollection(chosen, CounterType.PLUS_ONE_PLUS_ONE))
             val power = DynamicAmounts.powerOf(EffectTarget.IterationEntity)
-            fun bounceIf(condition: Condition) = Effects.ForEachInGroup(
-                GroupFilter.AllCreatures,
-                Effects.If(condition, Effects.ReturnToHand(EffectTarget.IterationEntity))
-            )
+            // Picked before any of them leaves, so a departing lord doesn't change the others' parity.
+            fun bounceIf(condition: Condition) = Effects.Pipeline {
+                val matching = collectFrom(GroupFilter.AllCreatures) { storeEntity(onlyIf = condition) }
+                move(matching, CardDestination.ToZone(Zone.HAND))
+            }
             run(Effects.ChooseAction(listOf(
                 EffectChoice("Odd", bounceIf(Conditions.AmountIsOdd(power))),
                 EffectChoice("Even", bounceIf(Conditions.AmountIsEven(power)))

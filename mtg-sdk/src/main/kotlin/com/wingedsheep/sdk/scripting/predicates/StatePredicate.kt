@@ -265,9 +265,12 @@ sealed interface StatePredicate {
     @SerialName("IsAttackingPlayer")
     @Serializable
     data class IsAttackingPlayer(
-        val player: com.wingedsheep.sdk.scripting.targets.EffectTarget
+        val player: com.wingedsheep.sdk.scripting.targets.EffectTarget,
+        /** Also a planeswalker or battle they control: "attacking its owner or a permanent its owner controls" (Become the Pilot). */
+        val orTheirPermanents: Boolean = false
     ) : Entity {
-        override val description: String = "attacking ${player.description}"
+        override val description: String =
+            "attacking ${player.description}" + if (orTheirPermanents) " or a permanent they control" else ""
     }
 
     @SerialName("IsAttackingYouOrYourPlaneswalkers")
@@ -1890,6 +1893,13 @@ sealed interface StatePredicate {
     @Serializable
     data object HasSingleTarget : Entity {
         override val description: String = "with a single target"
+    }
+
+    /** A spell or ability on the stack that has at least one target ("with one or more targets", Wyll's Reversal). */
+    @SerialName("HasTargets")
+    @Serializable
+    data object HasTargets : Entity {
+        override val description: String = "with one or more targets"
     }
 
     /**

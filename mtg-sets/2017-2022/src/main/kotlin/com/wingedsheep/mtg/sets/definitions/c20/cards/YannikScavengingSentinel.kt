@@ -59,7 +59,7 @@ val YannikScavengingSentinel = card("Yannik, Scavenging Sentinel") {
                 ifNotEmpty(chosen) {
                     val power = storeNumber(DynamicAmounts.powerOf(chosen.asTarget))
                     run(Effects.ReflexiveTrigger(
-                        action = Effects.ExileUntilLeaves(chosen.asTarget),
+                        action = Effects.MoveUntilSourceLeaves(chosen.asTarget, Zone.EXILE),
                         optional = false,
                     ) {
                         targets(TargetFilter.Creature, optional = true, dynamicMaxCount = power.amount)

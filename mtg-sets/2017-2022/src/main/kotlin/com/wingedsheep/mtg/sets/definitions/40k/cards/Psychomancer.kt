@@ -23,7 +23,11 @@ val Psychomancer = card("Psychomancer") {
     keywords(Keyword.FLYING)
 
     triggeredAbility {
-        trigger = Triggers.or(Triggers.a(GameObjectFilter.Artifact.nontoken().youControl()).dies(), Triggers.a(GameObjectFilter.Artifact.nontoken().youControl()).leaves(to = Zone.EXILE))
+        trigger = Triggers.or(
+            Triggers.self.dies(), Triggers.self.leaves(to = Zone.EXILE),
+            Triggers.another(GameObjectFilter.Artifact.nontoken().youControl()).dies(),
+            Triggers.another(GameObjectFilter.Artifact.nontoken().youControl()).leaves(to = Zone.EXILE)
+        )
         val t = target(Targets.Opponent)
         effect = Effects.LoseLife(1, t) then Effects.GainLife(1)
     }

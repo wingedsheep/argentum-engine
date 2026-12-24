@@ -23,6 +23,13 @@ val AuroraPhoenix = card("Aurora Phoenix") {
 
     keywords(Keyword.FLYING, Keyword.CASCADE)
 
+    // Cascade: the cast trigger the keyword abbreviates (CR 702.85a).
+    triggeredAbility {
+        trigger = Triggers.self.isCast()
+        effect = Effects.Cascade
+        description = "Cascade"
+    }
+
     triggeredAbility {
         trigger = Triggers.you.casts(GameObjectFilter.Any.withKeyword(Keyword.CASCADE))
         triggerZone = Zone.GRAVEYARD

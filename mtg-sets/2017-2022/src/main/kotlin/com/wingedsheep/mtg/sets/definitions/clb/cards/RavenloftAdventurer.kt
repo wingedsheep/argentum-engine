@@ -33,7 +33,7 @@ val RavenloftAdventurer = card("Ravenloft Adventurer") {
     replacementEffect(
         RedirectZoneChangeWith(
             newDestination = Zone.EXILE,
-            additionalEffect = Effects.AddCounters(CounterType.HIT, 1, EffectTarget.AffectedEntity),
+            additionalEffect = Effects.AddCounters(CounterType.HIT, 1, EffectTarget.TriggeringEntity),
             appliesTo = EventPattern.ZoneChangeEvent(filter = GameObjectFilter.Creature.opponentControls(), from = Zone.BATTLEFIELD, to = Zone.GRAVEYARD)
         )
     )

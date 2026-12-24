@@ -7,13 +7,11 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.effects.WardCost
 import com.wingedsheep.sdk.scripting.events.Recipient
-import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val MightyServantOfLeukO = card("Mighty Servant of Leuk-o") {
@@ -35,7 +33,7 @@ val MightyServantOfLeukO = card("Mighty Servant of Leuk-o") {
 
     triggeredAbility {
         trigger = Triggers.self.becomesCrewed(firstTimeEachTurn = true)
-        interveningIf = Conditions.CompareAmounts(DynamicAmounts.battlefield(Player.You, GameObjectFilter.Creature.crewedOrSaddledSourceThisTurn()).count(), ComparisonOperator.EQ, DynamicAmounts.fixed(2))
+        interveningIf = Conditions.CompareAmounts(DynamicAmounts.creaturesThatCrewedOrSaddledThisTurn(), ComparisonOperator.EQ, DynamicAmounts.fixed(2))
         effect = Effects.GrantTriggeredAbility(
             TriggeredAbility.create(trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer), effect = Effects.DrawCards(2)),
             EffectTarget.Self

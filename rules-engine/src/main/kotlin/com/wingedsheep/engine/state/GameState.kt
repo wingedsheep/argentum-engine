@@ -822,10 +822,14 @@ data class GameState(
     // Persistent Yields (MTGO right-click yields — backlog §C)
     // =========================================================================
 
-    /** [playerId]'s yield preferences, or [PlayerYields.EMPTY] if none. */
+    /** The player holding [designation], or null when nobody does. */
     fun designationHolder(designation: com.wingedsheep.sdk.core.PlayerDesignation): EntityId? =
-        if (designation == com.wingedsheep.sdk.core.PlayerDesignation.MONARCH) monarch else initiative
+        when (designation) {
+            com.wingedsheep.sdk.core.PlayerDesignation.MONARCH -> monarch
+            com.wingedsheep.sdk.core.PlayerDesignation.INITIATIVE -> initiative
+        }
 
+    /** [playerId]'s yield preferences, or [PlayerYields.EMPTY] if none. */
     fun yieldsFor(playerId: EntityId): PlayerYields = yieldsByPlayer[playerId] ?: PlayerYields.EMPTY
 
     /** True when [playerId] has asked to auto-pass priority on [identity]'s stack objects. */

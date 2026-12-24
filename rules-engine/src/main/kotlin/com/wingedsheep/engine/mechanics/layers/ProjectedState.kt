@@ -47,7 +47,25 @@ data class CrossZoneSubtypeGrant(
     val includeControlledSpells: Boolean,
     val includeOwnedCardsOutsideBattlefield: Boolean,
     val replacesCreatureTypes: Boolean = false,
-    val cardType: com.wingedsheep.sdk.core.CardType = com.wingedsheep.sdk.core.CardType.CREATURE
+    /** Which objects the grant reaches, as the given state describes them; null for creature spells and cards. */
+    val eligible: ((GameState, EntityId) -> Boolean)? = null
+) {
+    internal fun reaches(state: GameState, entityId: EntityId, card: CardComponent): Boolean =
+        eligible?.invoke(state, entityId) ?: card.typeLine.isCreature
+}
+
+/**
+ * The off-battlefield half of a `ModifyStats` ([Modification.ModifyPowerToughness.crossZone]): the
+ * spells [playerId] controls and the cards that player owns outside the battlefield that are
+ * [eligible] get [power]/[toughness] (The Muckslinger Gang).
+ */
+class CrossZoneStatBonus(
+    val playerId: EntityId,
+    val power: Int,
+    val toughness: Int,
+    val includeControlledSpells: Boolean,
+    val includeOwnedCardsOutsideBattlefield: Boolean,
+    val eligible: (GameState, EntityId) -> Boolean,
 )
 
 /**
@@ -263,7 +281,7 @@ class ProjectedState(
      * to be cast as is matched by that face.
      */
     val offBattlefieldKeywordRules: List<OffBattlefieldKeywordRule> = emptyList(),
-    private val outsideStats: List<Triple<EntityId, Int, Int>> = emptyList(),
+    private val outsideStats: List<CrossZoneStatBonus> = emptyList(),
     /** See [ProjectionReuse.readsOnlyPermanents]. */
     internal val readsOnlyPermanents: Boolean = false,
     private val outsideAmounts: DynamicAmountEvaluator? = null
@@ -438,19 +456,18 @@ class ProjectedState(
         if (crossZoneSubtypeGrants.isEmpty()) return emptyList()
         val container = state.getEntity(entityId) ?: return emptyList()
         val card = container.get<CardComponent>() ?: return emptyList()
-        val cardTypes = card.typeLine.cardTypes
 
         return if (state.isSpellOnStack(entityId)) {
             // A spell's controller is its ControllerComponent if present, else its caster.
             val controller = container.get<ControllerComponent>()?.playerId
                 ?: container.get<SpellOnStackComponent>()?.casterId
                 ?: return emptyList()
-            crossZoneSubtypeGrants.filter { it.includeControlledSpells && it.controllerId == controller && it.cardType in cardTypes }
+            crossZoneSubtypeGrants.filter { it.includeControlledSpells && it.controllerId == controller && it.reaches(state, entityId, card) }
         } else {
             // Battlefield permanents are covered by Layer 4 projection, not this overlay.
             if (entityId in state.getBattlefield()) return emptyList()
             val owner = card.ownerId ?: return emptyList()
-            crossZoneSubtypeGrants.filter { it.includeOwnedCardsOutsideBattlefield && it.controllerId == owner && it.cardType in cardTypes }
+            crossZoneSubtypeGrants.filter { it.includeOwnedCardsOutsideBattlefield && it.controllerId == owner && it.reaches(state, entityId, card) }
         }
     }
 
@@ -459,9 +476,14 @@ class ProjectedState(
         if (outsideStats.isEmpty() || entityId in baseState.getBattlefield()) return 0
         val container = baseState.getEntity(entityId) ?: return 0
         val card = container.get<CardComponent>() ?: return 0
-        if (!card.typeLine.isCreature) return 0
-        val player = container.get<SpellOnStackComponent>()?.casterId ?: card.ownerId
-        return outsideStats.sumOf { (who, p, t) -> if (who != player) 0 else if (power) p else t }
+        val caster = container.get<SpellOnStackComponent>()?.casterId
+        val player = caster ?: card.ownerId
+        return outsideStats.sumOf {
+            val reached = it.playerId == player &&
+                (if (caster != null) it.includeControlledSpells else it.includeOwnedCardsOutsideBattlefield) &&
+                it.eligible(baseState, entityId)
+            if (!reached) 0 else if (power) it.power else it.toughness
+        }
     }
 
     private fun creatureStatOutsideBattlefield(entityId: EntityId, power: Boolean): Int? {

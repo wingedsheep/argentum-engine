@@ -1,27 +1,29 @@
 package com.wingedsheep.sdk.model
 
-import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import kotlinx.serialization.Serializable
 
-/** Exceptions supplied by a designated commander. Do not change its own color identity. */
+/**
+ * What a commander changes about building its deck ("Rulebreaker — A deck with this commander can
+ * have Angel cards of any color identity and any basic land cards"). Its own color identity stays
+ * the same.
+ *
+ * @property noMaximumSize The deck may have more than the format's number of cards.
+ * @property offIdentity Cards the deck may have whatever their color identity, judged by their
+ *   printed characteristics ([CompanionEligibility.matchesPrinted]): `BasicLand or Any.withSubtype("Angel")`.
+ * @property additionalInstantSorceryColors How many colors outside the commander's identity the
+ *   instant and sorcery cards may use between them. This is a budget for the whole deck, which no
+ *   filter over one card can say.
+ */
 @Serializable
 data class CommanderDeckRule(
     val noMaximumSize: Boolean = false,
-    val allowAllLands: Boolean = false,
-    val allowBasicLands: Boolean = false,
-    val unrestrictedCreatureType: String? = null,
-    val unrestrictedSubtype: String? = null,
-    val unrestrictedCreaturesFromManaValue: Int? = null,
-    val allowArtifactCreatures: Boolean = false,
+    val offIdentity: GameObjectFilter? = null,
     val additionalInstantSorceryColors: Int = 0,
 ) {
-    fun ignoresIdentity(card: CardDefinition): Boolean {
-        val types = card.typeLine
-        if (allowAllLands && types.isLand || allowBasicLands && types.isBasicLand) return true
-        if (allowArtifactCreatures && types.isArtifactCreature) return true
-        if (types.isCreature && unrestrictedCreaturesFromManaValue != null &&
-            card.cmc >= unrestrictedCreaturesFromManaValue) return true
-        if (types.subtypes.any { it.value == unrestrictedSubtype || it.value == unrestrictedCreatureType }) return true
-        return unrestrictedCreatureType != null && Keyword.CHANGELING in card.keywords
-    }
+    /** Whether some cards outside the commander's colors are allowed, beyond a change to the deck's size. */
+    val loosensIdentity: Boolean get() = copy(noMaximumSize = false) != CommanderDeckRule()
+
+    fun ignoresIdentity(card: CardDefinition): Boolean =
+        offIdentity != null && CompanionEligibility.matchesPrinted(card, offIdentity)
 }

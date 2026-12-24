@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.legalactions
 
+import com.wingedsheep.engine.legalactions.enumerators.asFace
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.engine.state.ZoneKey
@@ -30,6 +31,7 @@ import com.wingedsheep.engine.state.components.player.CantCastFromNonHandZonesCo
 import com.wingedsheep.engine.state.components.player.PlayerCantPlayFromHandComponent
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.CommanderComponent
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
@@ -296,17 +298,52 @@ class EnumerationContext(
      */
     fun paymentFor(
         cardId: EntityId,
-        spell: CardComponent? = state.getEntity(cardId)?.get<CardComponent>(),
         colors: Set<Color> = state.projectedState.colorSetOf(cardId),
-    ): SpellPaymentContext? {
-        if (spell == null) return null
+        isKicked: Boolean = false,
+        isDisturbCast: Boolean = false,
+        isFlashbackCast: Boolean = false,
+    ): SpellPaymentContext? = state.getEntity(cardId)?.get<CardComponent>()
+        ?.let { paymentFor(cardId, it, colors, isKicked, isDisturbCast, isFlashbackCast) }
+
+    /** [paymentFor] the card cast as its other face, [face]. */
+    fun paymentForFace(cardId: EntityId, face: com.wingedsheep.sdk.model.CardDefinition): SpellPaymentContext? =
+        state.getEntity(cardId)?.get<CardComponent>()
+            ?.let { paymentFor(cardId, it.asFace(face), state.projectedState.spellColors(playerId, face.colors, cardId)) }
+
+    /** [paymentFor] the card as the face or form in [spell], when the caster announces other than its own. */
+    fun paymentFor(
+        cardId: EntityId,
+        spell: CardComponent,
+        colors: Set<Color> = state.projectedState.colorSetOf(cardId),
+        isKicked: Boolean = false,
+        isDisturbCast: Boolean = false,
+        isFlashbackCast: Boolean = false,
+    ): SpellPaymentContext {
         fun isIn(zone: Zone) = state.turnOrder.any { cardId in state.getZone(ZoneKey(it, zone)) }
         return spellPaymentContextFor(
-            spell, subtypes = spellSubtypesOf(state, playerId, spell), colors = colors,
+            spell, caster = playerId, subtypes = spellSubtypesOf(state, playerId, spell), colors = colors,
+            isOwnCommander = state.getEntity(cardId)?.get<CommanderComponent>()?.ownerId == playerId,
+            hasGrantedAbility = {
+                cardRegistry.getCard(spell.cardDefinitionId)
+                    ?.let { grantedKeywordResolver.findGrant(state, playerId, it, null, cardId) } != null
+            },
+            isKicked = isKicked, isDisturbCast = isDisturbCast, isFlashbackCast = isFlashbackCast,
             spellCard = state.objectRef(cardId), isFromExile = isIn(Zone.EXILE), isFromHand = isIn(Zone.HAND),
             isFromGraveyard = cardId in state.getGraveyard(playerId), isFromAnyGraveyard = isIn(Zone.GRAVEYARD),
         )
     }
+
+    /** Generic mana another player could pay toward this player's next spell (assist, CR 702.132). */
+    val assistReach: Int by lazy {
+        com.wingedsheep.engine.handlers.actions.spell.Assist.reach(state, playerId, cardRegistry, manaSolver)
+    }
+
+    /** Whether the player, helped by one other player if the spell has assist, can pay [cost] for a spell. */
+    fun canPayForSpell(cost: com.wingedsheep.sdk.core.ManaCost, payment: SpellPaymentContext?): Boolean =
+        manaSolver.canPay(state, playerId, cost, spellContext = payment, precomputedSources = availableManaSources) ||
+            (cost.genericAmount > 0 && assistReach > 0 && manaSolver.canPay(
+                state, playerId, cost.reduceGeneric(assistReach), spellContext = payment, precomputedSources = availableManaSources
+            ))
 
     /** Whether the player can pay [cost] from their available sources — trivially true for {0}. */
     fun canPayMana(

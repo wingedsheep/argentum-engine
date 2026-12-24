@@ -1,7 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.ncc.cards
 
 import com.wingedsheep.sdk.core.Color
-import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
@@ -9,7 +8,6 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.references.Player
 
 val KillerService = card("Killer Service") {
@@ -28,14 +26,13 @@ val KillerService = card("Killer Service") {
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.END)
-        effect = Effects.MayPay(ManaCost.parse("{2}"), Effects.IfYouDo(Effects.SacrificeOwn(GameObjectFilter.Permanent.token()), Effects.CreateToken(
+        effect = Effects.MayPay(Effects.PayMana("{2}") then Effects.SacrificeOwn(GameObjectFilter.Permanent.token()), Effects.CreateToken(
             power = 4, toughness = 4, count = 1,
             creatureTypes = setOf("Rhino", "Warrior"),
             colors = setOf(Color.GREEN),
             imageUri = "https://cards.scryfall.io/normal/front/2/3/230419f9-a9f7-441d-bad7-0ed867326aa1.jpg?1783922959"
-        ),
-            successCriterion = SuccessCriterion.PermanentsSacrificed
-        ))
+        )
+        )
     }
 
     metadata {

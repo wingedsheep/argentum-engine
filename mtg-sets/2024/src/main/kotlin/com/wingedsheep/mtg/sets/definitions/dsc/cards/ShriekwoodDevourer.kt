@@ -1,13 +1,15 @@
 package com.wingedsheep.mtg.sets.definitions.dsc.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.CollectionSlot
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.effects.CollectionFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val ShriekwoodDevourer = card("Shriekwood Devourer") {
@@ -25,7 +27,10 @@ val ShriekwoodDevourer = card("Shriekwood Devourer") {
     triggeredAbility {
         trigger = Triggers.you.attacks()
         effect = Effects.Pipeline {
-            val greatest = DynamicAmounts.battlefield(Player.You, GameObjectFilter.Creature.attacking()).maxPower()
+            // "Those creatures" are the declared attackers, not whatever is attacking by now.
+            val attackers = filter(CollectionSlot.TriggerCaptured, GameObjectFilter.Any.currentlyIn(Zone.BATTLEFIELD))
+            val strongest = filter(attackers, CollectionFilter.GreatestPower)
+            val greatest = DynamicAmounts.powerOf(strongest.asTarget(0))
             val chosen = chooseUpTo(
                 DynamicAmounts.nonNegative(greatest), gather(GameObjectFilter.Land),
                 prompt = "Choose lands to untap", useTargetingUI = true

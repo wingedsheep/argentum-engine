@@ -252,6 +252,11 @@ class TriggerMatcher(
                 // for abilities the engine stamped with that cause (see TriggerProcessor.triggerCauseOf).
                 val cause = trigger.cause
                 if (cause != null && event.triggerCause != cause) return false
+                if (trigger.ofEntering) {
+                    val entered = event.abilityEntityId?.let { state.getEntity(it) }
+                        ?.get<com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent>()?.triggerContext?.triggeringEntityId
+                    if (entered != event.sourceId) return false
+                }
                 // sourceFilter: the permanent whose ability triggered must match (null = any).
                 val sourceFilter = trigger.sourceFilter
                 if (sourceFilter != null) {
@@ -2185,6 +2190,9 @@ class TriggerMatcher(
         // same `sourceIsSpell` axis stamped by StackResolver.emitBecomesTarget.
         if (trigger.spellsOnly && !event.sourceIsSpell) return false
         if (trigger.abilitiesOnly && event.sourceIsSpell) return false
+        if (trigger.activatedOnly &&
+            state.getEntity(event.sourceEntityId)?.has<com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent>() != true
+        ) return false
 
         // "becomes the target of a **backup** ability" (Mirror-Shield Hoplite). An ability on the
         // stack has no card data for `sourceFilter` to read; what kind of ability it is travels on

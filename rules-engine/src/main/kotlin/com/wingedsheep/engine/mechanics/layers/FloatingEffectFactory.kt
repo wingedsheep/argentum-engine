@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.mechanics.layers
 
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.mechanics.monarch.DesignationDurations
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.model.EntityId
@@ -17,6 +18,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
  * The timestamp defaults to the state's monotonic [GameState.timestamp] (see principle §2.1).
  * Wall-clock time must never be used here — it makes Rule 613 layer ordering nondeterministic
  * and breaks replay, state verification, and MCTS simulation.
+ *
+ * Adds nothing when a "for as long as [player] is the monarch" duration is already over.
  */
 fun GameState.addFloatingEffect(
     layer: Layer,
@@ -30,6 +33,7 @@ fun GameState.addFloatingEffect(
     timestamp: Long = this.timestamp,
     duringTurnOf: EntityId? = null
 ): GameState {
+    if (!DesignationDurations.begins(this, duration, context)) return this
     val (effectId, stateWithId) = newEntity()
     // Built on this state rather than the copy: only the entity counter differs, and this one's
     // projection (which a keyword grant may read) is usually cached already.

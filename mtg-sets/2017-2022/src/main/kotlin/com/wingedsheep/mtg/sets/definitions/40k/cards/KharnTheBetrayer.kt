@@ -33,7 +33,7 @@ val KharnTheBetrayer = card("Khârn the Betrayer") {
     }
 
     triggeredAbility {
-        trigger = Triggers.self.controlChanges(ControlChangeDirection.LOST)
+        trigger = Triggers.or(Triggers.self.leaves(), Triggers.self.controlChanges(ControlChangeDirection.LOST))
         effect = Effects.DrawCards(2)
     }
 

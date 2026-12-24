@@ -24,18 +24,21 @@ val RootweaverDruid = card("Rootweaver Druid") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        effect = Effects.ForEachPlayer(
-            Player.EachOpponent,
-            Effects.May(Effects.Pipeline {
-                val library = gather(CardSource.FromZone(Zone.LIBRARY), search = true)
-                val lands = chooseUpTo(3, from = library, filter = GameObjectFilter.BasicLand, prompt = "Choose up to three basic lands")
-                run(Effects.EmitLibrarySearched())
-                val (gift, kept) = chooseExactlySplit(1, from = lands, prompt = "Choose a land for Rootweaver Druid's controller")
-                move(gift, CardDestination.ToZone(Zone.BATTLEFIELD, Player.ControllerOfSource, ZonePlacement.Tapped))
-                move(kept, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You, ZonePlacement.Tapped))
-                run(Effects.ShuffleLibrary())
-            }),
-        )
+        effect = Effects.Pipeline {
+            // Each opponent in turn decides, searches and puts the lands in; only the shuffles wait (2020-11-10 ruling).
+            val searchers = collectFrom(Player.EachOpponent) {
+                runCollecting({ Effects.May(it, prompt = "Search your library for up to three basic lands?") }) {
+                    val library = gather(CardSource.FromZone(Zone.LIBRARY), search = true)
+                    val lands = chooseUpTo(3, from = library, filter = GameObjectFilter.BasicLand, prompt = "Choose up to three basic lands")
+                    run(Effects.EmitLibrarySearched())
+                    val (gift, kept) = chooseExactlySplit(1, from = lands, prompt = "Choose a land for Rootweaver Druid's controller")
+                    move(gift, CardDestination.ToZone(Zone.BATTLEFIELD, Player.ControllerOfSource, ZonePlacement.Tapped))
+                    move(kept, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You, ZonePlacement.Tapped))
+                    storePlayer()
+                }
+            }
+            run(Effects.ForEachPlayer(searchers.asPlayers, Effects.ShuffleLibrary()))
+        }
     }
 
     metadata {

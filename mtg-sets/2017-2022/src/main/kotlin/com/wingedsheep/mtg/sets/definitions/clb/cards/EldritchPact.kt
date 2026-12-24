@@ -17,7 +17,11 @@ val EldritchPact = card("Eldritch Pact") {
 
     spell {
         val t = target(Targets.Player)
-        effect = Effects.DrawCards(DynamicAmounts.zone(Player.TargetPlayer, Zone.GRAVEYARD, GameObjectFilter.Any).count(), t) then Effects.LoseLife(DynamicAmounts.zone(Player.TargetPlayer, Zone.GRAVEYARD, GameObjectFilter.Any).count(), t)
+        effect = Effects.Pipeline {
+            val x = storeNumber(DynamicAmounts.zone(Player.TargetPlayer, Zone.GRAVEYARD, GameObjectFilter.Any).count())
+            run(Effects.DrawCards(x.amount, t))
+            run(Effects.LoseLife(x.amount, t))
+        }
     }
 
     metadata {

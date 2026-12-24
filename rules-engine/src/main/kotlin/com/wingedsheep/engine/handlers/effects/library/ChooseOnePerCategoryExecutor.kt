@@ -97,7 +97,10 @@ class ChooseOnePerCategoryExecutor(
         for ((offset, playerId) in pendingPlayers.withIndex()) {
             val firstCategory = if (offset == 0) startCategory else 0
             for (categoryIndex in firstCategory until effect.categories.size) {
-                val candidates = if (effect.distinctPicks) {
+                val candidates = if (effect.distinctPicks && effect.optional) {
+                    // Nobody has to maximise picks they may decline.
+                    candidatesFor(state, pool, playerId, effect, categoryIndex, sourceId).filter { it !in accumulated }
+                } else if (effect.distinctPicks) {
                     allowedDistinct(state, pool, playerId, effect, categoryIndex, accumulated, sourceId)
                 } else {
                     candidatesFor(state, pool, playerId, effect, categoryIndex, sourceId)
@@ -107,7 +110,7 @@ class ChooseOnePerCategoryExecutor(
                 // forced, so don't ask.
                 if (candidates.all { it in accumulated }) continue
 
-                if (candidates.size == 1) {
+                if (candidates.size == 1 && !effect.optional) {
                     accumulated += candidates
                     continue
                 }
@@ -250,9 +253,10 @@ class ChooseOnePerCategoryExecutor(
             playerId = playerId,
             sourceId = sourceId,
             sourceName = sourceName,
-            prompt = "Choose ${category.indefiniteArticle} ${category.description} to ${effect.purpose.verb}",
+            prompt = (if (effect.optional) "Choose up to one " else "Choose ${category.indefiniteArticle} ") +
+                "${category.description} to ${effect.purpose.verb}",
             options = candidates,
-            minSelections = 1,
+            minSelections = if (effect.optional) 0 else 1,
             maxSelections = 1,
             ordered = false,
             phase = DecisionPhase.RESOLUTION,

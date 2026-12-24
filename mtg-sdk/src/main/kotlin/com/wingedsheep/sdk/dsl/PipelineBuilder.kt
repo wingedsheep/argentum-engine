@@ -185,6 +185,10 @@ fun GameObjectFilter.withoutSubtypeFromVariable(slot: ChosenSlot): GameObjectFil
 fun GameObjectFilter.withSubtypeInEachStoredGroup(slot: SubtypeGroupsSlot): GameObjectFilter =
     withSubtypeInEachStoredGroup(slot.key)
 
+/** Shares no creature type with any object whose types were gathered into [slot] (Everything Comes to Dust). */
+fun GameObjectFilter.sharingNoSubtypeWithStoredGroups(slot: SubtypeGroupsSlot): GameObjectFilter =
+    sharingNoSubtypeWithStoredGroups(slot.key)
+
 /** Selected + remainder pair returned by the `*Split` selection verbs. */
 data class SelectionSlots(val selected: CollectionSlot, val remainder: CollectionSlot)
 
@@ -883,14 +887,15 @@ class PipelineBuilder private constructor(private val shared: Shared) {
      * per-category edict ("sacrifices an artifact creature and a nonartifact creature").
      * [distinctPicks] makes each permanent answer only one category and forces as many picks as the
      * board allows — the overlapping-category edict ("sacrifices an artifact, a creature, an
-     * enchantment, a land, and a planeswalker", Release).
+     * enchantment, a land, and a planeswalker", Release). [optional] makes each pick "up to one".
      */
     fun chooseOnePerCategory(
         from: CollectionSlot,
         categories: List<GameObjectFilter>,
         name: String? = null,
         purpose: CategoryPickPurpose = CategoryPickPurpose.KEEP,
-        distinctPicks: Boolean = false
+        distinctPicks: Boolean = false,
+        optional: Boolean = false
     ): CollectionSlot {
         val slot = CollectionSlot(slotKey(if (purpose == CategoryPickPurpose.KEEP) "kept" else "picked", nextIndex(), name))
         steps += ChooseOnePerCategoryEffect(
@@ -898,7 +903,8 @@ class PipelineBuilder private constructor(private val shared: Shared) {
             categories = categories,
             storeAs = slot.key,
             purpose = purpose,
-            distinctPicks = distinctPicks
+            distinctPicks = distinctPicks,
+            optional = optional
         )
         return slot
     }
@@ -1265,7 +1271,9 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         auraHostFilter: GameObjectFilter? = null,
         attackDefender: EnteringAttackDefender = EnteringAttackDefender.JOIN_SOURCE,
         entersWith: EntersWithCharacteristics? = null,
-        storeMovedAs: CollectionSlot? = null
+        storeMovedAs: CollectionSlot? = null,
+        attackedPlayer: EffectTarget? = null,
+        tappedIf: GameObjectFilter? = null
     ) {
         nextIndex()
         steps += MoveCollectionEffect(
@@ -1288,6 +1296,8 @@ class PipelineBuilder private constructor(private val shared: Shared) {
             attachTo = attachTo,
             auraHostFilter = auraHostFilter,
             attackDefender = attackDefender,
+            attackedPlayer = attackedPlayer,
+            tappedIf = tappedIf,
             entersWith = entersWith
         )
     }
@@ -1324,7 +1334,8 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         auraHostFilter: GameObjectFilter? = null,
         entersWith: EntersWithCharacteristics? = null,
         name: String? = null,
-        attackDefender: EnteringAttackDefender = EnteringAttackDefender.JOIN_SOURCE
+        attackDefender: EnteringAttackDefender = EnteringAttackDefender.JOIN_SOURCE,
+        attackedPlayer: EffectTarget? = null
     ): CollectionSlot {
         // Reserve this step's output. The move itself advances the index once.
         val slot = CollectionSlot(slotKey("moved", shared.stepIndex, name))
@@ -1335,7 +1346,7 @@ class PipelineBuilder private constructor(private val shared: Shared) {
             underOwnersControl = underOwnersControl, addCounterType = addCounterType,
             markEnteredViaSourceAbility = markEnteredViaSourceAbility, filter = filter,
             attachTo = attachTo, auraHostFilter = auraHostFilter, attackDefender = attackDefender,
-            entersWith = entersWith, storeMovedAs = slot
+            entersWith = entersWith, storeMovedAs = slot, attackedPlayer = attackedPlayer
         )
         return slot
     }
@@ -1876,17 +1887,22 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         runStoringCollection { output ->
             Effects.SecretChoice(
                 com.wingedsheep.sdk.scripting.effects.SecretChoice.Entity(
-                    from.key, optional = false, storeMostChosen = output, onePerControlGroup = true,
+                    from.key, optional = false, storeChosen = output, onePerControlGroup = true,
                 )
             )
         }
 
-    /** Secret choices do not trigger voting abilities or allow additional votes. */
+    /**
+     * "Each opponent secretly chooses A or B, then the choices are revealed." Returns one collection
+     * per choice holding the players who chose it. This isn't a vote; see [secretVote] for one.
+     */
     fun opponentsSecretlyChoose(vararg choices: String): List<CollectionSlot> {
         val slots = choices.map { CollectionSlot(slotKey("choosers", nextIndex(), null)) }
-        steps += com.wingedsheep.sdk.scripting.effects.VoteEffect(
-            choices.toList(), secret = true, choiceOnly = true, participants = Player.EachOpponent,
-            storeVoters = slots.zip(choices.toList()).associate { (slot, choice) -> slot.key to choice }
+        steps += Effects.SecretChoice(
+            com.wingedsheep.sdk.scripting.effects.SecretChoice.Word(
+                choices.toList(), slots.zip(choices).associate { (slot, choice) -> slot.key to choice }
+            ),
+            participants = listOf(Player.EachOpponent),
         )
         return slots
     }

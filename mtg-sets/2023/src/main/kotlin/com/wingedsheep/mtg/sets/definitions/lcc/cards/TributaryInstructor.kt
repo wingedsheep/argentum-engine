@@ -1,10 +1,10 @@
 package com.wingedsheep.mtg.sets.definitions.lcc.cards
 
 import com.wingedsheep.sdk.core.CounterType
-import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.mentor
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 
@@ -18,7 +18,7 @@ val TributaryInstructor = card("Tributary Instructor") {
         "lesser power.)\n" +
         "Whenever a creature you control with a +1/+1 counter on it dies, draw a card."
 
-    keywords(Keyword.MENTOR)
+    mentor()
 
     triggeredAbility {
         trigger = Triggers.a(GameObjectFilter.Creature.youControl().withCounter(CounterType.PLUS_ONE_PLUS_ONE)).dies()

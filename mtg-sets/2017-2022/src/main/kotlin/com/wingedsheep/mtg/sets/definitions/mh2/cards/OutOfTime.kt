@@ -31,11 +31,6 @@ val OutOfTime = card("Out of Time") {
         }
     }
 
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.PhaseInLinkedToSource()
-    }
-
     metadata {
         rarity = Rarity.RARE
         collectorNumber = "23"

@@ -40,7 +40,7 @@ class FlipCoinExecutor(
     ): EffectResult {
         val resolution = CoinFlipService.flip(
             state = state,
-            flipperId = context.controllerId,
+            flipperId = context.resolvePlayerTarget(effect.flipper, state) ?: context.controllerId,
             count = 1,
             sourceId = context.sourceId,
             cardRegistry = cardRegistry,

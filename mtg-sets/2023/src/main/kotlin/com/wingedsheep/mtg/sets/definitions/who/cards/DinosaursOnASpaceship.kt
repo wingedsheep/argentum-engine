@@ -43,7 +43,7 @@ val DinosaursOnASpaceship = card("Dinosaurs on a Spaceship") {
     keywordAbility(KeywordAbility.suspend("{3}{R}{W}", 4))
 
     triggeredAbility {
-        trigger = Triggers.self.losesCounters(CounterType.TIME)
+        trigger = Triggers.self.losesCounters(CounterType.TIME, perCounter = true)
         triggerZone = Zone.EXILE
         effect = Effects.CreateToken(
             power = 2, toughness = 2, count = 1,

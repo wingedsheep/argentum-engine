@@ -49,7 +49,7 @@ internal object GameLoss {
         }
 
         val lost = state.updateEntity(playerId) { it.with(PlayerLostComponent(reason)) }
-        return lost to listOf(PlayerLostEvent(playerId, endReason, message).capturePermanents(state))
+        return lost to listOf(PlayerLostEvent(playerId, endReason, message).capturePermanents(state, predicateEvaluator))
     }
 
     /**

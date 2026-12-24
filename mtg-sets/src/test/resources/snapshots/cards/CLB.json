@@ -65,54 +65,67 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "GatherCards",
-                            "source": {
-                                "type": "BattlefieldMatching",
-                                "group": {
-                                    "baseFilter": "nonland permanent ctrl:you",
-                                    "excludeSelf": true
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Battlefield"
+                            ]
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "BattlefieldMatching",
+                                    "group": {
+                                        "baseFilter": "nonland permanent ctrl:you",
+                                        "excludeSelf": true
+                                    }
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered0",
+                                "selection": "ChooseAnyNumber",
+                                "storeSelected": "selected1",
+                                "useTargetingUI": true
+                            },
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Collection",
+                                    "collection": "selected1"
+                                },
+                                "body": {
+                                    "type": "MoveUntilSourceLeaves",
+                                    "target": "IterationEntity",
+                                    "destination": "Exile"
                                 }
                             },
-                            "storeAs": "gathered0"
-                        },
-                        {
-                            "type": "SelectFromCollection",
-                            "from": "gathered0",
-                            "selection": "ChooseAnyNumber",
-                            "storeSelected": "selected1",
-                            "useTargetingUI": true
-                        },
-                        {
-                            "type": "ForEach",
-                            "space": {
-                                "type": "IterationSpace.Collection",
-                                "collection": "selected1"
-                            },
-                            "body": {
-                                "type": "ExileUntilLeaves",
-                                "target": "IterationEntity"
+                            {
+                                "type": "CreateToken",
+                                "count": {
+                                    "type": "VariableReference",
+                                    "variableName": "selected1_count"
+                                },
+                                "power": 1,
+                                "toughness": 1,
+                                "colors": [
+                                    "WHITE"
+                                ],
+                                "creatureTypes": [
+                                    "Soldier"
+                                ],
+                                "imageUri": "https://cards.scryfall.io/normal/front/b/5/b5000cf8-2104-4d85-95df-29efa92256f6.jpg?1783922324"
                             }
-                        },
-                        {
-                            "type": "CreateToken",
-                            "count": {
-                                "type": "VariableReference",
-                                "variableName": "selected1_count"
-                            },
-                            "power": 1,
-                            "toughness": 1,
-                            "colors": [
-                                "WHITE"
-                            ],
-                            "creatureTypes": [
-                                "Soldier"
-                            ],
-                            "imageUri": "https://cards.scryfall.io/normal/front/b/5/b5000cf8-2104-4d85-95df-29efa92256f6.jpg?1783922324"
-                        }
-                    ]
+                        ]
+                    }
                 }
             }
         ]
@@ -216,7 +229,9 @@
                 "trigger": {
                     "type": "AbilityTriggeredEvent",
                     "player": "EachOpponent",
-                    "cause": "PERMANENT_ENTERING"
+                    "cause": "PERMANENT_ENTERING",
+                    "sourceFilter": "creature",
+                    "ofEntering": true
                 },
                 "binding": "ANY",
                 "effect": {
@@ -284,38 +299,31 @@
     "script": {
         "staticAbilities": [
             {
-                "type": "ConditionalStaticAbility",
+                "type": "GrantStaticAbility",
                 "ability": {
-                    "type": "GrantStaticAbility",
-                    "ability": {
-                        "type": "ModifySpellCost",
-                        "target": {
-                            "type": "YouCast",
-                            "filter": "Dragon"
-                        },
-                        "modification": {
-                            "type": "ReduceGeneric",
-                            "amount": 2
-                        }
+                    "type": "ModifySpellCost",
+                    "target": {
+                        "type": "YouCast",
+                        "filter": "Dragon"
                     },
-                    "filter": {
-                        "baseFilter": {
-                            "cardPredicates": [
-                                "IsCreature"
-                            ],
-                            "statePredicates": [
-                                "IsCommander"
-                            ],
-                            "controllerPredicate": "OwnedByYou"
-                        }
+                    "modification": {
+                        "type": "ReduceGeneric",
+                        "amount": 2
+                    },
+                    "gating": {
+                        "type": "NthOfTypePerTurn",
+                        "n": 1
                     }
                 },
-                "condition": {
-                    "type": "Not",
-                    "condition": {
-                        "type": "PlayerCastSpellsThisTurn",
-                        "filter": "Dragon",
-                        "atLeast": 1
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            "IsCommander"
+                        ],
+                        "controllerPredicate": "OwnedByYou"
                     }
                 }
             }
@@ -1120,25 +1128,11 @@
                                             "type": "FromZone",
                                             "zone": "Hand"
                                         },
-                                        "storeAs": "hand"
-                                    },
-                                    {
-                                        "type": "SelectFromCollection",
-                                        "from": "hand",
-                                        "selection": {
-                                            "type": "ChooseExactly",
-                                            "count": {
-                                                "type": "AggregateZone",
-                                                "player": "You",
-                                                "zone": "Hand"
-                                            }
-                                        },
-                                        "storeSelected": "discarded",
-                                        "prompt": "Choose cards to discard"
+                                        "storeAs": "discardedHand"
                                     },
                                     {
                                         "type": "MoveCollection",
-                                        "from": "discarded",
+                                        "from": "discardedHand",
                                         "destination": {
                                             "type": "ToZone",
                                             "zone": "Graveyard"
@@ -1146,7 +1140,8 @@
                                         "moveType": "Discard"
                                     }
                                 ]
-                            }
+                            },
+                            "successCriterion": "SuccessCriterion.Always"
                         },
                         "then": {
                             "type": "DrawCards",
@@ -3344,30 +3339,41 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "ForEach",
-                    "space": {
-                        "type": "IterationSpace.Group",
-                        "filter": {
-                            "baseFilter": {
-                                "cardPredicates": [
-                                    "IsNonland",
-                                    "IsPermanent",
-                                    {
-                                        "type": "SharesNameWith",
-                                        "entity": {
-                                            "type": "BoundVariable",
-                                            "name": "t0"
-                                        }
-                                    }
-                                ],
-                                "controllerPredicate": "ControlledByOpponent"
-                            }
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "MoveUntilSourceLeaves",
+                            "target": {
+                                "type": "GroupRef",
+                                "filter": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsNonland",
+                                            "IsPermanent",
+                                            {
+                                                "type": "SharesNameWith",
+                                                "entity": {
+                                                    "type": "BoundVariable",
+                                                    "name": "t0"
+                                                }
+                                            }
+                                        ],
+                                        "controllerPredicate": "ControlledByOpponent"
+                                    },
+                                    "excludeTarget": true
+                                }
+                            },
+                            "destination": "Exile"
+                        },
+                        {
+                            "type": "MoveUntilSourceLeaves",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "destination": "Exile"
                         }
-                    },
-                    "body": {
-                        "type": "ExileUntilLeaves",
-                        "target": "IterationEntity"
-                    }
+                    ]
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -5529,6 +5535,7 @@
                         "name": "t0"
                     },
                     "destination": "Battlefield",
+                    "controllerOverride": "Controller",
                     "fromZone": "Graveyard"
                 },
                 "targetRequirement": {
@@ -5545,7 +5552,7 @@
                                 }
                             ],
                             "statePredicates": [
-                                "MilledThisTurn"
+                                "PutIntoGraveyardFromLibraryThisTurn"
                             ],
                             "controllerPredicate": "OwnedByOpponent"
                         },
@@ -5613,7 +5620,8 @@
                         ],
                         "imageUri": "https://cards.scryfall.io/normal/front/a/f/afb796a0-4eb0-4fc5-bf84-92a71bec4466.jpg?1783922319",
                         "tapped": true,
-                        "attacking": true
+                        "attacking": true,
+                        "attackDefender": "CONTROLLER_CHOOSES"
                     }
                 }
             }
@@ -5931,7 +5939,14 @@
                 },
                 "effect": {
                     "type": "Gated",
-                    "gate": "Gate.MayDecide",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "feasibility": {
+                            "type": "HasCardsInZone",
+                            "zone": "Library",
+                            "count": 4
+                        }
+                    },
                     "then": {
                         "type": "Composite",
                         "effects": [
@@ -6518,7 +6533,7 @@
                         "type": "Max",
                         "left": {
                             "type": "AggregateBattlefield",
-                            "player": "You",
+                            "player": "Each",
                             "filter": {
                                 "cardPredicates": [
                                     "IsPermanent"
@@ -6555,7 +6570,7 @@
                         "type": "Max",
                         "left": {
                             "type": "AggregateBattlefield",
-                            "player": "You",
+                            "player": "Each",
                             "filter": {
                                 "cardPredicates": [
                                     "IsPermanent"
@@ -7190,7 +7205,24 @@
                 }
             },
             {
-                "type": "GrantDynamicStats",
+                "type": "GrantStaticAbility",
+                "ability": {
+                    "type": "GrantDynamicStats",
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    },
+                    "powerBonus": {
+                        "type": "AggregateZone",
+                        "player": "You",
+                        "zone": "Graveyard",
+                        "filter": "creature"
+                    },
+                    "toughnessBonus": {
+                        "type": "Fixed",
+                        "amount": 0
+                    }
+                },
                 "filter": {
                     "baseFilter": {
                         "cardPredicates": [
@@ -7201,16 +7233,6 @@
                         ],
                         "controllerPredicate": "OwnedByYou"
                     }
-                },
-                "powerBonus": {
-                    "type": "AggregateZone",
-                    "player": "You",
-                    "zone": "Graveyard",
-                    "filter": "creature"
-                },
-                "toughnessBonus": {
-                    "type": "Fixed",
-                    "amount": 0
                 }
             }
         ]
@@ -7982,7 +8004,7 @@
                             "body": {
                                 "type": "CreatePredefinedToken",
                                 "tokenType": "Treasure",
-                                "controller": "IterationEntity",
+                                "controller": "Controller",
                                 "dynamicCount": {
                                     "type": "EntityProperty",
                                     "entity": "Self",
@@ -8936,7 +8958,14 @@
             "effects": [
                 {
                     "type": "Gated",
-                    "gate": "Gate.MayDecide",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "feasibility": {
+                            "type": "HasCardsInZone",
+                            "zone": "Library",
+                            "count": 3
+                        }
+                    },
                     "then": {
                         "type": "Composite",
                         "effects": [
@@ -9775,11 +9804,19 @@
             "type": "Composite",
             "effects": [
                 {
-                    "type": "DrawCards",
-                    "count": {
+                    "type": "StoreNumber",
+                    "name": "number0",
+                    "amount": {
                         "type": "AggregateZone",
                         "player": "TargetPlayer",
                         "zone": "Graveyard"
+                    }
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "VariableReference",
+                        "variableName": "number0"
                     },
                     "target": {
                         "type": "BoundVariable",
@@ -9789,9 +9826,8 @@
                 {
                     "type": "LoseLife",
                     "amount": {
-                        "type": "AggregateZone",
-                        "player": "TargetPlayer",
-                        "zone": "Graveyard"
+                        "type": "VariableReference",
+                        "variableName": "number0"
                     },
                     "target": {
                         "type": "BoundVariable",
@@ -11812,6 +11848,7 @@
                                         "amount": 1
                                     }
                                 },
+                                "chooser": "ControllerOfSelection",
                                 "storeSelected": "selected1",
                                 "useTargetingUI": true
                             },
@@ -11933,16 +11970,13 @@
                         "name": "t0"
                     },
                     "destination": "Battlefield",
-                    "fromZone": "Graveyard"
-                },
-                {
-                    "type": "AddCounters",
-                    "counterType": "CORPSE",
-                    "count": 1,
-                    "target": {
-                        "type": "BoundVariable",
-                        "name": "t0"
-                    }
+                    "controllerOverride": "Controller",
+                    "fromZone": "Graveyard",
+                    "entryCounters": [
+                        {
+                            "counterType": "CORPSE"
+                        }
+                    ]
                 },
                 {
                     "type": "TakeDesignation",
@@ -14239,8 +14273,26 @@
                             "type": "Gate.DoAction",
                             "action": {
                                 "type": "Sacrifice",
-                                "filter": "creature|artifact",
-                                "excludeSource": true
+                                "filter": {
+                                    "anyOf": [
+                                        {
+                                            "cardPredicates": [
+                                                "IsCreature"
+                                            ],
+                                            "statePredicates": [
+                                                {
+                                                    "type": "StateNot",
+                                                    "predicate": "IsSource"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "cardPredicates": [
+                                                "IsArtifact"
+                                            ]
+                                        }
+                                    ]
+                                }
                             },
                             "successCriterion": "SuccessCriterion.PermanentsSacrificed"
                         },
@@ -14259,7 +14311,8 @@
                             ],
                             "imageUri": "https://cards.scryfall.io/normal/front/c/f/cf4c245f-af2f-46a7-81f3-670a04940901.jpg?1783922321",
                             "tapped": true,
-                            "attacking": true
+                            "attacking": true,
+                            "attackDefender": "CONTROLLER_CHOOSES"
                         }
                     }
                 }
@@ -14393,10 +14446,16 @@
                             "toughness": {
                                 "type": "Fixed",
                                 "amount": 4
+                            }
+                        },
+                        {
+                            "type": "AddCreatureType",
+                            "subtype": "Bear",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
                             },
-                            "creatureTypes": [
-                                "Bear"
-                            ]
+                            "duration": "EndOfTurn"
                         },
                         {
                             "type": "AddColor",
@@ -14905,6 +14964,23 @@
                         "type": "Composite",
                         "effects": [
                             {
+                                "type": "ModifyStats",
+                                "powerModifier": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                },
+                                "toughnessModifier": {
+                                    "type": "Fixed",
+                                    "amount": 0
+                                },
+                                "target": "Self"
+                            },
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "UNDYING",
+                                "target": "Self"
+                            },
+                            {
                                 "type": "ForEach",
                                 "space": {
                                     "type": "IterationSpace.Group",
@@ -14918,7 +14994,8 @@
                                                 }
                                             ],
                                             "controllerPredicate": "ControlledByYou"
-                                        }
+                                        },
+                                        "excludeSelf": true
                                     }
                                 },
                                 "body": {
@@ -14948,7 +15025,8 @@
                                                 }
                                             ],
                                             "controllerPredicate": "ControlledByYou"
-                                        }
+                                        },
+                                        "excludeSelf": true
                                     }
                                 },
                                 "body": {
@@ -15484,22 +15562,12 @@
                     "type": "ForEach",
                     "space": "IterationSpace.Targets",
                     "body": {
-                        "type": "Composite",
-                        "effects": [
-                            "TurnFaceDown",
-                            {
-                                "type": "GrantStaticAbility",
-                                "ability": {
-                                    "type": "GrantSubtype",
-                                    "subtype": "Horror"
-                                },
-                                "target": {
-                                    "type": "ContextTarget",
-                                    "index": 0
-                                },
-                                "duration": "Permanent"
-                            }
-                        ]
+                        "type": "TurnFaceDown",
+                        "characteristics": {
+                            "addedSubtypes": [
+                                "Horror"
+                            ]
+                        }
                     }
                 },
                 "targetRequirement": {
@@ -16044,78 +16112,68 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "ForEach",
-                            "space": {
-                                "type": "IterationSpace.Players",
-                                "players": "EachOpponent"
-                            },
-                            "body": {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "GatherCards",
-                                        "source": {
-                                            "type": "FromZone",
-                                            "zone": "Hand"
-                                        },
-                                        "storeAs": "gathered1"
-                                    },
-                                    {
-                                        "type": "SelectFromCollection",
-                                        "from": "gathered1",
-                                        "selection": {
-                                            "type": "ChooseExactly",
-                                            "count": {
-                                                "type": "Fixed",
-                                                "amount": 1
-                                            }
-                                        },
-                                        "storeSelected": "selected2"
-                                    }
-                                ]
-                            },
-                            "collectCollections": {
-                                "selected2": "collected3"
-                            }
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "collected3",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Exile"
-                            },
-                            "linkToSource": true
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Battlefield"
+                            ]
                         }
-                    ]
-                }
-            },
-            {
-                "id": "Intellect Devourer:2",
-                "trigger": {
-                    "type": "ZoneChangeEvent",
-                    "from": "Battlefield"
-                },
-                "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "GatherCards",
-                            "source": "FromLinkedExile",
-                            "storeAs": "linked_return_hand"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "linked_return_hand",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Hand"
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Players",
+                                    "players": "EachOpponent"
+                                },
+                                "body": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "GatherCards",
+                                            "source": {
+                                                "type": "FromZone",
+                                                "zone": "Hand"
+                                            },
+                                            "storeAs": "gathered1"
+                                        },
+                                        {
+                                            "type": "SelectFromCollection",
+                                            "from": "gathered1",
+                                            "selection": {
+                                                "type": "ChooseExactly",
+                                                "count": {
+                                                    "type": "Fixed",
+                                                    "amount": 1
+                                                }
+                                            },
+                                            "storeSelected": "selected2"
+                                        }
+                                    ]
+                                },
+                                "collectCollections": {
+                                    "selected2": "collected3"
+                                }
+                            },
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Collection",
+                                    "collection": "collected3"
+                                },
+                                "body": {
+                                    "type": "MoveUntilSourceLeaves",
+                                    "target": "IterationEntity",
+                                    "destination": "Exile"
+                                }
                             }
-                        }
-                    ]
+                        ]
+                    }
                 }
             }
         ],
@@ -16240,23 +16298,14 @@
                                         "type": "VariableReference",
                                         "variableName": "diceResult0"
                                     },
-                                    "operator": "LTE",
+                                    "operator": "GTE",
                                     "right": {
                                         "type": "Fixed",
-                                        "amount": 9
+                                        "amount": 1
                                     }
                                 }
                             },
                             "then": {
-                                "type": "DealDamage",
-                                "amount": {
-                                    "type": "EntityProperty",
-                                    "entity": "Self",
-                                    "numericProperty": "Power"
-                                },
-                                "target": "Controller"
-                            },
-                            "otherwise": {
                                 "type": "Gated",
                                 "gate": {
                                     "type": "Gate.WhenCondition",
@@ -16269,7 +16318,7 @@
                                         "operator": "LTE",
                                         "right": {
                                             "type": "Fixed",
-                                            "amount": 19
+                                            "amount": 9
                                         }
                                     }
                                 },
@@ -16280,21 +16329,48 @@
                                         "entity": "Self",
                                         "numericProperty": "Power"
                                     },
-                                    "target": {
-                                        "type": "PlayerRef",
-                                        "player": "DefendingPlayer"
-                                    }
+                                    "target": "Controller"
                                 },
                                 "otherwise": {
-                                    "type": "DealDamage",
-                                    "amount": {
-                                        "type": "EntityProperty",
-                                        "entity": "Self",
-                                        "numericProperty": "Power"
+                                    "type": "Gated",
+                                    "gate": {
+                                        "type": "Gate.WhenCondition",
+                                        "condition": {
+                                            "type": "Compare",
+                                            "left": {
+                                                "type": "VariableReference",
+                                                "variableName": "diceResult0"
+                                            },
+                                            "operator": "LTE",
+                                            "right": {
+                                                "type": "Fixed",
+                                                "amount": 19
+                                            }
+                                        }
                                     },
-                                    "target": {
-                                        "type": "PlayerRef",
-                                        "player": "EachOpponent"
+                                    "then": {
+                                        "type": "DealDamage",
+                                        "amount": {
+                                            "type": "EntityProperty",
+                                            "entity": "Self",
+                                            "numericProperty": "Power"
+                                        },
+                                        "target": {
+                                            "type": "PlayerRef",
+                                            "player": "DefendingPlayer"
+                                        }
+                                    },
+                                    "otherwise": {
+                                        "type": "DealDamage",
+                                        "amount": {
+                                            "type": "EntityProperty",
+                                            "entity": "Self",
+                                            "numericProperty": "Power"
+                                        },
+                                        "target": {
+                                            "type": "PlayerRef",
+                                            "player": "EachOpponent"
+                                        }
                                     }
                                 }
                             }
@@ -18503,7 +18579,7 @@
                             "type": "Max",
                             "left": {
                                 "type": "AggregateBattlefield",
-                                "player": "You",
+                                "player": "Each",
                                 "filter": {
                                     "cardPredicates": [
                                         "IsPermanent"
@@ -18655,7 +18731,7 @@
                     "body": {
                         "type": "CreatePredefinedToken",
                         "tokenType": "Treasure",
-                        "controller": "IterationEntity"
+                        "controller": "Controller"
                     }
                 }
             }
@@ -18746,6 +18822,25 @@
                         ],
                         "controllerPredicate": "OwnedByYou"
                     }
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "count": 1,
+                "appliesTo": {
+                    "type": "ZoneChangeEvent",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            "IsCommander"
+                        ],
+                        "controllerPredicate": "OwnedByYou"
+                    },
+                    "to": "Battlefield"
                 }
             }
         ]
@@ -18989,18 +19084,7 @@
                 },
                 "interveningIf": {
                     "type": "Compare",
-                    "left": {
-                        "type": "AggregateBattlefield",
-                        "player": "You",
-                        "filter": {
-                            "cardPredicates": [
-                                "IsCreature"
-                            ],
-                            "statePredicates": [
-                                "CrewedOrSaddledSourceThisTurn"
-                            ]
-                        }
-                    },
+                    "left": "CreaturesThatCrewedOrSaddledThisTurn",
                     "operator": "EQ",
                     "right": {
                         "type": "Fixed",
@@ -19661,8 +19745,26 @@
                             "type": "CostAtomWrapper",
                             "atom": {
                                 "type": "AtomSacrifice",
-                                "filter": "creature|artifact",
-                                "excludeSelf": true
+                                "filter": {
+                                    "anyOf": [
+                                        {
+                                            "cardPredicates": [
+                                                "IsCreature"
+                                            ],
+                                            "statePredicates": [
+                                                {
+                                                    "type": "StateNot",
+                                                    "predicate": "IsSource"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "cardPredicates": [
+                                                "IsArtifact"
+                                            ]
+                                        }
+                                    ]
+                                }
                             }
                         }
                     ]
@@ -20036,7 +20138,7 @@
                     "type": "Exists",
                     "player": "You",
                     "zone": "Battlefield",
-                    "filter": "creature Cleric"
+                    "filter": "permanent Cleric"
                 }
             },
             {
@@ -20049,7 +20151,7 @@
                     "type": "Exists",
                     "player": "You",
                     "zone": "Battlefield",
-                    "filter": "creature Rogue"
+                    "filter": "permanent Rogue"
                 }
             },
             {
@@ -20062,7 +20164,7 @@
                     "type": "Exists",
                     "player": "You",
                     "zone": "Battlefield",
-                    "filter": "creature Warrior"
+                    "filter": "permanent Warrior"
                 }
             },
             {
@@ -20075,7 +20177,7 @@
                     "type": "Exists",
                     "player": "You",
                     "zone": "Battlefield",
-                    "filter": "creature Wizard"
+                    "filter": "permanent Wizard"
                 }
             }
         ],
@@ -21080,10 +21182,35 @@
                     }
                 },
                 "effect": {
-                    "type": "MoveToZone",
-                    "target": "Self",
-                    "destination": "Battlefield",
-                    "placement": "TappedAndAttacking"
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "Entity",
+                                "entity": "Self"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield",
+                                "placement": "TappedAndAttacking"
+                            },
+                            "filter": {
+                                "statePredicates": [
+                                    {
+                                        "type": "InZone",
+                                        "zone": "Graveyard"
+                                    }
+                                ]
+                            },
+                            "attackDefender": "CONTROLLER_CHOOSES"
+                        }
+                    ]
                 },
                 "restrictions": [
                     {
@@ -22143,6 +22270,11 @@
                                 "type": "ToZone",
                                 "zone": "Battlefield",
                                 "placement": "TappedAndAttacking"
+                            },
+                            "attackDefender": "CONTROLLER_CHOOSES",
+                            "attackedPlayer": {
+                                "type": "PlayerRef",
+                                "player": "DefendingPlayer"
                             }
                         },
                         {
@@ -22157,7 +22289,7 @@
                         }
                     ]
                 },
-                "interveningIf": {
+                "triggerRestriction": {
                     "type": "Compare",
                     "left": {
                         "type": "AggregateBattlefield",
@@ -22267,9 +22399,8 @@
                     "body": {
                         "type": "ModifyStats",
                         "powerModifier": {
-                            "type": "TurnTracking",
-                            "player": "You",
-                            "tracker": "OPPONENTS_ATTACKED_THIS_COMBAT"
+                            "type": "PlayerCount",
+                            "scope": "EachAttackedPlayer"
                         },
                         "toughnessModifier": {
                             "type": "Fixed",
@@ -22323,8 +22454,7 @@
                                     "amount": 1
                                 }
                             },
-                            "storeAs": "gathered0",
-                            "revealed": true
+                            "storeAs": "gathered0"
                         },
                         {
                             "type": "DrawCards",
@@ -22334,17 +22464,34 @@
                             }
                         },
                         {
+                            "type": "FilterCollection",
+                            "from": "gathered0",
+                            "filter": {
+                                "statePredicates": [
+                                    {
+                                        "type": "InZone",
+                                        "zone": "Hand"
+                                    }
+                                ]
+                            },
+                            "storeMatching": "matching2"
+                        },
+                        {
+                            "type": "RevealCollection",
+                            "from": "matching2"
+                        },
+                        {
                             "type": "Composite",
                             "effects": [
                                 {
                                     "type": "ModifyStats",
                                     "powerModifier": {
                                         "type": "SumOfCollection",
-                                        "collectionName": "gathered0"
+                                        "collectionName": "matching2"
                                     },
                                     "toughnessModifier": {
                                         "type": "SumOfCollection",
-                                        "collectionName": "gathered0"
+                                        "collectionName": "matching2"
                                     },
                                     "target": "TriggeringEntity"
                                 },
@@ -22352,7 +22499,7 @@
                                     "type": "LoseLife",
                                     "amount": {
                                         "type": "SumOfCollection",
-                                        "collectionName": "gathered0"
+                                        "collectionName": "matching2"
                                     },
                                     "target": "Controller"
                                 }
@@ -22395,12 +22542,8 @@
                 "ability": "GrantCantLoseGameFromLife",
                 "condition": {
                     "type": "EntityMatches",
-                    "entity": "Self",
-                    "filter": {
-                        "statePredicates": [
-                            "IsEquipped"
-                        ]
-                    }
+                    "entity": "EquippedCreature",
+                    "filter": "creature"
                 }
             }
         ]
@@ -23723,7 +23866,7 @@
                     "type": "AddCounters",
                     "counterType": "HIT",
                     "count": 1,
-                    "target": "AffectedEntity"
+                    "target": "TriggeringEntity"
                 },
                 "appliesTo": {
                     "type": "ZoneChangeEvent",
@@ -24342,7 +24485,7 @@
                     {
                         "type": "TargetObject",
                         "filter": {
-                            "baseFilter": "Shaman|Warlock|Wizard ctrl:you"
+                            "baseFilter": "creature Shaman|Warlock|Wizard ctrl:you"
                         },
                         "id": "Shaman, Warlock, or Wizard creature you control"
                     }
@@ -26194,82 +26337,106 @@
                 },
                 "binding": "ANY",
                 "effect": {
-                    "type": "ReflexiveTrigger",
-                    "action": {
-                        "type": "Composite",
-                        "effects": [
-                            {
-                                "type": "GatherCards",
-                                "source": {
-                                    "type": "TopOfLibrary",
-                                    "count": {
-                                        "type": "Fixed",
-                                        "amount": 1
-                                    },
-                                    "isMill": true
-                                },
-                                "storeAs": "milled"
-                            },
-                            {
-                                "type": "MoveCollection",
-                                "from": "milled",
-                                "destination": {
-                                    "type": "ToZone",
-                                    "zone": "Graveyard"
-                                }
-                            }
-                        ]
-                    },
-                    "optional": false,
-                    "reflexiveEffect": {
-                        "type": "Gated",
-                        "gate": {
-                            "type": "Gate.WhenCondition",
-                            "condition": {
-                                "type": "Compare",
-                                "left": {
-                                    "type": "AggregateZone",
-                                    "player": "You",
-                                    "zone": "Graveyard",
-                                    "filter": "creature"
-                                },
-                                "operator": "GTE",
-                                "right": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
                                     "type": "Fixed",
-                                    "amount": 4
-                                }
+                                    "amount": 1
+                                },
+                                "isMill": true
+                            },
+                            "storeAs": "milled"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "milled",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
                             }
                         },
-                        "then": {
-                            "type": "Composite",
-                            "effects": [
-                                {
-                                    "type": "AddCounters",
-                                    "counterType": "PLUS_ONE_PLUS_ONE",
-                                    "count": 1,
-                                    "target": {
-                                        "type": "BoundVariable",
-                                        "name": "t0"
-                                    }
-                                },
-                                {
-                                    "type": "GrantKeyword",
-                                    "keyword": "DEATHTOUCH",
-                                    "target": {
-                                        "type": "BoundVariable",
-                                        "name": "t0"
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Compare",
+                                    "left": {
+                                        "type": "AggregateZone",
+                                        "player": "You",
+                                        "zone": "Graveyard",
+                                        "filter": "creature"
+                                    },
+                                    "operator": "GTE",
+                                    "right": {
+                                        "type": "Fixed",
+                                        "amount": 4
                                     }
                                 }
-                            ]
-                        }
-                    },
-                    "reflexiveTargetRequirements": [
-                        {
-                            "type": "TargetObject",
-                            "filter": {
-                                "baseFilter": "creature ctrl:you"
                             },
-                            "id": "t0"
+                            "then": {
+                                "type": "ReflexiveTrigger",
+                                "action": {
+                                    "type": "Composite",
+                                    "effects": []
+                                },
+                                "optional": false,
+                                "reflexiveEffect": {
+                                    "type": "Gated",
+                                    "gate": {
+                                        "type": "Gate.WhenCondition",
+                                        "condition": {
+                                            "type": "Compare",
+                                            "left": {
+                                                "type": "AggregateZone",
+                                                "player": "You",
+                                                "zone": "Graveyard",
+                                                "filter": "creature"
+                                            },
+                                            "operator": "GTE",
+                                            "right": {
+                                                "type": "Fixed",
+                                                "amount": 4
+                                            }
+                                        }
+                                    },
+                                    "then": {
+                                        "type": "Composite",
+                                        "effects": [
+                                            {
+                                                "type": "AddCounters",
+                                                "counterType": "PLUS_ONE_PLUS_ONE",
+                                                "count": 1,
+                                                "target": {
+                                                    "type": "BoundVariable",
+                                                    "name": "t0"
+                                                }
+                                            },
+                                            {
+                                                "type": "GrantKeyword",
+                                                "keyword": "DEATHTOUCH",
+                                                "target": {
+                                                    "type": "BoundVariable",
+                                                    "name": "t0"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                },
+                                "reflexiveTargetRequirements": [
+                                    {
+                                        "type": "TargetObject",
+                                        "filter": {
+                                            "baseFilter": "creature ctrl:you"
+                                        },
+                                        "id": "t0"
+                                    }
+                                ]
+                            }
                         }
                     ]
                 }
@@ -26403,8 +26570,26 @@
                             "type": "CostAtomWrapper",
                             "atom": {
                                 "type": "AtomSacrifice",
-                                "filter": "creature|artifact",
-                                "excludeSelf": true
+                                "filter": {
+                                    "anyOf": [
+                                        {
+                                            "cardPredicates": [
+                                                "IsCreature"
+                                            ],
+                                            "statePredicates": [
+                                                {
+                                                    "type": "StateNot",
+                                                    "predicate": "IsSource"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "cardPredicates": [
+                                                "IsArtifact"
+                                            ]
+                                        }
+                                    ]
+                                }
                             }
                         }
                     ]
@@ -26426,6 +26611,7 @@
                                         "type": "Fixed",
                                         "amount": 1
                                     },
+                                    "player": "ControllerOfSource",
                                     "isMill": true
                                 },
                                 "storeAs": "gathered0"
@@ -26435,21 +26621,23 @@
                                 "from": "gathered0",
                                 "destination": {
                                     "type": "ToZone",
-                                    "zone": "Graveyard"
+                                    "zone": "Graveyard",
+                                    "player": "ControllerOfSource"
                                 }
                             },
                             {
-                                "type": "Gated",
-                                "gate": "Gate.MayDecide",
-                                "then": {
-                                    "type": "LoseLife",
-                                    "amount": {
-                                        "type": "Fixed",
-                                        "amount": 3
-                                    },
-                                    "target": "IterationEntity"
+                                "type": "PayOrSuffer",
+                                "cost": {
+                                    "type": "PayAtom",
+                                    "atom": {
+                                        "type": "AtomPayLife",
+                                        "amount": {
+                                            "type": "Fixed",
+                                            "amount": 3
+                                        }
+                                    }
                                 },
-                                "otherwise": {
+                                "suffer": {
                                     "type": "Composite",
                                     "effects": [
                                         {
@@ -26461,8 +26649,7 @@
                                             }
                                         }
                                     ]
-                                },
-                                "decisionMaker": "IterationEntity"
+                                }
                             }
                         ]
                     }
@@ -27073,7 +27260,8 @@
                         }
                     ],
                     "storeAs": "kept1",
-                    "distinctPicks": true
+                    "distinctPicks": true,
+                    "optional": true
                 },
                 {
                     "type": "FilterCollection",
@@ -27518,8 +27706,26 @@
                                 "type": "CostAtomWrapper",
                                 "atom": {
                                     "type": "AtomSacrifice",
-                                    "filter": "creature|artifact",
-                                    "excludeSelf": true
+                                    "filter": {
+                                        "anyOf": [
+                                            {
+                                                "cardPredicates": [
+                                                    "IsCreature"
+                                                ],
+                                                "statePredicates": [
+                                                    {
+                                                        "type": "StateNot",
+                                                        "predicate": "IsSource"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "cardPredicates": [
+                                                    "IsArtifact"
+                                                ]
+                                            }
+                                        ]
+                                    }
                                 }
                             }
                         ]
@@ -27698,7 +27904,14 @@
             "effects": [
                 {
                     "type": "Gated",
-                    "gate": "Gate.MayDecide",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "feasibility": {
+                            "type": "HasCardsInZone",
+                            "zone": "Library",
+                            "count": 3
+                        }
+                    },
                     "then": {
                         "type": "Composite",
                         "effects": [
@@ -29204,19 +29417,35 @@
             },
             {
                 "id": "Trailblazer's Torch:2",
-                "trigger": {
-                    "type": "BecomesBlockedEvent",
-                    "filter": "creature"
-                },
+                "trigger": "BecomesBlockedEvent",
                 "binding": "ATTACHED",
                 "effect": {
-                    "type": "DealDamage",
-                    "amount": {
-                        "type": "Fixed",
-                        "amount": 2
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    {
+                                        "type": "IsBlockingEntity",
+                                        "reference": "TriggeringEntity"
+                                    }
+                                ]
+                            }
+                        }
                     },
-                    "target": "TriggeringEntity",
-                    "damageSource": "EquippedCreature"
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "target": "IterationEntity",
+                        "damageSource": "TriggeringEntity"
+                    }
                 }
             }
         ],
@@ -29674,7 +29903,8 @@
                     ],
                     "imageUri": "https://cards.scryfall.io/normal/front/b/5/b5000cf8-2104-4d85-95df-29efa92256f6.jpg?1783922324",
                     "tapped": true,
-                    "attacking": true
+                    "attacking": true,
+                    "attackDefender": "CONTROLLER_CHOOSES"
                 },
                 "interveningIf": {
                     "type": "Any",
@@ -30007,21 +30237,11 @@
                         "placement": "Bottom"
                     },
                     "order": "Random"
-                },
-                {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "AddCounters",
-                            "counterType": "TIME",
-                            "count": 3,
-                            "target": "Self"
-                        },
-                        "GrantSuspend"
-                    ]
                 }
             ]
-        }
+        },
+        "selfExileOnResolve": true,
+        "selfExileTimeCounters": 3
     },
     "metadata": {
         "collectorNumber": "639",
@@ -30123,9 +30343,13 @@
                                 "Soldier"
                             ],
                             "imageUri": "https://cards.scryfall.io/normal/front/b/5/b5000cf8-2104-4d85-95df-29efa92256f6.jpg?1783922324",
+                            "controller": {
+                                "type": "PlayerRef",
+                                "player": "ControllerOfSource"
+                            },
                             "tapped": true,
                             "attacking": true,
-                            "attackedPlayer": "IterationEntity"
+                            "attackedPlayer": "Controller"
                         }
                     },
                     "interveningIf": {
@@ -31800,6 +32024,9 @@
                 "type": "TargetObject",
                 "filter": {
                     "baseFilter": {
+                        "statePredicates": [
+                            "HasTargets"
+                        ],
                         "anyOf": [
                             {},
                             {
@@ -32015,27 +32242,15 @@
             "modes": [
                 {
                     "effect": {
-                        "type": "Composite",
-                        "effects": [
-                            {
-                                "type": "PreventDamageShield",
-                                "scope": "CombatOnly"
-                            },
-                            {
-                                "type": "ForEach",
-                                "space": {
-                                    "type": "IterationSpace.Group",
-                                    "filter": {
-                                        "baseFilter": "creature ctrl:you"
-                                    }
-                                },
-                                "body": {
-                                    "type": "PreventDamageShield",
-                                    "target": "IterationEntity",
-                                    "scope": "CombatOnly"
-                                }
-                            }
-                        ]
+                        "type": "PreventDamageShield",
+                        "recipientGroup": {
+                            "cardPredicates": [
+                                "IsCreature"
+                            ],
+                            "controllerPredicate": "ControlledByYou"
+                        },
+                        "recipientGroupIncludesController": true,
+                        "scope": "CombatOnly"
                     },
                     "description": "Run and Hide"
                 },

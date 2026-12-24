@@ -1238,7 +1238,9 @@ data class AnyPlayerMayPayEffect(
 @Serializable
 data class FlipCoinEffect(
     val wonEffect: Effect? = null,
-    val lostEffect: Effect? = null
+    val lostEffect: Effect? = null,
+    /** Who flips, and so wins or loses. In a loop over players "you" is [Player.ControllerOfSource]. */
+    val flipper: EffectTarget = EffectTarget.Controller
 ) : Effect {
     override val description: String = buildString {
         append("Flip a coin.")
@@ -1684,13 +1686,17 @@ data class EffectChoice(
  *
  * @property choices The labeled options to present
  * @property player Who makes the choice (defaults to controller)
+ * @property villainous Whether [player] faces a villainous choice (CR 701.55): either option may be chosen,
+ *   even one that can't be carried out, and The Valeyard makes opponents face it again.
+ * @property repeated Set by the engine on each time such a choice is faced, so it isn't multiplied again.
  */
 @SerialName("ChooseAction")
 @Serializable
 data class ChooseActionEffect(
     val choices: List<EffectChoice>,
     val player: EffectTarget = EffectTarget.Controller,
-    val villainous: Boolean = false
+    val villainous: Boolean = false,
+    val repeated: Boolean = false,
 ) : Effect {
     override val description: String = buildString {
         append("Choose one —\n")

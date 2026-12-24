@@ -151,7 +151,8 @@ internal object ProjectionReuse {
         is DynamicAmount.AggregateBattlefield -> amount.player == Player.You && isPlain(amount.filter) &&
             amount.measure == null && amount.property in PLAIN_PROPERTIES && amount.aggregation in PLAIN_AGGREGATIONS
         is DynamicAmount.EntityProperty ->
-            amount.entity == EffectTarget.Self && amount.numericProperty is EntityNumericProperty.CounterCount
+            amount.entity == EffectTarget.Self && (amount.numericProperty is EntityNumericProperty.CounterCount ||
+                amount.numericProperty == EntityNumericProperty.CounterKindCount)
         else -> false
     }
 
@@ -166,7 +167,7 @@ internal object ProjectionReuse {
         is Modification.GrantProtectionFromColor, is Modification.GrantProtectionFromCardType,
         is Modification.GrantProtectionFrom, is Modification.GrantHexproofFrom,
         is Modification.ChangeController, is Modification.SetName,
-        is Modification.RemoveType, is Modification.AddSubtype, is Modification.RemoveSubtype,
+        is Modification.RemoveType, is Modification.RemoveSubtype,
         is Modification.SetCreatureSubtypes, is Modification.SetBasicLandTypes, is Modification.SetCardTypes,
         is Modification.SetAllSubtypes, is Modification.AddColor,
         Modification.SetCantAttack, Modification.SetCantBlock, Modification.SetCantBeBlocked,
@@ -177,6 +178,7 @@ internal object ProjectionReuse {
         // [questionsArePlain] has judged what they compute.
         is Modification.ModifyPowerToughnessDynamic, is Modification.SetPowerToughnessDynamic -> true
         is Modification.AddType -> modification.crossZone == null
+        is Modification.AddSubtype -> modification.crossZone == null
         is Modification.ChangeColor -> modification.offBattlefield == null
         is Modification.CanBlockAdditional -> modification.dynamicCount == null
         // Reads its source, which is a permanent only while the effect is a static ability's.

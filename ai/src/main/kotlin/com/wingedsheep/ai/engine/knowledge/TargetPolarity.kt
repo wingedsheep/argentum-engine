@@ -3136,7 +3136,7 @@ object TargetPolarityAnalyzer {
         // Lithoform Engine): the copy is ours
         // whichever side the original belongs to, and it is worth what that object does, which
         // only the stack shows — so both sides stay open, as a copied permanent's source does.
-        if (leaf is com.wingedsheep.sdk.scripting.effects.DoubleSpellXEffect)
+        if (leaf is com.wingedsheep.sdk.scripting.effects.ChangeSpellXEffect)
             return listOf(leaf.target to TargetPolarity.BENEFICIAL)
         if (leaf is CopyTargetSpellOrAbilityEffect) return listOf(leaf.target to TargetPolarity.FLEXIBLE)
         if (leaf is CopyForOtherPossibleTargetsEffect) return listOf(leaf.target to TargetPolarity.FLEXIBLE)

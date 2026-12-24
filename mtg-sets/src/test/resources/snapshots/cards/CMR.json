@@ -2200,6 +2200,12 @@
         "triggeredAbilities": [
             {
                 "id": "Aurora Phoenix:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": "Cascade",
+                "descriptionOverride": "Cascade"
+            },
+            {
+                "id": "Aurora Phoenix:2",
                 "trigger": {
                     "type": "SpellCastEvent",
                     "spellFilter": {
@@ -5441,34 +5447,51 @@
                             "prompt": "Draw a card?"
                         },
                         "then": {
-                            "type": "ReflexiveTrigger",
-                            "action": {
-                                "type": "DrawCards",
-                                "count": {
-                                    "type": "Fixed",
-                                    "amount": 1
-                                }
-                            },
-                            "optional": false,
-                            "reflexiveEffect": {
-                                "type": "DealDamage",
-                                "amount": {
-                                    "type": "Fixed",
-                                    "amount": 5
-                                },
-                                "target": {
-                                    "type": "BoundVariable",
-                                    "name": "t0"
-                                }
-                            },
-                            "reflexiveTargetRequirements": [
-                                {
-                                    "type": "TargetOpponent",
-                                    "id": "t0",
-                                    "chooser": "Random"
-                                }
-                            ]
+                            "type": "StorePlayer",
+                            "storeAs": "stored2"
                         }
+                    },
+                    "collectCollections": {
+                        "stored2": "collected3"
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": {
+                            "type": "InCollection",
+                            "collection": "collected3"
+                        }
+                    },
+                    "body": {
+                        "type": "ReflexiveTrigger",
+                        "action": {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        },
+                        "optional": false,
+                        "reflexiveEffect": {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 5
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        "reflexiveTargetRequirements": [
+                            {
+                                "type": "TargetOpponent",
+                                "id": "t0",
+                                "chooser": "Random"
+                            }
+                        ]
                     }
                 }
             ]
@@ -6370,6 +6393,14 @@
                 },
                 "id": "t0"
             }
+        ],
+        "triggeredAbilities": [
+            {
+                "id": "Forceful Denial:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": "Cascade",
+                "descriptionOverride": "Cascade"
+            }
         ]
     },
     "metadata": {
@@ -7042,47 +7073,72 @@
                 },
                 "binding": "ANY",
                 "effect": {
-                    "type": "ForEach",
-                    "space": {
-                        "type": "IterationSpace.Players",
-                        "players": "Each"
-                    },
-                    "body": {
-                        "type": "Gated",
-                        "gate": {
-                            "type": "Gate.WhenCondition",
-                            "condition": {
-                                "type": "Compare",
-                                "left": {
-                                    "type": "AggregateBattlefield",
-                                    "player": "You",
-                                    "filter": "creature"
-                                },
-                                "operator": "EQ",
-                                "right": {
-                                    "type": "LeastAmongPlayers",
-                                    "inner": {
-                                        "type": "AggregateBattlefield",
-                                        "player": "You",
-                                        "filter": "creature"
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "Each",
+                                "readsCollections": [
+                                    "collected1"
+                                ]
+                            },
+                            "body": {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.WhenCondition",
+                                    "condition": {
+                                        "type": "Compare",
+                                        "left": {
+                                            "type": "AggregateBattlefield",
+                                            "player": "You",
+                                            "filter": "creature"
+                                        },
+                                        "operator": "EQ",
+                                        "right": {
+                                            "type": "LeastAmongPlayers",
+                                            "inner": {
+                                                "type": "AggregateBattlefield",
+                                                "player": "You",
+                                                "filter": "creature"
+                                            }
+                                        }
                                     }
+                                },
+                                "then": {
+                                    "type": "StorePlayer",
+                                    "storeAs": "players2"
                                 }
+                            },
+                            "collectCollections": {
+                                "players2": "collected1"
                             }
                         },
-                        "then": {
-                            "type": "CreateToken",
-                            "power": 4,
-                            "toughness": 3,
-                            "colors": [
-                                "BLUE"
-                            ],
-                            "creatureTypes": [
-                                "Salamander",
-                                "Warrior"
-                            ],
-                            "imageUri": "https://cards.scryfall.io/normal/front/4/c/4c0a6832-677f-4226-bd8d-f93eeeffd02d.jpg?1783928590"
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": {
+                                    "type": "InCollection",
+                                    "collection": "collected1"
+                                }
+                            },
+                            "body": {
+                                "type": "CreateToken",
+                                "power": 4,
+                                "toughness": 3,
+                                "colors": [
+                                    "BLUE"
+                                ],
+                                "creatureTypes": [
+                                    "Salamander",
+                                    "Warrior"
+                                ],
+                                "imageUri": "https://cards.scryfall.io/normal/front/4/c/4c0a6832-677f-4226-bd8d-f93eeeffd02d.jpg?1783928590"
+                            }
                         }
-                    }
+                    ]
                 }
             }
         ],
@@ -7473,7 +7529,11 @@
                                 "placement": "TappedAndAttacking"
                             },
                             "storeMovedAs": "moved3",
-                            "attackDefender": "CONTROLLER_CHOOSES"
+                            "attackDefender": "CONTROLLER_CHOOSES",
+                            "attackedPlayer": {
+                                "type": "PlayerRef",
+                                "player": "DefendingPlayer"
+                            }
                         },
                         {
                             "type": "ConditionalOnCollection",
@@ -7865,6 +7925,14 @@
         "CASCADE"
     ],
     "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Imoti, Celebrant of Bounty:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": "Cascade",
+                "descriptionOverride": "Cascade"
+            }
+        ],
         "staticAbilities": [
             {
                 "type": "GrantKeywordToOwnSpells",
@@ -8392,7 +8460,8 @@
                         "type": "BoundVariable",
                         "name": "t0"
                     },
-                    "duration": "UntilYourNextTurn"
+                    "duration": "UntilYourNextTurn",
+                    "yours": true
                 },
                 "targetRequirements": [
                     {
@@ -8688,12 +8757,20 @@
                         {
                             "type": "TargetObject",
                             "filter": {
-                                "baseFilter": "creature ctrl:opponent"
+                                "baseFilter": {
+                                    "cardPredicates": [
+                                        "IsCreature"
+                                    ],
+                                    "controllerPredicate": {
+                                        "type": "ControllerNot",
+                                        "predicate": "ControlledByYou"
+                                    }
+                                }
                             },
                             "id": "t0"
                         }
                     ],
-                    "description": "Your creatures each deal damage to target creature an opponent controls"
+                    "description": "Your creatures each deal damage to target creature you don't control"
                 }
             ],
             "dynamicChooseCount": {
@@ -13253,78 +13330,103 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "ForEach",
-                    "space": {
-                        "type": "IterationSpace.Players",
-                        "players": "EachOpponent"
-                    },
-                    "body": {
-                        "type": "Gated",
-                        "gate": "Gate.MayDecide",
-                        "then": {
-                            "type": "Composite",
-                            "effects": [
-                                {
-                                    "type": "GatherCards",
-                                    "source": {
-                                        "type": "FromZone",
-                                        "zone": "Library"
-                                    },
-                                    "storeAs": "gathered0",
-                                    "search": true
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachOpponent"
+                            },
+                            "body": {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.MayDecide",
+                                    "prompt": "Search your library for up to three basic lands?"
                                 },
-                                {
-                                    "type": "SelectFromCollection",
-                                    "from": "gathered0",
-                                    "selection": {
-                                        "type": "ChooseUpTo",
-                                        "count": {
-                                            "type": "Fixed",
-                                            "amount": 3
+                                "then": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "GatherCards",
+                                            "source": {
+                                                "type": "FromZone",
+                                                "zone": "Library"
+                                            },
+                                            "storeAs": "gathered1",
+                                            "search": true
+                                        },
+                                        {
+                                            "type": "SelectFromCollection",
+                                            "from": "gathered1",
+                                            "selection": {
+                                                "type": "ChooseUpTo",
+                                                "count": {
+                                                    "type": "Fixed",
+                                                    "amount": 3
+                                                }
+                                            },
+                                            "filter": "basicland",
+                                            "storeSelected": "selected2",
+                                            "prompt": "Choose up to three basic lands"
+                                        },
+                                        "EmitLibrarySearchedEvent",
+                                        {
+                                            "type": "SelectFromCollection",
+                                            "from": "selected2",
+                                            "selection": {
+                                                "type": "ChooseExactly",
+                                                "count": {
+                                                    "type": "Fixed",
+                                                    "amount": 1
+                                                }
+                                            },
+                                            "storeSelected": "selected4",
+                                            "storeRemainder": "remainder4",
+                                            "prompt": "Choose a land for Rootweaver Druid's controller"
+                                        },
+                                        {
+                                            "type": "MoveCollection",
+                                            "from": "selected4",
+                                            "destination": {
+                                                "type": "ToZone",
+                                                "zone": "Battlefield",
+                                                "player": "ControllerOfSource",
+                                                "placement": "Tapped"
+                                            }
+                                        },
+                                        {
+                                            "type": "MoveCollection",
+                                            "from": "remainder4",
+                                            "destination": {
+                                                "type": "ToZone",
+                                                "zone": "Battlefield",
+                                                "placement": "Tapped"
+                                            }
+                                        },
+                                        {
+                                            "type": "StorePlayer",
+                                            "storeAs": "players7"
                                         }
-                                    },
-                                    "filter": "basicland",
-                                    "storeSelected": "selected1",
-                                    "prompt": "Choose up to three basic lands"
-                                },
-                                "EmitLibrarySearchedEvent",
-                                {
-                                    "type": "SelectFromCollection",
-                                    "from": "selected1",
-                                    "selection": {
-                                        "type": "ChooseExactly",
-                                        "count": {
-                                            "type": "Fixed",
-                                            "amount": 1
-                                        }
-                                    },
-                                    "storeSelected": "selected3",
-                                    "storeRemainder": "remainder3",
-                                    "prompt": "Choose a land for Rootweaver Druid's controller"
-                                },
-                                {
-                                    "type": "MoveCollection",
-                                    "from": "selected3",
-                                    "destination": {
-                                        "type": "ToZone",
-                                        "zone": "Battlefield",
-                                        "player": "ControllerOfSource",
-                                        "placement": "Tapped"
-                                    }
-                                },
-                                {
-                                    "type": "MoveCollection",
-                                    "from": "remainder3",
-                                    "destination": {
-                                        "type": "ToZone",
-                                        "zone": "Battlefield",
-                                        "placement": "Tapped"
-                                    }
-                                },
-                                "ShuffleLibrary"
-                            ]
+                                    ]
+                                }
+                            },
+                            "collectCollections": {
+                                "players7": "collected8"
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": {
+                                    "type": "InCollection",
+                                    "collection": "collected8"
+                                }
+                            },
+                            "body": "ShuffleLibrary"
                         }
-                    }
+                    ]
                 }
             }
         ]
@@ -13499,6 +13601,14 @@
         "CASCADE"
     ],
     "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Sakashima's Protege:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": "Cascade",
+                "descriptionOverride": "Cascade"
+            }
+        ],
         "replacementEffects": [
             {
                 "type": "EntersAsCopy",
@@ -14796,6 +14906,12 @@
         "triggeredAbilities": [
             {
                 "id": "Sweet-Gum Recluse:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": "Cascade",
+                "descriptionOverride": "Cascade"
+            },
+            {
+                "id": "Sweet-Gum Recluse:2",
                 "trigger": {
                     "type": "ZoneChangeEvent",
                     "to": "Battlefield"
@@ -15410,16 +15526,19 @@
                 "baseFilter": "creature"
             }
         },
-        "flashAuraTarget": {
+        "conditionalFlash": {
+            "type": "EntityMatches",
+            "entity": {
+                "type": "ContextTarget",
+                "index": 0
+            },
             "filter": {
-                "baseFilter": {
-                    "cardPredicates": [
-                        "IsCreature"
-                    ],
-                    "statePredicates": [
-                        "IsCommander"
-                    ]
-                }
+                "cardPredicates": [
+                    "IsCreature"
+                ],
+                "statePredicates": [
+                    "IsCommander"
+                ]
             }
         }
     },
@@ -16189,7 +16308,15 @@
                 "amount": "SpellsCastThisTurn",
                 "target": "IterationEntity"
             }
-        }
+        },
+        "triggeredAbilities": [
+            {
+                "id": "Volcanic Torrent:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": "Cascade",
+                "descriptionOverride": "Cascade"
+            }
+        ]
     },
     "metadata": {
         "collectorNumber": "208",
@@ -16673,7 +16800,11 @@
                                 "placement": "TappedAndAttacking"
                             },
                             "storeMovedAs": "moved2",
-                            "attackDefender": "CONTROLLER_CHOOSES"
+                            "attackDefender": "CONTROLLER_CHOOSES",
+                            "attackedPlayer": {
+                                "type": "PlayerRef",
+                                "player": "DefendingPlayer"
+                            }
                         },
                         {
                             "type": "ConditionalOnCollection",

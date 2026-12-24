@@ -29,7 +29,7 @@ val DesertWarfare = card("Desert Warfare") {
         effect = Effects.CreateDelayedTrigger(
             step = Step.END,
             fireOnPlayer = EffectTarget.Controller,
-            effect = Effects.PutOntoBattlefield(EffectTarget.TriggeringEntity, fromZone = Zone.GRAVEYARD),
+            effect = Effects.PutOntoBattlefieldFromGraveyard(EffectTarget.TriggeringEntity, underYourControl = true),
         )
     }
 
@@ -41,7 +41,7 @@ val DesertWarfare = card("Desert Warfare") {
         effect = Effects.CreateDelayedTrigger(
             step = Step.END,
             fireOnPlayer = EffectTarget.Controller,
-            effect = Effects.PutOntoBattlefield(EffectTarget.TriggeringEntity, fromZone = Zone.GRAVEYARD),
+            effect = Effects.PutOntoBattlefieldFromGraveyard(EffectTarget.TriggeringEntity, underYourControl = true),
         )
     }
 

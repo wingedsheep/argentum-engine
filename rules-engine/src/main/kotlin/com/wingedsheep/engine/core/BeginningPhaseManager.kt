@@ -695,7 +695,7 @@ class BeginningPhaseManager(
         StatePredicate.ExiledByYou,
         StatePredicate.WasCastForWarp -> true
         is StatePredicate.WasCast -> true
-        StatePredicate.HasSingleTarget -> true
+        StatePredicate.HasSingleTarget, StatePredicate.HasTargets -> true
         is StatePredicate.AttachedToCardType -> true
         is StatePredicate.AttachedTo -> true
         is StatePredicate.HasAttached -> true

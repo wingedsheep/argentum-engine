@@ -39,18 +39,19 @@ val GorMuldrakAmphinologist = card("Gor Muldrak, Amphinologist") {
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.END)
         val least = DynamicAmounts.leastAmongPlayers(DynamicAmounts.battlefield(Player.You, GameObjectFilter.Creature).count())
-        effect = Effects.ForEachPlayer(
-            Player.Each,
-            Effects.If(
-                condition = Conditions.CompareAmounts(DynamicAmounts.creaturesYouControl(), ComparisonOperator.EQ, least),
-                then = Effects.CreateToken(
+        effect = Effects.Pipeline {
+            // Who controls the fewest is settled once, before anyone's token arrives.
+            val fewest = filter(Player.Each, Conditions.CompareAmounts(DynamicAmounts.creaturesYouControl(), ComparisonOperator.EQ, least))
+            run(Effects.ForEachPlayer(
+                fewest.asPlayers,
+                Effects.CreateToken(
                     power = 4, toughness = 3,
                     colors = setOf(Color.BLUE),
                     creatureTypes = setOf("Salamander", "Warrior"),
                     imageUri = "https://cards.scryfall.io/normal/front/4/c/4c0a6832-677f-4226-bd8d-f93eeeffd02d.jpg?1783928590"
-                ),
-            ),
-        )
+                )
+            ))
+        }
     }
 
     metadata {

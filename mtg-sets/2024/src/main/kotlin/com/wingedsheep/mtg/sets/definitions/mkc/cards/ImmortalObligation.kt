@@ -35,7 +35,7 @@ val ImmortalObligation = card("Immortal Obligation") {
             t, Zone.BATTLEFIELD, fromZone = Zone.GRAVEYARD,
             controllerOverride = EffectTarget.PlayerRef(Player.OwnerOf("that card", t)), addCounterType = CounterType.DUTY,
         ) then Effects.GrantStaticAbility(Goaded(GroupFilter.source()), t, duration, gainsAbility = false) then
-            Effects.GrantStaticAbility(CantAttackYou(coversPlaneswalkers = true), t, duration, gainsAbility = false) then
+            Effects.GrantStaticAbility(CantAttackYou(coversPlaneswalkers = true, coversBattles = true), t, duration, gainsAbility = false) then
             Effects.GrantStaticAbility(CanOnlyBlockCreaturesWith(others), t, duration, gainsAbility = false)
     }
 

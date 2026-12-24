@@ -93,7 +93,11 @@ class TurnFaceDownExecutor(
         val turnUpData = cardDefinitionId?.let { FaceDownTurnUp.dataFor(cardDef, it, FaceDownMode.HIDDEN) }
 
         val newState = state.updateEntity(targetId) { _ ->
-            val faceDown = unmasked.with(FaceDownComponent)
+            val faceDown = unmasked.with(FaceDownComponent).let { c ->
+                val mode = com.wingedsheep.engine.state.components.identity.FaceDownModeComponent(FaceDownMode.HIDDEN, effect.characteristics)
+                if (effect.characteristics != null) c.with(mode)
+                else c.without<com.wingedsheep.engine.state.components.identity.FaceDownModeComponent>()
+            }
             if (turnUpData != null) faceDown.with(turnUpData) else faceDown.without<MorphDataComponent>()
         }.let { LayerTimestamps.renew(it, targetId) } // CR 613.7f
 

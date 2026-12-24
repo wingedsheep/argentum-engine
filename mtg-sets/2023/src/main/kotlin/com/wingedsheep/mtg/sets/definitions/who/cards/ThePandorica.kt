@@ -1,13 +1,14 @@
 package com.wingedsheep.mtg.sets.definitions.who.cards
 
 import com.wingedsheep.sdk.core.AbilityFlag
+import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.dsl.Triggers
-import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.TimingRule
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 val ThePandorica = card("The Pandorica") {
@@ -26,9 +27,10 @@ val ThePandorica = card("The Pandorica") {
         val t = target(TargetFilter.NonlandPermanent.other())
         effect = Effects.Untap(t) then Effects.If(
             Conditions.SourceMatches(GameObjectFilter.Permanent.tapped()),
-            Effects.PhaseOutUntilLeaves(t),
+            Effects.PhaseOutUntilLeaves(t, returnsByAbility = true),
             Effects.PhaseOut(t)
         )
+        timing = TimingRule.SorcerySpeed
     }
 
     triggeredAbility {

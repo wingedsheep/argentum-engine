@@ -17,7 +17,7 @@ val Cloudkill = card("Cloudkill") {
     oracleText = "All creatures get -X/-X until end of turn, where X is the greatest mana value of a commander you " +
         "own on the battlefield or in the command zone."
 
-    val penalty = DynamicAmounts.fixed(0) - DynamicAmounts.max(DynamicAmounts.battlefield(Player.You, GameObjectFilter.Permanent.commander().ownedByYou()).maxManaValue(), DynamicAmounts.zone(Player.You, Zone.COMMAND, GameObjectFilter.Any.commander()).maxManaValue())
+    val penalty = DynamicAmounts.fixed(0) - DynamicAmounts.max(DynamicAmounts.battlefield(Player.Each, GameObjectFilter.Permanent.commander().ownedByYou()).maxManaValue(), DynamicAmounts.zone(Player.You, Zone.COMMAND, GameObjectFilter.Any.commander()).maxManaValue())
 
     spell {
         effect = Patterns.Group.modifyStatsForAll(penalty, penalty, GroupFilter.AllCreatures)

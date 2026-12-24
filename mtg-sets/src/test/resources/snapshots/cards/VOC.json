@@ -1499,82 +1499,93 @@
     "oracleText": "Each player may discard their hand and draw cards equal to the greatest mana value of a commander they own on the battlefield or in the command zone.",
     "script": {
         "spellEffect": {
-            "type": "ForEach",
-            "space": {
-                "type": "IterationSpace.Players",
-                "players": "ActivePlayerFirst"
-            },
-            "body": {
-                "type": "Gated",
-                "gate": "Gate.MayDecide",
-                "then": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "GatherCards",
-                            "source": {
-                                "type": "FromZone",
-                                "zone": "Hand"
-                            },
-                            "storeAs": "hand"
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst"
+                    },
+                    "body": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.MayDecide",
+                            "prompt": "Discard your hand and draw cards?"
                         },
-                        {
-                            "type": "SelectFromCollection",
-                            "from": "hand",
-                            "selection": {
-                                "type": "ChooseExactly",
-                                "count": {
-                                    "type": "AggregateZone",
-                                    "player": "You",
+                        "then": {
+                            "type": "StorePlayer",
+                            "storeAs": "stored1"
+                        }
+                    },
+                    "collectCollections": {
+                        "stored1": "collected2"
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": {
+                            "type": "InCollection",
+                            "collection": "collected2"
+                        }
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
                                     "zone": "Hand"
-                                }
-                            },
-                            "storeSelected": "discarded",
-                            "prompt": "Choose cards to discard"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "discarded",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Graveyard"
-                            },
-                            "moveType": "Discard"
-                        },
-                        {
-                            "type": "DrawCards",
-                            "count": {
-                                "type": "Max",
-                                "left": {
-                                    "type": "AggregateBattlefield",
-                                    "player": "Each",
-                                    "filter": {
-                                        "statePredicates": [
-                                            "IsCommander"
-                                        ],
-                                        "controllerPredicate": "OwnedByYou"
-                                    },
-                                    "aggregation": "MAX",
-                                    "property": "MANA_VALUE"
                                 },
-                                "right": {
-                                    "type": "AggregateZone",
-                                    "player": "You",
-                                    "zone": "Command",
-                                    "filter": {
-                                        "statePredicates": [
-                                            "IsCommander"
-                                        ],
-                                        "controllerPredicate": "OwnedByYou"
+                                "storeAs": "discardedHand"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "discardedHand",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Graveyard"
+                                },
+                                "moveType": "Discard"
+                            },
+                            {
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Max",
+                                    "left": {
+                                        "type": "AggregateBattlefield",
+                                        "player": "Each",
+                                        "filter": {
+                                            "statePredicates": [
+                                                "IsCommander"
+                                            ],
+                                            "controllerPredicate": "OwnedByYou"
+                                        },
+                                        "aggregation": "MAX",
+                                        "property": "MANA_VALUE"
                                     },
-                                    "aggregation": "MAX",
-                                    "property": "MANA_VALUE"
+                                    "right": {
+                                        "type": "AggregateZone",
+                                        "player": "You",
+                                        "zone": "Command",
+                                        "filter": {
+                                            "statePredicates": [
+                                                "IsCommander"
+                                            ],
+                                            "controllerPredicate": "OwnedByYou"
+                                        },
+                                        "aggregation": "MAX",
+                                        "property": "MANA_VALUE"
+                                    }
                                 }
                             }
-                        }
-                    ]
+                        ]
+                    }
                 }
-            }
+            ]
         }
     },
     "metadata": {
@@ -1997,7 +2008,7 @@
                     "id": "t0",
                     "dynamicMaxCount": {
                         "type": "AggregateBattlefield",
-                        "player": "Each",
+                        "player": "You",
                         "filter": "permanent Vampire"
                     }
                 }
@@ -3112,7 +3123,7 @@
                                             "type": "ManaValueAtMostDynamic",
                                             "amount": {
                                                 "type": "AggregateBattlefield",
-                                                "player": "Each",
+                                                "player": "You",
                                                 "filter": "permanent Spirit"
                                             }
                                         }

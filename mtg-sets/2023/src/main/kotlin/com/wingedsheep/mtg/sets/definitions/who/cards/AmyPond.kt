@@ -4,11 +4,14 @@ import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Patterns
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.effects.SearchDestination
 import com.wingedsheep.sdk.scripting.events.Recipient
 
 val AmyPond = card("Amy Pond") {
@@ -24,6 +27,15 @@ val AmyPond = card("Amy Pond") {
         "Doctor's companion (You can have two commanders if the other is the Doctor.)"
 
     keywordAbility(KeywordAbility.partnerWith("Rory Williams"))
+
+    triggeredAbility {
+        trigger = Triggers.self.enters()
+        val player = target(Targets.Player)
+        effect = Effects.ForEachPlayer(player.asPlayer, Effects.May(Patterns.Library.searchLibrary(
+            filter = GameObjectFilter.Any.named("Rory Williams"), count = 1,
+            destination = SearchDestination.HAND, reveal = true, shuffleAfter = true
+        )))
+    }
 
     triggeredAbility {
         trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)

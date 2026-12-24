@@ -267,7 +267,7 @@ class ActivateAbilityHandler(
         // 4. Activation is complete: record it for the activation limits.
         val recordedActivation = com.wingedsheep.engine.core.recordPermanentActivation(
             recordActivation(rawPayment.state, activation), action.playerId, sourceSnapshot,
-            powerUp = activation.ability.isPowerUp,
+            onceOnlyKind = activation.ability.onceOnlyKind,
             tappedForMana = activation.ability.isManaAbility && activation.effectiveCost.hasTapCost()
         ).let { recorded ->
             if (action.targets.isEmpty()) return@let recorded
@@ -550,7 +550,11 @@ class ActivateAbilityHandler(
         if (legalTargets.isEmpty()) return ExecutionResult.error(state, "${activation.sourceName} has no legal target to choose at random")
         val (pick, drawn) = state.nextRandom { nextInt(legalTargets.size) }
         val target = com.wingedsheep.engine.handlers.continuations.entityIdToChosenTarget(drawn, legalTargets[pick])
-        return executeActivation(drawn, action.copy(targets = listOf(target), opponentTargetsChosen = true), lockedCost, lockedX)
+        val activated = executeActivation(drawn, action.copy(targets = listOf(target), opponentTargetsChosen = true), lockedCost, lockedX)
+        if (activated.outcome is com.wingedsheep.engine.core.Outcome.Rejected) return activated
+        return activated.copy(events = listOf(com.wingedsheep.engine.core.PlayerActionTakenEvent(
+            action.playerId, "Selected a target at random", randomChoice = true
+        )) + activated.events)
     }
 
     /**

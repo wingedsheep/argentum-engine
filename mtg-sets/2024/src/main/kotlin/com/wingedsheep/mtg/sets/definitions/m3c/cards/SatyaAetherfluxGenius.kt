@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -29,7 +30,7 @@ val SatyaAetherfluxGenius = card("Satya, Aetherflux Genius") {
     triggeredAbility {
         trigger = Triggers.self.attacks()
         val t = target(TargetFilter(GameObjectFilter.Creature.youControl().nontoken()).other(), optional = true)
-        effect = Effects.CreateTokenCopyOfTarget(t, tapped = true, attacking = true) then
+        effect = Effects.CreateTokenCopyOfTarget(t, tapped = true, attacking = true, attackDefender = EnteringAttackDefender.CONTROLLER_CHOOSES) then
             Effects.GetEnergy(2) then
             Effects.CreateDelayedTrigger(
                 step = Step.END,

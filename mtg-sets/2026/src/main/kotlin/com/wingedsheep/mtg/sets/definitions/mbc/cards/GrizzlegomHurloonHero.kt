@@ -24,7 +24,7 @@ val GrizzlegomHurloonHero = card("Grizzlegom, Hurloon Hero") {
         "control. Put a +1/+1 counter on Grizzlegom for each Mountain you control. You gain 1 life for " +
         "each Forest you control."
 
-    commanderDeckRule = CommanderDeckRule(allowAllLands = true)
+    commanderDeckRule = CommanderDeckRule(offIdentity = GameObjectFilter.Land)
 
     triggeredAbility {
         trigger = Triggers.self.attacks()

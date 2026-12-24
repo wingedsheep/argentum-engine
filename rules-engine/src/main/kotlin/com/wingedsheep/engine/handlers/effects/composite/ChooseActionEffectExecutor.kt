@@ -52,7 +52,7 @@ class ChooseActionEffectExecutor(
         val choosingPlayerId = context.resolvePlayerTarget(effect.player, state)
             ?: return EffectResult.error(state, "Could not resolve player for ChooseActionEffect")
 
-        if (effect.villainous) {
+        if (effect.villainous && !effect.repeated) {
             // Count the replacements once. Each decision is made separately and each branch
             // finishes resolving before the chooser is asked again.
             val extra = state.getOpponents(choosingPlayerId).sumOf { opponent ->
@@ -62,7 +62,7 @@ class ChooseActionEffectExecutor(
             }
             if (extra > 0) {
                 val sequence = com.wingedsheep.sdk.scripting.effects.CompositeEffect(
-                    List(1 + extra) { effect.copy(villainous = false) }
+                    List(1 + extra) { effect.copy(repeated = true) }
                 )
                 return effectExecutor(state, sequence, context)
             }
@@ -75,6 +75,12 @@ class ChooseActionEffectExecutor(
         val labelled = effect.choices.map { choice ->
             var label = choice.label
             context.chosenCounterType?.let { label = label.replace("{counter}", it.printed) }
+            // Inside a per-player loop, `{player}` names the player being decided about ("{player} is a friend").
+            if ("{player}" in label) {
+                val name = state.getEntity(context.controllerId)
+                    ?.get<com.wingedsheep.engine.state.components.identity.PlayerComponent>()?.name
+                label = label.replace("{player}", name ?: "This player")
+            }
             if ("{number:" in label) {
                 for ((key, value) in context.pipeline.storedNumbers) {
                     label = label.replace("{number:$key}", value.toString())

@@ -43,7 +43,7 @@ val TheSpearOfBashenga = card("The Spear of Bashenga") {
     triggeredAbility {
         trigger = Triggers.attached.attacks()
         triggerRestriction = Conditions.All(
-            Conditions.TargetMatchesFilter(GameObjectFilter.Creature.attackingAnOpponent(), EffectTarget.EquippedCreature),
+            Conditions.TargetMatchesFilter(GameObjectFilter.Creature.attackingPlayer(EffectTarget.PlayerRef(Player.DefendingPlayer)), EffectTarget.EquippedCreature),
             PlayerHasDesignation(Player.DefendingPlayer, PlayerDesignation.MONARCH)
         )
         val t = target(TargetFilter(GameObjectFilter.NonlandPermanent.tapped().defendingPlayerControls()))

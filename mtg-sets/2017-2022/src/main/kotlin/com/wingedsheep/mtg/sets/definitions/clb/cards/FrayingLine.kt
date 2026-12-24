@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardDestination
+import com.wingedsheep.sdk.scripting.effects.Chooser
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
@@ -33,7 +34,7 @@ val FrayingLine = card("Fraying Line") {
     triggeredAbility {
         trigger = Triggers.anyPlayer.beginningOf(Step.UPKEEP)
         effect = Effects.MayPay(Effects.PayDynamicMana(DynamicAmounts.fixed(2), Player.ActivePlayer), Effects.Pipeline {
-            val chosen = chooseExactly(1, gather(GameObjectFilter.Creature.controlledByActivePlayer()), useTargetingUI = true)
+            val chosen = chooseExactly(1, gather(GameObjectFilter.Creature.controlledByActivePlayer()), chooser = Chooser.ControllerOfSelection, useTargetingUI = true)
             run(Effects.AddCounters(CounterType.ROPE, 1, chosen.asTarget))
         }, Effects.Pipeline { move(gather(GameObjectFilter.Creature.withoutCounter(CounterType.ROPE)), CardDestination.ToZone(Zone.EXILE)) } then Effects.Exile(EffectTarget.Self) then Effects.ForEachInGroup(GroupFilter.AllCreatures, Effects.RemoveAllCountersOfType(CounterType.ROPE, EffectTarget.IterationEntity)), decisionMaker = EffectTarget.PlayerRef(Player.ActivePlayer))
     }

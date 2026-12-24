@@ -1,1 +1,0 @@
-- The AI now follows Commander abilities through votes, linked cards, and repeated effects. It can choose targets for gifts and transfers, time temporary permissions in combat, recognize changes to X on the stack, and pay counter costs from a single permanent.

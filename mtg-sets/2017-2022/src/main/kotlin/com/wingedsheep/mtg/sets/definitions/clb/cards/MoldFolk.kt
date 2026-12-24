@@ -21,7 +21,7 @@ val MoldFolk = card("Mold Folk") {
     keywords(Keyword.LIFELINK)
 
     activatedAbility {
-        cost = Costs.Composite(Costs.Mana("{1}"), Costs.SacrificeAnother(GameObjectFilter.Creature or GameObjectFilter.Artifact))
+        cost = Costs.Composite(Costs.Mana("{1}"), Costs.Sacrifice(GameObjectFilter.Creature.notSourceItself() or GameObjectFilter.Artifact))
         effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.Self)
     }
 

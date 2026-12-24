@@ -2,10 +2,13 @@ package com.wingedsheep.mtg.sets.definitions.cn2.cards
 
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Conditions
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.AdditionalManaOnSourceTap
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 
 val RegalBehemoth = card("Regal Behemoth") {
     manaCost = "{4}{G}{G}"
@@ -24,10 +27,12 @@ val RegalBehemoth = card("Regal Behemoth") {
         effect = Effects.BecomeMonarch()
     }
 
-    triggeredAbility {
-        trigger = Triggers.you.tapsLandForMana()
-        interveningIf = Conditions.YouAreTheMonarch
-        effect = Effects.AddAnyColorMana()
+    staticAbility {
+        ability = AdditionalManaOnSourceTap(
+            sourceFilter = GameObjectFilter.Land.youControl(),
+            anyColor = true,
+            amount = DynamicAmounts.conditional(Conditions.YouAreTheMonarch, DynamicAmounts.fixed(1), DynamicAmounts.fixed(0))
+        )
     }
 
     metadata {

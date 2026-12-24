@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.clb.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.DynamicAmounts
@@ -27,15 +28,18 @@ val PactWeapon = card("Pact Weapon") {
 
     staticAbility {
         ability = GrantCantLoseGameFromLife
-        condition = Conditions.SourceMatches(GameObjectFilter.Any.equipped())
+        condition = Conditions.EntityMatches(EffectTarget.EquippedCreature, GameObjectFilter.Creature)
     }
 
     triggeredAbility {
         trigger = Triggers.attached.attacks()
         effect = Effects.Pipeline {
-            val shown = gather(CardSource.TopOfLibrary(DynamicAmounts.fixed(1), Player.You), revealed = true)
+            // Only a card actually drawn counts: a replaced draw gives no bonus and no life loss.
+            val toDraw = gather(CardSource.TopOfLibrary(DynamicAmounts.fixed(1), Player.You))
             run(Effects.DrawCards(1))
-            val value = DynamicAmounts.manaValueSumOf(shown)
+            val drawn = filter(toDraw, GameObjectFilter.Any.currentlyIn(Zone.HAND))
+            reveal(drawn)
+            val value = DynamicAmounts.manaValueSumOf(drawn)
             run(Effects.ModifyStats(value, value, EffectTarget.TriggeringEntity) then Effects.LoseLife(value, EffectTarget.Controller))
         }
     }

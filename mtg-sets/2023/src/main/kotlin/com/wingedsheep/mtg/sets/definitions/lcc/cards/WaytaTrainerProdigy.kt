@@ -7,8 +7,9 @@ import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.AdditionalDamageReceivedTriggers
+import com.wingedsheep.sdk.scripting.AdditionalDamageTriggers
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 val WaytaTrainerProdigy = card("Wayta, Trainer Prodigy") {
@@ -36,7 +37,7 @@ val WaytaTrainerProdigy = card("Wayta, Trainer Prodigy") {
     }
 
     staticAbility {
-        ability = AdditionalDamageReceivedTriggers
+        ability = AdditionalDamageTriggers(recipient = Recipient.CreatureYouControl)
     }
 
     metadata {

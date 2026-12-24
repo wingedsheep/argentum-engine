@@ -7,12 +7,12 @@ import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
-import com.wingedsheep.sdk.scripting.effects.DoubleSpellXEffect
+import com.wingedsheep.sdk.scripting.effects.ChangeSpellXEffect
 
-class DoubleSpellXExecutor : EffectExecutor<DoubleSpellXEffect> {
-    override val effectType = DoubleSpellXEffect::class
+class ChangeSpellXExecutor : EffectExecutor<ChangeSpellXEffect> {
+    override val effectType = ChangeSpellXEffect::class
 
-    override fun execute(state: GameState, effect: DoubleSpellXEffect, context: EffectContext): EffectResult {
+    override fun execute(state: GameState, effect: ChangeSpellXEffect, context: EffectContext): EffectResult {
         val id = context.resolveTarget(effect.target, state) ?: return EffectResult.success(state)
         val entity = state.getEntity(id) ?: return EffectResult.success(state)
         val spell = entity.get<SpellOnStackComponent>()

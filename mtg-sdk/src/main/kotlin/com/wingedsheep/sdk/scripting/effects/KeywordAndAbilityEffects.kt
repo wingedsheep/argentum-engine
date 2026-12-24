@@ -128,7 +128,12 @@ data class GrantTriggeredAbilityEffect(
     val target: EffectTarget,
     val duration: Duration = Duration.EndOfTurn,
     /** When true, repeated grants of this ability share one trigger, even across copies of the source. */
-    val onlyIfAbsent: Boolean = false
+    val onlyIfAbsent: Boolean = false,
+    /**
+     * Collections the ability remembers from the resolution that granted it, under the same names:
+     * "it gains '… copy **the exiled card**'" names the card this trigger exiled (Massimo, the Magician).
+     */
+    val carryCollections: List<String> = emptyList()
 ) : Effect, SelfReferentialDescription {
     override val descriptionTemplate: String = buildString {
         append("${target.selfNounToken} gains \"${ability.description}\"")
@@ -334,6 +339,11 @@ data class GrantFlashbackEffect(
         additionalCost?.let { append(", ${it.description}") }
         if (duration.description.isNotEmpty()) append(" ${duration.description}")
     }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newCost = additionalCost?.applyTextReplacement(replacer)
+        return if (newCost === additionalCost) this else copy(additionalCost = newCost)
+    }
 }
 
 /**
@@ -484,7 +494,13 @@ data class GrantStaticAbilityEffect(
 data class GrantReplacementEffectEffect(
     val replacement: com.wingedsheep.sdk.scripting.ReplacementEffect,
     val target: EffectTarget = EffectTarget.Self,
-    val duration: Duration = Duration.EndOfTurn
+    val duration: Duration = Duration.EndOfTurn,
+    /**
+     * Whether "you" in [replacement] and [duration] is this effect's controller rather than the
+     * target's: "until your next turn, if that creature would deal combat damage to one of your
+     * opponents …" (Jeska, Thrice Reborn). False for a rider the permanent itself gains.
+     */
+    val yours: Boolean = false
 ) : Effect, SelfReferentialDescription {
     override val descriptionTemplate: String = buildString {
         append("${target.selfNounToken} gains \"${replacement.description}\"")

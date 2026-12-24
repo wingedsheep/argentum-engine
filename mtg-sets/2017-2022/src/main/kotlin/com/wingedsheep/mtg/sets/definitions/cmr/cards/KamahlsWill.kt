@@ -37,8 +37,8 @@ val KamahlsWill = card("Kamahl's Will") {
                     ),
                     target = TargetObject(filter = TargetFilter(GameObjectFilter.Land.youControl()), unlimited = true),
                 ),
-                mode("Your creatures each deal damage to target creature an opponent controls") {
-                    val chosen = target(TargetFilter.Creature.opponentControls())
+                mode("Your creatures each deal damage to target creature you don't control") {
+                    val chosen = target(TargetFilter(GameObjectFilter.Creature.youDontControl()))
                     effect = Effects.ForEachInGroup(GroupFilter.AllCreaturesYouControl) {
                         Effects.DealDamage(DynamicAmounts.powerOf(it), chosen, damageSource = it)
                     }

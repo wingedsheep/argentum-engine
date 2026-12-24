@@ -1,8 +1,11 @@
 package com.wingedsheep.mtg.sets.definitions.who.cards
 
+import com.wingedsheep.sdk.core.CardType
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 val CyberConversion = card("Cyber Conversion") {
@@ -13,8 +16,8 @@ val CyberConversion = card("Cyber Conversion") {
 
     spell {
         val t = target(TargetFilter.Creature)
-        effect = Effects.TurnFaceDown(t) then Effects.BecomeArtifact(
-            target = t, cardTypes = setOf("ARTIFACT", "CREATURE"), subtypes = setOf("Cyberman")
+        effect = Effects.TurnFaceDown(
+            t, EntersWithCharacteristics(addedCardTypes = setOf(CardType.ARTIFACT), addedSubtypes = setOf(Subtype("Cyberman")))
         )
     }
 

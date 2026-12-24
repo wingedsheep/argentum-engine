@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.cmr.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Filters
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
@@ -19,7 +20,7 @@ val TimelyWard = card("Timely Ward") {
 
     auraTarget = TargetObject(filter = TargetFilter.Creature)
 
-    flashAuraTarget = TargetObject(filter = TargetFilter(GameObjectFilter.Creature.commander()))
+    conditionalFlash = Conditions.TargetMatchesFilter(GameObjectFilter.Creature.commander())
 
     staticAbility {
         ability = GrantKeyword(Keyword.INDESTRUCTIBLE, Filters.EnchantedCreature)

@@ -11,6 +11,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.effects.DelayedTriggerExpiry
+import com.wingedsheep.sdk.scripting.effects.DelayedTriggerTiming
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -30,7 +31,7 @@ val RowanKenrith = card("Rowan Kenrith") {
 
     loyaltyAbility(2) {
         val t = target(Targets.Player)
-        effect = Effects.CreateDelayedTrigger(effect = Effects.ForEachInGroup(GroupFilter(GameObjectFilter.Creature.targetPlayerControls()), Effects.MarkMustAttackThisTurn(EffectTarget.IterationEntity)), step = Step.BEGIN_COMBAT, fireOnPlayer = t, fireOnce = true, expiry = DelayedTriggerExpiry.Never)
+        effect = Effects.CreateDelayedTrigger(effect = Effects.ForEachInGroup(GroupFilter(GameObjectFilter.Creature.targetPlayerControls()), Effects.MarkMustAttackThisTurn(EffectTarget.IterationEntity)), step = Step.BEGIN_COMBAT, fireOnPlayer = t, fireOnce = true, timing = DelayedTriggerTiming.NEXT_TURN, expiry = DelayedTriggerExpiry.Never)
     }
 
     loyaltyAbility(-2) {

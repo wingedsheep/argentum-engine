@@ -60,7 +60,7 @@ class GrantTriggeredAbilityExecutor : EffectExecutor<GrantTriggeredAbilityEffect
             recipient.player == com.wingedsheep.sdk.scripting.references.Player.ControllerOfGrantingSource
         ) {
             effect.ability.copy(trigger = trigger.copy(recipient = recipient.copy(fixedPlayer = context.controllerId)))
-        } else effect.ability
+        } else effect.ability.remembering(effect.carryCollections, context)
         val grant = GrantedTriggeredAbility(
             entityId = targetId,
             ability = granted,
@@ -78,5 +78,22 @@ class GrantTriggeredAbilityExecutor : EffectExecutor<GrantTriggeredAbilityEffect
         ).tick()
 
         return EffectResult.success(newState)
+    }
+
+    /** The ability with the granting resolution's [collections] written into its body, object by object. */
+    private fun com.wingedsheep.sdk.scripting.TriggeredAbility.remembering(
+        collections: List<String>, context: EffectContext
+    ): com.wingedsheep.sdk.scripting.TriggeredAbility {
+        if (collections.isEmpty()) return this
+        val seeds = collections.flatMap { name ->
+            context.pipeline.storedCollections[name].orEmpty().map { id ->
+                com.wingedsheep.sdk.scripting.effects.GatherCardsEffect(
+                    com.wingedsheep.sdk.scripting.effects.CardSource.Entity(
+                        com.wingedsheep.sdk.scripting.targets.EffectTarget.SpecificEntity(id)
+                    ), storeAs = name
+                )
+            }.take(1)
+        }
+        return copy(effect = com.wingedsheep.sdk.scripting.effects.CompositeEffect(seeds + effect))
     }
 }

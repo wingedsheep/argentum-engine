@@ -3,10 +3,10 @@ package com.wingedsheep.mtg.sets.definitions.who.cards
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.sharingNoSubtypeWithStoredGroups
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.effects.CardSource
 
 val EverythingComesToDust = card("Everything Comes to Dust") {
     manaCost = "{7}{W}{W}{W}"
@@ -20,7 +20,13 @@ val EverythingComesToDust = card("Everything Comes to Dust") {
     keywords(Keyword.CONVOKE)
 
     spell {
-        effect = Effects.ForEachInGroup(GroupFilter(GameObjectFilter.Creature.notSharingCreatureTypeWithPermanentYouControl(GameObjectFilter.Creature.thatConvokedSource()) or GameObjectFilter.Artifact or GameObjectFilter.Enchantment), Effects.Exile(EffectTarget.IterationEntity))
+        effect = Effects.Pipeline {
+            val convokers = gatherSubtypes(gather(CardSource.CreaturesThatConvokedSource))
+            exile(gather(
+                GameObjectFilter.Creature.sharingNoSubtypeWithStoredGroups(convokers) or
+                    GameObjectFilter.Artifact or GameObjectFilter.Enchantment
+            ))
+        }
     }
 
     metadata {

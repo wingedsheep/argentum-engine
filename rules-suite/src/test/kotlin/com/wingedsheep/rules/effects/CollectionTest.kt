@@ -376,6 +376,17 @@ class CollectionTest : RulesTest({
         limits("no two with the same power", SelectionRestriction.OnePerPower, creature(2, 1), creature(2, 2))
         limits("up to a total mana value", SelectionRestriction.TotalManaValueAtMost(3), artifact("{2}"), artifact("{2}"))
         limits("up to a total power", SelectionRestriction.TotalPowerAtMost(3), creature(2, 1), creature(2, 2))
+        fact("at least so many card types among them") {
+            val golem = you.hasInGraveyard(creature(1, 1, type = "Artifact Creature — Golem"))
+            val aura = you.hasInGraveyard(enchantment())
+            you.hasInGraveyard(artifact())
+            you.does(Effects.Pipeline {
+                exile(chooseAnyNumber(gather(Zone.GRAVEYARD), restrictions = listOf(SelectionRestriction.DistinctCardTypesAtLeast(3))))
+            })
+            illegal { choose(golem) }
+            choose(golem, aura)
+            you.exile shouldContainExactlyInAnyOrder listOf(golem, aura)
+        }
         fact("one card for each type or color it has, so a card with two can stand next to a card with one") {
             val cards = listOf(you.controls(artifact()), you.controls(creature(1, 1, type = "Artifact Creature — Golem")))
             you.does(Effects.Pipeline {

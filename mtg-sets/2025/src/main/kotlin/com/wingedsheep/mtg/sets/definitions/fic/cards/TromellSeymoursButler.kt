@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.EntersWithCounters
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.references.Player
 
 val TromellSeymoursButler = card("Tromell, Seymour's Butler") {
     manaCost = "{2}{G}"
@@ -33,7 +34,9 @@ val TromellSeymoursButler = card("Tromell, Seymour's Butler") {
 
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{1}"), Costs.Tap)
-        effect = Effects.Repeat(DynamicAmounts.nonTokenCreaturesEnteredThisTurn(), Effects.Proliferate())
+        effect = Effects.Repeat(
+            DynamicAmounts.battlefield(Player.You, GameObjectFilter.Creature.nontoken().enteredThisTurn()).count(),
+            Effects.Proliferate())
     }
 
     metadata {

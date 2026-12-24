@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.ltc.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Filters
 import com.wingedsheep.sdk.dsl.Triggers
@@ -46,7 +47,7 @@ val NazgulBattleMace = card("Nazgûl Battle-Mace") {
             ability = TriggeredAbility.create(
                 trigger = Triggers.anOpponent.sacrifices(GameObjectFilter.Permanent.nontoken()),
                 effect = Effects.MayPay(
-                    Effects.PayLife(3), Effects.Nothing,
+                    Effects.PayDynamicLife(DynamicAmounts.fixed(3), Player.TriggeringPlayer), Effects.Nothing,
                     otherwise = Effects.PutOntoBattlefieldFromGraveyard(EffectTarget.TriggeringEntity, underYourControl = true),
                     decisionMaker = EffectTarget.PlayerRef(Player.TriggeringPlayer)
                 )

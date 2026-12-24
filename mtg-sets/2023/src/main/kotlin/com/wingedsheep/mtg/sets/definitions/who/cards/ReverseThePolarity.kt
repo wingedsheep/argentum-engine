@@ -1,6 +1,5 @@
 package com.wingedsheep.mtg.sets.definitions.who.cards
 
-import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
@@ -25,7 +24,7 @@ val ReverseThePolarity = card("Reverse the Polarity") {
                 effect = Effects.ForEachInGroup(GroupFilter.AllCreatures, Effects.SwitchPowerToughness(EffectTarget.IterationEntity))
             }
             mode("Creatures cannot be blocked") {
-                effect = Effects.ForEachInGroup(GroupFilter.AllCreatures, Effects.GrantKeyword(AbilityFlag.CANT_BE_BLOCKED, EffectTarget.IterationEntity))
+                effect = Effects.CantBeBlockedGroup(GroupFilter.AllCreatures)
             }
         }
     }

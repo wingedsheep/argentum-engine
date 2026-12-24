@@ -108,10 +108,10 @@ internal class ActivationValidator(
         checkPowerUpActivation(state, ability)?.let { return it }
         // CR 107.3b: a {0} alternative that omits a player-chosen {X} fixes X at zero.
         // Enforce this for pre-filled actions too, even though the free offer has no X picker.
-        if (ability.isPowerUp && !action.payPrintedCost && (action.xValue ?: 0) != 0 &&
+        if (ability.onceOnlyKind != null && !action.payPrintedCost && (action.xValue ?: 0) != 0 &&
             ability.xDefinedAs == null && ability.cost.extractManaCost()?.hasX == true &&
-            castPermissionUtils.mayPayZeroForPowerUp(state, action.playerId, ability.onceOnlyKind)
-        ) return "X must be zero when paying {0} instead of the power-up cost"
+            castPermissionUtils.mayPayZeroForFirst(state, action.playerId, ability.onceOnlyKind)
+        ) return "X must be zero when paying {0} instead of the ${ability.onceOnlyKind?.displayName} cost"
         checkSourceZoneAndController(state, action, container, cardComponent, ability)?.let { return it }
 
         // Apply text-changing effects to cost and target filters

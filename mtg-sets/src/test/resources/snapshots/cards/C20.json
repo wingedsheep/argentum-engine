@@ -7068,11 +7068,12 @@
                                         {
                                             "type": "ReflexiveTrigger",
                                             "action": {
-                                                "type": "ExileUntilLeaves",
+                                                "type": "MoveUntilSourceLeaves",
                                                 "target": {
                                                     "type": "PipelineTarget",
                                                     "collectionName": "selected1"
-                                                }
+                                                },
+                                                "destination": "Exile"
                                             },
                                             "optional": false,
                                             "reflexiveEffect": {

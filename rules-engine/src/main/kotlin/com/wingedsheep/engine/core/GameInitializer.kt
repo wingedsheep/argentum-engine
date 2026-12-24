@@ -375,6 +375,7 @@ class GameInitializer(
             val commanderNames: List<String> =
                 if (config.format.usesCommanders) playerConfig.commanderCardNames else emptyList()
             val commanderEntityIds = mutableListOf<EntityId>()
+            val colorsChosen = mutableSetOf<Color>()
 
             for (commanderName in commanderNames) {
                 val cardDef = cardRegistry.requireCard(commanderName)
@@ -382,15 +383,15 @@ class GameInitializer(
                 val (cardId, stateWithId) = state.newEntity()
                 state = stateWithId
                 val printing = playerConfig.deck.commanderPrintingOf(commanderName)
-                // Deck construction has already constrained the choice to any extra color the
-                // registered list needs. A colorless list may name its preference explicitly.
+                // The color is named with the deck, or read off what the deck needs.
                 val chosen = if (cardDef.script.chooseCommanderColor) {
-                    val fixed = commanderNames.flatMap { cardRegistry.requireCard(it).colorIdentity }.toSet()
+                    val fixed = commanderNames.flatMap { cardRegistry.requireCard(it).colorIdentity }.toSet() + colorsChosen
                     val deckCards = playerConfig.deck.cards + listOfNotNull(playerConfig.deck.companion)
-                    val needed = deckCards.flatMap { cardRegistry.requireCard(it).colorIdentity }.toSet() - fixed
-                    val color = playerConfig.commanderColorChoices[commanderName] ?: needed.firstOrNull() ?: Color.WHITE
-                    require(needed.all { it == color }) { "Commander color must cover the deck's color identity" }
-                    color
+                    // A deck that isn't checked for legality may need several: the color it uses most wins.
+                    val mostNeeded = deckCards.flatMap { cardRegistry.requireCard(it).colorIdentity - fixed }
+                        .groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+                    (playerConfig.commanderColorChoices[commanderName] ?: mostNeeded ?: Color.WHITE)
+                        .also { colorsChosen += it }
                 } else null
                 var cardContainer = createCardEntity(cardDef, playerId, printing).with(
                     com.wingedsheep.engine.state.components.identity.CommanderComponent(

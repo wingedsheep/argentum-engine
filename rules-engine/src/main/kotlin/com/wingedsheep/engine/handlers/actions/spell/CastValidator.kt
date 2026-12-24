@@ -607,7 +607,7 @@ internal class CastValidator(
             ?.let { index -> cardDef?.cardFaces?.getOrNull(index)?.let { costCalculator.faceCharacteristics(cardDef, it) } }
             ?: transformedFace
         val scriptForTiming = (castAs ?: cardDef)?.script
-        (scriptForTiming?.flashAuraTarget ?: scriptForTiming?.conditionalFlashTarget)?.let { requirement ->
+        scriptForTiming?.conditionalFlashTarget?.let { requirement ->
             val host = action.targets.singleOrNull() as? com.wingedsheep.engine.state.components.stack.ChosenTarget.Permanent
             if (host != null && predicateEvaluator.matchesChosenTarget(
                     state, state.projectedState, host.entityId, requirement.filter.baseFilter,
@@ -755,8 +755,9 @@ internal class CastValidator(
 
     private fun validateAnnouncements(state: GameState, action: CastSpell, cardDef: CardDefinition?): String? {
         if (cardDef == null) return null
-        if (cardDef.script.castRestrictions.isNotEmpty()) {
-            legality.castRestrictionsFailure(state, action.playerId, cardDef.script.castRestrictions, action.cardId)?.let { return it }
+        val restrictions = com.wingedsheep.engine.mechanics.CastCharacteristics.scriptForCast(cardDef, action).castRestrictions
+        if (restrictions.isNotEmpty()) {
+            legality.castRestrictionsFailure(state, action.playerId, restrictions, action.cardId)?.let { return it }
         }
         // CR 107.3b: a granted alternative cost with no X symbol leaves no choice of X.
         if (action.useAlternativeCost && action.alternativeCostType == AlternativeCostType.GRANTED &&

@@ -783,10 +783,10 @@ data class RedirectZoneChange(
         }
     }
 
-    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
-        val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        return if (newAppliesTo !== appliesTo) copy(appliesTo = newAppliesTo) else this
-    }
+    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect =
+        rewriteMatch(appliesTo, replacer) { event, conditions ->
+            copy(appliesTo = event, restrictions = conditions)
+        }
 }
 
 /** The [ZonePlacement]s a [RedirectZoneChange] into a library reads. */
@@ -1038,7 +1038,9 @@ data class EntersUntapped(
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        return if (newAppliesTo !== appliesTo) copy(appliesTo = newAppliesTo) else this
+        val newCondition = condition?.applyTextReplacement(replacer)
+        return if (newAppliesTo === appliesTo && newCondition === condition) this
+        else copy(appliesTo = newAppliesTo, condition = newCondition)
     }
 }
 
@@ -2572,10 +2574,12 @@ data class LifeLossFloor(
         append(" life total to less than $floor reduces it to $floor instead")
     }
 
-    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect =
-        rewriteMatch(appliesTo, replacer) { event, conditions ->
-            copy(appliesTo = event, restrictions = conditions)
+    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
+        val newFloor = dynamicFloor?.applyTextReplacement(replacer)
+        return rewriteMatch(appliesTo, replacer, payloadChanged = newFloor !== dynamicFloor) { event, conditions ->
+            copy(dynamicFloor = newFloor, appliesTo = event, restrictions = conditions)
         }
+    }
 }
 
 /**

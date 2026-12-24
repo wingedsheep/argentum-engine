@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val MidnightArsonist = card("Midnight Arsonist") {
@@ -25,7 +26,7 @@ val MidnightArsonist = card("Midnight Arsonist") {
         targets(
             TargetFilter(GameObjectFilter.Artifact.withStatePredicate(StatePredicate.Not(StatePredicate.HasManaAbility))),
             optional = true,
-            dynamicMaxCount = DynamicAmounts.permanentsWithSubtype(Subtype.VAMPIRE)
+            dynamicMaxCount = DynamicAmounts.battlefield(Player.You, GameObjectFilter.Permanent.withSubtype(Subtype.VAMPIRE)).count()
         )
         effect = Effects.ForEachTarget(Effects.Destroy(EffectTarget.ContextTarget(0)))
     }

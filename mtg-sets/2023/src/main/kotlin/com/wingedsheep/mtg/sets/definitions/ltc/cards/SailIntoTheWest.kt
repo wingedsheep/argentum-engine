@@ -28,7 +28,7 @@ val SailIntoTheWest = card("Sail into the West") {
                     val chosen = chooseUpTo(2, from = cards, prompt = "Return up to two cards to your hand")
                     toHand(chosen)
                 }
-                run(Effects.MarkSpellExileWithCounters(EffectTarget.Self, count = 0))
+                run(Effects.MarkSpellExileOnResolve(target = EffectTarget.Self))
             }
             ifThen(Conditions.CompareAmounts(returnVotes.amount, ComparisonOperator.LTE, embark.amount)) {
                 run(Effects.ForEachPlayer(Player.Each, Effects.May(Patterns.Hand.discardHand() then Effects.DrawCards(7))))
