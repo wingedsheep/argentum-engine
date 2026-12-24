@@ -89,6 +89,7 @@ enum class TurnTracker {
     PLAYER_ATTACKED,
     /** Distinct opponents directly attacked by declared creatures this turn, across all combats. */
     OPPONENTS_ATTACKED,
+    OPPONENTS_ATTACKED_THIS_COMBAT,
     /**
      * Creatures the player declared as attackers in the **current combat** (CR 508.1) — the
      * per-combat sibling of [PLAYER_ATTACKED]. A creature counts once it is declared and keeps
@@ -202,6 +203,7 @@ enum class TurnTracker {
      * `Conditions.CreatedTokenThisTurn` — and `DynamicAmounts.tokensCreatedThisTurn` (Thalisse).
      */
     TOKENS_CREATED,
+    CARDS_CYCLED,
     /**
      * Indicator (0 or 1) that the player scried or surveilled this turn — "if you've scried or
      * surveilled this turn" (Surveillance Phantasm, Desperate Futurescribe, Proctor of Potential).
@@ -310,6 +312,8 @@ enum class TurnTracker {
      * a creature that pings twice with its own ability still counts once.
      */
     DAMAGE_SOURCES,
+    /** Largest amount dealt at once by a single source to a single recipient this turn. */
+    GREATEST_DAMAGE_DEALT,
     /**
      * Number of *distinct* elemental bending keyword actions ([com.wingedsheep.sdk.core.BendType]:
      * waterbend, earthbend, firebend, airbend) the player has performed this turn — 0 through 4.
@@ -443,6 +447,7 @@ enum class TurnTracker {
         LIFE_LOST_AMOUNT -> "the amount of life ${player.description} lost this turn"
         LIFE_LOST_LAST_TURN -> "whether ${player.description} lost life last turn"
         PLAYER_ATTACKED -> "whether ${player.description} attacked this turn"
+        OPPONENTS_ATTACKED_THIS_COMBAT -> "the number of opponents ${player.description} attacked this combat"
         OPPONENTS_ATTACKED -> "the number of opponents ${player.description} attacked this turn"
         CREATURES_ATTACKED_THIS_COMBAT -> "the number of creatures ${player.description} attacked with this combat"
         DEALT_COMBAT_DAMAGE -> "whether ${player.description} were dealt combat damage this turn"
@@ -463,6 +468,7 @@ enum class TurnTracker {
         NONLAND_PERMANENTS_ENTERED -> "the number of nonland permanents that entered the battlefield under ${player.possessive} control this turn"
         CREATURES_ENTERED_UNDER_CONTROL -> "the number of creatures that entered the battlefield under ${player.possessive} control this turn"
         NONTOKEN_CREATURES_ENTERED_UNDER_CONTROL -> "the number of nontoken creatures that entered the battlefield under ${player.possessive} control this turn"
+        CARDS_CYCLED -> "the number of cards ${player.description} cycled this turn"
         TOKENS_CREATED -> "the number of tokens ${player.description} created this turn"
         SCRIED_OR_SURVEILED -> "whether ${player.description} scried or surveilled this turn"
         SURVEILED -> "whether ${player.description} surveilled this turn"
@@ -482,6 +488,7 @@ enum class TurnTracker {
         CARDS_DISCARDED -> "the number of cards ${player.description} have discarded this turn"
         CARDS_PUT_INTO_EXILE -> "the number of cards put into exile this turn"
         RED_NONCOMBAT_DAMAGE_DEALT -> "the noncombat damage red sources ${player.description} controlled dealt this turn"
+        GREATEST_DAMAGE_DEALT -> "the greatest amount of damage dealt to a permanent or player this turn"
         DAMAGE_SOURCES -> "the number of sources ${player.description} controlled that dealt damage this turn"
         DISTINCT_BENDS -> "the number of different ways ${player.description} bent this turn"
         ARTIFACTS_DIED -> if (player == Player.Each) {
@@ -1262,6 +1269,22 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
     data class CommanderColorIdentityCount(val player: Player = Player.You) : DynamicAmount {
         override val description: String =
             "the number of colors in ${player.possessive} commanders' color identity"
+    }
+
+    /**
+     * The sum of all of [player]'s command-zone casts across their commanders. Neither
+     * CommanderColorIdentityCount (a pregame characteristic) nor a turn-limited spell
+     * tally reads the per-card history used for commander tax.
+     */
+    @Serializable
+    @SerialName("CommanderCastCount")
+    data class CommanderCastCount(
+        val player: Player = Player.You,
+        val commander: EffectTarget.SingleEntity? = null,
+    ) : DynamicAmount {
+        override val description: String = if (commander == null)
+            "the number of times ${player.description} cast a commander from the command zone this game"
+        else "the number of times ${commander.description} has been cast from the command zone this game"
     }
 
     /**

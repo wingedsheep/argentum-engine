@@ -616,6 +616,7 @@ class ActivateAbilityHandler(
             lastKnownSourceSnapshot = snapshots.lastKnownSourceSnapshot,
             lastKnownSourceAttachments = snapshots.lastKnownSourceAttachments,
             revealedNotedCreatureType = snapshots.revealedNotedCreatureType,
+            revealedOpponent = snapshots.revealedOpponent,
             descriptionOverride = ability.descriptionOverride,
             abilityIdentity = activation.abilityLookup.definitionIdentity,
             activatedAbility = ability,

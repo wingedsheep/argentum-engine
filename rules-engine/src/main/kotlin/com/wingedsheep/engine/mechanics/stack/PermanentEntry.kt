@@ -340,6 +340,14 @@ internal class PermanentEntry(
 
         updated = withCastOriginMarkers(updated, spellComponent)
         updated = withCastChoices(updated, spellComponent, resolvingAsSpellCopy)
+        // A delve payment links those cards to the resolving permanent. A card that left
+        // exile and came back while the spell was on the stack is already a new object.
+        if (!resolvingAsSpellCopy && spellComponent.delvedCards.isNotEmpty()) {
+            val linked = spellComponent.delvedCards.filter { (card, stamp) ->
+                state.objectRef(card)?.generation == stamp
+            }.keys.toList()
+            updated = updated.with(com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent(linked))
+        }
         updated = withAlternativeCostMarkers(updated, spellComponent, cardDef)
         updated = withRoomDoors(updated, spellComponent, cardDef)
         updated = withCastRecord(updated, spellComponent)

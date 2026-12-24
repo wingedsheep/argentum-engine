@@ -17,6 +17,7 @@ import com.wingedsheep.engine.handlers.actions.OpponentChosenTargets
 import com.wingedsheep.engine.handlers.actions.ability.ActivateAbilityHandler
 import com.wingedsheep.engine.mechanics.targeting.ControllingOpponentTargets
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.sdk.scripting.targets.TargetChooser
 
 /**
  * Resumes a spell or activated ability after an opponent has chosen the target(s) for its "… of an
@@ -70,21 +71,31 @@ class OpponentChosenTargetsResumer(
         val picks = response.selectedTargets.entries
             .sortedBy { it.key }
             .flatMap { (_, ids) -> ids.map { entityIdToChosenTarget(state, it) } }
-        val expected = announcement.requirements.filter(ControllingOpponentTargets::isOpponentChosen).sumOf { it.count }
-        if (picks.size != expected) {
+        val theirs = announcement.requirements.filter(ControllingOpponentTargets::isOpponentChosen)
+        val requirement = theirs[announcement.previousChoices.size]
+        if (picks.size != requirement.count) {
             return ExecutionResult.error(state, "Wrong number of targets chosen for opponent's choice")
         }
-        val targets = OpponentChosenTargets.merge(announcement, picks)
+        val choices = announcement.previousChoices + listOf(picks)
+        // Only a "they control" requirement needs its decider for subsequent legality checks.
+        val controlling = if (requirement.chooser == TargetChooser.ControllingOpponent) {
+            continuation.deciderId
+        } else announcement.controllingOpponent
+        if (choices.size < theirs.size) {
+            return opponentTargets.askNext(state, announcement.copy(previousChoices = choices, controllingOpponent = controlling))
+        }
+        val deciderId = controlling ?: continuation.deciderId
+        val targets = OpponentChosenTargets.merge(announcement, choices.flatten())
         return when (val action = announcement.action) {
             is ActivateAbility -> abilityHandler.execute(
                 state,
-                action.copy(targets = targets, opponentTargetsChosen = true, opponentTargetChooserId = continuation.deciderId)
+                action.copy(targets = targets, opponentTargetsChosen = true, opponentTargetChooserId = deciderId)
             )
             is CastSpell -> {
                 // The merged list holds a fixed count per requirement, so its split is unambiguous;
                 // the caster's own counts no longer describe it.
                 val chosen = action.copy(
-                    targets = targets, targetGroupCounts = null, opponentTargetChooserId = continuation.deciderId
+                    targets = targets, targetGroupCounts = null, opponentTargetChooserId = deciderId
                 )
                 fun cast(spell: CastSpell) = services.castSpellHandler.execute(state.withPriority(action.playerId), spell)
                 val asPaid = cast(chosen)

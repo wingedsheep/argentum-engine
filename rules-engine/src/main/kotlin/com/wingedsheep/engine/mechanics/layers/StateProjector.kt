@@ -395,6 +395,13 @@ class StateProjector {
                     values.keywords.add(keywordName)
                 }
             }
+            for ((kind, count) in countersComponent.counters) {
+                if (count > 0 && kind.name.startsWith("HEXPROOF_FROM_") &&
+                    kind.name !in values.prohibitedKeywords && Keyword.HEXPROOF.name !in values.prohibitedKeywords
+                ) {
+                    values.keywords.add(kind.name)
+                }
+            }
             // Re-apply the decayed counter's Decayed grant after Layer 6 for the same reason
             // (a "loses all abilities" effect must not wipe a counter-granted ability).
             if (countersComponent.getCount(CounterType.DECAYED) > 0) {
@@ -642,8 +649,8 @@ class StateProjector {
                 val faceDownCard = container.copiableCardComponent()
                 val faceDownWard = container.get<FaceDownModeComponent>()?.mode?.faceDownWard
                 projectedValues[entityId] = MutableProjectedValues(
-                    power = faceDownCard?.baseStats?.basePower ?: 2,
-                    toughness = faceDownCard?.baseStats?.baseToughness ?: 2,
+                    power = faceDownCard?.baseStats?.basePower,
+                    toughness = faceDownCard?.baseStats?.baseToughness,
                     keywords = CopyOnWriteSet(if (faceDownWard != null) setOf(Keyword.WARD.name) else emptySet()),
                     colors = CopyOnWriteSet(faceDownCard?.printedNames?.colors ?: emptySet()),
                     types = CopyOnWriteSet(faceDownCard?.printedNames?.types ?: setOf("CREATURE")),
@@ -679,6 +686,11 @@ class StateProjector {
                     KEYWORD_COUNTER_MAP.forEach { (counterType, keywordName) ->
                         if (countersComponent.getCount(counterType) > 0) {
                             projectedValues[entityId]?.keywords?.add(keywordName)
+                        }
+                    }
+                    for ((kind, count) in countersComponent.counters) {
+                        if (count > 0 && kind.name.startsWith("HEXPROOF_FROM_")) {
+                            projectedValues[entityId]?.keywords?.add(kind.name)
                         }
                     }
                     // CR 702.147a: a decayed counter grants the Decayed keyword ability, which is

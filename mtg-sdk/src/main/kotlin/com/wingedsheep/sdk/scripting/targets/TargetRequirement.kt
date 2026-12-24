@@ -212,8 +212,12 @@ data class TargetPlayer(
     override val unlimited: Boolean = false,
     override val id: String? = null,
     val restriction: Condition? = null,
-    private val descriptionOverride: String? = null
+    private val descriptionOverride: String? = null,
+    override val chooser: TargetChooser = TargetChooser.Controller
 ) : TargetRequirement {
+    init {
+        require(chooser == TargetChooser.Controller || chooser == TargetChooser.TriggeringPlayer)
+    }
     override val description: String = descriptionOverride
         ?: when {
             unlimited -> "any number of target players"
@@ -241,10 +245,19 @@ data class TargetOpponent(
     override val unlimited: Boolean = false,
     override val id: String? = null,
     val restriction: Condition? = null,
-    private val descriptionOverride: String? = null
+    private val descriptionOverride: String? = null,
+    override val chooser: TargetChooser = TargetChooser.Controller
 ) : TargetRequirement {
+    init {
+        require(chooser == TargetChooser.Controller || chooser == TargetChooser.Random)
+        require(chooser != TargetChooser.Random || isSingleMandatoryTarget(count, minCount, optional, unlimited, null)) {
+            RANDOM_CHOOSER_SHAPE
+        }
+    }
+
     override val description: String = descriptionOverride
         ?: when {
+            chooser == TargetChooser.Random -> "target opponent chosen at random"
             unlimited -> "any number of target opponents"
             count == 1 -> "target opponent"
             else -> "target $count opponents"

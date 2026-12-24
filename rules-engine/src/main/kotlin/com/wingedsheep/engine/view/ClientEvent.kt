@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.faceDownDisplayName
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -455,6 +456,23 @@ sealed interface ClientEvent {
         val permanentId: EntityId,
         val permanentName: String,
         override val description: String = "$permanentName became saddled"
+    ) : ClientEvent
+
+    /** The game's turn order now runs the other way (Aeon Engine). */
+    @Serializable
+    @SerialName("turnOrderReversed")
+    data class TurnOrderReversed(
+        override val description: String = "The turn order was reversed"
+    ) : ClientEvent
+
+    /** An attacking creature was reselected to attack someone or something else. */
+    @Serializable
+    @SerialName("attackRedirected")
+    data class AttackRedirected(
+        val attackerId: EntityId,
+        val attackerName: String,
+        val defenderName: String,
+        override val description: String = "$attackerName is now attacking $defenderName"
     ) : ClientEvent
 
     /** A Case became solved (CR 719.3b) — its "Solved —" abilities are now switched on. */
@@ -1227,6 +1245,10 @@ object ClientEventTransformer {
     }
 
     /** A player's display name, for log lines that name players in a multiplayer game. */
+    /** The name every player may read for a player or a permanent. */
+    private fun objectName(state: GameState?, id: EntityId): String? =
+        playerName(state, id) ?: state?.let { faceDownDisplayName(it, id) ?: it.getEntity(id)?.get<CardComponent>()?.name }
+
     private fun playerName(state: GameState?, playerId: EntityId): String? =
         state?.getEntity(playerId)?.get<com.wingedsheep.engine.state.components.identity.PlayerComponent>()?.name
 
@@ -1780,6 +1802,17 @@ object ClientEventTransformer {
             // AttackersDeclaredEvent and BlockersDeclaredEvent are handled in transformEventToList()
             is AttackersDeclaredEvent,
             is BlockersDeclaredEvent, is BlocksCreatedEvent, is RemovedFromCombatEvent -> null
+
+            is TurnOrderReversedEvent -> ClientEvent.TurnOrderReversed()
+
+            is AttackDefenderChangedEvent -> ClientEvent.AttackRedirected(
+                attackerId = event.attackerId,
+                attackerName = objectName(state, event.attackerId) ?: "A creature",
+                defenderName = when {
+                    event.defenderId == viewingPlayerId -> "you"
+                    else -> objectName(state, event.defenderId) ?: "another defender"
+                },
+            )
 
 is PermanentsSacrificedEvent -> {
                 val names = event.permanentNames.ifEmpty { event.permanentIds.map { "Permanent" } }

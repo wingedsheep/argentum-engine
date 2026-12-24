@@ -11,7 +11,10 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.TriggeredAbility
+import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.scripting.effects.CompositeEffect
+import com.wingedsheep.sdk.scripting.effects.RecordSourceObjectsEffect
 import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
 import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 
@@ -35,7 +38,8 @@ import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
  *    ability is a payoff of its own, whatever its trigger does;
  *  - every triggered ability is either **its own entering** with a target, or **its own leaving**
  *    whose only work is to hand back what the entry exiled (the linked-exile return an
- *    "until this leaves the battlefield" clause lowers to) — nothing else is left to happen;
+ *    "until this leaves the battlefield" clause lowers to), or dependent on an object the
+ *    entry brought back — nothing else is left to happen;
  *  - and some entry trigger has a **required target slot nothing can fill** right now. With the
  *    stack empty the board it would see is this one; with something on the stack this declines,
  *    because a spell resolving first could make a target.
@@ -71,7 +75,7 @@ internal object TargetlessEntry {
         val triggers = script.triggeredAbilities
         val entries = triggers.filter(::isOwnEntry)
         if (entries.isEmpty()) return false
-        if (!triggers.all { it in entries || handsBackTheEntry(it) }) return false
+        if (!triggers.all { it in entries || handsBackTheEntry(it) || dependsOnReanimation(it, entries) }) return false
 
         val finder = TargetFinder(predicates)
         return entries.all { entry ->
@@ -95,6 +99,34 @@ internal object TargetlessEntry {
         if (trigger.binding != TriggerBinding.SELF) return false
         val pattern = trigger.trigger as? EventPattern.ZoneChangeEvent ?: return false
         return pattern.to == Zone.BATTLEFIELD
+    }
+
+    /**
+     * No object is recorded if the entry fails. Neither the recorded object's death trigger nor
+     * the source leaving and exiling that object can then do anything. Match the key all the way
+     * back to the entry's battlefield move, so an unrelated record cannot justify a hold.
+     */
+    fun dependsOnReanimation(trigger: TriggeredAbility, triggers: List<TriggeredAbility>): Boolean {
+        val event = trigger.trigger as? EventPattern.ZoneChangeEvent ?: return false
+        if (event.from != Zone.BATTLEFIELD || trigger.elseEffect != null || trigger.allTargetRequirements.isNotEmpty()) return false
+        val key = event.recordedAs ?: run {
+            if (trigger.binding != TriggerBinding.SELF) return false
+            val steps = (trigger.effect as? CompositeEffect)?.effects ?: return false
+            if (steps.size != 2) return false
+            val gather = steps.first() as? GatherCardsEffect ?: return false
+            val move = steps.last() as? MoveCollectionEffect ?: return false
+            if (move.from != gather.storeAs || (move.destination as? CardDestination.ToZone)?.zone != Zone.EXILE) return false
+            (gather.source as? CardSource.SourceLinkedBattlefield)?.key ?: return false
+        }
+        return triggers.any { entry ->
+            if (!isOwnEntry(entry) || !CardIntentAnalyzer.reanimatesChosenGraveyardTargets(
+                    entry.effect, entry.allTargetRequirements)) return@any false
+            val leaves = EffectWalker.leaves(entry.effect)
+            leaves.filterIsInstance<RecordSourceObjectsEffect>().any { record ->
+                record.key == key && leaves.any { it is MoveCollectionEffect && it.storeMovedAs == record.from &&
+                    (it.destination as? CardDestination.ToZone)?.zone == Zone.BATTLEFIELD }
+            }
+        }
     }
 
     /**

@@ -102,6 +102,20 @@ object MechanicPatterns {
     }
 
     /**
+     * Join forces — each player chooses how much mana to pay, starting with the controller.
+     * Record the payer once per mana, preserving repeated entries and the order of payments.
+     * After the entire table has been offered a choice, [payoff] reads the total once as X.
+     */
+    fun joinForces(payoff: PipelineBuilder.(DynamicAmount) -> Unit): CompositeEffect = namedPattern {
+        val contributions = collectFrom(Player.EachStartingWithYou) {
+            runCollecting({ Effects.MayPayX(it, descriptionOverride = "Join forces — pay any amount of mana") }) {
+                storePlayer(times = DynamicAmounts.xValue())
+            }
+        }
+        payoff(contributions.count)
+    }
+
+    /**
      * Tempting offer (an ability word, CR 207.2c) — "[offer]. Then each opponent may [offer]. For each
      * opponent who does, [offer] again for you." Tempt with Bunnies, Tempt with Discovery.
      *

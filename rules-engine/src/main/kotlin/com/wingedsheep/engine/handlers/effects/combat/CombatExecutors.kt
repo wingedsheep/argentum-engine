@@ -32,6 +32,7 @@ class CombatExecutors(
         CantAttackExecutor(),
         CantBlockExecutor(),
         RemoveFromCombatExecutor(),
+        ReselectAttackDefenderExecutor(),
         BecomeBlockingExecutor(),
         BecomeBlockedExecutor(),
         SwapBlockingAssignmentsExecutor(cardRegistry, predicateEvaluator = amountEvaluator.predicates),

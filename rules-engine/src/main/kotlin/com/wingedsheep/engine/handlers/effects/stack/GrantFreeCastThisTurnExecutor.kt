@@ -41,6 +41,7 @@ class GrantFreeCastThisTurnExecutor : EffectExecutor<GrantFreeCastThisTurnEffect
             spellFilter = effect.spellFilter,
             nextSpellOnly = effect.nextSpellOnly,
             fromZones = effect.fromZones,
+            alternativeCost = effect.alternativeCost,
             sourceId = sourceId,
             sourceName = sourceName
         )

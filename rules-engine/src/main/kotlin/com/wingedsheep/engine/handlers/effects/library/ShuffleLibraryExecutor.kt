@@ -34,7 +34,7 @@ class ShuffleLibraryExecutor : EffectExecutor<ShuffleLibraryEffect> {
 
         return EffectResult.success(
             advanced.reorderZone(libraryZone, library),
-            listOf(LibraryShuffledEvent(targetId))
+            listOf(LibraryShuffledEvent(targetId, causeControllerId = context.effectControllerId ?: context.controllerId))
         )
     }
 }

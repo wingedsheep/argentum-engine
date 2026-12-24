@@ -44,6 +44,8 @@ class LegacySuspensionMigrationTest : ScenarioTestBase() {
                 state.damageReplacementChoices shouldBe emptyList()
                 state.damageReplacementRevealOriginals shouldBe emptyMap()
                 state.damageReplacementRevealTimestamp shouldBe null
+                state.turnOrderReversed shouldBe false
+                state.lastRegularTurnPlayerId shouldBe null
                 state.nextRoutingId shouldBe original.getValue("nextRoutingId").jsonPrimitive.content.toLong()
                 state.pendingDecision shouldBe json.decodeFromString<PendingDecision>(original.getValue("pendingDecision").toString())
 
@@ -385,7 +387,7 @@ class LegacySuspensionMigrationTest : ScenarioTestBase() {
                 value - "playedThisTurn"
             } else if ("spendAsAnyColor" in value && "playsRemaining" in value) {
                 // MayPlayPermission's any-color, colorless-as-any-color, face-down, once-per-turn,
-                // color-count, spell-type, play-cap and step-keyed expiry riders postdate the capture.
+                // color-count, spell-type, type history, play-cap and step-keyed expiry riders postdate the capture.
                 value.getValue("playsRemaining") shouldBe JsonNull
                 value.getValue("expiresAtStep") shouldBe JsonNull
                 value.getValue("withAnyManaColor") shouldBe JsonPrimitive(false)
@@ -395,8 +397,9 @@ class LegacySuspensionMigrationTest : ScenarioTestBase() {
                 value.getValue("oncePerTurn") shouldBe JsonPrimitive(false)
                 value.getValue("castColorCount") shouldBe JsonNull
                 value.getValue("castSpellTypes") shouldBe JsonNull
+                value.getValue("castTypeHistory") shouldBe JsonNull
                 value - "withAnyManaColor" - "spendAsAnyColor" - "castFaceDown" - "turnsFaceUpInstead" - "oncePerTurn" -
-                    "castColorCount" - "castSpellTypes" - "playsRemaining" - "expiresAtStep"
+                    "castColorCount" - "castSpellTypes" - "castTypeHistory" - "playsRemaining" - "expiresAtStep"
             } else if (value["type"] == JsonPrimitive(
                     "com.wingedsheep.engine.state.components.stack.SpellOnStackComponent"
                 )) {
@@ -484,6 +487,7 @@ class LegacySuspensionMigrationTest : ScenarioTestBase() {
 
         /** Fields introduced after these captures; decoding supplies their defaults. */
         private val POST_CAPTURE_FIELDS = setOf(
+            "turnOrderReversed", "lastRegularTurnPlayerId",
             "regenerationsThisTurn",
             "playerActionPermissions", "pendingNextSpellRiders",
             "objectIdentities", "nextObjectGeneration", "zoneReturns", "pendingTriggers", "triggersBeingPlaced",

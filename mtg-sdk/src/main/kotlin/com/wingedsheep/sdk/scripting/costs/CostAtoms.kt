@@ -61,7 +61,7 @@ fun CostAtom.repeated(times: Int): CostAtom {
         is CostAtom.PutFromHandOnTopOfLibrary -> copy(count = count * times)
         // Revealing the noted type is idempotent — it is already public after the first reveal, and
         // there is no second note to publish — so repeating it is the same single payment.
-        is CostAtom.RevealNotedCreatureType -> this
+        is CostAtom.RevealChosenOpponent, is CostAtom.RevealNotedCreatureType -> this
         // Emptying an already-empty hand is a cost of nothing, so paying it N times is one payment.
         is CostAtom.DiscardHand -> this
         // Once everything matching is sacrificed there is nothing left, so N payments are one.

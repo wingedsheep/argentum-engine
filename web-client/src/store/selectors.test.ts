@@ -149,6 +149,12 @@ describe('turnQueueHintFor', () => {
     expect(turnQueueHintFor(table, entityId('c'), entityId('b'))).toBe('You in 3')
   })
 
+  it('walks the seats backwards while the turn order is reversed', () => {
+    expect(turnQueueHintFor(table, entityId('a'), entityId('d'), true)).toBe("You're next")
+    expect(turnQueueHintFor(table, entityId('a'), entityId('b'), true)).toBe('You in 3')
+    expect(turnQueueHintFor(table, entityId('c'), entityId('a'), true)).toBe('You in 2')
+  })
+
   it('skips eliminated seats', () => {
     const withTomb = [seat('a'), seat('b', true), seat('c'), seat('d')]
     expect(turnQueueHintFor(withTomb, entityId('a'), entityId('c'))).toBe("You're next")

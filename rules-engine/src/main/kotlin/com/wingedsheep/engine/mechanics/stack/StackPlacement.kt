@@ -248,6 +248,8 @@ internal object StackPlacement {
                 is ChosenTarget.Card -> target.cardId
             } }
             container = container.with(captured.copy(
+                requiredControllers = captured.requiredControllers.filterKeys { it !in ids } +
+                    sourceTargets?.requiredControllers.orEmpty().filterKeys { it in ids },
                 targetEntryStamps = captured.targetEntryStamps.filterKeys { it !in ids } + sourceTargets?.targetEntryStamps.orEmpty().filterKeys { it in ids },
                 targetObjectRefs = captured.targetObjectRefs.filterKeys { it !in ids } + sourceTargets?.targetObjectRefs.orEmpty().filterKeys { it in ids }
             ))

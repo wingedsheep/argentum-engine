@@ -40,7 +40,8 @@ data class PendingFreeCastSpell(
     val sourceId: EntityId,
     val sourceName: String,
     val nextSpellOnly: Boolean = true,
-    val fromZones: Set<Zone>? = null
+    val fromZones: Set<Zone>? = null,
+    val alternativeCost: com.wingedsheep.sdk.scripting.AdditionalCost? = null,
 ) {
     /** Whether a cast from [zone] (`null` means hand) is covered — same reading as `MayCastWithoutPayingManaCost.allowsCastFrom`. */
     fun allowsCastFrom(zone: Zone?): Boolean = fromZones == null || (zone ?: Zone.HAND) in fromZones

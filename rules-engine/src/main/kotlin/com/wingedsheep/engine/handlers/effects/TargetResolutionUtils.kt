@@ -535,6 +535,13 @@ object TargetResolutionUtils {
             // A promise survives the recipient leaving, but no effect can act on that player.
             Player.ChosenOpponent -> context.chosenOpponent(state)?.takeIf { it in state.activePlayers }
             Player.ChosenPlayer -> context.chosenPlayer(state)
+            is Player.Neighbor -> resolvePlayerRef(player.from, context, state)?.let { from ->
+                if (from !in state.activePlayers) return null
+                val others = state.turnOrderStartingWith(from).drop(1)
+                val seats = if ((player.direction == com.wingedsheep.sdk.scripting.references.SeatDirection.LEFT) != state.turnOrderReversed) others
+                    else others.asReversed()
+                seats.firstOrNull { !player.opponentsOnly || state.isOpponentOf(from, it) }
+            }
             Player.EnchantedPlayer -> enchantedPlayer(context, state)
             is Player.OwnerOf -> ownerOf(player.entity, context, state)
             // "You", read off the source instead of the context — the one reference that survives

@@ -111,6 +111,7 @@ value class CounterType(val name: String) {
         val HATCHLING = CounterType("HATCHLING")
         val SCREAM = CounterType("SCREAM")
         val SLEEP = CounterType("SLEEP")
+        val SLUMBER = CounterType("SLUMBER")
         val PIN = CounterType("PIN")
         val CARRION = CounterType("CARRION")
         val PUPA = CounterType("PUPA")
@@ -118,6 +119,8 @@ value class CounterType(val name: String) {
         val SILVER = CounterType("SILVER")
         val GOLD = CounterType("GOLD")
         val PLAGUE = CounterType("PLAGUE")
+        val FURY = CounterType("FURY")
+        val SPITE = CounterType("SPITE")
         val TRAP = CounterType("TRAP")
         val FATE = CounterType("FATE")
         val DEPLETION = CounterType("DEPLETION")
@@ -351,6 +354,7 @@ value class CounterType(val name: String) {
          * inherent rule.
          */
         val SOUL = CounterType("SOUL")
+        val FETCH = CounterType("FETCH")
 
         /**
          * Divinity counter (CHK — Myojin cycle). Passive counter with no inherent rule; each Myojin's
@@ -434,6 +438,7 @@ value class CounterType(val name: String) {
          */
         val DREAD = CounterType("DREAD")
         val SPORE = CounterType("SPORE")
+        val STRIFE = CounterType("STRIFE")
 
         /**
          * Incubation counter (FDN — Drake Hatcher). Passive storage counter with no inherent rule; the
@@ -821,6 +826,7 @@ value class CounterType(val name: String) {
          * card's own observer trigger reads it to destroy a marked permanent when it is dealt damage.
          */
         val BOUNTY = CounterType("BOUNTY")
+        val CAGE = CounterType("CAGE")
 
         /**
          * Hit counter (GRN — Etrata, the Silencer). A passive mark on **cards in exile** with no
@@ -1138,6 +1144,7 @@ value class CounterType(val name: String) {
             HATCHLING,
             SCREAM,
             SLEEP,
+            SLUMBER,
             PIN,
             CARRION,
             PUPA,
@@ -1145,6 +1152,8 @@ value class CounterType(val name: String) {
             SILVER,
             GOLD,
             PLAGUE,
+            FURY,
+            SPITE,
             TRAP,
             FATE,
             DEPLETION,
@@ -1203,6 +1212,7 @@ value class CounterType(val name: String) {
             BLOODSTAIN,
             BLOOD,
             SOUL,
+            FETCH,
             DIVINITY,
             DOOM,
             DESPAIR,
@@ -1214,6 +1224,7 @@ value class CounterType(val name: String) {
             LEVEL,
             DREAD,
             SPORE,
+            STRIFE,
             INCUBATION,
             FELLOWSHIP,
             BAIT,
@@ -1262,6 +1273,7 @@ value class CounterType(val name: String) {
             COLLECTION,
             REPRIEVE,
             BOUNTY,
+            CAGE,
             HIT,
             CORPSE,
             BRICK,

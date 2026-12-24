@@ -257,6 +257,12 @@ data class MayPlayPermission(
      */
     val playsRemaining: Int? = null,
     /**
+     * Nonland types each spell already cast could occupy. Null for ordinary permissions.
+     * Keep all choices available until a later spell forces the assignment, so an artifact
+     * creature never locks out a second creature if the artifact slot was also available.
+     */
+    val castTypeHistory: List<Set<String>>? = null,
+    /**
      * When true, this permission is a derived `MayPlayCardsFromExile(oncePerTurn = true)` grant
      * (Evelyn, the Covetous): a play through it spends [sourceId]'s once-per-turn allowance, marked
      * with `MayCastFromLinkedExileUsedThisTurnComponent`, and a spent granter derives no permission
@@ -277,7 +283,12 @@ data class MayPlayPermission(
     ): Boolean =
         (castColorRestriction == null || castColorRestriction in castColors) &&
             (castColorCount == null || castColors.size == castColorCount) &&
-            (castSpellTypes == null || castSpellTypes.any { it in castTypes })
+            (castSpellTypes == null || castSpellTypes.any { it in castTypes }) &&
+            (castTypeHistory == null || com.wingedsheep.engine.mechanics.targeting.OnePerCardType
+                .canAssignDistinct(castTypeHistory + listOf(nonlandTypes(castTypes))))
+
+    internal fun nonlandTypes(types: Set<com.wingedsheep.sdk.core.CardType>): Set<String> =
+        types.filterNot { it == com.wingedsheep.sdk.core.CardType.LAND }.mapTo(mutableSetOf()) { it.name }
 
     /**
      * Whether this permission lets its holder cast [cardDef] as `cardFaces[faceIndex]` (null: the

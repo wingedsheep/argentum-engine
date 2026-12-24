@@ -550,6 +550,127 @@
     ]
 }
 
+// Oath of Druids
+{
+    "name": "Oath of Druids",
+    "manaCost": "{1}{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "At the beginning of each player's upkeep, that player chooses target player who controls more creatures than they do and is their opponent. The first player may reveal cards from the top of their library until they reveal a creature card. If the first player does, that player puts that card onto the battlefield and all other cards revealed this way into their graveyard.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Oath of Druids:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayer"
+                    },
+                    "body": {
+                        "type": "Gated",
+                        "gate": "Gate.MayDecide",
+                        "then": {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherUntilMatch",
+                                    "filter": "creature",
+                                    "storeMatch": "matched0",
+                                    "storeRevealed": "revealed0"
+                                },
+                                {
+                                    "type": "RevealCollection",
+                                    "from": "revealed0"
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "matched0",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Battlefield"
+                                    }
+                                },
+                                {
+                                    "type": "FilterCollection",
+                                    "from": "revealed0",
+                                    "collectionFilter": {
+                                        "type": "ExcludeOtherCollection",
+                                        "otherCollectionName": "matched0"
+                                    },
+                                    "storeMatching": "matching3"
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "matching3",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Graveyard"
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetPlayer",
+                    "id": "t0",
+                    "restriction": {
+                        "type": "All",
+                        "conditions": [
+                            {
+                                "type": "PlayerIs",
+                                "subject": "Candidate",
+                                "player": "ActivePlayer",
+                                "opponentOf": true
+                            },
+                            {
+                                "type": "Compare",
+                                "left": {
+                                    "type": "AggregateBattlefield",
+                                    "player": "Candidate",
+                                    "filter": "creature"
+                                },
+                                "operator": "GT",
+                                "right": {
+                                    "type": "AggregateBattlefield",
+                                    "player": "ActivePlayer",
+                                    "filter": "creature"
+                                }
+                            }
+                        ]
+                    },
+                    "chooser": "TriggeringPlayer"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "115",
+        "rarity": "RARE",
+        "artist": "Daren Bader",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/f/cf14de50-d123-400c-862e-2c95fd2aa23f.jpg?1783946504",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "The targeted player controlling more creatures than the current player is a part of the targeting requirement. A player can't be targeted by this ability unless it's true, and the ability doesn't resolve if it's no longer true at that time."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "The ability can only target an opponent of the current player."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Paladin en-Vec
 {
     "name": "Paladin en-Vec",

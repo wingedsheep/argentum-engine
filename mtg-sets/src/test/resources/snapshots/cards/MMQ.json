@@ -114,6 +114,67 @@
     ]
 }
 
+// Armistice
+{
+    "name": "Armistice",
+    "manaCost": "{2}{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "{3}{W}{W}: You draw a card and target opponent gains 3 life.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Armistice:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{3}{W}{W}"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        },
+                        {
+                            "type": "GainLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 3
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetOpponent",
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "3",
+        "rarity": "RARE",
+        "artist": "Dan Frazier",
+        "flavorText": "We all must profit for peace to last.\n—Mercadian saying",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/e/1eb4402a-f263-4f82-b4c0-cf0aa58dc946.jpg?1783945985"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Arms Dealer
 {
     "name": "Arms Dealer",
@@ -2519,6 +2580,87 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Foster
+{
+    "name": "Foster",
+    "manaCost": "{2}{G}{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever a creature you control dies, you may pay {1}. If you do, reveal cards from the top of your library until you reveal a creature card. Put that card into your hand and the rest into your graveyard.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Foster:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature ctrl:you",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{1}"
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherUntilMatch",
+                                "filter": "creature",
+                                "storeMatch": "ignored",
+                                "storeRevealed": "revealed"
+                            },
+                            {
+                                "type": "RevealCollection",
+                                "from": "revealed"
+                            },
+                            {
+                                "type": "FilterCollection",
+                                "from": "revealed",
+                                "filter": "creature",
+                                "storeMatching": "matchedToHand",
+                                "storeNonMatching": "rest"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "matchedToHand",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Hand"
+                                },
+                                "revealed": true
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "rest",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Graveyard"
+                                },
+                                "order": "ControllerChooses"
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "247",
+        "rarity": "RARE",
+        "artist": "Carl Critchlow",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/e/be54e1d7-1388-4184-ad0d-dde4b0a3d02d.jpg?1783945926"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -5661,6 +5803,82 @@
     ]
 }
 
+// Squallmonger
+{
+    "name": "Squallmonger",
+    "manaCost": "{3}{G}",
+    "typeLine": "Creature — Monger",
+    "oracleText": "{2}: This creature deals 1 damage to each creature with flying and each player. Any player may activate this ability.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Squallmonger:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Group",
+                                "filter": {
+                                    "baseFilter": "creature kw:flying"
+                                }
+                            },
+                            "body": {
+                                "type": "DealDamage",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": "IterationEntity"
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "Each"
+                            },
+                            "body": {
+                                "type": "DealDamage",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": "Controller"
+                            }
+                        }
+                    ]
+                },
+                "restrictions": [
+                    "AnyPlayerMay"
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "276",
+        "rarity": "UNCOMMON",
+        "artist": "Heather Hudson",
+        "flavorText": "\"Squall, gale, hurricane—it's all a matter of size . . . and price.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/8/c845e1b8-6a39-456c-aa67-d180ae63e200.jpg?1783945917"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Squee, Goblin Nabob
 {
     "name": "Squee, Goblin Nabob",
@@ -6661,6 +6879,56 @@
     ]
 }
 
+// War Cadence
+{
+    "name": "War Cadence",
+    "manaCost": "{2}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "{X}{R}: This turn, creatures can't block unless their controller pays {X} for each blocking creature they control.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "War Cadence:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{X}{R}"
+                    }
+                },
+                "effect": {
+                    "type": "GrantStaticAbility",
+                    "ability": {
+                        "type": "BlockTax",
+                        "amountPerBlocker": "XValue"
+                    },
+                    "target": "Controller"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "224",
+        "rarity": "UNCOMMON",
+        "artist": "John Matson",
+        "flavorText": "The rhythm isn't a call to arms, but a signal that the goblins have made a new enemy.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/0/e030d2eb-70c5-4ff7-8f03-ad5495cf9c69.jpg?1783945932",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "The ability only applies to blocks declared after it resolves. It will not add costs to any blockers already announced."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "You can choose X=0. This doesn’t have an effect most of the time, but it does mean that creatures can’t block unless the controller chooses to pay the cost (a cost of zero is not automatically paid). You can use this to make your creatures unable to block an attacker."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Waterfront Bouncer
 {
     "name": "Waterfront Bouncer",
@@ -6720,6 +6988,45 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Wave of Reckoning
+{
+    "name": "Wave of Reckoning",
+    "manaCost": "{4}{W}",
+    "typeLine": "Sorcery",
+    "oracleText": "Each creature deals damage to itself equal to its power.",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": {
+                "type": "IterationSpace.Group",
+                "filter": {
+                    "baseFilter": "creature"
+                }
+            },
+            "body": {
+                "type": "DealDamage",
+                "amount": {
+                    "type": "EntityProperty",
+                    "entity": "IterationEntity",
+                    "numericProperty": "Power"
+                },
+                "target": "IterationEntity",
+                "damageSource": "IterationEntity"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "56",
+        "rarity": "RARE",
+        "artist": "Bradley Williams",
+        "flavorText": "Inner conflict can defeat a soldier more quickly than any army.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/b/0b101b5e-d478-4686-b3cf-bdc545f089e5.jpg?1783945972"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 

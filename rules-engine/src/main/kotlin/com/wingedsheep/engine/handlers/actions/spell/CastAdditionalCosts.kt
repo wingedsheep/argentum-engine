@@ -58,7 +58,7 @@ class CastAdditionalCosts(
             declaredOptionalCosts(
                 action,
                 com.wingedsheep.engine.mechanics.OffspringGrants.effectiveOptionalCosts(
-                    state, action.cardId, cardDef, action.playerId, cardRegistry, predicateEvaluator
+                    state, action.cardId, cardDef, action.playerId, cardRegistry, predicateEvaluator, action.faceIndex
                 )
             ),
             action.declaredCostTimes
@@ -69,7 +69,15 @@ class CastAdditionalCosts(
      * cost's non-mana half, the chosen alternative cost's bundled costs, and the costs a cast
      * permission attaches.
      */
-    fun owedAdditionalCosts(state: GameState, action: CastSpell, cardDef: CardDefinition?): List<AdditionalCost> = buildList {
+    fun owedAdditionalCosts(state: GameState, action: CastSpell, cardDef: CardDefinition?): List<AdditionalCost> {
+        val face = action.faceIndex?.let { cardDef?.cardFaces?.getOrNull(it) } ?: return collectOwedCosts(state, action, cardDef)
+        // "Pay life equal to its mana value" reads the face being cast, which the card in hand can't tell.
+        return collectOwedCosts(state, action, cardDef).map {
+            if (it is AdditionalCost.PayLifeEqualToManaValueOfSpell) com.wingedsheep.sdk.dsl.Costs.additional.PayLife(face.manaCost.cmc) else it
+        }
+    }
+
+    private fun collectOwedCosts(state: GameState, action: CastSpell, cardDef: CardDefinition?): List<AdditionalCost> = buildList {
         for (payment in action.optionalCostPayments) {
             costCalculator.optionalModifier(state, payment)?.optionalLifePayment?.let {
                 add(com.wingedsheep.sdk.dsl.Costs.additional.PayLife(it))
@@ -107,7 +115,7 @@ class CastAdditionalCosts(
             // kinds — which is also what makes it validate and surface a picker like every other
             // selection cost.
             if (action.altAllows(AlternativeCostType.GRANTED)) {
-                costCalculator.findAlternativeCastingCosts(state, action.playerId, cardDef)
+                costCalculator.findAlternativeCastingCosts(state, action.playerId, faceDefinition ?: cardDef)
                     .firstOrNull()?.let { addAll(it.additionalCosts) }
             }
             // Beam me up's non-mana half: return a creature. Which creatures qualify (the offer's

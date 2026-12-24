@@ -800,7 +800,8 @@ sealed interface Modification {
     data class GrantKeywordsOfCards(
         val keywords: Set<String>,
         val families: Set<KeywordFamily>,
-        val cards: KeywordCardPool
+        val cards: KeywordCardPool,
+        val requiredCounter: com.wingedsheep.sdk.core.CounterType? = null,
     ) : Modification {
         override val layer get() = Layer.ABILITY
     }

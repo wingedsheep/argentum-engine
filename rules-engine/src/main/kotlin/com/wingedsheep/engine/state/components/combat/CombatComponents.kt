@@ -352,7 +352,11 @@ data class NamedAttackDefenders(
  * reads it alongside the Public Enemy static. Removed at end of turn during cleanup.
  */
 @Serializable
-data class MustAttackDefendersThisTurnComponent(val defenders: NamedAttackDefenders) : Component
+data class MustAttackDefendersThisTurnComponent(
+    val defenders: NamedAttackDefenders = NamedAttackDefenders(),
+    /** Additional directed requirements lasting only through the current combat. */
+    val thisCombat: NamedAttackDefenders = NamedAttackDefenders(),
+) : Component
 
 /**
  * Marks a creature that attacks during its controller's next turn if able —
@@ -482,7 +486,15 @@ private fun isRecordedObject(
  */
 @Serializable
 data class PlayerAttackersThisCombatComponent(
-    val attackerIds: Set<EntityId>
+    val attackerIds: Set<EntityId>,
+    val defendingPlayerIds: Set<EntityId> = emptySet(),
+    val directAttacks: List<Pair<com.wingedsheep.engine.state.ObjectRef, EntityId>> = emptyList(),
+) : Component
+
+/** Player defenders as declared in this player's last combat. Reselections do not change this record. */
+@Serializable
+data class LastCombatAttacksComponent(
+    val directAttacks: List<Pair<com.wingedsheep.engine.state.ObjectRef, EntityId>>,
 ) : Component
 
 /**
@@ -503,6 +515,7 @@ data class PlayerAttackersThisCombatComponent(
 @Serializable
 data class PlayerAttackersLastTurnComponent(
     val attackerIds: Set<EntityId>,
+    val defendingPlayerIds: Set<EntityId> = emptySet(),
     val attackers: Set<com.wingedsheep.engine.state.ObjectRef> = emptySet()
 ) : Component {
     /** Whether [entityId] is in the record as the object it is now (CR 400.7). */

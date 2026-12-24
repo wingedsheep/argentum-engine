@@ -302,8 +302,7 @@ internal class ActivationValidator(
         if (container.has<FaceDownComponent>()) {
             val isOwnAbility =
                 com.wingedsheep.engine.state.components.identity.ownActivatedAbilities(cardComponent, cardDef, classLevel).any { it.id == action.abilityId } ||
-                    action.abilityId.value.startsWith("class_level_up_") ||
-                    IntrinsicManaAbilities.lookup(action.abilityId) != null
+                    action.abilityId.value.startsWith("class_level_up_")
             if (isOwnAbility) {
                 return "Face-down creatures have no abilities"
             }
@@ -345,7 +344,7 @@ internal class ActivationValidator(
             // so it stays activatable. Mirrors ManaAbilityEnumerator's `ownManaAbilities`.
             val isIntrinsicMana = IntrinsicManaAbilities.lookup(action.abilityId) != null
             val intrinsicSurvives = isIntrinsicMana &&
-                state.projectedState.hasBasicLandTypesSetByEffect(action.sourceId)
+                IntrinsicManaAbilities.retainsIntrinsic(state.projectedState, action.sourceId)
             val isOwnAbility = (com.wingedsheep.engine.state.components.identity.ownActivatedAbilities(cardComponent, cardDef, classLevel).any { it.id == action.abilityId })
                 || action.abilityId.value.startsWith("class_level_up_")
                 || isIntrinsicMana

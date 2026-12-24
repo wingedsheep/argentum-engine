@@ -360,6 +360,17 @@ object EffectWalker {
     private fun diedObjectReturn(trigger: TriggeredAbility): Effect? {
         val dies = trigger.trigger as? EventPattern.ZoneChangeEvent ?: return null
         if (dies.from != Zone.BATTLEFIELD || dies.to != Zone.GRAVEYARD) return null
+        // When the recorded object dies, exiling that dead card is cleanup. Only its
+        // source returning to hand is a payoff. No permanent was removed by this trigger.
+        if (dies.recordedAs != null) {
+            val pair = (trigger.effect as? CompositeEffect)?.effects
+            if (pair?.size == 2) {
+                val exile = pair.first() as? MoveToZoneEffect
+                val rebuy = pair.last() as? MoveToZoneEffect
+                if (exile?.target == EffectTarget.TriggeringEntity && exile.destination == Zone.EXILE &&
+                    rebuy?.target == EffectTarget.Self && rebuy.destination == Zone.HAND) return rebuy
+            }
+        }
         val move = trigger.effect as? MoveToZoneEffect ?: return null
         if (move.target != EffectTarget.TriggeringEntity || move.fromZone != null) return null
         return move.copy(fromZone = Zone.GRAVEYARD)

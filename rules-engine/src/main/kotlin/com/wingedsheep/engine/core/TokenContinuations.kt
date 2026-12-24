@@ -22,7 +22,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class TokenCreationReplacementContinuation(
     val sourceId: EntityId,
-    val attachedPermanentId: EntityId,
+    val attachedPermanentId: EntityId?,
     val originalEffect: Effect,
     val tokenCount: Int,
     val effectContext: EffectContext,

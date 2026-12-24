@@ -1128,6 +1128,7 @@ object LimitedCardRater {
 
             // Keyword grants
             is GrantKeywordEffect -> 0.2
+            is ReselectAttackDefenderEffect -> 0.2
 
             // Control effects — premium
             is GainControlEffect -> when {
@@ -1319,6 +1320,8 @@ object LimitedCardRater {
         // A rule over every player alike (Furnace of Rath, Root Maze, Upwelling) helps whichever side
         // the deck is built to exploit it and costs a card either way: a build-around, priced like a hoser.
         IntentTag.SYMMETRIC_RULE to 0.1,
+        // Undoing theft or rotating boards helps only in a favourable position, like a narrow hoser.
+        IntentTag.CONTROL_TRANSFER to 0.1,
         IntentTag.CARD_SELECTION to 0.15,
         IntentTag.LIFEGAIN to 0.1,
     )

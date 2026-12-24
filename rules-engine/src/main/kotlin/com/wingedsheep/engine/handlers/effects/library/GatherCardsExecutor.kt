@@ -193,7 +193,10 @@ class GatherCardsExecutor(
                 val playerId = resolvePlayer(source.player, context, state)
                     ?: return EffectResult.error(state, "Could not resolve player for GatherCards ControlledPermanents")
                 val projected = state.projectedState
-                val controlled = projected.getBattlefieldControlledBy(playerId)
+                val allControlled = projected.getBattlefieldControlledBy(playerId)
+                val controlled = if (source.forSacrifice) {
+                    allControlled.filter { com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeSacrificed(state, it) }
+                } else allControlled
                 if (source.filter != GameObjectFilter.Any) {
                     val predicateContext = PredicateContext.fromEffectContext(context)
                     controlled.filter { cardId ->

@@ -436,7 +436,9 @@ class TriggerDetector(
                 val triggeringZoneEvent = if (event is ZoneChangeEvent && pending.triggerContext.triggeringEntityId == event.entityId) event
                     else if (attachedDeparture) deathAndLeaveDetector.hostDeparture(event, battlefieldDepartures)
                     else null
-                val eventContext = (triggeringZoneEvent?.let(TriggerContext::fromEvent) ?: pending.triggerContext)
+                val eventContext = (triggeringZoneEvent
+                    ?.let { destructionContext(pending.ability.trigger, it, TriggerContext.fromEvent(it)) }
+                    ?: pending.triggerContext)
                     .let { ctx ->
                         // "When this enters, if it was kicked, …" — freeze the source's own
                         // optional-cost choices at trigger time. The durable cast-choices bag is
@@ -1718,7 +1720,9 @@ class TriggerDetector(
             // "When damage is prevented this way": fires only for this delayed trigger's own
             // shield, matched by the linkId echoed back on the DamagePreventedEvent.
             is com.wingedsheep.sdk.scripting.EventPattern.DamagePreventedEvent -> {
-                event is com.wingedsheep.engine.core.DamagePreventedEvent && event.linkId == delayedId
+                event is com.wingedsheep.engine.core.DamagePreventedEvent &&
+                    if (specEvent.player == null) event.linkId == delayedId
+                    else matcher.matchesTrigger(specEvent, spec.binding, event, sourceId, controllerId, state)
             }
             // "When you play a card this way": fires only for the may-play permission that this
             // delayed trigger is linked to, matched by the linkId echoed on the event.
@@ -2341,14 +2345,19 @@ class TriggerDetector(
             val attacked = matcher.attackedPlayersFor(
                 trigger, event, entityId, controllerId, state
             )
-            for (attackedPlayer in attacked) {
+            for ((defender, attackers) in attacked) {
                 triggers.add(
                     PendingTrigger(
                         ability = ability,
                         sourceId = entityId,
                         sourceName = cardComponent.name,
                         controllerId = controllerId,
-                        triggerContext = TriggerContext.fromEvent(event).copy(triggeringPlayerId = attackedPlayer)
+                        triggerContext = TriggerContext.fromEvent(event).copy(
+                            triggeringPlayerId = if (defender in state.turnOrder) defender
+                                else state.projectedState.getController(defender),
+                            capturedEntityIds = attackers,
+                            capturedAttackerDefenders = attackers.associateWith { defender },
+                        )
                     )
                 )
             }
@@ -2545,6 +2554,13 @@ class TriggerDetector(
                 if (event is ZoneChangeEvent && event.isBattlefieldDeparture &&
                     event.entityId == entityId &&
                     matcher.battlefieldExitAtoms(ability.trigger).isNotEmpty()
+                ) continue
+                // Nor does one see a permanent that left with its own source, or before it: the card
+                // wasn't in this zone yet (Boneyard Scourge dying alongside another Dragon, ruling 2017-08-25).
+                val sourceDeparture = battlefieldDepartures[entityId]
+                if (sourceDeparture != null && event is ZoneChangeEvent && event.isBattlefieldDeparture &&
+                    matcher.battlefieldExitAtoms(ability.trigger).isNotEmpty() &&
+                    deathAndLeaveDetector.leftNoLaterThan(event, sourceDeparture)
                 ) continue
                 // One watching *another* permanent leave (Nether Traitor) looks back too: it doesn't
                 // trigger if a Yixlid Jailer leaving alongside had already taken the ability.
@@ -2933,7 +2949,7 @@ class TriggerDetector(
      * many …" — Basri Ket's −2): freeze the declared attackers the trigger counted as its captured
      * collection, and whom each was declared attacking, so "that many" and "those creatures" read
      * the declaration even after an attacker leaves combat. The per-attacked-player form
-     * ([EventPattern.YouAttackEvent.attackedPlayer]) binds a player instead and captures nothing.
+     * ([EventPattern.YouAttackEvent.attackedPlayer]) binds a player and captures the attackers per defender separately.
      */
     private fun TriggerContext.withYouAttackAttackers(
         trigger: EventPattern,
@@ -4299,7 +4315,10 @@ class TriggerDetector(
                 damageAmount = (ctx.damageAmount ?: 0) + event.amount,
                 excessDamageAmount = ((ctx.excessDamageAmount ?: 0) + event.excessAmount).takeIf { it > 0 }
             ) else ctx.copy(
-                counterCount = (ctx.counterCount ?: 0) + (pending.triggerContext.counterCount ?: 0)
+                counterCount = (ctx.counterCount ?: 0) + (pending.triggerContext.counterCount ?: 0),
+                placedCounters = ctx.placedCounters.toMutableMap().apply {
+                    pending.triggerContext.placedCounters.forEach { (type, count) -> merge(type, count, Int::plus) }
+                },
             ))
         }
         return kept

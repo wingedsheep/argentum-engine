@@ -787,7 +787,7 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
   // there; Team vs. Team takes individual turns (CR 808.4) and keeps it.
   const turnQueueHint = !isMulti || sharedTurnTeamGame || spectatorMode || isMyTurn
     ? undefined
-    : turnQueueHintFor(gameState.players, gameState.activePlayerId, viewingPlayer?.playerId)
+    : turnQueueHintFor(gameState.players, gameState.activePlayerId, viewingPlayer?.playerId, gameState.turnOrderReversed)
   const isInCombatMode = spectatorMode ? false : (combatState !== null)
   const isInDistributeMode = !spectatorMode && distributeState !== null
   const distributeTotalAllocated = distributeState

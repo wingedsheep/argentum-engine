@@ -49,7 +49,7 @@ class ForEachCapturedControllerExecutor(
     ): EffectResult {
         val deadCards = context.pipeline.storedCollections[effect.collection]
             ?: return EffectResult.error(state, "No collection named '${effect.collection}' in storedCollections")
-        if (deadCards.isEmpty()) return EffectResult.success(state)
+        if (deadCards.isEmpty() && !effect.includeEmpty) return EffectResult.success(state)
 
         val original = context.pipeline.storedCollections[effect.originalCollection]
             ?: return EffectResult.error(state, "No collection named '${effect.originalCollection}' in storedCollections")
@@ -65,9 +65,11 @@ class ForEachCapturedControllerExecutor(
 
         val originalIndex: Map<EntityId, Int> = original.withIndex().associate { (i, id) -> id to i }
         val tallies = linkedMapOf<EntityId, Int>()
+        if (effect.includeEmpty) state.activePlayers.forEach { tallies[it] = 0 }
         for (deadId in deadCards) {
             val idx = originalIndex[deadId] ?: continue
-            tallies.merge(controllers[idx], 1, Int::plus)
+            val weight = context.pipeline.storedNumbers["${effect.controllerSnapshot}_power_$idx"] ?: 1
+            tallies.merge(controllers[idx], weight, Int::plus)
         }
         if (tallies.isEmpty()) return EffectResult.success(state)
 

@@ -362,6 +362,20 @@ object PredefinedTokens {
         }
     }
 
+    val StoneforgedBlade = card("Stoneforged Blade") {
+        typeLine = "Artifact — Equipment"
+        oracleText = "Indestructible\nEquipped creature gets +5/+5 and has double strike.\nEquip {0}"
+
+        keywords(Keyword.INDESTRUCTIBLE)
+        staticAbility { ability = ModifyStats(5, 5, Filters.EquippedCreature) }
+        staticAbility { ability = GrantKeyword(Keyword.DOUBLE_STRIKE, Filters.EquippedCreature) }
+        equipAbility("{0}")
+
+        metadata {
+            imageUri = "https://cards.scryfall.io/normal/front/5/9/59a00cac-53ae-46ad-8468-e6d1db40b266.jpg?1783938792"
+        }
+    }
+
     /**
      * Neuroflux Heirloom — a colorless Equipment artifact token with:
      * "Equipped creature gets +1/+1" and equip {2}. The Sword shape under Star Trek's name;
@@ -638,6 +652,19 @@ object PredefinedTokens {
             imageUri = "https://cards.scryfall.io/normal/front/c/f/cff8ef48-2988-4d21-837e-01f1459e07c5.jpg?1783914992"
             imageRotation = 180
             artist = "Rovina Cai"
+        }
+    }
+
+    val Mask = card("Mask") {
+        typeLine = "Enchantment — Aura"
+        colorIdentity = "W"
+        oracleText = "Enchant permanent\nUmbra armor"
+        auraTarget = TargetObject(filter = TargetFilter.Permanent)
+        keywords(Keyword.UMBRA_ARMOR)
+
+        metadata {
+            imageUri = "https://cards.scryfall.io/normal/front/b/2/b21b5504-c5ef-4dfc-8219-8db90aca7694.jpg?1783934358"
+            artist = "Johannes Voss"
         }
     }
 
@@ -1537,6 +1564,7 @@ object PredefinedTokens {
         JustOneGlass,
         Map,
         Sword,
+        StoneforgedBlade,
         NeurofluxHeirloom,
         Cragflame,
         IcingdeathFrostTongue,
@@ -1547,6 +1575,7 @@ object PredefinedTokens {
         CursedRole,
         WickedRole,
         YoungHeroRole,
+        Mask,
         Settlement,
         Incubator,
         Drone,

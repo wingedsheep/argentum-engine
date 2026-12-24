@@ -135,7 +135,7 @@ class CostCalculator(
         return targetMatchesSpell(
             ability.target, cardDef, casterId, payment.sourceId, state, targets, fromZone, spellManaValue(cardDef, announcedX),
         ) &&
-            gatingApplies(state, casterId, cardDef, ability, declaredCostSlot, payment.sourceId)
+            gatingApplies(state, casterId, ability, declaredCostSlot, payment.sourceId)
     }
 
     private val conditionEvaluator = predicateEvaluator.conditions
@@ -193,7 +193,7 @@ class CostCalculator(
             if (ability.optionalLifePayment != null) continue
             if (ability.target != SpellCostTarget.SelfCast) continue
             if (!modifiesCastCost(ability, castUsing)) continue
-            if (!gatingApplies(state, casterId, cardDef, ability, declaredCostSlot, sourceId = null)) continue
+            if (!gatingApplies(state, casterId, ability, declaredCostSlot, sourceId = null)) continue
             applyToSpellCast(
                 // A self-cast modifier has no source *permanent*: the card is the spell being cast,
                 // so source-relative reduction sources read nothing and "you" is the caster.
@@ -260,7 +260,7 @@ class CostCalculator(
             if (ability.optionalLifePayment != null) continue
             if (!modifiesCastCost(ability, castUsing)) continue
             if (!targetMatchesSpell(ability.target, cardDef, casterId, sourceId, state, chosenTargets, fromZone, manaValue, spell)) continue
-            if (!gatingApplies(state, casterId, cardDef, ability, declaredCostSlot, sourceId)) continue
+            if (!gatingApplies(state, casterId, ability, declaredCostSlot, sourceId)) continue
             applyToSpellCast(
                 state, cardDef, casterId, ability.modification, chosenTargets, sourceId = sourceId,
                 addGenericReduction = { totalReduction += it },
@@ -325,7 +325,7 @@ class CostCalculator(
         for (payment in optionalCostPayments) {
             val ability = optionalModifier(state, payment) ?: continue
             if (!targetMatchesSpell(ability.target, cardDef, casterId, payment.sourceId, state, chosenTargets, fromZone, manaValue, spell)) continue
-            if (!gatingApplies(state, casterId, cardDef, ability, declaredCostSlot, payment.sourceId)) continue
+            if (!gatingApplies(state, casterId, ability, declaredCostSlot, payment.sourceId)) continue
             applyToSpellCast(
                 state, cardDef, casterId, ability.modification, chosenTargets, sourceId = payment.sourceId,
                 addGenericReduction = { genericReduction += it }, addGenericIncrease = { genericIncrease += it },
@@ -613,7 +613,7 @@ class CostCalculator(
     }
 
     /**
-     * Whether the [ability]'s gating allows it to apply to a cast of [cardDef] by [casterId].
+     * Whether the [ability]'s gating allows it to apply to a cast by [casterId].
      *
      * [sourceId] is the permanent or emblem the modifier is printed on, or null for a self-cast
      * modifier printed on the spell itself.
@@ -621,7 +621,6 @@ class CostCalculator(
     private fun gatingApplies(
         state: GameState,
         casterId: EntityId,
-        cardDef: CardDefinition,
         ability: ModifySpellCost,
         declaredCostSlot: ChoiceSlot?,
         sourceId: EntityId?,
@@ -669,6 +668,7 @@ class CostCalculator(
         ability.castUsing == null || ability.castUsing == castUsing
 
     private fun filterForGating(target: SpellCostTarget) = when (target) {
+        SpellCostTarget.FaceDownYouCast -> GameObjectFilter.Creature.faceDown()
         is SpellCostTarget.YouCast -> target.filter
         is SpellCostTarget.AnyCaster -> target.filter
         is SpellCostTarget.OpponentsCast -> target.filter
@@ -788,10 +788,20 @@ class CostCalculator(
             // CR 702.179f — "no speed" is 0, which GameState.speed already returns, so no has-speed
             // branch is needed. playerId is the casting player, and speed is never team-pooled.
             is CostReductionSource.YourSpeed -> state.speed(playerId)
+            CostReductionSource.CommanderSpellCasts -> {
+                val controller = abilitySourceId?.let { modifierController(state, it) } ?: return 0
+                val commander = spellId?.let { state.getEntity(it)?.get<CommanderComponent>() }
+                commander?.takeIf { it.ownerId == controller }?.castsFromCommandZone ?: 0
+            }
             is CostReductionSource.CreaturesYouControl -> countCreatures(state, playerId)
             is CostReductionSource.TotalPowerYouControl -> sumPower(state, playerId)
             is CostReductionSource.ArtifactsYouControl -> countArtifacts(state, playerId)
             is CostReductionSource.ColorsAmongPermanentsYouControl -> countColors(state, playerId)
+            CostReductionSource.ChosenColorsOfSpell -> {
+                if (abilitySourceId == null || spellCard == null) return 0
+                val colors = spellColorsFor(state, spellCard, playerId)
+                state.getEntity(abilitySourceId)?.chosenColors().orEmpty().count { it in colors }
+            }
             is CostReductionSource.FixedIfControlFilter -> {
                 val controls = controlsMatchingPermanent(state, playerId, source.filter)
                 if (controls) source.amount else 0
@@ -2405,6 +2415,7 @@ class CostCalculator(
 
         for ((sourceId, ability) in scanModifySpellCost(state)) {
             if (ability.target != SpellCostTarget.FaceDownYouCast) continue
+            if (!gatingApplies(state, casterId, ability, declaredCostSlot = null, sourceId)) continue
             if (modifierController(state, sourceId) != casterId) continue
             when (val mod = ability.modification) {
                 is CostModification.ReduceGeneric -> totalReduction += mod.amount
@@ -2549,6 +2560,12 @@ class CostCalculator(
      */
     fun findAlternativeCastingCosts(state: GameState, casterId: EntityId): List<AlternativeCastingCostGrant> {
         val costs = mutableListOf<AlternativeCastingCostGrant>()
+        for (grant in state.pendingFreeCastSpells) {
+            val cost = grant.alternativeCost ?: continue
+            if (grant.controllerId == casterId) costs.add(
+                AlternativeCastingCostGrant(ManaCost.ZERO, listOf(cost), grant.sourceId, grant.spellFilter)
+            )
+        }
         for (entityId in state.getBattlefield(casterId)) {
             val container = state.getEntity(entityId) ?: continue
             val permanentDef = container.faceUpCardDefinition(cardRegistry) ?: continue
@@ -2668,7 +2685,7 @@ class CostCalculator(
         spellCardDef: CardDefinition?,
         castFromZone: com.wingedsheep.sdk.core.Zone?
     ): Boolean = state.pendingFreeCastSpells.any { rider ->
-        rider.controllerId == casterId &&
+        rider.alternativeCost == null && rider.controllerId == casterId &&
             rider.allowsCastFrom(castFromZone) &&
             (
                 spellCardDef == null ||

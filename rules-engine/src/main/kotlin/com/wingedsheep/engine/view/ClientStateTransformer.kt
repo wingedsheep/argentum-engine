@@ -193,7 +193,12 @@ class ClientStateTransformer(
             }
 
         // Build player information
-        val players = state.turnOrder.map { playerId ->
+        // Seats stay put when the turn order is reversed (Aeon Engine): colors, positions and
+        // attack-left / attack-right all read this list as the table, not as the turn queue.
+        val seats = if (state.turnOrderReversed) {
+            state.turnOrder.take(1) + state.turnOrder.drop(1).asReversed()
+        } else state.turnOrder
+        val players = seats.map { playerId ->
             playerProjector.project(state, playerId, viewingPlayerId, isSpectator)
         }
 
@@ -256,6 +261,7 @@ class ClientStateTransformer(
             youAreHijacking = youAreHijacking,
             youAreHijackedBy = youAreHijackedBy,
             hotseat = hotseat,
+            turnOrderReversed = state.turnOrderReversed,
             activeYields = activeYields,
             deck = deck,
             subgame = projectSubgame(state),

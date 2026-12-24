@@ -108,6 +108,9 @@ export interface ClientGameState {
    */
   readonly hotseat?: boolean
 
+  /** True while turns pass the other way around the table; `players` keeps its seat order. */
+  readonly turnOrderReversed?: boolean
+
   /**
    * The viewing player's active persistent yields (MTGO right-click yields — backlog §C).
    * Masked per-player: only your own yields appear. Drives the Active Yields panel.

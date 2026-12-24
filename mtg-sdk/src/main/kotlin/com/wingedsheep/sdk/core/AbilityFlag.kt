@@ -62,6 +62,9 @@ enum class AbilityFlag(val displayName: String) {
     // ── Counter restriction flags ───────────────────────────────
     CANT_RECEIVE_COUNTERS("Can't have counters put on it"),
 
+    /** Read in the departing zone. Retained counters are never placed again on the new object. */
+    RETAIN_COUNTERS_EXCEPT_HAND_AND_LIBRARY("Counters remain on it as it moves to any zone other than a hand or library"),
+
     // ── Sacrifice restriction flags ─────────────────────────────
     CANT_BE_SACRIFICED("Can't be sacrificed"),
 
