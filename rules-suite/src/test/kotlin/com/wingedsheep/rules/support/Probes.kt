@@ -1,10 +1,13 @@
 package com.wingedsheep.rules.support
 
+import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.event.TriggerContext
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.rules.coverage.Vocabulary
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.scripting.CantBlock
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
@@ -39,8 +42,41 @@ fun Game.matching(
     return (everything + state.stack.map(::obj)).filterTo(mutableSetOf()) {
         it.name != Game.filler.name &&
             driver.services.predicateEvaluator.matches(state, state.projectedState, it.id, filter, context)
+    }.also { if (source == null && knowing === nothingMore) requireEveryReaderAgrees(filter, by, it) }
+}
+
+/**
+ * The same words read by the two other readers they have: a static ability picking its group while
+ * characteristics are still being worked out, and an ability looking back at a permanent that left.
+ */
+private fun Game.requireEveryReaderAgrees(filter: GameObjectFilter, by: Seat, direct: Set<Obj>) {
+    val before = state
+    if (notReadByStatics.none { it in filter.toString() }) {
+        val free = battlefield.filterNot { before.projectedState.cantBlock(it.id) }
+        by.controls(static(CantBlock(GroupFilter(filter))))
+        val grouped = free.filterTo(mutableSetOf()) { state.projectedState.cantBlock(it.id) }
+        driver.replaceState(before)
+        check(grouped == free.filterTo(mutableSetOf()) { it in direct }) {
+            "As the group of a static ability, $filter is $grouped instead of $direct"
+        }
+    }
+    for (permanent in battlefield) {
+        val left = driver.services.zones.moveToZone(before, permanent.id, Zone.GRAVEYARD)
+        val lastKnown = left.events.filterIsInstance<ZoneChangeEvent>().firstOrNull()?.lastKnown ?: continue
+        val answer = driver.services.predicateEvaluator.matchesSnapshotOrNull(
+            left.state, lastKnown, filter, PredicateContext(controllerId = by.id), Zone.BATTLEFIELD,
+        )
+        check(answer == null || answer == permanent in direct) {
+            "Once ${permanent.name} has left, whether it was $filter reads $answer"
+        }
     }
 }
+
+/** Words no static ability uses to pick its group: they are only read directly. */
+private val notReadByStatics = listOf(
+    "WithPermanentYouControl", "SharesNameWithYourCard", "HasLeastManaValueAmong", "HasManaAbility", "HasActivatedAbilities",
+    "ControllerMeets", "BlockPairedWithMatchingThisTurn", "WasDealtDamageThisTurnBy", "IsPairedWith",
+)
 
 fun Game.matching(
     predicate: CardPredicate, source: Obj? = null, by: Seat = you, knowing: Knowing = nothingMore,
