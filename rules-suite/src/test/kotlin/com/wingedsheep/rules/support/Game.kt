@@ -17,6 +17,7 @@ import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.tooling.CardValidator
 
 /** Something a spell or ability can point at: a [Seat] or an [Obj]. */
 sealed interface Target {
@@ -33,7 +34,7 @@ class IllegalMove(message: String) : AssertionError(message)
  * cast with precisely the mana named, and the test fails if any of it is left over, so a wrong cost
  * can't pass. An unexpected decision fails the test where it appears instead of being answered for it.
  */
-class Game(players: Int = 2, format: Format = Format.Standard) {
+class Game(players: Int = 2, format: Format = Format.Standard, commander: CardDefinition? = null) {
     val driver = GameTestDriver()
     val seats: List<Seat>
 
@@ -43,8 +44,13 @@ class Game(players: Int = 2, format: Format = Format.Standard) {
 
     init {
         driver.registerCards(PredefinedTokens.allTokens + filler)
+        val leader = commander ?: format.commanderDamageThreshold?.let { anyCommander }
+        leader?.let(::register)
         val decks = List(players) { Deck.of(filler.name to LIBRARY_SIZE) }
-        seats = driver.initMultiplayer(decks, format = format).map { Seat(this, it) }
+        val teams = if (format.sharesTeamLife || format is Format.TeamVsTeam) (0 until players).chunked(2) else null
+        seats = driver.initMultiplayer(
+            decks, format = format, commanders = leader?.let { List(players) { _ -> it.name } }.orEmpty(), teams = teams,
+        ).map { Seat(this, it) }
         seats.forEach { seat -> seat.hand.forEach { it.putInto(Zone.LIBRARY) } }
         advanceTo(Step.PRECOMBAT_MAIN)
     }
@@ -59,8 +65,10 @@ class Game(players: Int = 2, format: Format = Format.Standard) {
     fun seat(id: EntityId) = seats.first { it.id == id }
     fun obj(id: EntityId) = Obj(this, id)
 
-    /** Makes [card] known to the game, and its vocabulary known to the coverage ledger. */
+    /** Makes [card] known to the game, and its vocabulary known to the coverage ledger. It has to be a card we'd ship. */
     fun register(card: CardDefinition) {
+        val errors = CardValidator.validate(card)
+        check(errors.isEmpty()) { "Invalid test card: ${errors.joinToString { it.message }}" }
         Vocabulary.record(card)
         driver.registerCard(card)
     }
@@ -226,6 +234,13 @@ class Game(players: Int = 2, format: Format = Format.Standard) {
         answer(OptionChosenResponse(pending.id, index))
     }
 
+    /** Answers "change one [from] word to [to]". */
+    fun changeWord(from: String, to: String) {
+        val pending = pending<ChooseReplacementDecision>()
+        fun List<String>.at(word: String) = indexOfFirst { it.equals(word, ignoreCase = true) }.also { check(it >= 0) { "No '$word' in $this" } }
+        answer(ReplacementChosenResponse(pending.id, pending.fromOptions.at(from), pending.toOptions.at(to)))
+    }
+
     fun distribute(vararg amounts: Pair<Target, Int>) =
         answer(DistributionResponse(pending<DistributeDecision>().id, amounts.associate { it.first.id to it.second }))
 
@@ -256,6 +271,9 @@ class Game(players: Int = 2, format: Format = Format.Standard) {
     companion object {
         /** Every library is made of these: a land that does nothing, so no test depends on what is drawn. */
         val filler = land(name = "Blank Land")
+
+        /** Leads a deck in the commander formats when the test doesn't care who does. */
+        val anyCommander = creature(2, 2, type = "Legendary Creature — Bear", name = "Blank Commander")
         const val LIBRARY_SIZE = 40
         private const val MAX_PASSES = 200
     }

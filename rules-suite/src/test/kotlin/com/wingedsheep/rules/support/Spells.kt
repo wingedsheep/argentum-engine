@@ -2,14 +2,18 @@ package com.wingedsheep.rules.support
 
 import com.wingedsheep.engine.core.AlternativeCostType
 import com.wingedsheep.engine.core.CastSpell
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.scripting.AdditionalCostPayment
 import com.wingedsheep.sdk.scripting.ChoiceSlot
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.targets.TargetObject
+import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 
 /* The few spells that most tests use as a tool rather than as their subject. All are free instants. */
 
@@ -75,3 +79,21 @@ fun costs(
 
 /** "You gain [amount] life", the plainest way to see that something resolved, and how many times. */
 fun gainLife(amount: Int = 1): Effect = Effects.GainLife(amount)
+
+/* One-shot effects, tested bare: the seat casts a free instant that does just this, and it resolves. */
+
+fun Seat.does(effect: Effect): Obj = resolves(spell(effect))
+
+/** "Do [effect] to target ...", whatever [target] is: a player, a permanent, a card in a graveyard or in exile, or a spell. */
+fun Seat.does(target: Target, effect: (EffectTarget) -> Effect): Obj =
+    resolves(instant { this.effect = effect(target(targetable(target))) }, target)
+
+fun Seat.does(first: Target, second: Target, effect: (EffectTarget, EffectTarget) -> Effect): Obj =
+    resolves(instant { this.effect = effect(target(targetable(first)), target(targetable(second))) }, first, second)
+
+private fun targetable(target: Target): TargetRequirement = when ((target as? Obj)?.zone) {
+    null -> Targets.Player
+    Zone.STACK -> TargetObject(filter = TargetFilter.SpellOnStack)
+    Zone.BATTLEFIELD -> TargetObject(filter = TargetFilter.Permanent)
+    else -> TargetObject(filter = TargetFilter(GameObjectFilter.Any, zone = target.zone!!))
+}

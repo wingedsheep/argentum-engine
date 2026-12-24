@@ -1,0 +1,181 @@
+package com.wingedsheep.rules.effects
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+
+/** Damage: dealing it, dividing it, doubling it, preventing it and moving it elsewhere. */
+class DamageTest : RulesTest({
+
+    val creatures = Filter.Creature
+    fun Game.wall(toughness: Int = 9) = you.controls(creature(0, toughness))
+
+    section("Dealing it") {
+        rule("601.2d", "divided as you choose, at least one to each target") {
+            val (one, other) = List(2) { opponent.controls(creature(0, 9)) }
+            you.casts(instant {
+                targets(TargetFilter.Creature, count = 3, minCount = 1)
+                effect = Effects.DividedDamage(4, maxTargets = 3)
+            }, one, other) { copy(damageDistribution = mapOf(one.id to 1, other.id to 3)) }
+            resolve()
+            listOf(one.damage, other.damage) shouldBe listOf(1, 3)
+        }
+        fact("each deals its power to the other") {
+            val (three, one) = you.controls(creature(3, 9)) to opponent.controls(creature(1, 9))
+            you.does(three, one) { a, b -> Effects.MutualDamage(a, b, CreatureStat.POWER) }
+            listOf(three.damage, one.damage) shouldBe listOf(1, 3)
+        }
+        rule("616.1", "more of it this turn, twice as much, or both in the order its recipient chooses") {
+            val wall = you.controls(creature(0, 20))
+            you.does(opponent) { Effects.DoubleDamageToPlayer(it) }
+            you.resolves(damageSpell(1), opponent)
+            opponent.life shouldBe 18
+            you.does(Effects.AmplifyDamageThisTurn(Amount.Fixed(2), EventPattern.DamageEvent()))
+            you.resolves(damageSpell(1), wall)
+            wall.damage shouldBe 3
+            you.resolves(damageSpell(1), opponent)
+            decision!!.playerId shouldBe opponent.id
+        }
+        fact("a bonus for a player's sources") {
+            val wall = opponent.controls(creature(0, 20))
+            you.does(Effects.GrantDamageBonus(2))
+            you.resolves(damageSpell(1), wall)
+            opponent.resolves(damageSpell(1), wall)
+            wall.damage shouldBe 4
+        }
+        fact("healed") {
+            val wall = wall()
+            you.resolves(damageSpell(3), wall)
+            you.does(wall) { Effects.HealDamage(it) }
+            wall.damage shouldBe 0
+        }
+    }
+
+    section("Preventing it") {
+        rule("615.7", "the next so much, used up as it is prevented") {
+            val wall = wall()
+            you.does(wall) { Effects.PreventNextDamage(3, it) }
+            repeat(2) { you.resolves(damageSpell(2), wall) }
+            wall.damage shouldBe 1
+        }
+        fact("all combat damage this turn") {
+            val attacker = you.controls(creature(3, 3))
+            you.does(Effects.PreventAllCombatDamage())
+            attack(attacker)
+            combatDamage()
+            opponent.life shouldBe 20
+            you.resolves(damageSpell(1), opponent)
+            opponent.life shouldBe 19
+        }
+        fact("all but some of the next damage") {
+            val attacker = opponent.controls(creature(5, 5))
+            you.does(Effects.PreventNextDamageLeavingAmount(Amount.Fixed(1)))
+            choose(attacker)
+            opponent.does(attacker, you) { a, p -> Effects.DealDamage(5, p, damageSource = a) }
+            you.life shouldBe 19
+        }
+        rule("615.12", "damage that can't be prevented gets through") {
+            val wall = wall()
+            you.does(wall) { Effects.PreventNextDamage(5, it) }
+            you.does(Effects.DamageCantBePreventedThisTurn())
+            you.resolves(damageSpell(2), wall)
+            wall.damage shouldBe 2
+        }
+        rule("615.12", "so does damage to one target chosen for it") {
+            val (safe, doomed) = wall() to wall()
+            listOf(safe, doomed).forEach { wall -> you.does(wall) { Effects.PreventNextDamage(5, it) } }
+            you.does(doomed) { Effects.DamageCantBePreventedThisTurn(it) }
+            listOf(safe, doomed).forEach { you.resolves(damageSpell(2), it) }
+            listOf(safe.damage, doomed.damage) shouldBe listOf(0, 2)
+        }
+    }
+
+    section("Moving it elsewhere") {
+        rule("614.9", "the next damage to you is dealt to a creature instead") {
+            val wall = wall()
+            you.does(wall) { Effects.RedirectNextDamage(listOf(EffectTarget.Controller), redirectTo = it) }
+            opponent.resolves(damageSpell(3), you)
+            opponent.resolves(damageSpell(1), you)
+            wall.damage shouldBe 3
+            you.life shouldBe 19
+        }
+        fact("damage from a source of your choice") {
+            val wall = wall()
+            val shooter = opponent.controls(creature(1, 1) {
+                activatedAbility { cost = Costs.Free; val t = target(Targets.Any); effect = Effects.DealDamage(2, t) }
+            })
+            you.does(wall) { Effects.RedirectDamageFromChosenSource(EffectTarget.Controller, it) }
+            choose(shooter)
+            opponent.activates(shooter, you)
+            resolve()
+            you.life shouldBe 20
+            wall.damage shouldBe 2
+        }
+        fact("a creature's combat damage hits its own controller") {
+            val attacker = opponent.controls(creature(3, 3))
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            you.does(attacker) { Effects.RedirectCombatDamageToController(it) }
+            attack(attacker)
+            combatDamage()
+            listOf(you.life, opponent.life) shouldBe listOf(20, 17)
+        }
+    }
+
+    section("Surviving it") {
+        rule("701.19a", "a regeneration shield taps it, heals it and removes it from combat") {
+            val troll = you.controls(creature(2, 2))
+            you.does(troll) { Effects.Regenerate(it) }
+            you.does(troll) { Effects.Destroy(it) }
+            troll.onBattlefield shouldBe true
+            troll.isTapped shouldBe true
+            you.does(troll) { Effects.Destroy(it) }
+            troll.inGraveyard shouldBe true
+        }
+        rule("701.19c", "unless it can't be regenerated") {
+            val troll = you.controls(creature(2, 2))
+            you.does(troll) { Effects.Regenerate(it) }
+            you.does(troll) { Effects.CantBeRegenerated(it) }
+            you.does(troll) { Effects.Destroy(it) }
+            troll.inGraveyard shouldBe true
+        }
+        fact("a shield that removes the damage instead of destroying it") {
+            val bear = you.controls(creature(2, 2))
+            you.does(bear) { Effects.RemoveDamageShield(it) }
+            you.resolves(damageSpell(2), bear)
+            bear.onBattlefield shouldBe true
+            bear.damage shouldBe 0
+        }
+        fact("exiled if it would die") {
+            val bear = you.controls(creature(2, 2))
+            you.does(bear) { Effects.MarkExileOnDeath(it) }
+            you.does(bear) { Effects.Destroy(it) }
+            bear.zone shouldBe Zone.EXILE
+        }
+        fact("all Equipment on it destroyed") {
+            val bear = you.controls(creature(2, 2))
+            val sword = you.controls(equipment())
+            you.activates(sword, bear)
+            resolve()
+            you.does(bear) { Effects.DestroyAllEquipmentOnTarget(it) }
+            sword.inGraveyard shouldBe true
+            bear.onBattlefield shouldBe true
+        }
+    }
+})

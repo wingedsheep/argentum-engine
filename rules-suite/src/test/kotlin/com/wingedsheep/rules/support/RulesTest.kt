@@ -1,6 +1,7 @@
 package com.wingedsheep.rules.support
 
 import com.wingedsheep.sdk.core.Format
+import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.core.Keyword
 import io.kotest.core.spec.style.FunSpec
 
@@ -51,9 +52,10 @@ abstract class RulesTest(body: RulesTest.() -> Unit) : FunSpec() {
         behaviour: String,
         players: Int = 2,
         format: Format = Format.Standard,
+        commander: CardDefinition? = null,
         body: Game.() -> Unit,
     ) {
-        val rule = Rule(cr, behaviour, players, format, body)
+        val rule = Rule(cr, behaviour, players, format, commander, body)
         test(rule.title) { rule.run() }
     }
 
@@ -65,14 +67,15 @@ abstract class RulesTest(body: RulesTest.() -> Unit) : FunSpec() {
             behaviour: String,
             players: Int = 2,
             format: Format = Format.Standard,
+            commander: CardDefinition? = null,
             body: Game.() -> Unit,
         ) {
-            rules += Rule(cr, behaviour, players, format, body)
+            rules += Rule(cr, behaviour, players, format, commander, body)
         }
 
         /** Something the engine's vocabulary means that no single rule states. */
-        fun fact(behaviour: String, players: Int = 2, format: Format = Format.Standard, body: Game.() -> Unit) {
-            rules += Rule(null, behaviour, players, format, body)
+        fun fact(behaviour: String, players: Int = 2, format: Format = Format.Standard, commander: CardDefinition? = null, body: Game.() -> Unit) {
+            rules += Rule(null, behaviour, players, format, commander, body)
         }
     }
 
@@ -81,10 +84,11 @@ abstract class RulesTest(body: RulesTest.() -> Unit) : FunSpec() {
         behaviour: String,
         private val players: Int,
         private val format: Format,
+        private val commander: CardDefinition?,
         private val body: Game.() -> Unit,
     ) {
         val title = behaviour + cr?.let { " (CR $it)" }.orEmpty()
 
-        fun run() = Game(players, format).body()
+        fun run() = Game(players, format, commander).body()
     }
 }

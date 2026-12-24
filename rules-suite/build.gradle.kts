@@ -7,6 +7,8 @@ plugins {
 
 dependencies {
     testImplementation(project(":mtg-sdk"))
+    // Holds the suite's own cards to the same validation as real ones.
+    testImplementation(project(":mtg-sdk-tooling"))
     testImplementation(project(":rules-engine"))
     // GameTestDriver and TestHangGuard only: every card in this suite is declared by the test using it.
     testImplementation(testFixtures(project(":rules-engine")))

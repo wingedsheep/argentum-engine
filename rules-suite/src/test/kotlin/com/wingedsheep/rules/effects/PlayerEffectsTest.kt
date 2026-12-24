@@ -1,0 +1,200 @@
+package com.wingedsheep.rules.effects
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+
+/** Life totals, hands, libraries, and winning and losing. */
+class PlayerEffectsTest : RulesTest({
+
+    section("Life") {
+        fact("set, lost and drained") {
+            you.does(Effects.SetLifeTotal(12))
+            you.life shouldBe 12
+            you.does(Effects.DrainLife(3))
+            listOf(you.life, opponent.life) shouldBe listOf(15, 17)
+        }
+        rule("701.12c", "exchanged") {
+            opponent.life = 7
+            you.does(opponent) { Effects.ExchangeLifeTotals(it) }
+            listOf(you.life, opponent.life) shouldBe listOf(7, 20)
+        }
+        fact("redistributed") {
+            opponent.life = 5
+            you.does(Effects.RedistributeLifeTotals())
+            decision!!.playerId shouldBe you.id
+        }
+        rule("119.7", "a player who can't gain life doesn't") {
+            you.does(opponent) { Effects.LockLifeGain(it) }
+            opponent.does(gainLife(3))
+            opponent.life shouldBe 20
+        }
+        rule("119.8", "a player who can't lose life doesn't, even to damage") {
+            you.does(you) { Effects.LockLifeLoss(it) }
+            you.resolves(damageSpell(3), you)
+            you.life shouldBe 20
+        }
+        fact("paid while resolving, fixed or counted") {
+            you.does(Effects.MayPay(cost = Effects.PayLife(2), then = Effects.DrawCards(1)))
+            if (decision is YesNoDecision) yes()
+            listOf(you.life, you.hand.size) shouldBe listOf(18, 1)
+            you.does(Effects.MayPay(cost = Effects.PayDynamicLife(Amount.Fixed(3)), then = Effects.DrawCards(1)))
+            if (decision is YesNoDecision) yes()
+            listOf(you.life, you.hand.size) shouldBe listOf(15, 2)
+        }
+        fact("gained by the owner of a target") {
+            val bear = opponent.controls(creature(1, 1))
+            you.does(bear) { Effects.Composite(listOf(Effects.Exile(it), Effects.OwnerGainsLife(4))) }
+            opponent.life shouldBe 24
+        }
+        fact("bid") {
+            you.does(Effects.OpenLifeBid(Effects.DrawCards(1)))
+            decision!!.playerId shouldBe opponent.id
+            no()
+            resolve()
+            listOf(you.life, you.hand.size) shouldBe listOf(19, 1)
+        }
+    }
+
+    section("Cards") {
+        rule("701.22a", "scry looks at the top cards and may put them on the bottom") {
+            val top = you.hasOnTopOfLibrary(creature(1, 1))
+            you.does(Effects.Scry(1))
+            choose(top)
+            if (decision != null) choose()
+            you.library.last() shouldBe top
+        }
+        rule("701.25a", "surveil may put them into the graveyard") {
+            val top = you.hasOnTopOfLibrary(creature(1, 1))
+            you.does(Effects.Surveil(1))
+            choose(top)
+            if (decision != null) choose()
+            top.inGraveyard shouldBe true
+        }
+        rule("701.50a", "connive draws, discards, and grows for a nonland discarded") {
+            val spy = you.controls(creature(1, 1))
+            val spell = you.holds(creature(1, 1))
+            you.does(spy) { Effects.Connive(it) }
+            choose(spell)
+            spy.counters() shouldBe 1
+        }
+        rule("701.48a", "learn may discard a card to draw one") {
+            val card = you.holds(land())
+            you.does(Patterns.Mechanic.learn())
+            choose(card)
+            card.inGraveyard shouldBe true
+            you.hand.size shouldBe 1
+        }
+        fact("draw up to some number") {
+            you.does(Effects.DrawUpTo(3))
+            chooseNumber(2)
+            you.hand.size shouldBe 2
+        }
+        fact("each player discards or loses life") {
+            val card = opponent.holds(creature(1, 1))
+            you.does(Effects.EachPlayerDiscardsOrLosesLife(3))
+            if (decision is SelectCardsDecision) choose(card)
+            card.inGraveyard shouldBe true
+            listOf(you.life, opponent.life) shouldBe listOf(17, 20)
+        }
+        fact("looked at, revealed and shuffled") {
+            val card = opponent.holds(creature(1, 1))
+            you.does(opponent) { Effects.LookAtHand(it) }
+            you.does(opponent) { Effects.RevealHand(it) }
+            you.does(card.owner) { Effects.ShuffleLibrary(it) }
+            card.zone shouldBe Zone.HAND
+        }
+        fact("exiled from any of several zones") {
+            val (inHand, inPlay) = opponent.holds(land()) to opponent.controls(creature(1, 1))
+            you.does(opponent) { Effects.ForceExileMultiZone(Amount.Fixed(1), it) }
+            choose(inPlay)
+            listOf(inHand.zone, inPlay.zone) shouldBe listOf(Zone.HAND, Zone.EXILE)
+        }
+        rule("614.11", "the next draw is replaced with something else") {
+            you.does(Effects.ReplaceNextDraw(gainLife(2)))
+            you.does(Effects.DrawCards(2))
+            listOf(you.hand.size, you.life) shouldBe listOf(1, 22)
+        }
+        rule("402.2", "a maximum hand size can shrink or go away") {
+            repeat(9) { you.holds(land()) }
+            you.does(Effects.RemoveMaximumHandSize())
+            advanceTo(Step.UPKEEP, opponent)
+            you.hand.size shouldBe 9
+            repeat(3) { opponent.holds(land()) }
+            you.does(opponent) { Effects.ReduceMaximumHandSize(6, it) }
+            advanceTo(Step.CLEANUP)
+            choose(*opponent.hand.drop(1).toTypedArray())
+            opponent.hand.size shouldBe 1
+        }
+        rule("701.59a", "collecting evidence exiles cards of enough total mana value") {
+            val cards = List(2) { you.hasInGraveyard(creature(1, 1, cost = "{3}")) }
+            you.does(Effects.MayPay(cost = Effects.CollectEvidence(6), then = gainLife()))
+            if (decision is YesNoDecision) yes()
+            if (decision != null) choose(*cards.toTypedArray())
+            you.exile.toSet() shouldBe cards.toSet()
+            you.life shouldBe 21
+        }
+        fact("a graveyard reordered") {
+            val (a, b) = you.hasInGraveyard(land()) to you.hasInGraveyard(creature(1, 1))
+            you.does(Effects.ReorderGraveyard())
+            if (decision != null) choose(*you.graveyard.reversed().toTypedArray())
+            you.graveyard shouldContainAll listOf(a, b)
+        }
+        fact("a player can't search libraries") {
+            you.does(opponent) { Effects.CantSearchLibraries(it) }
+            opponent.does(Patterns.Library.searchLibrary(Filter.Land))
+            decision shouldBe null
+            opponent.hand shouldBe emptyList()
+        }
+    }
+
+    section("Winning and losing") {
+        rule("104.2b", "an effect can win the game") {
+            you.does(Effects.WinGame())
+            opponent.hasLost shouldBe true
+            state.winnerId shouldBe you.id
+        }
+        rule("104.3e", "an effect can lose the game") {
+            you.does(opponent) { Effects.LoseGame(it) }
+            state.winnerId shouldBe you.id
+        }
+        rule("104.4c", "an effect can draw the game") {
+            you.does(Effects.GameIsDraw())
+            state.gameOver shouldBe true
+            state.winnerId shouldBe null
+        }
+        rule("727.1", "an effect can restart the game") {
+            you.life = 3
+            you.controls(creature(1, 1))
+            you.does(Effects.RestartGame())
+            battlefield shouldBe emptyList()
+            listOf(you.life, opponent.life) shouldBe listOf(20, 20)
+        }
+        rule("729.1", "an effect can start a subgame with the libraries as decks") {
+            you.controls(creature(1, 1))
+            you.does(Effects.PlaySubgame())
+            you.battlefield shouldBe emptyList()
+        }
+        rule("702.16j", "a player with protection from everything can't be targeted or dealt damage") {
+            you.does(Effects.GrantPlayerProtection())
+            illegal { opponent.casts(damageSpell(1), you) }
+        }
+    }
+})
