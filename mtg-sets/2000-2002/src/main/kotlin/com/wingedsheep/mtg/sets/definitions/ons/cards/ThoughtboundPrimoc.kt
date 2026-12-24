@@ -30,10 +30,8 @@ val ThoughtboundPrimoc = card("Thoughtbound Primoc") {
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
-        effect = Effects.If(
-            condition = Conditions.APlayerControlsMostOfSubtype(Subtype("Wizard")),
-            then = Effects.GainControlByMostOfSubtype(Subtype("Wizard"))
-        )
+        interveningIf = Conditions.APlayerControlsMostOfSubtype(Subtype("Wizard"))
+        effect = Effects.GainControlByMostOfSubtype(Subtype("Wizard"))
     }
 
     metadata {
