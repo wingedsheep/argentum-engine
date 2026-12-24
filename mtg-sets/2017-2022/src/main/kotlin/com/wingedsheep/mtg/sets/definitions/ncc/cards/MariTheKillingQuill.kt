@@ -11,6 +11,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
 import com.wingedsheep.sdk.scripting.TriggeredAbility
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
@@ -51,7 +52,8 @@ val MariTheKillingQuill = card("Mari, the Killing Quill") {
                     ifNotEmpty(chosen) {
                         run(Effects.IfYouDo(
                             Effects.RemoveCounters(CounterType.HIT, 1, chosen.asTarget),
-                            Effects.DrawCards(1) then Effects.CreateTreasure(2)
+                            Effects.DrawCards(1) then Effects.CreateTreasure(2),
+                            successCriterion = SuccessCriterion.CountersRemoved
                         ))
                     }
                 }

@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 val TPringNeverParted = card("T'Pring, Never Parted") {
@@ -23,7 +24,8 @@ val TPringNeverParted = card("T'Pring, Never Parted") {
         effect = Effects.May(Effects.IfYouDo(
             Effects.Fight(first, second),
             Effects.CreateDelayedTrigger(trigger = Triggers.self.dies(), watchedTarget = first, effect = Effects.DrawCards(1)) then
-                Effects.CreateDelayedTrigger(trigger = Triggers.self.dies(), watchedTarget = second, effect = Effects.DrawCards(1))
+                Effects.CreateDelayedTrigger(trigger = Triggers.self.dies(), watchedTarget = second, effect = Effects.DrawCards(1)),
+            successCriterion = SuccessCriterion.Performed(SuccessCriterion.Action.FOUGHT)
         ))
     }
 

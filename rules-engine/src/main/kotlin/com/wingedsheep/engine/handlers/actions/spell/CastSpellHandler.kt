@@ -600,7 +600,20 @@ class CastSpellHandler(
         answer = CastGiftRecipientContinuation(action, opponents, choosingMode),
     )
 
-    private fun executeAnnounced(inputState: GameState, declaration: CastSpell, lockedCost: ManaCost? = null, lockedAdditionalCosts: List<AdditionalCost>? = null): ExecutionResult {
+    internal fun resumeAssist(
+        state: GameState,
+        frame: com.wingedsheep.engine.core.CastAssistContinuation,
+        paid: Int
+    ): ExecutionResult = executeAnnounced(
+        state.withPriority(frame.action.playerId), frame.action, frame.cost.reduceGeneric(paid),
+        assistedBy = frame.helper.takeIf { paid > 0 }, contribution = paid
+    )
+
+    private fun executeAnnounced(
+        inputState: GameState, declaration: CastSpell, lockedCost: ManaCost? = null,
+        lockedAdditionalCosts: List<AdditionalCost>? = null,
+        assistedBy: EntityId? = null, contribution: Int = 0,
+    ): ExecutionResult {
         val state = com.wingedsheep.engine.mechanics.CastCharacteristics.announce(inputState, declaration, cardRegistry)
         val cardComponent = state.getEntity(declaration.cardId)?.get<CardComponent>()
             ?: return ExecutionResult.error(state, "Card not found")
@@ -694,6 +707,23 @@ class CastSpellHandler(
             }
         }
 
+        val assist = if (totalCost.genericAmount > 0 || assistedBy != null)
+            Assist.grant(announcedState, action.playerId, cardRegistry) else null
+        if (lockedCost == null && assist != null) {
+            val candidates = announcedState.getOtherPlayers(action.playerId)
+            if (candidates.isNotEmpty()) return inputState.withPriority(action.playerId).suspendForDecision(
+                question = { id -> ChooseOptionDecision(
+                    id = id, playerId = action.playerId, prompt = "Ask another player to help pay for ${cardComponent.name}?",
+                    context = DecisionContext(action.cardId, cardComponent.name, DecisionPhase.CASTING),
+                    options = listOf("Pay on my own") + candidates.map {
+                        announcedState.getEntity(it)?.get<PlayerComponent>()?.name ?: "Player"
+                    },
+                    canCancel = true
+                ) },
+                answer = com.wingedsheep.engine.core.CastAssistContinuation(action, totalCost, candidates, cardComponent.name)
+            )
+        }
+
         // Mana auto-pay never spends — a life-funded mana action, a hand mana ability — is produced
         // by the player, so when auto-pay alone falls short surface the mana window
         // before any cost is committed, retaining both the announcement and its locked price.
@@ -755,10 +785,15 @@ class CastSpellHandler(
             costHandler = costHandler,
             declaredSlotCosts = declaredSlotCosts,
         )
-        val paid = when (val outcome = castCostPayer.pay(ledger, cardComponent, cardDef, totalCost, owedCosts, playForFree)) {
+        val casterPayment = when (val outcome = castCostPayer.pay(ledger, cardComponent, cardDef, totalCost, owedCosts, playForFree)) {
             is CastPaymentOutcome.Failed -> return ExecutionResult.error(ledger.state, outcome.reason)
             is CastPaymentOutcome.Paid -> outcome.payment
         }
+
+        val paid = if (contribution == 0) casterPayment else CastPayment(
+            casterPayment.payment, casterPayment.manaSpent + contribution,
+            casterPayment.manaSpentEvent, casterPayment.isForageCast
+        )
 
         // Only a cast that announced targets has a split to bind; binding an empty list would narrow
         // every requirement to zero. A choose-N modal cast may announce them per mode only, and the
@@ -855,7 +890,10 @@ class CastSpellHandler(
         // the cast events (including additional-cost events like a sacrifice). Within a player's own
         // triggers that order is kept, so Storm goes on the stack just above the spell that caused it
         // (CR 702.40a), and APNAP order puts non-active players' triggers above.
-        val synthesizedTriggers = permissionTriggers + riderTriggers + copyTriggers
+        val assistTriggers = if (assistedBy == null) emptyList() else listOfNotNull(
+            assist?.whenAssisted?.let { castTriggers.assisted(currentState, spell, assistedBy, it) }
+        )
+        val synthesizedTriggers = permissionTriggers + riderTriggers + copyTriggers + assistTriggers
         if (synthesizedTriggers.isNotEmpty()) {
             currentState = currentState.copy(pendingTriggers = currentState.pendingTriggers + synthesizedTriggers)
         }

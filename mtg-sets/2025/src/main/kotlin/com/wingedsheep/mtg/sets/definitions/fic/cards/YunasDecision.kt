@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardDestination
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetObject
@@ -30,7 +31,8 @@ val YunasDecision = card("Yuna's Decision") {
                         val land = chooseUpTo(1, exclude(hand, creature), filter = GameObjectFilter.Land, prompt = "Choose a land")
                         move(creature, CardDestination.ToZone(Zone.BATTLEFIELD))
                         move(land, CardDestination.ToZone(Zone.BATTLEFIELD))
-                    }
+                    },
+                    successCriterion = SuccessCriterion.PermanentsSacrificed
                 )
             }
             mode("Find Another Way") {

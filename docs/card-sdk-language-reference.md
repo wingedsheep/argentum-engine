@@ -10632,6 +10632,11 @@ The shapes in this family, with their engine notes.
 The shapes in this family, with their engine notes.
 
 - `Triggers.you.beginningOf(Step.UPKEEP)` — start of your upkeep.
+- `Triggers.you.beginningOfFirstUpkeep()` — your first upkeep of the game (The Noble Serpent).
+  `StepEvent(Step.UPKEEP, player, firstUpkeepOfGame = true)` uses the active player's upkeep history.
+  Skipped upkeeps do not count. Additional upkeeps count when they occur. Pair with
+  `triggerZone = Zone.COMMAND` and `interveningIf = Conditions.SourceInZone(Zone.COMMAND)`
+  to require the source in the command zone at detection and resolution.
 - `Triggers.you.beginningOf(Step.DRAW)` — start of your draw step.
 - `Triggers.anyPlayer.beginningOf(Step.UPKEEP)` — every upkeep.
 - `Triggers.anOpponent.beginningOf(Step.UPKEEP)` — at each opponent's upkeep.
@@ -15748,7 +15753,10 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   so it behaves exactly like a printed `Emerge`: same `AlternativeCostType.EMERGE` action, same per-candidate generic
   reduction, same post-mana sacrifice. A printed emerge on the spell wins over the grant. The grant is read as the cast
   is proposed and validated, so the granter itself may be the creature sacrificed (Herigast's ruling). Only the
-  granter's controller benefits; offered from the hand, where the emerge enumerator looks.
+  granter's controller benefits. The enumerator checks the hand and commanders in the command zone.
+  For sea monster spells, use `GameObjectFilter.Any.withAnyOfSubtypes(Subtype.SEA_MONSTER_TYPES)`
+  (Xeketh, Revenist Faithful). The list contains Kraken, Leviathan, Octopus, Serpent and Whale.
+  Start with `GameObjectFilter.Creature` instead for a sea monster creature card (The Noble Serpent).
 - `GrantWarpToCardsInHand(filter, cost)` — cards in the controller's hand matching `filter` gain
   warp (CR 702.185) with mana cost `cost`. Behaves identically to a printed warp keyword: surfaces a
   "Cast (Warp)" legal action, marks `wasWarped` on resolution, and the post-resolution permanent is
@@ -19139,7 +19147,7 @@ answer it and would silently return `false`.
     graveyard" (flashback bonuses), and "you may cast this card from your graveyard. If you do, it enters
     with …" (**Hundred-Battle Veteran**), which follows the cast, not the controller. Sevinne's
     Reclamation's "you may copy this spell" under it copies once: the copy has no cast origin.
-- `TriggeringEntityWasCast(zone: Zone? = null, caster: Player? = null, zoneOwner: Player? = null)` — the *triggering* entity (not the
+- `TriggeringEntityWasCast(zone: Zone? = null, caster: Player? = null, zoneOwner: Player? = null, castUsing: Keyword? = null)` — the *triggering* entity (not the
   ability's source) was cast. The cast-subject sibling of `WasCast`, for "whenever a creature enters,
   **if …**" intervening-if triggers where the source is a separate permanent (a plain `WasCast` there
   would test the source). Tokens, reanimated permanents, copies of permanent spells and "put onto the
@@ -19147,6 +19155,10 @@ answer it and would silently return `false`.
   last-known information. Facades:
   - `Conditions.TriggeringEntityWasCast` — cast by anyone; negated it is "if it wasn't cast" (**Preston, the
     Vanisher**, **Rapid Augmenter**).
+  - `Conditions.TriggeringEntityEmerged` — "if it emerged" (Xeketh, Revenist Faithful). The
+    `castUsing` filter reads the alternative cost paid for the entering permanent and supports
+    `Keyword.EMERGE`, `Keyword.DASH` and `Keyword.BLITZ`. Printed and granted emerge count.
+    Offering uses a separate keyword and does not count as emerge.
   - `Conditions.YouCastTriggeringEntity(zone = null)` — `caster` (and `zoneOwner`) `= Player.You`: "if **you** cast it" (**The
     Sibsig Ceremony**), and with a zone "if you cast it from **your** hand" (`Zone.HAND`, **Wild Pair**).
     The caster is whoever cast the spell, even if another player controlled it as it resolved, and a card
@@ -25446,3 +25458,38 @@ For Willie Lumpkin, Postman, grant `CantAttackYou` to the affected player for `D
   other departures in one trigger. `leaveWithoutDying()` only counts moves to other zones.
 - `Effects.GrantMayPlayFromExile(slot, grantsUndaunted = true)` discounts the spell by one
   generic mana per opponent remaining at cast time.
+
+### Verifying an action before a follow-up
+
+Use `Effects.IfYouDo(action, then, successCriterion = SuccessCriterion.Performed(SuccessCriterion.Action.DREW_CARD))`
+when a follow-up requires an actual draw. The gate examines the action’s events across pauses for
+choices. The other supported events cover an ability countered, a fight, destruction, exile,
+return to hand and movement to the library. For sacrifice and counter removal use the specific
+`PermanentsSacrificed` and `CountersRemoved` criteria. Optional payments use `Effects.MayPay`.
+
+### Commander deck exceptions and starting size
+
+Put `commanderDeckRule = CommanderDeckRule(...)` on the commander. The server applies its
+deck size and color identity exceptions when that card is designated as commander. For
+Tolabow, `additionalInstantSorceryColors = 1` allows one shared extra color across all
+instants and sorceries. Use `DynamicAmounts.startingDeckSize()` for the number of cards
+the player started with, before drawing the opening hand.
+
+### Assist, variable costs and secret bids
+
+- `GrantAssist(firstSpellOnly = true, duringYourTurnOnly = true, whenAssisted = payoff)`
+  lets another player pay generic mana. Refer to the contributor inside `payoff` with
+  `Player.TriggeringPlayer`. The payoff triggers only after a positive contribution.
+- `Effects.SetSpellX(5)` changes the X of the triggering spell or activated ability on the
+  stack and leaves the recorded payment unchanged.
+- `Effects.SecretNumbers(storeHighestPlayers = slot, then = followUp)` records all players
+  tied for the highest eligible number. The follow-up reads the winning number with
+  `DynamicAmounts.xValue()` and can choose a single winner from `slot`.
+
+### Conjure and perpetual keywords
+
+`Effects.Conjure("Mox Jet")` creates a card in the controller's hand without drawing it.
+Choose `destination = Zone.LIBRARY` or `Zone.BATTLEFIELD` for those zones. Follow the
+library effect with a shuffle when the card calls for one. Use `attachedTo` for an Aura
+conjured onto a permanent. `Effects.GrantKeywordPerpetually(Keyword.LIFELINK, target)`
+changes the card itself so it keeps the keyword across zone changes.

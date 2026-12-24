@@ -104,6 +104,11 @@ internal class CastTriggers(
         )
     }
 
+    fun assisted(state: GameState, spell: CastSpellOnStack, helper: EntityId, effect: Effect): PendingTrigger {
+        val trigger = selfTrigger(state, spell, "assist", effect, "When another player helps pay, ${effect.description}")
+        return trigger.copy(triggerContext = trigger.triggerContext.copy(triggeringPlayerId = helper))
+    }
+
     private fun copyEffect(spell: CastSpellOnStack, spellEffect: Effect?, copyCount: Int) = StormCopyEffect(
         copyCount = copyCount,
         spellEffect = spellEffect,

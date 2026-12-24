@@ -27,7 +27,7 @@ val DamoclesBaseSwordOfKang = card("Damocles Base, Sword of Kang") {
 
     triggeredAbility {
         trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)
-        effect = Effects.ChooseAction(
+        effect = Effects.VillainousChoice(
             choices = listOf(
                 EffectChoice("Sacrifice a nontoken creature",
                     Effects.Sacrifice(GameObjectFilter.Creature.nontoken(), 1, EffectTarget.PlayerRef(Player.TriggeringPlayer))),

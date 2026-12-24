@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.OwnerDistribution
@@ -36,7 +37,9 @@ val TheCurseOfFenric = card("The Curse of Fenric") {
             keywords = setOf(Keyword.DEATHTOUCH),
             controller = EffectTarget.TargetController,
             imageUri = "https://cards.scryfall.io/normal/front/b/2/b2e4fa4c-b68c-406c-80af-97257518a884.jpg?1783914697"
-        )))
+        ),
+            successCriterion = SuccessCriterion.Performed(SuccessCriterion.Action.DESTROYED)
+        ))
     }
 
     sagaChapter(2) {

@@ -644,7 +644,9 @@ class CostPaymentService(private val services: EngineServices) {
         val (shuffled, stateAfterShuffle) = state.nextRandom { shuffle(valid) }
         val toDiscard = shuffled.take(count)
         val result = services.zones.discardCards(stateAfterShuffle, payerId, toDiscard)
-        return CostPaymentExecution(result.state, result.events, success = true)
+        val events = if (toDiscard.isEmpty()) result.events else result.events +
+            com.wingedsheep.engine.core.PlayerActionTakenEvent(payerId, "Discarded at random", randomChoice = true)
+        return CostPaymentExecution(result.state, events, success = true)
     }
 
     /**

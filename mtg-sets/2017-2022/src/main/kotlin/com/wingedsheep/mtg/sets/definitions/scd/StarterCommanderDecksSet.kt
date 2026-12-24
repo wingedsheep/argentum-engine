@@ -18,7 +18,6 @@ object StarterCommanderDecksSet : MtgSet {
     override val displayName = "Starter Commander Decks"
     override val releaseDate = "2022-12-02"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

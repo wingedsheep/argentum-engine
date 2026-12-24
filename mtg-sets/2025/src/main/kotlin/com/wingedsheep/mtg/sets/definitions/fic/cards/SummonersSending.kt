@@ -12,6 +12,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 val SummonersSending = card("Summoner's Sending") {
@@ -33,7 +34,8 @@ val SummonersSending = card("Summoner's Sending") {
             keywords = setOf(Keyword.FLYING),
                 imageUri = "https://cards.scryfall.io/normal/front/0/0/004f2ea4-0477-49b2-ad06-5aac7991103d.jpg?1783906143"
             ) then
-                Effects.If(Conditions.CompareAmounts(DynamicAmounts.targetManaValue(), ComparisonOperator.GTE, 4), Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, CollectionSlot.CreatedTokens.asTarget))
+                Effects.If(Conditions.CompareAmounts(DynamicAmounts.targetManaValue(), ComparisonOperator.GTE, 4), Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, CollectionSlot.CreatedTokens.asTarget)),
+            successCriterion = SuccessCriterion.Performed(SuccessCriterion.Action.EXILED)
         ))
     }
 

@@ -16,12 +16,16 @@ val DeliverFromChaos = card("Deliver from Chaos") {
 
     spell {
         val t = target(TargetFilter(GameObjectFilter.CreatureOrArtifact))
-        effect = Effects.Exile(t) then Effects.CreateToken(
-            power = 1, toughness = 1, count = DynamicAmounts.manaValueOf(t),
-            creatureTypes = setOf("Borg"),
-            artifactToken = true,
-            imageUri = "https://cards.scryfall.io/normal/front/6/6/662d060a-719c-42bf-8bee-cf602a045ff0.jpg?1793364924"
-        )
+        effect = Effects.Pipeline {
+            val manaValue = storeNumber(DynamicAmounts.manaValueOf(t))
+            run(Effects.Exile(t))
+            run(Effects.CreateToken(
+                power = 1, toughness = 1, count = manaValue.amount,
+                creatureTypes = setOf("Borg"),
+                artifactToken = true,
+                imageUri = "https://cards.scryfall.io/normal/front/6/6/662d060a-719c-42bf-8bee-cf602a045ff0.jpg?1793364924"
+            ))
+        }
     }
 
     metadata {

@@ -28,9 +28,9 @@ val LocutusOfBorg = card("Locutus of Borg") {
             ability = TriggeredAbility.create(
                 trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer),
                 effect = Effects.CreateToken(
-            power = 1, toughness = 1, count = 1,
-            creatureTypes = setOf("Borg"),
-            artifactToken = true,
+                    power = 1, toughness = 1, count = 1,
+                    creatureTypes = setOf("Borg"),
+                    artifactToken = true,
                     imageUri = "https://cards.scryfall.io/normal/front/6/6/662d060a-719c-42bf-8bee-cf602a045ff0.jpg?1793364924"
                 )
             ),

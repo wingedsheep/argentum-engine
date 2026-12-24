@@ -371,6 +371,7 @@ class TriggerIndex(
                 is SdkGameEvent.ConnivedEvent -> CONNIVED_LIST
                 is SdkGameEvent.FoughtEvent -> FOUGHT_LIST
                 is SdkGameEvent.ExploitedEvent -> EXPLOITED_LIST
+                is SdkGameEvent.RandomChoiceEvent -> CHOOSE_TARGETS_LIST
                 is SdkGameEvent.CoinFlippedEvent -> COIN_FLIPPED_LIST
                 is SdkGameEvent.DieRolledEvent -> DIE_ROLLED_LIST
                 is SdkGameEvent.TrainedEvent -> TRAINED_LIST
@@ -464,6 +465,7 @@ class TriggerIndex(
             is GiftGivenEvent -> GIFT_GIVEN_LIST
             is com.wingedsheep.engine.core.TransformedEvent -> TRANSFORM_LIST
             is com.wingedsheep.engine.core.CommitCrimeEvent -> COMMIT_CRIME_LIST
+            is com.wingedsheep.engine.core.PlayerActionTakenEvent -> if (event.randomChoice) CHOOSE_TARGETS_LIST else emptyList()
             is com.wingedsheep.engine.core.TargetsChosenEvent -> CHOOSE_TARGETS_LIST
             is CardsDiscardedEvent -> DISCARD_LIST
             is com.wingedsheep.engine.core.CardsMilledEvent -> MILLED_LIST

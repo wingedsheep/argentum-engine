@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.EntersWithCounters
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.SearchDestination
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val PurestrainGenestealer = card("Purestrain Genestealer") {
@@ -31,7 +32,8 @@ val PurestrainGenestealer = card("Purestrain Genestealer") {
                 filter = GameObjectFilter.BasicLand,
                 destination = SearchDestination.BATTLEFIELD,
                 entersTapped = true
-            )
+            ),
+                successCriterion = SuccessCriterion.CountersRemoved
             ))
     }
 

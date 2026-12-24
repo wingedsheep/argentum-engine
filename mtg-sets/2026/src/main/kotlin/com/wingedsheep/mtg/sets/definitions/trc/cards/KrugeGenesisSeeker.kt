@@ -17,7 +17,7 @@ val KrugeGenesisSeeker = card("Kruge, Genesis Seeker") {
 
     triggeredAbility {
         trigger = Triggers.self.attacks()
-        effect = Patterns.Group.modifyStatsForAll(1, 0, GroupFilter(GameObjectFilter.Creature.youControl().withSubtype("Klingon").attacking()))
+        effect = Patterns.Group.modifyStatsForAll(1, 1, GroupFilter(GameObjectFilter.Creature.youControl().withSubtype("Klingon").attacking()))
     }
 
     metadata {

@@ -3,13 +3,15 @@ package com.wingedsheep.mtg.sets.definitions.msc.cards
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.PlayerDesignation
-import com.wingedsheep.sdk.scripting.conditions.PlayerHasDesignation
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.TriggeredAbility
+import com.wingedsheep.sdk.scripting.conditions.PlayerHasDesignation
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -35,7 +37,10 @@ val OkoyeMightyAndAdored = card("Okoye, Mighty and Adored") {
         effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, t) then Effects.GrantTriggeredAbility(
             TriggeredAbility.create(
                 trigger = Triggers.self.attacks(),
-                triggerRestriction = PlayerHasDesignation(Player.DefendingPlayer, PlayerDesignation.MONARCH),
+                triggerRestriction = Conditions.All(
+                    Conditions.SourceMatches(GameObjectFilter.Creature.attackingAnOpponent()),
+                    PlayerHasDesignation(Player.DefendingPlayer, PlayerDesignation.MONARCH)
+                ),
                 effect = Effects.GrantKeyword(Keyword.DOUBLE_STRIKE, EffectTarget.Self) then
                     Effects.GrantKeyword(Keyword.TRAMPLE, EffectTarget.Self)
             ), t

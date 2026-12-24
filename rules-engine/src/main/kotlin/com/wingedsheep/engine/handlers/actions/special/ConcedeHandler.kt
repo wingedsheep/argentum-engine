@@ -40,7 +40,7 @@ class ConcedeHandler(
 
         val marked = concede(state, action.playerId, action.includingMainGames)
         if (lostHere) return ExecutionResult.success(marked)
-        val lostEvent = PlayerLostEvent(action.playerId, GameEndReason.CONCESSION)
+        val lostEvent = PlayerLostEvent(action.playerId, GameEndReason.CONCESSION).capturePermanents(state)
 
         // Stop once the player has left: what triggers on the loss sees the Auras enchanting them,
         // and settling finishes the checks.

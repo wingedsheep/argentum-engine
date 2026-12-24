@@ -1,10 +1,14 @@
 package com.wingedsheep.mtg.sets.definitions.trc.cards
 
-import com.wingedsheep.sdk.dsl.Patterns
+import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.effects.CardDestination
+import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 val TemporalTribulation = card("Temporal Tribulation") {
@@ -18,9 +22,18 @@ val TemporalTribulation = card("Temporal Tribulation") {
     keywordAbility(KeywordAbility.flashback("{5}{U}"))
 
     spell {
-        val (first, second) = targets(TargetFilter(GameObjectFilter.Permanent.youControl()), count = 2)
-        effect = Patterns.Exile.exileUntilEndStep(first) then
-            Patterns.Exile.exileUntilEndStep(second)
+        targets(TargetFilter(GameObjectFilter.Permanent.youControl()), count = 2)
+        effect = Effects.Pipeline {
+            val chosen = gather(CardSource.ChosenTargets)
+            val exiled = moveTracked(chosen, CardDestination.ToZone(Zone.EXILE))
+            run(Effects.CreateDelayedTrigger(
+                step = Step.END,
+                carry = listOf(exiled),
+                effect = Effects.Pipeline {
+                    move(exiled, CardDestination.ToZone(Zone.BATTLEFIELD), underOwnersControl = true)
+                }
+            ))
+        }
     }
 
     metadata {

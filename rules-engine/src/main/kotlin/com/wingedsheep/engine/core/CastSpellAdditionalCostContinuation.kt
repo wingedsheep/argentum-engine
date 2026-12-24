@@ -78,3 +78,14 @@ data class CastGiftRecipientContinuation(
     val opponents: List<EntityId>,
     val choosingMode: Boolean = false,
 ) : AnswerContinuation
+
+/** Both assist decisions precede payment. The helper and amount never come from the cast action. */
+@Serializable
+data class CastAssistContinuation(
+    val action: CastSpell,
+    val cost: com.wingedsheep.sdk.core.ManaCost,
+    val candidates: List<EntityId>,
+    val sourceName: String,
+    val helper: EntityId? = null,
+    val amounts: List<Int> = emptyList(),
+) : AnswerContinuation

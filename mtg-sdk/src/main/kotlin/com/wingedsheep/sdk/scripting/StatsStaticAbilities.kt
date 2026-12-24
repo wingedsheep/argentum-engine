@@ -19,7 +19,8 @@ import kotlinx.serialization.Serializable
 data class ModifyStats(
     val powerBonus: Int,
     val toughnessBonus: Int,
-    val filter: GroupFilter = GroupFilter.attachedCreature()
+    val filter: GroupFilter = GroupFilter.attachedCreature(),
+    val includeCreatureSpellsAndCards: Boolean = false
 ) : StaticAbility {
     override val description: String = buildString {
         val powerStr = if (powerBonus >= 0) "+$powerBonus" else "$powerBonus"

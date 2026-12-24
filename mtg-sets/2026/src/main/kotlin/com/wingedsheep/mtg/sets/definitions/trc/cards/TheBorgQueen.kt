@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.ModifyStats
+import com.wingedsheep.sdk.scripting.effects.CardOrder
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
 
@@ -36,6 +37,7 @@ val TheBorgQueen = card("The Borg Queen") {
             ifNotEmpty(creature) {
                 run(Effects.Assimilate(creature.asTarget, fromZone = Zone.EXILE))
             }
+            toLibraryBottom(exclude(seen, creature), Player.TargetOpponent, order = CardOrder.Random)
         }
     }
 

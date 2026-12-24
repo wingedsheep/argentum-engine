@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 
 val GutTrueSoulZealot = card("Gut, True Soul Zealot") {
     manaCost = "{2}{R}"
@@ -29,7 +30,9 @@ val GutTrueSoulZealot = card("Gut, True Soul Zealot") {
             keywords = setOf(Keyword.MENACE),
             tapped = true, attacking = true,
             imageUri = "https://cards.scryfall.io/normal/front/c/f/cf4c245f-af2f-46a7-81f3-670a04940901.jpg?1783922321"
-        )))
+        ),
+            successCriterion = SuccessCriterion.PermanentsSacrificed
+        ))
     }
 
     keywordAbility(KeywordAbility.chooseABackground())

@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val FirstResponder = card("First Responder") {
@@ -32,7 +33,8 @@ val FirstResponder = card("First Responder") {
                 val power = storeNumber(DynamicAmounts.powerOf(chosen.asTarget))
                 run(Effects.IfYouDo(
                     Effects.ReturnToHand(chosen.asTarget),
-                    Effects.AddDynamicCounters(CounterType.PLUS_ONE_PLUS_ONE, power.amount, EffectTarget.Self)
+                    Effects.AddDynamicCounters(CounterType.PLUS_ONE_PLUS_ONE, power.amount, EffectTarget.Self),
+                    successCriterion = SuccessCriterion.Performed(SuccessCriterion.Action.RETURNED_TO_HAND)
                 ))
             }
         }

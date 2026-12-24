@@ -423,8 +423,14 @@ class CastSpellEnumerator(
             // (Arc Reactor) is worth more as a mana source than as an improvise tap, so the
             // no-taps configuration has to stay reachable on its own.
             val improviseHelp = improviseArtifacts.takeIf { hasImprovise && it.isNotEmpty() }.orEmpty()
+            val withAssist = if (payableCost.genericAmount > 0 &&
+                com.wingedsheep.engine.handlers.actions.spell.Assist.grant(state, playerId, context.cardRegistry) != null
+            ) {
+                val most = state.getOtherPlayers(playerId).maxOfOrNull { context.manaSolver.getAvailableManaCount(state, it) } ?: 0
+                payableCost.reduceGeneric(most)
+            } else payableCost
             val canAfford = !cardDef.hasNoManaCost && canPayWithHelp(
-                context, state, payableCost, spellContext,
+                context, state, withAssist, spellContext,
                 convokeCreatures = if (hasConvoke) convokeCreatures.orEmpty() else emptyList(),
                 delveCards = if (hasDelve) delveCards.orEmpty() else emptyList(),
                 waterbendTaps = if (mandatoryWaterbend) waterbendPermanents.take(spellWaterbend.amount) else null,

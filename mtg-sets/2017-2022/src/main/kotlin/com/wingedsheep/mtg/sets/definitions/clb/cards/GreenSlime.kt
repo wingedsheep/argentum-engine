@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -28,7 +29,7 @@ val GreenSlime = card("Green Slime") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val t = target(TargetFilter.ActivatedOrTriggeredAbilityOnStack.withCardPredicate(CardPredicate.AbilitySourceMatches(GameObjectFilter.Artifact or GameObjectFilter.Enchantment)))
-        effect = Effects.IfYouDo(Effects.CounterAbility(), Effects.Destroy(EffectTarget.SourceOfAbility(t)))
+        effect = Effects.IfYouDo(Effects.CounterAbility(), Effects.Destroy(EffectTarget.SourceOfAbility(t)), successCriterion = SuccessCriterion.Performed(SuccessCriterion.Action.COUNTERED_ABILITY))
     }
 
     keywordAbility(KeywordAbility.foretell("{G}"))

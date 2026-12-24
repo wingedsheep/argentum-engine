@@ -40,7 +40,7 @@ class EyeOfOjerTaqScenarioTest : ScenarioTestBase() {
             game.resolveStack()
             val observatory = game.state.getEntity(source)!!
             observatory.has<TappedComponent>() shouldBe true
-            observatory.get<CastChoicesComponent>()!!.chosen[ChoiceSlot."Eye of Ojer Taq"_TYPE] shouldBe ChoiceValue.TextChoice("Creature")
+            observatory.get<CastChoicesComponent>()!!.chosen[ChoiceSlot.CARD_TYPE] shouldBe ChoiceValue.TextChoice("Creature")
             game.isInExile(1, "Grizzly Bears") shouldBe true
             game.isInExile(1, "Hill Giant") shouldBe true
             game.isInGraveyard(1, "Forest") shouldBe true

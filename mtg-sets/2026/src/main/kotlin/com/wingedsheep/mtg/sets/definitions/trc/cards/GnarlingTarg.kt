@@ -22,7 +22,11 @@ val GnarlingTarg = card("Gnarling Targ") {
 
     triggeredAbility {
         trigger = Triggers.you.attacks()
-        effect = Effects.ForEachInGroup(GroupFilter((GameObjectFilter.Creature.youControl().withSubtype("Klingon") or GameObjectFilter.Creature.youControl().withSubtype("Warrior"))), Effects.ModifyStats(2, 0, EffectTarget.IterationEntity) then Effects.GrantKeyword(Keyword.TRAMPLE, EffectTarget.IterationEntity))
+        effect = Effects.ForEachInGroup(
+            GroupFilter(GameObjectFilter.Permanent.youControl().withAnySubtype("Klingon", "Warrior")),
+            Effects.ModifyStats(2, 0, EffectTarget.IterationEntity) then
+                Effects.GrantKeyword(Keyword.TRAMPLE, EffectTarget.IterationEntity)
+        )
     }
 
     metadata {

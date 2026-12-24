@@ -7,7 +7,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.CantAttackYou
 import com.wingedsheep.sdk.scripting.CantBeBlocked
 import com.wingedsheep.sdk.scripting.Duration
-import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
@@ -34,10 +34,11 @@ val WillieLumpkinPostman = card("Willie Lumpkin, Postman") {
             Effects.IfYouDo(
                 Effects.DrawCards(1, EffectTarget.PlayerRef(Player.TriggeringPlayer)),
                 Effects.GrantStaticAbility(
-                    CantAttackYou(GroupFilter(GameObjectFilter.Creature), coversPlaneswalkers = true),
+                    CantAttackYou(GroupFilter.AllCreatures, coversPlaneswalkers = true),
                     EffectTarget.PlayerRef(Player.TriggeringPlayer),
                     Duration.DuringAffectedPlayersNextTurn
-                )
+                ),
+                successCriterion = SuccessCriterion.Performed(SuccessCriterion.Action.DREW_CARD)
             ),
             decisionMaker = EffectTarget.PlayerRef(Player.TriggeringPlayer)
         )

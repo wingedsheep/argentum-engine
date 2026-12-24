@@ -108,7 +108,8 @@ class ReselectTargetRandomlyExecutor(
             emptyList()
         }
 
-        return EffectResult.success(retargeted.state, events + retargeted.events)
+        return EffectResult.success(retargeted.state, events + retargeted.events +
+            com.wingedsheep.engine.core.PlayerActionTakenEvent(context.controllerId, "Selected a target at random", randomChoice = true))
     }
 
     /**

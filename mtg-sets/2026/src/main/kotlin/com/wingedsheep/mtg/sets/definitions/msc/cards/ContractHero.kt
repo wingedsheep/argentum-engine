@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.EffectChoice
 import com.wingedsheep.sdk.scripting.effects.FeasibilityCheck
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val ContractHero = card("Contract Hero") {
@@ -32,7 +33,11 @@ val ContractHero = card("Contract Hero") {
         effect = Effects.May(Effects.ChooseAction(listOf(
             EffectChoice(
                 "Sacrifice an artifact",
-                Effects.SacrificeOwn(filter = GameObjectFilter.Artifact) then Effects.ModifyStats(2, 0, EffectTarget.Self),
+                Effects.IfYouDo(
+                    action = Effects.SacrificeOwn(filter = GameObjectFilter.Artifact),
+                    successCriterion = SuccessCriterion.PermanentsSacrificed,
+                    then = Effects.ModifyStats(2, 0, EffectTarget.Self)
+                ),
                 FeasibilityCheck.ControlsPermanentMatching(filter = GameObjectFilter.Artifact)
             ),
             EffectChoice(

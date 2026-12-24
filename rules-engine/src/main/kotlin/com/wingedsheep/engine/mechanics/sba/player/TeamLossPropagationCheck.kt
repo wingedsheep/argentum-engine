@@ -48,7 +48,7 @@ class TeamLossPropagationCheck : StateBasedActionCheck {
                 newState = newState.updateEntity(teammate) { c ->
                     c.with(PlayerLostComponent(LossReason.TEAM_DEFEATED))
                 }
-                events.add(PlayerLostEvent(teammate, GameEndReason.TEAM_DEFEATED))
+                events.add(PlayerLostEvent(teammate, GameEndReason.TEAM_DEFEATED).capturePermanents(state))
             }
         }
 

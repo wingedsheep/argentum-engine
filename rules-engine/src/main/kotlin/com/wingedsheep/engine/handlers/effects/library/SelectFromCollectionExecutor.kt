@@ -396,7 +396,15 @@ class SelectFromCollectionExecutor(
                 val count = availableCount(requestedCount(selection.count))
                 // Preserve the seeded shuffle even at zero for existing game replays.
                 val (shuffledEligible, stateAfterShuffle) = state.nextRandom { shuffle(eligibleCards) }
-                selectedWithoutAsking(shuffledEligible.take(count), stateAfterShuffle)
+                val selected = shuffledEligible.take(count)
+                val result = selectedWithoutAsking(selected, stateAfterShuffle)
+                if (!effect.randomDiscard || selected.isEmpty()) result else {
+                    val owner = state.getEntity(selected.first())?.get<com.wingedsheep.engine.state.components.identity.CardComponent>()?.ownerId
+                        ?: context.controllerId
+                    result.copy(events = result.events + com.wingedsheep.engine.core.PlayerActionTakenEvent(
+                        owner, "Discarded at random", randomChoice = true
+                    ))
+                }
             }
         }
     }

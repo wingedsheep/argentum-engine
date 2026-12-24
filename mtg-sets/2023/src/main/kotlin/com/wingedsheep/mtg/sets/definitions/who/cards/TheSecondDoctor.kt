@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.CantAttackYou
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.NoMaximumHandSize
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -38,7 +39,8 @@ val TheSecondDoctor = card("The Second Doctor") {
                         Effects.GrantStaticAbility(
                             CantAttackYou(GroupFilter.AllCreatures, coversPlaneswalkers = true),
                             EffectTarget.IterationEntity, Duration.DuringAffectedPlayersNextTurn
-                        )
+                        ),
+                        successCriterion = SuccessCriterion.Performed(SuccessCriterion.Action.DREW_CARD)
                     ),
                     decisionMaker = EffectTarget.IterationEntity
                 )

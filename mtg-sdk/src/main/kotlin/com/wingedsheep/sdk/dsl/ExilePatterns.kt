@@ -31,7 +31,7 @@ object ExilePatterns {
             MoveToZoneEffect(target, Zone.EXILE),
             CreateDelayedTriggerEffect(
                 step = Step.END,
-                effect = MoveToZoneEffect(target, Zone.BATTLEFIELD)
+                effect = MoveToZoneEffect(target, Zone.BATTLEFIELD, fromZone = Zone.EXILE)
             )
         )
     )

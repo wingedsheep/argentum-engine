@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
@@ -26,7 +27,7 @@ val TimeReaper = card("Time Reaper") {
     triggeredAbility {
         trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)
         val t = target(TargetFilter(GameObjectFilter.Any.ownedByTriggeringPlayer().faceUp(), zone = Zone.EXILE))
-        effect = Effects.IfYouDo(Effects.Move(t, Zone.LIBRARY, fromZone = Zone.EXILE, placement = ZonePlacement.Bottom), Effects.GainLife(3))
+        effect = Effects.IfYouDo(Effects.Move(t, Zone.LIBRARY, fromZone = Zone.EXILE, placement = ZonePlacement.Bottom), Effects.GainLife(3), successCriterion = SuccessCriterion.Performed(SuccessCriterion.Action.MOVED_TO_LIBRARY))
     }
 
     metadata {

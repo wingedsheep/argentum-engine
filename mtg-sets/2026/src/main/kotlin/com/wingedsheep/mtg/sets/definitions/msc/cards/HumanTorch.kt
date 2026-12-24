@@ -10,7 +10,6 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -36,14 +35,20 @@ val HumanTorch = card("Human Torch") {
 
     triggeredAbility {
         trigger = Triggers.self.attacks()
-        effect = Effects.MayPay(ManaCost.parse("{R}{G}{W}{U}"), Effects.GrantTriggeredAbility(
-            TriggeredAbility.create(
-                trigger = Triggers.self.dealsCombatDamage(Recipient.Opponent),
+        effect = Effects.MayPay(
+            ManaCost.parse("{R}{G}{W}{U}"),
+            Effects.CreateDelayedTrigger(
+                trigger = Triggers.a(GameObjectFilter.Any.sourceItself()).dealsCombatDamage(Recipient.Opponent),
+                watchedTarget = EffectTarget.Self,
                 effect = Effects.ForEachPlayer(Player.EachOpponent, Effects.If(
-                    Conditions.Not(Conditions.TriggeringPlayerIs(Player.You)), Effects.DealDamage(DynamicAmounts.triggerDamageAmount(), EffectTarget.Controller)
+                    Conditions.Not(Conditions.TriggeringPlayerIs(Player.You)),
+                    Effects.DealDamage(
+                        DynamicAmounts.triggerDamageAmount(), EffectTarget.Controller,
+                        damageSource = EffectTarget.DamageSource
+                    )
                 ))
-            ), EffectTarget.Self
-        ))
+            )
+        )
     }
 
     metadata {

@@ -12,6 +12,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -34,7 +35,7 @@ val MyrkulLordOfBones = card("Myrkul, Lord of Bones") {
 
     triggeredAbility {
         trigger = Triggers.another(GameObjectFilter.Creature.youControl().nontoken()).dies()
-        effect = Effects.May(Effects.IfYouDo(Effects.Exile(EffectTarget.TriggeringEntity), Effects.CreateTokenCopyOfTarget(EffectTarget.TriggeringEntity, overrideCardTypes = setOf(CardType.ENCHANTMENT))))
+        effect = Effects.May(Effects.IfYouDo(Effects.Exile(EffectTarget.TriggeringEntity), Effects.CreateTokenCopyOfTarget(EffectTarget.TriggeringEntity, overrideCardTypes = setOf(CardType.ENCHANTMENT)), successCriterion = SuccessCriterion.Performed(SuccessCriterion.Action.EXILED)))
     }
 
     metadata {

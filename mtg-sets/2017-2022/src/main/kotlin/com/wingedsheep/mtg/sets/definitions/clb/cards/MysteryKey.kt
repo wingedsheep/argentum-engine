@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -17,7 +18,7 @@ val MysteryKey = card("Mystery Key") {
 
     triggeredAbility {
         trigger = Triggers.attached.dealsCombatDamage(Recipient.AnyPlayer)
-        effect = Effects.IfYouDo(Effects.SacrificeTarget(EffectTarget.Self), Effects.DrawCards(3))
+        effect = Effects.IfYouDo(Effects.SacrificeTarget(EffectTarget.Self), Effects.DrawCards(3), successCriterion = SuccessCriterion.PermanentsSacrificed)
     }
 
     equipAbility("{1}")

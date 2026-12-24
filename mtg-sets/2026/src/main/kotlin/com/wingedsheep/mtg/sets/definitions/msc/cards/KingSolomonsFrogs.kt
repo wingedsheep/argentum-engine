@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.msc.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.DynamicAmounts
@@ -9,6 +10,8 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.CardDestination
+import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -35,7 +38,14 @@ val KingSolomonsFrogs = card("King Solomon's Frogs") {
             differentControllers = true
         )
         effect = Effects.ForEachTarget(
-            Effects.IfYouDo(Effects.Exile(EffectTarget.ContextTarget(0)), Effects.DrawCards(1, EffectTarget.TargetController))
+            Effects.Pipeline {
+                val controller = storePlayer(Player.ControllerOf("target permanent"))
+                val chosen = gather(CardSource.Entity(EffectTarget.ContextTarget(0)))
+                val exiled = moveTracked(chosen, CardDestination.ToZone(Zone.EXILE))
+                ifNotEmpty(exiled) {
+                    run(Effects.DrawCards(1, controller.asTarget(0)))
+                }
+            }
         )
     }
 

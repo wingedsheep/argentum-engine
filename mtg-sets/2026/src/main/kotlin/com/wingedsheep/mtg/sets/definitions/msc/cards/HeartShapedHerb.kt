@@ -12,6 +12,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.PreventDamage
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.EntryCounter
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.references.Player
 
@@ -42,7 +43,8 @@ val HeartShapedHerb = card("Heart-Shaped Herb") {
                     Effects.Move(
                         chosen.asTarget(0), Zone.BATTLEFIELD, fromZone = Zone.GRAVEYARD,
                         entryCounters = listOf(EntryCounter(CounterType.PLUS_ONE_PLUS_ONE, count = DynamicAmounts.fixed(3)))
-                    ) then Effects.BecomeMonarch()
+                    ) then Effects.BecomeMonarch(),
+                    successCriterion = SuccessCriterion.PermanentsSacrificed
                 ))
             }
         }

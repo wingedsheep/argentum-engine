@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.effects.EffectChoice
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetOpponent
@@ -42,7 +43,8 @@ val TheMasterGallifreysEnd = card("The Master, Gallifrey's End") {
             EffectChoice("Lose 4 life", Effects.LoseLife(4, opponent.asTarget)),
             EffectChoice("Allow a token copy", Effects.CreateTokenCopyOfTarget(EffectTarget.TriggeringEntity))
         ), player = opponent.asTarget))
-                }
+                },
+                successCriterion = SuccessCriterion.Performed(SuccessCriterion.Action.EXILED)
             )
         )
     }

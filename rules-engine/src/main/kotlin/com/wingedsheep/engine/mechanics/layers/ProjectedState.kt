@@ -255,12 +255,7 @@ class ProjectedState(
      * a spell mid-resolution (popped off the stack list, still a spell) is reached too.
      */
     val offBattlefieldColorRules: List<OffBattlefieldColorRule> = emptyList(),
-    /**
-     * Keywords granted to cards **off the battlefield** (Teferi, Mage of Zhalfir). Empty for
-     * virtually every game state. Read lazily per object, so a card judged as the face it is about
-     * to be cast as is matched by that face.
-     */
-    val offBattlefieldKeywordRules: List<OffBattlefieldKeywordRule> = emptyList(),
+    private val outsideStats: List<Triple<EntityId, Int, Int>> = emptyList(),
     /** See [ProjectionReuse.readsOnlyPermanents]. */
     internal val readsOnlyPermanents: Boolean = false
 ) {
@@ -301,7 +296,7 @@ class ProjectedState(
 
     /** This projection as that of [state], for which [ProjectionReuse] has found it still holds. */
     internal fun carriedTo(state: GameState): ProjectedState =
-        ProjectedState(state, projectedValues, readsOnlyPermanents = true).also {
+        ProjectedState(state, projectedValues, outsideStats = outsideStats, readsOnlyPermanents = true).also {
             it.battlefieldByController = battlefieldByController
             // The permanents' definitions, faces and granted statics are the same too.
             it.knownStaticHolders = knownStaticHolders?.takeIf { known -> known.state === baseState }
@@ -432,7 +427,19 @@ class ProjectedState(
         }
     }
 
-    fun getPower(entityId: EntityId): Int? = projectedValues.find(entityId)?.power
+    private fun creatureStatOutsideBattlefield(entityId: EntityId, power: Boolean): Int? {
+        if (outsideStats.isEmpty() || projectedValues.containsKey(entityId)) return null
+        val container = baseState.getEntity(entityId) ?: return null
+        val card = container.get<CardComponent>() ?: return null
+        if (!card.typeLine.isCreature || entityId in baseState.getBattlefield()) return null
+        val spell = container.get<SpellOnStackComponent>()
+        val player = if (spell == null) card.ownerId else container.get<ControllerComponent>()?.playerId ?: spell.casterId
+        val base = if (power) card.baseStats?.power else card.baseStats?.toughness
+        val value = (base as? com.wingedsheep.sdk.model.CharacteristicValue.Fixed)?.value ?: return null
+        return value + outsideStats.sumOf { (who, p, t) -> if (who != player) 0 else if (power) p else t }
+    }
+
+    fun getPower(entityId: EntityId): Int? = projectedValues.find(entityId)?.power ?: creatureStatOutsideBattlefield(entityId, true)
 
     /** See [ProjectedValues.basePower]. */
     fun getBasePower(entityId: EntityId): Int? = projectedValues.find(entityId)?.basePower
@@ -440,7 +447,7 @@ class ProjectedState(
     /** See [ProjectedValues.baseToughness]. */
     fun getBaseToughness(entityId: EntityId): Int? = projectedValues.find(entityId)?.baseToughness
 
-    fun getToughness(entityId: EntityId): Int? = projectedValues.find(entityId)?.toughness
+    fun getToughness(entityId: EntityId): Int? = projectedValues.find(entityId)?.toughness ?: creatureStatOutsideBattlefield(entityId, false)
 
     /**
      * The object's projected name, if a continuous effect has overwritten it (CR 612.8 —

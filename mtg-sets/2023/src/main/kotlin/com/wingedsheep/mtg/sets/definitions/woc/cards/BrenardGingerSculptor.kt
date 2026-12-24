@@ -12,6 +12,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.ModifyStats
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -50,7 +51,8 @@ val BrenardGingerSculptor = card("Brenard, Ginger Sculptor") {
                         cost = Costs.Composite(Costs.Mana("{2}"), Costs.Tap, Costs.SacrificeSelf)
                         effect = Effects.GainLife(3)
                     })
-                )
+                ),
+                successCriterion = SuccessCriterion.Performed(SuccessCriterion.Action.EXILED)
             )
         )
     }

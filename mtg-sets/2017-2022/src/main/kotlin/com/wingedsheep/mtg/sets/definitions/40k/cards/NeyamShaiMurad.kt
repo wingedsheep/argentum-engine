@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.Chooser
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
@@ -34,7 +35,8 @@ val NeyamShaiMurad = card("Neyam Shai Murad") {
                         prompt = "Choose a permanent for your opponent to return to the battlefield"
                     )
                     move(chosen, CardDestination.ToZone(Zone.BATTLEFIELD))
-                }
+                },
+                successCriterion = SuccessCriterion.Performed(SuccessCriterion.Action.RETURNED_TO_HAND)
             )
         )
     }

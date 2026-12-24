@@ -16,7 +16,7 @@ val ZhentarimBandit = card("Zhentarim Bandit") {
 
     triggeredAbility {
         trigger = Triggers.self.attacks()
-        effect = Effects.May(Effects.IfYouDo(Effects.PayLife(1), Effects.CreateTreasure()))
+        effect = Effects.MayPay(Effects.PayLife(1), Effects.CreateTreasure())
     }
 
     metadata {

@@ -1124,6 +1124,17 @@ class GatedEffectExecutor(
             priorEvents: List<GameEvent>
         ): Boolean = when (criterion) {
             is SuccessCriterion.Always -> true
+            is SuccessCriterion.Performed -> priorEvents.any { event ->
+                when (criterion.action) {
+                    SuccessCriterion.Action.DREW_CARD -> event is CardsDrawnEvent && event.count > 0
+                    SuccessCriterion.Action.COUNTERED_ABILITY -> event is AbilityCounteredEvent
+                    SuccessCriterion.Action.FOUGHT -> event is CreatureFoughtEvent
+                    SuccessCriterion.Action.DESTROYED -> event is ZoneChangeEvent && event.isBattlefieldDeparture
+                    SuccessCriterion.Action.EXILED -> event is ZoneChangeEvent && event.toZone == Zone.EXILE
+                    SuccessCriterion.Action.RETURNED_TO_HAND -> event is ZoneChangeEvent && event.toZone == Zone.HAND
+                    SuccessCriterion.Action.MOVED_TO_LIBRARY -> event is ZoneChangeEvent && event.toZone == Zone.LIBRARY
+                }
+            }
             is SuccessCriterion.Auto -> evaluateAuto(state, snapshot)
             is SuccessCriterion.CollectionNonEmpty ->
                 (effectContext.pipeline.storedCollections[criterion.name]?.size ?: 0) >= criterion.min

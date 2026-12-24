@@ -9,6 +9,8 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.targets.TargetObject
+import com.wingedsheep.sdk.scripting.targets.TargetOther
 
 val HulksThunderclap = card("Hulk's Thunderclap") {
     manaCost = "{1}{G}"
@@ -25,9 +27,9 @@ val HulksThunderclap = card("Hulk's Thunderclap") {
 
     spell {
         val source = target(TargetFilter.CreatureYouControl)
-        val victim = target(TargetFilter.Creature)
+        val victim = target(TargetOther(TargetObject(filter = TargetFilter.Creature)))
         kickerTarget(TargetFilter.CreatureYouControl)
-        kickerTarget(TargetFilter.Creature)
+        kickerTarget(TargetOther(TargetObject(filter = TargetFilter.Creature)))
         val objectToDestroy = kickerTarget(TargetFilter((GameObjectFilter.Artifact or GameObjectFilter.Enchantment).notCreature()))
         effect = Effects.DealDamage(DynamicAmounts.powerOf(source), victim, damageSource = source) then
             Effects.If(Conditions.AdditionalCostWasPaid, Effects.Destroy(objectToDestroy))

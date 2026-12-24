@@ -32,10 +32,10 @@ val FrayingLine = card("Fraying Line") {
 
     triggeredAbility {
         trigger = Triggers.anyPlayer.beginningOf(Step.UPKEEP)
-        effect = Effects.IfYouDo(Effects.PayDynamicMana(DynamicAmounts.fixed(2), Player.ActivePlayer), Effects.Pipeline {
+        effect = Effects.MayPay(Effects.PayDynamicMana(DynamicAmounts.fixed(2), Player.ActivePlayer), Effects.Pipeline {
             val chosen = chooseExactly(1, gather(GameObjectFilter.Creature.controlledByActivePlayer()), useTargetingUI = true)
             run(Effects.AddCounters(CounterType.ROPE, 1, chosen.asTarget))
-        }, Effects.Pipeline { move(gather(GameObjectFilter.Creature.withoutCounter(CounterType.ROPE)), CardDestination.ToZone(Zone.EXILE)) } then Effects.Exile(EffectTarget.Self) then Effects.ForEachInGroup(GroupFilter.AllCreatures, Effects.RemoveAllCountersOfType(CounterType.ROPE, EffectTarget.IterationEntity)))
+        }, Effects.Pipeline { move(gather(GameObjectFilter.Creature.withoutCounter(CounterType.ROPE)), CardDestination.ToZone(Zone.EXILE)) } then Effects.Exile(EffectTarget.Self) then Effects.ForEachInGroup(GroupFilter.AllCreatures, Effects.RemoveAllCountersOfType(CounterType.ROPE, EffectTarget.IterationEntity)), decisionMaker = EffectTarget.PlayerRef(Player.ActivePlayer))
     }
 
     metadata {

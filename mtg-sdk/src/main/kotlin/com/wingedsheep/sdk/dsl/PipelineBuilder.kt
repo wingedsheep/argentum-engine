@@ -1352,8 +1352,13 @@ class PipelineBuilder private constructor(private val shared: Shared) {
      * Discard the cards in [from] ([MoveType.Discard]) — they go to their owner's graveyard and
      * fire discard triggers. [player] names whose hand they leave ("that player discards …").
      */
-    fun discard(from: CollectionSlot, player: Player = Player.You) =
+    fun discard(from: CollectionSlot, player: Player = Player.You) {
+        val selection = steps.lastOrNull() as? SelectFromCollectionEffect
+        if (selection?.storeSelected == from.key && selection.selection is SelectionMode.Random) {
+            steps[steps.lastIndex] = selection.copy(randomDiscard = true)
+        }
         move(from, CardDestination.ToZone(Zone.GRAVEYARD, player), moveType = MoveType.Discard)
+    }
 
     /**
      * Soulbond-pair the creature in [from] with the pipeline's source (CR 702.95a). An empty

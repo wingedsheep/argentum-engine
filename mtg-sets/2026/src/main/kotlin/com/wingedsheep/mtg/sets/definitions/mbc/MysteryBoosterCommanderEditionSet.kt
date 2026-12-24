@@ -11,7 +11,6 @@ object MysteryBoosterCommanderEditionSet : MtgSet {
     override val displayName = "Mystery Booster Commander Edition"
     override val releaseDate = "2026-10-19"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

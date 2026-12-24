@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 val KorCauseOfVengeance = card("Kor, Cause of Vengeance") {
@@ -21,7 +22,8 @@ val KorCauseOfVengeance = card("Kor, Cause of Vengeance") {
         trigger = Triggers.you.attacks()
         effect = Effects.May(Effects.IfYouDo(
             Effects.SacrificeOwn(GameObjectFilter.Creature, excludeSource = true),
-            Effects.DrawCards(1) then Patterns.Group.modifyStatsForAll(2, 2, GroupFilter((GameObjectFilter.Creature.youControl().withSubtype("Klingon") or GameObjectFilter.Creature.youControl().withSubtype("Warrior"))))
+            Effects.DrawCards(1) then Patterns.Group.modifyStatsForAll(2, 2, GroupFilter((GameObjectFilter.Creature.youControl().withSubtype("Klingon") or GameObjectFilter.Creature.youControl().withSubtype("Warrior")))),
+            successCriterion = SuccessCriterion.PermanentsSacrificed
         ))
     }
 

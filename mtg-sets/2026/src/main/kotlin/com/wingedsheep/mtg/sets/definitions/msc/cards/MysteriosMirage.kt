@@ -1,7 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.msc.cards
 
 import com.wingedsheep.sdk.core.Color
-import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
@@ -15,8 +14,6 @@ val MysteriosMirage = card("Mysterio's Mirage") {
     typeLine = "Enchantment"
     oracleText = "At the beginning of your end step, if you discarded a card this turn, create a 3/3 blue Illusion " +
         "Villain creature token."
-
-    keywords(Keyword.VIGILANCE)
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.END)

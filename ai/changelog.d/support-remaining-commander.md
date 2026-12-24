@@ -1,0 +1,1 @@
+- The AI recognizes effects that change X on the stack, distinguishes conjured cards in hand from those shuffled into a library, and pays single-permanent counter costs from one eligible source.

@@ -29,7 +29,7 @@ class ProfessorHojoScenarioTest : ScenarioTestBase() {
             game.resolveStack()
             game.state.projectedState.getPower(creature) shouldBe 4
             game.handSize(1) shouldBe 1
-            game.getLegalActions(1).any { (it.action as? ActivateAbility)?.sourceId == equipment && it.affordable } shouldBe false
+            game.getLegalActions(1).any { (it.action as? ActivateAbility)?.sourceId == equipment && it.isAffordable } shouldBe false
         }
     }
 }

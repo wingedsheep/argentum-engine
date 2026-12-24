@@ -344,8 +344,10 @@ class ObjectTriggerSubject internal constructor(
         requireExcess: Boolean = false,
         batch: Boolean = false,
         requires: Set<DamagePredicate> = emptySet(),
+        exactly: Int? = null,
     ): TriggerSpec = spec(
         DealsDamageEvent(
+            exactAmount = exactly,
             damageType = damageType,
             recipient = to,
             sourceFilter = filter,
@@ -1008,6 +1010,8 @@ class BatchTriggerSubject internal constructor(
  * `Player.TriggeringPlayer`.
  */
 class PlayerTriggerSubject internal constructor(private val player: Player) {
+    fun makesRandomChoice(): TriggerSpec = spec(EventPattern.RandomChoiceEvent(player))
+
     /** A coin flip, optionally restricted to one outcome. */
     fun flipsCoin(won: Boolean? = null): TriggerSpec =
         spec(EventPattern.CoinFlippedEvent(player, won))
@@ -1398,8 +1402,15 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
      * always batched. [firstTimeEachTurn] is "loses life for the first time each turn" — only the
      * losing player's first life-loss event this turn, per-event only. See [LifeLossEvent].
      */
-    fun losesLife(batch: Boolean = false, exactly: Int? = null, firstTimeEachTurn: Boolean = false): TriggerSpec =
-        spec(LifeLossEvent(player, batch = batch || exactly != null, exactAmount = exactly, firstTimeEachTurn = firstTimeEachTurn))
+    fun losesLife(
+        batch: Boolean = false,
+        exactly: Int? = null,
+        firstTimeEachTurn: Boolean = false,
+        causedByYourEffectOnly: Boolean = false,
+    ): TriggerSpec = spec(LifeLossEvent(
+        player, batch = batch || (exactly != null && !causedByYourEffectOnly), exactAmount = exactly,
+        firstTimeEachTurn = firstTimeEachTurn, causedByYourEffectOnly = causedByYourEffectOnly
+    ))
 
     /**
      * "pays life" (Font of Agonies) — once per life payment, never damage or a "loses N life"
@@ -1408,7 +1419,8 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
     fun paysLife(): TriggerSpec = spec(LifePaymentEvent(player))
 
     /** "loses the game" (CR 104.3). */
-    fun losesGame(): TriggerSpec = spec(PlayerLostGameEvent(player))
+    fun losesGame(requiredCounter: CounterType? = null, captureArtifactsAndCreatures: Boolean = false): TriggerSpec =
+        spec(PlayerLostGameEvent(player, requiredCounter, captureArtifactsAndCreatures))
 
     // ---- Permanents the player acts on -------------------------------------------------------
 

@@ -2595,6 +2595,8 @@ const passiveCounterPalette: Record<string, CounterBadgePalette> = {
   SAURIAN: { bg: 'rgba(35, 64, 18, 0.95)', border: 'rgba(167, 242, 124, 0.78)', color: '#cbffad', glow: 'rgba(146, 247, 87, 0.55)' },
   DEATH: { bg: 'rgba(46, 18, 64, 0.95)', border: 'rgba(197, 124, 242, 0.78)', color: '#e0adff', glow: 'rgba(186, 87, 247, 0.55)' },
   RUST: { bg: 'rgba(64, 32, 18, 0.95)', border: 'rgba(242, 161, 124, 0.78)', color: '#ffc7ad', glow: 'rgba(247, 137, 87, 0.55)' },
+  CONTRACT: { bg: 'rgba(18, 64, 29, 0.95)', border: 'rgba(124, 242, 153, 0.78)', color: '#adffc2', glow: 'rgba(87, 247, 127, 0.55)' },
+  ODOR: { bg: 'rgba(48, 64, 18, 0.95)', border: 'rgba(203, 242, 124, 0.78)', color: '#e4ffad', glow: 'rgba(194, 247, 87, 0.55)' },
   BLESSING: { bg: 'rgba(60, 51, 9, 0.95)', border: 'rgba(255, 221, 88, 0.78)', color: '#ffeaa0', glow: 'rgba(250, 210, 50, 0.55)' },
   EON: { bg: 'rgba(10, 30, 60, 0.95)', border: 'rgba(90, 170, 250, 0.78)', color: '#b0d8ff', glow: 'rgba(90, 170, 250, 0.55)' },
   FILIBUSTER: { bg: 'rgba(22, 34, 58, 0.95)', border: 'rgba(150, 180, 235, 0.75)', color: '#d4e2fb', glow: 'rgba(150, 180, 235, 0.5)' },

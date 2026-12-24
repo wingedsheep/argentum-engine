@@ -14,6 +14,7 @@ import com.wingedsheep.sdk.scripting.GainKeywordsOfCards
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordCardPool
 import com.wingedsheep.sdk.scripting.KeywordFamily
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 private val AltarOfTheWretchedFront = card("Altar of the Wretched") {
@@ -34,7 +35,8 @@ private val AltarOfTheWretchedFront = card("Altar of the Wretched") {
                 val power = storeNumber(DynamicAmounts.totalPowerSacrificedThisWay())
                 run(Effects.DrawCards(power.amount))
                 mill(power.amount)
-            }
+            },
+            successCriterion = SuccessCriterion.PermanentsSacrificed
         )
     }
 

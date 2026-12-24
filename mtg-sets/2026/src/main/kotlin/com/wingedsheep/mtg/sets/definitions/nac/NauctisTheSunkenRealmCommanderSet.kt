@@ -11,6 +11,7 @@ object NauctisTheSunkenRealmCommanderSet : MtgSet {
     override val displayName = "Nauctis: The Sunken Realm Commander"
     override val releaseDate = "2027-02-05"
     override val sealedSupported = false
+    // Only the preview cards are published so far.
     override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {

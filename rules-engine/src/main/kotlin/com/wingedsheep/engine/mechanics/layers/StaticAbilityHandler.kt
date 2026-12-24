@@ -1041,7 +1041,7 @@ class StaticAbilityHandler(
             }
             is ModifyStats -> {
                 ContinuousEffectData(
-                    modification = Modification.ModifyPowerToughness(ability.powerBonus, ability.toughnessBonus),
+                    modification = Modification.ModifyPowerToughness(ability.powerBonus, ability.toughnessBonus, ability.includeCreatureSpellsAndCards),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
             }
@@ -1503,6 +1503,7 @@ class StaticAbilityHandler(
             // Spells on the stack (StackResolver / GrantedKeywordResolver):
             is GrantCantBeCountered,
             is GrantKeywordToOwnSpells,
+            is com.wingedsheep.sdk.scripting.GrantAssist,
             is com.wingedsheep.sdk.scripting.GrantWebSlingingToSpells,
             // Cast-time optional additional mana (AdditionalManaForCounters / CastSpellHandler /
             // CastSpellEnumerator; counters placed by StackResolver):

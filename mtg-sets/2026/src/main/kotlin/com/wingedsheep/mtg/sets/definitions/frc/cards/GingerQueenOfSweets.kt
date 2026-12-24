@@ -40,6 +40,7 @@ val GingerQueenOfSweets = card("Ginger, Queen of Sweets") {
         interveningIf = Conditions.YouAreTheMonarch
         effect = Effects.CreateToken(
             name = "Gingerbrute",
+            imageUri = "https://cards.scryfall.io/normal/front/d/c/dc2dff97-a68b-497f-a004-1e14ba5116ea.jpg?1792371861",
             manaCost = ManaCost.parse("{1}"),
             power = 1, toughness = 1,
             artifactToken = true,

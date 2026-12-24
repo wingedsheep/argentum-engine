@@ -24,7 +24,7 @@ val NYamiClassMotherShip = card("N'Yami-Class Mother Ship") {
         "battlefield, put it into your hand.\n" +
         "Crew 3"
 
-    keywords(Keyword.FLYING)
+    keywords(Keyword.FLYING, Keyword.VIGILANCE, Keyword.HASTE)
 
     triggeredAbility {
         trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)

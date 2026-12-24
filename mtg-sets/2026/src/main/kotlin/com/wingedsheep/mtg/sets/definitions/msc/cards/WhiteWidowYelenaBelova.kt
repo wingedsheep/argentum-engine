@@ -24,7 +24,7 @@ val WhiteWidowYelenaBelova = card("White Widow, Yelena Belova") {
 
     triggeredAbility {
         trigger = Triggers.a(GameObjectFilter.Creature.youControl().withKeyword(Keyword.DEATHTOUCH)).dealsCombatDamage(Recipient.AnyPlayer)
-        effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.TriggeringEntity)
+        effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.DamageSource)
     }
 
     metadata {

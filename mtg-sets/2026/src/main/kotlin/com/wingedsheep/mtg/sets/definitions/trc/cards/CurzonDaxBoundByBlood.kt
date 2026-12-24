@@ -20,7 +20,7 @@ val CurzonDaxBoundByBlood = card("Curzon Dax, Bound by Blood") {
         "the battlefield."
 
     triggeredAbility {
-        trigger = Triggers.another((GameObjectFilter.Creature.youControl().withSubtype("Klingon") or GameObjectFilter.Creature.youControl().withSubtype("Warrior"))).dies()
+        trigger = Triggers.another(GameObjectFilter.Permanent.youControl().withAnySubtype("Klingon", "Warrior")).dies()
         effect = Effects.DealDamage(1, EffectTarget.PlayerRef(Player.EachOpponent))
     }
 

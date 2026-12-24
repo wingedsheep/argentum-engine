@@ -2,6 +2,7 @@ package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.AlternativeCostType
 import com.wingedsheep.engine.core.CastSpell
+import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
 import io.kotest.matchers.shouldBe
 
@@ -36,6 +37,25 @@ class XekethRevenistFaithfulScenarioTest : ScenarioTestBase() {
             game.resolveStack()
             game.handSize(1) shouldBe 2
             game.isInGraveyard(1, "Forest") shouldBe true
+        }
+
+        test("a kindred changeling spell gains emerge without triggering a creature entry") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(1, xeketh)
+                .withCardOnBattlefield(1, "Grizzly Bears")
+                .withCardOnBattlefield(2, "Hill Giant")
+                .withCardInHand(1, "Nameless Inversion")
+                .withLandsOnBattlefield(1, "Swamp", 1)
+                .withCardInLibrary(1, "Forest")
+                .withCardInLibrary(1, "Island")
+                .build()
+
+            val target = ChosenTarget.Permanent(game.findPermanent("Hill Giant")!!)
+            game.castSpellWithEmerge(1, "Nameless Inversion", "Grizzly Bears", listOf(target)).error shouldBe null
+            game.resolveStack()
+            game.isInGraveyard(1, "Grizzly Bears") shouldBe true
+            game.isInGraveyard(2, "Hill Giant") shouldBe true
+            game.librarySize(1) shouldBe 2
         }
 
         test("normal payment for a sea monster does not trigger the draw") {

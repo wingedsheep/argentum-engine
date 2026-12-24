@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardDestination
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -42,7 +43,8 @@ val AspiringChampion = card("Aspiring Champion") {
                         damageSource = creature.asTarget
                     ))
                 }
-            }
+            },
+            successCriterion = SuccessCriterion.PermanentsSacrificed
         )
     }
 

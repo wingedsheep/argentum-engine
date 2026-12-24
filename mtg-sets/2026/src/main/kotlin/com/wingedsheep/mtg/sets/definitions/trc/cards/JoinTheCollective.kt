@@ -18,9 +18,9 @@ val JoinTheCollective = card("Join the Collective") {
             val destroyed = runStoringCollection { key -> Effects.DestroyAll(GameObjectFilter.Creature, storeDestroyedAs = key) }
             val count = exclude(destroyed, artifacts).count
             run(Effects.CreateToken(
-            power = 1, toughness = 1, count = count,
-            creatureTypes = setOf("Borg"),
-            artifactToken = true,
+                power = 1, toughness = 1, count = count,
+                creatureTypes = setOf("Borg"),
+                artifactToken = true,
                 imageUri = "https://cards.scryfall.io/normal/front/6/6/662d060a-719c-42bf-8bee-cf602a045ff0.jpg?1793364924"
             ))
         }

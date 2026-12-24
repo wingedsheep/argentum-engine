@@ -29,7 +29,7 @@ val GaghSlinger = card("Gagh Slinger") {
     }
 
     triggeredAbility {
-        trigger = Triggers.another((GameObjectFilter.Creature.youControl().withSubtype("Klingon") or GameObjectFilter.Creature.youControl().withSubtype("Warrior"))).enters()
+        trigger = Triggers.another(GameObjectFilter.Permanent.youControl().withAnySubtype("Klingon", "Warrior")).enters()
         effect = Effects.DealDamage(1, EffectTarget.PlayerRef(Player.EachOpponent))
     }
 

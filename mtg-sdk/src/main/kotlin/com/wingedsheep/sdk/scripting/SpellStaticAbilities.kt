@@ -2020,3 +2020,19 @@ data class ExtraOnceOnlyActivations(
         return if (newCondition === condition) this else copy(condition = newCondition)
     }
 }
+
+/** A granted permission to have another player contribute generic mana to a spell. */
+@Serializable
+@SerialName("GrantAssist")
+data class GrantAssist(
+    val firstSpellOnly: Boolean = false,
+    val duringYourTurnOnly: Boolean = false,
+    val whenAssisted: com.wingedsheep.sdk.scripting.effects.Effect? = null,
+) : StaticAbility {
+    override val description: String = buildString {
+        append(if (firstSpellOnly) "The first spell you cast" else "Spells you cast")
+        if (duringYourTurnOnly) append(" during each of your turns")
+        append(if (firstSpellOnly) " has assist" else " have assist")
+        if (whenAssisted != null) append(". When another player helps pay, ${whenAssisted.description}")
+    }
+}

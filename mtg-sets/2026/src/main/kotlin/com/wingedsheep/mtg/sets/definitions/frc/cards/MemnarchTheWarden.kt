@@ -27,6 +27,7 @@ val MemnarchTheWarden = card("Memnarch, the Warden") {
             power = 1, toughness = 1, count = 2,
             creatureTypes = setOf("Myr"),
             artifactToken = true,
+            imageUri = "https://cards.scryfall.io/normal/front/e/4/e41f83c6-c20f-455a-b630-5fad99fa54ad.jpg?1789737643"
         )
     }
 

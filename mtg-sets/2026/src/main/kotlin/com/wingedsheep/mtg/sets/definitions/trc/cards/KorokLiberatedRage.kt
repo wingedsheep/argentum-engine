@@ -17,7 +17,7 @@ val KorokLiberatedRage = card("Korok, Liberated Rage") {
         "is the number of opponents you attacked this turn."
 
     triggeredAbility {
-        trigger = Triggers.you.attacks()
+        trigger = Triggers.self.attacks()
         effect = Patterns.Group.modifyStatsForAll(DynamicAmounts.opponentsAttackedThisTurn(), DynamicAmounts.opponentsAttackedThisTurn(), GroupFilter.AllCreaturesYouControl)
     }
 

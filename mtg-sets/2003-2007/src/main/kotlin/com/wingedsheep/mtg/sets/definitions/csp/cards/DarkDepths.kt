@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.EntersWithCounters
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val DarkDepths = card("Dark Depths") {
@@ -38,7 +39,8 @@ val DarkDepths = card("Dark Depths") {
                 colors = setOf(Color.BLACK),
                 keywords = setOf(Keyword.FLYING, Keyword.INDESTRUCTIBLE),
                 imageUri = "https://cards.scryfall.io/normal/front/8/f/8f5c3863-c876-48a8-9bc8-be20cd61074c.jpg?1783943286"
-            )
+            ),
+            successCriterion = SuccessCriterion.PermanentsSacrificed
         )
     }
 

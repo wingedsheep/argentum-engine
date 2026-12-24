@@ -882,6 +882,8 @@ export const PASSIVE_COUNTER_TYPES: readonly CounterType[] = [
   // Night Dealings' theft tally is spent as X to tutor a card.
   CounterType.THEFT,
   CounterType.ACORN,
+  CounterType.CONTRACT,
+  CounterType.ODOR,
   CounterType.INGREDIENT,
   // Sensei Golden-Tail's training marker records which creatures it trained.
   CounterType.TRAINING,

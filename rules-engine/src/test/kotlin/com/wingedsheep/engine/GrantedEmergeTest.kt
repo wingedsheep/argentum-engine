@@ -3,10 +3,14 @@ package com.wingedsheep.engine
 import com.wingedsheep.engine.core.AlternativeCostType
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.Outcome
+import com.wingedsheep.engine.state.components.battlefield.WasCastComponent
+import com.wingedsheep.engine.state.components.stack.captureLastKnown
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.emerge
 import com.wingedsheep.sdk.model.Deck
@@ -110,6 +114,12 @@ class GrantedEmergeTest : FunSpec({
         driver.getGraveyard(player) shouldContain bears
         driver.bothPass()
         driver.state.getBattlefield() shouldContain beast
+        driver.state.getEntity(beast)!!.get<WasCastComponent>()!!.castUsing shouldBe Keyword.EMERGE
+        val departed = captureLastKnown(driver.state, beast)
+        driver.replaceState(driver.services.zones.moveToZone(driver.state, beast, Zone.GRAVEYARD).state)
+        driver.replaceState(driver.services.zones.moveToZone(driver.state, beast, Zone.BATTLEFIELD).state)
+        driver.state.getEntity(beast)!!.get<WasCastComponent>() shouldBe null
+        departed.castUsing shouldBe Keyword.EMERGE
     }
 
     test("the reduction never touches colored pips") {

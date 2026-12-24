@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.SearchDestination
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -40,7 +41,8 @@ val CanoptekWraith = card("Canoptek Wraith") {
                         filter = GameObjectFilter.BasicLand.namedFromVariable(name), count = 2,
                         destination = SearchDestination.BATTLEFIELD, entersTapped = true
                     ))
-                }
+                },
+                successCriterion = SuccessCriterion.PermanentsSacrificed
             )
         )
     }

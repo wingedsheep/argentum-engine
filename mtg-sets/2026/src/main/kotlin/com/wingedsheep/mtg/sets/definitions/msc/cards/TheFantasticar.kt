@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val TheFantasticar = card("The Fantasticar") {
@@ -34,13 +35,17 @@ val TheFantasticar = card("The Fantasticar") {
     triggeredAbility {
         trigger = Triggers.you.casts(GameObjectFilter.Noncreature)
         triggerRestriction = Conditions.CompareAmounts(DynamicAmounts.spellsCastThisTurn(filter = GameObjectFilter.Noncreature), ComparisonOperator.EQ, 4)
-        effect = Effects.May(Effects.IfYouDo(Effects.SacrificeTarget(EffectTarget.Self), Effects.CreateToken(
-            power = 4, toughness = 4, count = 4,
-            creatureTypes = setOf("Construct"),
-            keywords = setOf(Keyword.FLYING, Keyword.HASTE),
-            artifactToken = true,
-            imageUri = "https://cards.scryfall.io/normal/front/0/9/0910f9ee-755f-4a94-a2ab-20df2d7f7f27.jpg?1783902806"
-        )))
+        effect = Effects.May(Effects.IfYouDo(
+            action = Effects.SacrificeTarget(EffectTarget.Self),
+            successCriterion = SuccessCriterion.PermanentsSacrificed,
+            then = Effects.CreateToken(
+                power = 4, toughness = 4, count = 4,
+                creatureTypes = setOf("Construct"),
+                keywords = setOf(Keyword.FLYING, Keyword.HASTE),
+                artifactToken = true,
+                imageUri = "https://cards.scryfall.io/normal/front/0/9/0910f9ee-755f-4a94-a2ab-20df2d7f7f27.jpg?1783902806"
+            )
+        ))
     }
 
     metadata {

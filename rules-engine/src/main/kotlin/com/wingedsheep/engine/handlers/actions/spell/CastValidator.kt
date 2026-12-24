@@ -1004,7 +1004,12 @@ internal class CastValidator(
             state, action, cardDef, cardComponent, playForFree,
             castingFromCommandZone = source.route == CastSourceRoute.COMMANDER,
         ) ?: return "No alternative casting cost available"
-        return castCostPayer.validateManaPayment(state, action, computedCost.cost, computedCost.paymentXValue)
+        val full = castCostPayer.validateManaPayment(state, action, computedCost.cost, computedCost.paymentXValue)
+        if (full == null || computedCost.cost.genericAmount == 0 || Assist.grant(state, action.playerId, cardRegistry) == null) return full
+        // The helper chooses how much to contribute during payment. Colored pips remain the caster's.
+        return castCostPayer.validateManaPayment(
+            state, action, computedCost.cost.reduceGeneric(computedCost.cost.genericAmount), computedCost.paymentXValue
+        )
     }
 
     /**

@@ -580,6 +580,8 @@ class TriggerMatcher(
                 if (trigger.requireNontokenExploited && event.sacrificedWasToken) return false
                 true
             }
+            is EventPattern.RandomChoiceEvent -> event is com.wingedsheep.engine.core.PlayerActionTakenEvent &&
+                event.randomChoice && matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId)
             is EventPattern.CoinFlippedEvent ->
                 event is com.wingedsheep.engine.core.CoinFlipEvent && !event.ignored &&
                     (trigger.won == null || trigger.won == event.won) &&
@@ -699,6 +701,8 @@ class TriggerMatcher(
                 event is LifeChangedEvent &&
                     event.reason != com.wingedsheep.engine.core.LifeChangeReason.LIFE_GAIN &&
                     event.oldLife > event.newLife &&
+                    (!trigger.causedByYourEffectOnly || event.causeControllerId == controllerId) &&
+                    (trigger.exactAmount == null || event.oldLife - event.newLife == trigger.exactAmount) &&
                     matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId) &&
                     (!trigger.firstTimeEachTurn || event.firstThisTurn)
             }
@@ -713,7 +717,12 @@ class TriggerMatcher(
             }
             is EventPattern.PlayerLostGameEvent -> {
                 event is com.wingedsheep.engine.core.PlayerLostEvent &&
-                    matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId)
+                    matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId) &&
+                    (trigger.requiredCounter?.let { type ->
+                        (state.getEntity(event.playerId)
+                            ?.get<com.wingedsheep.engine.state.components.battlefield.CountersComponent>()
+                            ?.getCount(type) ?: 0) > 0
+                    } ?: true)
             }
             is EventPattern.DiscardEvent -> {
                 // A SELF-bound discard trigger ("when you discard this card", Titanbones) belongs to
@@ -2664,6 +2673,7 @@ class TriggerMatcher(
         // "Excess damage" triggers (Fall of Cair Andros) fire only when the recipient took
         // damage past lethal — CR 120.4a. Non-creature targets and at-or-below-lethal hits leave
         // event.excessAmount at 0 and silently fail this gate.
+        if (trigger.exactAmount != null && event.amount != trigger.exactAmount) return false
         val excessMatches = !trigger.requireExcess || event.excessAmount > 0
         val requirementsMatch = trigger.requires.all { requirement ->
             when (requirement) {
@@ -2739,7 +2749,10 @@ class TriggerMatcher(
         if (step != trigger.step) return false
         // beginUpkeep rotates the active team's snapshots before trigger detection. An empty
         // previous board still counts as an upkeep, while a skipped upkeep never rotates it.
-        if (trigger.firstUpkeepOfGame && state.controlAtUpkeepStart[state.activePlayerId]?.previous != null) return false
+        if (trigger.firstUpkeepOfGame) {
+            val active = state.activePlayerId ?: return false
+            if (state.controlAtUpkeepStart[active]?.previous != null) return false
+        }
         return matchesPlayerForStep(trigger.player, controllerId, state, sourceId)
     }
 

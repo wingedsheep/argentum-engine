@@ -14,6 +14,7 @@ import com.wingedsheep.sdk.scripting.CostReductionSource
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.ModifySpellCost
 import com.wingedsheep.sdk.scripting.SpellCostTarget
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.references.Player
 
 val YumaProudProtector = card("Yuma, Proud Protector") {
@@ -36,7 +37,7 @@ val YumaProudProtector = card("Yuma, Proud Protector") {
 
     triggeredAbility {
         trigger = Triggers.or(Triggers.self.enters(), Triggers.self.attacks())
-        effect = Effects.May(Effects.IfYouDo(Effects.SacrificeOwn(GameObjectFilter.Land), Effects.DrawCards(1)))
+        effect = Effects.May(Effects.IfYouDo(Effects.SacrificeOwn(GameObjectFilter.Land), Effects.DrawCards(1), successCriterion = SuccessCriterion.PermanentsSacrificed))
     }
 
     triggeredAbility {

@@ -963,7 +963,7 @@ sealed interface Modification {
         override val sublayer get() = Sublayer.SET_VALUES
     }
     @Serializable
-    data class ModifyPowerToughness(val powerMod: Int, val toughnessMod: Int) : Modification {
+    data class ModifyPowerToughness(val powerMod: Int, val toughnessMod: Int, val includeCreatureSpellsAndCards: Boolean = false) : Modification {
         override val layer get() = Layer.POWER_TOUGHNESS
         override val sublayer get() = Sublayer.MODIFICATIONS
     }

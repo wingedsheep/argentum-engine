@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.references.Player
 
 val KillerService = card("Killer Service") {
@@ -32,7 +33,9 @@ val KillerService = card("Killer Service") {
             creatureTypes = setOf("Rhino", "Warrior"),
             colors = setOf(Color.GREEN),
             imageUri = "https://cards.scryfall.io/normal/front/2/3/230419f9-a9f7-441d-bad7-0ed867326aa1.jpg?1783922959"
-        )))
+        ),
+            successCriterion = SuccessCriterion.PermanentsSacrificed
+        ))
     }
 
     metadata {

@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.ActivationRestriction
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.TimingRule
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -31,7 +32,7 @@ val SashAndWaistcoatUnmen = card("Sash and Waistcoat, Unmen") {
         cost = Costs.Mana("{3}")
         effect = Patterns.Library.manifest()
         timing = TimingRule.SorcerySpeed
-        anyPlayerMayActivate = true
+        restrictions = listOf(ActivationRestriction.AnyPlayerMay)
     }
 
     metadata {

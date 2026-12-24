@@ -228,6 +228,8 @@ export const counterManaClass: Record<string, string> = {
   SAURIAN: 'counter-paw',
   DEATH: 'counter-skull',
   RUST: 'counter-mining',
+  CONTRACT: 'counter-lore',
+  ODOR: 'counter-slime',
   STRIFE: 'counter-damage',
   SLUMBER: 'counter-stun',
   CAGE: 'counter-brick',

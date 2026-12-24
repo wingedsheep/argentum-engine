@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -40,9 +41,9 @@ val SinsOfTheFather = card("Sins of the Father") {
         target(Targets.Player)
         effect = Effects.Pipeline {
             val yard = gather(Zone.GRAVEYARD, Player.TargetPlayer)
-            val creatures = filter(yard, GameObjectFilter.Creature)
-            exile(yard)
-            run(Effects.LoseLife(creatures.count, EffectTarget.PlayerRef(Player.Each)))
+            val exiled = moveTracked(yard, CardDestination.ToZone(Zone.EXILE))
+            val creatures = filter(exiled, GameObjectFilter.Creature)
+            run(Effects.LoseLife(creatures.count, EffectTarget.PlayerRef(Player.EachOpponent)))
         }
     }
 

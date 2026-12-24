@@ -596,10 +596,11 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         val player: Player = Player.You,
         val batch: Boolean = false,
         val exactAmount: Int? = null,
-        val firstTimeEachTurn: Boolean = false
+        val firstTimeEachTurn: Boolean = false,
+        val causedByYourEffectOnly: Boolean = false,
     ) : EventPattern {
         init {
-            require(exactAmount == null || batch) { "LifeLossEvent.exactAmount needs batch = true" }
+            require(exactAmount == null || batch || causedByYourEffectOnly) { "LifeLossEvent.exactAmount needs batch = true" }
             require(exactAmount == null || exactAmount > 0) { "LifeLossEvent.exactAmount must be positive" }
             require(!firstTimeEachTurn || !batch) { "LifeLossEvent.firstTimeEachTurn is per-event only (batch = false)" }
         }
@@ -654,7 +655,9 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
     @SerialName("PlayerLostGameEvent")
     @Serializable
     data class PlayerLostGameEvent(
-        val player: Player = Player.Each
+        val player: Player = Player.Each,
+        val requiredCounter: CounterType? = null,
+        val captureArtifactsAndCreatures: Boolean = false,
     ) : EventPattern {
         override val description: String = "${player.description} loses the game"
     }
@@ -1734,6 +1737,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
          * matching recipients the source hit, where the unbatched form fires per recipient.
          */
         val batch: Boolean = false,
+        val exactAmount: Int? = null,
     ) : EventPattern {
         override val description: String = buildString {
             if (batch) {
@@ -3883,6 +3887,12 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
             append(" exploits ")
             append(if (requireNontokenExploited) "a nontoken creature" else "a creature")
         }
+    }
+
+    @Serializable
+    @SerialName("RandomChoice")
+    data class RandomChoiceEvent(val player: Player) : EventPattern {
+        override val description: String = "${player.description} discards, selects targets, or chooses modes at random"
     }
 
     /** An actual coin toss, ignoring extra results discarded by replacement effects. */

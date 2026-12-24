@@ -24,7 +24,7 @@ val JaniceRandEssentialAide = card("Janice Rand, Essential Aide") {
 
     triggeredAbility {
         trigger = Triggers.or(
-            Triggers.a(GameObjectFilter.Creature.youControl().commander()).enters(),
+            Triggers.a(GameObjectFilter.Permanent.youControl().commander()).enters(),
             Triggers.a(GameObjectFilter.Creature.youControl().commander()).attacks()
         )
         effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.TriggeringEntity) then Effects.Pipeline {

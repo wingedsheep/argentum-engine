@@ -28,18 +28,18 @@ val OlindaTheOblivious = card("Olinda the Oblivious") {
 
     triggeredAbility {
         trigger = Triggers.or(Triggers.self.enters(), Triggers.self.attacks())
-        targets(TargetFilter(GameObjectFilter.Creature.withoutCounter(CounterType("ODOR")).opponentControls()), optional = true,
+        targets(TargetFilter(GameObjectFilter.Creature.withoutCounter(CounterType.ODOR).opponentControls()), optional = true,
             dynamicMaxCount = DynamicAmounts.playerCount(Player.EachOpponent), differentControllers = true)
         effect = Effects.ForEachTarget(
-            Effects.AddCounters(CounterType("ODOR"), 1, EffectTarget.ContextTarget(0)),
+            Effects.AddCounters(CounterType.ODOR, 1, EffectTarget.ContextTarget(0)),
             Effects.GrantTriggeredAbility(
                 TriggeredAbility.create(
                     trigger = Triggers.you.beginningOf(Step.UPKEEP),
-                    triggerRestriction = Conditions.SourceHasCounter(CounterType("ODOR")),
+                    triggerRestriction = Conditions.SourceHasCounter(CounterType.ODOR),
                     effect = Effects.LoseLife(2, EffectTarget.Controller)
                 ),
                 EffectTarget.ContextTarget(0),
-                Duration.Permanent
+                Duration.WhileAffectedHasCounter(CounterType.ODOR)
             )
         )
     }

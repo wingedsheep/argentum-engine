@@ -75,7 +75,6 @@ class SaddleMountHandler(
         }
 
         val cardDef = cardRegistry.getCard(mountCard.cardDefinitionId)
-            ?: return "Card definition not found"
 
         val saddleRequirement = projected.saddleRequirement(action.mountId, cardDef)
             ?: return "This permanent doesn't have saddle"

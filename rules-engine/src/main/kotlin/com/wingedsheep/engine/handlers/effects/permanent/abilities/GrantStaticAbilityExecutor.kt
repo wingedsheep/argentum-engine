@@ -78,7 +78,10 @@ class GrantStaticAbilityExecutor : EffectExecutor<GrantStaticAbilityEffect> {
                             effect.duration == com.wingedsheep.sdk.scripting.Duration.DuringAffectedPlayersNextTurn
                         },
                         sourceId = context.sourceId,
-                        controllerId = context.controllerId
+                        // A restriction granted to an opponent inside a player loop protects the
+                        // effect's controller. The opponent is the holder for the turn duration.
+                        controllerId = if (held is com.wingedsheep.sdk.scripting.CantAttackYou && !effect.gainsAbility)
+                            context.effectControllerId ?: context.controllerId else context.controllerId
                     )
                 ),
                 listOf(StaticAbilityGrantedEvent(targetId))

@@ -43,7 +43,7 @@ class SaddleEnumerator : ActionEnumerator {
             // By definition id, not name — `SaddleMountHandler` resolves the saddle keyword by id,
             // so a renamed copy of a Mount (CR 707.9) would otherwise be saddleable by the engine
             // but never offered the Saddle action.
-            val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId) ?: continue
+            val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId)
 
             val saddleRequirement = projected.saddleRequirement(entityId, cardDef) ?: continue
 

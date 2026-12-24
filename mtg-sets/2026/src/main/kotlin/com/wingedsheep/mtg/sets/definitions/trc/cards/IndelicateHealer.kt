@@ -18,7 +18,7 @@ val IndelicateHealer = card("Indelicate Healer") {
         "gain lifelink until end of turn."
 
     triggeredAbility {
-        trigger = Triggers.or(Triggers.self.enters(), Triggers.another((GameObjectFilter.Creature.youControl().withSubtype("Klingon") or GameObjectFilter.Creature.youControl().withSubtype("Warrior"))).enters())
+        trigger = Triggers.or(Triggers.self.enters(), Triggers.another(GameObjectFilter.Permanent.youControl().withAnySubtype("Klingon", "Warrior")).enters())
         effect = Patterns.Group.grantKeywordToAll(Keyword.LIFELINK, GroupFilter.AllCreaturesYouControl)
     }
 

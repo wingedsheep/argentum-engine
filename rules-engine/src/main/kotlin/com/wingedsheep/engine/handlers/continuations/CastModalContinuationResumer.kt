@@ -2,6 +2,14 @@ package com.wingedsheep.engine.handlers.continuations
 
 import com.wingedsheep.engine.core.CancelDecisionResponse
 import com.wingedsheep.engine.core.CardsSelectedResponse
+import com.wingedsheep.engine.core.CastAssistContinuation
+import com.wingedsheep.engine.core.ChooseOptionDecision
+import com.wingedsheep.engine.core.DecisionContext
+import com.wingedsheep.engine.core.DecisionPhase
+import com.wingedsheep.engine.core.suspendForDecision
+import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.sdk.scripting.costs.CostAtom
+import com.wingedsheep.sdk.scripting.costs.PayCost
 import com.wingedsheep.engine.core.CastGiftRecipientContinuation
 import com.wingedsheep.engine.core.CastModalModeSelectionContinuation
 import com.wingedsheep.engine.core.CastModalTargetSelectionContinuation
@@ -38,6 +46,7 @@ class CastModalContinuationResumer(
     private val castSpellHandler: CastSpellHandler get() = services.castSpellHandler
 
     override fun resumers(): List<ContinuationResumer<*>> = listOf(
+        resumer(CastAssistContinuation::class, ::resumeAssist),
         resumer(CastGiftRecipientContinuation::class, ::resumeGiftRecipient),
         resumer(CastModalModeSelectionContinuation::class, ::resumeCastModalModeSelection),
         resumer(CastModalTargetSelectionContinuation::class, ::resumeCastModalTargetSelection),
@@ -92,6 +101,50 @@ class CastModalContinuationResumer(
             ?: return ExecutionResult.error(state, "Expected a damage division")
         return finishCast(state, checkForMore) {
             castSpellHandler.execute(state.withPriority(action.playerId), action.copy(damageDistribution = split))
+        }
+    }
+
+    private fun resumeAssist(
+        state: GameState,
+        frame: CastAssistContinuation,
+        response: DecisionResponse,
+        checkForMore: CheckForMore,
+    ): ExecutionResult {
+        val action = frame.action
+        val caster = action.playerId
+        val helper = frame.helper
+        if (helper == null && response is CancelDecisionResponse) {
+            return finishCast(state, checkForMore) { ExecutionResult.success(state.withPriority(caster)) }
+        }
+        val index = (response as? OptionChosenResponse)?.optionIndex
+            ?: return ExecutionResult.error(state, "Invalid assist choice")
+        if (index == 0) return finishCast(state, checkForMore) {
+            val result = castSpellHandler.resumeAssist(state, frame, 0)
+            if (result.error == null) result else ExecutionResult.success(state.withPriority(caster))
+        }
+        fun cost(n: Int) = PayCost.Atom(CostAtom.Mana(ManaCost.parse("{$n}")))
+        if (helper == null) {
+            val chosen = frame.candidates.getOrNull(index - 1)
+                ?: return ExecutionResult.error(state, "Invalid assist player")
+            val limit = minOf(frame.cost.genericAmount, services.manaSolver.getAvailableManaCount(state, chosen))
+            val amounts = (1..limit).filter { services.costPaymentService.canAfford(state, chosen, cost(it), action.cardId) }
+            return state.withPriority(chosen).suspendForDecision(
+                question = { id -> ChooseOptionDecision(
+                    id = id, playerId = chosen, prompt = "Help pay for ${frame.sourceName}?",
+                    context = DecisionContext(action.cardId, frame.sourceName, DecisionPhase.CASTING),
+                    options = listOf("Decline") + amounts.map { "Pay {$it}" }
+                ) },
+                answer = frame.copy(helper = chosen, amounts = amounts)
+            )
+        }
+        val amount = frame.amounts.getOrNull(index - 1) ?: return ExecutionResult.error(state, "Invalid assist amount")
+        val payment = services.costPaymentService.performPayment(state, helper, cost(amount), action.cardId, emptyMap())
+        if (!payment.success) return ExecutionResult.error(state, "Unable to pay for assist")
+        return finishCast(state, checkForMore) {
+            val result = castSpellHandler.resumeAssist(payment.state, frame, amount)
+            // An announcement that still cannot be completed is undone, including the helper's mana.
+            if (result.error != null) ExecutionResult.success(state.withPriority(caster))
+            else result.copy(events = payment.events + result.events)
         }
     }
 

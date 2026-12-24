@@ -23,10 +23,10 @@ val RightOfVengeance = card("Right of Vengeance") {
             trigger = Triggers.a(GameObjectFilter.Creature).dealsCombatDamage(Recipient.You),
             expiry = DelayedTriggerExpiry.EndOfTurn,
             effect = Effects.Destroy(EffectTarget.TriggeringEntity) then Effects.CreateToken(
-            power = 2, toughness = 1, count = 1,
-            creatureTypes = setOf("Klingon", "Warrior"),
-            colors = setOf(Color.RED),
-            keywords = setOf(Keyword.HASTE),
+                power = 2, toughness = 1, count = 1,
+                creatureTypes = setOf("Klingon", "Warrior"),
+                colors = setOf(Color.RED),
+                keywords = setOf(Keyword.HASTE),
                 imageUri = "https://cards.scryfall.io/normal/front/b/7/b7897f31-509e-4099-b9b4-c6214b80f29d.jpg?1793364577"
             )
         )

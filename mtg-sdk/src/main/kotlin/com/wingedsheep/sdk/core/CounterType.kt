@@ -802,6 +802,8 @@ value class CounterType(val name: String) {
          * adds one when you sacrifice a token, and a Squirrel anthem reads the count.
          */
         val ACORN = CounterType("ACORN")
+        val CONTRACT = CounterType("CONTRACT")
+        val ODOR = CounterType("ODOR")
 
         /**
          * Ingredient counter (BLC — Communal Brewing). A tally with no inherent rule: the enters
@@ -1288,6 +1290,8 @@ value class CounterType(val name: String) {
             DEVOTION,
             THEFT,
             ACORN,
+            CONTRACT,
+            ODOR,
             INGREDIENT,
             TRAINING,
             MIRE,

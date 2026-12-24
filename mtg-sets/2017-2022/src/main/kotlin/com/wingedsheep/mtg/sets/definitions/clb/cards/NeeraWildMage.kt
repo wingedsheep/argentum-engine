@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardOrder
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -29,7 +30,7 @@ val NeeraWildMage = card("Neera, Wild Mage") {
             reveal(cards)
             val played = castSpellsForFreeTracked(hit, maxCasts = 1)
             toLibraryBottom(exclude(cards, played), order = CardOrder.Random)
-        }))
+        }, successCriterion = SuccessCriterion.Performed(SuccessCriterion.Action.MOVED_TO_LIBRARY)))
     }
 
     metadata {

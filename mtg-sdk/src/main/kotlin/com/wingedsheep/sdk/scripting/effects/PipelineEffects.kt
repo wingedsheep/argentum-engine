@@ -1387,7 +1387,9 @@ data class SelectFromCollectionEffect(
      * library): every player sees whether a question is pending, so it is never skipped
      * on hidden cards (#3340). Cards need this only for public pools.
      */
-    val alwaysPrompt: Boolean = false
+    val alwaysPrompt: Boolean = false,
+    /** Marks a random discard instruction, distinct from merely selecting a random card. */
+    val randomDiscard: Boolean = false
 ) : Effect {
     /**
      * "Choose two of those cards" / "An opponent chooses one of those cards" — Oracle's wording,

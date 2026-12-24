@@ -20,7 +20,7 @@ val ChancellorGorkon = card("Chancellor Gorkon") {
     keywords(Keyword.VIGILANCE)
 
     triggeredAbility {
-        trigger = Triggers.self.enters()
+        trigger = Triggers.self.dies()
         effect = Effects.ForEachTargetOf(targets(TargetFilter.Creature, count = 2, optional = true),
             Effects.Exile(EffectTarget.IterationEntity))
     }

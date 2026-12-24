@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.CostGating
 import com.wingedsheep.sdk.scripting.CostModification
 import com.wingedsheep.sdk.scripting.ModifySpellCost
 import com.wingedsheep.sdk.scripting.SpellCostTarget
@@ -20,8 +21,11 @@ val CountNefaria = card("Count Nefaria") {
     keywords(Keyword.FLYING)
 
     staticAbility {
-        ability = ModifySpellCost(SpellCostTarget.SelfCast, CostModification.ReduceGeneric(3))
-        condition = Conditions.YouSacrificedPermanentsThisTurn()
+        ability = ModifySpellCost(
+            target = SpellCostTarget.SelfCast,
+            modification = CostModification.ReduceGeneric(3),
+            gating = CostGating.OnlyIf(Conditions.YouSacrificedPermanentsThisTurn())
+        )
     }
 
     metadata {

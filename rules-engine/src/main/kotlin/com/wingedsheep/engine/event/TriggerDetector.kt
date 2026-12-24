@@ -1519,7 +1519,12 @@ class TriggerDetector(
                 // Match the battlefield observer's binding: a source-filtered damage trigger's
                 // "it" is the damage source, while the recipient remains a separate trigger fact.
                 val eventContext = TriggerContext.fromEvent(event).let { context ->
-                    if (specEvent is com.wingedsheep.sdk.scripting.EventPattern.DealsDamageEvent &&
+                    if (specEvent is EventPattern.PlayerLostGameEvent && specEvent.captureArtifactsAndCreatures &&
+                        event is com.wingedsheep.engine.core.PlayerLostEvent
+                    ) context.copy(
+                        capturedEntityIds = event.artifactsAndCreatures.map { it.entityId },
+                        capturedEntitySnapshots = event.artifactsAndCreatures
+                    ) else if (specEvent is com.wingedsheep.sdk.scripting.EventPattern.DealsDamageEvent &&
                         specEvent.sourceFilter != null && event is DamageDealtEvent && event.sourceId != null
                     ) context.copy(
                         triggeringEntityId = event.sourceId,
@@ -1543,7 +1548,7 @@ class TriggerDetector(
                     controllerId = delayed.controllerId,
                     triggerContext = eventContext.copy(
                         triggeringEntityId = watchedTriggering ?: eventContext.triggeringEntityId,
-                        capturedEntitySnapshots = delayed.capturedEntitySnapshots.ifEmpty { null }
+                        capturedEntitySnapshots = delayed.capturedEntitySnapshots.ifEmpty { eventContext.capturedEntitySnapshots }
                     ).withAttackersAgainstYou(specEvent, event, delayed.sourceId, delayed.controllerId, state),
                     consumesDelayedTriggerId = if (delayed.fireOnce) delayed.id else null,
                     carriedPipeline = delayed.carriedPipelineFor(state)
@@ -1655,6 +1660,9 @@ class TriggerDetector(
     ): Boolean {
         val specEvent = spec.event
         return when (specEvent) {
+            is EventPattern.PlayerLostGameEvent -> event is com.wingedsheep.engine.core.PlayerLostEvent &&
+                (watchedEntityId == null || watchedEntityId == event.playerId) &&
+                matcher.matchesTrigger(specEvent, spec.binding, event, sourceId, controllerId, state)
             is EventPattern.UntapEvent ->
                 if (watchedEntityId != null) event is UntappedEvent && event.entityId == watchedEntityId &&
                     isWatchedObject(watchedEntityId, watchedObject, state)

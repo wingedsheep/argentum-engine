@@ -1,5 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.ody.cards
 
+import com.wingedsheep.sdk.core.Phase
+import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
@@ -16,7 +18,10 @@ val SeizeTheDay = card("Seize the Day") {
 
     spell {
         val t = target(TargetFilter.Creature)
-        effect = Effects.Untap(t) then Effects.AddCombatPhase then Effects.AddMainPhase
+        effect = Effects.Untap(t) then Effects.If(
+            Conditions.IsInPhase(Phase.PRECOMBAT_MAIN, Phase.POSTCOMBAT_MAIN, yoursOnly = false),
+            Effects.AddCombatPhase then Effects.AddMainPhase
+        )
     }
 
     keywordAbility(KeywordAbility.flashback("{2}{R}"))

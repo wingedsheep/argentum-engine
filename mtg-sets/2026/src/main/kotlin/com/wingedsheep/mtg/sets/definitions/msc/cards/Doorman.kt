@@ -22,7 +22,8 @@ val Doorman = card("Doorman") {
         val t = target(TargetFilter.Creature)
         effect = Effects.GrantStaticAbility(
             CantBeBlockedBy(blockerFilter = GameObjectFilter.Creature.powerAtMost(2) or GameObjectFilter.Creature.withSubtype("Wall")),
-            t
+            t,
+            gainsAbility = false
         )
     }
 

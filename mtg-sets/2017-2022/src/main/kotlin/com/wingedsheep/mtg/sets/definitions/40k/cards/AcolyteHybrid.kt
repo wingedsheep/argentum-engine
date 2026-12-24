@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -19,7 +20,7 @@ val AcolyteHybrid = card("Acolyte Hybrid") {
     triggeredAbility {
         trigger = Triggers.self.attacks()
         val t = target(TargetFilter.Artifact, optional = true)
-        effect = Effects.IfYouDo(Effects.Destroy(t), Effects.DrawCards(1, EffectTarget.TargetController))
+        effect = Effects.IfYouDo(Effects.Destroy(t), Effects.DrawCards(1, EffectTarget.TargetController), successCriterion = SuccessCriterion.Performed(SuccessCriterion.Action.DESTROYED))
     }
 
     metadata {

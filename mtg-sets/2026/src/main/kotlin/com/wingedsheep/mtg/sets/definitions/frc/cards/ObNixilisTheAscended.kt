@@ -42,6 +42,7 @@ val ObNixilisTheAscended = card("Ob Nixilis, the Ascended") {
             creatureTypes = setOf("Angel"),
             colors = setOf(Color.WHITE),
             keywords = setOf(Keyword.FLYING),
+            imageUri = "https://cards.scryfall.io/normal/front/1/1/1159d02c-0291-42de-91e6-e9a49d5ed968.jpg?1789737317"
         )
     }
 

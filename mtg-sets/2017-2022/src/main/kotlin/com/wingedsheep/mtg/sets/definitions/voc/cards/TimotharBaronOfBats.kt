@@ -16,6 +16,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.effects.WardCost
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.scripting.events.Recipient
@@ -63,7 +64,8 @@ val TimotharBaronOfBats = card("Timothar, Baron of Bats") {
                             Effects.LinkCollectionToPermanent(exiled, EffectTarget.IterationEntity) then
                                 Effects.GrantTriggeredAbility(bat, EffectTarget.IterationEntity, Duration.Permanent)
                         ))
-                    }
+                    },
+                    successCriterion = SuccessCriterion.Performed(SuccessCriterion.Action.EXILED)
                 )
             )
         )

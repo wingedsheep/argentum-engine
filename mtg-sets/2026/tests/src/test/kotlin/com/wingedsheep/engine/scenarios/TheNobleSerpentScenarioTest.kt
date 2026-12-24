@@ -4,6 +4,7 @@ import com.wingedsheep.engine.core.ChooseTargetsDecision
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.core.Zone
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 
@@ -31,6 +32,21 @@ class TheNobleSerpentScenarioTest : ScenarioTestBase() {
             }
             game.state.activePlayerId shouldBe game.player2Id
             game.graveyardSize(2) shouldBe 4
+        }
+
+        test("leaving the command zone in response stops the mill") {
+            val game = scenario().withPlayers()
+                .withCardInCommandZone(2, serpent)
+                .apply { repeat(4) { withCardInLibrary(2, "Forest") } }
+                .build()
+
+            game.passUntilPhase(Phase.BEGINNING, Step.UPKEEP)
+            game.state.stack.size shouldBe 1
+            val source = game.state.getZone(game.player2Id, Zone.COMMAND).single()
+            game.state = zones.moveToZone(game.state, source, Zone.HAND).state
+            game.resolveStack()
+            game.librarySize(2) shouldBe 4
+            game.graveyardSize(2) shouldBe 0
         }
 
         test("the battlefield ability returns only a sea monster creature from your own graveyard") {

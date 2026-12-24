@@ -11,6 +11,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantSubtype
 import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
 import com.wingedsheep.sdk.scripting.ModifyStats
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
@@ -45,7 +46,7 @@ val BlueMagesCane = card("Blue Mage's Cane") {
                 effect = Effects.IfYouDo(Effects.Exile(t), Effects.Pipeline {
                         val copy = copyCard(t)
                         run(Effects.May(Effects.CastFromCollectionByPaying(copy, "{3}")))
-                    })
+                    }, successCriterion = SuccessCriterion.Performed(SuccessCriterion.Action.EXILED))
             }
         )
     }

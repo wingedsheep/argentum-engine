@@ -25,7 +25,7 @@ class EdgarMasterMachinistScenarioTest : ScenarioTestBase() {
             val artifact = game.findPermanent("Ornithopter")!!
             game.state.getEntity(artifact)!!.has<TappedComponent>() shouldBe true
             val second = game.findCardsInGraveyard(1, "Sol Ring").single()
-            game.getLegalActions(1).any { (it.action as? CastSpell)?.cardId == second && it.affordable } shouldBe false
+            game.getLegalActions(1).any { (it.action as? CastSpell)?.cardId == second && it.isAffordable } shouldBe false
         }
     }
 }

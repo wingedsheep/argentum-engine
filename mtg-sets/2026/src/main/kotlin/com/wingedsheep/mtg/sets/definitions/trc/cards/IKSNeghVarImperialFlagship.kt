@@ -23,7 +23,7 @@ val IKSNeghVarImperialFlagship = card("I.K.S. Negh'Var, Imperial Flagship") {
         "10+ | Flying, vigilance"
 
     staticAbility {
-        ability = GrantKeyword(Keyword.VIGILANCE, GroupFilter((GameObjectFilter.Creature.youControl().withSubtype("Klingon") or GameObjectFilter.Creature.youControl().withSubtype("Warrior"))))
+        ability = GrantKeyword(Keyword.VIGILANCE, GroupFilter(GameObjectFilter.Permanent.youControl().withAnySubtype("Klingon", "Warrior")))
     }
 
     station()

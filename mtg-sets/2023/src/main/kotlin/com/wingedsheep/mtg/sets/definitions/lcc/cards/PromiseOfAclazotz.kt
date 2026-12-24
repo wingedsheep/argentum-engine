@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 
 val PromiseOfAclazotz = card("Promise of Aclazotz") {
     manaCost = "{1}{B}"
@@ -21,7 +22,7 @@ val PromiseOfAclazotz = card("Promise of Aclazotz") {
         trigger = Triggers.you.beginningOf(Step.END)
         optional = true
         effect = Effects.IfYouDo(Effects.SacrificeOwn(GameObjectFilter.Creature.notSubtype(Subtype.DEMON)),
-            Effects.CreateTokenCopyOfChosenPermanent(GameObjectFilter.Creature.token()))
+            Effects.CreateTokenCopyOfChosenPermanent(GameObjectFilter.Creature.token()), successCriterion = SuccessCriterion.PermanentsSacrificed)
     }
 
     adventure("Foul Rebirth") {
@@ -37,7 +38,9 @@ val PromiseOfAclazotz = card("Promise of Aclazotz") {
                 colors = setOf(Color.WHITE, Color.BLACK),
                 keywords = setOf(Keyword.FLYING),
                     imageUri = "https://cards.scryfall.io/normal/front/3/0/3005eb0a-5c96-4a07-a6b9-a907d1095cdf.jpg?1783913605"
-                ))
+                ),
+                    successCriterion = SuccessCriterion.PermanentsSacrificed
+                )
         }
     }
 

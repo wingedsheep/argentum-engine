@@ -14,6 +14,7 @@ import com.wingedsheep.sdk.scripting.ModifyStats
 import com.wingedsheep.sdk.scripting.conditions.PlayerHasDesignation
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val TheSpearOfBashenga = card("The Spear of Bashenga") {
     manaCost = "{4}{W}"
@@ -41,7 +42,10 @@ val TheSpearOfBashenga = card("The Spear of Bashenga") {
 
     triggeredAbility {
         trigger = Triggers.attached.attacks()
-        triggerRestriction = PlayerHasDesignation(Player.DefendingPlayer, PlayerDesignation.MONARCH)
+        triggerRestriction = Conditions.All(
+            Conditions.TargetMatchesFilter(GameObjectFilter.Creature.attackingAnOpponent(), EffectTarget.EquippedCreature),
+            PlayerHasDesignation(Player.DefendingPlayer, PlayerDesignation.MONARCH)
+        )
         val t = target(TargetFilter(GameObjectFilter.NonlandPermanent.tapped().defendingPlayerControls()))
         effect = Effects.Destroy(t)
     }

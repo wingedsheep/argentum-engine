@@ -163,7 +163,8 @@ data class LifeChangedEvent(
     val oldLife: Int,
     val newLife: Int,
     val reason: LifeChangeReason,
-    val firstThisTurn: Boolean = false
+    val firstThisTurn: Boolean = false,
+    val causeControllerId: EntityId? = null
 ) : GameEvent
 
 @Serializable
@@ -2397,8 +2398,25 @@ enum class GameEndReason {
 data class PlayerLostEvent(
     val playerId: EntityId,
     val reason: GameEndReason,
-    val message: String? = null
-) : GameEvent
+    val message: String? = null,
+    val artifactsAndCreatures: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot> = emptyList()
+) : GameEvent {
+    /** Capture before CR 800.4 removes the objects or ends control-changing effects. */
+    fun capturePermanents(state: com.wingedsheep.engine.state.GameState): PlayerLostEvent {
+        if (state.delayedTriggers.none {
+                (it.watchedEntityId == null || it.watchedEntityId == playerId) &&
+                    (it.trigger?.event as? com.wingedsheep.sdk.scripting.EventPattern.PlayerLostGameEvent)
+                        ?.captureArtifactsAndCreatures == true
+            }) return this
+        val projected = state.projectedState
+        return copy(artifactsAndCreatures = state.getBattlefield().mapNotNull { id ->
+            if (projected.getController(id) == playerId &&
+                (projected.isCreature(id) || projected.hasType(id, "ARTIFACT"))
+            ) com.wingedsheep.engine.state.components.identity.captureCopiableSnapshot(state, id)
+            else null
+        })
+    }
+}
 
 /**
  * A player left the game and their "leaving the game" processing (CR 800.4a–c) was
@@ -2964,7 +2982,7 @@ data class PlayerActionPermissionsChangedEvent(val playerId: EntityId) : GameEve
 
 @Serializable
 @SerialName("PlayerActionTakenEvent")
-data class PlayerActionTakenEvent(val playerId: EntityId, val description: String) : GameEvent
+data class PlayerActionTakenEvent(val playerId: EntityId, val description: String, val randomChoice: Boolean = false) : GameEvent
 
 /** The rule used to declare blockers changed. */
 @Serializable

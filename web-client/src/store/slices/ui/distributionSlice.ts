@@ -236,13 +236,14 @@ export const createDistributionSlice: SliceCreator<DistributionSlice> = (set, ge
   },
 })
 
-/** Counters allocated so far across every object and counter type in a counter distribution. */
+/** A single-permanent cost locks to the first source until its allocation is cleared. */
 export function counterSourceLocked(state: CounterDistributionState, id: EntityId): boolean {
   if (!state.actionInfo?.additionalCostInfo?.counterRemovalSingleObject) return false
   return Object.entries(state.distribution).some(([source, counts]) =>
     source !== id && Object.values(counts).some(count => count > 0))
 }
 
+/** Counters allocated so far across every object and counter type in a counter distribution. */
 export function totalAllocated(distribution: Readonly<Record<string, Readonly<Record<string, number>>>>): number {
   let sum = 0
   for (const byType of Object.values(distribution)) {

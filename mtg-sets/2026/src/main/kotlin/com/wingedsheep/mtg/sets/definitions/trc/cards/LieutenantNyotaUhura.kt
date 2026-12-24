@@ -28,8 +28,10 @@ val LieutenantNyotaUhura = card("Lieutenant Nyota Uhura") {
         effect = Effects.Pipeline {
             val cards = gather(CardSource.TopOfLibrary(DynamicAmounts.differentlyNamedLandsYouControl(), player = Player.TargetOpponent))
             exile(cards)
-            val cast = chooseSpell(cards, filter = GameObjectFilter.Instant or GameObjectFilter.Sorcery)
-            run(Effects.CastFromCollectionWithoutPayingCost(cast))
+            val choice = chooseSpell(cards, filter = GameObjectFilter.Instant or GameObjectFilter.Sorcery)
+            val cast = runStoringCollection { key ->
+                Effects.CastFromCollectionWithoutPayingCost(choice, storeCastTo = key)
+            }
             toLibraryBottom(exclude(cards, cast), Player.TargetOpponent, order = CardOrder.Random)
         }
     }

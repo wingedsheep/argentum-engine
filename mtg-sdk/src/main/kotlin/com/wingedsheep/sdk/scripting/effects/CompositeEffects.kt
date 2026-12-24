@@ -616,6 +616,16 @@ sealed interface SuccessCriterion {
     @SerialName("SuccessCriterion.Transformed")
     @Serializable
     data object Transformed : SuccessCriterion
+
+    /** Check the action's emitted events, including events accumulated across resolution prompts. */
+    @SerialName("SuccessCriterion.Performed")
+    @Serializable
+    data class Performed(val action: Action) : SuccessCriterion
+
+    @Serializable
+    enum class Action {
+        DREW_CARD, COUNTERED_ABILITY, FOUGHT, DESTROYED, EXILED, RETURNED_TO_HAND, MOVED_TO_LIBRARY
+    }
 }
 
 /**

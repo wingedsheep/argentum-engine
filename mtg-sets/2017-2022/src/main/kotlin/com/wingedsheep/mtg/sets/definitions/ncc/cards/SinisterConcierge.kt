@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -23,8 +24,15 @@ val SinisterConcierge = card("Sinister Concierge") {
     triggeredAbility {
         trigger = Triggers.self.dies()
         val t = target(TargetFilter.Creature, optional = true)
-        effect = Effects.May(Effects.IfYouDo(Effects.Exile(EffectTarget.Self, fromZone = Zone.GRAVEYARD), Effects.Suspend(EffectTarget.Self, 3) then
-            Effects.IfYouDo(Effects.Exile(t), Effects.Suspend(t, 3))))
+        val exiled = SuccessCriterion.Performed(SuccessCriterion.Action.EXILED)
+        effect = Effects.May(
+            Effects.IfYouDo(
+                Effects.Exile(EffectTarget.Self, fromZone = Zone.GRAVEYARD),
+                Effects.Suspend(EffectTarget.Self, 3) then
+                    Effects.IfYouDo(Effects.Exile(t), Effects.Suspend(t, 3), successCriterion = exiled),
+                successCriterion = exiled
+            )
+        )
     }
 
     metadata {

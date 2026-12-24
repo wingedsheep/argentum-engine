@@ -20,7 +20,7 @@ val OriginOfIronMan = card("Origin of Iron Man") {
         "III — You may put an artifact card with mana value 5 or less from your hand onto the battlefield."
 
     sagaChapter(1) {
-        val t = target(TargetFilter.Creature)
+        val t = target(TargetFilter.Creature, optional = true)
         effect = Effects.Tap(t) then Effects.GrantKeyword(AbilityFlag.DOESNT_UNTAP, t, Duration.WhileSourceOnBattlefield("this Saga"))
     }
 

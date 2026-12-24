@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.references.Player
 
 val ChekovAndMccoy = card("Chekov and McCoy") {
     manaCost = "{3}{G}{U}"
@@ -17,7 +18,7 @@ val ChekovAndMccoy = card("Chekov and McCoy") {
         "this only once each turn."
 
     triggeredAbility {
-        trigger = Triggers.self.getsCounters(CounterType.PLUS_ONE_PLUS_ONE)
+        trigger = Triggers.self.getsCounters(CounterType.PLUS_ONE_PLUS_ONE, by = Player.You)
         optional = true
         effectOncePerTurn = true
         effect = Effects.DrawCards(DynamicAmounts.triggerCountersPlaced())
