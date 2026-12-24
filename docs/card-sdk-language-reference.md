@@ -19054,6 +19054,9 @@ All "source matches X" conditions desugar to `Conditions.SourceMatches(filter)`,
 that works in both resolution and static-ability (projection) contexts.
 
 - `SourceMatches(filter)` — source entity matches a `GameObjectFilter`
+  (when a triggered ability's source has left the battlefield, it is read as it last existed there —
+  Phyrexian Totem's "if it's a creature" stays true for a Totem the damage killed; `onBattlefield()`
+  still asks where it is now)
   (`EntityMatches(EffectTarget.Self, filter)`).
 - `SourceIsAttacking` — source is attacking.
 - `SourceIsBlocking` — source is blocking.

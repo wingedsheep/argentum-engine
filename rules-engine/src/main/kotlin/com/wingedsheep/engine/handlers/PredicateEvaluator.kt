@@ -269,13 +269,38 @@ class PredicateEvaluator(
         filter: GameObjectFilter,
         context: PredicateContext,
         zone: Zone? = null,
-    ): Boolean {
-        return filter.matchesFilterTree { node ->
-            val controller = node.controllerPredicate
-            (controller == null || matchesSnapshotController(state, snapshot, controller, context)) &&
-                node.statePredicates.all { matchesSnapshotState(state, snapshot, it, context, zone) == true } &&
-                node.cardPredicates.all { matchesSnapshotPredicate(state, snapshot, it, context) == true }
-        }
+    ): Boolean = matchesSnapshot(state, snapshot, filter, context, zone, unknownAs = false)
+
+    /**
+     * [matchesSnapshot], but null when the answer turns on something the snapshot doesn't carry, for
+     * a caller with another place to look.
+     */
+    fun matchesSnapshotOrNull(
+        state: GameState,
+        snapshot: EntitySnapshot,
+        filter: GameObjectFilter,
+        context: PredicateContext,
+        zone: Zone? = null,
+    ): Boolean? {
+        // The filter tree is monotone in its predicates, so an unknown one decides the answer
+        // exactly when reading it as true and as false disagree.
+        val atLeast = matchesSnapshot(state, snapshot, filter, context, zone, unknownAs = false)
+        val atMost = matchesSnapshot(state, snapshot, filter, context, zone, unknownAs = true)
+        return atLeast.takeIf { it == atMost }
+    }
+
+    private fun matchesSnapshot(
+        state: GameState,
+        snapshot: EntitySnapshot,
+        filter: GameObjectFilter,
+        context: PredicateContext,
+        zone: Zone?,
+        unknownAs: Boolean,
+    ): Boolean = filter.matchesFilterTree { node ->
+        val controller = node.controllerPredicate
+        (controller == null || matchesSnapshotController(state, snapshot, controller, context)) &&
+            node.statePredicates.all { matchesSnapshotState(state, snapshot, it, context, zone) ?: unknownAs } &&
+            node.cardPredicates.all { matchesSnapshotPredicate(state, snapshot, it, context) ?: unknownAs }
     }
 
     /**
