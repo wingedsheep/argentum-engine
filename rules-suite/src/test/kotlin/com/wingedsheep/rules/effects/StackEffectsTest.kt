@@ -42,6 +42,16 @@ class StackEffectsTest : RulesTest({
             countered(Effects.CounterSpellToBattlefield()).controller shouldBe you
             countered(Effects.CounterSpellToLibrary(LibraryChoicePosition.Top)) shouldBe opponent.library.first()
         }
+        fact("onto the top or bottom of a library, as you choose") {
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            for (position in listOf("top", "bottom")) {
+                val bear = opponent.casts(creature(1, 1))
+                val memoryLapse = Effects.CounterSpellToLibrary(LibraryChoicePosition.Top, LibraryChoicePosition.Bottom)
+                you.resolves(instant { target(TargetFilter.SpellOnStack); effect = memoryLapse }, bear)
+                chooseOption(position)
+                (if (position == "top") opponent.library.first() else opponent.library.last()) shouldBe bear
+            }
+        }
         fact("unless its controller pays, a fixed or counted amount") {
             fun Game.taxed(effect: Effect): Obj {
                 val bear = opponent.casts(creature(1, 1))

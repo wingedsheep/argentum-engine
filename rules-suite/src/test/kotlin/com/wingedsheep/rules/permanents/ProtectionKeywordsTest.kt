@@ -33,6 +33,21 @@ class ProtectionKeywordsTest : RulesTest({
             opponent.resolves(damageSpell(1, "{B}"), bear)
             bear.damage shouldBe 1
         }
+        fact("given to a creature, whole or from a quality") {
+            val (safe, warded) = List(2) { you.controls(creature(2, 2)) }
+            you.does(safe) { Effects.GrantHexproof(it) }
+            you.does(warded) { Effects.GrantHexproofFrom(ProtectionScope.Colors(setOf(Color.RED)), it) }
+            illegal { opponent.casts(damageSpell(1, "{B}"), safe) }
+            illegal { opponent.casts(damageSpell(1, "{R}"), warded) }
+            opponent.resolves(damageSpell(1, "{B}"), warded)
+            warded.damage shouldBe 1
+        }
+        fact("a player with hexproof from a quality") {
+            you.does(Effects.GrantHexproofFrom(ProtectionScope.Colors(setOf(Color.RED))))
+            illegal { opponent.casts(damageSpell(1, "{R}"), you) }
+            opponent.resolves(damageSpell(1, "{B}"), you)
+            you.life shouldBe 19
+        }
         rule("702.11c", "a player with hexproof can't be targeted by opponents") {
             you.resolves(spell(Effects.GrantHexproof()))
             illegal { opponent.casts(damageSpell(1), you) }
@@ -46,6 +61,11 @@ class ProtectionKeywordsTest : RulesTest({
             val bear = you.controls(creature(2, 2, Keyword.SHROUD))
             illegal { opponent.casts(destroySpell, bear) }
             illegal { you.casts(destroySpell, bear) }
+        }
+        rule("702.18a", "a player with shroud can't be targeted, by anyone") {
+            you.does(Effects.GrantShroud())
+            illegal { opponent.casts(damageSpell(1), you) }
+            illegal { you.casts(damageSpell(1), you) }
         }
     }
 

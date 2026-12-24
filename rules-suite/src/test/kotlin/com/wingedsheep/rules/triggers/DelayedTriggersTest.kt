@@ -76,4 +76,22 @@ class DelayedTriggersTest : RulesTest({
             you.life shouldBe 21
         }
     }
+
+    section("Watching one creature") {
+        rule("603.7a", "for what it blocks or is blocked by") {
+            val bear = you.controls(creature(2, 2))
+            you.does(bear) {
+                Effects.CreateDelayedTrigger(
+                    trigger = Triggers.self.blocksOrBecomesBlocked(Filter.Creature), watchedTarget = it,
+                    effect = Effects.Destroy(EffectTarget.TriggeringEntity),
+                )
+            }
+            val blockers = List(2) { opponent.controls(creature(0, 9)) }
+            attack(bear)
+            advanceTo(Step.DECLARE_BLOCKERS)
+            block(blockers[0] to bear, blockers[1] to bear)
+            resolve()
+            blockers.map { it.inGraveyard } shouldBe listOf(true, true)
+        }
+    }
 })

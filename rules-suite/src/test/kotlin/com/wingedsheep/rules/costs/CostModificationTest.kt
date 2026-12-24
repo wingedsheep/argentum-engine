@@ -119,6 +119,13 @@ class CostModificationTest : RulesTest({
             }, host)
             you.casts(artifact("{4}"), paying = "{1}")
         }
+        rule("604.3", "power, even one that is counted") {
+            you.controls(static(ModifySpellCost(SpellCostTarget.YouCast(Filter.Creature.powerAtLeast(4)), CostModification.ReduceGeneric(2))))
+            fun mob() = creature(0, 0, cost = "{4}") { dynamicStats(DynamicAmounts.battlefield(Player.You, Filter.Artifact).count(), powerOffset = 2) }
+            you.resolves(mob(), paying = "{4}")
+            repeat(2) { you.controls(artifact()) }
+            you.resolves(mob(), paying = "{2}")
+        }
         rule("607.2d", "chosen color it is") {
             you.casts(artifact {
                 replacementEffect(EntersWithChoice(ChoiceType.COLOR, colorCount = 2))

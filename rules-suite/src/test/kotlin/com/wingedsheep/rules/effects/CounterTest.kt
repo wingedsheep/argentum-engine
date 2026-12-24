@@ -53,6 +53,12 @@ class CounterTest : RulesTest({
             if (decision != null) chooseOption(0)
             bear.counters(plusOne) shouldBe 2
         }
+        fact("another of a kind you choose, when it has several") {
+            val bear = you.controls(creature(1, 1)).withCounters(plusOne, 1).withCounters(charge, 1)
+            you.does(bear) { Effects.AddCountersOfChosenKind(it) }
+            chooseOption("charge")
+            (bear.counters(plusOne) to bear.counters(charge)) shouldBe (1 to 2)
+        }
         fact("twice as many") {
             val bear = you.controls(creature(1, 1)).withCounters(plusOne, 3)
             you.does(bear) { Effects.DoubleCounters(target = it) }
@@ -96,6 +102,13 @@ class CounterTest : RulesTest({
             val army = you.creatures.single()
             army.stats shouldBe (3 to 3)
             army.subtypes shouldContainAll listOf("Army", "Orc", "Zombie")
+        }
+        rule("701.47a", "amass puts its counters on the Army you choose") {
+            val armies = List(2) { you.controls(creature(1, 1, type = "Creature — Zombie Army")) }
+            you.does(Effects.Amass(2, "Orc"))
+            choose(armies[1])
+            armies.map { it.stats } shouldBe listOf(1 to 1, 3 to 3)
+            ("Orc" in armies[1].subtypes) shouldBe true
         }
         rule("107.14", "energy is paid from the counters you have") {
             you.does(Effects.GetEnergy(3))

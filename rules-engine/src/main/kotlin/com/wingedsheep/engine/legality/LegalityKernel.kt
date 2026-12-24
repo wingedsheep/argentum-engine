@@ -2,6 +2,7 @@ package com.wingedsheep.engine.legality
 
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.actions.spell.CastZoneResolver
 import com.wingedsheep.engine.mechanics.OnceOnlyActivationAllowance
 import com.wingedsheep.engine.registry.CardRegistry
@@ -267,10 +268,9 @@ class LegalityKernel(
             }
             if (cap != null && card.manaCost.cmc > cap) return false
         }
-        return CastZoneResolver.matchesCardFilter(
-            card, grant.filter, state, granter.granterId, state.projectedState.colorSetOf(cardId),
-            subtypes = CastZoneResolver.effectiveSubtypes(state, cardId, card),
-            grantedKeywords = state.projectedState.offBattlefieldGrantedKeywords(state, cardId),
+        return conditionEvaluator.predicates.matches(
+            state, state.projectedState, cardId, grant.filter,
+            PredicateContext(controllerId = playerId, sourceId = granter.granterId),
         )
     }
 

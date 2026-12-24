@@ -3400,10 +3400,10 @@ class CastFromZoneEnumerator(
         fun splits(offer: LegalAction): Boolean = (offer.action as? CastSpell)
             ?.let { it.cardId == topCardId && !it.castFaceDown && it.faceIndex == null } == true
         if (result.none(::splits)) return
-        val card = state.getEntity(topCardId)?.get<CardComponent>() ?: return
+        val asking = PredicateContext(controllerId = context.playerId)
         val riders = zones.findTopLibraryCastRiders(state, context.playerId, topCardId)
             .map { it.rider }.distinct()
-            .filter { CastZoneResolver.matchesCardFilter(card, it.spellFilter) }
+            .filter { context.predicateEvaluator.matches(state, state.projectedState, topCardId, it.spellFilter, asking) }
         if (riders.size < 2) return
         val offers = result.flatMap { offer ->
             if (!splits(offer)) listOf(offer) else riders.map { rider ->

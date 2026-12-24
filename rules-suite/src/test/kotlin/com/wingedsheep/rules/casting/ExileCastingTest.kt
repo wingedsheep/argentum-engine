@@ -55,6 +55,16 @@ class ExileCastingTest : RulesTest({
             rift.onBattlefield shouldBe true
             attack(rift)
         }
+        rule("107.3d", "X is chosen as it is suspended, and is its number of time counters") {
+            val chronicler = you.holds(creature(1, 1, cost = "{6}") {
+                keywordAbility(KeywordAbility.Suspend(ManaCost.parse("{X}{W}"), timeCounters = null, minimumXValue = 1))
+            })
+            repeat(4) { you.controls(land("Basic Land — Plains")) }
+            you.takes { SuspendCardFromHand(it, chronicler.id, PaymentStrategy.AutoPay) }
+            chooseNumber(2)
+            chronicler.counters(CounterType.TIME) shouldBe 2
+            you.battlefield.count { it.isTapped } shouldBe 3
+        }
     }
 
     keyword(Keyword.REBOUND) {

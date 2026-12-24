@@ -100,6 +100,18 @@ class CardFramesTest : RulesTest({
             resolve()
             you.creatures.map { it.name } shouldContain "Reward"
         }
+        rule("310.11", "gets a new protector when its protector leaves the game", players = 4) {
+            val siege = you.casts(permanent("Battle — Siege") { startingDefense = 3 })
+            resolveTop()
+            chooseOption(0)
+            opponent.does(Effects.LoseGame(EffectTarget.Controller))
+            chooseOption(1)
+            val guard = seats[3].controls(creature(0, 4))
+            val raider = you.controls(creature(1, 1))
+            attack(raider, defender = siege)
+            advanceTo(Step.DECLARE_BLOCKERS)
+            block(guard to raider)
+        }
         rule("120.3h", "loses a defense counter for each damage dealt to it") {
             val siege = you.resolves(permanent("Battle — Siege") { startingDefense = 5 })
             you.does(siege) { Effects.DealDamage(2, it) }

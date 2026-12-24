@@ -1,12 +1,19 @@
 package com.wingedsheep.rules.support
 
+import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.event.TriggerContext
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
+import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.rules.coverage.Vocabulary
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Triggers
+import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.scripting.CantBlock
+import com.wingedsheep.sdk.scripting.CostModification
+import com.wingedsheep.sdk.scripting.ModifySpellCost
+import com.wingedsheep.sdk.scripting.SpellCostTarget
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.conditions.Condition
@@ -46,30 +53,73 @@ fun Game.matching(
 }
 
 /**
- * The same words read by the two other readers they have: a static ability picking its group while
- * characteristics are still being worked out, and an ability looking back at a permanent that left.
+ * The same words read by the other readers they have: a static ability picking its group while
+ * characteristics are still being worked out, what such spells cost, an ability looking back at a
+ * permanent that left, and abilities that trigger as such a permanent enters or leaves.
  */
 private fun Game.requireEveryReaderAgrees(filter: GameObjectFilter, by: Seat, direct: Set<Obj>) {
+    if (notReadByStatics.none { it in filter.toString() }) aStaticGroupAgrees(filter, by, direct)
+    if (filter.statePredicates.isEmpty() && filter.controllerPredicate == null) spellCostsAgree(filter, by, direct)
+    departuresAndArrivalsAgree(filter, by, direct)
+}
+
+private fun Game.aStaticGroupAgrees(filter: GameObjectFilter, by: Seat, direct: Set<Obj>) {
     val before = state
-    if (notReadByStatics.none { it in filter.toString() }) {
-        val free = battlefield.filterNot { before.projectedState.cantBlock(it.id) }
-        by.controls(static(CantBlock(GroupFilter(filter))))
-        val grouped = free.filterTo(mutableSetOf()) { state.projectedState.cantBlock(it.id) }
-        driver.replaceState(before)
-        check(grouped == free.filterTo(mutableSetOf()) { it in direct }) {
-            "As the group of a static ability, $filter is $grouped instead of $direct"
-        }
+    val free = battlefield.filterNot { before.projectedState.cantBlock(it.id) }
+    by.controls(static(CantBlock(GroupFilter(filter))))
+    val grouped = free.filterTo(mutableSetOf()) { state.projectedState.cantBlock(it.id) }
+    driver.replaceState(before)
+    check(grouped == free.filterTo(mutableSetOf()) { it in direct }) {
+        "As the group of a static ability, $filter is $grouped instead of $direct"
     }
+}
+
+private fun Game.spellCostsAgree(filter: GameObjectFilter, by: Seat, direct: Set<Obj>) {
+    val before = state
+    fun costs() = by.hand.filterNot { state.getEntity(it.id)!!.get<CardComponent>()!!.typeLine.isLand }.associateWith {
+        driver.services.costCalculator.calculateEffectiveCost(state, driver.services.cardRegistry.requireCard(it.name!!), by.id, spellId = it.id)
+    }
+    val normally = costs()
+    by.controls(static(ModifySpellCost(SpellCostTarget.YouCast(filter), CostModification.IncreaseGeneric(1))))
+    costs().forEach { (spell, cost) ->
+        check((cost != normally[spell]) == spell in direct) { "\"$filter spells cost {1} more\" is wrong about ${spell.name}" }
+    }
+    driver.replaceState(before)
+}
+
+private fun Game.departuresAndArrivalsAgree(filter: GameObjectFilter, by: Seat, direct: Set<Obj>) {
+    val before = state
+    /** What a departed permanent's last-known information can't tell, no such trigger asks. */
+    val answerable = mutableSetOf<Obj>()
     for (permanent in battlefield) {
         val left = driver.services.zones.moveToZone(before, permanent.id, Zone.GRAVEYARD)
         val lastKnown = left.events.filterIsInstance<ZoneChangeEvent>().firstOrNull()?.lastKnown ?: continue
         val answer = driver.services.predicateEvaluator.matchesSnapshotOrNull(
             left.state, lastKnown, filter, PredicateContext(controllerId = by.id), Zone.BATTLEFIELD,
         )
+        if (answer != null) answerable += permanent
         check(answer == null || answer == permanent in direct) {
             "Once ${permanent.name} has left, whether it was $filter reads $answer"
         }
     }
+    val watcher = by.controls(enchantment {
+        countsEach(Triggers.a(filter).leaves())
+        countsEach(Triggers.a(filter).enters())
+    })
+    val watched = state
+    fun triggersOn(state: GameState, events: List<GameEvent>) =
+        driver.services.triggerDetector.detectTriggers(state, events).any { it.sourceId == watcher.id }
+    for (permanent in battlefield - watcher) {
+        val left = driver.services.zones.moveToZone(watched, permanent.id, Zone.GRAVEYARD)
+        check(permanent !in answerable || triggersOn(left.state, left.events) == permanent in direct) {
+            "\"Whenever $filter leaves the battlefield\" is wrong about ${permanent.name}"
+        }
+        val entered = ZoneChangeEvent(permanent.id, permanent.name.orEmpty(), Zone.HAND, Zone.BATTLEFIELD, permanent.owner.id)
+        check(triggersOn(watched, listOf(entered)) == permanent in direct) {
+            "\"Whenever $filter enters\" is wrong about ${permanent.name}"
+        }
+    }
+    driver.replaceState(before)
 }
 
 /** Words no static ability uses to pick its group: they are only read directly. */

@@ -1,13 +1,12 @@
 package com.wingedsheep.engine.event
 
 import com.wingedsheep.engine.handlers.predicates.matchesFilterTree
-import com.wingedsheep.engine.mechanics.ManaValues
-import com.wingedsheep.engine.mechanics.layers.containsKeyword
 import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
-import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
-import com.wingedsheep.engine.handlers.predicates.isModified
 
+import com.wingedsheep.engine.state.components.stack.EntitySnapshot
+import com.wingedsheep.sdk.scripting.predicates.CardPredicate
+import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
@@ -1889,446 +1888,90 @@ class TriggerMatcher(
             TriggerBinding.ATTACHED -> return false // handled by AttachmentTriggerDetector
         }
 
-        // Check filter
-        if (trigger.filter != GameObjectFilter.Any) {
-            val projected = state.projectedState
-            // Check card predicates (creature type, subtype, etc.)
-            // Note: entity may not exist in state if it was a token cleaned up by SBAs.
-            // In that case, fall back to lastKnownTypeLine from the event.
-            val entity = state.getEntity(event.entityId)
-            val cardComponent = entity?.get<CardComponent>()
-            // For permanents leaving the battlefield, prefer lastKnownTypeLine since it
-            // captures the projected types/subtypes at the moment of leaving (e.g., a creature
-            // that was a Food artifact only because of Ygra's continuous effect). The base
-            // cardComponent.typeLine in the new zone has only the printed types.
-            val typeLine = if (trigger.from == Zone.BATTLEFIELD && event.isBattlefieldDeparture && event.lastKnown?.typeLine != null) {
-                event.lastKnown.typeLine
-            } else {
-                cardComponent?.typeLine ?: event.lastKnown?.typeLine
-            }
-            val isFaceDown = entity?.has<FaceDownComponent>() == true
-            // A permanent still on the battlefield after entering is matched by its projected card
-            // types, not its printed ones: an artifact animated by March of the Machines enters as
-            // an artifact creature, so "whenever a creature you control enters" sees it. Empty when
-            // the entrant has no projection entry (it already left again), which falls back to LKI.
-            val liveEntryTypes = if (event.toZone == Zone.BATTLEFIELD) projected.getTypes(event.entityId) else emptySet()
-
-            // LKI-aware predicate evaluation. Composites (Or/And/Not — e.g. the collapsed
-            // `Artifact or Creature` union on Tarrian's Soulcleaver) must recurse through THIS
-            // function, not fall through to the live-entity path: a token is swept by 704.5d
-            // before the matcher runs, so the generic cardComponent-based path returns false for
-            // every predicate inside the composite and the trigger silently misses token deaths.
-            val lastKnownColors = event.lastKnown?.colors?.takeIf { event.isBattlefieldDeparture }
-
-            fun matchesOnEntity(predicate: com.wingedsheep.sdk.scripting.predicates.CardPredicate): Boolean {
-                if (cardComponent == null) return false
-                return matchesCardPredicate(
-                    predicate, cardComponent, projected, event.entityId, isFaceDown,
-                    lastKnownPower = event.lastKnown?.power,
-                    lastKnownToughness = event.lastKnown?.toughness,
-                    lastKnownWasToken = event.lastKnown?.wasToken == true,
-                    lastKnownBasePower = event.lastKnown?.basePower,
-                    lastKnownBaseToughness = event.lastKnown?.baseToughness
-                )
-            }
-
-            fun matchesLkiPredicate(predicate: com.wingedsheep.sdk.scripting.predicates.CardPredicate): Boolean {
-                if (liveEntryTypes.isNotEmpty()) {
-                    projectedCardTypeMatch(predicate, liveEntryTypes, isFaceDown)?.let { return it }
-                }
-                return when (predicate) {
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsCreature -> {
-                        // For dying creatures: use base state (they're already in graveyard)
-                        // Face-down permanents are 2/2 creatures (Rule 708.2) and count.
-                        isFaceDown || typeLine?.isCreature == true
-                    }
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsPermanent -> {
-                        // LKI-safe permanent check. Anything that left the battlefield was, by
-                        // definition, a permanent — but a *token* is swept from the game by 704.5d
-                        // before this matcher runs, so its live CardComponent is gone and the generic
-                        // `else` branch below would return false. Read the last-known type line
-                        // (captured on the event, like IsCreature/IsLand above) instead. Without this,
-                        // "whenever another permanent you control leaves the battlefield" (Suki,
-                        // Courageous Rescuer) silently misses a leaving token.
-                        isFaceDown || typeLine?.isPermanent == true
-                    }
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsLand ->
-                        typeLine?.isLand == true
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsArtifact ->
-                        typeLine?.isArtifact == true
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsEnchantment ->
-                        typeLine?.isEnchantment == true
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasSubtype -> {
-                        // For entering creatures: use projected state (they're on battlefield)
-                        // For dying creatures: use base state (they're in graveyard, no projected subtypes)
-                        if (event.toZone == Zone.BATTLEFIELD) {
-                            projected.hasSubtype(event.entityId, predicate.subtype.value)
-                        } else {
-                            !isFaceDown && typeLine?.hasSubtype(predicate.subtype) == true
-                        }
-                    }
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasAnyOfSubtypes -> {
-                        // Same LKI handling as HasSubtype, for the "any one of these subtypes"
-                        // (OR) form used by the Outlaw subtype group. For dying/leaving creatures
-                        // the entity (and its CardComponent) may already be gone, so read the
-                        // last-known type line rather than the generic cardComponent path.
-                        if (event.toZone == Zone.BATTLEFIELD) {
-                            predicate.subtypes.any { projected.hasSubtype(event.entityId, it.value) }
-                        } else {
-                            !isFaceDown && typeLine != null && predicate.subtypes.any { typeLine.hasSubtype(it) }
-                        }
-                    }
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasKeyword -> {
-                        // For entering creatures: use projected state (they're on battlefield)
-                        // For dying/leaving creatures: use lastKnownKeywords from the event since
-                        // the creature is no longer on the battlefield and projected state won't
-                        // have its keywords (e.g., Jackdaw Savior: "whenever a creature you control
-                        // with flying dies").
-                        if (event.isBattlefieldDeparture && event.lastKnown?.keywords?.isNotEmpty() == true) {
-                            event.lastKnown.keywords.containsKeyword(predicate.keyword)
-                        } else {
-                            projected.hasKeyword(event.entityId, predicate.keyword)
-                        }
-                    }
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.NotKeyword -> {
-                        // The mirror of HasKeyword: "whenever a creature you control without flying
-                        // dies" (Luminous Broodmoth) must read the keywords it died with. The generic
-                        // path below reads post-death projected state, where every keyword is gone,
-                        // so a dying flyer would match.
-                        if (event.isBattlefieldDeparture && event.lastKnown?.keywords?.isNotEmpty() == true) {
-                            !event.lastKnown.keywords.containsKeyword(predicate.keyword)
-                        } else {
-                            !projected.hasKeyword(event.entityId, predicate.keyword)
-                        }
-                    }
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasChosenSubtype -> {
-                        // Resolve the chosen subtype from the trigger source's CastChoicesComponent
-                        // and check that the entering/leaving entity has that subtype.
-                        val chosenType = state.getEntity(sourceId)
-                            ?.chosenSubtype()
-                            ?: return false
-                        val hasSubtype = if (event.toZone == Zone.BATTLEFIELD) {
-                            projected.hasSubtype(event.entityId, chosenType)
-                        } else {
-                            typeLine?.subtypes?.any { it.value.equals(chosenType, ignoreCase = true) } == true
-                        }
-                        val isChangelingCreatureType = cardComponent != null &&
-                            Keyword.CHANGELING in cardComponent.baseKeywords &&
-                            chosenType in Subtype.ALL_CREATURE_TYPES
-                        hasSubtype || isChangelingCreatureType
-                    }
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsNontoken -> {
-                        // Token-ness is intrinsic; LKI is required because 704.5d sweeps the
-                        // token entity before the matcher runs on death triggers, and the
-                        // entity may also be unreachable after a bounce/exile by the time
-                        // we check. For enter-battlefield events the entity is still in state
-                        // and lastKnownWasToken is not populated — read TokenComponent live.
-                        val isToken = if (event.isBattlefieldDeparture) {
-                            event.lastKnown?.wasToken == true
-                        } else {
-                            entity?.has<com.wingedsheep.engine.state.components.identity.TokenComponent>() == true
-                        }
-                        !isToken
-                    }
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsToken -> {
-                        if (event.isBattlefieldDeparture) {
-                            event.lastKnown?.wasToken == true
-                        } else {
-                            entity?.has<com.wingedsheep.engine.state.components.identity.TokenComponent>() == true
-                        }
-                    }
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.Or ->
-                        predicate.predicates.any { matchesLkiPredicate(it) }
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.And ->
-                        predicate.predicates.all { matchesLkiPredicate(it) }
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.Not ->
-                        !matchesLkiPredicate(predicate.predicate)
-                    // A permanent that left is matched by the colors it left with, frozen on the
-                    // event (none while face down); in its new zone it has only its printed colors.
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasColor ->
-                        lastKnownColors?.let { predicate.color.name in it } ?: matchesOnEntity(predicate)
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.NotColor ->
-                        lastKnownColors?.let { predicate.color.name !in it } ?: matchesOnEntity(predicate)
-                    else -> matchesOnEntity(predicate)
-                }
-            }
-
-            // Control uses the last controller on departure, projected control on entry,
-            // and ownership between other zones. Ownership always follows the card.
-            fun matchesController(pred: ControllerPredicate): Boolean {
-                val effectiveController = event.lastKnown?.controllerId
-                    ?: projected.getController(event.entityId)
-                    ?: event.ownerId
-                return pred.evaluateWith { leaf ->
-                    when (leaf) {
-                        is ControllerPredicate.ControlledByYou -> effectiveController == controllerId
-                        is ControllerPredicate.ControlledByOpponent -> state.areOpponents(effectiveController, controllerId)
-                        is ControllerPredicate.OwnedByYou -> event.ownerId == controllerId
-                        is ControllerPredicate.OwnedByOpponent -> state.areOpponents(event.ownerId, controllerId)
-                        // "a creature enters under enchanted player's control" (Trespasser's Curse):
-                        // the referenced player is resolved off the trigger's source (a Curse's
-                        // enchanted player), then compared with the same effective controller.
-                        is ControllerPredicate.ControlledByReferencedPlayer ->
-                            predicateEvaluator.playerMatchesControlLeaf(
-                                state, projected, effectiveController, leaf,
-                                com.wingedsheep.engine.handlers.PredicateContext(
-                                    controllerId = controllerId,
-                                    sourceId = sourceId,
-                                    triggeringEntityId = event.entityId,
-                                ),
-                            )
-                        else -> null // leaf kinds this LKI site can't evaluate don't constrain
-                    }
-                }
-            }
-
-            return trigger.filter.matchesFilterTree { node ->
-                val controller = node.controllerPredicate
-                node.cardPredicates.all { matchesLkiPredicate(it) } &&
-                    node.statePredicates.all { matchesStatePredicateForZoneChangeTrigger(it, state, event, sourceId) } &&
-                    (controller == null || matchesController(controller))
-            }
-        }
-
-        return true
+        return trigger.filter == GameObjectFilter.Any ||
+            matchesMovedObject(trigger, event, sourceId, controllerId, state)
     }
 
     /**
-     * A card-type predicate read off a permanent's projected type set (layer 4), or null when
-     * [predicate] isn't one. Supertypes share the projected set, so LEGENDARY / SNOW live here too.
+     * Whether the object [event] moved is one [trigger] names. A leaves-the-battlefield trigger looks
+     * back at the permanent as it last existed there (CR 603.10a), so its last-known information
+     * answers first; a card that moved any other way, and whatever that information doesn't hold, is
+     * read where the object is now.
      */
-    private fun projectedCardTypeMatch(
-        predicate: com.wingedsheep.sdk.scripting.predicates.CardPredicate,
-        types: Set<String>,
-        isFaceDown: Boolean
-    ): Boolean? = when (predicate) {
-        com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsCreature -> "CREATURE" in types || isFaceDown
-        com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsLand -> "LAND" in types
-        com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsArtifact -> "ARTIFACT" in types
-        com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsEnchantment -> "ENCHANTMENT" in types
-        com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsPlaneswalker -> "PLANESWALKER" in types
-        com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsBattle -> "BATTLE" in types
-        com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsKindred -> "KINDRED" in types
-        com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsPermanent -> true
-        com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsNonland -> "LAND" !in types
-        com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsNoncreature -> "CREATURE" !in types && !isFaceDown
-        com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsNonenchantment -> "ENCHANTMENT" !in types
-        com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsNonartifact -> "ARTIFACT" !in types
-        com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsLegendary -> "LEGENDARY" in types
-        com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsNonlegendary -> "LEGENDARY" !in types
-        com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsSnow -> "SNOW" in types
-        else -> null
+    private fun matchesMovedObject(
+        trigger: EventPattern.ZoneChangeEvent,
+        event: ZoneChangeEvent,
+        sourceId: EntityId,
+        controllerId: EntityId,
+        state: GameState,
+    ): Boolean {
+        val projected = state.projectedState
+        val context = PredicateContext(
+            controllerId = controllerId, sourceId = sourceId, triggeringEntityId = event.entityId,
+        )
+        val exists = state.getEntity(event.entityId) != null
+        val departed = event.lastKnown?.takeIf { event.isBattlefieldDeparture }
+        // A card "put into a graveyard from anywhere" is read as the card it is there, unless it was
+        // a token that no longer exists (CR 704.5d).
+        val lookedBackAt = event.lastKnown?.takeIf { (departed != null && trigger.from == Zone.BATTLEFIELD) || !exists }
+
+        fun matchesCard(predicate: CardPredicate): Boolean = when (predicate) {
+            is CardPredicate.Or -> predicate.predicates.any(::matchesCard)
+            is CardPredicate.And -> predicate.predicates.all(::matchesCard)
+            is CardPredicate.Not -> !matchesCard(predicate.predicate)
+            else -> lookedBackAt?.let { predicateEvaluator.matchesSnapshotPredicate(state, it, predicate, context) }
+                ?: (exists && predicateEvaluator.matchesCardPredicate(state, projected, event.entityId, predicate, context))
+        }
+
+        fun matchesState(predicate: StatePredicate): Boolean = when (predicate) {
+            is StatePredicate.Or -> predicate.predicates.any(::matchesState)
+            is StatePredicate.And -> predicate.predicates.all(::matchesState)
+            is StatePredicate.Not -> !matchesState(predicate.predicate)
+            StatePredicate.IsSource -> event.entityId == sourceId
+            StatePredicate.IsBlockingSource, StatePredicate.IsBlockedBySource, StatePredicate.IsCombatPairedWithSource ->
+                combatPairedWithSourceForZoneChange(predicate, state, event, sourceId)
+            StatePredicate.HasGreatestPower ->
+                departed?.let { hadGreatestPower(state, it, event.ownerId) }
+                    ?: predicateEvaluator.matchesStatePredicate(state, event.entityId, predicate, context)
+            // "Enters tapped" (Amulet of Vigor) is about how it entered, not about its status by now.
+            StatePredicate.IsTapped, StatePredicate.IsUntapped -> {
+                val container = state.getEntity(event.entityId)
+                val tapped = departed?.wasTapped ?: when {
+                    container == null -> false
+                    event.toZone == Zone.BATTLEFIELD -> com.wingedsheep.engine.core.enteredBattlefieldTapped(container)
+                    else -> container.has<com.wingedsheep.engine.state.components.battlefield.TappedComponent>()
+                }
+                tapped == (predicate == StatePredicate.IsTapped)
+            }
+            else -> departed?.let { predicateEvaluator.matchesSnapshotState(state, it, predicate, context, Zone.BATTLEFIELD) }
+                ?: predicateEvaluator.matchesStatePredicate(state, event.entityId, predicate, context)
+        }
+
+        // Control uses the last controller on departure, projected control on entry,
+        // and ownership between other zones. Ownership always follows the card.
+        val effectiveController = event.lastKnown?.controllerId ?: projected.getController(event.entityId) ?: event.ownerId
+        fun matchesController(predicate: ControllerPredicate): Boolean = predicate.evaluateWith { leaf ->
+            when (leaf) {
+                ControllerPredicate.OwnedByYou -> event.ownerId == controllerId
+                ControllerPredicate.OwnedByOpponent -> state.areOpponents(event.ownerId, controllerId)
+                else -> predicateEvaluator.playerMatchesControlLeaf(state, projected, effectiveController, leaf, context)
+            }
+        }
+
+        return trigger.filter.matchesFilterTree { node ->
+            node.cardPredicates.all(::matchesCard) &&
+                node.statePredicates.all(::matchesState) &&
+                node.controllerPredicate?.let(::matchesController) != false
+        }
     }
 
-    fun matchesCardPredicate(
-        predicate: com.wingedsheep.sdk.scripting.predicates.CardPredicate,
-        cardComponent: CardComponent,
-        projected: ProjectedState,
-        entityId: EntityId,
-        isFaceDown: Boolean = false,
-        lastKnownPower: Int? = null,
-        lastKnownToughness: Int? = null,
-        /**
-         * Token-ness for zone-change triggers where the entity may already be gone
-         * (CR 704.5s sweeps tokens out of non-battlefield zones). Pass [ZoneChangeEvent.lastKnown?.wasToken == true]
-         * so `IsNontoken` / `IsToken` can still resolve. When `null`, the token bit is read
-         * from the base state via the projected snapshot (entity must still exist).
-         */
-        lastKnownWasToken: Boolean? = null,
-        /**
-         * Last-known base power/toughness (layer 7b) for zone-change triggers whose entity has left
-         * the battlefield — its projection entry is gone, so without these a base-P/T read would
-         * fall back to the printed value and miss a copy or "base power is N" effect (CR 608.2h).
-         */
-        lastKnownBasePower: Int? = null,
-        lastKnownBaseToughness: Int? = null
-    ): Boolean {
-        fun isToken(): Boolean {
-            if (lastKnownWasToken != null) return lastKnownWasToken
-            val entity = projected.getBaseState().getEntity(entityId) ?: return false
-            return entity.has<com.wingedsheep.engine.state.components.identity.TokenComponent>()
-        }
-        // Projected colors (layer 5) while the entity has a projection entry, as PredicateEvaluator
-        // reads them; printed colors for a card off the battlefield.
-        fun colors(): Set<String> =
-            projected.getProjectedValues(entityId)?.colors ?: projected.offBattlefieldColors(entityId)
-                ?: cardComponent.colors.map { it.name }.toSet()
-        // Off the battlefield (a spell on the stack, a card that just moved) a printed P/T is read
-        // directly and a `*` is its characteristic-defining ability evaluated in place (CR 604.3).
-        fun unprojectedStat(isPower: Boolean): Int? =
-            predicateEvaluator.amounts.offBattlefieldStat(projected.getBaseState(), entityId, isPower, projected)
-        return when (predicate) {
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsCreature -> cardComponent.typeLine.isCreature
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsLand -> cardComponent.typeLine.isLand
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsArtifact -> cardComponent.typeLine.isArtifact
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsEnchantment -> cardComponent.typeLine.isEnchantment
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsPlaneswalker -> com.wingedsheep.sdk.core.CardType.PLANESWALKER in cardComponent.typeLine.cardTypes
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsBattle -> cardComponent.typeLine.isBattle
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsKindred -> cardComponent.typeLine.isKindred
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsInstant -> cardComponent.typeLine.isInstant
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsSorcery -> cardComponent.typeLine.isSorcery
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsBasicLand -> cardComponent.typeLine.isLand && cardComponent.typeLine.supertypes.contains(com.wingedsheep.sdk.core.Supertype.BASIC)
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsPermanent -> cardComponent.typeLine.isPermanent
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsNonland -> !cardComponent.typeLine.isLand
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsNoncreature -> !cardComponent.typeLine.isCreature
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsNonenchantment -> !cardComponent.typeLine.isEnchantment
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsNonartifact -> !cardComponent.typeLine.isArtifact
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsLegendary -> cardComponent.typeLine.isLegendary
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsSnow -> cardComponent.typeLine.isSnow
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsNonlegendary -> !cardComponent.typeLine.isLegendary
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasSubtype ->
-                cardComponent.typeLine.hasSubtype(predicate.subtype)
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasAnyOfSubtypes ->
-                predicate.subtypes.any { cardComponent.typeLine.hasSubtype(it) }
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.NotSubtype ->
-                !cardComponent.typeLine.hasSubtype(predicate.subtype)
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.ManaValueAtLeast -> {
-                val cmc = if (isFaceDown) 0 else ManaValues.of(projected.getBaseState(), entityId, cardComponent)
-                cmc >= predicate.min
-            }
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.ManaValueAtMost -> {
-                val cmc = if (isFaceDown) 0 else ManaValues.of(projected.getBaseState(), entityId, cardComponent)
-                cmc <= predicate.max
-            }
-            // Entity-relative — TriggerMatcher has no entity context; predicate doesn't apply here.
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.ManaValueAtMostEntity -> false
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.ManaValueAtMostEntityManaSpent -> false
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.PowerGreaterThanEntity -> false
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.PowerAtMostEntity -> false
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.PowerLessThanEntity -> false
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.CompareNumericProperty -> false
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.SharesColorWithPermanentYouControl -> false
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.ManaValueEquals -> {
-                val cmc = if (isFaceDown) 0 else ManaValues.of(projected.getBaseState(), entityId, cardComponent)
-                cmc == predicate.value
-            }
-            com.wingedsheep.sdk.scripting.predicates.CardPredicate.ManaValueIsEven -> {
-                val cmc = if (isFaceDown) 0 else ManaValues.of(projected.getBaseState(), entityId, cardComponent)
-                cmc % 2 == 0
-            }
-            com.wingedsheep.sdk.scripting.predicates.CardPredicate.ManaValueIsOdd -> {
-                val cmc = if (isFaceDown) 0 else ManaValues.of(projected.getBaseState(), entityId, cardComponent)
-                cmc % 2 != 0
-            }
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasManaSymbolInCost ->
-                // Printed cost's symbols, not the computed CMC. Face-down has no mana cost.
-                if (isFaceDown) false else cardComponent.manaCost.has(predicate.kind)
-            com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasRepeatedManaSymbol ->
-                if (isFaceDown) false else cardComponent.manaCost.hasRepeatedSymbol
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.ManaCostIs ->
-                if (isFaceDown) false else cardComponent.manaCost == predicate.manaCost
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.ColoredManaSymbolsAtLeast ->
-                // "a noncreature spell with one or more blue mana symbols in its mana cost"
-                // (Namor the Sub-Mariner). Printed cost, shared counting rule (CR 107.4e/f);
-                // face-down objects have no mana cost (CR 708.2).
-                if (isFaceDown) false
-                else cardComponent.manaCost.coloredSymbolCount(predicate.colors.toSet()) >= predicate.min
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.PowerAtLeast -> {
-                val power = if (isFaceDown) 2
-                    else lastKnownPower ?: projected.getPower(entityId) ?: unprojectedStat(isPower = true) ?: 0
-                power >= predicate.min
-            }
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.PowerAtMost -> {
-                val power = if (isFaceDown) 2
-                    else lastKnownPower ?: projected.getPower(entityId) ?: unprojectedStat(isPower = true) ?: 0
-                power <= predicate.max
-            }
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.PowerEquals -> {
-                val power = if (isFaceDown) 2
-                    else lastKnownPower ?: projected.getPower(entityId) ?: unprojectedStat(isPower = true) ?: 0
-                power == predicate.value
-            }
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.ToughnessAtLeast -> {
-                val toughness = if (isFaceDown) 2
-                    else lastKnownToughness ?: projected.getToughness(entityId) ?: unprojectedStat(isPower = false) ?: 0
-                toughness >= predicate.min
-            }
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.ToughnessAtMost -> {
-                val toughness = if (isFaceDown) 2
-                    else lastKnownToughness ?: projected.getToughness(entityId) ?: unprojectedStat(isPower = false) ?: 0
-                toughness <= predicate.max
-            }
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.ToughnessEquals -> {
-                val toughness = if (isFaceDown) 2
-                    else lastKnownToughness ?: projected.getToughness(entityId) ?: unprojectedStat(isPower = false) ?: 0
-                toughness == predicate.value
-            }
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.PowerOrToughnessAtLeast -> {
-                val power = if (isFaceDown) 2
-                    else lastKnownPower ?: projected.getPower(entityId) ?: unprojectedStat(isPower = true) ?: 0
-                val toughness = if (isFaceDown) 2
-                    else lastKnownToughness ?: projected.getToughness(entityId) ?: unprojectedStat(isPower = false) ?: 0
-                power >= predicate.min || toughness >= predicate.min
-            }
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.PowerOrToughnessAtMost -> {
-                val power = if (isFaceDown) 2
-                    else lastKnownPower ?: projected.getPower(entityId) ?: unprojectedStat(isPower = true) ?: 0
-                val toughness = if (isFaceDown) 2
-                    else lastKnownToughness ?: projected.getToughness(entityId) ?: unprojectedStat(isPower = false) ?: 0
-                power <= predicate.max || toughness <= predicate.max
-            }
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.TotalPowerAndToughnessAtMost -> {
-                val power = if (isFaceDown) 2
-                    else lastKnownPower ?: projected.getPower(entityId) ?: unprojectedStat(isPower = true) ?: 0
-                val toughness = if (isFaceDown) 2
-                    else lastKnownToughness ?: projected.getToughness(entityId) ?: unprojectedStat(isPower = false) ?: 0
-                (power + toughness) <= predicate.max
-            }
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.ToughnessGreaterThanPower -> {
-                val power = if (isFaceDown) 2
-                    else lastKnownPower ?: projected.getPower(entityId) ?: unprojectedStat(isPower = true) ?: 0
-                val toughness = if (isFaceDown) 2
-                    else lastKnownToughness ?: projected.getToughness(entityId) ?: unprojectedStat(isPower = false) ?: 0
-                toughness > power
-            }
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.BasePowerEquals -> {
-                // Face-down: a 2/2 set by CR 708.2a, so its base power is 2.
-                val basePower = if (isFaceDown) 2
-                    else lastKnownBasePower ?: projected.getBasePower(entityId) ?: unprojectedStat(isPower = true)
-                basePower == predicate.value
-            }
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.BaseToughnessEquals -> {
-                val baseToughness = if (isFaceDown) 2
-                    else lastKnownBaseToughness ?: projected.getBaseToughness(entityId) ?: unprojectedStat(isPower = false)
-                baseToughness == predicate.value
-            }
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.PowerGreaterThanBase -> {
-                // Self-relative: last-known/projected power at event time vs the object's own
-                // effective (layer-7b) base power, printed base once it has no projection entry.
-                // Face-down (base 2/2, power 2) never exceeds its base.
-                if (isFaceDown) false
-                else {
-                    val basePower = lastKnownBasePower ?: projected.getBasePower(entityId) ?: cardComponent.baseStats?.basePower
-                    val power = lastKnownPower ?: projected.getPower(entityId) ?: basePower
-                    basePower != null && power != null && power > basePower
-                }
-            }
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasKeyword ->
-                projected.hasKeyword(entityId, predicate.keyword)
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.NotKeyword ->
-                !projected.hasKeyword(entityId, predicate.keyword)
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsToken -> isToken()
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsNontoken -> !isToken()
-            // Face-down permanents are colorless (CR 708.2).
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasColor ->
-                !isFaceDown && predicate.color.name in colors()
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.NotColor ->
-                isFaceDown || predicate.color.name !in colors()
-            // Static whole-card layout characteristic, so it is read off the card component and is
-            // unaffected by face-down status or by which face is currently up.
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsDoubleFaced ->
-                cardComponent.isDoubleFaced
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.Or ->
-                predicate.predicates.any { matchesCardPredicate(it, cardComponent, projected, entityId, isFaceDown, lastKnownPower, lastKnownToughness, lastKnownWasToken, lastKnownBasePower, lastKnownBaseToughness) }
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.And ->
-                predicate.predicates.all { matchesCardPredicate(it, cardComponent, projected, entityId, isFaceDown, lastKnownPower, lastKnownToughness, lastKnownWasToken, lastKnownBasePower, lastKnownBaseToughness) }
-            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.Not ->
-                !matchesCardPredicate(predicate.predicate, cardComponent, projected, entityId, isFaceDown, lastKnownPower, lastKnownToughness, lastKnownWasToken, lastKnownBasePower, lastKnownBaseToughness)
-            else -> error(
-                "TriggerMatcher.matchesCardPredicate has no branch for ${predicate::class.simpleName}. " +
-                "Add an explicit branch — silent pass-through hid the IsNontoken bug for months."
-            )
-        }
+    /** Whether no creature its controller still has is stronger than [departed] was. */
+    private fun hadGreatestPower(state: GameState, departed: EntitySnapshot, ownerId: EntityId): Boolean {
+        val power = departed.power ?: return false
+        val projected = state.projectedState
+        return state.getBattlefield()
+            .filter { projected.getController(it) == (departed.controllerId ?: ownerId) && projected.isCreature(it) }
+            .all { power >= (projected.getPower(it) ?: Int.MIN_VALUE) }
     }
 
     /**
@@ -3188,174 +2831,6 @@ class TriggerMatcher(
     }
 
     /**
-     * Evaluate a [StatePredicate] in the zone-change trigger gating path, with last-known
-     * info taken from the event so the dying / leaving entity can still be evaluated after
-     * it has left the battlefield. Falls back to [matchesStatePredicateForTrigger] for
-     * predicates that don't need event-side LKI.
-     */
-    private fun matchesStatePredicateForZoneChangeTrigger(
-        predicate: com.wingedsheep.sdk.scripting.predicates.StatePredicate,
-        state: GameState,
-        event: ZoneChangeEvent,
-        /** The permanent whose triggered ability is being gated — the "source" of `createdBySource()`. */
-        sourceId: EntityId
-    ): Boolean = when (predicate) {
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsSource -> event.entityId == sourceId
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.SharesNameWithSpellCastThisTurn -> {
-            if (event.isBattlefieldDeparture)
-                com.wingedsheep.engine.handlers.predicates.sharesNameWithSpellCastThisTurn(state, event.lastKnown?.name)
-            else matchesStatePredicateForTrigger(predicate, state, event.entityId)
-        }
-
-        // "the token" — this source's own token, not any token (Dance of Many, Tetravus). A token is
-        // swept out of existence before this gate runs (CR 704.5d), so the creator stamp is read
-        // from the event's last-known info, with a live read for a permanent that is still around
-        // (a nontoken permanent minted by an effect, or a non-battlefield zone change).
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.CreatedBySource -> {
-            val stamped = event.lastKnown?.createdBy
-                ?: state.getEntity(event.entityId)
-                    ?.get<com.wingedsheep.engine.state.components.identity.CreatedByComponent>()
-                    ?.creatorId
-            stamped == sourceId
-        }
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.HasGreatestPower -> {
-            // For permanents leaving the battlefield we need the dying entity's power +
-            // controller from the event's last-known info (the entity is no longer on the
-            // battlefield by the time the trigger gates). For ETB triggers (to=BATTLEFIELD)
-            // the entity is live and the projected path applies.
-            val leavingBattlefield = event.isBattlefieldDeparture
-            if (leavingBattlefield) {
-                val dyingPower = event.lastKnown?.power
-                val dyingController = event.lastKnown?.controllerId ?: event.ownerId
-                if (dyingPower == null) false
-                else {
-                    val projected = state.projectedState
-                    val maxSurvivorPower = state.getBattlefield()
-                        .filter { id ->
-                            projected.getController(id) == dyingController && projected.isCreature(id)
-                        }
-                        .maxOfOrNull { projected.getPower(it) ?: Int.MIN_VALUE }
-                    // Singleton case (no survivors under same controller): the dying
-                    // creature is trivially its own maximum and qualifies.
-                    maxSurvivorPower == null || dyingPower >= maxSurvivorPower
-                }
-            } else {
-                matchesStatePredicateForTrigger(predicate, state, event.entityId)
-            }
-        }
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.HasCounter -> {
-            // The dying / leaving entity is no longer on the battlefield, so its live counters are
-            // gone; gate against the counters captured on the event (LKI). For non-leave triggers
-            // (e.g. ETB, to=BATTLEFIELD) the entity is live, so read its current counters.
-            if (event.isBattlefieldDeparture) {
-                (event.lastKnown?.counters?.get(predicate.counterType) ?: 0) >= predicate.minCount
-            } else {
-                val counters = state.getEntity(event.entityId)?.get<CountersComponent>()
-                (counters?.getCount(predicate.counterType) ?: 0) >= predicate.minCount
-            }
-        }
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.HasAnyCounter -> {
-            if (event.isBattlefieldDeparture) {
-                (event.lastKnown?.totalCounters ?: 0) > 0
-            } else {
-                val counters = state.getEntity(event.entityId)?.get<CountersComponent>()
-                counters?.counters?.values?.any { it > 0 } ?: false
-            }
-        }
-        // "Modified" (a counter, an Equipment, or an Aura its controller controls — CR 700.9) on
-        // a permanent that has left the battlefield reads last-known info: the live counters and
-        // attachment links are gone by trigger-gating time, so ZoneTransitionService freezes the
-        // answer as `wasModified` before exit cleanup. For non-leave triggers (ETB) the entity is live.
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsModified -> {
-            if (event.isBattlefieldDeparture) {
-                event.lastKnown?.wasModified == true
-            } else {
-                isModified(state, event.entityId) { state.projectedState.getController(it) }
-            }
-        }
-        // Face down (CR 708) on a permanent that has left the battlefield reads last-known
-        // information: a card put into a graveyard is turned face up (CR 708.4) and the
-        // battlefield entity is gone by gating time, so the live `FaceDownComponent` the
-        // projected path would read no longer exists. "Whenever a face-down creature you control
-        // dies" (Yarus, Roar of the Old Gods) is only answerable from the snapshot (CR 608.2h).
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsFaceDown -> {
-            if (event.isBattlefieldDeparture) event.lastKnown?.wasFaceDown == true
-            else matchesStatePredicateForTrigger(predicate, state, event.entityId)
-        }
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsFaceUp -> {
-            if (event.isBattlefieldDeparture) event.lastKnown?.wasFaceDown == false
-            else matchesStatePredicateForTrigger(predicate, state, event.entityId)
-        }
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsEquipped -> {
-            if (event.isBattlefieldDeparture) event.lastKnown?.wasEquipped == true
-            else hasAttachmentOfKind(state, event.entityId, equipment = true)
-        }
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsEnchanted -> {
-            if (event.isBattlefieldDeparture) event.lastKnown?.wasEnchanted == true
-            else hasAttachmentOfKind(state, event.entityId, equipment = false)
-        }
-        // "Whenever an *attacking* creature is put into your graveyard from the battlefield"
-        // (Kithkin Mourncaller) is only answerable from the snapshot: the permanent is removed
-        // from combat as it leaves (CR 506.4), so its `AttackingComponent` is gone by gating time.
-        // `PredicateEvaluator` already falls back to `wasAttacking` for the resolution-time reading
-        // (Garna, Bloodfist of Keld); without this arm the trigger path would fail open and fire
-        // for every matching creature that dies, attacking or not.
-        // Any other zone change — an arrival in particular — reads the live combat state: a
-        // permanent put onto the battlefield "tapped and attacking" carries its
-        // `AttackingComponent` from the moment it enters (CR 508.4), so "whenever a creature you
-        // control enters attacking" (Arni Metalbrow) gates exactly instead of failing open for
-        // every creature that enters.
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttacking -> {
-            if (event.isBattlefieldDeparture) event.lastKnown?.wasAttacking == true
-            else state.getEntity(event.entityId)
-                ?.has<com.wingedsheep.engine.state.components.combat.AttackingComponent>() == true
-        }
-        // The blocking half of IsAttacking, and the source-relative pairings over it: "whenever a
-        // creature blocking this creature dies" (Baneclaw Marauder). Damage that kills a blocker
-        // tears down its BlockingComponent before triggers gate, so a departure reads the snapshot's
-        // frozen pairing (CR 603.10) — a blocker's pairings are exactly the attackers it blocked, an
-        // attacker's exactly its blockers. Without these arms the gate failed open and fired for
-        // every matching creature that died. Any other zone change reads live combat state.
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsBlocking -> {
-            if (event.isBattlefieldDeparture) event.lastKnown?.wasBlocking == true
-            else state.getEntity(event.entityId)
-                ?.has<com.wingedsheep.engine.state.components.combat.BlockingComponent>() == true
-        }
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsBlockingSource,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsBlockedBySource,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsCombatPairedWithSource ->
-            combatPairedWithSourceForZoneChange(predicate, state, event, sourceId)
-        // "Whenever a permanent you control enters tapped" (Amulet of Vigor): an arrival is matched
-        // by how it *entered*, not by its tap state at detection — one that enters untapped and is
-        // tapped in the same resolution didn't enter tapped, and one that entered tapped and was
-        // untapped since did. A departure ("whenever a tapped creature dies") reads the snapshot
-        // frozen as it left; any other move reads the live state (nothing off the battlefield is
-        // tapped). Without these arms the gate failed open and every entrant matched.
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsTapped,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsUntapped -> {
-            val tapped = if (event.isBattlefieldDeparture) {
-                event.lastKnown?.wasTapped == true
-            } else {
-                val container = state.getEntity(event.entityId)
-                when {
-                    container == null -> false
-                    event.toZone == Zone.BATTLEFIELD ->
-                        com.wingedsheep.engine.core.enteredBattlefieldTapped(container)
-                    else -> container.has<com.wingedsheep.engine.state.components.battlefield.TappedComponent>()
-                }
-            }
-            if (predicate == com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsTapped) tapped else !tapped
-        }
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.Or ->
-            predicate.predicates.any { matchesStatePredicateForZoneChangeTrigger(it, state, event, sourceId) }
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.And ->
-            predicate.predicates.all { matchesStatePredicateForZoneChangeTrigger(it, state, event, sourceId) }
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.Not ->
-            !matchesStatePredicateForZoneChangeTrigger(predicate.predicate, state, event, sourceId)
-        else -> matchesStatePredicateForTrigger(predicate, state, event.entityId)
-    }
-
-    /**
      * [StatePredicate.IsBlockingSource] / `IsBlockedBySource` / `IsCombatPairedWithSource` for a
      * zone-change trigger: whether the moving entity blocked, was blocked by, or was paired in
      * combat with [sourceId] (CR 509). A battlefield departure answers from the frozen pairing on
@@ -3405,220 +2880,6 @@ class TriggerMatcher(
             com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsBlockedBySource -> attacking
             else -> true
         }
-    }
-
-    private fun matchesStatePredicateForTrigger(
-        predicate: com.wingedsheep.sdk.scripting.predicates.StatePredicate,
-        state: GameState,
-        entityId: EntityId
-    ): Boolean = when (predicate) {
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.SharesNameWithSpellCastThisTurn ->
-            com.wingedsheep.engine.handlers.predicates.sharesNameWithSpellCastThisTurn(
-                state, state.getEntity(entityId)?.let {
-                    com.wingedsheep.engine.mechanics.ObjectNames.of(it, state.projectedState.getName(entityId))
-                }
-            )
-
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.StartedTurnUntapped ->
-            com.wingedsheep.engine.core.ControlHistory.startedTurnUntapped(state, entityId)
-
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.ControlledContinuouslySince ->
-            com.wingedsheep.engine.core.ControlHistory.controlledSince(state, state.projectedState, entityId, predicate.since)
-
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsFaceDown -> {
-            val entity = state.getEntity(entityId) ?: return false
-            entity.has<FaceDownComponent>()
-        }
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.HasManaAbility,
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.HasActivatedAbilities ->
-            predicateEvaluator.matchesStatePredicate(state, entityId, predicate, projected = state.projectedState)
-        // The commander designation stays on the card across zone changes (CR 903.3), so a live
-        // read is right even after the permanent has left the battlefield.
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsCommander ->
-            state.getEntity(entityId)
-                ?.has<com.wingedsheep.engine.state.components.identity.CommanderComponent>() == true
-        // Transformed permanent (CR 701.27g) — the same live read as PredicateEvaluator: back face
-        // up and on the battlefield (a projection entry; a back-face-up spell has none).
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsTransformed ->
-            state.getEntity(entityId)
-                ?.get<com.wingedsheep.engine.state.components.identity.DoubleFacedComponent>()?.isBack == true &&
-                state.projectedState.getProjectedValues(entityId) != null
-        // Relative to a referenced entity a trigger filter has no context to resolve; no trigger
-        // uses it, so fail closed rather than matching every creature.
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.BlockPairedWithEntity -> false
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.BlockPairedWithMatchingThisTurn -> false
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsBlockingEntity -> false
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsPairedWith -> false
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsEntity -> false
-        // Suspected (CR 701.60a) reads off the floating-effect list, which is available here, so a
-        // "whenever a suspected creature …" trigger filter gates exactly instead of failing open.
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsSuspected ->
-            com.wingedsheep.engine.handlers.predicates.isSuspected(state, entityId)
-        // Solved (CR 719.3b) — a plain component marker, evaluable here, so the "Solved —" trigger
-        // gate (CR 702.169c) and any "whenever a solved Case …" filter gate exactly rather than
-        // failing open. Failing open would let a Case's solved trigger fire while it is unsolved.
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsSolved ->
-            state.getEntity(entityId)
-                ?.has<com.wingedsheep.engine.state.components.battlefield.SolvedComponent>() == true
-        // Renowned (CR 702.112b) — plain per-entity state, evaluable here, so a "renowned"
-        // filter on a trigger's event pattern is answered exactly.
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsRenowned ->
-            state.getEntity(entityId)
-                ?.has<com.wingedsheep.engine.state.components.battlefield.RenownedComponent>() == true
-        // Monstrous (CR 701.37b) — plain per-entity state, evaluable here like renowned.
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsMonstrous ->
-            state.getEntity(entityId)
-                ?.has<com.wingedsheep.engine.state.components.battlefield.MonstrousComponent>() == true
-        // Embalmed (CR 702.128b) — token provenance, plain per-entity state.
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsEmbalmed ->
-            state.getEntity(entityId)?.has<com.wingedsheep.engine.state.components.identity.EmbalmedComponent>() == true
-        // Soulbond pairing (CR 702.95b) — plain per-entity state, evaluable here, so a
-        // "whenever a paired creature …" trigger filter gates correctly instead of failing open.
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsPaired ->
-            com.wingedsheep.engine.mechanics.SoulbondPairing.isPaired(state, entityId)
-        // Counter history is plain per-entity state, evaluable here, so a "whenever a creature you
-        // put a +1/+1 counter on this turn …" trigger filter gates exactly instead of failing open.
-        // The zone-change path above falls through to here rather than reading the event's LKI, so a
-        // permanent already gone from the battlefield answers from whatever marker its entity still
-        // carries, and fails closed if it carries none — the same conservative direction the counter
-        // predicates take there. No card needs the LKI reading yet; add it to
-        // matchesStatePredicateForZoneChangeTrigger when one does.
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.ReceivedCounterThisTurn -> {
-            val container = state.getEntity(entityId)
-            container != null &&
-                com.wingedsheep.engine.handlers.predicates.receivedCounterThisTurn(container, predicate)
-        }
-        // Damage history is likewise plain per-entity state, evaluable here, so a "whenever a creature
-        // that dealt damage this turn …" trigger filter gates exactly instead of failing open. Like the
-        // counter predicates, an entity already gone from the battlefield answers from whatever marker
-        // it still carries and fails closed if it carries none.
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.HasDealtDamage -> {
-            val container = state.getEntity(entityId)
-            container != null &&
-                com.wingedsheep.engine.handlers.predicates.hasDealtDamage(
-                    container, state.turnNumber, predicate
-                )
-        }
-        // Tap history — the same per-entity read, so a trigger filter naming "the first time it has
-        // become tapped this turn" gates exactly here too. Note this is the *state* half of Captain
-        // America's clause; the tap *event* half is `TapEvent.firstTimeEachTurn`, matched above.
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.BecameTappedOnlyOnceThisTurn -> {
-            val container = state.getEntity(entityId)
-            container != null &&
-                com.wingedsheep.engine.handlers.predicates.becameTappedOnlyOnceThisTurn(
-                    container, state.turnNumber
-                )
-        }
-        // Graveyard-zone-only predicates; trigger gating never sees a stamped entity here.
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.PutIntoGraveyardThisTurn -> false
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.MilledThisTurn -> false
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.DiscardedThisTurn -> false
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.PutIntoGraveyardThisCombat -> false
-        // Hand-zone-only predicate; trigger gating reads battlefield entities.
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.DrawnThisTurn -> false
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.PutIntoGraveyardFromBattlefieldThisTurn -> false
-        // No controller context here to resolve the protector predicate's "you"/"that player"; fail
-        // closed rather than matching every battle.
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsProtectedBy -> false
-        // No granter context in trigger gating — granter-relative exclusion is resolution-time only.
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsGrantingPermanent -> false
-        // The trigger is still being matched, so it has no triggering entity yet.
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsTriggeringEntity -> false
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.Or ->
-            predicate.predicates.any { matchesStatePredicateForTrigger(it, state, entityId) }
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.And ->
-            predicate.predicates.all { matchesStatePredicateForTrigger(it, state, entityId) }
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.Not ->
-            !matchesStatePredicateForTrigger(predicate.predicate, state, entityId)
-        // This relational predicate is a targeting/gathering constraint. Trigger matching has no
-        // ability-controller context with which to evaluate an arbitrary candidate filter.
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.HasLeastManaValueAmong -> false
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttackingDefenderOf -> false
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttackingPlayer -> false
-        // Trigger-matching predicates beyond IsFaceDown are not currently used as
-        // *trigger-gating* filters (those evaluate the triggering entity, not the source
-        // state). Returning true preserves the prior "don't gate" behavior, but listing
-        // every variant forces a compile-time choice when a new predicate is added.
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsOnBattlefield,
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.InZone,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.HasLockedDoor,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsTapped,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsUntapped,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsPrepared,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttacking,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttackingAlone,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttackingAnOpponent,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttackingABattle,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttackingYouOrYourPlaneswalkers,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttackingEnchantedPlayer,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsBlocking,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsBlocked,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsUnblocked,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.InSameBandAsSource,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsBlockingSource,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsBlockedBySource,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsCombatPairedWithSource,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsBlockingIterationEntity,
-        // CreatedBySource stays in the fail-open bucket only for the paths that reach here without a
-        // source: the zone-change gate — the one path any card uses it from — intercepts it above
-        // and answers exactly.
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.CreatedBySource,
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.EnteredThisTurn,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.EnteredSinceYourLastTurnEnded,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.ActivatedThisTurn,
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.WasDealtDamageThisTurn,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.DealtCombatDamageToSourceControllerThisTurn,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.ControllerDealtCombatDamageBySourceThisTurn,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.WasDealtDamageBySourceThisTurn,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.DealtDamageToSourceThisTurn,
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.WasDealtDamageThisTurnBy,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.DealtDamageToSourceControllerThisTurn,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.AttackedThisTurn,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.AttackedYouThisTurn,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.AttackedABattleThisTurn,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.CouldNotHaveAttackedThisTurn,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.AttackedLastTurn,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.AttackedThisCombat,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.BlockedThisCombat,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.BlockedOrWasBlockedSinceLastUpkeep,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.BlockedThisTurn,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsFaceUp,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.HasMorphAbility,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.HasDisguiseAbility,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsRingBearer,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.HasGreatestPower,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.HasLeastPowerAmongAllCreatures,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.HasGreatestManaValueAmongAllCreatures,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.HasLeastPower,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsEquipped,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsEnchanted,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsModified,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsSaddled,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.CrewedOrSaddledSourceThisTurn,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.CrewedOrSaddledBySourceThisTurn,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsWarpExiled,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsForetold,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsSuspended,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.NotTargetedByAbilityFromSameNamedSource,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsSource,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttachedToBySource,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttachedToSource,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.ExiledWithSource,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.ExiledByYou,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.WasCastForWarp,
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.WasCast,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.HasSingleTarget,
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.AttachedToCardType -> true
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.AttachedTo -> true
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.HasAttached -> true
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.ControllerMeets -> true
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsEnchantedByAura -> true
-        // Counter predicates require last-known-info to evaluate a creature that has already left
-        // the battlefield; the zone-change path ([matchesStatePredicateForZoneChangeTrigger])
-        // handles them against the event's captured counters. This entity-only fallback has no LKI,
-        // so it fails closed rather than fail-open (which would create tokens for counter-less deaths).
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.HasCounter,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.HasAnyCounter -> false
     }
 
     /**
@@ -3714,20 +2975,6 @@ class TriggerMatcher(
      */
     private fun remainingCounters(state: GameState, entityId: EntityId, counterType: CounterType): Int =
         state.getEntity(entityId)?.get<CountersComponent>()?.getCount(counterType) ?: 0
-
-    /**
-     * Live check for whether [entityId] has an Equipment (or, when [equipment] is false, an Aura)
-     * attached — the last-known-info counterpart is the `wasEquipped`/`wasEnchanted` flag on the
-     * [ZoneChangeEvent]'s snapshot. Used only for the non-leave (ETB) branch of an
-     * `IsEquipped`/`IsEnchanted` zone-change gate.
-     */
-    private fun hasAttachmentOfKind(state: GameState, entityId: EntityId, equipment: Boolean): Boolean {
-        val attachments = state.getEntity(entityId)?.get<AttachmentsComponent>() ?: return false
-        return attachments.attachedIds.any { attachId ->
-            val typeLine = state.getEntity(attachId)?.get<CardComponent>()?.typeLine
-            if (equipment) typeLine?.isEquipment == true else typeLine?.isAura == true
-        }
-    }
 }
 
 /**

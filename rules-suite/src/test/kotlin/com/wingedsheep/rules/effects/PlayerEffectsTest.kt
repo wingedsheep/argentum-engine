@@ -269,6 +269,25 @@ class PlayerEffectsTest : RulesTest({
             val bear = you.controls(creature(1, 1))
             (bear.stats to (bear has Keyword.FLYING)) shouldBe ((3 to 3) to true)
         }
+        rule("114.4", "an emblem with any other ability") {
+            fun Game.emblem(
+                statics: List<StaticAbility> = emptyList(), replacements: List<ReplacementEffect> = emptyList(),
+                granted: List<ActivatedAbility> = emptyList(),
+            ) = you.does(Effects.CreatePermanentEmblem(
+                Group(Filter.Creature.youControl()), ownedStaticAbilities = statics, ownedReplacementEffects = replacements,
+                grantedActivatedAbilities = granted, emblemDescription = "An emblem",
+            ))
+            val yours = Group(Filter.Creature.youControl())
+            val bear = you.controls(creature(2, 2))
+            emblem(statics = listOf(GrantDynamicStats(yours, DynamicAmounts.cardsInYourGraveyard(), Amount.Fixed(1))))
+            bear.stats shouldBe (2 + you.graveyard.size to 3)
+            emblem(statics = listOf(GrantWard(WardCost.Mana("{2}"), yours)))
+            opponent.resolves(destroySpell, bear)
+            bear.onBattlefield shouldBe true
+            emblem(replacements = listOf(ModifyLifeGain(multiplier = 2)))
+            you.does(gainLife(3))
+            you.life shouldBe 26
+        }
         fact("libraries exiled down to a total mana value") {
             val cards = listOf(4, 3, 2).map { opponent.hasOnTopOfLibrary(artifact("{$it}")) }.reversed()
             you.does(Effects.Pipeline {

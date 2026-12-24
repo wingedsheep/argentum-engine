@@ -1522,9 +1522,9 @@ data class GrantSpellsCantBeCounteredEffect(
  * [ownedReplacementEffects]. The emblem is its source and its controller is "you", read by the same
  * scans that read a permanent printing the replacement — today the life-total family
  * (`LifeLossFloor`, `ModifyLifeLoss`, `ReplaceLifeReductionToZero`) and the other read sites that go
- * through the engine's active-replacement enumeration (token creation, `LoyaltyDamageFloor`). Families
- * whose scans walk only the battlefield (draw/zone-change, damage prevention, enters-tapped, life
- * payment) don't see an emblem yet.
+ * through the engine's active-replacement enumeration (token creation, `LoyaltyDamageFloor`), the
+ * damage chain, and the event pipeline (draws, life gain). Families whose scans walk only the
+ * battlefield (zone changes, enters-tapped, life payment) don't see an emblem; no printed emblem has one.
  *
  * @property groupFilter Which permanents the emblem affects. Unused — and so left at its default —
  *   by an emblem that carries no group modification at all, only [ownedStaticAbilities].

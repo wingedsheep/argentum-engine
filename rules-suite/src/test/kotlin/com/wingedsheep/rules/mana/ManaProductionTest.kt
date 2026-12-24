@@ -237,6 +237,11 @@ class ManaProductionTest : RulesTest({
             if (decision != null) error("Unexpected $decision")
             you.pool.red shouldBe 2
         }
+        fact("some of one color and the rest of another") {
+            you.does(Effects.AddManaInAnyCombination(3, setOf(Color.RED, Color.GREEN)))
+            chooseNumber(1)
+            (you.pool.red to you.pool.green) shouldBe (1 to 2)
+        }
         fact("a color another player chooses, for themselves") {
             val light = you.controls(artifact { activatedAbility { cost = Costs.Free; manaAbility = true; effect = Effects.ChoosePlayerThenTheyAddManaOfAnyColor() } })
             you.activates(light)

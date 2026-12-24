@@ -294,6 +294,15 @@ class ChoiceEffectsTest : RulesTest({
             val first = you.holds(dale)
             you.plays(first)
             first.isTapped shouldBe true
+            val bear = you.holds(creature(1, 1))
+            for (reveals in listOf(true, false)) {
+                advanceTo(Step.PRECOMBAT_MAIN, opponent)
+                advanceTo(Step.PRECOMBAT_MAIN, you)
+                val next = you.holds(dale)
+                you.plays(next)
+                if (reveals) choose(bear) else choose()
+                next.isTapped shouldBe !reveals
+            }
         }
         rule("701.4a", "something beheld as it resolves") {
             val dragon = you.controls(creature(1, 1, type = "Creature — Dragon"))
