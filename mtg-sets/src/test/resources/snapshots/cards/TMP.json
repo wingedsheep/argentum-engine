@@ -1966,6 +1966,58 @@
     ]
 }
 
+// Field of Souls
+{
+    "name": "Field of Souls",
+    "manaCost": "{2}{W}{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever a nontoken creature is put into your graveyard from the battlefield, create a 1/1 white Spirit creature token with flying.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Field of Souls:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature nontoken own:you",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "WHITE"
+                    ],
+                    "creatureTypes": [
+                        "Spirit"
+                    ],
+                    "keywords": [
+                        "FLYING"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/0/6/06a96ac2-94a4-4b1c-a3c5-add1a3112cb2.jpg?1789737345"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "18",
+        "rarity": "RARE",
+        "artist": "Richard Kane Ferguson",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/8/9816a3ef-e2a8-4d97-afbf-d190a62265bf.jpg?1783946666",
+        "rulings": [
+            {
+                "date": "2016-06-08",
+                "text": "A creature card that you own but don't control will be put into your graveyard if that creature dies, and Field of Souls's ability will trigger."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Fighting Drake
 {
     "name": "Fighting Drake",
@@ -3819,7 +3871,8 @@
                                         "amount": 1
                                     }
                                 },
-                                "storeSelected": "discarded"
+                                "storeSelected": "discarded",
+                                "randomDiscard": true
                             },
                             {
                                 "type": "MoveCollection",

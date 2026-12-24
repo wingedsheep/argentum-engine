@@ -4734,7 +4734,8 @@
                                     "amount": 1
                                 }
                             },
-                            "storeSelected": "selected2"
+                            "storeSelected": "selected2",
+                            "randomDiscard": true
                         },
                         {
                             "type": "MoveCollection",

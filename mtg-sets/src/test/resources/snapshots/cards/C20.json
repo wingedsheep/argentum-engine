@@ -467,6 +467,9 @@
         "power": 3,
         "toughness": 3
     },
+    "keywords": [
+        "PARTNER"
+    ],
     "keywordAbilities": [
         {
             "type": "Partner",
@@ -977,6 +980,9 @@
         "power": 3,
         "toughness": 3
     },
+    "keywords": [
+        "PARTNER"
+    ],
     "keywordAbilities": [
         {
             "type": "Partner",
@@ -2523,6 +2529,9 @@
         "power": 1,
         "toughness": 4
     },
+    "keywords": [
+        "PARTNER"
+    ],
     "keywordAbilities": [
         {
             "type": "Partner",
@@ -3976,7 +3985,8 @@
         "toughness": 2
     },
     "keywords": [
-        "MENACE"
+        "MENACE",
+        "PARTNER"
     ],
     "keywordAbilities": [
         {
@@ -4278,7 +4288,8 @@
         "toughness": 3
     },
     "keywords": [
-        "HASTE"
+        "HASTE",
+        "PARTNER"
     ],
     "keywordAbilities": [
         {
@@ -5146,7 +5157,8 @@
         "toughness": 3
     },
     "keywords": [
-        "FLYING"
+        "FLYING",
+        "PARTNER"
     ],
     "keywordAbilities": [
         {
@@ -5361,7 +5373,8 @@
         "toughness": 2
     },
     "keywords": [
-        "MENACE"
+        "MENACE",
+        "PARTNER"
     ],
     "keywordAbilities": [
         {
@@ -6248,6 +6261,9 @@
         "power": 3,
         "toughness": 3
     },
+    "keywords": [
+        "PARTNER"
+    ],
     "keywordAbilities": [
         {
             "type": "Partner",
@@ -6478,6 +6494,9 @@
         "power": 2,
         "toughness": 2
     },
+    "keywords": [
+        "PARTNER"
+    ],
     "flags": [
         "CANT_BE_BLOCKED"
     ],
@@ -6905,7 +6924,8 @@
         "toughness": 3
     },
     "keywords": [
-        "VIGILANCE"
+        "VIGILANCE",
+        "PARTNER"
     ],
     "keywordAbilities": [
         {

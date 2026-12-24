@@ -4121,7 +4121,8 @@
                                         "type": "ContextTarget",
                                         "index": 0
                                     },
-                                    "destination": "Battlefield"
+                                    "destination": "Battlefield",
+                                    "fromZone": "Exile"
                                 }
                             }
                         ]
@@ -10394,7 +10395,8 @@
                                     "type": "BoundVariable",
                                     "name": "t0"
                                 },
-                                "destination": "Battlefield"
+                                "destination": "Battlefield",
+                                "fromZone": "Exile"
                             }
                         }
                     ]
@@ -10430,7 +10432,8 @@
                                     "type": "BoundVariable",
                                     "name": "t1"
                                 },
-                                "destination": "Battlefield"
+                                "destination": "Battlefield",
+                                "fromZone": "Exile"
                             }
                         }
                     ]
@@ -10466,7 +10469,8 @@
                                     "type": "BoundVariable",
                                     "name": "t2"
                                 },
-                                "destination": "Battlefield"
+                                "destination": "Battlefield",
+                                "fromZone": "Exile"
                             }
                         }
                     ]
@@ -10502,7 +10506,8 @@
                                     "type": "BoundVariable",
                                     "name": "t3"
                                 },
-                                "destination": "Battlefield"
+                                "destination": "Battlefield",
+                                "fromZone": "Exile"
                             }
                         }
                     ]

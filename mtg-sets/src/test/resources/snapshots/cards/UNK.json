@@ -1,0 +1,140 @@
+// Joven and Chandler
+{
+    "name": "Joven and Chandler",
+    "manaCost": "{3}{R}{R}",
+    "typeLine": "Legendary Creature — Human Rogue",
+    "oracleText": "Backup 2 (When this creature enters the battlefield, put two +1/+1 counters on target creature. If that's another creature, it gains the following abilities until end of turn.)\nHaste\nWhenever this creature deals combat damage to an opponent, destroy target artifact that player controls.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "HASTE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Joven and Chandler:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "PLUS_ONE_PLUS_ONE",
+                            "count": 2,
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Not",
+                                    "condition": "TargetIsSource"
+                                }
+                            },
+                            "then": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GrantKeyword",
+                                        "keyword": "HASTE",
+                                        "target": {
+                                            "type": "BoundVariable",
+                                            "name": "t0"
+                                        }
+                                    },
+                                    {
+                                        "type": "GrantTriggeredAbility",
+                                        "ability": {
+                                            "id": "Joven and Chandler:1",
+                                            "trigger": {
+                                                "type": "DealsDamageEvent",
+                                                "damageType": "DamageCombat",
+                                                "recipient": {
+                                                    "type": "RecipientPlayer",
+                                                    "player": "EachOpponent"
+                                                }
+                                            },
+                                            "effect": {
+                                                "type": "MoveToZone",
+                                                "target": {
+                                                    "type": "BoundVariable",
+                                                    "name": "t1"
+                                                },
+                                                "destination": "Graveyard",
+                                                "byDestruction": true
+                                            },
+                                            "targetRequirement": {
+                                                "type": "TargetObject",
+                                                "filter": {
+                                                    "baseFilter": "artifact ctrl:triggering-player"
+                                                },
+                                                "id": "t1"
+                                            }
+                                        },
+                                        "target": {
+                                            "type": "BoundVariable",
+                                            "name": "t0"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                },
+                "isBackup": true
+            },
+            {
+                "id": "Joven and Chandler:3",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "EachOpponent"
+                    }
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t2"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "artifact ctrl:triggering-player"
+                    },
+                    "id": "t2"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "20230525",
+        "rarity": "UNCOMMON",
+        "artist": "",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/5/75e3523c-7cd0-4b7f-b39c-4326ae4641cf.jpg?1784397957"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}

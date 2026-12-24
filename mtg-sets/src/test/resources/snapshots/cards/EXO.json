@@ -547,8 +547,7 @@
         "replacementEffects": [
             {
                 "type": "EntersWithCounters",
-                "count": 2,
-                "selfOnly": true
+                "count": 2
             }
         ]
     },

@@ -1,3 +1,192 @@
+// Arcane Artisan
+{
+    "name": "Arcane Artisan",
+    "manaCost": "{2}{U}",
+    "typeLine": "Creature — Human Wizard",
+    "oracleText": "{2}{U}, {T}: Target player draws a card, then exiles a card from their hand. If a creature card is exiled this way, that player creates a token that's a copy of that card.\nWhen this creature leaves the battlefield, exile all tokens created with it at the beginning of the next end step.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Arcane Artisan:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield"
+                },
+                "effect": {
+                    "type": "CreateDelayedTrigger",
+                    "step": "END",
+                    "effect": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "BattlefieldMatching",
+                                    "group": {
+                                        "baseFilter": {
+                                            "statePredicates": [
+                                                "CreatedBySource"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "gathered0",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Exile"
+                                }
+                            }
+                        ]
+                    }
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Arcane Artisan:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}{U}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "TargetPlayer"
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Hand"
+                                        },
+                                        "storeAs": "gathered0"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered0",
+                                        "selection": {
+                                            "type": "ChooseExactly",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeSelected": "selected1",
+                                        "prompt": "Choose a card to exile"
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "selected1",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Exile"
+                                        }
+                                    },
+                                    {
+                                        "type": "ConditionalOnCollection",
+                                        "collection": "selected1",
+                                        "ifNotEmpty": {
+                                            "type": "CreateTokenCopyOfTarget",
+                                            "target": {
+                                                "type": "PipelineTarget",
+                                                "collectionName": "selected1"
+                                            },
+                                            "stampCreator": true
+                                        },
+                                        "filter": {
+                                            "cardPredicates": [
+                                                "IsCreature"
+                                            ],
+                                            "statePredicates": [
+                                                {
+                                                    "type": "InZone",
+                                                    "zone": "Exile"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "33",
+        "rarity": "MYTHIC",
+        "artist": "Tommy Arnold",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/b/6b2441e0-06f6-4455-8fa8-a34c3e241a56.jpg?1783934867",
+        "rulings": [
+            {
+                "date": "2018-06-08",
+                "text": "If multiple Arcane Artisans are creating tokens, each will exile only the ones it created."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "If a card in exile has {X} in its mana cost, X is considered to be 0."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "If the card copied by the token had any “when [this permanent] enters the battlefield” abilities, then the token also has those abilities and will trigger them when it’s created. Similarly, any “as [this permanent] enters the battlefield” or “[this permanent] enters the battlefield with” abilities that the token has copied will also work."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "If Arcane Artisan leaves the battlefield before its activated ability has resolved, the token that ability creates will still be exiled at the beginning of the next end step."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "If any of those tokens have an ability that triggers at the beginning of the end step, that ability will trigger and resolve even if the token is exiled during the end step before that ability resolves."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "If an effect such as that of Doubling Season causes Arcane Artisan’s first ability to create two tokens, its last ability will exile both of those tokens. However, if something becomes a copy of the token or creates a copy of that token later (such as Evil Twin or Cackling Counterpart), that copy won’t be exiled."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Archfiend of Despair
 {
     "name": "Archfiend of Despair",
@@ -220,6 +409,82 @@
     ]
 }
 
+// Bramble Sovereign
+{
+    "name": "Bramble Sovereign",
+    "manaCost": "{2}{G}{G}",
+    "typeLine": "Creature — Dryad",
+    "oracleText": "Whenever another nontoken creature enters, you may pay {1}{G}. If you do, that creature's controller creates a token that's a copy of that creature.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Bramble Sovereign:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature nontoken",
+                    "to": "Battlefield"
+                },
+                "binding": "OTHER",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{1}{G}"
+                        }
+                    },
+                    "then": {
+                        "type": "CreateTokenCopyOfTarget",
+                        "target": "TriggeringEntity",
+                        "controller": "ControllerOfTriggeringEntity"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "65",
+        "rarity": "MYTHIC",
+        "artist": "Lucas Graciano",
+        "flavorText": "\"Within this grove, you belong to me.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/c/cc2d644f-6fb9-406b-ba57-a9b3d1c9646b.jpg?1783934855",
+        "rulings": [
+            {
+                "date": "2018-06-08",
+                "text": "The token copies exactly what is printed on the creature and nothing else (unless that creature is copying something else; see below). It doesn't copy whether that creature is tapped or untapped, whether it has any counters on it or Auras and/or Equipment attached to it, or any non-copy effects that changed its power, toughness, types, color, and so on."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "If the copied creature has {X} in its mana cost, X is 0."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "If the entering creature leaves the battlefield before Bramble Sovereign's ability resolves, use that creature's last known existence on the battlefield to determine the token's characteristics."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "If the copied creature is copying something else, the token enters the battlefield as whatever that creature is copying."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "While resolving the triggered ability of Bramble Sovereign, you can't pay {1}{G} multiple times to have a player create more tokens."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "Any enters-the-battlefield abilities of the copied creature will trigger when the token enters the battlefield. Any “As [this creature] enters the battlefield” or “[This creature] enters the battlefield with” abilities of the copied creature will also work."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Chakram Retriever
 {
     "name": "Chakram Retriever",
@@ -230,6 +495,9 @@
         "power": 2,
         "toughness": 4
     },
+    "keywords": [
+        "PARTNER"
+    ],
     "keywordAbilities": [
         {
             "type": "Partner",
@@ -760,6 +1028,76 @@
     ]
 }
 
+// Mindblade Render
+{
+    "name": "Mindblade Render",
+    "manaCost": "{1}{B}",
+    "typeLine": "Creature — Azra Warrior",
+    "oracleText": "Whenever your opponents are dealt combat damage, if any of that damage was dealt by a Warrior, you draw a card and you lose 1 life.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Mindblade Render:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "EachOpponent"
+                    },
+                    "sourceFilter": "creature Warrior",
+                    "batch": true
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        },
+                        {
+                            "type": "LoseLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "target": "Controller"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "49",
+        "rarity": "RARE",
+        "artist": "Mitchell Malloy",
+        "flavorText": "\"There will be no secrets between us... like it or not.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/f/1f994e2b-1784-4bb7-9784-ac2de600cf5f.jpg?1783934861",
+        "rulings": [
+            {
+                "date": "2018-06-08",
+                "text": "Mindblade Render's ability triggers if a Warrior an opponent controls deals combat damage to another player who's also your opponent. You can't choose not to draw a card or lose 1 life if this happens."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "Mindblade Render's ability triggers only once, regardless of how many opponents were dealt damage, how much damage they were dealt, or how many Warriors dealt damage."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Morphic Pool
 {
     "name": "Morphic Pool",
@@ -961,6 +1299,234 @@
     ]
 }
 
+// Rowan Kenrith
+{
+    "name": "Rowan Kenrith",
+    "manaCost": "{4}{R}{R}",
+    "typeLine": "Legendary Planeswalker — Rowan",
+    "oracleText": "+2: During target player's next turn, each creature that player controls attacks if able.\n−2: Rowan Kenrith deals 3 damage to each tapped creature target player controls.\n−8: Target player gets an emblem with \"Whenever you activate an ability that isn't a mana ability, copy it. You may choose new targets for the copy.\"\nPartner with Will Kenrith\nRowan Kenrith can be your commander.",
+    "keywords": [
+        "PARTNER"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Partner",
+            "kind": {
+                "type": "With",
+                "name": "Will Kenrith"
+            }
+        }
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Rowan Kenrith:1",
+                "cost": {
+                    "type": "CostLoyalty",
+                    "change": 2
+                },
+                "effect": {
+                    "type": "CreateDelayedTrigger",
+                    "step": "BEGIN_COMBAT",
+                    "effect": {
+                        "type": "ForEach",
+                        "space": {
+                            "type": "IterationSpace.Group",
+                            "filter": {
+                                "baseFilter": "creature ctrl:target-player"
+                            }
+                        },
+                        "body": {
+                            "type": "MarkMustAttack",
+                            "target": "IterationEntity"
+                        }
+                    },
+                    "expiry": "DelayedTriggerExpiry.Never",
+                    "fireOnce": true,
+                    "fireOnPlayer": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t0"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isPlaneswalkerAbility": true
+            },
+            {
+                "id": "Rowan Kenrith:2",
+                "cost": {
+                    "type": "CostLoyalty",
+                    "change": -2
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature tapped ctrl:target-player"
+                        }
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 3
+                        },
+                        "target": "IterationEntity"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t1"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isPlaneswalkerAbility": true
+            },
+            {
+                "id": "Rowan Kenrith:4",
+                "cost": {
+                    "type": "CostLoyalty",
+                    "change": -8
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "TargetPlayer"
+                    },
+                    "body": {
+                        "type": "CreateGlobalTriggeredAbility",
+                        "ability": {
+                            "id": "Rowan Kenrith:3",
+                            "trigger": {
+                                "type": "AbilityActivatedEvent",
+                                "excludeManaAbilities": true
+                            },
+                            "binding": "ANY",
+                            "effect": {
+                                "type": "CopyTargetSpellOrAbility",
+                                "target": "TriggeringEntity"
+                            }
+                        },
+                        "emblem": true
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t2"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isPlaneswalkerAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2",
+        "rarity": "MYTHIC",
+        "artist": "Anna Steinbauer",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/8/789e690b-e4f3-499e-aa58-97c3b63b8d32.jpg?1783934879",
+        "rulings": [
+            {
+                "date": "2018-06-08",
+                "text": "The copy will have the same targets as the spell or ability it's copying unless you choose new ones. You may change any number of the targets, including all of them or none of them. If, for one of the targets, you can't choose a new legal target, then it remains unchanged (even if the current target is illegal)."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "Both commanders start in the command zone, and the remaining 98 cards of your deck are shuffled to become your library."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "An effect that checks whether you control your commander is satisfied if you control one or both of your two commanders."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "The second ability represented by the \"partner with [name]\" keyword modifies the rules for deck construction in the Commander variant and has no function outside of that variant. If a legendary creature card with \"partner with [name]\" is designated as your commander, the named legendary creature card can also be designated as your commander. For more information on the Commander variant, please visit Wizards.com/Commander."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "The ability of Will's emblem can copy any instant or sorcery spell, not just one with targets. Similarly, the ability of Rowan's emblem can copy any activated ability that isn't a mana ability. A mana ability is an ability that produces mana, not an ability that costs mana."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "The triggered ability of the \"partner with\" keyword still triggers in a Commander game. If your other commander has somehow ended up in your library, you can find it. You can also target another player who might have that card in their library."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "Note that the target player searches their library (which may be affected by effects such as that of Stranglehold) and that the card they find is revealed, even though these words aren't included in the ability's reminder text."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "If the spell or ability has damage divided as it was cast or activated (like Chandra's Pyrohelix), the division can't be changed (although the targets receiving that damage still can)."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "The ability of either Kenrith's emblem can copy the spell or ability even if that spell or ability is countered before the emblem's triggered ability resolves."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "If you have two of Will's emblems, perhaps because Rowan's emblem copied Will's last ability, each one will copy a spell you cast. The same is true of Rowan's emblem in regard to abilities you activate."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "If your Commander deck has two commanders, you can only include cards whose own color identities are also found in your commanders' combined color identities. If Khorvath and Sylvia are your commanders, your deck may contain cards with red and/or white in their color identity, but not blue, black, or green."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "\"Partner with [name]\" represents two abilities. The first is a triggered ability: \"When this permanent enters the battlefield, target player may search their library for a card named [name], reveal it, put it into their hand, then shuffle their library.\""
+            },
+            {
+                "date": "2018-06-08",
+                "text": "The copy of the spell created by Will's emblem resolves before the original spell. The same is true of the copy of the activated ability created by Rowan's emblem."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "If the spell or ability that's copied is modal (that is, it says \"Choose one —\" or the like), the copy will have the same mode. A different mode can't be chosen."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "Once the game begins, your two commanders are tracked separately. If you cast one, you won't have to pay an additional {2} the first time you cast the other. A player loses the game after having been dealt 21 damage from one of them, not from both of them combined. Command Beacon's effect puts one into your hand from the command zone, not both."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "To have two commanders, both must have the partner ability (featured in the Magic: The Gathering—Commander™ (2016 Edition) set) or corresponding \"partner with\" abilities as the game begins. A creature with a \"partner with\" ability can't partner with any creature other than its designated partner. Losing a partner ability during the game doesn't cause either to cease to be your commander."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "Rowan's second ability targets only the player. Tapped creatures with hexproof that player controls will be dealt damage as that ability resolves."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "The controller of a copied spell can't choose to pay any alternative or additional costs for the copy. However, effects based on any alternative or additional costs that were paid for the original spell are copied as though those same costs were paid for the copy. Similarly, for Rowan's emblem, effects based on non-mana costs that were paid for the original ability are copied as though those same costs were paid for the copy."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "The copy is created on the stack, so it's not \"cast\" or \"activated.\" Abilities that trigger when a player casts a spell or activates an ability (such as either emblem's own ability) won't trigger."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "If the spell or ability that's copied has an X whose value was determined as it was cast or activated (like Blaze does), the copy will have the same value of X."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "The last abilities of Will and Rowan apply to Commander games only. They have no effect in other games."
+            }
+        ]
+    },
+    "startingLoyalty": 4,
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Saltwater Stalwart
 {
     "name": "Saltwater Stalwart",
@@ -1070,6 +1636,89 @@
     },
     "colorIdentityOverride": [
         "WHITE",
+        "BLUE"
+    ]
+}
+
+// Spellseeker
+{
+    "name": "Spellseeker",
+    "manaCost": "{2}{U}",
+    "typeLine": "Creature — Human Wizard",
+    "oracleText": "When this creature enters, you may search your library for an instant or sorcery card with mana value 2 or less, reveal it, put it into your hand, then shuffle.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Spellseeker:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Library",
+                                    "filter": "instant|sorcery mv<=2"
+                                },
+                                "storeAs": "searchable",
+                                "search": true
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "searchable",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeSelected": "found",
+                                "prompt": "Search your library for an instant or sorcery card with mana value 2 or less to put into your hand",
+                                "selectedLabel": "Put into your hand"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "found",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Hand"
+                                },
+                                "revealed": true
+                            },
+                            "ShuffleLibrary",
+                            "EmitLibrarySearchedEvent"
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "41",
+        "rarity": "RARE",
+        "artist": "Igor Kieryluk",
+        "flavorText": "Mages and warriors recruited from across Kylem display their skills at Valor's Reach.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/4/74b4c336-5d4c-4bc5-b82a-35084a6ad808.jpg?1783934865",
+        "rulings": [
+            {
+                "date": "2018-06-08",
+                "text": "If the mana cost of a card in your library includes {X}, X is considered to be 0."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
         "BLUE"
     ]
 }
@@ -1208,6 +1857,70 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Thrilling Encore
+{
+    "name": "Thrilling Encore",
+    "manaCost": "{4}{B}",
+    "typeLine": "Instant",
+    "oracleText": "Put onto the battlefield under your control all creature cards in all graveyards that were put there from the battlefield this turn.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Graveyard",
+                        "player": "Each",
+                        "filter": {
+                            "cardPredicates": [
+                                "IsCreature"
+                            ],
+                            "statePredicates": [
+                                "PutIntoGraveyardFromBattlefieldThisTurn"
+                            ]
+                        }
+                    },
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered0",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Battlefield"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "53",
+        "rarity": "RARE",
+        "artist": "Alex Konstad",
+        "flavorText": "\"Welcome to the winning team.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/0/20b4d2f6-c49c-45d7-b172-2628d336e843.jpg?1783934860",
+        "rulings": [
+            {
+                "date": "2018-06-08",
+                "text": "Cards that aren't creature cards won't be returned to the battlefield, even if an effect made those cards creatures when they were last on the battlefield."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "Creature spells that were countered never entered the battlefield, so Thrilling Encore won't return them to the battlefield."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "In a multiplayer game, if a player leaves the game, all cards that player owns leave as well. If you leave the game, all creatures put onto the battlefield with Thrilling Encore that you controlled but didn't own are exiled."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -1397,4 +2110,430 @@
         ]
     },
     "colorIdentityOverride": []
+}
+
+// Will Kenrith
+{
+    "name": "Will Kenrith",
+    "manaCost": "{4}{U}{U}",
+    "typeLine": "Legendary Planeswalker — Will",
+    "oracleText": "+2: Until your next turn, up to two target creatures each have base power and toughness 0/3 and lose all abilities.\n−2: Target player draws two cards. Until your next turn, instant, sorcery, and planeswalker spells that player casts cost {2} less to cast.\n−8: Target player gets an emblem with \"Whenever you cast an instant or sorcery spell, copy it. You may choose new targets for the copy.\"\nPartner with Rowan Kenrith\nWill Kenrith can be your commander.",
+    "keywords": [
+        "PARTNER"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Partner",
+            "kind": {
+                "type": "With",
+                "name": "Rowan Kenrith"
+            }
+        }
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Will Kenrith:1",
+                "cost": {
+                    "type": "CostLoyalty",
+                    "change": 2
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": "IterationSpace.Targets",
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "SetBaseStats",
+                                "target": {
+                                    "type": "ContextTarget",
+                                    "index": 0
+                                },
+                                "power": {
+                                    "type": "Fixed",
+                                    "amount": 0
+                                },
+                                "toughness": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                },
+                                "duration": "UntilYourNextTurn"
+                            },
+                            {
+                                "type": "RemoveAllAbilities",
+                                "target": {
+                                    "type": "ContextTarget",
+                                    "index": 0
+                                },
+                                "duration": "UntilYourNextTurn"
+                            }
+                        ]
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "count": 2,
+                        "minCount": 0,
+                        "filter": {
+                            "baseFilter": "creature"
+                        }
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isPlaneswalkerAbility": true
+            },
+            {
+                "id": "Will Kenrith:2",
+                "cost": {
+                    "type": "CostLoyalty",
+                    "change": -2
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 2
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "ModifySpellCosts",
+                            "spellFilter": {
+                                "cardPredicates": [
+                                    {
+                                        "type": "Or",
+                                        "predicates": [
+                                            {
+                                                "type": "Or",
+                                                "predicates": [
+                                                    "IsInstant",
+                                                    "IsSorcery"
+                                                ]
+                                            },
+                                            "IsPlaneswalker"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 2
+                            },
+                            "duration": "UntilYourNextTurn",
+                            "player": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t0"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isPlaneswalkerAbility": true
+            },
+            {
+                "id": "Will Kenrith:4",
+                "cost": {
+                    "type": "CostLoyalty",
+                    "change": -8
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "TargetPlayer"
+                    },
+                    "body": {
+                        "type": "CreateGlobalTriggeredAbility",
+                        "ability": {
+                            "id": "Will Kenrith:3",
+                            "trigger": {
+                                "type": "SpellCastEvent",
+                                "spellFilter": {
+                                    "cardPredicates": [
+                                        {
+                                            "type": "Or",
+                                            "predicates": [
+                                                "IsInstant",
+                                                "IsSorcery"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            },
+                            "binding": "ANY",
+                            "effect": {
+                                "type": "CopyTargetSpellOrAbility",
+                                "target": "TriggeringEntity"
+                            }
+                        },
+                        "emblem": true
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t1"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isPlaneswalkerAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "1",
+        "rarity": "MYTHIC",
+        "artist": "Anna Steinbauer",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/e/be8061c6-21b8-4146-8917-c73a82060ffe.jpg?1783934879",
+        "rulings": [
+            {
+                "date": "2018-06-08",
+                "text": "If the spell or ability has damage divided as it was cast or activated (like Chandra's Pyrohelix), the division can't be changed (although the targets receiving that damage still can)."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "If you have two of Will's emblems, perhaps because Rowan's emblem copied Will's last ability, each one will copy a spell you cast. The same is true of Rowan's emblem in regard to abilities you activate."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "If the spell or ability that's copied is modal (that is, it says \"Choose one —\" or the like), the copy will have the same mode. A different mode can't be chosen."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "If a creature affected by Rowan's first ability can't attack for any reason (such as being tapped or having come under that player's control that turn), then it doesn't attack. If there's a cost associated with having it attack, the player isn't forced to pay that cost, so it doesn't have to attack in that case either."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "Both commanders start in the command zone, and the remaining 98 cards of your deck are shuffled to become your library."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "If the spell or ability that's copied has an X whose value was determined as it was cast or activated (like Blaze does), the copy will have the same value of X."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "Once the game begins, your two commanders are tracked separately. If you cast one, you won't have to pay an additional {2} the first time you cast the other. A player loses the game after having been dealt 21 damage from one of them, not from both of them combined. Command Beacon's effect puts one into your hand from the command zone, not both."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "The last abilities of Will and Rowan apply to Commander games only. They have no effect in other games."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "To have two commanders, both must have the partner ability (featured in the Magic: The Gathering—Commander™ (2016 Edition) set) or corresponding \"partner with\" abilities as the game begins. A creature with a \"partner with\" ability can't partner with any creature other than its designated partner. Losing a partner ability during the game doesn't cause either to cease to be your commander."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "Effects that raise or lower a creature's power and/or toughness, such as the effect of Titanic Growth, will apply to the creature no matter when they started to take effect. The same is true for any counters that change its power and/or toughness and effects that switch its power and toughness."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "The second ability represented by the \"partner with [name]\" keyword modifies the rules for deck construction in the Commander variant and has no function outside of that variant. If a legendary creature card with \"partner with [name]\" is designated as your commander, the named legendary creature card can also be designated as your commander. For more information on the Commander variant, please visit Wizards.com/Commander."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "The copy is created on the stack, so it's not \"cast\" or \"activated.\" Abilities that trigger when a player casts a spell or activates an ability (such as either emblem's own ability) won't trigger."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "The controller of a copied spell can't choose to pay any alternative or additional costs for the copy. However, effects based on any alternative or additional costs that were paid for the original spell are copied as though those same costs were paid for the copy. Similarly, for Rowan's emblem, effects based on non-mana costs that were paid for the original ability are copied as though those same costs were paid for the copy."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "An effect that checks whether you control your commander is satisfied if you control one or both of your two commanders."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "\"Partner with [name]\" represents two abilities. The first is a triggered ability: \"When this permanent enters the battlefield, target player may search their library for a card named [name], reveal it, put it into their hand, then shuffle their library.\""
+            },
+            {
+                "date": "2018-06-08",
+                "text": "If an affected creature gains an ability after Will's first ability resolves, it will keep that ability."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "The ability of either Kenrith's emblem can copy the spell or ability even if that spell or ability is countered before the emblem's triggered ability resolves."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "Note that the target player searches their library (which may be affected by effects such as that of Stranglehold) and that the card they find is revealed, even though these words aren't included in the ability's reminder text."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "If your Commander deck has two commanders, you can only include cards whose own color identities are also found in your commanders' combined color identities. If Khorvath and Sylvia are your commanders, your deck may contain cards with red and/or white in their color identity, but not blue, black, or green."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "The triggered ability of the \"partner with\" keyword still triggers in a Commander game. If your other commander has somehow ended up in your library, you can find it. You can also target another player who might have that card in their library."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "The copy will have the same targets as the spell or ability it's copying unless you choose new ones. You may change any number of the targets, including all of them or none of them. If, for one of the targets, you can't choose a new legal target, then it remains unchanged (even if the current target is illegal)."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "Will's first ability overwrites all previous effects that set a creature's base power and toughness to specific values. Any power- or toughness-setting effects that start to apply after that ability resolves will overwrite this effect."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "The copy of the spell created by Will's emblem resolves before the original spell. The same is true of the copy of the activated ability created by Rowan's emblem."
+            }
+        ]
+    },
+    "startingLoyalty": 4,
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Zndrsplt's Judgment
+{
+    "name": "Zndrsplt's Judgment",
+    "manaCost": "{4}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "For each player, choose friend or foe. Each friend creates a token that's a copy of a creature they control. Each foe returns a creature they control to its owner's hand.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "EachStartingWithYou"
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "BattlefieldMatching",
+                                    "group": {
+                                        "baseFilter": "creature ctrl:you"
+                                    }
+                                },
+                                "storeAs": "gathered1"
+                            },
+                            {
+                                "type": "ChooseAction",
+                                "choices": [
+                                    {
+                                        "label": "Friend",
+                                        "effect": {
+                                            "type": "CreateTokenCopyOfChosenPermanent",
+                                            "filter": "creature ctrl:you"
+                                        }
+                                    },
+                                    {
+                                        "label": "Foe",
+                                        "effect": {
+                                            "type": "Composite",
+                                            "effects": [
+                                                {
+                                                    "type": "SelectFromCollection",
+                                                    "from": "gathered1",
+                                                    "selection": {
+                                                        "type": "ChooseExactly",
+                                                        "count": {
+                                                            "type": "Fixed",
+                                                            "amount": 1
+                                                        }
+                                                    },
+                                                    "storeSelected": "selected2",
+                                                    "prompt": "Choose a creature to return to hand"
+                                                },
+                                                {
+                                                    "type": "MoveToZone",
+                                                    "target": {
+                                                        "type": "PipelineTarget",
+                                                        "collectionName": "selected2"
+                                                    },
+                                                    "destination": "Hand"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ],
+                                "player": {
+                                    "type": "PlayerRef",
+                                    "player": "ControllerOfSource"
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "43",
+        "rarity": "RARE",
+        "artist": "Bayard Wu",
+        "flavorText": "Zndrsplt retired from officiating when she teamed up with Okaun, but she still knows the penalties better than anyone else.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/7/17eed02c-e2af-4642-b411-1b20494109a7.jpg?1783934864",
+        "rulings": [
+            {
+                "date": "2018-06-08",
+                "text": "Friends perform their specified actions before foes. This means that a friend's action may cause a triggered ability of a foe's permanent to trigger before that foe's action causes that permanent to leave the battlefield."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "You may call a player a friend or a foe even if that player will be instructed to perform an impossible action. For example, for Regna's Sanction, a foe may control no untapped creatures."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "When Zndrsplt's Judgment resolves and you choose friend or foe, first the next friend in turn order (or, if it's a friend's turn, that friend) chooses a creature they control, then each other friend in turn order does the same, then each of those players create a token at the same time. Friends will know choices made by earlier players when making their choices. Repeat this process for foes, who choose a creature one at a time and then return them all to their owners' hands at the same time."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "If the copied creature is a token, the token that's created copies the original characteristics of that token as stated by the effect that created the token."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "Players can't take actions in between the time that friends perform their actions and the time that foes perform theirs. If any abilities trigger from friends performing actions, those triggers won't be put onto the stack until the foes perform their actions and the spell finishes resolving."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "If the copied creature is copying something else (for example, if the copied creature is an Evil Twin), then the token enters the battlefield as whatever that creature copied."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "The designation of friend or foe is only relevant to the spell that asks you to choose. A player you call your friend doesn't become your teammate, and the next “friend or foe” spell you cast could name that player your foe."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "You make this choice for yourself as well as each other player. In some rare cases, you may wish to call yourself (or your teammate in a Two-Headed Giant game) a foe. You can do that."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "Any enters-the-battlefield abilities of the copied creature will trigger when the token enters the battlefield. Any “as [this creature] enters the battlefield” or “[this creature] enters the battlefield with” abilities of the chosen creature will also work."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "If the copied creature has {X} in its mana cost, X is considered to be 0."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "Each token copies exactly what is printed on the original creature and nothing else (unless that creature is copying something else or is a token; see below). It doesn't copy whether that creature is tapped or untapped, whether it has any counters on it or Auras and Equipment attached to it, or any non-copy effects that have changed its power, toughness, types, color, or so on."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
 }

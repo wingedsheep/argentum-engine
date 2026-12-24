@@ -5958,7 +5958,8 @@
                                     "amount": 1
                                 }
                             },
-                            "storeSelected": "discarded"
+                            "storeSelected": "discarded",
+                            "randomDiscard": true
                         },
                         {
                             "type": "MoveCollection",
@@ -8251,7 +8252,8 @@
                         "type": "Random",
                         "count": "XValue"
                     },
-                    "storeSelected": "selected1"
+                    "storeSelected": "selected1",
+                    "randomDiscard": true
                 },
                 {
                     "type": "MoveCollection",
