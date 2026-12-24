@@ -74,7 +74,8 @@ docs it points at; load those when the work needs them.
   agents. Engine-level tests (a mechanic, a replacement effect) are the exception — those are named for
   the mechanic and may exercise several cards. This bans the shared test *file*, not the shared *PR*:
   bundling several cards that all compose existing primitives into one PR is the house shape, and
-  `CONTRIBUTING.md` encourages it. A card needing new engine vocabulary still gets a PR of its own.
+  `CONTRIBUTING.md` encourages it. A card needing new engine vocabulary still gets a PR of its own, except in the
+  card loops, which bundle up to five gaps with the cards they unlock (one commit per gap, each with its own tests).
 - **Keep [`docs/card-sdk-language-reference.md`](docs/card-sdk-language-reference.md) in sync.** Every SDK
   addition or change — effect, trigger, condition, keyword, dynamic amount, modal shape, replacement
   effect — updates it in the *same* change. It's the canonical catalog; drift makes it useless. The
