@@ -3,6 +3,7 @@ package com.wingedsheep.mtg.sets.definitions.pc2.cards
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -19,6 +20,10 @@ val EtheriumHornSorcerer = card("Etherium-Horn Sorcerer") {
         "on the bottom in a random order.)"
 
     keywords(Keyword.CASCADE)
+    triggeredAbility {
+        trigger = Triggers.self.isCast()
+        effect = Effects.Cascade
+    }
 
     activatedAbility {
         cost = Costs.Mana("{1}{U}{R}")

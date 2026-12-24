@@ -238,9 +238,16 @@
         "CASCADE"
     ],
     "script": {
-        "activatedAbilities": [
+        "triggeredAbilities": [
             {
                 "id": "Etherium-Horn Sorcerer:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": "Cascade"
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Etherium-Horn Sorcerer:2",
                 "cost": {
                     "type": "CostAtomWrapper",
                     "atom": {
