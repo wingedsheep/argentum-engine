@@ -197,9 +197,9 @@ class Game(
     }
 
     fun advanceToNextTurn() {
-        val current = state.activePlayerId
+        val current = state.turnNumber
         repeat(MAX_PASSES) {
-            if (state.activePlayerId != current && state.step == Step.PRECOMBAT_MAIN) return
+            if (state.turnNumber != current && state.step == Step.PRECOMBAT_MAIN) return
             passOnce()
         }
         error("The turn never ended")
