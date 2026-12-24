@@ -7,10 +7,8 @@ import com.wingedsheep.engine.mechanics.targeting.PlayerProtectionRules
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
-import com.wingedsheep.engine.state.components.battlefield.CantBeTargetedByOpponentAbilitiesComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
-import com.wingedsheep.engine.mechanics.ControllerGrants
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.mechanics.targeting.ControllerHexproof
 import com.wingedsheep.engine.mechanics.targeting.ControllerShroud
@@ -210,13 +208,11 @@ class TargetFinder(
 
     /**
      * Check if a permanent is restricted from being targeted by the given source type.
-     * Checks for CantBeTargetedByOpponentAbilitiesComponent — which blocks opponent abilities
-     * but not opponent spells.
+     * Every "can't be the target of ..." that turns on the source rather than on its color.
      */
     private fun hasCantBeTargetedRestriction(
         state: GameState,
         entityId: EntityId,
-        entityController: EntityId?,
         controllerId: EntityId,
         targetingSourceType: TargetingSourceType,
         sourceId: EntityId? = null
@@ -239,14 +235,9 @@ class TargetFinder(
             return true
         }
 
-        // Your own and your teammates' abilities are never restricted.
-        if (entityController == null || !state.isOpponentOf(controllerId, entityController)) return false
-        if (targetingSourceType == TargetingSourceType.SPELL) return false  // spells bypass this restriction
-
-        // For ABILITY source type, always blocked. For ANY (unknown), conservatively block since
-        // we don't know the source type. Read through ControllerGrants so a gated form of the
-        // ability switches off with its condition instead of sticking on.
-        return ControllerGrants.isActiveOn<CantBeTargetedByOpponentAbilitiesComponent>(state, entityId, predicateEvaluator = predicateEvaluator)
+        return SourceTypeTargeting.cantBeTargetedByOpponentAbility(
+            state, entityId, sourceId, controllerId, targetingSourceType, predicateEvaluator
+        )
     }
 
     private fun findOpponentOrPlaneswalkerTargets(
@@ -267,7 +258,6 @@ class TargetFinder(
         for (entityId in battlefield) {
             val container = state.getEntity(entityId) ?: continue
             if (!container.has<CardComponent>()) continue
-            val entityController = container.get<ControllerComponent>()?.playerId
 
             // Read the PROJECTED type line, not the printed one, so a permanent that
             // becomes a planeswalker via a continuous effect is offered (CR 115.4 /
@@ -281,7 +271,7 @@ class TargetFinder(
             // Check hexproof from color
             if (hasHexproofFromSource(state, projected, entityId, controllerId, sourceId)) continue
             // Check can't-be-targeted-by-abilities
-            if (hasCantBeTargetedRestriction(state, entityId, entityController, controllerId, targetingSourceType, sourceId)) continue
+            if (hasCantBeTargetedRestriction(state, entityId, controllerId, targetingSourceType, sourceId)) continue
 
             targets.add(entityId)
         }
@@ -307,7 +297,6 @@ class TargetFinder(
         for (entityId in battlefield) {
             val container = state.getEntity(entityId) ?: continue
             if (!container.has<CardComponent>()) continue
-            val entityController = container.get<ControllerComponent>()?.playerId
 
             // Read the PROJECTED type line, not the printed one, so a permanent that
             // becomes a planeswalker via a continuous effect is offered (CR 115.4 /
@@ -321,7 +310,7 @@ class TargetFinder(
             // Check hexproof from color
             if (hasHexproofFromSource(state, projected, entityId, controllerId, sourceId)) continue
             // Check can't-be-targeted-by-abilities
-            if (hasCantBeTargetedRestriction(state, entityId, entityController, controllerId, targetingSourceType, sourceId)) continue
+            if (hasCantBeTargetedRestriction(state, entityId, controllerId, targetingSourceType, sourceId)) continue
 
             targets.add(entityId)
         }
@@ -356,7 +345,6 @@ class TargetFinder(
 
             val container = state.getEntity(entityId) ?: return@filter false
             container.get<CardComponent>() ?: return@filter false
-            val entityController = container.get<ControllerComponent>()?.playerId
 
             if (sourceId != null &&
                 (ignoreTargetingRestrictions || targetingSourceType == TargetingSourceType.SPELL ||
@@ -379,7 +367,7 @@ class TargetFinder(
                     return@filter false
                 }
                 // Check can't-be-targeted-by-abilities
-                if (hasCantBeTargetedRestriction(state, entityId, entityController, controllerId, targetingSourceType, sourceId)) {
+                if (hasCantBeTargetedRestriction(state, entityId, controllerId, targetingSourceType, sourceId)) {
                     return@filter false
                 }
             }
@@ -408,7 +396,6 @@ class TargetFinder(
         for (entityId in battlefield) {
             val container = state.getEntity(entityId) ?: continue
             if (!container.has<CardComponent>()) continue
-            val entityController = container.get<ControllerComponent>()?.playerId
 
             // CR 115.4 — "any target" means a creature, player, planeswalker, or battle, and
             // nothing else. Read the PROJECTED type line, not the printed one, so animated lands
@@ -433,7 +420,7 @@ class TargetFinder(
                 continue
             }
             // Check can't-be-targeted-by-abilities
-            if (hasCantBeTargetedRestriction(state, entityId, entityController, controllerId, targetingSourceType, sourceId)) {
+            if (hasCantBeTargetedRestriction(state, entityId, controllerId, targetingSourceType, sourceId)) {
                 continue
             }
 
@@ -509,7 +496,6 @@ class TargetFinder(
         return battlefield.filter { entityId ->
             val container = state.getEntity(entityId) ?: return@filter false
             if (!container.has<CardComponent>()) return@filter false
-            val entityController = container.get<ControllerComponent>()?.playerId
 
             // Must be creature or planeswalker. Read the PROJECTED type line, not the
             // printed one, so animated lands (Earthbend) and face-down 2/2 creatures
@@ -531,7 +517,7 @@ class TargetFinder(
                 return@filter false
             }
             // Check can't-be-targeted-by-abilities
-            if (hasCantBeTargetedRestriction(state, entityId, entityController, controllerId, targetingSourceType, sourceId)) {
+            if (hasCantBeTargetedRestriction(state, entityId, controllerId, targetingSourceType, sourceId)) {
                 return@filter false
             }
 
@@ -645,14 +631,13 @@ class TargetFinder(
         for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
             container.get<CardComponent>() ?: continue
-            val entityController = container.get<ControllerComponent>()?.playerId
 
             if (projected.hasKeyword(entityId, Keyword.HEXPROOF) &&
                 HexproofSuppression.hexproofStops(state, projected, entityId, controllerId, predicateEvaluator)) continue
             if (HexproofSuppression.shroudStops(state, projected, entityId, controllerId, predicateEvaluator)) continue
             // Check hexproof from color
             if (hasHexproofFromSource(state, projected, entityId, controllerId, sourceId)) continue
-            if (hasCantBeTargetedRestriction(state, entityId, entityController, controllerId, targetingSourceType, sourceId)) continue
+            if (hasCantBeTargetedRestriction(state, entityId, controllerId, targetingSourceType, sourceId)) continue
 
             if (permanentFilter != null &&
                 !predicateEvaluator.matches(state, projected, entityId, permanentFilter, predicateContext)

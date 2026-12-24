@@ -547,6 +547,16 @@ class TargetValidator(
             return "$cardName can't be the target of abilities from this source"
         }
 
+        // "Can't be the target of abilities your opponents control" (Shanna, Sisay's Legacy)
+        if (target is ChosenTarget.Permanent &&
+            SourceTypeTargeting.cantBeTargetedByOpponentAbility(
+                state, target.entityId, sourceId, casterId, targetingSourceType, predicateEvaluator
+            )
+        ) {
+            val cardName = state.getEntity(target.entityId)?.get<CardComponent>()?.name ?: "That permanent"
+            return "$cardName can't be the target of abilities your opponents control"
+        }
+
         // CardsInZonesCantBeTargeted (Ground Seal; Tomik) — an object in a locked zone.
         val lockableId = when (target) {
             is ChosenTarget.Card -> target.cardId

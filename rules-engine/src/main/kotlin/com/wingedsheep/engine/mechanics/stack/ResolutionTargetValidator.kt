@@ -11,7 +11,6 @@ import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.SourceTypeTargeting
 import com.wingedsheep.engine.handlers.TargetingSourceType
-import com.wingedsheep.engine.mechanics.ControllerGrants
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.mechanics.targeting.HexproofSuppression
 import com.wingedsheep.engine.mechanics.targeting.SourceKindProtection
@@ -19,7 +18,6 @@ import com.wingedsheep.engine.mechanics.targeting.UntargetableByRules
 import com.wingedsheep.engine.mechanics.targeting.PlayerTargetRestriction
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
-import com.wingedsheep.engine.state.components.battlefield.CantBeTargetedByOpponentAbilitiesComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.stack.*
@@ -436,17 +434,12 @@ internal class ResolutionTargetValidator(
             return false
         }
 
-        // Check can't-be-targeted-by-abilities (Shanna, Sisay's Legacy)
-        if (targetingSourceType != TargetingSourceType.SPELL &&
-            entityController != null && state.isOpponentOf(controllerId, entityController)) {
-            if (ControllerGrants.isActiveOn<CantBeTargetedByOpponentAbilitiesComponent>(
-                    state,
-                    target.entityId,
-                    predicateEvaluator = predicateEvaluator
-                )
-            ) {
-                return false
-            }
+        // Can't be the target of abilities your opponents control (Shanna, Sisay's Legacy)
+        if (SourceTypeTargeting.cantBeTargetedByOpponentAbility(
+                state, target.entityId, sourceId, controllerId, targetingSourceType, predicateEvaluator
+            )
+        ) {
+            return false
         }
 
         // Artifact Ward family: can't be the target of abilities from sources of a
