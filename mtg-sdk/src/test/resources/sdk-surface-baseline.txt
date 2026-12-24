@@ -740,7 +740,6 @@ LoseLifeEffect — Effect
 LoseUnspentManaEffect — Effect
 MakePlottedEffect — Effect
 MarkEnduringReturnEffect — Effect
-MarkExileControllerGraveyardOnDeathEffect — Effect
 MarkExileOnDeathEffect — Effect
 MarkSpellExileWithCountersEffect — Effect
 MassAnimateEffect — Effect

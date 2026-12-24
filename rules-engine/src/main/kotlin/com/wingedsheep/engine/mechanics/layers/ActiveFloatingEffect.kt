@@ -775,13 +775,6 @@ sealed interface SerializableModification {
     data class ExileOnDeath(val grantedAbility: Boolean = false) : SerializableModification
 
     /**
-     * Death trigger: when the affected creature dies this turn, exile its controller's graveyard.
-     * Used by Burn Away and similar effects.
-     */
-    @Serializable
-    data object ExileControllerGraveyardOnDeath : SerializableModification
-
-    /**
      * Damage prevention: prevent all combat damage that creatures matching the filter would deal this turn.
      * Used by Frontline Strategist and similar effects.
      * The filter is stored so that creature type is checked at the time damage would be dealt.
@@ -1127,8 +1120,6 @@ fun SerializableModification.toModification(): Modification = when (this) {
     // so lose-all-abilities effects can strip it in timestamp order.
     is SerializableModification.ExileOnDeath ->
         if (grantedAbility) Modification.GrantExileOnDeathAbility else Modification.NoOp
-    // ExileControllerGraveyardOnDeath doesn't map to a layer modification - it's checked during SBA creature death
-    is SerializableModification.ExileControllerGraveyardOnDeath -> Modification.NoOp
     // PreventCombatDamageFromGroup doesn't map to a layer modification - it's checked by CombatManager directly
     is SerializableModification.PreventCombatDamageFromGroup -> Modification.NoOp
     // PreventAllDamageFromGroup doesn't map to a layer modification - it's checked during damage resolution directly

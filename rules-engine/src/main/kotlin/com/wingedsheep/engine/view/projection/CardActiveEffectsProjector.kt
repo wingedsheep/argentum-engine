@@ -563,12 +563,6 @@ internal class CardActiveEffectsProjector(
             description = "If this creature would die, exile it instead",
             icon = "exile-on-death"
         )
-        is SerializableModification.ExileControllerGraveyardOnDeath -> ClientCardEffect(
-            effectId = "exile_gy_on_death",
-            name = "Exile GY on Death",
-            description = "When this creature dies, its controller's graveyard is exiled",
-            icon = "exile-on-death"
-        )
         is SerializableModification.MustBlockSpecificAttacker -> {
             // Name the attacker. The pinned creature is not always the obvious one — an
             // ANY-bound "blocks that Wolf" trigger (Tolsimir, Midnight's Light) pins the
