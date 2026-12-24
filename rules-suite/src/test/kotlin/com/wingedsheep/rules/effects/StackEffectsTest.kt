@@ -153,6 +153,22 @@ class StackEffectsTest : RulesTest({
             resolve()
             opponent.life shouldBe 21
         }
+        fact("a spell or ability that targets a land of yours, with the ability's source") {
+            val counter = instant {
+                target(TargetFilter.SpellOrAbilityOnStack.targetsMatching(Filter.Land.youControl()).opponentControls())
+                effect = Effects.Destroy(EffectTarget.SourceOfAbility()) then Effects.CounterSpellOrAbility()
+            }
+            val (mine, theirs) = you.controls(land()) to opponent.controls(land())
+            val wrecker = opponent.controls(creature(1, 1) {
+                activatedAbility { cost = Costs.Free; val it = target(TargetFilter.Land); effect = Effects.Destroy(it) }
+            })
+            opponent.activates(wrecker, theirs)
+            illegal { you.casts(counter, obj(state.stack.last())) }
+            opponent.activates(wrecker, mine)
+            you.casts(counter, obj(state.stack.last()))
+            resolve()
+            (mine.onBattlefield to wrecker.onBattlefield) shouldBe (true to false)
+        }
     }
 
     section("Copying") {
