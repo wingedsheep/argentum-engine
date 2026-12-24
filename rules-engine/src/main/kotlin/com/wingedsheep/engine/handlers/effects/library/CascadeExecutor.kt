@@ -132,6 +132,7 @@ class CascadeExecutor(
             exiledCards = exiledCards.toList(),
             cascadeCardId = cascadeCard,
             riders = riders,
+            maxManaValue = threshold - 1,
         )
         return if (rest.outcome is Outcome.Paused) EffectResult.propagatePause(rest.state, allEvents + rest.events)
         else EffectResult.success(rest.state, allEvents + rest.events)
@@ -167,6 +168,7 @@ class CascadeExecutor(
             exiledCards: List<EntityId>,
             cascadeCardId: EntityId?,
             riders: List<CascadeRider>,
+            maxManaValue: Int?,
         ): ExecutionResult {
             val exile = state.getZone(ZoneKey(playerId, Zone.EXILE)).toSet()
             for ((index, rider) in riders.withIndex()) {
@@ -196,6 +198,7 @@ class CascadeExecutor(
                         rider = rider,
                         remainingRiders = riders.drop(index + 1),
                         objectReferences = objectReferences,
+                        maxManaValue = maxManaValue,
                     ),
                 )
             }
@@ -229,6 +232,7 @@ class CascadeExecutor(
                     objectReferences = objectReferences,
                     exiledCards = exiledCards,
                     cascadeCardId = hit,
+                    maxManaValue = maxManaValue,
                 ),
             )
         }

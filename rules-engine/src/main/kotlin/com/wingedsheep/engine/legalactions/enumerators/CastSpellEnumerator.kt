@@ -1691,8 +1691,12 @@ class CastSpellEnumerator(
         cardDef.cardFaces.forEachIndexed { faceIndex, face ->
             // An aftermath half can't be cast from hand (CR 702.127a) — it is offered from
             // the graveyard by CastFromZoneEnumerator instead.
-            if (!AftermathCasts.isAftermath(face)) {
-                SplitFaceCastOffers.offer(context, cardId, cardDef, faceIndex, face, result)
+            if (AftermathCasts.isAftermath(face)) return@forEachIndexed
+            SplitFaceCastOffers.offer(context, cardId, cardDef, faceIndex, face, result)
+            // A free-cast source judges the half being cast, not the card (CR 709.3a).
+            if (context.freeCastPermissionFor(cardId, castAs = context.costCalculator.faceCharacteristics(cardDef, face))) {
+                SplitFaceCastOffers.offer(context, cardId, cardDef, faceIndex, face, result,
+                    descriptionSuffix = " without paying its mana cost", useWithoutPayingManaCost = true)
             }
         }
         if (com.wingedsheep.engine.mechanics.SplitSpellCasts.hasFuse(cardDef)) {

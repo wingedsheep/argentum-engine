@@ -201,6 +201,7 @@ class DiscoverExecutor(
             objectReferences = context.objectReferences,
             exiledCards = exiledCards.toList(),
             discoveredCardId = discoveredCard,
+            maxManaValue = threshold,
             storeDiscoveredAs = effect.storeDiscoveredAs,
             programOrigin = context.programOrigin,
             // The card's own follow-up (if any) runs first, then the DiscoveredEvent tail fires so
