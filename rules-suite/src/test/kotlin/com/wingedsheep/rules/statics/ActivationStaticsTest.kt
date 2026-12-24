@@ -244,7 +244,7 @@ class ActivationStaticsTest : RulesTest({
         rule("705.1", "flip two coins, ignore one") {
             you.controls(static(FlipAdditionalCoins(2)))
             you.does(Effects.FlipCoin(wonEffect = gainLife(), lostEffect = gainLife()))
-            if (decision != null) choose()
+            if (decision is YesNoDecision) yes()
             you.life shouldBe 21
         }
         rule("706.2", "roll an extra die, ignore the lowest") {

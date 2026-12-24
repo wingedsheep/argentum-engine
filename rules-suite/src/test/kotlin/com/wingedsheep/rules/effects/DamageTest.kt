@@ -178,4 +178,32 @@ class DamageTest : RulesTest({
             bear.onBattlefield shouldBe true
         }
     }
+
+    section("Counting it") {
+        fact("so much for each card still where it was put") {
+            repeat(2) { you.hasOnTopOfLibrary(land()) }
+            you.does(Effects.Pipeline {
+                val exiled = gather(CardSource.TopOfLibrary(2))
+                exile(exiled)
+                run(Effects.DealDamagePerCardStillIn(exiled, damagePerEntity = 2))
+            })
+            opponent.life shouldBe 16
+        }
+        fact("each player draws for the damage they dealt it") {
+            val wurm = you.controls(creature(5, 9) {
+                triggeredAbility { trigger = Triggers.self.leaves(); effect = Effects.EachPlayerDrawsForDamageDealtToSource() }
+            })
+            you.resolves(damageSpell(1), wurm)
+            opponent.resolves(damageSpell(3), wurm)
+            you.does(wurm) { Effects.Destroy(it) }
+            listOf(you.hand.size, opponent.hand.size) shouldBe listOf(1, 3)
+        }
+        fact("exiling cards from the top until a cheap one, taking damage for each") {
+            val cheap = you.hasOnTopOfLibrary(artifact("{1}"))
+            val dear = you.hasOnTopOfLibrary(artifact("{5}"))
+            you.does(Effects.ExileFromTopRepeating(repeatIfManaValueAtLeast = 4, damagePerCard = 1))
+            listOf(cheap.zone, dear.zone) shouldBe listOf(Zone.HAND, Zone.HAND)
+            you.life shouldBe 18
+        }
+    }
 })

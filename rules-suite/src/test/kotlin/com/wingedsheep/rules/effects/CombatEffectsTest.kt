@@ -214,4 +214,24 @@ class CombatEffectsTest : RulesTest({
             matching(com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsSaddled) shouldBe setOf(mount)
         }
     }
+
+    section("Two banks of a river") {
+        rule("509.1b", "blocked only by creatures of one pile, or by fliers") {
+            val attacker = you.controls(creature(2, 2))
+            val (left, right) = List(2) { opponent.controls(creature(1, 1)) }
+            val flier = opponent.controls(creature(1, 1, Keyword.FLYING))
+            you.does(attacker) {
+                Effects.Pipeline {
+                    val pile = chooseExactly(1, gather(Filter.Creature.opponentControls().withoutKeyword(Keyword.FLYING)))
+                    run(Effects.GrantCantBeBlockedExceptByCollection(it, pile, Filter.Creature.withKeyword(Keyword.FLYING), Duration.EndOfTurn))
+                }
+            }
+            choose(left)
+            advanceTo(Step.DECLARE_ATTACKERS)
+            attack(attacker)
+            advanceTo(Step.DECLARE_BLOCKERS)
+            illegal { block(right to attacker) }
+            block(left to attacker, flier to attacker)
+        }
+    }
 })

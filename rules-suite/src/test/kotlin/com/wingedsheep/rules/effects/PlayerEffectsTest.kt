@@ -197,4 +197,51 @@ class PlayerEffectsTest : RulesTest({
             illegal { opponent.casts(damageSpell(1), you) }
         }
     }
+
+    section("Things a player keeps") {
+        rule("702.131b", "the city's blessing, for the rest of the game") {
+            you.does(Effects.GainCitysBlessing())
+            you.does(Effects.If(Conditions.YouHaveCitysBlessing, gainLife()))
+            opponent.does(Effects.If(Conditions.YouHaveCitysBlessing, gainLife()))
+            listOf(you.life, opponent.life) shouldBe listOf(21, 20)
+        }
+        rule("114.4", "an emblem that makes creatures better") {
+            val hero = you.controls(planeswalker(7) {
+                loyaltyAbility(-7) {
+                    effect = Effects.CreatePermanentEmblem(Group(Filter.Creature.youControl()), 2, 2, listOf(Keyword.FLYING.name), emblemDescription = "Creatures you control get +2/+2 and have flying.")
+                }
+            })
+            you.activates(hero)
+            resolve()
+            hero.inGraveyard shouldBe true
+            val bear = you.controls(creature(1, 1))
+            (bear.stats to (bear has Keyword.FLYING)) shouldBe ((3 to 3) to true)
+        }
+        fact("libraries exiled down to a total mana value") {
+            val cards = listOf(4, 3, 2).map { opponent.hasOnTopOfLibrary(artifact("{$it}")) }.reversed()
+            you.does(Effects.Pipeline {
+                run(Effects.GrantMayPlayFromExile(runStoringCollection {
+                    Effects.ExileLibraryUntilManaValue(Player.EachOpponent, threshold = 5, storeAs = it)
+                }))
+            })
+            cards.map { it.zone } shouldBe listOf(Zone.EXILE, Zone.EXILE, Zone.LIBRARY)
+        }
+        fact("a number stored before it changes") {
+            repeat(3) { you.hasInGraveyard(land()) }
+            you.does(
+                Effects.StoreNumber("before", DynamicAmounts.cardsInYourGraveyard()) then
+                    Effects.ExileOpponentsGraveyards() then
+                    Patterns.Library.shuffleGraveyardIntoLibrary(EffectTarget.Controller) then
+                    Effects.GainLife(DynamicAmounts.storedNumber("before"))
+            )
+            you.life shouldBe 23
+        }
+        fact("a player remembered, so the right one is rewarded") {
+            you.does(Effects.Pipeline {
+                val me = storePlayer()
+                forEachPlayer(Player.Each) { run(Effects.If(Conditions.PlayerIs(Player.You, me.asPlayers), gainLife())) }
+            })
+            listOf(you.life, opponent.life) shouldBe listOf(21, 20)
+        }
+    }
 })

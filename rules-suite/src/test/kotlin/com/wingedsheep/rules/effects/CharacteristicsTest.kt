@@ -276,4 +276,38 @@ class CharacteristicsTest : RulesTest({
             elves.map { it.stats } shouldBe listOf(2 to 3, 2 to 3)
         }
     }
+
+    section("More abilities") {
+        rule("603.8", "a state trigger, granted for good") {
+            val vampire = you.controls(creature(1, 1))
+            you.resolves(instant {
+                val creature = target(TargetFilter.Creature)
+                effect = Effects.GrantStateTriggeredAbility(
+                    StateTriggeredAbility.create(Conditions.YouControl(Filter.Land, negate = true), Effects.Exile(EffectTarget.Self)), creature,
+                )
+            }, vampire)
+            pass()
+            pass()
+            resolve()
+            vampire.zone shouldBe Zone.EXILE
+        }
+        fact("stronger each time this turn") {
+            val cudgels = you.controls(creature(1, 1) {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = IncrementAbilityResolutionCountEffect then
+                        Effects.ModifyStats(DynamicAmounts.abilityResolutionsThisTurn(), Amount.Fixed(0), EffectTarget.Self)
+                }
+            })
+            repeat(2) { you.activates(cudgels); resolve() }
+            cudgels.power shouldBe 4
+        }
+        fact("no longer suspected") {
+            val bear = you.controls(creature(1, 1))
+            you.does(bear) { Effects.Suspect(it) }
+            (bear has Keyword.MENACE) shouldBe true
+            you.does(bear) { Effects.NoLongerSuspected(it) }
+            (bear has Keyword.MENACE) shouldBe false
+        }
+    }
 })

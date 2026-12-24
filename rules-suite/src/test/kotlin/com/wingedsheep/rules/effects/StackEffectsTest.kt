@@ -206,4 +206,36 @@ class StackEffectsTest : RulesTest({
             gain.counters(CounterType.TIME) shouldBe 2
         }
     }
+
+    section("Its targets, when it triggers something") {
+        /** An enchantment that, when a player chooses targets, lets [retarget] change them. */
+        fun meddler(retarget: () -> Effect) = enchantment {
+            triggeredAbility { trigger = Triggers.you.casts(Filter.Instant); effect = retarget() }
+        }
+        fact("changed by you") {
+            you.controls(meddler { Effects.ChangeTriggeringObjectTargets() })
+            val (first, second) = List(2) { opponent.controls(creature(1, 1)) }
+            you.casts(targeting(TargetFilter.Creature) { Effects.Exile(it) }, first)
+            resolveTop()
+            choose(second)
+            resolve()
+            listOf(first.zone, second.zone) shouldBe listOf(Zone.BATTLEFIELD, Zone.EXILE)
+        }
+        fact("changed by whoever owns a chosen card") {
+            opponent.hasOnTopOfLibrary(artifact("{5}"))
+            you.controls(meddler {
+                Effects.Pipeline {
+                    val revealed = gather(CardSource.TopOfLibrary(1, Player.Each), revealed = true)
+                    run(Effects.ChangeTriggeringObjectTargets(chooserOwnerOf = filter(revealed, CollectionFilter.GreatestManaValue)))
+                }
+            })
+            val (first, second) = List(2) { opponent.controls(creature(1, 1)) }
+            you.casts(targeting(TargetFilter.Creature) { Effects.Exile(it) }, first)
+            resolveTop()
+            decision!!.playerId shouldBe opponent.id
+            choose(second)
+            resolve()
+            listOf(first.zone, second.zone) shouldBe listOf(Zone.BATTLEFIELD, Zone.EXILE)
+        }
+    }
 })

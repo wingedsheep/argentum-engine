@@ -156,4 +156,27 @@ class ManaProductionTest : RulesTest({
             you.life shouldBe 21
         }
     }
+
+    section("More than one color at a time") {
+        fact("two different colors") {
+            you.does(Effects.AddManaOfDifferentColors())
+            while (decision != null) {
+                when (val ask = decision) {
+                    is ChooseColorDecision -> chooseColor(ask.availableColors.first())
+                    else -> error("Unexpected $ask")
+                }
+            }
+            with(you.pool) { listOf(white, blue, black, red, green) }.sorted() shouldBe listOf(0, 0, 0, 1, 1)
+        }
+        fact("the mana noted when it was charged") {
+            val amulet = you.controls(artifact {
+                activatedAbility { cost = Costs.Mana("{1}"); effect = Effects.NoteManaSpent() }
+                activatedAbility { cost = Costs.Free; manaAbility = true; effect = Effects.AddNotedMana() }
+            })
+            you.activates(amulet, paying = "{R}")
+            resolve()
+            you.activates(amulet, index = 1)
+            you.pool.red shouldBe 1
+        }
+    }
 })
