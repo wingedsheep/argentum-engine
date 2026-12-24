@@ -1,6 +1,7 @@
 package com.wingedsheep.rules.effects
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.mechanics.combat.CombatDeclarationControl
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
@@ -103,7 +104,7 @@ class TurnAndPermissionTest : RulesTest({
             you.does(opponent) { Effects.HijackNextTurn(it) }
             val bear = opponent.controls(creature(1, 1))
             advanceTo(Step.PRECOMBAT_MAIN, opponent)
-            driver.legalActions(you.id).shouldNotBeEmpty()
+            CombatDeclarationControl.inputActorFor(state, opponent.id) shouldBe you.id
             advanceTo(Step.BEGIN_COMBAT)
             bear.onBattlefield shouldBe true
         }

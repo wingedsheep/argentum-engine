@@ -122,7 +122,7 @@ class WhichCostWasPaidTest : RulesTest({
             }, paying = "{1}{R}{G}{G}", with = { copy(declaredCostSlot = ChoiceSlot.ADDITIONAL_COST_PAID, declaredCostTimes = 3, declaredSecondCostTimes = 2) })
             you.life shouldBe 52 // paid three times, two of them {G}
         }
-        rule("702.51b", "the creatures that convoked it") {
+        rule("702.51c", "the creatures that convoked it") {
             val hands = List(2) { you.controls(bear) }
             you.resolves(creature(1, 1, Keyword.CONVOKE, cost = "{2}") {
                 replacementEffect(EntersWithDynamicCounters(count = DynamicAmounts.convokedCreatureCount() * 2))
