@@ -363,6 +363,101 @@
     ]
 }
 
+// Browbeat
+{
+    "name": "Browbeat",
+    "manaCost": "{2}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Any player may have Browbeat deal 5 damage to them. If no one does, target player draws three cards.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst"
+                    },
+                    "body": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.MayDecide",
+                            "prompt": "Have Browbeat deal 5 damage to you? If no one does, the targeted player draws three cards."
+                        },
+                        "then": {
+                            "type": "StorePlayer",
+                            "storeAs": "players1"
+                        }
+                    },
+                    "collectCollections": {
+                        "players1": "collected2"
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": {
+                            "type": "InCollection",
+                            "collection": "collected2"
+                        }
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 5
+                        },
+                        "target": "Controller",
+                        "damageSource": "Self"
+                    }
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Not",
+                            "condition": {
+                                "type": "CollectionContainsMatch",
+                                "collection": "collected2"
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 3
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "82",
+        "rarity": "UNCOMMON",
+        "artist": "Mark Tedin",
+        "flavorText": "\"Even the threat of power has power.\"\n—Jeska, warrior adept",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/4/74f20068-f225-4055-be7a-5c4a18e33b0b.jpg?1783945119"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Burning Wish
 {
     "name": "Burning Wish",
@@ -2937,6 +3032,57 @@
         "artist": "Alex Horley-Orlandelli",
         "flavorText": "\"Only the Ancestor should be revered.\"\n—Mystic heretic",
         "imageUri": "https://cards.scryfall.io/normal/front/a/0/a015205e-5895-4038-9c2f-ed4766c498ff.jpg?1783945132"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Valor
+{
+    "name": "Valor",
+    "manaCost": "{3}{W}",
+    "typeLine": "Creature — Incarnation",
+    "oracleText": "First strike\nAs long as this card is in your graveyard and you control a Plains, creatures you control have first strike.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FIRST_STRIKE"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ZoneScopedStaticAbility",
+                "ability": {
+                    "type": "ConditionalStaticAbility",
+                    "ability": {
+                        "type": "GrantKeyword",
+                        "keyword": "FIRST_STRIKE",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        }
+                    },
+                    "condition": {
+                        "type": "Exists",
+                        "player": "You",
+                        "zone": "Battlefield",
+                        "filter": "land Plains"
+                    }
+                },
+                "activeZones": [
+                    "Graveyard"
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "32",
+        "rarity": "UNCOMMON",
+        "artist": "Kev Walker",
+        "flavorText": "\"The cracks widened, the shell crumbled, and Valor spread throughout the land.\"\n—*Scroll of Beginnings*",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/8/58095f6b-d937-4871-b3af-5c6a1d9c04b3.jpg?1783945131"
     },
     "colorIdentityOverride": [
         "WHITE"
