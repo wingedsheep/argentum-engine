@@ -234,6 +234,14 @@ class CastSpellEnumerator(
                     context, cardId, cardDef, cardComponent, result,
                     primaryFaceAffordable = primaryFaceAffordable
                 )
+                // A free-cast source judges the face being cast, not the card, as it does a split half.
+                val face = cardDef.cardFaces.first()
+                if (context.freeCastPermissionFor(cardId, castAs = context.costCalculator.faceCharacteristics(cardDef, face))) {
+                    val offered = result.size
+                    SplitFaceCastOffers.offer(context, cardId, cardDef, 0, face, result,
+                        descriptionSuffix = " without paying its mana cost", useWithoutPayingManaCost = true)
+                    if (result.drop(offered).any { it.affordable }) secondaryFaceAffordable = true
+                }
                 // Don't `continue` — let the surrounding loop also enumerate the primary face.
             }
 

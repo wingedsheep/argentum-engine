@@ -101,6 +101,10 @@ class CrewVehicleHandler(
         }
 
         // Validate each crew creature
+        if (action.crewCreatures.distinct().size != action.crewCreatures.size) {
+            return "Each creature can crew only once"
+        }
+
         var totalPower = 0
         for (creatureId in action.crewCreatures) {
             if (creatureId == action.vehicleId) {

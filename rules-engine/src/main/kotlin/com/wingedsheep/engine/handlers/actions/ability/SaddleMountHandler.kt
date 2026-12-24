@@ -88,6 +88,10 @@ class SaddleMountHandler(
             return "Must select at least one creature to saddle"
         }
 
+        if (action.saddleCreatures.distinct().size != action.saddleCreatures.size) {
+            return "Each creature can saddle only once"
+        }
+
         var totalPower = 0
         for (creatureId in action.saddleCreatures) {
             if (creatureId == action.mountId) {

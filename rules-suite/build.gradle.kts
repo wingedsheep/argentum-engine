@@ -15,6 +15,9 @@ dependencies {
     // The predefined tokens (Treasure, Food, Clue, ...) that effects create by name.
     testImplementation(project(":mtg-sets"))
 
+    // Moves are rewritten as a client would send them, to check that the engine refuses forged ones.
+    testImplementation(libs.kotlinxSerialization)
+
     testImplementation(libs.kotestRunner)
     testImplementation(libs.kotestAssertions)
 }

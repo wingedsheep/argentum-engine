@@ -105,17 +105,47 @@ class Game(
         val refusedFromLands = automatic?.let { tapping(it) }
         val cheat = cheating(action)
         val unpayable = offeredInVain(action, offers.orEmpty())
+        val before = state
+        val forgeries = forgeries(action)
         val result = driver.submit(action)
         result.error?.let {
             if (automatic == null || refused != null) checkNotOffered(action, offers.orEmpty(), it)
             throw IllegalMove("${action::class.simpleName}: $it")
         }
         if (offers != null) checkOffered(action, offers)
+        val after = state
+        driver.replaceState(before)
+        val forged = forgeries.firstOrNull { (_, forgery) -> refusal(forgery) == null }
+        val misjudged = misjudged(action)
+        driver.replaceState(after)
         if (refused != null) throw AssertionError("Automatic payment fails where paying by hand works: $refused for $action")
         if (refusedFromLands != null) throw AssertionError("Tapping lands fails where paying by hand works: $refusedFromLands for $action")
         if (unpayable != null) throw AssertionError("The engine offers a payment it refuses: $unpayable instead for $action")
+        if (forged != null) throw AssertionError("The engine accepts ${forged.first}: ${forged.second} for $action")
+        if (misjudged != null) throw AssertionError("$misjudged: $action")
         if (cheat != null) throw AssertionError("The engine lets a player pay with $cheat for $action")
     }
+
+    /** Where the engine offers [action] but refuses it, or the other way round, once the situation is different. */
+    private fun misjudged(action: GameAction): String? {
+        val wanted = move(action)?.takeUnless { action is CastSpell && action.targets.any(::isHiddenCard) } ?: return null
+        val before = state
+        return situations(action).firstNotNullOfOrNull { (words, change) ->
+            driver.replaceState(change(before))
+            val offers = driver.legalActions(action.playerId).filter { it.affordable && move(it.action) == wanted }
+            val refused = refusal(action)
+            driver.replaceState(before)
+            when {
+                refused != null && offers.any { sameWay(it.action, action) } -> "Offered $words, but refused ($refused)"
+                refused == null && offers.isEmpty() -> "Accepted $words, but not offered"
+                else -> null
+            }
+        }
+    }
+
+    /** Whether both cast the card the same way: for the same kind of cost, from the same face. */
+    private fun sameWay(offered: GameAction, wanted: GameAction) = offered !is CastSpell || wanted !is CastSpell ||
+        offered.copy(targets = wanted.targets, xValue = wanted.xValue, paymentStrategy = wanted.paymentStrategy, alternativePayment = wanted.alternativePayment, additionalCostPayment = wanted.additionalCostPayment, chosenModes = wanted.chosenModes) == wanted
 
     /** Why the engine refuses [action], leaving the game as it was. */
     private fun refusal(action: GameAction): String? {
@@ -188,6 +218,8 @@ class Game(
     /** A move the engine accepts has to be one it offers, with the same targets: that is all a player gets to choose from. */
     private fun checkOffered(action: GameAction, offers: List<LegalAction>) {
         if (offers.isEmpty()) throw AssertionError("The engine accepted a move it doesn't offer: $action")
+        if (action is CastSpell && offers.none { way(it.action as CastSpell) == way(action) })
+            throw AssertionError("The engine accepted a way to cast that it doesn't offer: $action")
         val targets = when (action) {
             is CastSpell -> action.targets
             is ActivateAbility -> action.targets
@@ -200,6 +232,9 @@ class Game(
             if (it.isNotEmpty()) throw AssertionError("The engine accepted a target it doesn't offer: $it for $action")
         }
     }
+
+    /** Which face of the card is cast, and for which cost. */
+    private fun way(cast: CastSpell) = with(cast) { listOf(faceIndex, castFaceDown, castPrototyped, castFused, useWithoutPayingManaCost, useAlternativeCost, alternativeCostType) }
 
     /** What a cost was paid with has to be what the offer lets a player pick for it. */
     private fun checkPaymentOffered(action: GameAction, offers: List<LegalAction>) {
