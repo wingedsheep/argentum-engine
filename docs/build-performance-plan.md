@@ -142,6 +142,8 @@ whole-corpus gate (snapshots, lint, facade boundary) and has to stay runnable wi
   worktree that did it. Look there first when a build reports a lost connection to the Kotlin daemon.
 - `kotlin.daemon.useFallbackStrategy=false` makes such a build fail at once. The default fallback
   recompiles inside the 2 GB Gradle daemon, which runs out of heap on the larger source sets.
+  CI's test jobs turn the fallback back on: they compile with `-PkotlinBackendThreads=4`, which
+  intermittently crashes the compiler, and the retry is what gets them through.
 - A user-level `~/.gradle/gradle.properties` overrides the project's `kotlin.daemon.jvmargs`. A
   stale `-Xmx4g` there starved the shared daemon for weeks, so keep it in step with this repo or
   leave the key out.
