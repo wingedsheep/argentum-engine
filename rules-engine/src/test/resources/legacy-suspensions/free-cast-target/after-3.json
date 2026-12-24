@@ -236,7 +236,15 @@
                     "damageDealtByPlayers": {},
                     "damageSources": [],
                     "castX": null,
-                    "wasFaceDown": false
+                    "wasFaceDown": false,
+                    "statusWords": [
+                        {
+                            "type": "StartedTurnUntapped"
+                        },
+                        {
+                            "type": "CouldNotHaveAttackedThisTurn"
+                        }
+                    ]
                 }
             },
             "com.wingedsheep.engine.state.components.battlefield.GraveyardEntryTurnComponent": {

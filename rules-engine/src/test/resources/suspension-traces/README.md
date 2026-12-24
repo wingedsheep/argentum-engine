@@ -101,3 +101,8 @@ Edited on 2026-12-06 when destruction by a spell or ability started being record
 opponent controlled" — Cobra Trap). Naturalize destroying Sol Ring in
 `free-cast-target/after-3.json` now leaves that record on Sol Ring's controller (`player-2`),
 naming the caster (`player-1`). No action or event payload changed, and no gameplay was rerun.
+
+Edited on 2026-12-25 when a permanent's last-known snapshot started recording the status words that
+held of it as it left (`statusWords`, so "attacked this turn" and the like can still be asked of it).
+The snapshot of the destroyed Sol Ring in `free-cast-target/after-3.json` now names the two that did.
+No action or event payload changed, and no gameplay was rerun.
