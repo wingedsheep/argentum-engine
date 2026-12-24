@@ -13,6 +13,7 @@ import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.mtg.sets.definitions.dom.cards.HaphazardBombardment
 import com.wingedsheep.mtg.sets.definitions.ths.cards.TriadOfFates
+import com.wingedsheep.mtg.sets.definitions.tsp.cards.ThelonOfHavenwood
 import com.wingedsheep.mtg.sets.definitions.vow.cards.ToxrillTheCorrosive
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
@@ -43,6 +44,15 @@ class MarkerCounterSiblingReadingAiTest : ScenarioTestBase() {
             tags shouldContain IntentTag.SWEEPER
             CardIntentAnalyzer.sweepsOwnSide(ToxrillTheCorrosive) shouldBe false
             AiReadingAudit.read(ToxrillTheCorrosive).abilities.flatMap { it.findings }
+                .filter { !it.read } shouldBe emptyList()
+        }
+
+        test("spore counters that grow their bearers read as a pump, not a sweep") {
+            val ability = ThelonOfHavenwood.script.activatedAbilities.single()
+            val tags = CardIntentAnalyzer.analyzeEffect(ability.effect, emptyList(), source = ThelonOfHavenwood).tags
+            tags shouldContain IntentTag.PUMP
+            tags shouldNotContain IntentTag.SWEEPER
+            AiReadingAudit.read(ThelonOfHavenwood).abilities.flatMap { it.findings }
                 .filter { !it.read } shouldBe emptyList()
         }
 

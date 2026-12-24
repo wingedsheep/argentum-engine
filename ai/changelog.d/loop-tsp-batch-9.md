@@ -1,0 +1,2 @@
+- #5369 The AI reads putting counters that a card's own static turns into +1/+1 (Thelon of Havenwood's spores) as growing its creatures.
+- #5369 The AI chooses X together with the targets for an ability with exactly X targets (Magus of the Candelabra, Runed Arch), instead of aiming at one and being asked for X.

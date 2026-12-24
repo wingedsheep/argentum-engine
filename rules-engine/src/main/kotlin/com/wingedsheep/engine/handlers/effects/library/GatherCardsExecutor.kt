@@ -388,13 +388,6 @@ class GatherCardsExecutor(
             val sourceName = context.sourceId?.let { sourceId ->
                 state.getEntity(sourceId)?.get<CardComponent>()?.name
             }
-            // Per-card owners, so a multi-player reveal (e.g. each player reveals their top card)
-            // can be attributed card-by-card in the UI. Sent whenever some card isn't the
-            // revealer's own — a clash reveals the chosen opponent's top card under the clasher's
-            // id, and in multiplayer the client needs to know *which* player's card that is.
-            val cardOwnerIds = cards.map { cardId ->
-                state.getEntity(cardId)?.get<CardComponent>()?.ownerId ?: context.controllerId
-            }
             listOf(
                 CardsRevealedEvent(
                     revealingPlayerId = context.controllerId,
@@ -402,7 +395,7 @@ class GatherCardsExecutor(
                     cardNames = cardNames,
                     imageUris = imageUris,
                     source = sourceName,
-                    cardOwnerIds = if (cardOwnerIds.any { it != context.controllerId }) cardOwnerIds else emptyList()
+                    cardOwnerIds = LibraryRevealUtils.revealedCardOwners(state, cards, context.controllerId)
                 )
             )
         } else {

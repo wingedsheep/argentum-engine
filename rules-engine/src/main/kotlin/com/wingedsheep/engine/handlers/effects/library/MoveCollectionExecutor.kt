@@ -1458,6 +1458,7 @@ class MoveCollectionExecutor(
                     cardNames = cardNames,
                     imageUris = imageUris,
                     source = sourceName,
+                    cardOwnerIds = LibraryRevealUtils.revealedCardOwners(state, cards, context.controllerId),
                     revealToSelf = revealToSelf,
                     fromZone = sharedFromZone,
                     toZone = destZone,

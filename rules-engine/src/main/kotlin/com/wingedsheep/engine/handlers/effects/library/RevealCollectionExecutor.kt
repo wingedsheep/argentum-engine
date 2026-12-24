@@ -65,6 +65,7 @@ class RevealCollectionExecutor : EffectExecutor<RevealCollectionEffect> {
             cardNames = cardNames,
             imageUris = imageUris,
             source = sourceName,
+            cardOwnerIds = LibraryRevealUtils.revealedCardOwners(state, cards, context.controllerId),
             revealToSelf = effect.revealToSelf,
             fromZone = effect.fromZone,
             toZone = effect.toZone

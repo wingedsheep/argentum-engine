@@ -3092,6 +3092,7 @@ Candelabra of Tawnos
 Candlegrove Witch
 Candlelight Vigil
 Candlelit Cavalry
+Candles of Leng
 Candles' Glow
 Candlestick
 Candletrap
@@ -3693,6 +3694,7 @@ Chromeshell Crab
 Chromium
 Chromium, the Mutable	timing: RemoveAllAbilitiesEffect; timing: SetCreatureSubtypesEffect
 Chronatog
+Chronatog Totem
 Chronic Flooding
 Chronicle of Victory
 Chronicler of Heroes
@@ -8007,6 +8009,7 @@ Font of Return
 Font of Vigor
 Food Coma
 Food Fight
+Fool's Demise
 Fool's Tome
 Foolish Fate
 Foot Elite
@@ -9463,6 +9466,7 @@ Greatbow Doyen
 Greater Auramancy
 Greater Basilisk
 Greater Forgeling
+Greater Gargadon
 Greater Good
 Greater Mossdog
 Greater Realm of Preservation
@@ -10699,6 +10703,7 @@ Hylderblade
 Hymn of Rebirth
 Hymn of the Faller
 Hymn to Tourach
+Hypergenesis
 Hyperion Blacksmith
 Hypersonic Dragon
 Hypnotic Cloud
@@ -10788,6 +10793,7 @@ Igneous Inspiration
 Igneous Pouncer
 Ignis Scientia
 Ignite Disorder
+Ignite Memories
 Ignite the Beacon
 Ignite the Future
 Ignoble Hierarch
@@ -11486,6 +11492,7 @@ Jaws of Defeat
 Jaws of Stone
 Jaxis, the Troublemaker
 Jaya Ballard
+Jaya Ballard, Task Mage
 Jaya's Firenado
 Jaya's Greeting
 Jaya's Immolating Inferno
@@ -11548,6 +11555,7 @@ Jhessian Thief
 Jhessian Zombies
 Jhoira of the Ghitu
 Jhoira's Familiar
+Jhoira's Timebug
 Jhoira, Ageless Innovator
 Jhoira, Weatherlight Captain
 Jhovall Queen
@@ -13280,6 +13288,7 @@ Magosi, the Waterveil
 Magus of the Abyss
 Magus of the Arena
 Magus of the Bazaar
+Magus of the Candelabra
 Magus of the Coffers
 Magus of the Disk
 Magus of the Future
@@ -13289,6 +13298,7 @@ Magus of the Mirror
 Magus of the Moat
 Magus of the Moon
 Magus of the Order
+Magus of the Scroll
 Magus of the Tabernacle
 Magus of the Unseen
 Magus of the Vineyard
@@ -15143,6 +15153,7 @@ Noose Constrictor
 Noosegraf Mob
 Nori, Teller of Tales
 Norika Yamazaki, the Poet
+Norin the Wary
 Norin, Swift Survivalist	intent: GrantMayPlayFromExileEffect; intent: Pipeline(Entity→exile)
 Norman Osborn
 Norn's Annex
@@ -15841,6 +15852,7 @@ Papalymo Totolymo
 Papercraft Decoy
 Paperfin Rascal
 Paradise Druid
+Paradise Plume
 Paradox Engine
 Paradox Gardens
 Paradox Haze	intent: AddAdditionalUpkeepStepsEffect; polarity: Aura>AddAdditionalUpkeepStepsEffect
@@ -15872,6 +15884,7 @@ Parasitic Strix
 Parcel Myr
 Parcelbeast
 Pardic Collaborator
+Pardic Dragon
 Pardic Lancer
 Pardic Swordsmith
 Pardic Wanderer
@@ -17594,6 +17607,7 @@ Reinforced Bulwark
 Reinforced Ronin
 Reinforcements
 Reins of the Vinesteed
+Reiterate
 Reiterating Bolt
 Reito Lantern
 Reito Sentinel
@@ -18522,6 +18536,7 @@ Safehold Elite
 Safehold Sentry
 Safewright Cavalry
 Safewright Quest
+Saffi Eriksdotter
 Sage Aven
 Sage Owl
 Sage of Ancient Lore
@@ -18726,6 +18741,7 @@ Sarkhan, Dragonsoul
 Sarkhan, Fireblood
 Sarkhan, Soul Aflame
 Sarkhan, the Dragonspeaker
+Sarpadian Empires, Vol. VII
 Sarpadian Simulacrum
 Saru, Unthreatened
 Sarulf's Packmate
@@ -19267,6 +19283,7 @@ Send to Sleep
 Sengir Autocrat
 Sengir Bats
 Sengir Connoisseur
+Sengir Nosferatu
 Sengir Vampire
 Sensation Gorger
 Sensei Golden-Tail	intent: AddCountersEffect; intent: AddCreatureTypeEffect; intent: GrantKeywordEffect; polarity: AddCountersEffect; polarity: AddCreatureTypeEffect; polarity: GrantKeywordEffect
@@ -20037,6 +20054,7 @@ Skitterbeam Battalion
 Skittering Heartstopper
 Skittering Horror
 Skittering Invasion
+Skittering Monstrosity
 Skittering Precursor
 Skittering Skirge
 Skittering Surveyor
@@ -20054,6 +20072,7 @@ Skrelv, Defector Mite	combat: GrantCantBeBlockedByChosenColorEffect
 Skulduggery
 Skulking Ghost
 Skulking Killer
+Skulking Knight
 Skull Catapult
 Skull Fracture
 Skull Prophet
@@ -21281,6 +21300,7 @@ Stone-Seeder Hierophant
 Stone-Throwing Devils
 Stonebinder's Familiar
 Stonebound Mentor
+Stonebrow, Krosan Hero
 Stonecloaker
 Stonecoil Serpent
 Stonefare Crocodile
@@ -22682,6 +22702,7 @@ The Wrath of Khan
 The Wretched
 Theater of Horrors
 Theft of Dreams
+Thelon of Havenwood
 Thelon's Chant
 Thelon's Curse	intent: GatedEffect
 Thelonite Druid
@@ -22921,6 +22942,7 @@ Thunder Magic
 Thunder Salvo
 Thunder Spirit
 Thunder Strike
+Thunder Totem
 Thunder Wall
 Thunder of Hooves
 Thunder of Unity
@@ -23316,6 +23338,7 @@ Training Drone
 Training Grounds
 Training Regimen
 Trait Doctoring
+Traitor's Clutch
 Traitor's Roar
 Traitorous Blood
 Traitorous Greed
@@ -23470,6 +23493,7 @@ Triple Triad
 Triplicate Spirits
 Triskaidekaphile
 Triskaidekaphobia
+Triskelavus
 Triskelion
 Triton Cavalry
 Triton Fortune Hunter
@@ -23537,6 +23561,7 @@ Trusty Companion
 Trusty Machete
 Trusty Packbeast
 Trusty Retriever
+Truth or Tale
 Trygon Predator
 Trystan's Command
 Trystan, Callous Cultivator
@@ -23990,6 +24015,7 @@ Urborg Repossession
 Urborg Scavengers
 Urborg Shambler
 Urborg Skeleton
+Urborg Syphon-Mage
 Urborg Volcano
 Urborg, Tomb of Yawgmoth
 Urdnan, Dromoka Warrior
@@ -25090,6 +25116,7 @@ Weatherlight
 Weatherlight Compleated
 Weatherseed Elf
 Weatherseed Faeries
+Weatherseed Totem
 Weatherseed Treefolk
 Weave Fate
 Weaver of Blossoms
@@ -25163,6 +25190,7 @@ Whack
 Whalebone Glider
 Wharf Infiltrator
 Wheel and Deal
+Wheel of Fate
 Wheel of Fortune
 Wheel of Potential
 Wheel of Sun and Moon

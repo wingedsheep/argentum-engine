@@ -3531,6 +3531,10 @@ object TargetPolarityAnalyzer {
     internal fun counterShrinksCarrier(source: CardDefinition, type: CounterType): Boolean =
         source.script.staticAbilities.any { it is GrantDynamicStats && carrierStatsSign(it, type) == AmountSign.LOSS }
 
+    /** Whether a static of [source] grows each permanent by the [type] counters on it (Thelon of Havenwood's spores). */
+    internal fun counterGrowsCarrier(source: CardDefinition, type: CounterType): Boolean =
+        source.script.staticAbilities.any { it is GrantDynamicStats && carrierStatsSign(it, type) == AmountSign.GAIN }
+
     /** The sign of a bonus [static] sizes by the [type] counters on the creature it lands on; null when it counts something else. */
     private fun carrierStatsSign(static: GrantDynamicStats, type: CounterType): AmountSign? {
         fun countsCarrier(amount: DynamicAmount): Boolean = when (amount) {
