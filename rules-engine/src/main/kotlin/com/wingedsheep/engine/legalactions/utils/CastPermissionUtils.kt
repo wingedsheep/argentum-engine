@@ -1000,6 +1000,8 @@ class CastPermissionUtils(
                     AbilityCost.Atom(atom.copy(amount = DynamicAmount.Fixed(x.coerceAtLeast(0))))
                 else c
             }
+            is AbilityCost.ExileXFromGraveyard -> if (c.linkToSource) c else
+                com.wingedsheep.sdk.dsl.Costs.ExileFromGraveyard(x, c.filter)
             is AbilityCost.Composite -> c.copy(costs = c.costs.map(::priceCounters))
             else -> c
         }
@@ -1050,7 +1052,14 @@ class CastPermissionUtils(
         isLoyaltyAbility: Boolean = false,
     ): AbilityCost {
         if (sourceId == null) return cost
-        val taxed = ManaSymbolCosts.activation(state, cost)
+        val firstPowerUp = onceOnlyKind == OnceOnlyAbilityKind.POWER_UP &&
+            state.isActiveTurnFor(activatorId) &&
+            state.getEntity(activatorId)?.get<com.wingedsheep.engine.state.components.player.PermanentAbilitiesActivatedThisTurnComponent>()?.activatedPowerUp != true &&
+            hasActiveControllerPermission(state, activatorId) {
+                it is com.wingedsheep.sdk.scripting.ReduceActivatedAbilityCost && it.freeFirstPowerUp
+            }
+        val base = if (firstPowerUp) mapFirstManaComponent(cost) { ManaCost.ZERO } ?: cost else cost
+        val taxed = ManaSymbolCosts.activation(state, base)
         val reduced =
             if (onceOnlyKind == OnceOnlyAbilityKind.POWER_UP) applyPowerUpSelfReduction(taxed, state, sourceId) else taxed
         val (net, manaFloor) =

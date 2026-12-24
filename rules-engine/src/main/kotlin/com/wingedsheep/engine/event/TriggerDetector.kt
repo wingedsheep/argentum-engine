@@ -45,6 +45,7 @@ import com.wingedsheep.engine.state.components.identity.EmblemSourceComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.PlayWithFixedAlternativeManaCostComponent
+import com.wingedsheep.engine.state.components.identity.MadnessComponent
 import com.wingedsheep.engine.state.components.identity.MadnessExiledComponent
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.engine.state.components.stack.EntitySnapshot
@@ -1297,7 +1298,9 @@ class TriggerDetector(
                             graveyardBatchCauseIds = survivors,
                             // "the total power of those creatures" counts only the deaths that
                             // still caused it.
-                            triggerContext = if (ctx.diedBatchTotalPower == null) ctx else ctx.copy(
+                            triggerContext = if (ctx.diedBatchTotalPower == null) {
+                                ctx.copy(capturedEntityIds = survivors)
+                            } else ctx.copy(
                                 diedBatchTotalPower = survivors.sumOf { deaths[it]?.lastKnown?.power ?: 0 }
                             )
                         )
@@ -3261,7 +3264,7 @@ class TriggerDetector(
 
         triggers.add(
             PendingTrigger(
-                ability = Madness.castAbility(cost),
+                ability = Madness.castAbility(cost, container.get<MadnessComponent>()?.payLife ?: 0),
                 sourceId = event.cardId,
                 sourceName = event.cardName,
                 controllerId = event.ownerId,
@@ -3420,7 +3423,7 @@ class TriggerDetector(
                             sourceId = entry.entityId,
                             sourceName = entry.cardComponent.name,
                             controllerId = controllerId,
-                            triggerContext = TriggerContext(),
+                            triggerContext = TriggerContext(capturedEntityIds = matchingIds),
                             graveyardBatchCauseIds = matchingIds
                         )
                     )
@@ -3505,36 +3508,61 @@ class TriggerDetector(
             .filter { it.toZone == Zone.EXILE && it.fromZone != Zone.EXILE }
         if (exiled.isEmpty()) return
 
+        fun observe(
+            ability: TriggeredAbility,
+            id: EntityId,
+            name: String,
+            controller: EntityId,
+            departure: ZoneChangeEvent? = null,
+        ) {
+            val trigger = ability.trigger as? EventPattern.CardsPutIntoExileEvent ?: return
+            val watchesDepartures = Zone.BATTLEFIELD in trigger.exiledByYourEffectFrom
+            if (departure != null && !watchesDepartures) return
+            val matching = exiled.filter { event ->
+                event.fromZone in trigger.fromZones &&
+                    (event.fromZone !in trigger.fromYourZones || event.ownerId == controller) &&
+                    (event.fromZone !in trigger.exiledByYourEffectFrom || event.exiledByEffect == controller) &&
+                    (event.fromZone != Zone.BATTLEFIELD || event.isBattlefieldDeparture) &&
+                    exileBatchOwnershipMatches(state, event, trigger.filter, controller) &&
+                    ((trigger.includeTokens && trigger.filter == GameObjectFilter.Any) ||
+                        cardMatchesGraveyardBatchFilter(state, event.entityId, trigger.filter, trigger.includeTokens))
+            }
+            if (matching.isEmpty()) return
+
+            // Separate instructions can exile permanents at different times in one resolution.
+            // The pre-move snapshot identifies which departures really happened together.
+            val groups = if (watchesDepartures) matching.groupBy { it.lastKnown?.lookBackGrants?.event }.values
+                else listOf(matching)
+            for (group in groups) {
+                // A blinked source sees its own departure as its old battlefield object.
+                if (departure != null && departure !in group) continue
+                if (departure == null && watchesDepartures && group.any { it.entityId == id }) continue
+                val source = if (departure == null) state.objectRef(id) else departure.oldObject
+                triggers.add(PendingTrigger(
+                    ability = ability,
+                    sourceId = id,
+                    sourceName = name,
+                    controllerId = controller,
+                    sourceBattlefieldTimestamp = departure?.lastKnown?.battlefieldEntryTimestamp,
+                    lastKnownSourceSnapshot = departure?.lastKnown,
+                    objectReferences = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(
+                        captured = true, origin = source, source = source,
+                    ),
+                    triggerContext = TriggerContext(capturedEntityIds = group.map { it.entityId }),
+                ))
+            }
+        }
         for (entry in index.getEntitiesForCategory(TriggerCategory.CARDS_EXILED_BATCH)) {
-            for (ability in entry.abilities) {
-                val trigger = ability.trigger
-                if (trigger !is EventPattern.CardsPutIntoExileEvent) continue
-
-                // The objects that caused this firing. They are handed to the payoff as the
-                // ability's captured collection so "choose a creature card from among them" has a
-                // referent (Kaya, Spirits' Justice); an unfiltered Ketramose-style trigger simply
-                // ignores it.
-                val matchingIds = exiled.filter { event ->
-                    event.fromZone in trigger.fromZones &&
-                        exileBatchOwnershipMatches(state, event, trigger.filter, entry.controllerId) &&
-                        cardMatchesGraveyardBatchFilter(
-                            state = state,
-                            entityId = event.entityId,
-                            filter = trigger.filter,
-                            includeTokens = trigger.includeTokens
-                        )
-                }.map { it.entityId }
-                if (matchingIds.isEmpty()) continue
-
-                triggers.add(
-                    PendingTrigger(
-                        ability = ability,
-                        sourceId = entry.entityId,
-                        sourceName = entry.cardComponent.name,
-                        controllerId = entry.controllerId,
-                        triggerContext = TriggerContext(capturedEntityIds = matchingIds)
-                    )
-                )
+            for (ability in entry.abilities) observe(ability, entry.entityId, entry.cardComponent.name, entry.controllerId)
+        }
+        for (event in exiled) {
+            if (!event.isBattlefieldDeparture || event.exiledByEffect == null) continue
+            val snapshot = event.lastKnown ?: continue
+            val definition = snapshot.cardDefinitionId ?: continue
+            val controller = snapshot.controllerId ?: event.ownerId
+            if (controller != event.exiledByEffect) continue
+            for (ability in abilityResolver.getDepartedTriggeredAbilities(event, definition, state, index.statics)) {
+                observe(ability, event.entityId, event.entityName, controller, event)
             }
         }
     }
@@ -4639,7 +4667,9 @@ class TriggerDetector(
 
             if (trigger !is EventPattern.OneOrMoreDealCombatDamageToPlayerEvent) return
 
-            val damageEvents = combatDamageByController[controllerId] ?: return
+            val damageEvents = if (trigger.anyController) {
+                combatDamageByController.values.flatten()
+            } else combatDamageByController[controllerId] ?: return
 
             // Find every matching damage event. Damage events are already grouped by source
             // controller and matched to observers with the same controller, so "you control"

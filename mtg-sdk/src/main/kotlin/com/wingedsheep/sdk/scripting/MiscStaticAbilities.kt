@@ -1729,6 +1729,12 @@ data object PreventManaPoolEmptying : StaticAbility {
     override val description: String = "Players don't lose unspent mana as steps and phases end"
 }
 
+@SerialName("LoseLifeForUnspentMana")
+@Serializable
+data object LoseLifeForUnspentMana : StaticAbility {
+    override val description: String = "A player losing unspent mana causes that player to lose that much life"
+}
+
 /**
  * Converts the controller's would-be-lost unspent mana into mana of [color] instead of emptying it:
  * "If you would lose unspent mana, that mana becomes [color] instead." Ozai, the Phoenix King (red),

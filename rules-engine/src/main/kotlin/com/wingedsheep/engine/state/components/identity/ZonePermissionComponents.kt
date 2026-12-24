@@ -251,10 +251,14 @@ data class PlayWithFixedAlternativeManaCostComponent(
     val grantedPermissionId: EntityId? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val faceCosts: Map<String, com.wingedsheep.sdk.core.ManaCost> = emptyMap(),
+    /** An additional price for the primary face, e.g. its printed foretell alongside a granted one. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val otherFixedCost: com.wingedsheep.sdk.core.ManaCost? = null,
 ) : Component {
     /** The fixed cost of casting the face named [castFaceName] (null: the primary face). */
-    fun costFor(castFaceName: String?): com.wingedsheep.sdk.core.ManaCost =
-        castFaceName?.let { faceCosts[it] } ?: fixedCost
+    fun costFor(castFaceName: String?, useOther: Boolean = false): com.wingedsheep.sdk.core.ManaCost =
+        if (useOther && castFaceName == null) otherFixedCost ?: fixedCost
+        else castFaceName?.let { faceCosts[it] } ?: fixedCost
 
     /** True when this stamp prices [playerId]'s cast in [state] — see [grantedPermissionId]. */
     fun appliesTo(state: com.wingedsheep.engine.state.GameState, playerId: EntityId): Boolean =

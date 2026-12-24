@@ -183,6 +183,8 @@ data class CardScript(
      * restriction. Read through [castAuraTarget].
      */
     val auraCastTarget: TargetRequirement? = null,
+    /** Narrower cast target for an aura whose flash permission depends on what it targets. */
+    val flashAuraTarget: com.wingedsheep.sdk.scripting.targets.TargetObject? = null,
 
     /**
      * Timing and conditional restrictions on when this spell can be cast.
@@ -227,6 +229,9 @@ data class CardScript(
      * you may cast this spell as though it had flash" abilities.
      */
     val conditionalFlash: @Serializable Condition? = null,
+    /** Life paid per previous command-zone cast in place of the generic commander tax. */
+    val commanderTaxLife: Int? = null,
+    val chooseCommanderColor: Boolean = false,
 
     /**
      * Offers flash timing with a delayed sacrifice at the next [flashSacrificeAtStep]. Only casts

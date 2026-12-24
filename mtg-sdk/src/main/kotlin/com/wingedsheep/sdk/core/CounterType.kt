@@ -105,6 +105,7 @@ value class CounterType(val name: String) {
          */
         val DEFENSE = CounterType("DEFENSE")
         val CHARGE = CounterType("CHARGE")
+        val COMPONENT = CounterType("COMPONENT")
         val GEM = CounterType("GEM")
         val GLYPH = CounterType("GLYPH")
         val MATRIX = CounterType("MATRIX")
@@ -768,6 +769,9 @@ value class CounterType(val name: String) {
          */
         val VOW = CounterType("VOW")
 
+        /** Sauron, Dino Devotee keeps its animation while this marker remains. */
+        val SAURIAN = CounterType("SAURIAN")
+
         /**
          * Impostor counter (MKM — Illicit Masquerade). A pure marker: the enchantment's dies trigger
          * keys off any impostor counter, including ones another source placed.
@@ -1138,6 +1142,7 @@ value class CounterType(val name: String) {
             LOYALTY,
             DEFENSE,
             CHARGE,
+            COMPONENT,
             GEM,
             GLYPH,
             MATRIX,
@@ -1263,6 +1268,7 @@ value class CounterType(val name: String) {
             BLOODLINE,
             INVITATION,
             VOW,
+            SAURIAN,
             IMPOSTOR,
             DEVOTION,
             THEFT,

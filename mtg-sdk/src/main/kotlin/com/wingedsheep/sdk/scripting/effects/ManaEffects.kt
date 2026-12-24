@@ -312,6 +312,7 @@ data class AddManaOfChoiceEffect(
      * Hall of Gemstone or Ritual of Subdual). Set by a mana replacement, never by a card.
      */
     val output: ManaSymbol? = null,
+    val expiry: ManaExpiry = ManaExpiry.END_OF_TURN,
 ) : Effect {
     constructor(colorSet: ManaColorSet, amount: Int, restriction: ManaRestriction? = null) :
         this(colorSet, DynamicAmount.Fixed(amount), restriction)

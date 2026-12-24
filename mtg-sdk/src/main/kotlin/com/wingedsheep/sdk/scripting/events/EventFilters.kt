@@ -39,7 +39,11 @@ sealed interface Recipient {
     /** A player named by a [com.wingedsheep.sdk.scripting.references.Player] reference. */
     @SerialName("RecipientPlayer")
     @Serializable
-    data class Player(val player: com.wingedsheep.sdk.scripting.references.Player) : Recipient {
+    data class Player(
+        val player: com.wingedsheep.sdk.scripting.references.Player,
+        /** A resolving grant can fix a player now, before its source changes zones. */
+        val fixedPlayer: com.wingedsheep.sdk.model.EntityId? = null
+    ) : Recipient {
         override val description: String get() = when (player) {
             com.wingedsheep.sdk.scripting.references.Player.EachOpponent -> "an opponent"
             else -> player.description
@@ -304,6 +308,12 @@ sealed interface SpellCastPredicate {
             Zone.HAND -> "from anywhere other than your hand"
             else -> "from anywhere other than your ${zone.noun}"
         }
+    }
+
+    @SerialName("SpellUsedTeamwork")
+    @Serializable
+    data object UsedTeamwork : SpellCastPredicate {
+        override val description = "using teamwork"
     }
 
     /** The spell was cast with kicker (CR 702.32). */
@@ -730,5 +740,15 @@ sealed interface AttackPredicate {
     @Serializable
     data object AttackedAlongsideGreaterPower : AttackPredicate {
         override val description = "with another creature with greater power"
+    }
+
+    /**
+     * Attacker is goaded at declaration. [DefenderIsPlayer] describes its destination and
+     * [Alone] its companions, neither the designation imposed on that attacker.
+     */
+    @SerialName("AttacksWhileGoaded")
+    @Serializable
+    data object Goaded : AttackPredicate {
+        override val description = "while goaded"
     }
 }

@@ -311,9 +311,12 @@ class ForEachExecutor(
                 ordered.map { ForEachItem.OfPlayer(it, keptCollections = kept) }
             }
 
-        is IterationSpace.Collection ->
-            context.pipeline.storedCollections[space.collection].orEmpty()
-                .map { ForEachItem.OfEntity(it) }
+        is IterationSpace.Collection -> {
+            val players = space.pairedPlayers?.let { context.pipeline.storedCollections[it] }
+            context.pipeline.storedCollections[space.collection].orEmpty().mapIndexed { index, entity ->
+                ForEachItem.OfEntity(entity, players?.getOrNull(index))
+            }
+        }
 
         is IterationSpace.Group ->
             BattlefieldFilterUtils.resolveGroup(state, space.filter, context, predicateEvaluator).map { ForEachItem.OfEntity(it) }
@@ -411,11 +414,23 @@ class ForEachExecutor(
             )
         )
 
-        is ForEachItem.OfEntity -> outerContext.copy(
-            objectReferences = outerContext.objectReferences.copy(iteration =
-                com.wingedsheep.engine.handlers.CapturedObjectBinding(item.entityId, state.objectRef(item.entityId))),
-            iterationReferenceLost = false,
-        )
+        is ForEachItem.OfEntity -> {
+            val ref = state.objectRef(item.entityId)
+            val bound = outerContext.copy(
+                objectReferences = outerContext.objectReferences.copy(iteration =
+                    com.wingedsheep.engine.handlers.CapturedObjectBinding(item.entityId, ref)),
+                iterationReferenceLost = false,
+            )
+            if (item.pairedPlayer == null) bound else bound.copy(
+                triggeringEntityId = item.entityId,
+                triggeringPlayerId = item.pairedPlayer,
+                triggeringReferenceLost = false,
+                triggerContext = com.wingedsheep.engine.event.TriggerContext(
+                    triggeringEntityId = item.entityId, triggeringPlayerId = item.pairedPlayer
+                ),
+                objectReferences = bound.objectReferences.copy(triggering = ref)
+            )
+        }
 
         is ForEachItem.OfColor -> outerContext.copy(chosenColor = item.color)
 

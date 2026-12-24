@@ -3139,8 +3139,11 @@ object DamageUtils {
         forEachLifeLossReplacement<LifeLossFloor>(
             state, losingPlayerId, predicateEvaluator, { it.restrictions }, youIncludesSharedLife = true
         ) { effect ->
-            if (currentLife < effect.floor) return@forEachLifeLossReplacement
-            val maxLossAllowed = currentLife - effect.floor
+            val floor = effect.dynamicFloor?.let {
+                predicateEvaluator.amounts.evaluate(state, it, EffectContext(sourceId = null, controllerId = losingPlayerId))
+            } ?: effect.floor
+            if (currentLife < floor) return@forEachLifeLossReplacement
+            val maxLossAllowed = currentLife - floor
             if (modifiedAmount > maxLossAllowed) modifiedAmount = maxLossAllowed
         }
         return modifiedAmount

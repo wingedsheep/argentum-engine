@@ -688,10 +688,13 @@ data class TransformPermanent(
     val setName: String? = null,
     val clearSubtypes: Boolean = false,
     val filter: GroupFilter = GroupFilter.attachedCreature(),
-    val setCreatureSubtypes: Set<String> = emptySet()
+    val setCreatureSubtypes: Set<String> = emptySet(),
+    /** Removes only creature subtypes, preserving artifact, enchantment and land subtypes. */
+    val clearCreatureSubtypes: Boolean = false
 ) : StaticAbility {
     override val description: String = buildString {
-        append("is ")
+        if (clearCreatureSubtypes && setCreatureSubtypes.isEmpty()) append("loses all creature types")
+        else append("is ")
         if (setColors?.isEmpty() == true) append("a colorless ")
         else if (setColors != null) append("a ${setColors.joinToString("/") { it.name.lowercase() }} ")
         if (setSubtypes.isNotEmpty()) append(setSubtypes.joinToString(" "))

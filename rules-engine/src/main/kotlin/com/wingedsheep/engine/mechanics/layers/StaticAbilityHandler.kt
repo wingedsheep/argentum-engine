@@ -802,7 +802,7 @@ class StaticAbilityHandler(
         }
 
         // Layer 4 (TYPE): "is a [creature type]" — replace only the creature types (CR 205.1a).
-        if (ability.setCreatureSubtypes.isNotEmpty()) {
+        if (ability.setCreatureSubtypes.isNotEmpty() || ability.clearCreatureSubtypes) {
             effects.add(ContinuousEffectData(
                 modification = Modification.SetCreatureSubtypes(ability.setCreatureSubtypes),
                 affectsFilter = filter
@@ -912,7 +912,7 @@ class StaticAbilityHandler(
             )
             is com.wingedsheep.sdk.scripting.CanAttackAsThoughHasty -> {
                 ContinuousEffectData(
-                    modification = Modification.CanAttackAsThoughHasty,
+                    modification = Modification.CanAttackAsThoughHasty(ability.defendingPlayers),
                     affectsFilter = if (ability.filter.scope is com.wingedsheep.sdk.scripting.filters.unified.Scope.Battlefield) {
                         AffectsFilter.Generic(ability.filter)
                     } else {
@@ -984,7 +984,7 @@ class StaticAbilityHandler(
             }
             is GrantProtectionFromControlledColors -> {
                 ContinuousEffectData(
-                    modification = Modification.GrantProtectionFromControlledColors(ability.spares),
+                    modification = Modification.GrantProtectionFromControlledColors(ability.spares, ability.qualities),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
             }
@@ -1116,6 +1116,7 @@ class StaticAbilityHandler(
                 )
                 // Whether it binds a creature depends on who is declaring attackers, so it is
                 // enforced at declaration (DirectedAttackRequirements), never projected.
+                MustAttackDefender.OpponentWithMostLife,
                 MustAttackDefender.EnchantedCreatureController -> null
                 // Rejected by MustAttack's init: only a resolved group effect names its source.
                 MustAttackDefender.Source -> null
@@ -1509,6 +1510,7 @@ class StaticAbilityHandler(
             is com.wingedsheep.sdk.scripting.SkipStepOrPhase,
             is SetMaximumHandSize,
             is PreventManaPoolEmptying,
+            is com.wingedsheep.sdk.scripting.LoseLifeForUnspentMana,
             is ConvertEmptyingMana,
             is RetainUnspentColoredMana,
             is com.wingedsheep.sdk.scripting.LegendRuleDoesNotApplyTo,

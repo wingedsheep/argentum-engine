@@ -273,6 +273,9 @@ internal class SpellCaster(
             beheldCards = beheldCards,
             convokedCreatures = convokedCreatures,
             delvedCards = delvedCards,
+            escapedWith = if (alternativeCost == com.wingedsheep.engine.core.AlternativeCostType.ESCAPE) {
+                exiledAsCostCards.mapNotNull { id -> state.objectRef(id)?.let { id to it.generation } }.toMap()
+            } else emptyMap(),
             discardedAsCostCards = discardedAsCostCards,
             revealedAsCostSnapshots = revealedAsCostSnapshots,
             exiledAsCostCards = exiledAsCostCards,

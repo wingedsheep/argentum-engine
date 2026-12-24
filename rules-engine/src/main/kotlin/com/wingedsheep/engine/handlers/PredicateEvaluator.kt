@@ -105,7 +105,7 @@ class PredicateEvaluator(
      * engine to ask (the layer projection behind [GameState.projectedState]) should build. Everything
      * in the engine graph shares [com.wingedsheep.engine.core.EngineServices.predicateEvaluator].
      */
-    private val cardRegistry: com.wingedsheep.engine.registry.CardRegistry?,
+    internal val cardRegistry: com.wingedsheep.engine.registry.CardRegistry?,
     private val manaAbilityQueries: Set<EntityId> = emptySet(),
 ) {
 
@@ -335,7 +335,8 @@ class PredicateEvaluator(
             matchesRecipient(state, projected, entityId, it, context, lastKnown)
         }
         is Recipient.Player ->
-            entityId in state.turnOrder && matchesPlayer(state, projected, recipient.player, entityId, context)
+            entityId in state.turnOrder && (recipient.fixedPlayer?.let { it == entityId }
+                ?: matchesPlayer(state, projected, recipient.player, entityId, context))
         Recipient.AnotherPlayer -> entityId in state.turnOrder && entityId != context.controllerId
         is Recipient.Object -> when {
             entityId in state.turnOrder -> false
@@ -389,6 +390,7 @@ class PredicateEvaluator(
     ): Boolean? =
         when (predicate) {
             StatePredicate.IsAttacking -> snapshot.wasAttacking
+            StatePredicate.IsGoaded -> snapshot.wasGoaded
             StatePredicate.WasDealtDamageBySourceThisTurn ->
                 matchesWasDealtDamageBySourceThisTurn(state, snapshot.entityId, context)
             StatePredicate.IsBlocking -> snapshot.wasBlocking
@@ -398,6 +400,7 @@ class PredicateEvaluator(
             StatePredicate.IsTapped -> snapshot.wasTapped
             StatePredicate.IsUntapped -> !snapshot.wasTapped
             StatePredicate.IsModified -> snapshot.wasModified
+            StatePredicate.IsAttachedToBySource -> context.sourceId?.let { it in snapshot.attachmentIds }
             StatePredicate.IsMonstrous -> snapshot.wasMonstrous
             StatePredicate.IsEnchanted -> snapshot.attachments.any { it.hasSubtype(Subtype.AURA) }
             StatePredicate.IsFaceDown -> snapshot.wasFaceDown
@@ -700,6 +703,7 @@ class PredicateEvaluator(
             ControllerPredicate.ControlledByYou -> controllerId == context.controllerId
             ControllerPredicate.ControlledByOpponent -> state.areOpponents(controllerId, context.controllerId)
             ControllerPredicate.ControlledByAny -> true
+            is ControllerPredicate.ControlledByDesignationHolder -> controllerId == state.designationHolder(predicate.designation)
             ControllerPredicate.ControlledByActivePlayer -> controllerId == state.activePlayerId
             ControllerPredicate.ControlledByDefendingPlayer -> isCombatDefender(state, controllerId)
             ControllerPredicate.ControlledByTargetOpponent ->
@@ -1874,6 +1878,7 @@ class PredicateEvaluator(
             ControllerPredicate.ControlledByYou,
             ControllerPredicate.ControlledByOpponent,
             ControllerPredicate.ControlledByAny,
+            is ControllerPredicate.ControlledByDesignationHolder,
             ControllerPredicate.ControlledByActivePlayer,
             ControllerPredicate.ControlledByDefendingPlayer,
             ControllerPredicate.ControlledByTargetOpponent,
@@ -1921,6 +1926,7 @@ class PredicateEvaluator(
         ControllerPredicate.ControlledByYou -> playerId == context.controllerId
         ControllerPredicate.ControlledByOpponent -> state.areOpponents(playerId, context.controllerId)
         ControllerPredicate.ControlledByAny -> true
+        is ControllerPredicate.ControlledByDesignationHolder -> playerId == state.designationHolder(predicate.designation)
         ControllerPredicate.ControlledByActivePlayer -> playerId == state.activePlayerId
         ControllerPredicate.ControlledByDefendingPlayer -> isCombatDefender(state, playerId)
         ControllerPredicate.ControlledByTargetOpponent ->
@@ -1965,6 +1971,7 @@ class PredicateEvaluator(
         target: EffectTarget,
         context: PredicateContext,
     ): EntityId? = when (target) {
+        is EffectTarget.AttackedBy -> resolveEntity(state, target, context, projected)
         EffectTarget.ControllerOfTriggeringEntity -> {
             val triggeringId = context.triggeringEntityId ?: return null
             projected.getController(triggeringId)
@@ -2301,9 +2308,10 @@ class PredicateEvaluator(
             // no source context or for tokens with no recorded creator.
             StatePredicate.CreatedBySource -> {
                 val sourceId = context?.sourceId
-                sourceId != null &&
-                    container.get<com.wingedsheep.engine.state.components.identity.CreatedByComponent>()
-                        ?.creatorId == sourceId
+                val origin = context?.objectReferences?.origin?.takeIf { it.entityId == sourceId }
+                val stamp = container.get<com.wingedsheep.engine.state.components.identity.CreatedByComponent>()
+                sourceId != null && stamp?.creatorId == sourceId &&
+                    (origin == null || stamp.creatorGeneration == null || origin.generation == stamp.creatorGeneration)
             }
 
             // Goblin Artisans: the candidate object isn't the target of an ability on the stack whose
@@ -2454,6 +2462,7 @@ class PredicateEvaluator(
             // The same read one turn back: PlayerAttackersLastTurnComponent is the this-turn set as
             // it stood at the end of the controller's own most recent turn. "Your last turn" is
             // relative to a player, so only the current controller's record is read.
+            StatePredicate.FoughtThisTurn -> container.has<com.wingedsheep.engine.state.components.combat.FoughtThisTurnComponent>()
             StatePredicate.AttackedLastTurn -> matchesAttackedLastTurn(state, entityId, container, projected)
 
             // Whether this creature was declared as an attacker / blocker this combat — backed by the
@@ -2492,6 +2501,8 @@ class PredicateEvaluator(
 
             // The mill-restricted sibling: the arrival was a mill (Raul, Trouble Shooter; Tato
             // Farmer — PIP). Flagged by ZoneTransitionService.trackMill after the mill's move.
+            StatePredicate.PutIntoGraveyardFromLibraryThisTurn ->
+                container.get<PutIntoGraveyardThisTurnComponent>()?.fromLibrary == true
             StatePredicate.MilledThisTurn -> {
                 container.get<PutIntoGraveyardThisTurnComponent>()?.milled == true
             }
@@ -2717,6 +2728,12 @@ class PredicateEvaluator(
             // Suspected designation (CR 701.60a) — a Layer-ability floating effect, so the answer
             // lives in the projection rather than on a component. Unlike saddled it never expires.
             StatePredicate.IsSuspected -> projected.isSuspected(entityId)
+            StatePredicate.IsGoaded ->
+                container.has<com.wingedsheep.engine.state.components.combat.GoadedComponent>() ||
+                    container.get<LastKnownPermanentComponent>()?.snapshot?.wasGoaded == true ||
+                    cardRegistry?.let {
+                        com.wingedsheep.engine.mechanics.combat.GoadRules(state, it, this).isGoaded(entityId)
+                    } == true
 
             // Zone-specific marker — set by WarpExileExecutor when a warped
             // permanent is exiled at end of turn (CR 702.185b).
@@ -3098,6 +3115,8 @@ class PredicateEvaluator(
                     ControllerPredicate.ControlledByOpponent -> state.areOpponents(auraController, you)
                     ControllerPredicate.ControlledByAny -> true
                     ControllerPredicate.ControlledByDefendingPlayer -> isCombatDefender(state, auraController)
+                    is ControllerPredicate.ControlledByDesignationHolder ->
+                        auraController == state.designationHolder(leaf.designation)
                     ControllerPredicate.ControlledByActivePlayer ->
                         auraController == state.activePlayerId
                     else -> null

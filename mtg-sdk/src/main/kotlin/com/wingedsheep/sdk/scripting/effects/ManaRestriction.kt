@@ -77,6 +77,13 @@ sealed interface ManaRestriction {
     /**
      * "Spend this mana only to cast creature spells."
      */
+    /** A commander's designation follows the card across zones. Neither [LegendarySpellsOnly]
+     * nor [SpecificCard] identifies a player's commanders independently of the zone of casting. */
+    @SerialName("CommanderSpellsOnly")
+    data object CommanderSpellsOnly : ManaRestriction {
+        override val description: String = "Spend this mana only to cast your commander"
+    }
+
     @SerialName("CreatureSpellsOnly")
     @Serializable
     data object CreatureSpellsOnly : ManaRestriction {
@@ -542,6 +549,12 @@ sealed interface ManaRestriction {
      * Sorcerer Class's "Spend this mana only to cast an instant or sorcery spell or to gain a
      * Class level" is `AnyOf(InstantOrSorceryOnly, ClassLevelUpOnly)`.
      */
+    @SerialName("PowerUpOnly")
+    @Serializable
+    data object PowerUpOnly : ManaRestriction {
+        override val description = "Spend this mana only to activate power-up abilities"
+    }
+
     @SerialName("ClassLevelUpOnly")
     @Serializable
     data object ClassLevelUpOnly : ManaRestriction {

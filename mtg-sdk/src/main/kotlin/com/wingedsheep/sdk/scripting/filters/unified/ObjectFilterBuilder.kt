@@ -1134,6 +1134,8 @@ interface ObjectFilterBuilder<out Self> {
     /** Must be suspected (CR 701.60a) — see [StatePredicate.IsSuspected]. */
     fun suspected() = withStatePredicate(StatePredicate.IsSuspected)
 
+    fun goaded() = withStatePredicate(StatePredicate.IsGoaded)
+
     /** Must have the solved designation (CR 719.3b) — see [StatePredicate.IsSolved]. */
     fun solved() = withStatePredicate(StatePredicate.IsSolved)
 

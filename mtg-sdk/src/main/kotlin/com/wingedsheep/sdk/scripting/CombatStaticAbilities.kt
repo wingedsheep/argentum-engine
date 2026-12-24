@@ -116,6 +116,7 @@ enum class MustAttackDefender(
      * planeswalker or battle is an error while some player could legally be attacked. Mirrors the
      * player-only half of goad (CR 701.15b).
      */
+    OpponentWithMostLife(" an opponent with the most life among your opponents"),
     APlayer(" a player"),
 
     /**
@@ -1056,7 +1057,8 @@ data class BlockerCountLimit(
 @SerialName("CanAttackAsThoughHasty")
 @Serializable
 data class CanAttackAsThoughHasty(
-    val filter: GroupFilter = GroupFilter.source()
+    val filter: GroupFilter = GroupFilter.source(),
+    val defendingPlayers: com.wingedsheep.sdk.scripting.references.Player = com.wingedsheep.sdk.scripting.references.Player.Each,
 ) : StaticAbility {
     override val description: String = "${filter.description} can attack as though they had haste"
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {

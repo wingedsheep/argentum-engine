@@ -1022,6 +1022,7 @@ class TriggerMatcher(
         if (event !is AbilityActivatedEvent) return false
         if (!matchesPlayer(state, trigger.player, event.controllerId, controllerId, sourceId)) return false
         if (!matchesActivationKind(trigger, event)) return false
+        trigger.paidWithManaFrom?.let { if (it !in event.spentManaSubtypes) return false }
         // SELF: the ability's source must be this permanent. (ATTACHED abilities are
         // matched by AttachmentTriggerDetector against the host.)
         if (binding == TriggerBinding.SELF && event.sourceId != sourceId) return false
@@ -1242,6 +1243,7 @@ class TriggerMatcher(
                 matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId) &&
                 (trigger.minimumResult?.let { event.result >= it } ?: true) &&
                 (trigger.maximumResult?.let { event.result <= it } ?: true) &&
+                (!trigger.highestNatural || event.natural == event.sides) &&
                 (trigger.naturalResult?.let { event.natural == it } ?: true)
         }
     }
@@ -1857,6 +1859,7 @@ class TriggerMatcher(
         // Match zones
         if (trigger.from != null && event.fromZone != trigger.from) return false
         if (trigger.to != null && event.toZone != trigger.to) return false
+        if (trigger.excludeFrom != null && event.fromZone == trigger.excludeFrom) return false
         if (trigger.excludeTo != null && event.toZone == trigger.excludeTo) return false
         // "if it wasn't sacrificed" (Urza's Miter, CR 701.21) — reject sacrifice deaths.
         if (trigger.excludeSacrifice && event.wasSacrificed) return false
@@ -2867,6 +2870,9 @@ class TriggerMatcher(
         boundEntityId: EntityId,
         state: GameState
     ): Boolean = when (predicate) {
+        AttackPredicate.Goaded -> predicateEvaluator.cardRegistry?.let {
+            com.wingedsheep.engine.mechanics.combat.GoadRules(state, it, predicateEvaluator).isGoaded(boundEntityId)
+        } ?: false
         AttackPredicate.Alone -> event.attackers.size == 1
         is AttackPredicate.AttackerCountAtLeast -> event.attackers.size >= predicate.n
         // Pack tactics: the declared attackers' total PROJECTED power, read at declaration (the
@@ -2922,6 +2928,7 @@ class TriggerMatcher(
         }
         // "a kicked spell" is specifically the kicker mechanic — a spell that declared some other
         // optional additional cost on the same rail (bargain, CR 702.166c) does not qualify.
+        SpellCastPredicate.UsedTeamwork -> event.declaredCostSlot == ChoiceSlot.TEAMWORK
         SpellCastPredicate.WasKicked -> event.declaredCostSlot == ChoiceSlot.KICKED
         is SpellCastPredicate.PaidWithManaFromSubtype -> predicate.subtype in event.spentManaSubtypes
         is SpellCastPredicate.PaidWithManaFromSource -> sourceId in event.spentManaSourceIds
@@ -3200,6 +3207,12 @@ class TriggerMatcher(
         sourceId: EntityId
     ): Boolean = when (predicate) {
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsSource -> event.entityId == sourceId
+        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttachedToBySource -> {
+            // A departing host has already lost its live links by the time triggers are checked.
+            val attachments = if (event.isBattlefieldDeparture) event.lastKnown?.attachmentIds
+                else state.getEntity(event.entityId)?.get<AttachmentsComponent>()?.attachedIds
+            sourceId in attachments.orEmpty()
+        }
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.SharesNameWithSpellCastThisTurn -> {
             if (event.isBattlefieldDeparture)
                 com.wingedsheep.engine.handlers.predicates.sharesNameWithSpellCastThisTurn(state, event.lastKnown?.name)
@@ -3451,6 +3464,11 @@ class TriggerMatcher(
         is com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsEntity -> false
         // Suspected (CR 701.60a) reads off the floating-effect list, which is available here, so a
         // "whenever a suspected creature …" trigger filter gates exactly instead of failing open.
+        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsGoaded ->
+            if (event.isBattlefieldDeparture) event.lastKnown?.wasGoaded == true
+            else predicateEvaluator.cardRegistry?.let {
+                com.wingedsheep.engine.mechanics.combat.GoadRules(state, it, predicateEvaluator).isGoaded(entityId)
+            } == true
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsSuspected ->
             com.wingedsheep.engine.handlers.predicates.isSuspected(state, entityId)
         // Solved (CR 719.3b) — a plain component marker, evaluable here, so the "Solved —" trigger
@@ -3510,6 +3528,7 @@ class TriggerMatcher(
         }
         // Graveyard-zone-only predicates; trigger gating never sees a stamped entity here.
         is com.wingedsheep.sdk.scripting.predicates.StatePredicate.PutIntoGraveyardThisTurn -> false
+        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.PutIntoGraveyardFromLibraryThisTurn -> false
         is com.wingedsheep.sdk.scripting.predicates.StatePredicate.MilledThisTurn -> false
         is com.wingedsheep.sdk.scripting.predicates.StatePredicate.DiscardedThisTurn -> false
         is com.wingedsheep.sdk.scripting.predicates.StatePredicate.PutIntoGraveyardThisCombat -> false
@@ -3576,6 +3595,7 @@ class TriggerMatcher(
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.AttackedYouThisTurn,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.AttackedABattleThisTurn,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.CouldNotHaveAttackedThisTurn,
+        com.wingedsheep.sdk.scripting.predicates.StatePredicate.FoughtThisTurn,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.AttackedLastTurn,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.AttackedThisCombat,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.BlockedThisCombat,

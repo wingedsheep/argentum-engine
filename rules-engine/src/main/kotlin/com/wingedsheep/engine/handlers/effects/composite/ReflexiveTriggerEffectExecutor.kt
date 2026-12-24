@@ -550,6 +550,15 @@ class ReflexiveTriggerEffectExecutor(
             stateWithoutCont, effect.reflexiveEffect, effect.reflexiveTargetRequirements,
             effect.descriptionOverride, mergedContext.authorizeObjectMoves(result.events)
         )
+        // "Whenever a card is drawn this way" counts actual draws, after replacement.
+        // Iteration rebinds the drawer, but the original spell still owns its triggers.
+        if (effect.action is com.wingedsheep.sdk.scripting.effects.DrawCardsEffect) {
+            val count = result.events.filterIsInstance<CardsDrawnEvent>().sumOf { it.count }
+            val owner = context.effectControllerId ?: context.controllerId
+            return EffectResult.success(stateWithoutCont, result.events.toList() + List(count) {
+                event.copy(controllerId = owner)
+            })
+        }
         return EffectResult.success(stateWithoutCont, result.events.toList() + event)
     }
 

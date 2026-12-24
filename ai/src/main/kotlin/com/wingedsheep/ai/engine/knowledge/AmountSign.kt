@@ -152,6 +152,7 @@ internal enum class AmountSign {
             ContextPropertyKey.TRIGGER_SCRY_COUNT, ContextPropertyKey.TRIGGER_SCRY_BOTTOM_COUNT,
             ContextPropertyKey.TRIGGER_EXCESS_DAMAGE_AMOUNT, ContextPropertyKey.TRIGGER_DISCOVER_VALUE,
             ContextPropertyKey.DIED_BATCH_TOTAL_POWER, ContextPropertyKey.TRIGGER_DISCARD_COUNT,
+            ContextPropertyKey.GREATEST_POWER_SACRIFICED_THIS_WAY,
             ContextPropertyKey.TRIGGER_MANA_PRODUCED -> GAIN
         }
 

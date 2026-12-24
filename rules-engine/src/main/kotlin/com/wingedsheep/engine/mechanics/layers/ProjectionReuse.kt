@@ -173,7 +173,7 @@ internal object ProjectionReuse {
         Modification.SetMustAttack, Modification.SetMustBlock, Modification.SetAttacksWithoutTapping,
         Modification.SetLethalDamageByPower, Modification.SetSuspected, Modification.SetCantBeTurnedFaceUp,
         is Modification.CantBeBlockedExceptBy, is Modification.CanOnlyBlockCreaturesWith,
-        is Modification.ManaAbilitiesCostLife, Modification.CanAttackAsThoughHasty, Modification.NoOp -> true
+        is Modification.ManaAbilitiesCostLife, is Modification.CanAttackAsThoughHasty, Modification.NoOp -> true
         // [questionsArePlain] has judged what they compute.
         is Modification.ModifyPowerToughnessDynamic, is Modification.SetPowerToughnessDynamic -> true
         is Modification.AddType -> modification.crossZone == null

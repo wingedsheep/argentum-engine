@@ -636,6 +636,10 @@ object Conditions {
     fun PlayerIs(subject: Player, player: Player): ConditionInterface =
         com.wingedsheep.sdk.scripting.conditions.PlayerIs(subject, player)
 
+    /** Opponent relation between two players, including the player bound by a player loop. */
+    fun PlayerIsOpponentOf(subject: Player, player: Player = Player.You): ConditionInterface =
+        com.wingedsheep.sdk.scripting.conditions.PlayerIs(subject, player, opponentOf = true)
+
     /**
      * [player] has the most of [amount] among the players still in the game. [amount] is measured
      * once per player with `Player.You` rebound to that player, so write it from the measured
@@ -1963,6 +1967,9 @@ object Conditions {
      * ([com.wingedsheep.sdk.scripting.values.TurnTracker.LOYALTY_ABILITIES_ACTIVATED]), so it stays
      * true after that planeswalker leaves the battlefield or the ability is countered.
      */
+    val YouActivatedGraveyardAbilityThisTurn: ConditionInterface =
+        trackerAtLeast(com.wingedsheep.sdk.scripting.values.TurnTracker.GRAVEYARD_ABILITIES_ACTIVATED)
+
     fun YouActivatedLoyaltyAbilityThisTurn(atLeast: Int = 1, player: Player = Player.You): ConditionInterface =
         trackerAtLeast(
             com.wingedsheep.sdk.scripting.values.TurnTracker.LOYALTY_ABILITIES_ACTIVATED,

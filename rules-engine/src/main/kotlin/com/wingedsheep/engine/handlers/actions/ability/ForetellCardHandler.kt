@@ -16,15 +16,9 @@ import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
-import com.wingedsheep.engine.state.components.identity.ForetoldComponent
-import com.wingedsheep.engine.state.components.identity.PlayWithFixedAlternativeManaCostComponent
-import com.wingedsheep.engine.state.permissions.MayPlayPermission
-import com.wingedsheep.engine.state.permissions.addMayPlayPermission
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.SpecialActionKind
-import com.wingedsheep.sdk.scripting.conditions.SourceForetoldOnPriorTurn
 import kotlin.reflect.KClass
 
 /**
@@ -34,10 +28,10 @@ import kotlin.reflect.KClass
  * once announced. The player must have priority during their own turn (CR 116.2h), or on any
  * turn with a `MayForetellOnAnyTurn` (Cosmos Charger). The handler pays the {2} foretell setup
  * cost (after `ModifySpecialActionCost(FORETELL)` statics), exiles the card from hand *face down*
- * (CR 708), stamps a [ForetoldComponent] (for the same-turn restriction) + a
- * [FaceDownComponent] (opponent masking) + a [PlayWithFixedAlternativeManaCostComponent]
- * carrying the card's foretell cost, and adds a permanent [MayPlayPermission] gated by
- * [SourceForetoldOnPriorTurn] so the card can be cast from exile for its foretell cost on
+ * (CR 708), stamps a `ForetoldComponent` (for the same-turn restriction) + a
+ * `FaceDownComponent` (opponent masking) + a `PlayWithFixedAlternativeManaCostComponent`
+ * carrying the card's foretell cost, and adds a permanent `MayPlayPermission` gated by
+ * `SourceForetoldOnPriorTurn` so the card can be cast from exile for its foretell cost on
  * any later turn. It emits a [ForetoldEvent] for "whenever you foretell a card" triggers.
  *
  * Which cards can be foretold, and for what later cost, is [ForetellGrants]' call: a printed
@@ -49,7 +43,7 @@ import kotlin.reflect.KClass
  * [com.wingedsheep.engine.handlers.actions.spell.CastSpellHandler] read the stamped fixed
  * cost when computing the spell's cost. On cast, [com.wingedsheep.engine.mechanics.stack.StackResolver]
  * strips the fixed-cost component and (on resolve) the may-play permission, and reveals the
- * card by stripping its [FaceDownComponent].
+ * card by stripping its `FaceDownComponent`.
  *
  * This structurally mirrors [PlotCardHandler]; the differences are the fixed {2} setup cost
  * (vs. the plot ability's printed cost), the face-down exile, and the distinct foretell cost
@@ -149,37 +143,15 @@ class ForetellCardHandler(
             )
         )
 
-        // Stamp foretold-state components: the ForetoldComponent for the same-turn restriction,
-        // FaceDownComponent for opponent masking, and the fixed foretell cost so the cast-from-exile
-        // machinery lets the owner recast it for its foretell cost.
-        currentState = currentState.updateEntity(action.cardId) { c ->
-            c.with(ForetoldComponent(controllerId = action.playerId, turnForetold = currentState.turnNumber))
-                .with(FaceDownComponent)
-                .with(
-                    PlayWithFixedAlternativeManaCostComponent(
-                        controllerId = action.playerId,
-                        fixedCost = foretellCost,
-                        faceCosts = foretellFaceCosts(state, action),
-                    )
-                )
-        }
-        val (permId, stateWithPerm) = currentState.newEntity()
-        currentState = stateWithPerm.addMayPlayPermission(
-            MayPlayPermission(
-                id = permId,
-                cardIds = setOf(action.cardId),
-                controllerId = action.playerId,
-                sourceId = action.cardId,
-                condition = SourceForetoldOnPriorTurn,
-                permanent = true,
-                timestamp = currentState.timestamp,
-            )
+        currentState = ForetellGrants.markForetold(
+            currentState, action.cardId, action.playerId, foretellCost, foretellFaceCosts(state, action),
         )
 
         currentState = currentState.tick()
         events.add(ForetoldEvent(playerId = action.playerId, cardId = action.cardId))
 
         // Foretell is a special action — it does not change priority and does not use the stack.
+        currentState = specialActionCostReducer.record(currentState, action.playerId, SpecialActionKind.FORETELL)
         return ExecutionResult.success(currentState, events)
     }
 

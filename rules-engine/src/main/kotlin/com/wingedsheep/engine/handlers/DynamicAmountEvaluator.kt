@@ -1182,6 +1182,8 @@ class DynamicAmountEvaluator(
             TurnTracker.TOKENS_CREATED -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.PermanentsEnteredUnderControlThisTurnComponent>(state) { it.countTokens() }
             TurnTracker.SCRIED_OR_SURVEILED -> playerIds.countTracked<com.wingedsheep.engine.state.components.player.ScriedOrSurveiledThisTurnComponent>(state)
             TurnTracker.SURVEILED -> playerIds.countTracked<com.wingedsheep.engine.state.components.player.SurveiledThisTurnComponent>(state)
+            TurnTracker.CREATURE_CARDS_LEFT_GRAVEYARD ->
+                playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsLeftGraveyardThisTurnComponent>(state) { it.creatures }
             TurnTracker.CARDS_LEFT_GRAVEYARD -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsLeftGraveyardThisTurnComponent>(state) { it.count }
             TurnTracker.PERMANENTS_PUT_INTO_HAND_FROM_BATTLEFIELD -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.PermanentsPutIntoHandFromBattlefieldThisTurnComponent>(state) { it.count }
             TurnTracker.DESCENDED -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.PlayerDescendedThisTurnComponent>(state) { it.count }
@@ -1223,6 +1225,8 @@ class DynamicAmountEvaluator(
             } ?: 0
             TurnTracker.DAMAGE_SOURCES -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.DamageSourcesThisTurnComponent>(state) { it.sources?.size }
             TurnTracker.DISTINCT_BENDS -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.BendsThisTurnComponent>(state) { it.types?.size }
+            TurnTracker.GRAVEYARD_ABILITIES_ACTIVATED ->
+                playerIds.sumTracked<com.wingedsheep.engine.state.components.player.PermanentAbilitiesActivatedThisTurnComponent>(state) { it.graveyardActivations }
             TurnTracker.LOYALTY_ABILITIES_ACTIVATED -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.LoyaltyAbilitiesActivatedThisTurnComponent>(state) { it.count }
             TurnTracker.DILEMMAS_FACED -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.DilemmasFacedThisTurnComponent>(state) { it.count }
             TurnTracker.ENERGY_PAID_OR_LOST -> playerIds.sumTracked<PlayerCountersRemovedThisTurnComponent>(state) { it.count(CounterType.ENERGY) }
@@ -1553,6 +1557,12 @@ class DynamicAmountEvaluator(
         ContextPropertyKey.TRIGGER_RECIPIENT_TOUGHNESS -> context.triggerContext?.recipientToughnessAtDamage ?: 0
 
         ContextPropertyKey.DIED_BATCH_TOTAL_POWER -> context.triggerContext?.diedBatchTotalPower ?: 0
+
+        ContextPropertyKey.GREATEST_POWER_SACRIFICED_THIS_WAY ->
+            context.sacrificedPermanents.maxOfOrNull { it.power ?: 0 } ?: 0
+
+        ContextPropertyKey.MAX_NOTED_EXILE_MANA_VALUE ->
+            context.sourceId?.let { state.notedExileManaValues[it] } ?: 0
 
         ContextPropertyKey.LINKED_EXILE_CARD_COUNT -> {
             val sourceId = context.sourceId

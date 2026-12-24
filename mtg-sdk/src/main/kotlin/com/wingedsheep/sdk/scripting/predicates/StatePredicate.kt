@@ -912,6 +912,13 @@ sealed interface StatePredicate {
         override val description: String = "attacked during its controller's last turn"
     }
 
+    /** Participants in a fight qualify even when they dealt no damage. */
+    @SerialName("FoughtThisTurn")
+    @Serializable
+    data object FoughtThisTurn : History {
+        override val description: String = "fought this turn"
+    }
+
     /**
      * Was declared as an attacker at least once during the current combat (CR 508.1). Backed by the
      * per-entity `AttackedThisCombatComponent` marker, stamped at attacker-declaration time and
@@ -978,6 +985,14 @@ sealed interface StatePredicate {
     @Serializable
     data object PutIntoGraveyardThisTurn : History {
         override val description: String = "put into a graveyard this turn"
+    }
+
+    /** Like [PutIntoGraveyardThisTurn] but with a library origin, including revealing cards
+     * then putting them into the graveyard, which [MilledThisTurn] specifically excludes. */
+    @SerialName("PutIntoGraveyardFromLibraryThisTurn")
+    @Serializable
+    data object PutIntoGraveyardFromLibraryThisTurn : History {
+        override val description: String = "put into a graveyard from a library this turn"
     }
 
     /**
@@ -1574,6 +1589,13 @@ sealed interface StatePredicate {
     @Serializable
     data object IsSuspected : Entity {
         override val description: String = "suspected"
+    }
+
+    /** Has at least one goader, either by designation or by a continuous effect. */
+    @SerialName("IsGoaded")
+    @Serializable
+    data object IsGoaded : Entity {
+        override val description: String = "goaded"
     }
 
     // =============================================================================

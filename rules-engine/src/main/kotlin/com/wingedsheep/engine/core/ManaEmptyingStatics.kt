@@ -1,10 +1,14 @@
 package com.wingedsheep.engine.core
 
+import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.handlers.effects.DamageUtils
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ConvertEmptyingMana
+import com.wingedsheep.sdk.scripting.LoseLifeForUnspentMana
 import com.wingedsheep.sdk.scripting.RetainUnspentColoredMana
 import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 
@@ -62,4 +66,36 @@ fun retainedColorsFromStatics(
         }
     }
     return colors
+}
+
+/** Compare pools after retention and conversion, including mana with a special expiry. */
+internal fun applyManaLoss(
+    before: GameState,
+    after: GameState,
+    cardRegistry: CardRegistry,
+    predicates: PredicateEvaluator,
+    events: MutableList<GameEvent>,
+): GameState {
+    var current = after
+    val sources by lazy(LazyThreadSafetyMode.NONE) {
+        before.getBattlefield().count { id ->
+            val card = before.getEntity(id)?.faceUpCardDefinition(cardRegistry)
+            card?.script?.staticAbilities?.contains(LoseLifeForUnspentMana) == true &&
+                !before.projectedState.hasLostAllAbilities(id)
+        }
+    }
+    for (player in before.turnOrder) {
+        val old = before.getEntity(player)?.get<ManaPoolComponent>()?.total ?: continue
+        val remaining = after.getEntity(player)?.get<ManaPoolComponent>()?.total ?: continue
+        if (remaining >= old) continue
+        repeat(sources) {
+            val (updated, event) = DamageUtils.loseLife(
+                current, player, old - remaining, reason = LifeChangeReason.LIFE_LOSS,
+                applyLifeLossModification = true, predicateEvaluator = predicates,
+            )
+            current = updated
+            if (event != null) events.add(event)
+        }
+    }
+    return current
 }

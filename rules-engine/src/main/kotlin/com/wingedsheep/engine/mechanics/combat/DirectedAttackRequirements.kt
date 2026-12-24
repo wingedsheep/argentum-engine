@@ -35,7 +35,10 @@ class DirectedAttackRequirements(
     private val predicates: PredicateEvaluator,
 ) {
     private val entries = CombatStaticScan.collect(state, registry, predicates) { ability ->
-        (ability as? MustAttack)?.takeIf { it.defender == MustAttackDefender.EnchantedCreatureController }
+        (ability as? MustAttack)?.takeIf {
+            it.defender == MustAttackDefender.EnchantedCreatureController ||
+                it.defender == MustAttackDefender.OpponentWithMostLife
+        }
     }
 
     private val hasMarks: Boolean = state.getBattlefield().any {
@@ -44,10 +47,19 @@ class DirectedAttackRequirements(
 
     private val projected = state.projectedState
 
+    // A player has no zone-change identity. Retain the named seat for the duration of the mark.
+    private val playerMarks = state.floatingEffects.mapNotNull { floating ->
+        val mark = floating.effect.modification as? com.wingedsheep.engine.mechanics.layers.SerializableModification.SetMustAttack
+            ?: return@mapNotNull null
+        val player = mark.namedPlayer ?: return@mapNotNull null
+        if (player !in state.turnOrder) return@mapNotNull null
+        floating.effect.affectedEntities to player
+    }
+
     private val hasProjected: Boolean = state.getBattlefield().any { projected.mustAttackDefenders(it).isNotEmpty() }
 
     /** No such requirement is in play — the overwhelmingly common case. */
-    val isEmpty: Boolean get() = entries.isEmpty() && !hasMarks && !hasProjected
+    val isEmpty: Boolean get() = entries.isEmpty() && !hasMarks && !hasProjected && playerMarks.isEmpty()
 
     /**
      * Defenders — players, or planeswalkers a mark or group effect names — [creatureId] is told
@@ -64,8 +76,15 @@ class DirectedAttackRequirements(
         if (hasProjected) {
             projected.mustAttackDefenders(creatureId).filter(state::isCurrentObject).mapTo(named) { it.entityId }
         }
+        for ((ids, defender) in playerMarks) if (creatureId in ids) named.add(defender)
         return entries.mapNotNullTo(named) { entry ->
             if (!CombatStaticScan.covers(state, predicates, entry.holder, entry.controller, entry.ability.filter, creatureId)) {
+                return@mapNotNullTo null
+            }
+            if (entry.ability.defender == MustAttackDefender.OpponentWithMostLife) {
+                val opponents = state.getOpponents(entry.controller)
+                val highest = opponents.maxOfOrNull(state::lifeTotal)
+                opponents.filterTo(named) { state.lifeTotal(it) == highest }
                 return@mapNotNullTo null
             }
             val attached = state.getEntity(entry.holder)?.get<AttachedToComponent>()?.targetId

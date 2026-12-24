@@ -641,7 +641,7 @@ class CleanupPhaseManager(
      * KEPT_UNTIL_END_OF_TURN mana (Brazen Collector) is preserved too, until [cleanupEndOfTurn]
      * downgrades it.
      */
-    fun emptyManaPools(state: GameState): GameState {
+    fun emptyManaPools(state: GameState, events: MutableList<GameEvent> = mutableListOf()): GameState {
         // Runs on every step/phase boundary; almost always every pool is already empty (no mana
         // floated), so skip the battlefield scans below in that common case.
         if (state.turnOrder.all { state.getEntity(it)?.get<ManaPoolComponent>()?.isEmpty != false }) return state
@@ -668,7 +668,7 @@ class CleanupPhaseManager(
                 }
             }
         }
-        return newState
+        return applyManaLoss(state, newState, cardRegistry, dynamicAmountEvaluator.predicates, events)
     }
 
     /**
@@ -694,7 +694,7 @@ class CleanupPhaseManager(
      * 2. Emptying mana pools
      * 3. Resetting per-turn trackers (land drops)
      */
-    fun cleanupEndOfTurn(state: GameState): GameState {
+    fun cleanupEndOfTurn(state: GameState, events: MutableList<GameEvent> = mutableListOf()): GameState {
         var newState = state
 
         // 1. Expire floating effects with EndOfTurn duration
@@ -844,7 +844,9 @@ class CleanupPhaseManager(
             val expired = pool.expireTurnKeptMana()
             if (expired !== pool) newState = newState.updateEntity(playerId) { it.with(expired) }
         }
-        newState = emptyManaPools(newState)
+        newState = emptyManaPools(newState, events)
+        if (newState.barredFromMonarchThisTurn.isNotEmpty()) newState = newState.copy(barredFromMonarchThisTurn = emptySet())
+        if (newState.notedExileManaValues.isNotEmpty()) newState = newState.copy(notedExileManaValues = emptyMap())
 
         // 3. Reset per-turn trackers (land drops reset at start of turn, but clean up here too)
         for (playerId in newState.turnOrder) {
@@ -1232,7 +1234,7 @@ class CleanupPhaseManager(
             if (container.has<DamageUnpreventableThisTurnComponent>()) {
                 needsUpdate = true
             }
-            if (container.has<BlockedThisTurnComponent>()) {
+            if (container.has<BlockedThisTurnComponent>() || container.has<com.wingedsheep.engine.state.components.combat.FoughtThisTurnComponent>()) {
                 needsUpdate = true
             }
             if (container.has<ExertedThisTurnComponent>()) {
@@ -1278,6 +1280,7 @@ class CleanupPhaseManager(
                         .without<WasDealtDamageThisTurnComponent>()
                         .without<DamageUnpreventableThisTurnComponent>()
                         .without<BlockedThisTurnComponent>()
+                        .without<com.wingedsheep.engine.state.components.combat.FoughtThisTurnComponent>()
                         .without<ExertedThisTurnComponent>()
                         .without<com.wingedsheep.engine.state.components.combat.CombatPartnersThisTurnComponent>()
                         .without<DamageDealtByPlayersThisTurnComponent>()
@@ -1383,7 +1386,9 @@ class CleanupPhaseManager(
         // used (Chainer, Nightmare Adept's "cast a creature spell from your graveyard this turn").
         if (newState.grantedStaticAbilities.isNotEmpty()) {
             val remainingGrants = newState.grantedStaticAbilities.filter { grant ->
-                grant.duration !is Duration.EndOfTurn && grant.duration !is Duration.NextUse
+                val nextTurnEnded = grant.startsAfterTurn != null &&
+                    state.turnNumber > grant.startsAfterTurn && state.isActiveTurnFor(grant.entityId)
+                !nextTurnEnded && grant.duration !is Duration.EndOfTurn && grant.duration !is Duration.NextUse
             }
             newState = newState.copy(grantedStaticAbilities = remainingGrants)
         }

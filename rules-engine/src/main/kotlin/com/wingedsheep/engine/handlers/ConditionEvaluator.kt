@@ -1865,18 +1865,20 @@ class ConditionEvaluator(
         condition: com.wingedsheep.sdk.scripting.conditions.PlayerAttackedPlayer,
         ctx: ConditionEvaluationContext
     ): Boolean {
-        val attackerId = resolvePlayer(state, condition.attacker, ctx) ?: return false
         val defenderId = resolvePlayer(state, condition.defender, ctx) ?: return false
-        if (condition.lastOwnTurn) {
-            return defenderId in state.getEntity(attackerId)
-                ?.get<com.wingedsheep.engine.state.components.combat.PlayerAttackersLastTurnComponent>()
-                ?.defendingPlayerIds.orEmpty()
+        fun attacked(attackerId: EntityId): Boolean {
+            val player = state.getEntity(attackerId) ?: return false
+            val defenders = if (condition.lastOwnTurn) {
+                player.get<com.wingedsheep.engine.state.components.combat.PlayerAttackersLastTurnComponent>()
+                    ?.defendingPlayerIds
+            } else {
+                player.get<com.wingedsheep.engine.state.components.combat.PlayerAttackedPlayersThisTurnComponent>()
+                    ?.defendingPlayerIds
+            }
+            return defenderId in defenders.orEmpty()
         }
-        val attackedPlayers = state.getEntity(attackerId)
-            ?.get<com.wingedsheep.engine.state.components.combat.PlayerAttackedPlayersThisTurnComponent>()
-            ?.defendingPlayerIds
-            ?: emptySet()
-        return defenderId in attackedPlayers
+        if (condition.attacker == Player.Any) return state.turnOrder.any(::attacked)
+        return attacked(resolvePlayer(state, condition.attacker, ctx) ?: return false)
     }
 
     private fun evaluateCastSpellsThisTurnCtx(

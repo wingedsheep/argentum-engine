@@ -278,6 +278,7 @@ object DynamicAmounts {
         DynamicAmount.ContextProperty(ContextPropertyKey.LAST_KNOWN_TOTAL_COUNTER_COUNT)
 
     /** The number of cards exiled with the source (its linked exile). */
+    fun highestExiledManaValueNoted(): DynamicAmount = DynamicAmount.ContextProperty(ContextPropertyKey.MAX_NOTED_EXILE_MANA_VALUE)
     fun linkedExileCardCount(): DynamicAmount = DynamicAmount.ContextProperty(ContextPropertyKey.LINKED_EXILE_CARD_COUNT)
 
     /** The number of card types among the cards exiled with the source. */
@@ -350,6 +351,9 @@ object DynamicAmounts {
 
         /** The number of card types among the matched permanents. */
         fun distinctTypes(): DynamicAmount = aggregate(Aggregation.DISTINCT_TYPES)
+
+        /** Each kind of counter counts once, no matter how many permanents carry it. */
+        fun distinctCounterTypes(): DynamicAmount = aggregate(Aggregation.DISTINCT_COUNTER_TYPES)
 
         /** The total number of [counterType] counters on the matched permanents. */
         fun totalCounters(counterType: CounterType): DynamicAmount =
@@ -772,6 +776,9 @@ object DynamicAmounts {
     // =========================================================================
     // Graveyard counting
     // =========================================================================
+
+    fun creatureCardsLeftGraveyardThisTurn(player: Player = Player.You): DynamicAmount =
+        DynamicAmount.TurnTracking(player, com.wingedsheep.sdk.scripting.values.TurnTracker.CREATURE_CARDS_LEFT_GRAVEYARD)
 
     fun cardsInYourGraveyard(player: Player = Player.You): DynamicAmount =
         count(player, Zone.GRAVEYARD)
@@ -1576,6 +1583,10 @@ object DynamicAmounts {
      */
     fun totalPowerSacrificedThisWay(): DynamicAmount =
         DynamicAmount.TotalPowerSacrificedThisWay
+
+    /** Largest last-known power in the same snapshots as [totalPowerSacrificedThisWay]. */
+    fun greatestPowerSacrificedThisWay(): DynamicAmount =
+        DynamicAmount.ContextProperty(ContextPropertyKey.GREATEST_POWER_SACRIFICED_THIS_WAY)
 
     /**
      * "That many" — the number of repetitions a

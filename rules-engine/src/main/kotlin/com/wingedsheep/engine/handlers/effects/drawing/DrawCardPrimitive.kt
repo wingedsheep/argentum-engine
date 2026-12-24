@@ -114,9 +114,11 @@ class DrawCardPrimitive(
         newState = newState.addToZone(if (destination == Zone.HAND) handZone else ZoneKey(playerId, destination), cardId)
 
         // Track cards-drawn-this-turn and emit reveal on the first draw of the turn.
-        val drawCountBefore = newState.getEntity(playerId)?.get<CardsDrawnThisTurnComponent>()?.count ?: 0
+        val draws = newState.getEntity(playerId)?.get<CardsDrawnThisTurnComponent>() ?: CardsDrawnThisTurnComponent()
+        val drawCountBefore = draws.count
+        val increment = if (newState.nextDrawIsFirstInOwnDrawStep(playerId)) 0 else 1
         newState = newState.updateEntity(playerId) { container ->
-            container.with(CardsDrawnThisTurnComponent(count = drawCountBefore + 1))
+            container.with(CardsDrawnThisTurnComponent(drawCountBefore + 1, draws.outsideNormalDrawCount + increment))
         }
 
         val events = mutableListOf<GameEvent>(

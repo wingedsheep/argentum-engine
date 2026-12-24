@@ -365,6 +365,7 @@ class CardBuilder(private val name: String) : ScriptDeclarations() {
      * [auraTarget] as the printed enchant restriction; this only narrows the cast-time choice.
      */
     var auraCastTarget: TargetRequirement? = null
+    var flashAuraTarget: com.wingedsheep.sdk.scripting.targets.TargetObject? = null
 
     /**
      * Morph cost as a mana cost string (e.g., "{2}{U}").
@@ -460,6 +461,8 @@ class CardBuilder(private val name: String) : ScriptDeclarations() {
      * Used for Ferocious-style conditional flash abilities.
      */
     var conditionalFlash: Condition? = null
+    var commanderTaxLife: Int? = null
+    var chooseCommanderColor: Boolean = false
 
     /** Cast as though with flash, sacrificing the permanent at this step if cast that way. */
     var flashSacrificeAtStep: Step? = null
@@ -964,12 +967,15 @@ class CardBuilder(private val name: String) : ScriptDeclarations() {
             spellWaterbend = spellWaterbend,
             auraTarget = auraTarget,
             auraCastTarget = auraCastTarget,
+            flashAuraTarget = flashAuraTarget,
             castRestrictions = spellBuilder?.restrictions ?: emptyList(),
             castTimeCreatureTypeChoice = castTimeCreatureTypeChoice,
             cantBeCountered = cantBeCountered,
             cantBeCounteredIf = cantBeCounteredIf,
             cantBeCopied = cantBeCopied,
             conditionalFlash = conditionalFlash,
+            commanderTaxLife = commanderTaxLife,
+            chooseCommanderColor = chooseCommanderColor,
             flashSacrificeAtStep = flashSacrificeAtStep,
             kickerTargetRequirements = spellBuilder?.kickerTargetRequirements ?: emptyList(),
             kickerSpellEffect = spellBuilder?.kickerEffect,
@@ -1867,6 +1873,7 @@ class ActivatedAbilityBuilder(declaredTargets: TargetList = TargetList()) : Card
     var payOnlyWithManaOf: ManaColorSet? = null
     /** Minimum legal value for `{X}` in this ability's cost (set to 1 for "X can't be 0"). */
     var minimumXValue: Int = 0
+    var rollForX: Int? = null
     /**
      * Defines the `{X}` in this ability's cost from game state instead of asking the controller
      * for a number (CR 107.3c) — Soul Foundry's "X is the mana value of that card."
@@ -1924,6 +1931,7 @@ class ActivatedAbilityBuilder(declaredTargets: TargetList = TargetList()) : Card
             xManaRestriction = xManaRestriction,
             payOnlyWithManaOf = payOnlyWithManaOf,
             minimumXValue = minimumXValue,
+            rollForX = rollForX,
             xDefinedAs = xDefinedAs,
             cantBeCopied = cantBeCopied
         )

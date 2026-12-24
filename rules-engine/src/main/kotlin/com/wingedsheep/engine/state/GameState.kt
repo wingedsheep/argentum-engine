@@ -257,6 +257,8 @@ data class GameState(
      * time (CR 725.3). All writes go through [com.wingedsheep.engine.mechanics.monarch.MonarchService].
      */
     val monarch: EntityId? = null,
+    val barredFromMonarchThisTurn: Set<EntityId> = emptySet(),
+    val notedExileManaValues: Map<EntityId, Int> = emptyMap(),
 
     /**
      * The player who has **the initiative** (CR 726), or `null` while nobody has taken it yet (CR
@@ -481,6 +483,9 @@ data class GameState(
      * the `PlayerCommittedCrimeThisTurn` condition (e.g. Seize the Secrets' cost reduction).
      */
     val playersWhoCommittedCrimeThisTurn: Set<EntityId> = emptySet(),
+
+    /** First-use discounts count the action even if no discount was active when it was taken. */
+    val specialActionsThisTurn: Map<com.wingedsheep.sdk.scripting.SpecialActionKind, Set<EntityId>> = emptyMap(),
     /**
      * Players (by entity id) who were dealt noncombat damage this turn — more than zero damage
      * after prevention, from any source. Populated in `DamageUtils.dealDamageToTarget` and cleared
@@ -827,6 +832,9 @@ data class GameState(
     // =========================================================================
 
     /** [playerId]'s yield preferences, or [PlayerYields.EMPTY] if none. */
+    fun designationHolder(designation: com.wingedsheep.sdk.core.PlayerDesignation): EntityId? =
+        if (designation == com.wingedsheep.sdk.core.PlayerDesignation.MONARCH) monarch else initiative
+
     fun yieldsFor(playerId: EntityId): PlayerYields = yieldsByPlayer[playerId] ?: PlayerYields.EMPTY
 
     /** True when [playerId] has asked to auto-pass priority on [identity]'s stack objects. */

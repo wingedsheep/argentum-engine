@@ -301,7 +301,7 @@ internal class CastCostTotaller(
         state.getEntity(action.cardId)
             ?.get<PlayWithFixedAlternativeManaCostComponent>()
             ?.takeIf { it.appliesTo(state, action.playerId) }
-            ?.costFor(castFaceName(state, action, cardDef))
+            ?.costFor(castFaceName(state, action, cardDef), action.useOtherFixedCost)
 
     /** The name of the alternative face [action] casts — a `cardFaces` entry or a modal DFC's back — or null for the primary. */
     private fun castFaceName(state: GameState, action: CastSpell, cardDef: CardDefinition?): String? =
@@ -630,7 +630,7 @@ internal class CastCostTotaller(
         // Blitz (CR 702.152a — hand, or a graveyard cast permission restricted to blitz). The bundled
         // non-mana half (Tenacious Underdog's "Pay 2 life") is paid with the additional costs.
         AlternativeCostType.BLITZ to {
-            cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Blitz>().firstOrNull()
+            com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver(cardRegistry).blitz(state, playerId, cardDef, cardId)
                 ?.takeIf { zoneResolver.hasBlitzPermission(state, playerId, cardId) }
                 ?.let { priced(it.cost) }
         },

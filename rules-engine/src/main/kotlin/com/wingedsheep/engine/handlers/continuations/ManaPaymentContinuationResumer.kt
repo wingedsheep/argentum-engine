@@ -1367,7 +1367,7 @@ class ManaPaymentContinuationResumer(
         val ceiling = services.manaSolver.getAvailableManaCount(state, playerId, spellContext = paymentContext) - additionalManaCost.cmc
         if (additionalManaCost.isEmpty()) return ceiling.coerceAtLeast(0)
         var x = ceiling
-        while (x > 0 && !services.manaSolver.canPay(state, playerId, additionalManaCost + genericMana(x), allowPhyrexianLife = false, spellContext = paymentContext)) x--
+        while (x > 0 && !services.manaSolver.canPay(state, playerId, additionalManaCost.withXAs(x) + genericMana(x), allowPhyrexianLife = false, spellContext = paymentContext)) x--
         return x.coerceAtLeast(0)
     }
 
@@ -1381,7 +1381,7 @@ class ManaPaymentContinuationResumer(
         chosenX: Int,
         checkForMore: CheckForMore
     ): ExecutionResult {
-        val xCost = genericMana(chosenX) + continuation.additionalManaCost
+        val xCost = genericMana(chosenX) + continuation.additionalManaCost.withXAs(chosenX)
         if (xCost.isEmpty()) return runMayPayXEffect(state, continuation, 0, emptyList(), checkForMore)
 
         // Auto-tap sources for the payment

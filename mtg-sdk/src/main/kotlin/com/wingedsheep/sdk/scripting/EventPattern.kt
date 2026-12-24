@@ -191,7 +191,9 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         /** Require destruction by a resolving spell or ability controlled by an opponent. */
         val destroyedByOpponent: Boolean = false,
         /** Require the departing battlefield object to match a record on this source. */
-        val recordedAs: String? = null
+        val recordedAs: String? = null,
+        /** A zone to omit from an otherwise unrestricted origin, e.g. non-battlefield cards. */
+        val excludeFrom: Zone? = null,
     ) : EventPattern {
         override val description: String = buildString {
             append(describeObjectForEvent(filter))
@@ -215,6 +217,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
                     Zone.SIDEBOARD -> append("be put into a sideboard")
                     Zone.ANTE -> append("be anted")
                 }
+                if (excludeFrom != null) append(" from anywhere other than ${excludeFrom.displayName}")
                 if (from != null && to != Zone.GRAVEYARD) {
                     append(" from ${from.displayName}")
                 }
@@ -356,6 +359,8 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         val player: Player = Player.You,
         val firstInDrawStep: DrawStepFirstCard = DrawStepFirstCard.INCLUDED,
         val cyclingOf: GameObjectFilter? = null,
+        /** Apply to the first draw of a turn other than the first in each own draw step. */
+        val firstOutsideNormalDraw: Boolean = false,
     ) : EventPattern {
         override val description: String = buildString {
             if (cyclingOf != null) {
@@ -366,6 +371,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
             }
             append(player.description)
             append(" would draw a card")
+            if (firstOutsideNormalDraw) append(" for the first time this turn")
             when (firstInDrawStep) {
                 DrawStepFirstCard.INCLUDED -> Unit
                 DrawStepFirstCard.EXCLUDED -> append(" (except the first each draw step)")
@@ -3331,6 +3337,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         val requireLoyalty: Boolean = false,
         val minLoyaltyRemoved: Int = 0,
         val keywords: Set<com.wingedsheep.sdk.core.Keyword> = emptySet(),
+        val paidWithManaFrom: com.wingedsheep.sdk.core.Subtype? = null,
     ) : EventPattern {
         override val description: String = buildString {
             if (keywords.isNotEmpty()) {
@@ -3704,7 +3711,11 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
     data class CardsPutIntoExileEvent(
         val fromZones: Set<Zone> = setOf(Zone.GRAVEYARD, Zone.BATTLEFIELD),
         val filter: GameObjectFilter = GameObjectFilter.Any,
-        val includeTokens: Boolean = false
+        val includeTokens: Boolean = false,
+        /** In these zones only departures from the observing player's own zone qualify. */
+        val fromYourZones: Set<Zone> = emptySet(),
+        /** For these origins only an exile by the observing player's spell or ability qualifies. */
+        val exiledByYourEffectFrom: Set<Zone> = emptySet(),
     ) : EventPattern {
         override val description: String = buildString {
             append("one or more ")
@@ -3868,6 +3879,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
          * before any modifier, rather than its result. Composes with the result interval.
          */
         val naturalResult: Int? = null,
+        val highestNatural: Boolean = false,
     ) : EventPattern {
         init {
             require(player in setOf(Player.You, Player.EachOpponent, Player.Each, Player.Any)) {
@@ -3877,12 +3889,13 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
             require(minimumResult == null || maximumResult == null || minimumResult <= maximumResult) {
                 "A die-result interval must not be inverted"
             }
-            require(!batch || (minimumResult == null && maximumResult == null && naturalResult == null)) {
+            require(!batch || (minimumResult == null && maximumResult == null && naturalResult == null && !highestNatural)) {
                 "A one-or-more-dice trigger fires on the whole roll, not on a result interval or natural result"
             }
         }
         override val description: String = when {
             batch -> "${player.description} rolls one or more dice"
+            highestNatural -> "${player.description} rolls the highest natural result"
             naturalResult != null -> "${player.description} rolls a natural $naturalResult"
             else -> "${player.description} rolls a die"
         }
@@ -4066,7 +4079,9 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         /** Fire once per batch across every damaged player — "to one or more players". */
         val toOneOrMorePlayers: Boolean = false,
         /** Only the observer's opponents count as damaged players — "to an opponent". */
-        val toOpponents: Boolean = false
+        val toOpponents: Boolean = false,
+        /** Observe qualifying damage from any controller, including opponents. */
+        val anyController: Boolean = false
     ) : EventPattern {
         init {
             require(!(toOpponents && orBattle)) { "toOpponents has no battle form" }
@@ -4075,7 +4090,8 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         override val description: String = buildString {
             append("one or more ")
             append(describeObjectForEvent(sourceFilter))
-            append(" you control deal combat damage to ")
+            if (!anyController) append(" you control")
+            append(" deal combat damage to ")
             append(
                 when {
                     toOneOrMorePlayers && toOpponents -> "one or more of your opponents"

@@ -241,11 +241,12 @@ class LegalityKernel(
         for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
             val controller = projected.getController(entityId) ?: container.get<ControllerComponent>()?.playerId
-            if (controller != playerId) continue
             val linked = container.get<LinkedExileComponent>() ?: continue
-            val grant = functioningStaticAbilities(state, entityId, playerId)
+            val grant = functioningStaticAbilities(state, entityId, controller ?: continue)
                 .firstNotNullOfOrNull { it as? GrantMayCastFromLinkedExile } ?: continue
+            if (!grant.eachActivePlayer && controller != playerId) continue
             if (usableNow) {
+                if (grant.eachActivePlayer && !state.isActiveTurnFor(playerId)) continue
                 if (grant.duringYourTurnOnly && !state.isActiveTurnFor(playerId)) continue
                 // The allowance belongs to the permanent: a cast and a land play spend the same marker.
                 if (grant.oncePerTurn && container.has<MayCastFromLinkedExileUsedThisTurnComponent>()) continue

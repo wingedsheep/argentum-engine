@@ -20,6 +20,19 @@ class VoteExecutor : EffectExecutor<VoteEffect> {
     override val effectType: KClass<VoteEffect> = VoteEffect::class
 
     override fun execute(state: GameState, effect: VoteEffect, context: EffectContext): EffectResult {
+        val candidates = effect.from?.let { key ->
+            context.pipeline.storedCollections[key]?.distinct()
+                ?: return EffectResult.error(state, "No collection named '$key' in storedCollections")
+        }.orEmpty()
+        val choices = if (effect.from == null) effect.choices else {
+            if (candidates.isEmpty()) return EffectResult(
+                state = state,
+                updatedCollections = mapOf(requireNotNull(effect.storeWinnersAs) to emptyList())
+            )
+            val names = candidates.map { state.getEntity(it)?.get<CardComponent>()?.name ?: "Card" }
+            val counts = names.groupingBy { it }.eachCount()
+            names.mapIndexed { index, name -> if (counts[name] == 1) name else "$name (#${index + 1})" }
+        }
         val voters = state.turnOrderStartingWith(context.controllerId)
         val first = voters.firstOrNull()
             ?: return EffectResult(state = state, updatedStoredNumbers = effect.voteCounts.mapValues { 0 })
@@ -28,8 +41,10 @@ class VoteExecutor : EffectExecutor<VoteEffect> {
             sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name },
             currentPlayerId = first,
             remainingVoters = voters.drop(1),
-            choices = effect.choices,
-            tallies = effect.choices.associateWith { 0 },
+            choices = choices,
+            candidates = candidates,
+            storeWinnersAs = effect.storeWinnersAs,
+            tallies = choices.associateWith { 0 },
             voteCounts = effect.voteCounts,
             objectReferences = context.objectReferences,
         )
@@ -53,7 +68,8 @@ class VoteExecutor : EffectExecutor<VoteEffect> {
                         sourceName = continuation.sourceName,
                         phase = DecisionPhase.RESOLUTION
                     ),
-                    options = continuation.choices.map { choice -> choice.replaceFirstChar { it.uppercase() } }
+                    options = continuation.choices.map { choice -> choice.replaceFirstChar { it.uppercase() } } +
+                        if (continuation.optionalVotesRemaining > 0) listOf("Pass additional vote") else emptyList()
                 )
             },
             answer = continuation,
@@ -63,6 +79,7 @@ class VoteExecutor : EffectExecutor<VoteEffect> {
         private fun votePrompt(continuation: VoteContinuation): String {
             val choices = continuation.choices
             val ask = "Vote for " + when (choices.size) {
+                1 -> choices.single()
                 2 -> "${choices[0]} or ${choices[1]}"
                 else -> choices.dropLast(1).joinToString(", ") + ", or " + choices.last()
             }

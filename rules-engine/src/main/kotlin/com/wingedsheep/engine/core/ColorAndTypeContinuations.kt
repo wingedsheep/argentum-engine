@@ -269,8 +269,11 @@ data class VoteContinuation(
     val sourceName: String?,
     val currentPlayerId: EntityId,
     val remainingVoters: List<EntityId>,
+    val optionalVotesRemaining: Int = 0,
     val choices: List<String>,
     val tallies: Map<String, Int>,
     val voteCounts: Map<String, String>,
+    val candidates: List<EntityId> = emptyList(),
+    val storeWinnersAs: String? = null,
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
 ) : AnswerContinuation

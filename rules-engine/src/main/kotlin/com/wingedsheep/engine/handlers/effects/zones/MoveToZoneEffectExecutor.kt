@@ -90,7 +90,9 @@ class MoveToZoneEffectExecutor(
         var context = context
         val targetReference = effect.target
         val targetId = context.resolveTarget(targetReference, state)
-            ?: return if (effect.target == com.wingedsheep.sdk.scripting.targets.EffectTarget.Self ||
+            ?: return if ((targetReference is com.wingedsheep.sdk.scripting.targets.EffectTarget.SpecificEntity &&
+                    context.objectReferences.isBoundLost(targetReference.entityId, state)) ||
+                effect.target == com.wingedsheep.sdk.scripting.targets.EffectTarget.Self ||
                 effect.target == com.wingedsheep.sdk.scripting.targets.EffectTarget.IterationEntity ||
                 effect.target == com.wingedsheep.sdk.scripting.targets.EffectTarget.TriggeringEntity ||
                 effect.target is com.wingedsheep.sdk.scripting.targets.EffectTarget.LibraryTop ||
@@ -263,7 +265,7 @@ class MoveToZoneEffectExecutor(
                 entryCounters = suppliedCounters.takeIf { effect.destination == Zone.BATTLEFIELD }.orEmpty(),
                 entryCounterSourceId = context.sourceId,
                 entryCounterEffectControllerId = context.controllerId,
-                exiledBy = context.controllerId)
+                exiledBy = context.effectControllerId ?: context.controllerId)
 
         val transitionResult = zones.moveToZone(
             state, targetId, effect.destination, entryOptions, currentZone

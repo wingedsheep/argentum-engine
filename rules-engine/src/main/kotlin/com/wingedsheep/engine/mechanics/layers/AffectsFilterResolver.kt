@@ -344,6 +344,7 @@ internal class AffectsFilterResolver(
                         // attack ... this turn" via a CantAttackGroup over the active player's
                         // creatures). Unknown leaves fail OPEN in evaluateWith, so leaving this
                         // unhandled silently matched every creature.
+                        is ControllerPredicate.ControlledByDesignationHolder -> entityController == state.designationHolder(leaf.designation)
                         ControllerPredicate.ControlledByActivePlayer -> entityController == state.activePlayerId
                         ControllerPredicate.ControlledByDefendingPlayer ->
                             com.wingedsheep.engine.mechanics.combat.CombatDefenders.isCombatDefender(state, entityController)
@@ -706,6 +707,7 @@ internal class AffectsFilterResolver(
         }
         // The same read one turn back — see PlayerAttackersLastTurnComponent. Kept in step with
         // PredicateEvaluator's branch so projection and resolution agree.
+        StatePredicate.FoughtThisTurn -> container.has<com.wingedsheep.engine.state.components.combat.FoughtThisTurnComponent>()
         StatePredicate.AttackedLastTurn -> {
             val controllerId = projectedController(state, entityId, projectedValues)
             controllerId?.let { state.getEntity(it) }
@@ -725,6 +727,7 @@ internal class AffectsFilterResolver(
         // has had its from-graveyard marker stripped on battlefield entry — so the
         // projection answer is unconditionally false here.
         StatePredicate.PutIntoGraveyardThisTurn -> false
+        StatePredicate.PutIntoGraveyardFromLibraryThisTurn -> false
         StatePredicate.MilledThisTurn -> false
         StatePredicate.DiscardedThisTurn -> false
         StatePredicate.PutIntoGraveyardThisCombat -> false
@@ -794,6 +797,7 @@ internal class AffectsFilterResolver(
                         ControllerPredicate.ControlledByYou -> auraController == sourceController
                         ControllerPredicate.ControlledByOpponent -> state.areOpponents(auraController, sourceController)
                         ControllerPredicate.ControlledByAny -> true
+                        is ControllerPredicate.ControlledByDesignationHolder -> auraController == state.designationHolder(leaf.designation)
                         ControllerPredicate.ControlledByActivePlayer -> auraController == state.activePlayerId
                         ControllerPredicate.ControlledByDefendingPlayer ->
                             com.wingedsheep.engine.mechanics.combat.CombatDefenders.isCombatDefender(state, auraController)
@@ -812,6 +816,7 @@ internal class AffectsFilterResolver(
                     ControllerPredicate.ControlledByYou -> protector == sourceController
                     ControllerPredicate.ControlledByOpponent -> state.areOpponents(protector, sourceController)
                     ControllerPredicate.ControlledByAny -> true
+                    is ControllerPredicate.ControlledByDesignationHolder -> protector == state.designationHolder(leaf.designation)
                     ControllerPredicate.ControlledByActivePlayer -> protector == state.activePlayerId
                         ControllerPredicate.ControlledByDefendingPlayer ->
                             com.wingedsheep.engine.mechanics.combat.CombatDefenders.isCombatDefender(state, protector)
@@ -877,6 +882,9 @@ internal class AffectsFilterResolver(
         // values accumulated so far in this projection pass — the same source `ProjectedState`
         // exposes as `isSuspected`, and the same self-referential caveat as IsModified above.
         StatePredicate.IsSuspected -> projectedValues[entityId]?.isSuspected == true
+        // Combat statics that goad depend on the finished projection. Block legality checks
+        // those again after projection. Resolved designations are already known here.
+        StatePredicate.IsGoaded -> container.has<com.wingedsheep.engine.state.components.combat.GoadedComponent>()
         StatePredicate.IsWarpExiled ->
             container.has<com.wingedsheep.engine.state.components.identity.WarpExiledComponent>()
         StatePredicate.IsForetold ->

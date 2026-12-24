@@ -344,7 +344,7 @@ sealed interface ForEachItem {
     ) : ForEachItem
 
     @Serializable
-    data class OfEntity(val entityId: EntityId) : ForEachItem
+    data class OfEntity(val entityId: EntityId, val pairedPlayer: EntityId? = null) : ForEachItem
 
     @Serializable
     data class OfColor(val color: com.wingedsheep.sdk.core.Color) : ForEachItem

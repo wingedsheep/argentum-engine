@@ -14,6 +14,8 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 enum class AbilityFlag(val displayName: String) {
+    MAY_VOTE_AGAIN("While voting, you may vote an additional time"),
+
     // ── Evasion flags ───────────────────────────────────────────
     MUST_ATTACK_WITH_OTHERS("If a creature you control attacks, this creature also attacks if able"),
     CANT_BE_BLOCKED("Can't be blocked"),

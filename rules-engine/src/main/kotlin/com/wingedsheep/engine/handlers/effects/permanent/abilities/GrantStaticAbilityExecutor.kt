@@ -17,6 +17,7 @@ import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.CantBeBlockedBy
 import com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted
 import com.wingedsheep.sdk.scripting.LookAtTopOfLibrary
+import com.wingedsheep.sdk.scripting.MayCastFromGraveyard
 import com.wingedsheep.sdk.scripting.PlayFromTopWithAlternativeCost
 import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.SuppressTargetingKeywordForGroup
@@ -73,6 +74,9 @@ class GrantStaticAbilityExecutor : EffectExecutor<GrantStaticAbilityEffect> {
                         entityId = targetId,
                         ability = held,
                         duration = effect.duration,
+                        startsAfterTurn = state.turnNumber.takeIf {
+                            effect.duration == com.wingedsheep.sdk.scripting.Duration.DuringAffectedPlayersNextTurn
+                        },
                         sourceId = context.sourceId,
                         controllerId = context.controllerId
                     )
@@ -166,6 +170,11 @@ class GrantStaticAbilityExecutor : EffectExecutor<GrantStaticAbilityEffect> {
         is PlayFromTopWithAlternativeCost -> {
             val baked = ResolutionFilterBaker.bakePlayer(ability.libraryOwner, context, state)
             if (baked == ability.libraryOwner) ability else ability.copy(libraryOwner = baked)
+        }
+        // Pin the graveyard's owner, leaving the cards available there live until cast time.
+        is MayCastFromGraveyard -> {
+            val filter = ResolutionFilterBaker.bake(ability.filter, context, state)
+            if (filter == ability.filter) ability else ability.copy(filter = filter)
         }
         // Sen Triplets: "that player's hand" is the target opponent, fixed as the grant resolves.
         is com.wingedsheep.sdk.scripting.PlayFromHandOf -> {

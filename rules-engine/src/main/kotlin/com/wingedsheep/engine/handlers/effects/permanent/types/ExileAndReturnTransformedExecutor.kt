@@ -3,6 +3,7 @@ package com.wingedsheep.engine.handlers.effects.permanent.types
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
+import com.wingedsheep.engine.handlers.effects.ZoneEntryOptions
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
@@ -73,7 +74,10 @@ class ExileAndReturnTransformedExecutor(
 
         // 1. Exile from the battlefield. The permanent ceases to exist as its current object;
         //    leaves-the-battlefield triggers fire and attachments come off via standard cleanup.
-        val exileTransition = zones.moveToZone(state, targetId, Zone.EXILE)
+        val exileTransition = zones.moveToZone(
+            state, targetId, Zone.EXILE,
+            ZoneEntryOptions(exiledBy = context.effectControllerId ?: context.controllerId),
+        )
         var newState = exileTransition.state
         val events = exileTransition.events.toMutableList()
 

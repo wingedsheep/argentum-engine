@@ -54,7 +54,10 @@ class DistributeCountersAmongTargetsExecutor(
         effect: DistributeCountersAmongTargetsEffect,
         context: EffectContext
     ): EffectResult {
-        val targetIds = context.targets
+        val recipients = effect.among?.let { id ->
+            context.pipeline.namedTargets.filterKeys { it == id || it.startsWith("$id[") }.values
+        } ?: context.targets
+        val targetIds = recipients
             .map { it.toEntityId() }
             .filter { state.getEntity(it) != null }
 

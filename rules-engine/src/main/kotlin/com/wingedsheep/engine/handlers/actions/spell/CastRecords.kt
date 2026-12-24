@@ -158,8 +158,11 @@ internal class CastRecords(
                 WarpGrants.effectiveWarp(state, action.cardId, cardDef!!, action.playerId, cardRegistry, predicateEvaluator) != null,
             // Dash (CR 702.109): printed-only for now — no granted-dash resolver exists yet.
             wasDashed = hasKeyword(AlternativeCostType.DASH) { it is KeywordAbility.Dash },
-            // Blitz (CR 702.152a): printed only — the graveyard route is a cast permission, not a grant.
-            wasBlitzed = hasKeyword(AlternativeCostType.BLITZ) { it is KeywordAbility.Blitz },
+            wasBlitzed = paidWith(AlternativeCostType.BLITZ) &&
+                (action.alternativeCostType == AlternativeCostType.BLITZ ||
+                    com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver(cardRegistry).blitz(
+                        state, action.playerId, cardDef!!, action.cardId
+                    ) != null),
             wasEvoked = hasKeyword(AlternativeCostType.EVOKE) { it is KeywordAbility.Evoke },
             wasImpending = hasKeyword(AlternativeCostType.IMPENDING) { it is KeywordAbility.Impending },
             // Cleave (CR 702.148): the spell resolves with its brackets-removed effect/target
@@ -353,6 +356,11 @@ internal class CastRecords(
         }
 
         val linkedExileGranter = authorization.linkedExileGranter
+        if (linkedExileGranter != null) {
+            newState = com.wingedsheep.engine.handlers.effects.linkedexile.LinkedExilePlayUtils.afterPlay(
+                newState, linkedExileGranter.granterId, action.playerId, linkedExileGranter.ability
+            )
+        }
         if (linkedExileGranter?.ability?.oncePerTurn == true) {
             newState = newState.updateEntity(linkedExileGranter.granterId) { c -> c.with(MayCastFromLinkedExileUsedThisTurnComponent) }
         }

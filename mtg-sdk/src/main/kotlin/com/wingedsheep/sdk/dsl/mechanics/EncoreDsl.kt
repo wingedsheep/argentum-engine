@@ -33,35 +33,38 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *    have it — and `MarkMustAttackThisTurn(it, that opponent)`, the player-directed attack
  *    requirement, bound only while the token could attack that player (CR 508.1d).
  */
-fun encoreAbility(cost: ManaCost): ActivatedAbility = ActivatedAbility(
-    id = AbilityId("encore_$cost"),
-    cost = AbilityCost.Composite(
-        listOf(AbilityCost.Atom(CostAtom.Mana(cost)), AbilityCost.ExileSelf)
-    ),
-    effect = Effects.ForEachPlayer(
-        Player.EachOpponent,
-        listOf(
-            Effects.CreateTokenCopyOfTarget(
-                target = EffectTarget.Self,
-                sacrificeAtStep = Step.END,
-                controller = EffectTarget.PlayerRef(Player.ControllerOfSource),
-            ),
-            Effects.ForEachInCollection(
-                CollectionSlot.CreatedTokens,
-                Effects.GrantKeyword(Keyword.HASTE, EffectTarget.IterationEntity, Duration.Permanent) then
-                    Effects.MarkMustAttackThisTurn(
-                        EffectTarget.IterationEntity,
-                        defender = EffectTarget.PlayerRef(Player.You),
-                    ),
+fun encoreAbility(cost: ManaCost? = null): ActivatedAbility {
+    val label = cost?.toString() ?: "its mana cost"
+    return ActivatedAbility(
+        id = AbilityId("encore_$label"),
+        cost = AbilityCost.Composite(
+            listOf(cost?.let { AbilityCost.Atom(CostAtom.Mana(it)) } ?: AbilityCost.OwnManaCost, AbilityCost.ExileSelf)
+        ),
+        effect = Effects.ForEachPlayer(
+            Player.EachOpponent,
+            listOf(
+                Effects.CreateTokenCopyOfTarget(
+                    target = EffectTarget.Self,
+                    sacrificeAtStep = Step.END,
+                    controller = EffectTarget.PlayerRef(Player.ControllerOfSource),
+                ),
+                Effects.ForEachInCollection(
+                    CollectionSlot.CreatedTokens,
+                    Effects.GrantKeyword(Keyword.HASTE, EffectTarget.IterationEntity, Duration.Permanent) then
+                        Effects.MarkMustAttackThisTurn(
+                            EffectTarget.IterationEntity,
+                            defender = EffectTarget.PlayerRef(Player.You),
+                        ),
+                ),
             ),
         ),
-    ),
-    timing = TimingRule.SorcerySpeed,
-    activateFromZone = Zone.GRAVEYARD,
-    descriptionOverride = "Encore $cost ($cost, Exile this card from your graveyard: For each " +
-        "opponent, create a token copy that attacks that opponent this turn if able. They gain " +
-        "haste. Sacrifice them at the beginning of the next end step. Activate only as a sorcery.)",
-)
+        timing = TimingRule.SorcerySpeed,
+        activateFromZone = Zone.GRAVEYARD,
+        descriptionOverride = "Encore $label ($label, Exile this card from your graveyard: For each " +
+            "opponent, create a token copy that attacks that opponent this turn if able. They gain " +
+            "haste. Sacrifice them at the beginning of the next end step. Activate only as a sorcery.)",
+    )
+}
 
 /**
  * Add Encore [cost] (CR 702.141, Commander Legends) to a creature card.

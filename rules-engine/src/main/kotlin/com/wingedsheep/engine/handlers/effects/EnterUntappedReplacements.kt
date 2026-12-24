@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects
 
+import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.replacement.ActiveReplacements
@@ -47,6 +48,10 @@ object EnterUntappedReplacements {
             val effect = active.effect as? EntersUntapped ?: continue
             if (!active.granted && active.sourceId == enteringEntityId) continue
             if (active.enteredWith(state, entryGroup)) continue
+            if (effect.condition != null) {
+                val context = EffectContext(sourceId = active.sourceId, controllerId = active.controllerId)
+                if (!predicateEvaluator.conditions.evaluate(state, effect.condition!!, context)) continue
+            }
             if (matchesEnterFilter(effect.appliesTo, enteringEntityId, active.sourceId, active.controllerId, state, predicateEvaluator = predicateEvaluator)) {
                 return true
             }

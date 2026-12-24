@@ -158,7 +158,7 @@ object CardEntityFactory {
         // so the cost has to ride the card entity in every zone rather than be looked up from the
         // battlefield — see [MadnessComponent].
         (cardDef.keywordAbilities.firstOrNull { it is KeywordAbility.Madness } as? KeywordAbility.Madness)
-            ?.let { result = result.with(MadnessComponent(it.cost)) }
+            ?.let { result = result.with(MadnessComponent(it.cost, it.payLife)) }
 
         // Statics that function from outside the battlefield (CR 113.6b — Anger's "as long as this
         // is in your graveyard", eminence's "as long as this is in the command zone"). Lowered once

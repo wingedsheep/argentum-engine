@@ -117,6 +117,7 @@ object SecretChoiceLogic {
                         choice.highestEffect?.let { it to eligible.filterValues { n -> n == highest } },
                         choice.lowestEffect?.let { it to eligible.filterValues { n -> n == lowest } },
                         choice.tiedEffect?.takeIf { highest == lowest }?.let { it to eligible },
+                        choice.aboveLowestEffect?.let { it to eligible.filterValues { n -> n > lowest } },
                     )
                     for ((effect, bidders) in groups) for ((player, number) in bidders) branches += branch(
                         effect, original.copy(

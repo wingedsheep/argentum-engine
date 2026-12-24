@@ -603,7 +603,7 @@ class DeckValidator @Autowired constructor(
         }
 
         val commanderNames = commanderCards.map { it.name }.toSet()
-        val allowed: Set<Color> = CommanderEligibility.identityOf(commanderCards)
+        val allowed = allowedCommanderColors(commanderCards, countsByBaseName.keys)
         val commanderLabel = commanderCards.joinToString(" and ") { it.name }
         for ((cardName, _) in countsByBaseName) {
             if (cardName in commanderNames) continue
@@ -678,7 +678,7 @@ class DeckValidator @Autowired constructor(
             }
             val commanderCards = commanders.mapNotNull { cardRegistry.getCard(it) }
             if (commanderCards.isNotEmpty()) {
-                val allowed = CommanderEligibility.identityOf(commanderCards)
+                val allowed = allowedCommanderColors(commanderCards, countsByBaseName.keys + companion)
                 val violating = card.colorIdentity - allowed
                 if (violating.isNotEmpty()) {
                     errors += DeckValidationIssue(
@@ -704,6 +704,14 @@ class DeckValidator @Autowired constructor(
                 )
             }
         }
+    }
+
+    private fun allowedCommanderColors(commanders: List<CardDefinition>, cards: Collection<String>): Set<Color> {
+        val fixed = CommanderEligibility.identityOf(commanders)
+        val choices = commanders.count { it.script.chooseCommanderColor }
+        if (choices == 0) return fixed
+        val needed = cards.flatMap { cardRegistry.getCard(it)?.colorIdentity.orEmpty() }.toSet() - fixed
+        return fixed + needed.take(choices)
     }
 
     private fun colorIdentityMessage(

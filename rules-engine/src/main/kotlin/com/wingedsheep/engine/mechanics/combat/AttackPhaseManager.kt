@@ -1302,6 +1302,7 @@ internal class AttackPhaseManager(
         if (state.projectedState.mustAttack(attackerId)) return true
         return state.projectedState.liveStaticGrants.any {
             it.entityId == attackerId && it.ability is MustAttack &&
+                it.ability.defender != MustAttackDefender.OpponentWithMostLife &&
                 it.ability.defender != MustAttackDefender.EnchantedCreatureController &&
                 it.ability.filter.scope is Scope.Self
         }

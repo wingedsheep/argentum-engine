@@ -574,7 +574,10 @@ class StateProjector {
                         is com.wingedsheep.sdk.scripting.filters.unified.Scope.Battlefield -> AffectsFilter.Generic(ability.filter)
                     }
                     for (id in filterResolver.resolveAffectedEntities(state, holder, filter, projectedValues)) {
-                        projectedValues[id]?.canAttackAsThoughHasty = true
+                        if (ability.defendingPlayers == com.wingedsheep.sdk.scripting.references.Player.EachOpponent) {
+                            val controller = projectedValues[holder]?.controllerId ?: continue
+                            projectedValues[id]?.let { it.hastyAttackDefenders = it.hastyAttackDefenders + state.getOpponents(controller) }
+                        } else projectedValues[id]?.canAttackAsThoughHasty = true
                     }
                 }
                 is com.wingedsheep.sdk.scripting.ConditionalStaticAbility -> {

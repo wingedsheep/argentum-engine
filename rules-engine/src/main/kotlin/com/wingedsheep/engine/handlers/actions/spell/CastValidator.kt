@@ -603,6 +603,13 @@ internal class CastValidator(
         val castAs = action.faceIndex
             ?.let { index -> cardDef?.cardFaces?.getOrNull(index)?.let { costCalculator.faceCharacteristics(cardDef, it) } }
             ?: transformedFace
+        (castAs ?: cardDef)?.script?.flashAuraTarget?.let { requirement ->
+            val host = action.targets.singleOrNull() as? com.wingedsheep.engine.state.components.stack.ChosenTarget.Permanent
+            if (host != null && predicateEvaluator.matchesChosenTarget(
+                    state, state.projectedState, host.entityId, requirement.filter.baseFilter,
+                    com.wingedsheep.engine.handlers.PredicateContext(controllerId = action.playerId, sourceId = action.cardId)
+                )) return null
+        }
         val grantedFlash = com.wingedsheep.engine.mechanics.FlashTypeGrants.hasPrintedFlash(state, action.cardId, castAs ?: cardDef) ||
             zoneResolver.hasGrantedFlash(state, action.cardId, action.playerId, action.xValue,
                 castAs = castAs, allowFlashSacrifice = action.useFlashSacrifice != false)

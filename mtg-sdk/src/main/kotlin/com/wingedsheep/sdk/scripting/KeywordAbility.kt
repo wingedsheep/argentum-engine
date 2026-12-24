@@ -916,10 +916,12 @@ sealed interface KeywordAbility {
     @SerialName("Madness")
     @Serializable
     data class Madness(
-        val cost: ManaCost
+        val cost: ManaCost,
+        val payLife: Int = 0
     ) : KeywordAbility {
+        init { require(payLife >= 0) }
         override val keyword: Keyword = Keyword.MADNESS
-        override val description: String = "Madness $cost"
+        override val description: String = if (payLife == 0) "Madness $cost" else "Madness—$cost, Pay $payLife life"
     }
 
     // =========================================================================
@@ -1192,6 +1194,7 @@ sealed interface KeywordAbility {
     @SerialName("Partner")
     @Serializable
     data class Partner(val kind: PartnerKind = PartnerKind.Plain) : KeywordAbility {
+        override val keyword: Keyword get() = Keyword.PARTNER
         override val description: String = kind.description
     }
 
@@ -1950,7 +1953,7 @@ sealed interface KeywordAbility {
         /**
          * Create Madness with mana cost from string (e.g., "Madness {R}").
          */
-        fun madness(cost: String): KeywordAbility = Madness(ManaCost.parse(cost))
+        fun madness(cost: String, payLife: Int = 0): KeywordAbility = Madness(ManaCost.parse(cost), payLife)
 
         /** Replace a draw by milling [amount] and returning this graveyard card to hand. */
         fun dredge(amount: Int): KeywordAbility = Dredge(amount)

@@ -409,6 +409,7 @@ class CostCalculator(
             if (card.name != cardDef.name) return@firstNotNullOfOrNull null
             commander
         } ?: return 0
+        if (cardDef.script.commanderTaxLife != null) return 0
         return 2 * match.castsFromCommandZone
     }
 

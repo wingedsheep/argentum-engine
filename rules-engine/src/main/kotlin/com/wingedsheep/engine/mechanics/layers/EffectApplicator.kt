@@ -1,23 +1,26 @@
 package com.wingedsheep.engine.mechanics.layers
 
-import com.wingedsheep.engine.legalactions.utils.donorCards
-import com.wingedsheep.engine.mechanics.AbilityPresence
-import com.wingedsheep.engine.state.components.battlefield.entitiesChoice
-import com.wingedsheep.engine.state.components.battlefield.chosenLandType
-import com.wingedsheep.engine.state.components.battlefield.chosenColor
-import com.wingedsheep.engine.state.components.battlefield.chosenCreatureType
 import com.wingedsheep.engine.handlers.ConditionEvaluationContext
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.linkedexile.LinkedExileLookup
-import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.legalactions.utils.donorCards
+import com.wingedsheep.engine.mechanics.AbilityPresence
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
+import com.wingedsheep.engine.state.components.battlefield.chosenColor
+import com.wingedsheep.engine.state.components.battlefield.chosenCreatureType
+import com.wingedsheep.engine.state.components.battlefield.chosenLandType
+import com.wingedsheep.engine.state.components.battlefield.entitiesChoice
+import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.CommanderComponent
+import com.wingedsheep.engine.state.components.identity.CommanderRegistryComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.KeywordCardPool
 import com.wingedsheep.sdk.scripting.KeywordFamily
+import com.wingedsheep.sdk.scripting.ProtectionQualities
 import com.wingedsheep.sdk.scripting.ProtectionSpares
 import com.wingedsheep.sdk.model.EntityId
 
@@ -465,8 +468,25 @@ internal class EffectApplicator(
                         ?: state.getEntity(effect.sourceId)?.get<ControllerComponent>()?.playerId
                     if (sourceController != null) {
                         val colors = mutableSetOf<String>()
-                        for (other in projectedValues.values) {
-                            if (other.controllerId == sourceController) colors.addAll(other.colors)
+                        when (mod.qualities) {
+                            ProtectionQualities.PERMANENT_COLORS -> for (other in projectedValues.values) {
+                                if (other.controllerId == sourceController) colors.addAll(other.colors)
+                            }
+                            ProtectionQualities.MISSING_COMMANDER_COLORS -> {
+                                val commanders = state.getEntity(sourceController)?.get<CommanderRegistryComponent>()
+                                val identity = commanders?.commanderIds.orEmpty().flatMap { id ->
+                                    state.getEntity(id)?.get<CommanderComponent>()?.colorIdentity.orEmpty()
+                                }
+                                for (color in com.wingedsheep.sdk.core.Color.entries) {
+                                    if (color !in identity) colors.add(color.name)
+                                }
+                            }
+                            ProtectionQualities.ARTIFACT_MANA_VALUES -> for ((id, other) in projectedValues) {
+                                if (other.controllerId != sourceController || "ARTIFACT" !in other.types) continue
+                                val card = state.getEntity(id)?.get<CardComponent>() ?: continue
+                                val mv = com.wingedsheep.engine.mechanics.ManaValues.of(state, id, card)
+                                addProtection(values, "PROTECTION_FROM_MANAVALUE_EQ_$mv", mod.spares, effect.sourceId)
+                            }
                         }
                         // One grant per color, however many permanents share it.
                         for (colorName in colors) {
@@ -544,7 +564,11 @@ internal class EffectApplicator(
                     }
                 }
                 is Modification.CanAttackAsThoughHasty -> {
-                    values.canAttackAsThoughHasty = true
+                    if (mod.defendingPlayers == com.wingedsheep.sdk.scripting.references.Player.EachOpponent) {
+                        projectedValues[effect.sourceId]?.controllerId?.let { controller ->
+                            values.hastyAttackDefenders = values.hastyAttackDefenders + state.getOpponents(controller)
+                        }
+                    } else values.canAttackAsThoughHasty = true
                 }
                 is Modification.SetCantAttack -> {
                     values.cantAttack = true

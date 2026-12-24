@@ -501,7 +501,7 @@ data class MustAttackGroupEffect(
     val duration: Duration = Duration.EndOfTurn
 ) : Effect {
     init {
-        require(defender != MustAttackDefender.EnchantedCreatureController) {
+        require(defender != MustAttackDefender.EnchantedCreatureController && defender != MustAttackDefender.OpponentWithMostLife) {
             "MustAttackGroupEffect can't name enchanted creature's controller"
         }
         require(duration != Duration.DuringAffectedPlayersNextTurn || namesOnePlayer(filter)) {
@@ -839,6 +839,8 @@ enum class MustAttackWindow(val phrase: String) {
     /** Every combat of the current turn; gone in the cleanup step. */
     ThisTurn("this turn"),
 
+    ThroughYourNextTurn("until the end of your next turn"),
+
     /**
      * Only the combat phase in progress ("attacks this combat if able", Boros Battleshaper); gone
      * when that combat phase ends, so an extra combat phase later in the turn is not bound.
@@ -913,7 +915,9 @@ data class MarkMustBlockEffect(
 @SerialName("Goad")
 @Serializable
 data class GoadEffect(
-    val target: EffectTarget = EffectTarget.ContextTarget(0)
+    val target: EffectTarget = EffectTarget.ContextTarget(0),
+    /** Pipeline output containing the target only when this player newly goaded it. */
+    val storeGoadedAs: String? = null,
 ) : Effect {
     override val description: String = "Goad ${target.description}"
 }

@@ -1018,7 +1018,8 @@ data class EntersUntapped(
     override val appliesTo: EventPattern = EventPattern.ZoneChangeEvent(
         filter = GameObjectFilter.Any,
         to = Zone.BATTLEFIELD
-    )
+    ),
+    val condition: Condition? = null,
 ) : ReplacementEffect {
     override val description: String = "If ${appliesTo.description}, it enters untapped"
 
@@ -1230,6 +1231,8 @@ data class EntersWithDynamicCounters(
     val counterType: CounterType = CounterType.PLUS_ONE_PLUS_ONE,
     val count: DynamicAmount,
     val otherOnly: Boolean = false,
+    /** When set, roll [count] dice of this size and place counters equal to their total. */
+    val rollSides: Int? = null,
     override val appliesTo: EventPattern = EventPattern.ZoneChangeEvent(
         filter = GameObjectFilter.Creature.youControl(),
         to = Zone.BATTLEFIELD
@@ -2530,6 +2533,7 @@ data class ModifyLifeLoss(
 @Serializable
 data class LifeLossFloor(
     val floor: Int = 1,
+    val dynamicFloor: com.wingedsheep.sdk.scripting.values.DynamicAmount? = null,
     override val restrictions: List<Condition> = emptyList(),
     override val appliesTo: EventPattern = EventPattern.LifeLossEvent()
 ) : ReplacementEffect {

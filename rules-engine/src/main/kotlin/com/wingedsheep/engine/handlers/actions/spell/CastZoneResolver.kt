@@ -552,7 +552,8 @@ class CastZoneResolver(
                     it.addedSubtypeOnEntry == selection.addedSubtype &&
                     it.exileCastThisWay == selection.exileCastThisWay &&
                     it.additionalCost == selection.additionalCost &&
-                    it.grantedAbilityOnEntry == selection.grantedAbilityOnEntry
+                    it.grantedAbilityOnEntry == selection.grantedAbilityOnEntry &&
+                    it.withAnyManaColor == selection.withAnyManaColor
             }?.let { return it }
         }
         // Unspecified: a mandatory rider still wins, and among the rest a grant that owes no extra
@@ -903,7 +904,7 @@ class CastZoneResolver(
     ): Boolean {
         val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return false
         val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId) ?: return false
-        if (cardDef.keywordAbilities.none { it is KeywordAbility.Blitz }) return false
+        if (com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver(cardRegistry).blitz(state, playerId, cardDef, cardId) == null) return false
         if (cardId in state.getZone(ZoneKey(playerId, Zone.HAND))) return true
         val blitzCast = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = AlternativeCostType.BLITZ)
         return findMayCastSelfFromZoneAbility(state, playerId, cardId, blitzCast)?.castUsing == Keyword.BLITZ

@@ -13,7 +13,7 @@ val MindlessAutomatonReprint = Printing(
     collectorNumber = "365",
     scryfallId = "db51ea5c-762f-4c60-9cf5-9c9fe5270f65",
     artist = "Chris Seaman",
-    imageUri = "https://cards.scryfall.io/normal/front/d/b/db51ea5c-762f-4c60-9cf5-9c9fe5270f65.jpg?1783917114",
+    imageUri = "https://cards.scryfall.io/normal/front/d/b/db51ea5c-762f-4c60-9cf5-9c9fe5270f65.jpg",
     releaseDate = "2023-04-21",
     rarity = Rarity.UNCOMMON,
 )

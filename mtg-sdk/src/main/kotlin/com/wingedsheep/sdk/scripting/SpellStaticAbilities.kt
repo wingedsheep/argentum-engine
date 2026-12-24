@@ -270,7 +270,12 @@ data class GrantMayCastFromLinkedExile(
      * to the card wherever it is cast from. Read by the linked-exile cast enumerator (cost display and
      * affordability) and by the cast handler's payment. Null Summoner.
      */
-    val withAnyManaType: Boolean = false
+    val withAnyManaType: Boolean = false,
+    /** Every player can use this grant on their own turn. */
+    val eachActivePlayer: Boolean = false,
+    val withAnyManaColor: Boolean = false,
+    /** "When they do" — the player using the grant is the triggering player. */
+    val onPlayRider: com.wingedsheep.sdk.scripting.effects.Effect? = null,
 ) : StaticAbility {
     override val description: String = buildString {
         // "pay life equal to its mana value rather than pay its mana cost" — Valgavoth, Terror Eater
@@ -289,8 +294,9 @@ data class GrantMayCastFromLinkedExile(
         // `GameObjectFilter.Any.description` is already the noun ("card"), so naming the filter and
         // then appending "card"/"cards" would read "a card card exiled with this permanent".
         val noun = if (admitsLands) "" else "${filter.description} "
-        if (duringYourTurnOnly) append("During your turn, y") else append("Y")
-        append("ou may $verb ")
+        if (eachActivePlayer) append("During each player's turn, that player may $verb ")
+        else if (duringYourTurnOnly) append("During your turn, you may $verb ")
+        else append("You may $verb ")
         if (oncePerTurn) append("a ")
         append(noun)
         if (maxManaValue != null) append("with mana value less than or equal to ${maxManaValue.description} ")
@@ -302,8 +308,10 @@ data class GrantMayCastFromLinkedExile(
         if (withoutPayingManaCost) append(" without paying its mana cost")
         if (additionalCost != null) append(" by ${additionalCost.description.lowercase()} in addition to paying their other costs")
         if (withAnyManaType) append(", and mana of any type can be spent to cast those spells")
+        if (withAnyManaColor) append(", spending mana as though it were mana of any color")
         if (oncePerTurn) append(". This ability may be used only once each turn")
         append(".")
+        onPlayRider?.let { append(" When they do, ${it.description.replaceFirstChar { c -> c.lowercase() }}.") }
         if (entersWithCounter != null) {
             append(" If you cast a spell this way, that permanent enters with a ${entersWithCounter.printed} counter on it.")
         }
@@ -312,8 +320,11 @@ data class GrantMayCastFromLinkedExile(
         val newFilter = filter.applyTextReplacement(replacer)
         val newAdditional = additionalCost?.applyTextReplacement(replacer)
         val newMaxManaValue = maxManaValue?.applyTextReplacement(replacer)
-        if (newFilter === filter && newAdditional === additionalCost && newMaxManaValue === maxManaValue) return this
-        return copy(filter = newFilter, additionalCost = newAdditional, maxManaValue = newMaxManaValue)
+        val newRider = onPlayRider?.applyTextReplacement(replacer)
+        if (newFilter === filter && newAdditional === additionalCost && newMaxManaValue === maxManaValue &&
+            newRider === onPlayRider
+        ) return this
+        return copy(filter = newFilter, additionalCost = newAdditional, maxManaValue = newMaxManaValue, onPlayRider = newRider)
     }
 }
 
@@ -343,7 +354,10 @@ data class GrantKeywordToOwnSpells(
     val keyword: Keyword,
     val spellFilter: GameObjectFilter = GameObjectFilter.Creature,
     val keywordParameter: Int? = null,
-    val fromZone: Zone? = null
+    val fromZone: Zone? = null,
+    val firstFromZoneEachTurn: Boolean = false,
+    /** Only the first spell this turn with at least one of these card types gets the keyword. */
+    val firstOfTypesEachTurn: Set<com.wingedsheep.sdk.core.CardType> = emptySet(),
 ) : StaticAbility {
     override val description: String = buildString {
         append(
@@ -746,6 +760,7 @@ data class GraveyardCardsHaveDredge(
  * @property additionalCost If set, a non-mana cost a cast under this grant owes on top of its other costs
  * @property playsLands If true, land cards matching [filter] may also be played from the graveyard
  * @property grantedAbilityOnEntry If set, a permanent cast or land played this way gains this ability
+ * @property withAnyManaColor Mana may be spent as any color to cast a spell through this grant.
  */
 @SerialName("MayCastFromGraveyard")
 @Serializable
@@ -762,7 +777,8 @@ data class MayCastFromGraveyard(
     val topOnly: Boolean = false,
     val additionalCost: AdditionalCost? = null,
     val playsLands: Boolean = false,
-    val grantedAbilityOnEntry: TriggeredAbility? = null
+    val grantedAbilityOnEntry: TriggeredAbility? = null,
+    val withAnyManaColor: Boolean = false
 ) : StaticAbility {
     /** True when this grant carries a cast-this-way entry rider (finality counter / added subtype / granted ability). */
     val hasEntryRider: Boolean
@@ -783,6 +799,7 @@ data class MayCastFromGraveyard(
         if (additionalCost != null) {
             append(" by ${additionalCost.description.replaceFirstChar { it.lowercase() }} in addition to paying their other costs")
         }
+        if (withAnyManaColor) append(". You may spend mana as though it were mana of any color to cast those spells")
         if (entersWithCounter != null || addedSubtypeOnEntry != null) {
             append(". If you do, it enters")
             if (entersWithCounter != null) append(" with a ${entersWithCounter.printed} counter on it")

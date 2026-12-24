@@ -57,8 +57,14 @@ class ChooseActionEffectExecutor(
         // ("Put another {counter} counter on it" — Dramatist's Puppet), so each per-kind
         // prompt says which kind it is about.
         val labelled = effect.choices.map { choice ->
-            context.chosenCounterType?.let { kind -> choice.copy(label = choice.label.replace("{counter}", kind.printed)) }
-                ?: choice
+            var label = choice.label
+            context.chosenCounterType?.let { label = label.replace("{counter}", it.printed) }
+            if ("{number:" in label) {
+                for ((key, value) in context.pipeline.storedNumbers) {
+                    label = label.replace("{number:$key}", value.toString())
+                }
+            }
+            if (label == choice.label) choice else choice.copy(label = label)
         }
         // Whether to ask reads only what every player can tell (#3340); which options the
         // question offers reads the truth. So "sacrifice an artifact or discard a nonland card"

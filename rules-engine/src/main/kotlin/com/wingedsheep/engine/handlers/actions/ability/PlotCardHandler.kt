@@ -275,6 +275,7 @@ class PlotCardHandler(
         currentState = currentState.tick()
 
         // Plot is a special action — does not change priority and does not use the stack.
+        currentState = specialActionCostReducer.record(currentState, action.playerId, com.wingedsheep.sdk.scripting.SpecialActionKind.PLOT)
         return ExecutionResult.success(currentState, events)
     }
 

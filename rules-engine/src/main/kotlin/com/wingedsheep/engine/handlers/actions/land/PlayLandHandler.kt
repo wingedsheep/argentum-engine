@@ -1028,6 +1028,11 @@ class PlayLandHandler(
         // stamps, which is what makes the land and the spell share one allowance.
         val linkedGranter = com.wingedsheep.engine.handlers.effects.linkedexile.LinkedExilePlayUtils
             .landGranterFor(state, action.playerId, action.cardId, legality)
+        if (linkedGranter != null) {
+            result = com.wingedsheep.engine.handlers.effects.linkedexile.LinkedExilePlayUtils.afterPlay(
+                result, linkedGranter.sourceId, action.playerId, linkedGranter.ability
+            )
+        }
         if (linkedGranter?.ability?.oncePerTurn == true) {
             result = result.updateEntity(linkedGranter.sourceId) { c ->
                 c.with(

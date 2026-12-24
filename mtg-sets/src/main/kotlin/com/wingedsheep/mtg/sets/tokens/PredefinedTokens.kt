@@ -10,39 +10,40 @@ import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Filters
+import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
-import com.wingedsheep.sdk.dsl.Patterns
+import com.wingedsheep.sdk.dsl.grantedActivatedAbility
 import com.wingedsheep.sdk.model.CardDefinition
-import com.wingedsheep.sdk.scripting.TimingRule
-import com.wingedsheep.sdk.scripting.GrantActivatedAbility
-import com.wingedsheep.sdk.scripting.ActivatedAbility
-import com.wingedsheep.sdk.scripting.AbilityId
-import com.wingedsheep.sdk.scripting.values.ManaColorSet
 import com.wingedsheep.sdk.model.CardDefinition.Companion.doubleFacedPermanent
+import com.wingedsheep.sdk.scripting.AbilityId
+import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.CanOnlyBlockCreaturesWith
 import com.wingedsheep.sdk.scripting.CantBlock
+import com.wingedsheep.sdk.scripting.CostModification
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.GrantActivatedAbility
+import com.wingedsheep.sdk.scripting.GrantDynamicStats
+import com.wingedsheep.sdk.scripting.GrantKeyword
+import com.wingedsheep.sdk.scripting.GrantWard
+import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.ModifySpellCost
+import com.wingedsheep.sdk.scripting.ModifyStats
+import com.wingedsheep.sdk.scripting.MustAttack
+import com.wingedsheep.sdk.scripting.SetBasePowerToughnessStatic
+import com.wingedsheep.sdk.scripting.SpellCostTarget
+import com.wingedsheep.sdk.scripting.TimingRule
 import com.wingedsheep.sdk.scripting.effects.BecomeCreatureEffect
 import com.wingedsheep.sdk.scripting.effects.ManaRestriction
 import com.wingedsheep.sdk.scripting.effects.SearchDestination
 import com.wingedsheep.sdk.scripting.effects.TransformEffect
-import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.GrantDynamicStats
-import com.wingedsheep.sdk.scripting.GrantKeyword
-import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.GrantWard
-import com.wingedsheep.sdk.scripting.ModifyStats
-import com.wingedsheep.sdk.scripting.ModifySpellCost
-import com.wingedsheep.sdk.scripting.SpellCostTarget
-import com.wingedsheep.sdk.scripting.CostModification
-import com.wingedsheep.sdk.scripting.MustAttack
-import com.wingedsheep.sdk.scripting.SetBasePowerToughnessStatic
 import com.wingedsheep.sdk.scripting.effects.WardCost
+import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
-import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.values.ManaColorSet
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 
 /**
@@ -338,6 +339,27 @@ object PredefinedTokens {
 
         metadata {
             imageUri = "/images/custom/just-one-glass.jpeg"
+        }
+    }
+
+    val Rock = card("Rock") {
+        typeLine = "Artifact — Equipment"
+        oracleText = "Equipped creature has '{1}, {T}, Sacrifice Rock: This creature deals 2 damage to any target.'\nEquip {1}"
+
+        staticAbility {
+            ability = GrantActivatedAbility(
+                ability = grantedActivatedAbility {
+                    cost = Costs.Composite(Costs.Mana("{1}"), Costs.Tap, Costs.SacrificeGrantingPermanent)
+                    val recipient = target(Targets.Any)
+                    effect = Effects.DealDamage(2, recipient)
+                },
+                filter = Filters.EquippedCreature,
+            )
+        }
+        equipAbility("{1}")
+
+        metadata {
+            imageUri = "https://cards.scryfall.io/normal/front/6/6/661cbde4-9444-4259-b2cf-7c8f9814a071.jpg?1783928585"
         }
     }
 
@@ -665,6 +687,26 @@ object PredefinedTokens {
         metadata {
             imageUri = "https://cards.scryfall.io/normal/front/b/2/b21b5504-c5ef-4dfc-8219-8db90aca7694.jpg?1783934358"
             artist = "Johannes Voss"
+        }
+    }
+
+    val SmokeBlessing = card("Smoke Blessing") {
+        typeLine = "Enchantment — Aura"
+        colorIdentity = "R"
+        oracleText = "Enchant creature\nWhen enchanted creature dies, it deals 1 damage to its controller and you create a Treasure token."
+        auraTarget = TargetObject(filter = TargetFilter.Creature)
+
+        triggeredAbility {
+            trigger = Triggers.attached.dies()
+            effect = Effects.DealDamage(
+                1, EffectTarget.PlayerRef(Player.TriggeringPlayer),
+                damageSource = EffectTarget.TriggeringEntity
+            ) then Effects.CreateTreasure()
+        }
+
+        metadata {
+            imageUri = "https://cards.scryfall.io/normal/front/5/e/5eb01bef-8989-4b38-a303-0aafab1b33e5.jpg?1783923718"
+            artist = "Uriah Voth"
         }
     }
 
@@ -1422,6 +1464,26 @@ object PredefinedTokens {
         }
     }
 
+    val Vibranium = card("Vibranium") {
+        typeLine = "Artifact — Vibranium"
+        keywords(Keyword.INDESTRUCTIBLE)
+        oracleText = "Indestructible\n{T}: Add {C}. This mana can't be spent to cast a nonartifact spell."
+
+        activatedAbility {
+            cost = Costs.Tap
+            effect = Effects.AddColorlessMana(
+                1,
+                restriction = ManaRestriction.CannotCastSpellsOtherThan(setOf(CardType.ARTIFACT)),
+            )
+            manaAbility = true
+            description = "{T}: Add {C}. This mana can't be spent to cast a nonartifact spell."
+        }
+
+        metadata {
+            imageUri = "https://cards.scryfall.io/normal/front/2/5/252ff4c7-758e-4ceb-aed1-ef15a94e245e.jpg?1783902805"
+        }
+    }
+
     /**
      * Icy Manalith — the colorless snow artifact token with "{T}: Add one mana of any color."
      * Created by Svella, Ice Shaper. Being snow, the mana it makes is snow mana.
@@ -1563,6 +1625,7 @@ object PredefinedTokens {
         Lander,
         JustOneGlass,
         Map,
+        Rock,
         Sword,
         StoneforgedBlade,
         NeurofluxHeirloom,
@@ -1576,6 +1639,7 @@ object PredefinedTokens {
         WickedRole,
         YoungHeroRole,
         Mask,
+        SmokeBlessing,
         Settlement,
         Incubator,
         Drone,
@@ -1605,6 +1669,7 @@ object PredefinedTokens {
         ForestTentacle,
         ForestDryad,
         Powerstone,
+        Vibranium,
         IcyManalith,
         ReplicatedRing,
         TamiyosNotebook,

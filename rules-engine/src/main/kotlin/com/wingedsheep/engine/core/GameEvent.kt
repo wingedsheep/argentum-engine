@@ -127,6 +127,9 @@ data class ZoneChangeEvent(
     /** The player who put this permanent onto the battlefield, when different from its owner. */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val putOntoBattlefieldBy: EntityId? = null,
+    /** The controller of the exiling spell or ability, kept even for immediate exile-and-return. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val exiledByEffect: EntityId? = null,
 ) : GameEvent {
     /** A meld partner arrives as a card; it is not another permanent leaving (CR 712.21). */
     val isBattlefieldDeparture: Boolean get() = fromZone == Zone.BATTLEFIELD && meldedPermanent == null
@@ -1061,6 +1064,7 @@ data class AbilityActivatedEvent(
      * emitter didn't record it, which the matcher reads as the battlefield.
      */
     val sourceZone: Zone? = null,
+    val spentManaSubtypes: Set<com.wingedsheep.sdk.core.Subtype> = emptySet(),
 ) : GameEvent
 
 /**

@@ -191,6 +191,8 @@ data class SpellOnStackComponent(
      * with this creature's delve ability" (Soulflayer). Empty when delve paid nothing.
      */
     val delvedCards: Map<EntityId, Long> = emptyMap(),
+    /** Track the exiled objects so an escaped permanent links only those still in exile. */
+    val escapedWith: Map<EntityId, Long> = emptyMap(),
     /**
      * Last-known information (CR 113.7a) for each convoker in [convokedCreatures] that has left the
      * battlefield since it convoked this spell, stamped by `ZoneTransitionService` at the moment it

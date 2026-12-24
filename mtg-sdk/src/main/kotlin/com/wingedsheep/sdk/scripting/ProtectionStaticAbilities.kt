@@ -33,7 +33,8 @@ enum class ProtectionSpares(val clause: String?) {
     /** "This effect doesn't remove this Aura" — the Ward cycle, Pledge of Loyalty. */
     SELF("This effect doesn't remove this Aura."),
     /** "This effect doesn't remove Auras" — Spectra Ward (one [GrantProtection] per color). */
-    AURAS("This effect doesn't remove Auras.");
+    AURAS("This effect doesn't remove Auras."),
+    CONTROLLED_ATTACHMENTS("This effect doesn't remove Auras and Equipment you control that are already attached to it.");
 
     /** [base] with this sparing's clause appended, for a static ability's description. */
     fun describe(base: String): String = clause?.let { "$base. $it" } ?: base
@@ -260,15 +261,23 @@ data class GrantProtectionFromToGroup(
  *
  * @property filter The group of creatures that gain the dynamic protection
  */
+@Serializable
+enum class ProtectionQualities { PERMANENT_COLORS, MISSING_COMMANDER_COLORS, ARTIFACT_MANA_VALUES }
+
 @SerialName("GrantProtectionFromControlledColors")
 @Serializable
 data class GrantProtectionFromControlledColors(
+    val qualities: ProtectionQualities = ProtectionQualities.PERMANENT_COLORS,
     val filter: GroupFilter = GroupFilter.attachedCreature(),
     /** Which attachments this protection doesn't remove (Pledge of Loyalty's [ProtectionSpares.SELF]). */
     val spares: ProtectionSpares = ProtectionSpares.NONE
 ) : StaticAbility {
     override val description: String =
-        spares.describe("${filter.description} have protection from the colors of permanents you control")
+        spares.describe("${filter.description} have protection from " + when (qualities) {
+            ProtectionQualities.PERMANENT_COLORS -> "the colors of permanents you control"
+            ProtectionQualities.MISSING_COMMANDER_COLORS -> "each color outside your commander's color identity"
+            ProtectionQualities.ARTIFACT_MANA_VALUES -> "each mana value among artifacts you control"
+        })
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
         return if (newFilter !== filter) copy(filter = newFilter) else this

@@ -1740,6 +1740,10 @@ data class MarkSpellExileWithCountersEffect(
     val count: Int = 1
 ) : Effect {
     override val description: String = buildString {
+        if (count == 0) {
+            append("Exile that spell instead of putting it into a graveyard as it resolves")
+            return@buildString
+        }
         append("Exile that card with ")
         if (count == 1) append("a ${counterType.printed} counter") else append("$count ${counterType.printed} counters")
         append(" on it instead of putting it into your graveyard as it resolves")

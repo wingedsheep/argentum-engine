@@ -1,8 +1,5 @@
 package com.wingedsheep.engine.handlers.actions.ability
 
-import com.wingedsheep.engine.mechanics.mana.withSpendingColors
-import com.wingedsheep.engine.core.suspendForDecision
-import com.wingedsheep.engine.handlers.TargetFinder
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.EngineServices
 import com.wingedsheep.engine.core.ExecutionResult
@@ -10,10 +7,13 @@ import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.Outcome
 import com.wingedsheep.engine.core.SelectManaSourcesDecision
 import com.wingedsheep.engine.core.TurnManager
+import com.wingedsheep.engine.core.suspendForDecision
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.CostHandler
 import com.wingedsheep.engine.handlers.CostPaymentChoices
 import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
+import com.wingedsheep.engine.handlers.TargetFinder
+import com.wingedsheep.engine.handlers.TargetingSourceType
 import com.wingedsheep.engine.handlers.actions.ActionHandler
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.handlers.effects.EffectExecutorRegistry
@@ -26,6 +26,7 @@ import com.wingedsheep.engine.mechanics.mana.ManaPool
 import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.mechanics.mana.buildAbilityPaymentContext
+import com.wingedsheep.engine.mechanics.mana.withSpendingColors
 import com.wingedsheep.engine.mechanics.stack.StackResolver
 import com.wingedsheep.engine.mechanics.targeting.TargetValidator
 import com.wingedsheep.engine.registry.CardRegistry
@@ -40,6 +41,7 @@ import com.wingedsheep.engine.state.components.player.EquipActivationsThisTurnCo
 import com.wingedsheep.engine.state.components.player.ExhaustAbilitiesActivatedThisTurnComponent
 import com.wingedsheep.engine.state.components.player.LoyaltyAbilitiesActivatedThisTurnComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
+import com.wingedsheep.engine.state.components.player.PermanentAbilitiesActivatedThisTurnComponent
 import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.captureEntitySnapshots
 import com.wingedsheep.engine.state.nameVisibleToAll
@@ -50,10 +52,9 @@ import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.ActivationRestriction
 import com.wingedsheep.sdk.scripting.effects.Effect
-import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.targets.TargetChooser
+import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.targets.withCount
-import com.wingedsheep.engine.handlers.TargetingSourceType
 import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import kotlin.reflect.KClass
 
@@ -261,8 +262,16 @@ class ActivateAbilityHandler(
         // 4. Activation is complete: record it for the activation limits.
         val recordedActivation = com.wingedsheep.engine.core.recordPermanentActivation(
             recordActivation(rawPayment.state, activation), action.playerId, sourceSnapshot,
+            powerUp = activation.ability.isPowerUp,
             tappedForMana = activation.ability.isManaAbility && activation.effectiveCost.hasTapCost()
-        )
+        ).let { recorded ->
+            if (activation.ability.activateFromZone != com.wingedsheep.sdk.core.Zone.GRAVEYARD) recorded
+            else recorded.updateEntity(action.playerId) { player ->
+                val previous = player.get<PermanentAbilitiesActivatedThisTurnComponent>()
+                    ?: PermanentAbilitiesActivatedThisTurnComponent()
+                player.with(previous.copy(graveyardActivations = previous.graveyardActivations + 1))
+            }
+        }
         // Choosing the modes of a modal ability is facing a dilemma.
         val (recorded, dilemmaEvents) = if (modal != null) {
             com.wingedsheep.engine.mechanics.modal.Dilemmas.face(
@@ -289,6 +298,21 @@ class ActivateAbilityHandler(
                 events = payment.events,
                 sacrificedSnapshots = payment.snapshots.sacrificed,
                 manaSpent = payment.manaSpent,
+            )
+        }
+        // A roll paid during activation happens even if the ability is later countered.
+        val die = activation.ability.rollForX
+        if (die != null) {
+            val roll = com.wingedsheep.engine.handlers.effects.composite.RollDiceExecutor(
+                conditionEvaluator.amounts, cardRegistry
+            ).execute(
+                recorded,
+                com.wingedsheep.sdk.scripting.effects.RollDiceEffect(sides = die, storeTotalAs = "costRoll"),
+                com.wingedsheep.engine.handlers.EffectContext(sourceId = action.sourceId, controllerId = action.playerId)
+            )
+            return putOnStack(
+                state, roll.state, activation.copy(effectiveXValue = roll.updatedStoredNumbers.getValue("costRoll")),
+                effect, payment.copy(state = roll.state, events = payment.events + roll.events), paymentContext
             )
         }
         return putOnStack(state, recorded, activation, effect, payment, paymentContext)

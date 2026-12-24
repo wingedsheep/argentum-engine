@@ -229,6 +229,8 @@ data class ActivatedAbility(
      * your graveyard" (Corpseweft) is `minimumXValue = 1`.
      */
     val minimumXValue: Int = 0,
+    /** Roll this die as a cost. Its result fixes the ability's X even if the ability is copied. */
+    val rollForX: Int? = null,
     /**
      * The value of the `{X}` in this ability's activation cost, **defined by the ability's own
      * text** (CR 107.3c) instead of chosen by its controller (CR 107.3a).

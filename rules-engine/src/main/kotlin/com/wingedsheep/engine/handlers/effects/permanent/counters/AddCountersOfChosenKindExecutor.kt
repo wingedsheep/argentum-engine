@@ -41,6 +41,25 @@ class AddCountersOfChosenKindExecutor(
 
     private val addCounters = AddCountersExecutor(predicateEvaluator)
 
+    internal fun placeChosenKind(
+        state: GameState,
+        recipients: List<com.wingedsheep.sdk.model.EntityId>,
+        kind: com.wingedsheep.sdk.core.CounterType,
+        count: Int,
+        onlyIfMissing: Boolean,
+        context: EffectContext
+    ): EffectResult {
+        var next = state
+        val events = mutableListOf<com.wingedsheep.engine.core.GameEvent>()
+        for (id in recipients) {
+            if (onlyIfMissing && (state.getEntity(id)?.get<CountersComponent>()?.getCount(kind) ?: 0) > 0) continue
+            val result = addCounters.execute(next, AddCountersEffect(kind, count, EffectTarget.SpecificEntity(id)), context)
+            next = result.state
+            events += result.events
+        }
+        return EffectResult.success(next, events)
+    }
+
     override fun execute(
         state: GameState,
         effect: AddCountersOfChosenKindEffect,
@@ -53,7 +72,7 @@ class AddCountersOfChosenKindExecutor(
             context.resolveTarget(effect.target, state)
         } ?: return EffectResult.success(state, emptyList())
 
-        if (!state.projectedState.canReceiveCounters(recipientId)) {
+        if (!effect.putOnOtherCreatures && !state.projectedState.canReceiveCounters(recipientId)) {
             return EffectResult.success(state, emptyList())
         }
 
@@ -70,23 +89,25 @@ class AddCountersOfChosenKindExecutor(
             return result.copy(updatedCollections = mapOf(key to List(count) { recipientId }))
         }
 
-        val present = state.getEntity(recipientId)?.get<CountersComponent>()?.counters
+        val donor = effect.chooseFrom?.let {
+            context.resolveTarget(it, state) ?: return EffectResult.success(state)
+        } ?: recipientId
+        val recipients = if (effect.putOnOtherCreatures) {
+            state.controlledBattlefield(context.controllerId).filter { it != donor && state.projectedState.isCreature(it) }.toList()
+        } else listOf(recipientId)
+        val present = state.getEntity(donor)?.get<CountersComponent>()?.counters
             ?.filterValues { it > 0 }?.keys?.toList().orEmpty()
         val kinds = if (effect.kindFrom == CounterKindSource.LISTED_ABSENT) {
             effect.kinds.distinct().filterNot { it in present }
         } else {
             present
-        }.filter { state.projectedState.canReceiveCounters(recipientId, it) }
+        }.filter { effect.chooseFrom != null || state.projectedState.canReceiveCounters(recipientId, it) }
         if (kinds.isEmpty()) return EffectResult.success(state, emptyList())
 
         if (kinds.size == 1 || effect.atRandom) {
             val (kind, drawnState) =
                 if (kinds.size == 1) kinds.single() to state else state.nextRandom { pick(kinds) }
-            return addCounters.execute(
-                drawnState,
-                AddCountersEffect(kind, effect.count, EffectTarget.SpecificEntity(recipientId)),
-                context
-            )
+            return placeChosenKind(drawnState, recipients, kind, effect.count, effect.onlyIfMissing, context)
         }
 
         val recipientEntity = state.getEntity(recipientId)
@@ -96,7 +117,10 @@ class AddCountersOfChosenKindExecutor(
                 else -> recipientEntity?.get<PlayerComponent>()?.name ?: "that player"
             }
         val sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name }
-        val prompt = if (effect.kindFrom == CounterKindSource.LISTED_ABSENT) {
+        val prompt = if (effect.chooseFrom != null) {
+            val name = state.getEntity(donor)?.get<CardComponent>()?.name ?: "the chosen permanent"
+            "Choose a kind of counter on $name"
+        } else if (effect.kindFrom == CounterKindSource.LISTED_ABSENT) {
             "Choose a kind of counter to put " +
                 (if (effect.count == 1) "on" else "${effect.count} of on") + " $recipientName"
         } else {
@@ -119,6 +143,8 @@ class AddCountersOfChosenKindExecutor(
             recipientId = recipientId,
             controllerId = context.controllerId,
             counterKinds = kinds,
+            recipients = recipients,
+            onlyIfMissing = effect.onlyIfMissing,
             count = effect.count,
             sourceId = context.sourceId,
             objectReferences = context.objectReferences

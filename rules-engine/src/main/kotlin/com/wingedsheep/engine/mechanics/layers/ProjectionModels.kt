@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordCardPool
 import com.wingedsheep.sdk.scripting.KeywordFamily
+import com.wingedsheep.sdk.scripting.ProtectionQualities
 import com.wingedsheep.sdk.scripting.ProtectionSpares
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.conditions.Condition
@@ -775,7 +776,10 @@ sealed interface Modification {
      * [spares]: which attachments this protection doesn't remove.
      */
     @Serializable
-    data class GrantProtectionFromControlledColors(val spares: ProtectionSpares = ProtectionSpares.NONE) : Modification {
+    data class GrantProtectionFromControlledColors(
+        val spares: ProtectionSpares = ProtectionSpares.NONE,
+        val qualities: ProtectionQualities = ProtectionQualities.PERMANENT_COLORS,
+    ) : Modification {
         override val layer get() = Layer.ABILITY
     }
 
@@ -1012,7 +1016,9 @@ sealed interface Modification {
 
     /** Rule permission evaluated after characteristics are projected. */
     @Serializable
-    data object CanAttackAsThoughHasty : Modification {
+    data class CanAttackAsThoughHasty(
+        val defendingPlayers: com.wingedsheep.sdk.scripting.references.Player,
+    ) : Modification {
         override val layer get() = Layer.ABILITY
     }
 
@@ -1048,6 +1054,7 @@ internal data class MutableProjectedValues(
     var attacksWithoutTapping: Boolean = false,
     var lethalDamageByPower: Boolean = false,
     var canAttackAsThoughHasty: Boolean = false,
+    var hastyAttackDefenders: Set<EntityId> = emptySet(),
     var cantBlock: Boolean = false,
     var cantBeTurnedFaceUp: Boolean = false,
     var mustAttack: Boolean = false,
@@ -1185,6 +1192,7 @@ internal data class MutableProjectedValues(
         attacksWithoutTapping = attacksWithoutTapping,
         lethalDamageByPower = lethalDamageByPower,
         canAttackAsThoughHasty = canAttackAsThoughHasty,
+        hastyAttackDefenders = hastyAttackDefenders,
         cantBlock = cantBlock,
         cantBeTurnedFaceUp = cantBeTurnedFaceUp,
         mustAttack = mustAttack,

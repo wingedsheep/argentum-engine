@@ -134,6 +134,7 @@ internal class ActivatedManaAbilityResolver(
                 stateBeforeActivation, state, action.sourceId, manaActivatedFrom
             ) { null },
             sourceZone = manaActivatedFrom,
+            spentManaSubtypes = manaSpent.provenance.spentSubtypes,
         )
         val activationEvents = events + manaAbilityActivatedEvent
 

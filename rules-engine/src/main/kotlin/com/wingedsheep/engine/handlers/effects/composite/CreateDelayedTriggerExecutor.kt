@@ -608,9 +608,11 @@ class CreateDelayedTriggerExecutor(
                 val resolvedController = effect.controllerOverride?.let { co ->
                     context.resolveTarget(co)?.let { EffectTarget.SpecificEntity(it) }
                 }
-                // A move *to* the battlefield returns a card from elsewhere; only a move off the
-                // battlefield acts on the permanent it was bound to.
-                if (resolvedId != null && effect.destination != Zone.BATTLEFIELD) bind(resolvedId, state, bound)
+                // Bind a delayed return from exile to that exiled object. The same card can leave
+                // and be exiled anew before the next end step.
+                if (resolvedId != null && effect.destination == Zone.BATTLEFIELD && effect.fromZone == Zone.EXILE) {
+                    bound += CapturedObjectBinding(resolvedId, state.objectRef(resolvedId))
+                } else if (resolvedId != null && effect.destination != Zone.BATTLEFIELD) bind(resolvedId, state, bound)
                 effect.copy(
                     target = if (resolvedId != null) EffectTarget.SpecificEntity(resolvedId) else effect.target,
                     controllerOverride = resolvedController ?: effect.controllerOverride

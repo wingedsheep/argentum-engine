@@ -233,6 +233,10 @@ object ResolutionFilterBaker {
         context: EffectContext,
         state: GameState
     ): ControllerPredicate = when (predicate) {
+        is ControllerPredicate.OwnedByReferencedPlayer -> {
+            val owner = bakePlayer(predicate.target, context, state)
+            if (owner == predicate.target) predicate else predicate.copy(target = owner)
+        }
         is ControllerPredicate.ControlledByReferencedPlayer ->
             if (isContextBound(predicate.target)) pinned(predicate.target, context, state) ?: predicate
             else predicate

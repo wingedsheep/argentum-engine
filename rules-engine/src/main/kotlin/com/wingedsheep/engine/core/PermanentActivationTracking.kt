@@ -39,15 +39,17 @@ fun recordPermanentActivation(
     state: GameState,
     playerId: EntityId,
     snapshot: EntitySnapshot?,
-    tappedForMana: Boolean = false
+    tappedForMana: Boolean = false,
+    powerUp: Boolean = false
 ): GameState {
     if (snapshot == null) return state
     val tracker = state.getEntity(playerId)?.get<PermanentAbilitiesActivatedThisTurnComponent>()
         ?: PermanentAbilitiesActivatedThisTurnComponent()
     val landTap = tappedForMana && snapshot.typeLine?.isLand == true
     val recorded = snapshot in tracker.sources
-    if (recorded && !landTap) return state
+    if (recorded && !landTap && !powerUp) return state
     val updated = tracker.copy(
+        activatedPowerUp = tracker.activatedPowerUp || powerUp,
         sources = if (recorded) tracker.sources else tracker.sources + snapshot,
         landsTappedForMana = tracker.landsTappedForMana + if (landTap) 1 else 0
     )

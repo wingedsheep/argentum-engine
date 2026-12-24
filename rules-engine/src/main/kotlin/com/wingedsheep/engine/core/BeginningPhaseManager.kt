@@ -547,6 +547,7 @@ class BeginningPhaseManager(
         StatePredicate.HasManaAbility, is StatePredicate.HasActivatedAbilities -> predicateEvaluator.matchesStatePredicate(state, entityId, predicate, projected = projected)
         StatePredicate.SharesNameWithSpellCastThisTurn -> false
         StatePredicate.PutIntoGraveyardThisTurn -> false
+        StatePredicate.PutIntoGraveyardFromLibraryThisTurn -> false
         StatePredicate.MilledThisTurn -> false
         StatePredicate.DiscardedThisTurn -> false
         StatePredicate.PutIntoGraveyardThisCombat -> false
@@ -671,6 +672,7 @@ class BeginningPhaseManager(
         StatePredicate.AttackedYouThisTurn,
         StatePredicate.AttackedABattleThisTurn,
         StatePredicate.CouldNotHaveAttackedThisTurn,
+        StatePredicate.FoughtThisTurn,
         StatePredicate.AttackedLastTurn,
         StatePredicate.AttackedThisCombat,
         StatePredicate.BlockedThisCombat,
@@ -691,6 +693,7 @@ class BeginningPhaseManager(
         StatePredicate.IsModified,
         StatePredicate.IsSaddled,
         StatePredicate.IsSuspected,
+        StatePredicate.IsGoaded,
         StatePredicate.HasLockedDoor,
         StatePredicate.CrewedOrSaddledSourceThisTurn,
         StatePredicate.CrewedOrSaddledBySourceThisTurn,

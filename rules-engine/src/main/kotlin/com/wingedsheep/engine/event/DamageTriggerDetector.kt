@@ -481,17 +481,19 @@ class DamageTriggerDetector(
                 if (ability.binding != TriggerBinding.ANY) continue
                 if (!isGeneralDamageObserver(ability)) continue
 
-                val firstMatching = damageEvents.firstOrNull { event ->
+                val matching = damageEvents.filter { event ->
                     matcher.matchesDealsDamageTrigger(trigger, event, state, entry.controllerId, entry.entityId)
                 }
+                val firstMatching = matching.firstOrNull()
                 if (firstMatching != null) {
+                    val players = matching.filter { it.targetIsPlayer }.map { it.targetId }.distinct()
                     triggers.add(
                         PendingTrigger(
                             ability = ability,
                             sourceId = entry.entityId,
                             sourceName = entry.cardComponent.name,
                             controllerId = entry.controllerId,
-                            triggerContext = TriggerContext.fromEvent(firstMatching)
+                            triggerContext = TriggerContext.fromEvent(firstMatching).copy(damagedPlayerIds = players)
                         )
                     )
                 }

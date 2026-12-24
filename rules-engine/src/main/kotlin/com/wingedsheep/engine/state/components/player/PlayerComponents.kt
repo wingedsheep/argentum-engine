@@ -1543,7 +1543,9 @@ data class MayCastCreaturesFromGraveyardWithForageComponent(
  */
 @Serializable
 data class CardsDrawnThisTurnComponent(
-    val count: Int = 0
+    val count: Int = 0,
+    /** Excludes the first card actually drawn in each of this player's draw steps. */
+    val outsideNormalDrawCount: Int = 0
 ) : Component
 
 /**
@@ -1625,8 +1627,10 @@ data class ExhaustAbilitiesActivatedThisTurnComponent(
 @Serializable
 data class PermanentAbilitiesActivatedThisTurnComponent(
     val sources: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot> = emptyList(),
+    val graveyardActivations: Int = 0,
     /** Count activations separately from the deduplicated list of sources. */
-    val landsTappedForMana: Int = 0
+    val landsTappedForMana: Int = 0,
+    val activatedPowerUp: Boolean = false
 ) : Component
 
 /**
@@ -1980,7 +1984,7 @@ data class LifeLostAmountThisTurnComponent(val amount: Int = 0) : Component
  * (Bonecache Overseer).
  */
 @Serializable
-data class CardsLeftGraveyardThisTurnComponent(val count: Int = 0) : Component
+data class CardsLeftGraveyardThisTurnComponent(val count: Int = 0, val creatures: Int = 0) : Component
 
 /**
  * Counts the cards this player has cycled this game, keyed on the cycled card's name. Never

@@ -38,13 +38,14 @@ import com.wingedsheep.sdk.scripting.effects.ModalEffect
  *   / `kickerTarget` slots in the `spell { }` block, which serve whichever mechanic declared, so
  *   the plain cast is announced as though the clause weren't there.
  */
-fun CardBuilder.teamwork(n: Int) {
+fun CardBuilder.teamwork(n: Int, grantsFlashTiming: Boolean = false) {
     keywordAbilityList.add(
         KeywordAbility.OptionalAdditionalCost(
             additionalCost = Costs.additional.TapForTotalPower(n, GameObjectFilter.Creature),
             displayPrefix = "Teamwork $n",
             keyword = Keyword.TEAMWORK,
             declaredSlot = ChoiceSlot.TEAMWORK,
+            grantsFlashTiming = grantsFlashTiming,
         )
     )
 }

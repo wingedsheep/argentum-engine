@@ -37,6 +37,7 @@ internal fun spellPaymentContextFor(
     isKicked: Boolean = false,
     isFromExile: Boolean = false,
     spellCard: com.wingedsheep.engine.state.ObjectRef? = null,
+    isOwnCommander: Boolean = false,
     isFromHand: Boolean = true,
     isFromGraveyard: Boolean = false,
     // Any player's graveyard, the caster's own included ("from a graveyard").
@@ -65,6 +66,7 @@ internal fun spellPaymentContextFor(
     subtypes = subtypes,
     isFromExile = isFromExile,
     spellCard = spellCard,
+    isOwnCommander = isOwnCommander,
     isFromHand = isFromHand,
     isFromGraveyard = isFromGraveyard,
     isFromAnyGraveyard = isFromAnyGraveyard,

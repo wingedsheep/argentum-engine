@@ -1553,9 +1553,12 @@ object Effects {
      * "[target] becomes the monarch" (CR 725). The title moves — the previous monarch stops being it
      * (CR 725.3). Queen Marchesa, Palace Jailer and the rest of the monarch cycle.
      */
-    fun BecomeMonarch(target: EffectTarget = EffectTarget.Controller): Effect =
+    fun BecomeMonarch(
+        target: EffectTarget = EffectTarget.Controller,
+        barredUntilEndOfTurn: EffectTarget? = null,
+    ): Effect =
         com.wingedsheep.sdk.scripting.effects.TakeDesignationEffect(
-            com.wingedsheep.sdk.core.PlayerDesignation.MONARCH, target
+            com.wingedsheep.sdk.core.PlayerDesignation.MONARCH, target, barredUntilEndOfTurn
         )
 
     /**
@@ -2604,9 +2607,13 @@ object Effects {
             com.wingedsheep.sdk.scripting.effects.CounterKindSource.RECIPIENT,
         atRandom: Boolean = false,
         storePlacementsAs: String? = null,
+        chooseFrom: EffectTarget? = null,
+        onlyIfMissing: Boolean = false,
+        putOnOtherCreatures: Boolean = false,
     ): Effect =
         com.wingedsheep.sdk.scripting.effects.AddCountersOfChosenKindEffect(
             target, count, kindFrom, atRandom = atRandom, storePlacementsAs = storePlacementsAs,
+            chooseFrom = chooseFrom, onlyIfMissing = onlyIfMissing, putOnOtherCreatures = putOnOtherCreatures,
         )
 
     /**
@@ -2646,6 +2653,10 @@ object Effects {
      */
     fun MoveAllLastKnownCounters(target: EffectTarget): Effect =
         PutSameCountersEffect(target)
+
+    /** Put a copy of the counters on [source] onto [target], leaving [source] unchanged. */
+    fun CopyCounters(source: EffectTarget, target: EffectTarget): Effect =
+        MoveAllLastKnownCountersEffect(target, copyFrom = source)
 
     fun RepeatCounterPlacement(target: EffectTarget): Effect =
         PutSameCountersEffect(target, fromPlacement = true)
@@ -5340,12 +5351,13 @@ object Effects {
         outcomeMinValue: Int = 1,
         matchedEffect: Effect? = null,
         unmatchedEffect: Effect? = null,
+        aboveLowestEffect: Effect? = null,
         participants: List<Player> = listOf(Player.Each),
         then: Effect? = null,
     ): Effect = SecretChoice(
         com.wingedsheep.sdk.scripting.effects.SecretChoice.Number(
             minValue, maxValue, outcomeMinValue, highestEffect, lowestEffect, tiedEffect,
-            matchedEffect, unmatchedEffect,
+            matchedEffect, unmatchedEffect, aboveLowestEffect,
         ), participants, then,
     )
 
@@ -5421,8 +5433,10 @@ object Effects {
         onePerCardType: Boolean = false,
         spendAsAnyColor: com.wingedsheep.sdk.scripting.effects.ManaSpentAsAnyColor? = null,
         withAnyManaColor: Boolean = false,
-        fixedAlternativeManaCost: ManaCost? = null
+        fixedAlternativeManaCost: ManaCost? = null,
+        foretellCostReduction: Int? = null,
     ): Effect = GrantMayPlayFromExileEffect(
+        foretellCostReduction = foretellCostReduction,
         from = from.key,
         expiry = expiry,
         withAnyManaType = withAnyManaType,
@@ -5581,6 +5595,9 @@ object Effects {
     ): Effect = CastUpToNFromCollectionWithoutPayingCost(from.key, maxCasts, maxTotalManaValue, insteadOfGraveyard)
 
     /** Cast any number of the cards in [from] with total mana value [maxTotalManaValue] or less, without paying their mana costs. */
+    fun CastWithTotalManaValueFromCollectionWithoutPayingCost(from: CollectionSlot, maxTotalManaValue: DynamicAmount): Effect =
+        CastAnyNumberFromCollectionWithoutPayingCostEffect(from.key, dynamicManaValueBudget = maxTotalManaValue)
+
     fun CastWithTotalManaValueFromCollectionWithoutPayingCost(from: CollectionSlot, maxTotalManaValue: Int): Effect =
         CastWithTotalManaValueFromCollectionWithoutPayingCost(from.key, maxTotalManaValue)
 
@@ -7189,6 +7206,12 @@ object Effects {
     fun Vote(choices: List<String>, voteCounts: Map<String, String> = emptyMap()): Effect =
         com.wingedsheep.sdk.scripting.effects.VoteEffect(choices, voteCounts)
 
+    /** Vote on the objects in a public collection, retaining all winners including ties. */
+    fun Vote(from: CollectionSlot, storeWinnersAs: String): Effect =
+        com.wingedsheep.sdk.scripting.effects.VoteEffect(
+            choices = emptyList(), from = from.key, storeWinnersAs = storeWinnersAs
+        )
+
     /**
      * Roll dice and publish named counts of matching results from this batch. [modifier] is added
      * to each die's natural result ("roll a d20 and subtract X" is a negative modifier);
@@ -7201,7 +7224,12 @@ object Effects {
         resultCounts: Map<String, Set<Int>> = emptyMap(),
         modifier: DynamicAmount = DynamicAmount.Fixed(0),
         storeTotalAs: String? = null,
-    ): Effect = com.wingedsheep.sdk.scripting.effects.RollDiceEffect(count, sides, player, resultCounts, modifier, storeTotalAs)
+        storeResultsAs: List<String> = emptyList(),
+        ignoreLowest: Int = 0,
+        storeHighestPlayersAs: String? = null,
+    ): Effect = com.wingedsheep.sdk.scripting.effects.RollDiceEffect(
+        count, sides, player, resultCounts, modifier, storeTotalAs, storeResultsAs, ignoreLowest, storeHighestPlayersAs
+    )
 
     /**
      * Flip [count] coins and store the number that came up heads under [storeHeadsAs] in the
@@ -7852,9 +7880,11 @@ object Effects {
     fun AttachToChosenHost(
         attachment: EffectTarget,
         hostFilter: GameObjectFilter = GameObjectFilter.Creature,
-        hostZone: Zone = Zone.BATTLEFIELD
+        hostZone: Zone = Zone.BATTLEFIELD,
+        playerHosts: Player? = null,
+        random: Boolean = false
     ): Effect = com.wingedsheep.sdk.scripting.effects.AttachToChosenHostEffect(
-        attachment, hostFilter, hostZone = hostZone
+        attachment, hostFilter, hostZone = hostZone, playerHosts = playerHosts, random = random
     )
 
     /**

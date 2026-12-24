@@ -1288,6 +1288,13 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         )
     }
 
+    /** Goad [target] and record it for "each creature goaded this way". */
+    fun goad(target: EffectTarget, name: String? = null): CollectionSlot {
+        val slot = CollectionSlot(slotKey("goaded", nextIndex(), name))
+        steps += com.wingedsheep.sdk.scripting.effects.GoadEffect(target, storeGoadedAs = slot.key)
+        return slot
+    }
+
     /**
      * Like [move], but also records which cards actually moved ([MoveCollectionEffect.storeMovedAs])
      * — "exile … then return the cards exiled this way", where a replacement or a card that left
@@ -1509,6 +1516,36 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         name: String?,
         block: PipelineBuilder.() -> CollectionSlot
     ): CollectionSlot = collectPlayers(players, name) { listOf(block()) }.single()
+
+    /**
+     * For each player, the spell or ability's controller may choose a different permanent.
+     * Return two parallel collections, omitting players for whom nothing was chosen. No
+     * permanent changes zones or taps while the choices are being made.
+     */
+    fun chooseOnePerPlayer(
+        players: Player, candidates: CollectionSlot, prompt: String
+    ): Pair<CollectionSlot, CollectionSlot> {
+        val selected = CollectionSlot(slotKey("chosen", nextIndex(), null))
+        val paired = CollectionSlot(slotKey("players", nextIndex(), null))
+        val inner = PipelineBuilder(shared)
+        val choice = inner.chooseUpTo(
+            1, inner.exclude(candidates, selected), chooser = Chooser.SourceController,
+            prompt = prompt, useTargetingUI = true
+        )
+        val player = inner.storePlayer(onlyIf = inner.whenMatches(choice))
+        steps += ForEachEffect(
+            IterationSpace.Players(players, readsCollections = listOf(candidates.key, selected.key)),
+            inner.asBody("chooseOnePerPlayer"),
+            mapOf(choice.key to selected.key, player.key to paired.key)
+        )
+        return selected to paired
+    }
+
+    /** Bind each chosen permanent and its associated player to an independent reflexive trigger. */
+    fun forEachPair(objects: CollectionSlot, players: CollectionSlot, effect: Effect) {
+        nextIndex()
+        steps += ForEachEffect(IterationSpace.Collection(objects.key, players.key), effect)
+    }
 
     /** As for players, with each matching permanent bound to [EffectTarget.IterationEntity]. */
     fun collectFrom(group: GroupFilter, block: PipelineBuilder.() -> CollectionSlot): CollectionSlot =
@@ -1816,6 +1853,31 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         val slots = choices.map { NumberSlot(slotKey("votes", nextIndex(), null)) }
         steps += Effects.Vote(choices.toList(), slots.zip(choices).associate { (slot, choice) -> slot.key to choice })
         return slots
+    }
+
+    /** Public object vote, returning every object with the most votes. */
+    fun vote(from: CollectionSlot): CollectionSlot = runStoringCollection { Effects.Vote(from, it) }
+
+    /**
+     * Roll two dice as one event and let the controller choose which result to use first.
+     * Both branches see the same pair of kept results, even with additional dice.
+     */
+    fun rollTwoAndChoose(
+        sides: Int,
+        first: String,
+        second: String,
+        payoff: (DynamicAmount, DynamicAmount) -> Effect,
+    ) {
+        val a = NumberSlot(slotKey("die", nextIndex(), null))
+        val b = NumberSlot(slotKey("die", nextIndex(), null))
+        steps += Effects.RollDice(
+            count = DynamicAmount.Fixed(2), sides = sides, storeResultsAs = listOf(a.key, b.key)
+        )
+        fun choice(x: NumberSlot, y: NumberSlot) = com.wingedsheep.sdk.scripting.effects.EffectChoice(
+            label = "$first {number:${x.key}}, $second {number:${y.key}}",
+            effect = payoff(x.amount, y.amount)
+        )
+        steps += Effects.ChooseAction(listOf(choice(a, b), choice(b, a)))
     }
 
     /**

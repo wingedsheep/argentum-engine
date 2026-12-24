@@ -355,6 +355,7 @@ data class DrawnThisTurnComponent(val generation: Long) : Component
 @Serializable
 data class PutIntoGraveyardThisTurnComponent(
     val fromBattlefield: Boolean,
+    val fromLibrary: Boolean = false,
     /**
      * True when this arrival was a mill (CR 701.17) — set after the move by
      * `ZoneTransitionService.trackMill`. Backs `StatePredicate.MilledThisTurn`.

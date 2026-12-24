@@ -28,6 +28,7 @@ object MonarchService {
      * event — nothing changed, so nothing should trigger or animate.
      */
     fun become(state: GameState, playerId: EntityId, sourceName: String): Pair<GameState, List<GameEvent>> {
+        if (playerId in state.barredFromMonarchThisTurn) return state to emptyList()
         val previous = state.monarch
         if (previous == playerId) return state to emptyList()
         return state.copy(monarch = playerId) to

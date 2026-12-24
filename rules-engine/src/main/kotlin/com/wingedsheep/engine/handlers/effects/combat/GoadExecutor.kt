@@ -37,18 +37,23 @@ class GoadExecutor : EffectExecutor<GoadEffect> {
         effect: GoadEffect,
         context: EffectContext
     ): EffectResult {
+        fun unchanged(): EffectResult {
+            val slot = effect.storeGoadedAs ?: return EffectResult.success(state)
+            return EffectResult.success(state).copy(updatedCollections = mapOf(slot to emptyList()))
+        }
+
         val targetId = context.resolveTarget(effect.target)
-            ?: return EffectResult.success(state)
+            ?: return unchanged()
 
         if (targetId !in state.getBattlefield()) {
-            return EffectResult.success(state)
+            return unchanged()
         }
 
         val goaderId = context.controllerId
         val existing = state.getEntity(targetId)?.get<GoadedComponent>()
         if (existing != null && goaderId in existing.goaderIds) {
             // CR 701.15d: same player goading again has no effect.
-            return EffectResult.success(state)
+            return unchanged()
         }
 
         val newGoaders = (existing?.goaderIds ?: emptySet()) + goaderId
@@ -64,6 +69,8 @@ class GoadExecutor : EffectExecutor<GoadEffect> {
                 goaderName = goaderName
             )
         )
-        return EffectResult.success(newState, events)
+        val result = EffectResult.success(newState, events)
+        val slot = effect.storeGoadedAs ?: return result
+        return result.copy(updatedCollections = mapOf(slot to listOf(targetId)))
     }
 }

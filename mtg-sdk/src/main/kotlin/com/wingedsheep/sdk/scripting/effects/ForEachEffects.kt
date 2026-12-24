@@ -100,7 +100,11 @@ sealed interface IterationSpace {
      */
     @SerialName("IterationSpace.Collection")
     @Serializable
-    data class Collection(val collection: String) : IterationSpace
+    data class Collection(
+        val collection: String,
+        /** Parallel collection of player ids, for a per-object "when you do" trigger. */
+        val pairedPlayers: String? = null,
+    ) : IterationSpace
 
     /**
      * Iterate battlefield permanents matching [filter], snapshotted before any

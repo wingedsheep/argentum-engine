@@ -428,20 +428,22 @@ class SelectFromCollectionExecutor(
         context: EffectContext
     ): SelectFromCollectionEffect {
         if (restrictions.none {
-                it is SelectionRestriction.TotalManaValueAtMost && it.maxAmount != null
+                (it is SelectionRestriction.TotalManaValueAtMost && it.maxAmount != null) ||
+                    (it is SelectionRestriction.TotalPowerAtMost && it.maxAmount != null)
             }
         ) {
             return this
         }
         return copy(
             restrictions = restrictions.map { restriction ->
-                val dynamic = (restriction as? SelectionRestriction.TotalManaValueAtMost)?.maxAmount
-                if (dynamic != null) {
-                    SelectionRestriction.TotalManaValueAtMost(
-                        max = amountEvaluator.evaluate(state, dynamic, context)
-                    )
-                } else {
-                    restriction
+                when (restriction) {
+                    is SelectionRestriction.TotalManaValueAtMost -> restriction.maxAmount?.let {
+                        SelectionRestriction.TotalManaValueAtMost(amountEvaluator.evaluate(state, it, context))
+                    } ?: restriction
+                    is SelectionRestriction.TotalPowerAtMost -> restriction.maxAmount?.let {
+                        SelectionRestriction.TotalPowerAtMost(amountEvaluator.evaluate(state, it, context))
+                    } ?: restriction
+                    else -> restriction
                 }
             }
         )
@@ -449,6 +451,11 @@ class SelectFromCollectionExecutor(
 
     // Payment depends on public resources. Only the card limit can reveal hidden information.
     private data class SelectionLimits(val payment: Int = Int.MAX_VALUE, val cards: Int = Int.MAX_VALUE)
+
+    private fun powerOf(state: GameState, id: EntityId): Int? =
+        com.wingedsheep.engine.mechanics.targeting.NumericTargetEquality.value(
+            state, id, com.wingedsheep.sdk.scripting.values.CardNumericProperty.POWER
+        )
 
     private fun selectionLimits(
         restrictions: List<SelectionRestriction>,
@@ -492,11 +499,7 @@ class SelectFromCollectionExecutor(
                     }.toSet().size.coerceAtLeast(0)
                 }
                 is SelectionRestriction.OnePerPower -> {
-                    // One slot per distinct fixed power present. Cards with no fixed power
-                    // (mapNotNull drops them) can't be kept and so add no slots.
-                    eligibleCards.mapNotNull { cardId ->
-                        state.getEntity(cardId)?.get<CardComponent>()?.baseStats?.basePower
-                    }.toSet().size
+                    eligibleCards.mapNotNull { powerOf(state, it) }.toSet().size
                 }
                 is SelectionRestriction.OnePerManaValue ->
                     // One slot per distinct mana value present; every card has one.
@@ -531,7 +534,7 @@ class SelectFromCollectionExecutor(
                     // first. Any selection of more cards than this is unsatisfiable. Uses
                     // projected power (CLAUDE.md: battlefield P/T must read projection).
                     val sortedPowers = eligibleCards
-                        .map { state.projectedState.getPower(it) ?: 0 }
+                        .map { powerOf(state, it) ?: 0 }
                         .sorted()
                     var running = 0
                     var picked = 0
@@ -664,9 +667,10 @@ class SelectFromCollectionExecutor(
                 typeLine = cardComponent?.typeLine?.toString() ?: "",
                 imageUri = null,
                 colors = if (cardComponent == null) emptyList() else state.projectedState.colorsOf(cardId).toList(),
-                power = if (effect.restrictions.any { it is SelectionRestriction.TotalPowerAtLeast }) {
-                    state.projectedState.getPower(cardId)
-                } else cardComponent?.baseStats?.basePower,
+                power = if (effect.restrictions.any {
+                        it is SelectionRestriction.OnePerPower || it is SelectionRestriction.TotalPowerAtLeast ||
+                            it is SelectionRestriction.TotalPowerAtMost
+                    }) powerOf(state, cardId) else cardComponent?.baseStats?.basePower,
                 zone = state.logicalZone(cardId)?.zoneType
             )
         }

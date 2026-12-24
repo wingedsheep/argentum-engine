@@ -1191,8 +1191,11 @@ sealed interface CostReductionSource {
 data class ModifySpecialActionCost(
     val action: SpecialActionKind,
     val modification: CostModification,
+    /** Only the first such action its controller takes in a turn, even if this enters mid-turn. */
+    val firstEachTurn: Boolean = false,
 ) : StaticAbility {
     override val description: String = buildString {
+        if (firstEachTurn) append("The first time each turn, ")
         append(action.costPhrase)
         val verb = if (action == SpecialActionKind.UNLOCK_DOOR) "cost" else "costs"
         append(
@@ -1327,9 +1330,13 @@ data class ReduceActivatedAbilityCost(
     val excludeManaAbilities: Boolean = false,
     val reach: ActivatedAbilityReach = ActivatedAbilityReach.MATCHING_PERMANENTS,
     val keyword: com.wingedsheep.sdk.core.Keyword? = null,
-    val firstEachTurn: Boolean = false
+    val firstEachTurn: Boolean = false,
+    val cyclingOnly: Boolean = false,
+    /** Replace the first power-up mana payment on each of your turns with zero. */
+    val freeFirstPowerUp: Boolean = false
 ) : StaticAbility {
     init {
+        require(!freeFirstPowerUp || (firstEachTurn && onceOnlyKind == OnceOnlyAbilityKind.POWER_UP))
         require(!(firstEachTurn && reach != ActivatedAbilityReach.MATCHING_PERMANENTS)) {
             "firstEachTurn counts activations of permanents; use the MATCHING_PERMANENTS reach"
         }
@@ -1340,6 +1347,10 @@ data class ReduceActivatedAbilityCost(
             keyword != null -> "${keyword.displayName.lowercase()} abilities"
             onceOnlyKind != null -> "${onceOnlyKind.displayName} abilities"
             else -> "activated abilities"
+        }
+        if (freeFirstPowerUp) {
+            append("You may pay {0} rather than pay the power-up cost of the first power-up ability you activate during each of your turns")
+            return@buildString
         }
         if (firstEachTurn) {
             val noun = filter.baseFilter.description

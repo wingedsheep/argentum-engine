@@ -1032,11 +1032,12 @@ class DecisionResponder(
             val card = state.getEntity(id)?.get<CardComponent>()
             val keys = buildList {
                 if (decision.onePerManaValue) add("mv" to NumericTargetEquality.value(state, id, CardNumericProperty.MANA_VALUE))
-                if (decision.onePerPower) add("power" to card?.baseStats?.basePower)
+                if (decision.onePerPower) {
+                    val power = NumericTargetEquality.value(state, id, CardNumericProperty.POWER) ?: return@filter false
+                    add("power" to power)
+                }
                 if (onePerName) add("name" to card?.name)
             }
-            // A card with no fixed power can't be kept under onePerPower; the server drops it too.
-            if (decision.onePerPower && card?.baseStats?.basePower == null) return@filter false
             if (keys.any { it in claimed }) false else { claimed.addAll(keys); true }
         }
     }

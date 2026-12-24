@@ -42,6 +42,7 @@ data class PlayerConfig(
      * two (CR 702.124g) or the same card twice.
      */
     val commanderCardNames: List<String> = emptyList(),
+    val commanderColorChoices: Map<String, Color> = emptyMap(),
 )
 
 /**
@@ -381,9 +382,25 @@ class GameInitializer(
                 val (cardId, stateWithId) = state.newEntity()
                 state = stateWithId
                 val printing = playerConfig.deck.commanderPrintingOf(commanderName)
-                val cardContainer = createCardEntity(cardDef, playerId, printing).with(
-                    com.wingedsheep.engine.state.components.identity.CommanderComponent(ownerId = playerId)
+                // Deck construction has already constrained the choice to any extra color the
+                // registered list needs. A colorless list may name its preference explicitly.
+                val chosen = if (cardDef.script.chooseCommanderColor) {
+                    val fixed = commanderNames.flatMap { cardRegistry.requireCard(it).colorIdentity }.toSet()
+                    val deckCards = playerConfig.deck.cards + listOfNotNull(playerConfig.deck.companion)
+                    val needed = deckCards.flatMap { cardRegistry.requireCard(it).colorIdentity }.toSet() - fixed
+                    val color = playerConfig.commanderColorChoices[commanderName] ?: needed.firstOrNull() ?: Color.WHITE
+                    require(needed.all { it == color }) { "Commander color must cover the deck's color identity" }
+                    color
+                } else null
+                var cardContainer = createCardEntity(cardDef, playerId, printing).with(
+                    com.wingedsheep.engine.state.components.identity.CommanderComponent(
+                        ownerId = playerId, colorIdentity = cardDef.colorIdentity + setOfNotNull(chosen),
+                    )
                 )
+                if (chosen != null) {
+                    val card = requireNotNull(cardContainer.get<CardComponent>())
+                    cardContainer = cardContainer.with(card.copy(colors = setOf(chosen)))
+                }
                 state = state.withEntity(cardId, cardContainer)
                 state = state.addToZone(ZoneKey(playerId, Zone.COMMAND), cardId)
                 commanderEntityIds.add(cardId)

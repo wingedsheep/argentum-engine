@@ -762,14 +762,8 @@ sealed interface SelectionRestriction {
     }
 
     /**
-     * At most one card of each power may be selected. A card's power is its printed
-     * (base) power read off the card definition. A card with no *fixed* power — no
-     * printed P/T at all, or a characteristic-defining `*` power that can only be
-     * computed on the battlefield — can't be kept under this restriction and falls
-     * into the remainder, mirroring [OnePerBasicLandType]'s handling of a typeless
-     * land. In practice the paired [GameObjectFilter] already restricts the eligible
-     * set to objects that have a power (creatures and Vehicles), so this only bites
-     * the rare `*`-power member of that set.
+     * At most one card of each power may be selected. Use projected power for permanents
+     * and the card's power in its current zone elsewhere. Objects without a power are ineligible.
      *
      * Used for "creature and/or Vehicle cards with different powers from among them"
      * wording (Rip, Spawn Hunter).
@@ -839,8 +833,11 @@ sealed interface SelectionRestriction {
      */
     @SerialName("TotalPowerAtMost")
     @Serializable
-    data class TotalPowerAtMost(val max: Int) : SelectionRestriction {
-        override val description: String = "with total power $max or less"
+    data class TotalPowerAtMost(
+        val max: Int = 0,
+        val maxAmount: DynamicAmount? = null
+    ) : SelectionRestriction {
+        override val description: String = "with total power ${maxAmount?.description ?: max} or less"
     }
 
     /** A nonempty selection must reach this much projected power. Selecting nothing declines. */
@@ -2141,11 +2138,16 @@ data class GrantMayPlayFromExileEffect(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val onePerCardType: Boolean = false,
+    /** The face-down card becomes foretold with its mana cost reduced by this much generic mana. */
+    val foretellCostReduction: Int? = null,
 ) : Effect {
     init {
         require(!(withAnyManaColor && spendAsAnyColor != null)) {
             "withAnyManaColor already lets all mana stand in for a color; spendAsAnyColor narrows it — set one"
         }
+        require(foretellCostReduction == null ||
+            (foretellCostReduction >= 0 && nonLandOnly && expiry == MayPlayExpiry.Permanent &&
+                fixedAlternativeManaCost == null && !fixedAlternativeCostIsManaValue))
         require(!onePerCardType || nonLandOnly) { "A per-type spell limit requires a cast-only permission" }
         require(maxPlays == null || maxPlays >= 1) { "maxPlays must be at least 1, or null for unlimited" }
         require(castSpellTypes == null || castSpellTypes.isNotEmpty()) { "castSpellTypes must name a type, or be null for any spell" }
@@ -2156,6 +2158,10 @@ data class GrantMayPlayFromExileEffect(
             ownerControls -> "its owner"
             recipient != EffectTarget.Controller -> recipient.description
             else -> "you"
+        }
+        if (foretellCostReduction != null) {
+            append("It becomes foretold. Its foretell cost is its mana cost reduced by {$foretellCostReduction}.")
+            return@buildString
         }
         val verb = if (nonLandOnly) "cast" else "play"
         val what = when {

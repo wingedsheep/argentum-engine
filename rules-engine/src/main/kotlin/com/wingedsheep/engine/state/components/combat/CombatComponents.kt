@@ -180,6 +180,10 @@ data object BlockedThisCombatComponent : Component
 @Serializable
 data object BlockedThisTurnComponent : Component
 
+/** Set when the creature fights, independent of damage dealt or prevented. */
+@Serializable
+data object FoughtThisTurnComponent : Component
+
 /**
  * Combat damage assignment for a creature.
  */

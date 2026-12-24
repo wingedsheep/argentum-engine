@@ -52,6 +52,7 @@ internal fun buildAbilityPaymentContext(
         isAbilitySourceColorless = projected.colorsOf(sourceId).isEmpty(),
         subtypes = subtypes,
         isEquipAbilityActivation = ability?.isEquipAbility == true,
+        isPowerUpActivation = ability?.isPowerUp == true,
         isClassLevelUpActivation = ability?.effect is com.wingedsheep.sdk.scripting.effects.LevelUpClassEffect,
         hasXInCost = manaCost?.hasX == true,
         costSymbols = manaCost?.symbols?.toSet().orEmpty(),

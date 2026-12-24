@@ -131,6 +131,7 @@ data class ProjectedValues(
     /** Lethal damage to it is judged by its power rather than its toughness (Zilortha) — a rule modification. */
     val lethalDamageByPower: Boolean = false,
     val canAttackAsThoughHasty: Boolean = false,
+    val hastyAttackDefenders: Set<EntityId> = emptySet(),
     val cantBlock: Boolean = false,
     val cantBeTurnedFaceUp: Boolean = false,
     val mustAttack: Boolean = false,
@@ -516,6 +517,8 @@ class ProjectedState(
                 com.wingedsheep.sdk.scripting.ProtectionSpares.NONE -> true
                 com.wingedsheep.sdk.scripting.ProtectionSpares.SELF -> grant.sourceId != attachmentId
                 com.wingedsheep.sdk.scripting.ProtectionSpares.AURAS -> !attachmentIsAura
+                com.wingedsheep.sdk.scripting.ProtectionSpares.CONTROLLED_ATTACHMENTS ->
+                    getController(grant.sourceId) != getController(attachmentId)
             }
         }
     }
@@ -663,6 +666,7 @@ class ProjectedState(
     fun isSuspected(entityId: EntityId): Boolean = projectedValues.find(entityId)?.isSuspected == true
 
     fun canAttackAsThoughHasty(entityId: EntityId): Boolean = projectedValues.find(entityId)?.canAttackAsThoughHasty == true
+    fun hastyAttackDefenders(entityId: EntityId): Set<EntityId> = projectedValues.find(entityId)?.hastyAttackDefenders.orEmpty()
 
     fun cantAttack(entityId: EntityId): Boolean = projectedValues.find(entityId)?.cantAttack == true
 
@@ -769,6 +773,9 @@ class ProjectedState(
     val liveStaticGrants: List<GrantedStaticAbility> by lazy(LazyThreadSafetyMode.NONE) {
         val grants = baseState.grantedStaticAbilities
         if (grants.isEmpty()) grants else grants.filter { grant ->
+            if (grant.startsAfterTurn != null &&
+                (baseState.turnNumber <= grant.startsAfterTurn || !baseState.isActiveTurnFor(grant.entityId))
+            ) return@filter false
             GrantDurationGate.holds(baseState, grant.entityId, grant.sourceId, grant.duration) &&
                 (!grant.isAbility || !abilityGrantLost(grant.entityId, grant.layerTimestamp) &&
                     !graveyardGrantLost(grant.entityId, grant.layerTimestamp))
@@ -981,6 +988,9 @@ fun Set<String>.containsKeyword(keyword: Keyword): Boolean {
     val name = keyword.name
     if (name in this) return true
     if (isEmpty()) return false
+    if (keyword == Keyword.PROTECTION || keyword == Keyword.HEXPROOF) {
+        return any { it.startsWith("${name}_FROM_") }
+    }
     return any { it.isNumericInstanceOf(name) }
 }
 

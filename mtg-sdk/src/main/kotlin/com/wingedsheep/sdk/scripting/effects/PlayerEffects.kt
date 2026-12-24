@@ -1551,7 +1551,8 @@ data class GainCitysBlessingEffect(
 @Serializable
 data class TakeDesignationEffect(
     val designation: PlayerDesignation,
-    val target: EffectTarget = EffectTarget.Controller
+    val target: EffectTarget = EffectTarget.Controller,
+    val barredUntilEndOfTurn: EffectTarget? = null,
 ) : Effect {
     override val description: String = when (designation) {
         PlayerDesignation.MONARCH ->

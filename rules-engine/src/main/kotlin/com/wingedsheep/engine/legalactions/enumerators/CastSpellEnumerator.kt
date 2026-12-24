@@ -1,13 +1,18 @@
 package com.wingedsheep.engine.legalactions.enumerators
 
-import com.wingedsheep.engine.mechanics.cost.ManaSymbolCosts
-import com.wingedsheep.engine.handlers.EffectContext
-import com.wingedsheep.engine.mechanics.cost.spell.AnyNumberForCostReductionCostKind
-import com.wingedsheep.engine.legalactions.surfacedRequirements
-import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.core.AlternativeCostType
 import com.wingedsheep.engine.core.CastSpell
-import com.wingedsheep.engine.mechanics.AftermathCasts
+import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.PredicateContext
+import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.handlers.actions.spell.MAX_OPTIONAL_COST_REPEATS
+import com.wingedsheep.engine.handlers.actions.spell.chosenKickersLabel
+import com.wingedsheep.engine.handlers.actions.spell.hasSplitManaCost
+import com.wingedsheep.engine.handlers.actions.spell.optionalCostDeclarations
+import com.wingedsheep.engine.handlers.actions.spell.optionalCostsAdditionalPaid
+import com.wingedsheep.engine.handlers.actions.spell.optionalCostsManaPaid
+import com.wingedsheep.engine.handlers.actions.spell.splitManaLabel
+import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
 import com.wingedsheep.engine.legalactions.ActionEnumerator
 import com.wingedsheep.engine.legalactions.AdditionalCostData
 import com.wingedsheep.engine.legalactions.EnumerationContext
@@ -17,50 +22,49 @@ import com.wingedsheep.engine.legalactions.ModalLegalEnumeration
 import com.wingedsheep.engine.legalactions.TapForGenericPermanentData
 import com.wingedsheep.engine.legalactions.TapForPowerCreatureData
 import com.wingedsheep.engine.legalactions.TargetInfo
-import com.wingedsheep.engine.handlers.actions.spell.chosenKickersLabel
-import com.wingedsheep.engine.handlers.actions.spell.MAX_OPTIONAL_COST_REPEATS
-import com.wingedsheep.engine.handlers.actions.spell.hasSplitManaCost
-import com.wingedsheep.engine.handlers.actions.spell.splitManaLabel
-import com.wingedsheep.engine.handlers.actions.spell.optionalCostDeclarations
-import com.wingedsheep.engine.handlers.actions.spell.optionalCostsAdditionalPaid
-import com.wingedsheep.engine.handlers.actions.spell.optionalCostsManaPaid
-import com.wingedsheep.engine.mechanics.cost.spell.SpellCostEnumeration
-import com.wingedsheep.engine.mechanics.cost.spell.SpellCostOffer
-import com.wingedsheep.engine.mechanics.cost.spell.PutCountersOnPermanentCostKind
-import com.wingedsheep.engine.mechanics.cost.spell.CostLegs
-import com.wingedsheep.engine.mechanics.cost.spell.SpellCosts
-import com.wingedsheep.engine.mechanics.mana.CostCalculator
-import com.wingedsheep.engine.mechanics.cost.spell.VariablePermanentsCostKind
+import com.wingedsheep.engine.legalactions.surfacedRequirements
 import com.wingedsheep.engine.legalactions.utils.TargetEnumerationUtils
-import com.wingedsheep.engine.mechanics.cost.VariablePermanentsCost
+import com.wingedsheep.engine.mechanics.AftermathCasts
+import com.wingedsheep.engine.mechanics.CastCharacteristics
 import com.wingedsheep.engine.mechanics.EscalateCosts
 import com.wingedsheep.engine.mechanics.ModalChooseCounts
-import com.wingedsheep.engine.mechanics.CastCharacteristics
 import com.wingedsheep.engine.mechanics.ModalDfcCasts
 import com.wingedsheep.engine.mechanics.SpliceCasts
-import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.stack.ChosenTarget
-import com.wingedsheep.engine.handlers.PredicateContext
-import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.core.ManaCost
-import com.wingedsheep.sdk.core.Zone
-import com.wingedsheep.sdk.model.CardDefinition
-import com.wingedsheep.sdk.model.EntityId
-import com.wingedsheep.sdk.scripting.AdditionalCost
-import com.wingedsheep.sdk.scripting.CardCostAction
-import com.wingedsheep.sdk.scripting.AdditionalCostPayment
-import com.wingedsheep.sdk.scripting.costs.CostAtom
-import com.wingedsheep.sdk.scripting.ChoiceSlot
-import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.dsl.giftKeyword
-import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
-import com.wingedsheep.sdk.scripting.effects.DividedDamageEffect
-import com.wingedsheep.sdk.scripting.effects.Mode
-import com.wingedsheep.sdk.scripting.effects.ModalEffect
+import com.wingedsheep.engine.mechanics.cost.ManaSymbolCosts
+import com.wingedsheep.engine.mechanics.cost.VariablePermanentsCost
+import com.wingedsheep.engine.mechanics.cost.spell.AnyNumberForCostReductionCostKind
+import com.wingedsheep.engine.mechanics.cost.spell.CostLegs
+import com.wingedsheep.engine.mechanics.cost.spell.PutCountersOnPermanentCostKind
+import com.wingedsheep.engine.mechanics.cost.spell.SpellCostEnumeration
+import com.wingedsheep.engine.mechanics.cost.spell.SpellCostOffer
+import com.wingedsheep.engine.mechanics.cost.spell.SpellCosts
+import com.wingedsheep.engine.mechanics.cost.spell.VariablePermanentsCostKind
+import com.wingedsheep.engine.mechanics.mana.CostCalculator
 import com.wingedsheep.engine.mechanics.mana.ManaSource
 import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.mechanics.mana.TapForGeneric
+import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.ZoneKey
+import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.CommanderComponent
+import com.wingedsheep.engine.state.components.identity.ControllerComponent
+import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
+import com.wingedsheep.engine.state.components.stack.ChosenTarget
+import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.giftKeyword
+import com.wingedsheep.sdk.model.CardDefinition
+import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.AdditionalCost
+import com.wingedsheep.sdk.scripting.AdditionalCostPayment
+import com.wingedsheep.sdk.scripting.CardCostAction
+import com.wingedsheep.sdk.scripting.ChoiceSlot
+import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.costs.CostAtom
+import com.wingedsheep.sdk.scripting.effects.DividedDamageEffect
+import com.wingedsheep.sdk.scripting.effects.ModalEffect
+import com.wingedsheep.sdk.scripting.effects.Mode
 import com.wingedsheep.engine.mechanics.mana.spellPaymentContextFor
 import com.wingedsheep.engine.mechanics.mana.spellSubtypesOf
 import com.wingedsheep.sdk.model.CardLayout
@@ -273,8 +277,11 @@ class CastSpellEnumerator(
             // Two sources of the same cost are one choice.
             var coveringAltGrants = context.alternativeCastingCosts.filter { grant ->
                 context.costCalculator.alternativeCastingCostCovers(state, grant, cardDef)
-            }.distinctBy { Triple(it.manaCost, it.additionalCosts, it.asThoughFlash) }
-            if (!isInstant && !grantedFlash && !context.canPlaySorcerySpeed) {
+            }
+            val flashAuraTarget = cardDef.script.flashAuraTarget.takeIf {
+                !isInstant && !grantedFlash && !context.canPlaySorcerySpeed
+            }
+            if (!isInstant && !grantedFlash && !context.canPlaySorcerySpeed && flashAuraTarget == null) {
                 val flashTypes = buildSet {
                     // A flash rider times only the cast that uses its own grant.
                     coveringAltGrants = coveringAltGrants.filter { it.asThoughFlash }
@@ -368,8 +375,9 @@ class CastSpellEnumerator(
             // check below takes it, so eligible restricted floating mana (Ashling, Rimebound's
             // MV4+ mana) counts — including on the convoke/delve/waterbend tap-to-help paths.
             val spellContext = spellPaymentContextFor(
-                cardComponent, subtypes = spellSubtypesOf(state, playerId, cardComponent),
-                colors = state.projectedState.colorSetOf(cardId))
+                cardComponent, colors = state.projectedState.colorSetOf(cardId),
+                isOwnCommander = state.getEntity(cardId)?.get<CommanderComponent>()?.ownerId == context.playerId,
+            )
 
             // Improvise (CR 702.126) — printed, or granted at runtime by a battlefield permanent
             // (Ironheart, Clever Champion: "Noncreature spells you cast have improvise"). Unlike
@@ -571,7 +579,7 @@ class CastSpellEnumerator(
 
             val targetReqs = buildList {
                 addAll(cardDef.script.targetRequirements)
-                cardDef.script.castAuraTarget?.let { add(it) }
+                (flashAuraTarget ?: cardDef.script.castAuraTarget)?.let { add(it) }
             }
 
             // What each legal target would add to a target-derived collect-evidence threshold
@@ -2378,8 +2386,9 @@ class CastSpellEnumerator(
             val baseCost = pricing.min
             val costByTargetCount = pricing.byCountStrings()
             val spellContext = spellPaymentContextFor(
-                cardComponent, subtypes = spellSubtypesOf(state, playerId, cardComponent),
-                colors = state.projectedState.colorSetOf(cardId))
+                cardComponent, colors = state.projectedState.colorSetOf(cardId),
+                isOwnCommander = state.getEntity(cardId)?.get<CommanderComponent>()?.ownerId == context.playerId,
+            )
             val canAfford = context.manaSolver.canPay(state, playerId, baseCost, spellContext = spellContext, precomputedSources = context.availableManaSources)
             val autoTapPreview = if (context.skipAutoTapPreview) null else {
                 context.manaSolver.solve(state, playerId, baseCost, spellContext = spellContext, precomputedSources = context.availableManaSources)
@@ -2488,8 +2497,9 @@ class CastSpellEnumerator(
             val baseCost = pricing.min
             val costByTargetCount = pricing.byCountStrings()
             val spellContext = spellPaymentContextFor(
-                cardComponent, subtypes = spellSubtypesOf(state, playerId, cardComponent),
-                colors = state.projectedState.colorSetOf(cardId))
+                cardComponent, colors = state.projectedState.colorSetOf(cardId),
+                isOwnCommander = state.getEntity(cardId)?.get<CommanderComponent>()?.ownerId == context.playerId,
+            )
             val canAfford = context.manaSolver.canPay(state, playerId, baseCost, spellContext = spellContext, precomputedSources = context.availableManaSources)
             val autoTapPreview = if (context.skipAutoTapPreview) null else {
                 context.manaSolver.solve(state, playerId, baseCost, spellContext = spellContext, precomputedSources = context.availableManaSources)
@@ -2614,8 +2624,9 @@ class CastSpellEnumerator(
             if (candidates.isEmpty()) continue
 
             val spellContext = spellPaymentContextFor(
-                cardComponent, subtypes = spellSubtypesOf(state, playerId, cardComponent),
-                colors = state.projectedState.colorSetOf(cardId))
+                cardComponent, colors = state.projectedState.colorSetOf(cardId),
+                isOwnCommander = state.getEntity(cardId)?.get<CommanderComponent>()?.ownerId == context.playerId,
+            )
 
             for (candidate in candidates) {
                 // The main spell's own requirements first, then the spliced text's (CR 702.47d) — the
@@ -3900,8 +3911,9 @@ class CastSpellEnumerator(
         // conditional mana ("spend only to cast …") is judged identically on both sides and the
         // X ceiling below can never offer more than validation will accept.
         val spellContext = spellPaymentContextFor(
-            cardComponent, subtypes = spellSubtypesOf(state, playerId, cardComponent),
-            colors = state.projectedState.colorSetOf(cardId))
+                cardComponent, colors = state.projectedState.colorSetOf(cardId),
+                isOwnCommander = state.getEntity(cardId)?.get<CommanderComponent>()?.ownerId == context.playerId,
+            )
         val canAfford = costsPayable && context.manaSolver
             .canPay(state, playerId, effectiveCost, precomputedSources = cachedSources, spellContext = spellContext)
         if (!canAfford) {

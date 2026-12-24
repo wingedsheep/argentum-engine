@@ -196,6 +196,7 @@ class TurnManager(
             nonlandPermanentLeftBattlefieldThisTurn = false,
             permanentsSacrificedThisTurn = 0,
             playersWhoCommittedCrimeThisTurn = emptySet(),
+            specialActionsThisTurn = emptyMap(),
             playersDealtNoncombatDamageLastTurn = state.playersDealtNoncombatDamageThisTurn,
             playersDealtNoncombatDamageThisTurn = emptySet(),
             playersWithPermanentDealtExcessDamageThisTurn = emptySet(),
@@ -574,13 +575,16 @@ class TurnManager(
      * Advance to the next step.
      * Handles automatic step-based actions and turn transitions.
      */
-    fun advanceStep(state: GameState): ExecutionResult =
+    fun advanceStep(state: GameState): ExecutionResult {
         // CR 500.5 / 703.4q: as the ending step or phase closes, each player's unspent mana empties
         // (a turn-based action). This is the general per-step/phase emptying — the same action
         // end-of-turn cleanup performs — applying the Upwelling / Ozai / Last Agni Kai statics.
         // Firebending (END_OF_COMBAT) mana is preserved and handled by CombatManager.endCombat;
         // KEPT_UNTIL_END_OF_TURN mana is preserved until end-of-turn cleanup.
-        advanceStepFromEndedStep(endMainPhase(cleanupPhaseManager.emptyManaPools(state)))
+        val events = mutableListOf<GameEvent>()
+        val advanced = advanceStepFromEndedStep(endMainPhase(cleanupPhaseManager.emptyManaPools(state, events)))
+        return if (events.isEmpty()) advanced else advanced.copy(events = events + advanced.events)
+    }
 
     /**
      * A main phase that actually happened is ending (CR 505.1a — precombat or postcombat, natural or
@@ -1227,10 +1231,11 @@ class TurnManager(
     fun finishCleanupStepActions(state: GameState): ExecutionResult {
         val activePlayer = state.activePlayerId
             ?: return ExecutionResult.error(state, "No active player")
-        val ended = cleanupPhaseManager.cleanupEndOfTurn(state)
+        val manaEvents = mutableListOf<GameEvent>()
+        val ended = cleanupPhaseManager.cleanupEndOfTurn(state, manaEvents)
             .copy(priorityPlayerId = null, priorityPassedBy = emptySet())
             .updateEntity(activePlayer) { it.with(CleanupCheckPendingComponent) }
-        return ExecutionResult.success(ended, copyExpiryEvents(state, ended) + controlExpiryEvents(state, ended))
+        return ExecutionResult.success(ended, manaEvents + copyExpiryEvents(state, ended) + controlExpiryEvents(state, ended))
     }
 
     /** Start the next player's turn, the current turn's cleanup being over. */
@@ -1245,9 +1250,10 @@ class TurnManager(
      * [passTurn], with no CR 514.3a check between them.
      */
     fun endTurn(state: GameState): ExecutionResult {
-        val cleanedState = cleanupPhaseManager.cleanupEndOfTurn(state)
+        val manaEvents = mutableListOf<GameEvent>()
+        val cleanedState = cleanupPhaseManager.cleanupEndOfTurn(state, manaEvents)
         val next = passTurn(cleanedState)
-        return next.copy(events = copyExpiryEvents(state, cleanedState) + next.events)
+        return next.copy(events = manaEvents + copyExpiryEvents(state, cleanedState) + next.events)
     }
 
     /**

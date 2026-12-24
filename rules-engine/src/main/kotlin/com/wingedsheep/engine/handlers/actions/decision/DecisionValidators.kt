@@ -343,6 +343,12 @@ object DecisionValidators {
                 return "Selected cards total mana value $totalManaValue, need at least $manaFloor"
             }
         }
+        // A mandatory pick for each distinct power cannot lose a duplicate during normalization.
+        if (decision.onePerPower && decision.minSelections > 0 && state != null &&
+            !com.wingedsheep.engine.mechanics.targeting.NumericTargetEquality.isDistinct(
+                state, response.selectedCards, com.wingedsheep.sdk.scripting.values.CardNumericProperty.POWER
+            )
+        ) return "Choose creatures with different powers"
         val powerFloor = decision.minTotalPower?.takeIf { response.selectedCards.isNotEmpty() }
         if (powerFloor != null && state != null) {
             val totalPower = response.selectedCards.distinct().sumOf { state.projectedState.getPower(it) ?: 0 }

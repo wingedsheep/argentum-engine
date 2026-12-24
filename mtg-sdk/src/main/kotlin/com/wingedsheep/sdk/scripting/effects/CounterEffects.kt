@@ -148,7 +148,13 @@ data class AddCountersOfChosenKindEffect(
     val kinds: List<CounterType> = emptyList(),
     val atRandom: Boolean = false,
     /** For an iterated kind, record the recipient once per counter actually placed. */
-    val storePlacementsAs: String? = null
+    val storePlacementsAs: String? = null,
+    /** Choose a kind present on another permanent instead of the recipient. */
+    val chooseFrom: EffectTarget? = null,
+    /** Check after the choice, so a kind already present is still a legal choice. */
+    val onlyIfMissing: Boolean = false,
+    /** Apply the single choice to all creatures you control except the one supplying the counter. */
+    val putOnOtherCreatures: Boolean = false,
 ) : Effect {
     init {
         require((kindFrom == CounterKindSource.LISTED_ABSENT) == kinds.isNotEmpty()) {
@@ -238,6 +244,8 @@ enum class CounterKindSource {
 data class PutSameCountersEffect(
     val target: EffectTarget = EffectTarget.ContextTarget(0),
     val fromPlacement: Boolean = false,
+    /** Copy this object's live counter map instead of a previous placement or departure. */
+    val copyFrom: EffectTarget? = null,
 ) : Effect {
     override val description: String = if (fromPlacement)
         "Put the same number and kind of counters on ${target.description}"
@@ -758,7 +766,9 @@ data class DistributeCountersAmongTargetsEffect(
     val minPerTarget: Int = 1,
     val upTo: Boolean = false,
     /** Remove as many counters of this kind as were actually placed, at this next step. */
-    val removeAtStep: com.wingedsheep.sdk.core.Step? = null
+    val removeAtStep: com.wingedsheep.sdk.core.Step? = null,
+    /** The target group sharing the counters, when other targets have unrelated instructions. */
+    val among: String? = null
 ) : Effect {
     override val description: String =
         "Distribute ${if (upTo) "up to " else ""}${totalCounters.description} ${counterType.printed} counters among targets" +

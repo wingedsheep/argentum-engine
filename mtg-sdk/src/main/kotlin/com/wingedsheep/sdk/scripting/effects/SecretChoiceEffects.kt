@@ -33,6 +33,7 @@ sealed interface SecretChoice {
         val tiedEffect: Effect? = null,
         val matchedEffect: Effect? = null,
         val unmatchedEffect: Effect? = null,
+        val aboveLowestEffect: Effect? = null,
     ) : SecretChoice
 
     /**
@@ -76,6 +77,7 @@ data class SecretChoiceEffect(
                 spec.tiedEffect?.let { append(" If there is a tie, each tied player ${it.description}.") }
                 spec.matchedEffect?.let { append(" If the numbers match, ${it.description}.") }
                 spec.unmatchedEffect?.let { append(" Otherwise, ${it.description}.") }
+                spec.aboveLowestEffect?.let { append(" Each player above the lowest number ${it.description}.") }
             }
             is SecretChoice.Entity -> {
                 val count = if (spec.optional) "up to one" else "one"
@@ -94,6 +96,7 @@ data class SecretChoiceEffect(
                 tiedEffect = spec.tiedEffect?.applyTextReplacement(replacer),
                 matchedEffect = spec.matchedEffect?.applyTextReplacement(replacer),
                 unmatchedEffect = spec.unmatchedEffect?.applyTextReplacement(replacer),
+                aboveLowestEffect = spec.aboveLowestEffect?.applyTextReplacement(replacer),
             )
             is SecretChoice.Entity -> spec
         },

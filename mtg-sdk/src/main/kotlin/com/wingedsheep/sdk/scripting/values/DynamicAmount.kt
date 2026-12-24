@@ -221,6 +221,7 @@ enum class TurnTracker {
     SURVEILED,
     /** Total cards that left the player's graveyard this turn (Bonecache Overseer). */
     CARDS_LEFT_GRAVEYARD,
+    CREATURE_CARDS_LEFT_GRAVEYARD,
     /**
      * Number of permanents (tokens included) put into the player's hand from the battlefield this
      * turn — bounced by any effect, keyed on the card's owner, whose hand it goes to. Turn history:
@@ -389,6 +390,7 @@ enum class TurnTracker {
      * `Conditions.YouActivatedLoyaltyAbilityThisTurn`.
      */
     LOYALTY_ABILITIES_ACTIVATED,
+    GRAVEYARD_ABILITIES_ACTIVATED,
     /**
      * Number of dilemmas the player has faced this turn — one per time they chose one or more modes
      * for a spell or ability (casting a modal spell, activating a modal ability, putting a modal
@@ -472,6 +474,7 @@ enum class TurnTracker {
         TOKENS_CREATED -> "the number of tokens ${player.description} created this turn"
         SCRIED_OR_SURVEILED -> "whether ${player.description} scried or surveilled this turn"
         SURVEILED -> "whether ${player.description} surveilled this turn"
+        CREATURE_CARDS_LEFT_GRAVEYARD -> "the number of creature cards that left ${player.possessive} graveyard this turn"
         CARDS_LEFT_GRAVEYARD -> "the number of cards that left ${player.possessive} graveyard this turn"
         PERMANENTS_PUT_INTO_HAND_FROM_BATTLEFIELD ->
             "the number of permanents put into ${player.possessive} hand from the battlefield this turn"
@@ -511,6 +514,8 @@ enum class TurnTracker {
         PLUS_ONE_COUNTERS_PUT_ON_YOUR_CREATURES ->
             "the number of +1/+1 counters ${player.description} put on creatures under " +
                 "${player.possessive} control this turn"
+        GRAVEYARD_ABILITIES_ACTIVATED ->
+            "the number of abilities of cards in graveyards ${player.description} activated this turn"
         LOYALTY_ABILITIES_ACTIVATED ->
             "the number of loyalty abilities ${player.description} activated this turn"
         DILEMMAS_FACED -> "the number of dilemmas ${player.description} faced this turn"
@@ -631,6 +636,7 @@ enum class ContextPropertyKey(val description: String) {
     LAST_KNOWN_TOTAL_COUNTER_COUNT("the number of counters on it"),
     /** Total cards exiled and linked to the source permanent (Veteran Survivor). */
     LINKED_EXILE_CARD_COUNT("the number of cards exiled with this creature"),
+    MAX_NOTED_EXILE_MANA_VALUE("the greatest mana value noted for this permanent this turn"),
     /** Distinct card types among cards exiled and linked to the source permanent (Keen-Eyed Curator). */
     LINKED_EXILE_DISTINCT_CARD_TYPE_COUNT("the number of card types among cards exiled with this creature"),
     /**
@@ -720,6 +726,8 @@ enum class ContextPropertyKey(val description: String) {
      * `0` when the trigger was not a creatures-died batch.
      */
     DIED_BATCH_TOTAL_POWER("the total power of those creatures"),
+    /** Last-known power of the largest permanent actually sacrificed during this resolution. */
+    GREATEST_POWER_SACRIFICED_THIS_WAY("the greatest power among permanents sacrificed this way"),
     /**
      * Number of cards discarded in the batch that fired this trigger (CR 603.2c). Read by
      * "Whenever you discard one or more cards, ... that much / that many" payoffs (Magmakin

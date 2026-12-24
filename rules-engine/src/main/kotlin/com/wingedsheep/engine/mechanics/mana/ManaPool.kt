@@ -67,6 +67,7 @@ data class SpellPaymentContext(
     val subtypes: Set<String> = emptySet(),
     val isFromExile: Boolean = false,
     val spellCard: com.wingedsheep.engine.state.ObjectRef? = null,
+    val isOwnCommander: Boolean = false,
     /** True when the spell being cast is legendary (has the Legendary supertype). */
     val isLegendary: Boolean = false,
     /** Card types of the spell being cast (empty for non-spell contexts). */
@@ -168,6 +169,7 @@ data class SpellPaymentContext(
      * fact about an ability activation that [ManaRestriction.ClassLevelUpOnly] reads, set only by
      * [buildAbilityPaymentContext].
      */
+    val isPowerUpActivation: Boolean = false,
     val isClassLevelUpActivation: Boolean = false,
     /**
      * Which mana may be spent **as though it were mana of any color** on this payment
@@ -190,6 +192,7 @@ data class SpellPaymentContext(
         require(!isEquipAbilityActivation || isAbilityActivation) {
             "isEquipAbilityActivation implies isAbilityActivation"
         }
+        require(!isPowerUpActivation || isAbilityActivation)
         require(!isClassLevelUpActivation || isAbilityActivation) {
             "isClassLevelUpActivation implies isAbilityActivation"
         }
@@ -284,6 +287,7 @@ fun ManaRestriction.isSatisfiedBy(context: SpellPaymentContext): Boolean = when 
             (!creatureOnly || context.isCreature) &&
             (context.manaValue >= minManaValue || (orXInCost && context.hasXInCost))
     is ManaRestriction.CreatureSpellsOnly -> !context.isAbilityActivation && context.isCreature
+    ManaRestriction.CommanderSpellsOnly -> context.isSpellCast && context.isOwnCommander
     is ManaRestriction.LegendarySpellsOnly ->
         !context.isAbilityActivation && context.isLegendary && (!creatureOnly || context.isCreature)
     is ManaRestriction.ColorlessSpellsOrAbilitiesOnly ->
@@ -319,6 +323,7 @@ fun ManaRestriction.isSatisfiedBy(context: SpellPaymentContext): Boolean = when 
     is ManaRestriction.AbilityActivationOnly -> context.isAbilityActivation
     is ManaRestriction.CumulativeUpkeepOnly -> context.isCumulativeUpkeep
     is ManaRestriction.EquipAbilityActivationOnly -> context.isEquipAbilityActivation
+    is ManaRestriction.PowerUpOnly -> context.isPowerUpActivation
     is ManaRestriction.ClassLevelUpOnly -> context.isClassLevelUpActivation
     is ManaRestriction.AnyOf -> restrictions.any { it.isSatisfiedBy(context) }
     is ManaRestriction.AllOf -> restrictions.all { it.isSatisfiedBy(context) }

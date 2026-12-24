@@ -330,9 +330,25 @@ object EntersWithReplacements {
                         xValue = xValue,
                         totalManaSpent = totalManaSpent
                     )
-                    val count = predicateEvaluator.amounts.evaluate(
+                    val quantity = predicateEvaluator.amounts.evaluate(
                         preEntryView(newState, entityId, preEntryZone), effect.count, context
                     )
+                    val sides = effect.rollSides
+                    val count = if (sides == null || quantity <= 0) quantity else {
+                        val roll = com.wingedsheep.engine.handlers.effects.composite.RollDiceExecutor(
+                            predicateEvaluator.amounts, requireNotNull(predicateEvaluator.cardRegistry)
+                        ).execute(
+                            newState,
+                            com.wingedsheep.sdk.scripting.effects.RollDiceEffect(
+                                count = com.wingedsheep.sdk.scripting.values.DynamicAmount.Fixed(quantity),
+                                sides = sides, storeTotalAs = "entryTotal"
+                            ),
+                            context
+                        )
+                        newState = roll.state
+                        events += roll.events
+                        roll.updatedStoredNumbers.getValue("entryTotal")
+                    }
                     if (counterTotals != null) {
                         counterTotals[effect.counterType] = (counterTotals[effect.counterType] ?: 0) + count
                         continue

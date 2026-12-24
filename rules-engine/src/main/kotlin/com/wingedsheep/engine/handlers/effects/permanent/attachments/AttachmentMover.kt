@@ -53,7 +53,9 @@ object AttachmentMover {
         if (attachmentId == hostId) return false
         val battlefield = state.getBattlefield()
         if (attachmentId !in battlefield) return false
-        val hostZone = EnchantRestriction.zoneOf(state, hostId) ?: return false
+        // EnchantRestriction checks player protection and enchant player/opponent separately.
+        val hostZone = if (hostId in state.activePlayers) Zone.BATTLEFIELD
+            else EnchantRestriction.zoneOf(state, hostId) ?: return false
         val card = state.getEntity(attachmentId)?.get<CardComponent>() ?: return false
         val projected = state.projectedState
         if (projected.isBattle(attachmentId)) return false

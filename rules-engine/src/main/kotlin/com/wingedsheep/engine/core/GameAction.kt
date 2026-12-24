@@ -269,6 +269,8 @@ data class CastSpell(
     val topLibraryCastRider: com.wingedsheep.sdk.scripting.effects.ManaSpellRider? = null,
     /** Use this card's flash permission with delayed sacrifice. Null prefers a free timing grant. */
     val useFlashSacrifice: Boolean? = null,
+    /** Choose the second fixed price when a card in exile has two foretell costs. */
+    val useOtherFixedCost: Boolean = false,
     /**
      * Internal resume marker: the opponent who picked this spell's targets "of an opponent's choice"
      * (Evangelize), now merged into [targets]. Until it is set, [targets] holds only the caster's own
@@ -310,7 +312,9 @@ data class GraveyardCastRiderSelection(
      * graveyard from the battlefield, exile it and you gain 2 life.'"). Part of the identity so a
      * player holding a riderless grant beside it picks whether their permanent takes the ability.
      */
-    val grantedAbilityOnEntry: com.wingedsheep.sdk.scripting.TriggeredAbility? = null
+    val grantedAbilityOnEntry: com.wingedsheep.sdk.scripting.TriggeredAbility? = null,
+    /** Distinguish a one-shot grant relaxing colored costs from a normal-cost permission. */
+    val withAnyManaColor: Boolean = false
 )
 
 /**

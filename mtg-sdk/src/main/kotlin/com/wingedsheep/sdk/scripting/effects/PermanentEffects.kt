@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.text.applyTextReplacement
@@ -558,11 +559,16 @@ data class AttachToChosenHostEffect(
     val attachment: EffectTarget = EffectTarget.ContextTarget(0),
     val hostFilter: GameObjectFilter = GameObjectFilter.Creature,
     val from: String? = null,
-    val hostZone: Zone = Zone.BATTLEFIELD
+    val hostZone: Zone = Zone.BATTLEFIELD,
+    /** Choose from these players instead of objects in [hostZone]. Enchant restrictions still apply. */
+    val playerHosts: Player? = null,
+    /** Choose uniformly among legal hosts other than the current host. */
+    val random: Boolean = false
 ) : Effect {
     /** What the host is, as printed: "creature", "instant card in a graveyard". */
     val hostDescription: String
-        get() = if (hostZone == Zone.BATTLEFIELD) hostFilter.description
+        get() = if (playerHosts != null) "player"
+            else if (hostZone == Zone.BATTLEFIELD) hostFilter.description
             else "${hostFilter.description} card in ${hostZone.displayName}"
 
     override val description: String =

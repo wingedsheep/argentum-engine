@@ -444,7 +444,7 @@ class CastSpellHandler(
         }
         if (action.useAlternativeCost || madnessChoice(state, action).isEmpty()) return null
         return state.getEntity(action.cardId)?.get<PlayWithFixedAlternativeManaCostComponent>()
-            ?.fixedCost?.takeIf { it.hasX }
+            ?.costFor(null, action.useOtherFixedCost)?.takeIf { it.hasX }
     }
 
     /**

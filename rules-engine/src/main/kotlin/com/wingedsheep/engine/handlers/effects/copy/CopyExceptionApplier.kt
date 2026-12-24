@@ -8,6 +8,7 @@ import com.wingedsheep.engine.state.components.identity.NumericKeywordValuesComp
 import com.wingedsheep.engine.state.components.identity.ToxicComponent
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.model.CharacteristicValue
 import com.wingedsheep.sdk.model.CreatureStats
@@ -71,7 +72,16 @@ object CopyExceptionApplier {
     private fun flatTypeLine(base: TypeLine, exceptions: CopyExceptions): TypeLine = base.copy(
         supertypes = base.supertypes + exceptions.addedSupertypes - exceptions.removedSupertypes,
         cardTypes = exceptions.overrideCardTypes ?: (base.cardTypes + exceptions.addedCardTypes),
-        subtypes = exceptions.overrideSubtypes ?: (base.subtypes + exceptions.addedSubtypes),
+        // Replacing the card types drops subtypes of lost types, but leaves compatible
+        // ones (an Equipment creature copied as an artifact Vehicle keeps Equipment).
+        subtypes = exceptions.overrideSubtypes ?: run {
+            val types = exceptions.overrideCardTypes
+            val retained = if (types == null) base.subtypes else base.subtypes.filterTo(mutableSetOf()) {
+                val associated = Subtype.correlatedCardTypes(it.value)
+                associated.isEmpty() || associated.any { type -> type in types }
+            }
+            retained + exceptions.addedSubtypes
+        },
     )
 
     /**
@@ -104,6 +114,7 @@ object CopyExceptionApplier {
         return base.copy(
             flipSide = base.flipSide?.let { apply(it, exceptions, resolvingTrigger, copierColors, copierStats) },
             copyNumericKeywords = base.copyNumericKeywords + exceptions.addedNumericKeywords,
+            copyStaticAbilities = base.copyStaticAbilities + exceptions.addedStaticAbilities,
             name = exceptions.nameOverride ?: base.name,
             // Each instance gets its own identity, including two copies of a once-per-turn
             // trigger. Plain subsequent copies retain these ids rather than adding instances.
@@ -126,7 +137,7 @@ object CopyExceptionApplier {
             // A color exception also omits the copied color-defining keyword (CR 707.9d).
             baseKeywords = (if (exceptions.retainColors || exceptions.overrideColors != null ||
                 exceptions.addedColors.isNotEmpty()) base.baseKeywords - Keyword.DEVOID
-                else base.baseKeywords) + exceptions.addedKeywords,
+                else base.baseKeywords) + exceptions.addedKeywords - exceptions.removedKeywords,
             colors = if (exceptions.retainColors) copierColors
                 else exceptions.overrideColors ?: (base.colors + exceptions.addedColors),
             // "…and it has no mana cost" (Embalm / Eternalize, CR 702.128a) — mana value 0, and

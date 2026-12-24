@@ -40,7 +40,8 @@ object DefenderBypass {
         entityId: EntityId,
         controllerId: EntityId,
         cardRegistry: CardRegistry,
-        predicateEvaluator: PredicateEvaluator
+        predicateEvaluator: PredicateEvaluator,
+        defenderId: EntityId? = null
     ): Boolean {
         val container = state.getEntity(entityId) ?: return false
 
@@ -51,7 +52,9 @@ object DefenderBypass {
         val cardComp = container.get<CardComponent>()
         val cardDef = cardComp?.let { cardRegistry.getCard(it.cardDefinitionId) }
         if (cardDef != null && !container.has<FaceDownComponent>()) {
-            val effectContext = EffectContext(sourceId = entityId, controllerId = controllerId)
+            val effectContext = EffectContext(
+                sourceId = entityId, controllerId = controllerId, defendingPlayerId = defenderId
+            )
             val selfBypass = cardDef.staticAbilities
                 .filterIsInstance<CanAttackDespiteDefender>()
                 .filter { it.filter.scope is Scope.Self }

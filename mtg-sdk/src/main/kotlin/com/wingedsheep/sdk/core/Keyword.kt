@@ -725,6 +725,7 @@ enum class Keyword(val displayName: String) {
      * [com.wingedsheep.sdk.dsl.CardBuilder]; the keyword itself is display-only.
      */
     ENCORE("Encore"),
+    PARTNER("Partner"),
 
     /**
      * Level up [cost] (CR 702.87, Rise of the Eldrazi). "[Cost]: Put a level counter on this

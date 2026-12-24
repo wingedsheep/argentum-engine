@@ -274,6 +274,14 @@ class CastFromZoneEnumerator(
             if (!context.castTimingAllows(cardId, form.castAs)) continue
             if (context.cantCastSpell(cardId)) continue
 
+            val taxLife = cardDef.script.commanderTaxLife?.let { life ->
+                life * (state.getEntity(cardId)?.get<CommanderComponent>()?.castsFromCommandZone ?: 0)
+            } ?: 0
+            if (taxLife > 0 && !state.canPayLife(playerId, taxLife, LifePaymentPurpose.CAST_SPELL)) continue
+            val spellContext = spellPaymentContextFor(
+                cardComponent, colors = state.projectedState.colorSetOf(cardId),
+                isFromHand = false, isOwnCommander = true,
+            )
             val castRestrictions = cardDef.script.castRestrictions
             if (!context.legality.castRestrictionsMet(state, playerId, castRestrictions)) continue
 
@@ -290,7 +298,7 @@ class CastFromZoneEnumerator(
             val costByTargetCount = pricing.byCountStrings()
             val cachedSources = context.availableManaSources
             val canAfford = owed.payable && context.manaSolver.canPay(
-                state, playerId, effectiveCost, precomputedSources = cachedSources,
+                state, playerId, effectiveCost, precomputedSources = cachedSources, spellContext = spellContext,
             )
 
             val targetReqs = buildList {
@@ -302,7 +310,7 @@ class CastFromZoneEnumerator(
             val hasXCost = effectiveCost.hasX
             val maxAffordableX: Int? = if (hasXCost) {
                 val availableSources = context.manaSolver.getAvailableManaCount(
-                    state, playerId, precomputedSources = cachedSources,
+                    state, playerId, precomputedSources = cachedSources, spellContext = spellContext,
                 )
                 context.costCalculator.maxAffordableX(
                     state, cardDef, playerId, cardId, payable = availableSources - context.manaSolver.leastManaOwed(state, playerId, effectiveCost),
@@ -310,7 +318,7 @@ class CastFromZoneEnumerator(
                 )
             } else null
             val autoTapPreview = if (context.skipAutoTapPreview) null else {
-                context.manaSolver.solve(state, playerId, effectiveCost, precomputedSources = cachedSources)
+                context.manaSolver.solve(state, playerId, effectiveCost, precomputedSources = cachedSources, spellContext = spellContext)
                     ?.sources?.map { it.entityId }
             }
 
@@ -801,7 +809,10 @@ class CastFromZoneEnumerator(
                                 playerId, cardId, useAlternativeCost = true,
                                 alternativeCostType = AlternativeCostType.MODAL_BACK_FACE,
                                 useWithoutPayingManaCost = free,
-                            ) else CastSpell(playerId, cardId, faceIndex = prepareCopyFaceIndex, useWithoutPayingManaCost = free)
+                            ) else CastSpell(
+                                playerId, cardId, faceIndex = prepareCopyFaceIndex, useWithoutPayingManaCost = free,
+                                useOtherFixedCost = option.useOtherFixedCost,
+                            )
                         // A may-play permission with an "as though it had flash" rider (Azula, Cunning
                         // Usurper) unlocks instant-speed casting of even a sorcery/creature exiled with it.
                         val grantsFlashTiming = permissions.any { it.asThoughFlash }
@@ -841,7 +852,9 @@ class CastFromZoneEnumerator(
                         // of* the printed cost (CR 118.9) — it replaces the base, and cost increases and
                         // reductions apply to it (CR 601.2f), exactly as CastCostTotaller prices the cast.
                         // A stamp that prices faces apart (Dream Devourer's granted foretell) charges this face's.
-                        val fixedAltCost = runtimeFixedAltCost?.costFor(castName.takeIf { castDef !== cardDef })
+                        val fixedAltCost = runtimeFixedAltCost?.costFor(
+                            castName.takeIf { castDef !== cardDef }, option.useOtherFixedCost,
+                        )
                         val baseCost = if (!playForFree && fixedAltCost != null && castDef != null && cardDef != null) {
                             context.costCalculator.calculateEffectiveCost(
                                 state,
@@ -902,6 +915,7 @@ class CastFromZoneEnumerator(
                             subtypes = spellSubtypesOf(state, playerId, castComponent),
                             colors = if (prepareFace != null) castColors else state.projectedState.colorSetOf(cardId),
                             spellCard = state.objectRef(cardId),
+                            isOwnCommander = state.getEntity(cardId)?.get<CommanderComponent>()?.ownerId == playerId,
                             isFromExile = sourceZoneLabel == "EXILE",
                             isFromHand = false,
                             isFromGraveyard = cardId in state.getGraveyard(playerId),
@@ -1123,7 +1137,9 @@ class CastFromZoneEnumerator(
      * One way an exile/graveyard may-play cast can be offered: as `cardFaces[faceIndex]` (null: the
      * card's primary characteristics), or as a modal DFC's permanent back face ([modalBack]).
      */
-    private data class ExileCastFace(val faceIndex: Int?, val modalBack: CardDefinition? = null)
+    private data class ExileCastFace(
+        val faceIndex: Int?, val modalBack: CardDefinition? = null, val useOtherFixedCost: Boolean = false,
+    )
 
     /**
      * The faces [permissions] let this card be cast as. A prepare-spell copy is its prepare spell
@@ -1147,7 +1163,12 @@ class CastFromZoneEnumerator(
             permissions.mapNotNullTo(this) { p -> p.castFaceIndex?.takeIf { cardDef?.cardFaces?.getOrNull(it) != null } }
         }
         return buildList {
-            if (cardDef?.isSplit != true && permissions.any { it.authorizesFace(null, cardDef) }) add(ExileCastFace(null))
+            if (cardDef?.isSplit != true && permissions.any { it.authorizesFace(null, cardDef) }) {
+                add(ExileCastFace(null))
+                if (container.get<PlayWithFixedAlternativeManaCostComponent>()?.otherFixedCost != null) {
+                    add(ExileCastFace(null, useOtherFixedCost = true))
+                }
+            }
             faceIndices.sorted()
                 .filter { fromGraveyard || !AftermathCasts.isAftermathFace(cardDef, it) }
                 .filter { i -> permissions.any { it.authorizesFace(i, cardDef) } }
@@ -1249,6 +1270,7 @@ class CastFromZoneEnumerator(
             // "…and mana of any type can be spent to cast that spell" (Null Summoner,
             // CR 609.4b) — the same relaxation CastCostPayer applies at payment.
             val relaxation = if (grantAbility.withAnyManaType) com.wingedsheep.engine.legalactions.utils.SpellManaRelaxation.ANY_TYPE
+                else if (grantAbility.withAnyManaColor) com.wingedsheep.engine.legalactions.utils.SpellManaRelaxation.ANY_COLOR
                 else context.castPermissionUtils.spellManaRelaxation(state, playerId, exiledId)
             fun permitted(cost: ManaCost): ManaCost = relaxation?.relax(cost) ?: cost
             val effectiveCost = if (freeCastFromGranter) null else permitted(pricing?.min ?: exiledCard.manaCost)
@@ -2803,7 +2825,7 @@ class CastFromZoneEnumerator(
             val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: continue
             if (cardComponent.typeLine.isLand) continue
             val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId) ?: continue
-            val blitz = cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Blitz>().firstOrNull() ?: continue
+            val blitz = context.grantedKeywordResolver.blitz(state, playerId, cardDef, cardId) ?: continue
             if (!zones.hasBlitzPermission(state, playerId, cardId)) continue
             enumerateKeywordAlternativeCast(
                 context, result, cardId, cardComponent, cardDef, zone,
@@ -3227,7 +3249,7 @@ class CastFromZoneEnumerator(
             // options read differently when riders differ.
             val riderSelection = GraveyardCastRiderSelection(
                 permission.entersWithCounter, permission.addedSubtypeOnEntry, permission.exileCastThisWay,
-                permission.additionalCost, permission.grantedAbilityOnEntry
+                permission.additionalCost, permission.grantedAbilityOnEntry, permission.withAnyManaColor
             )
             val riderSuffix = graveyardRiderSuffix(permission)
 
@@ -3286,12 +3308,13 @@ class CastFromZoneEnumerator(
                 )
 
                 // Collapse permissions indistinguishable to the player (same card, life cost, rider, extra cost).
-                if (!emitted.add("$cardId|${form.faceIndex}|$lifeCost|${permission.entersWithCounter}|${permission.addedSubtypeOnEntry}|${permission.exileCastThisWay}|${permission.additionalCost}|${permission.grantedAbilityOnEntry}")) continue
+                if (!emitted.add("$cardId|${form.faceIndex}|$lifeCost|${permission.entersWithCounter}|${permission.addedSubtypeOnEntry}|${permission.exileCastThisWay}|${permission.additionalCost}|${permission.grantedAbilityOnEntry}|${permission.withAnyManaColor}")) continue
 
                 val pricing = listedPricing.reducedBy(owed.maxReduction)
-                val effectiveCost = pricing.min
+                fun payable(cost: ManaCost) = if (permission.withAnyManaColor) cost.relaxColoredRequirements() else cost
+                val effectiveCost = payable(pricing.min)
                 val costString = effectiveCost.toString()
-                val costByTargetCount = pricing.byCountStrings()
+                val costByTargetCount = pricing.byCount?.mapValues { payable(it.value).toString() }
                 val canAfford = context.manaSolver.canPay(state, playerId, effectiveCost, precomputedSources = context.availableManaSources)
 
                 if (!canAfford) {
@@ -3374,6 +3397,7 @@ class CastFromZoneEnumerator(
      */
     private fun graveyardRiderSuffix(permission: MayCastFromGraveyard): String {
         val parts = buildList {
+            if (permission.withAnyManaColor) add("spend mana as any color")
             permission.additionalCost?.let { add(it.description.replaceFirstChar { c -> c.lowercase() }) }
             permission.entersWithCounter?.let { add("enters with a ${it.name.lowercase()} counter") }
             permission.addedSubtypeOnEntry?.let { add("becomes a $it") }

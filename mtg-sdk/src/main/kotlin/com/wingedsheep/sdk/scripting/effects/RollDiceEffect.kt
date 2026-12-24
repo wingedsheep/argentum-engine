@@ -31,6 +31,12 @@ data class RollDiceEffect(
     val resultCounts: Map<String, Set<Int>> = emptyMap(),
     val modifier: DynamicAmount = DynamicAmount.Fixed(0),
     val storeTotalAs: String? = null,
+    /** Publish individual kept results, in rolled order, to these pipeline slots. */
+    val storeResultsAs: List<String> = emptyList(),
+    /** Ignore this many of the lowest dice, in addition to any replacement. */
+    val ignoreLowest: Int = 0,
+    /** Capture all players tied for the highest kept result. */
+    val storeHighestPlayersAs: String? = null,
 ) : Effect {
     init { require(sides > 0) { "A die must have at least one side" } }
     override fun applyTextReplacement(replacer: com.wingedsheep.sdk.scripting.text.TextReplacer): Effect {

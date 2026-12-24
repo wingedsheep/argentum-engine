@@ -680,6 +680,8 @@ data class CastAnyNumberFromCollectionWithoutPayingCostEffect(
     val playLands: Boolean = false,
     val insteadOfGraveyard: AfterResolveDestination? = null,
     val storeCastTo: String? = null,
+    /** Evaluated once, before the first choice. Each continuation carries the remaining fixed budget. */
+    val dynamicManaValueBudget: DynamicAmount? = null,
 ) : Effect {
     override val description: String = buildString {
         append(if (playLands) "Play lands and cast spells from among " else "Cast ")
@@ -691,6 +693,7 @@ data class CastAnyNumberFromCollectionWithoutPayingCostEffect(
             }
         )
         if (maxTotalManaValue != null) append(" with total mana value $maxTotalManaValue or less")
+        dynamicManaValueBudget?.let { append(" with total mana value ${it.description} or less") }
         if (!payManaCost) append(" without paying their mana costs")
         when (insteadOfGraveyard) {
             AfterResolveDestination.EXILE -> append(". If those spells would be put into a graveyard, exile them instead")

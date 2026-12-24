@@ -266,6 +266,8 @@ data class EntitySnapshot(
      * [com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttacking].
      */
     val wasAttacking: Boolean = false,
+    /** Goad is a designation, so it cannot be recovered from the departed creature's keywords. */
+    val wasGoaded: Boolean = false,
     /**
      * True if this permanent was a blocking creature (CR 509.1g) at capture time — the blocking
      * half of [wasAttacking]. Frozen because damage that kills a blocker moves it (and tears down

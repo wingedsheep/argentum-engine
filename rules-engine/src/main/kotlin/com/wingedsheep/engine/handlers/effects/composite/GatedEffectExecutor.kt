@@ -637,7 +637,7 @@ class GatedEffectExecutor(
             ?: context.controllerId
 
         if (!gate.additionalManaCost.isEmpty() && !manaSolver.canPay(
-                state, playerId, gate.additionalManaCost, allowPhyrexianLife = false,
+                state, playerId, gate.additionalManaCost.withXAs(0), allowPhyrexianLife = false,
                 spellContext = SpellPaymentContext.forResolutionXCost(gate.additionalManaCost),
             )) {
             return effect.otherwise

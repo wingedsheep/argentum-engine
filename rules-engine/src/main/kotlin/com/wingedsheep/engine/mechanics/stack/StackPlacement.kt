@@ -352,6 +352,7 @@ internal object StackPlacement {
                     isLoyalty = isLoyalty,
                     loyaltyCountersRemoved = loyaltyCountersRemoved,
                     keyword = ability.activatedAbility?.keyword,
+                    spentManaSubtypes = ability.manaSpent.provenance.spentSubtypes,
                     sourceLastKnown = sourceLastKnown,
                     sourceZone = sourceZone,
                 )

@@ -43,6 +43,10 @@ class TakeDesignationExecutor : EffectExecutor<TakeDesignationEffect> {
             PlayerDesignation.INITIATIVE ->
                 InitiativeService.take(state, targetId, cardName ?: InitiativeService.SOURCE_NAME)
         }
+        val barred = effect.barredUntilEndOfTurn?.let { context.resolveTarget(it, state) }
+        if (barred != null && effect.designation == PlayerDesignation.MONARCH) {
+            return EffectResult.success(newState.copy(barredFromMonarchThisTurn = newState.barredFromMonarchThisTurn + barred), events)
+        }
         return EffectResult.success(newState, events)
     }
 }

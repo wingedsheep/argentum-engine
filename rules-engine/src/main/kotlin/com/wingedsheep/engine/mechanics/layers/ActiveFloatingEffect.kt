@@ -610,7 +610,8 @@ sealed interface SerializableModification {
         val otherThan: EntityId? = null,
         @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-        val defenderRef: com.wingedsheep.engine.state.ObjectRef? = null
+        val defenderRef: com.wingedsheep.engine.state.ObjectRef? = null,
+        val namedPlayer: EntityId? = null
     ) : SerializableModification
 
     /**
@@ -1113,6 +1114,7 @@ fun SerializableModification.toModification(): Modification = when (this) {
         MustAttackDefender.PlayerOtherThanYou ->
             otherThan?.let { Modification.SetMustAttackOtherThan(it) } ?: Modification.SetMustAttack
         // Never built: MustAttackGroupEffect rejects it, as a resolved effect has no attached source.
+        MustAttackDefender.OpponentWithMostLife,
         MustAttackDefender.EnchantedCreatureController -> Modification.SetMustAttack
         // MustAttackGroupExecutor always records the source; without one there's nothing to attack.
         MustAttackDefender.Source -> defenderRef?.let { Modification.SetMustAttackDefender(it) } ?: Modification.NoOp

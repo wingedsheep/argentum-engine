@@ -88,6 +88,12 @@ object ManaColorSetResolver {
             ?: return emptySet()
         val colors = mutableSetOf<Color>()
         for (commanderId in registry.commanderIds) {
+            val identity = state.getEntity(commanderId)
+                ?.get<com.wingedsheep.engine.state.components.identity.CommanderComponent>()?.colorIdentity
+            if (identity != null) {
+                colors.addAll(identity)
+                continue
+            }
             val card = state.getEntity(commanderId)?.get<CardComponent>() ?: continue
             val def = cardRegistry.getCard(card.cardDefinitionId) ?: continue
             colors.addAll(def.colorIdentity)

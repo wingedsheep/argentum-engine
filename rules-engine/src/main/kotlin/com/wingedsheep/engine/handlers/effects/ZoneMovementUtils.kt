@@ -1256,6 +1256,22 @@ object ZoneMovementUtils {
         // instead …'" — Elemental Expressionist), so it redirects only the holder itself.
         for (grant in state.grantedReplacementEffects) {
             val effect = grant.replacement
+            if (effect is RedirectZoneChangeWith) {
+                if (effect.selfOnly && grant.entityId != entityId) continue
+                val event = effect.appliesTo as? com.wingedsheep.sdk.scripting.EventPattern.ZoneChangeEvent ?: continue
+                if (event.to != null && event.to != toZone) continue
+                if (event.from != null && event.from != fromZone) continue
+                if (!effect.selfOnly && !matchesZoneChangeFilter(
+                        state, entityId, container, event.filter, grant.controllerId,
+                        battlefieldSourceState, grant.entityId, enteringIsCreature,
+                    )) continue
+                return ZoneChangeRedirectResult(
+                    effect.newDestination, effect.additionalEffect, grant.controllerId,
+                    effectSourceId = grant.entityId,
+                    linkSourceId = grant.entityId.takeIf { effect.linkToSource && effect.newDestination == Zone.EXILE },
+                    riderTiming = effect.riderTiming,
+                )
+            }
             if (effect !is RedirectZoneChange || effect.optional) continue
             if (effect.selfOnly && grant.entityId != entityId) continue
 

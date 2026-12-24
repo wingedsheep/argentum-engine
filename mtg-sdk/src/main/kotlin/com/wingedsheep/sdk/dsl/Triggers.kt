@@ -230,12 +230,18 @@ class ObjectTriggerSubject internal constructor(
      * (`changesZone(to = Zone.GRAVEYARD)`), "is put into your hand from your library". Battlefield
      * moves are [enters] / [leaves] / [dies].
      */
-    fun changesZone(from: Zone? = null, to: Zone? = null, excludeTo: Zone? = null): TriggerSpec {
+    fun changesZone(
+        from: Zone? = null,
+        to: Zone? = null,
+        excludeTo: Zone? = null,
+        excludeFrom: Zone? = null,
+    ): TriggerSpec {
+        require(excludeFrom == null || from == null) { "use either from or excludeFrom" }
         require(from != Zone.BATTLEFIELD && to != Zone.BATTLEFIELD) {
             "a battlefield zone change is enters()/leaves()/dies()"
         }
         require(from != null || to != null) { "changesZone() needs a from or a to zone" }
-        return spec(ZoneChangeEvent(filter = filterOrAny, from = from, to = to, excludeTo = excludeTo))
+        return spec(ZoneChangeEvent(filter = filterOrAny, from = from, to = to, excludeTo = excludeTo, excludeFrom = excludeFrom))
     }
 
     // ---- Combat ------------------------------------------------------------------------------
@@ -853,9 +859,11 @@ class BatchTriggerSubject internal constructor(
      * "deal combat damage to an opponent" — [dealCombatDamageToAPlayer] counting only your
      * opponents; once per opponent hit, bound as `Player.TriggeringPlayer` (Parapet Thrasher).
      */
-    fun dealCombatDamageToAnOpponent(): TriggerSpec {
+    fun dealCombatDamageToAnOpponent(anyController: Boolean = false): TriggerSpec {
         noOther("dealCombatDamageToAnOpponent")
-        return spec(OneOrMoreDealCombatDamageToPlayerEvent(sourceFilter = filter, toOpponents = true))
+        return spec(OneOrMoreDealCombatDamageToPlayerEvent(
+            sourceFilter = filter, toOpponents = true, anyController = anyController
+        ))
     }
 
     /**
@@ -966,9 +974,14 @@ class BatchTriggerSubject internal constructor(
     fun putIntoExile(
         from: Set<Zone> = setOf(Zone.GRAVEYARD, Zone.BATTLEFIELD),
         includeTokens: Boolean = false,
+        fromYourZones: Set<Zone> = emptySet(),
+        exiledByYourEffectFrom: Set<Zone> = emptySet(),
     ): TriggerSpec {
         noOther("putIntoExile")
-        return spec(CardsPutIntoExileEvent(fromZones = from, filter = filter, includeTokens = includeTokens))
+        return spec(CardsPutIntoExileEvent(
+            fromZones = from, filter = filter, includeTokens = includeTokens,
+            fromYourZones = fromYourZones, exiledByYourEffectFrom = exiledByYourEffectFrom,
+        ))
     }
 }
 
@@ -983,9 +996,9 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
      * to the face the die displays before modifiers — `naturalResult = 20` is "whenever you roll a
      * natural 20" (Critical Hit).
      */
-    fun rollsDie(minimumResult: Int? = null, maximumResult: Int? = null, naturalResult: Int? = null): TriggerSpec {
+    fun rollsDie(minimumResult: Int? = null, maximumResult: Int? = null, naturalResult: Int? = null, highestNatural: Boolean = false): TriggerSpec {
         only("rollsDie", Player.You, Player.EachOpponent, Player.Each, Player.Any)
-        return spec(EventPattern.DieRolledEvent(player, minimumResult, maximumResult, naturalResult = naturalResult))
+        return spec(EventPattern.DieRolledEvent(player, minimumResult, maximumResult, naturalResult = naturalResult, highestNatural = highestNatural))
     }
 
     /**
@@ -1116,6 +1129,7 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
         excludeManaAbilities: Boolean = false,
         tapInCost: TapSymbolInCost? = null,
         keywords: Set<com.wingedsheep.sdk.core.Keyword> = emptySet(),
+        paidWithManaFrom: com.wingedsheep.sdk.core.Subtype? = null,
     ): TriggerSpec = spec(
         AbilityActivatedEvent(
             player = player,
@@ -1128,6 +1142,7 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
             requireLoyalty = loyalty || minLoyaltyRemoved > 0,
             minLoyaltyRemoved = minLoyaltyRemoved,
             keywords = keywords,
+            paidWithManaFrom = paidWithManaFrom,
         )
     )
 
