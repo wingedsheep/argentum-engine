@@ -2444,8 +2444,9 @@ class TriggerMatcher(
             Player.EachAttackedPlayer -> eventPlayerId in com.wingedsheep.engine.mechanics.combat.CombatDefenders.attackedPlayersInApnapOrder(state)
             Player.You -> eventPlayerId == controllerId
             Player.Each -> true
-            Player.EachOpponent -> state.isOpponentOf(eventPlayerId, controllerId)
-            Player.EachOtherPlayer -> eventPlayerId != controllerId && eventPlayerId in state.activePlayers
+            // Asked of something that happened, so a player it knocked out of the game still counts.
+            Player.EachOpponent -> state.areOpponents(eventPlayerId, controllerId)
+            Player.EachOtherPlayer -> eventPlayerId != controllerId
             Player.EachTeammate -> eventPlayerId in state.getTeammates(controllerId)
             Player.EnchantedPlayer ->
                 sourceId == null || TargetResolutionUtils.enchantedPlayer(sourceId, state) == eventPlayerId

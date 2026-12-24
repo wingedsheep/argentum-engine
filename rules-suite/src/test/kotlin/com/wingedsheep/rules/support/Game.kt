@@ -44,6 +44,8 @@ class Game(
     commander: CardDefinition? = null,
     companion: CardDefinition? = null,
     alsoExisting: List<CardDefinition> = emptyList(),
+    /** Stops where players look at their opening hands and may still mulligan. */
+    openingHands: Boolean = false,
 ) {
     val driver = GameTestDriver()
     val seats: List<Seat>
@@ -64,9 +66,12 @@ class Game(
         val teams = if (format.sharesTeamLife || format is Format.TeamVsTeam) (0 until players).chunked(2) else null
         seats = driver.initMultiplayer(
             decks, format = format, commanders = leader?.let { List(players) { _ -> it.name } }.orEmpty(), teams = teams,
+            skipMulligans = !openingHands,
         ).map { Seat(this, it) }
-        seats.forEach { seat -> seat.hand.forEach { it.putInto(Zone.LIBRARY) } }
-        advanceTo(Step.PRECOMBAT_MAIN)
+        if (!openingHands) {
+            seats.forEach { seat -> seat.hand.forEach { it.putInto(Zone.LIBRARY) } }
+            advanceTo(Step.PRECOMBAT_MAIN)
+        }
     }
 
     val state: GameState get() = driver.state
@@ -279,7 +284,11 @@ class Game(
     fun chooseOption(index: Int) = answer(OptionChosenResponse(pending<ChooseOptionDecision>().id, index))
 
     fun chooseTargets(vararg targets: Target) =
-        answer(TargetsResponse(pending<ChooseTargetsDecision>().id, mapOf(0 to targets.map { it.id })))
+        chooseTargetsEach(targets.toList())
+
+    /** Answers a prompt for several "target ..."s at once, one list for each. */
+    fun chooseTargetsEach(vararg targets: List<Target>) =
+        answer(TargetsResponse(pending<ChooseTargetsDecision>().id, targets.withIndex().associate { (i, chosen) -> i to chosen.map { it.id } }))
 
     /** Selects cards or permanents, from whichever selection prompt is open. */
     fun choose(vararg chosen: Target) {

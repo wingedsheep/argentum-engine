@@ -1123,6 +1123,9 @@ class TargetValidator(
         if (target.spellEntityId !in state.stack) {
             return "Target spell not on the stack"
         }
+        if (!state.isSpellOnStack(target.spellEntityId) && !StackObjectTargeting.permitsAbilities(filter.baseFilter)) {
+            return "Target must be a spell, not an ability"
+        }
 
         // Use unified filter with projected state (face-down spells need projection to be seen as
         // creatures); sourceId lets source-relative predicates evaluate (Goblin Artisans'
@@ -1206,6 +1209,7 @@ class TargetValidator(
                 if (target.spellEntityId !in state.stack) {
                     return "Target spell not on the stack"
                 }
+                if (!state.isSpellOnStack(target.spellEntityId)) return "Target must be a spell, not an ability"
                 val spellFilter = requirement.spellFilter
                 if (spellFilter != null) {
                     val projected = state.projectedState

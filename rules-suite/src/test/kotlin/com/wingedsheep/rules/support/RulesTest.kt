@@ -69,9 +69,10 @@ abstract class RulesTest(body: RulesTest.() -> Unit) : FunSpec() {
             format: Format = Format.Standard,
             commander: CardDefinition? = null,
             companion: CardDefinition? = null,
+            openingHands: Boolean = false,
             body: Game.() -> Unit,
         ) {
-            rules += Rule(cr, behaviour, { Game(players, format, commander, companion) }, body)
+            rules += Rule(cr, behaviour, { Game(players, format, commander, companion, openingHands = openingHands) }, body)
         }
 
         /** Something the engine's vocabulary means that no single rule states. */
