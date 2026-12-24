@@ -29,7 +29,7 @@ class BoneyardScourgeScenarioTest : ScenarioTestBase() {
                 .build()
             game.castSpell(1, "Damnation").error shouldBe null
             game.resolveStack()
-            game.hasPendingDecision() shouldBe false
+            game.getPendingDecision() shouldBe null
             game.isInGraveyard(1, "Boneyard Scourge") shouldBe true
         }
     }

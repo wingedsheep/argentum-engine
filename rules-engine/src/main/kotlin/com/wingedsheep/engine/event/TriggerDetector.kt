@@ -2555,6 +2555,13 @@ class TriggerDetector(
                     event.entityId == entityId &&
                     matcher.battlefieldExitAtoms(ability.trigger).isNotEmpty()
                 ) continue
+                // Nor does one see a permanent that left with its own source, or before it: the card
+                // wasn't in this zone yet (Boneyard Scourge dying alongside another Dragon, ruling 2017-08-25).
+                val sourceDeparture = battlefieldDepartures[entityId]
+                if (sourceDeparture != null && event is ZoneChangeEvent && event.isBattlefieldDeparture &&
+                    matcher.battlefieldExitAtoms(ability.trigger).isNotEmpty() &&
+                    deathAndLeaveDetector.leftNoLaterThan(event, sourceDeparture)
+                ) continue
                 // One watching *another* permanent leave (Nether Traitor) looks back too: it doesn't
                 // trigger if a Yixlid Jailer leaving alongside had already taken the ability.
                 if (indexBefore !== index && event is ZoneChangeEvent && event.isBattlefieldDeparture &&

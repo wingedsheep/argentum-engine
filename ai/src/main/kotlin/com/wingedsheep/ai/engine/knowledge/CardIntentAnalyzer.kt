@@ -4468,7 +4468,11 @@ object CardIntentAnalyzer {
         // "You gain protection from everything until your next turn" (The One Ring, Teferi's
         // Protection): the player-side shield, read as [GrantHexproofToController]'s static form is.
         is com.wingedsheep.sdk.scripting.effects.GrantPlayerProtectionEffect ->
-            if (effect.target == EffectTarget.Controller || effect.target == EffectTarget.PlayerRef(Player.You)) {
+            // Protection from a player also reaches permanents (Guardian Archon's "target permanent
+            // you control"): the same shield, on something that can be in a fight.
+            if (effect.target == EffectTarget.Controller || effect.target == EffectTarget.PlayerRef(Player.You) ||
+                (effect.fromPlayer != null && effect.target !is EffectTarget.PlayerRef)
+            ) {
                 setOf(IntentTag.PROTECTION)
             } else {
                 emptySet()

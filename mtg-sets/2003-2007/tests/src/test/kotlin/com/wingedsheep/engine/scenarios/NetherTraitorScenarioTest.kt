@@ -93,7 +93,7 @@ class NetherTraitorScenarioTest : ScenarioTestBase() {
                     .withPlayers("Player", "Opponent")
                     .withCardInHand(1, "Wrath of God")
                     .withLandsOnBattlefield(1, "Plains", 4)
-                    .withLandsOnBattlefield(1, "Swamp", 1)
+                    .withLandsOnBattlefield(1, "Swamp", 3)
                     .withCardOnBattlefield(1, "Nether Traitor")
                     .withCardOnBattlefield(1, "Grizzly Bears")
                     .withActivePlayer(1)

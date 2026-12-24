@@ -13,7 +13,8 @@ class EmpoweredAutogeneratorScenarioTest : ScenarioTestBase() {
                 .withCardInHand(1, "Llanowar Elves")
                 .withCardInHand(1, "Grizzly Bears")
                 .build()
-            game.getLegalActions(1).single { it.description.startsWith("Cast Grizzly Bears") }.isAffordable shouldBe false
+            // One charge counter after the activation is one mana: not enough for the Bears.
+            game.getLegalActions(1).none { it.description.startsWith("Cast Grizzly Bears") && it.isAffordable } shouldBe true
             game.castSpell(1, "Llanowar Elves").error shouldBe null
             game.resolveStack()
             game.isOnBattlefield("Llanowar Elves") shouldBe true

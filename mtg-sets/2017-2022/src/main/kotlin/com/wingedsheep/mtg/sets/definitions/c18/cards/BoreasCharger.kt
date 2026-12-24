@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.minus
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
@@ -15,7 +16,6 @@ import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.TargetOpponent
-import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 val BoreasCharger = card("Boreas Charger") {
     manaCost = "{2}{W}"
@@ -42,9 +42,7 @@ val BoreasCharger = card("Boreas Charger") {
                 prompt = "Choose an opponent who controls more lands than you",
             )
             ifNotEmpty(opponent) {
-                val count = DynamicAmount.Subtract(
-                    DynamicAmounts.battlefield(opponent.asPlayers, GameObjectFilter.Land).count(), you,
-                )
+                val count = DynamicAmounts.battlefield(opponent.asPlayers, GameObjectFilter.Land).count() - you
                 val library = gather(CardSource.FromZone(Zone.LIBRARY, Player.You), search = true)
                 val found = chooseUpTo(
                     count, from = library, filter = GameObjectFilter.Any.withSubtype("Plains"),

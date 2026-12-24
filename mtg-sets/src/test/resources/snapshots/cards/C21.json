@@ -2848,7 +2848,8 @@
                 ],
                 "restrictions": [
                     "Once"
-                ]
+                ],
+                "descriptionOverride": "Reveal the player you chose: You and target permanent you control each gain protection from the chosen player until end of turn."
             }
         ],
         "replacementEffects": [

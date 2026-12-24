@@ -208,7 +208,7 @@ data class GrantPlayerProtectionEffect(
 
     override val description: String = buildString {
         append(target.description)
-        append(" gains protection from ")
+        append(if (target == EffectTarget.Controller) " gain protection from " else " gains protection from ")
         append(fromPlayer?.description ?: scope.protectionDescription())
         if (duration.description.isNotEmpty()) append(" ${duration.description}")
     }

@@ -36,6 +36,8 @@ val GuardianArchon = card("Guardian Archon") {
         effect = Effects.GrantProtectionFromPlayer(chosen, duration = Duration.EndOfTurn) then
             Effects.GrantProtectionFromPlayer(chosen, t, Duration.EndOfTurn)
         restrictions = listOf(ActivationRestriction.Once)
+        description = "Reveal the player you chose: You and target permanent you control each gain protection " +
+            "from the chosen player until end of turn."
     }
 
     metadata {

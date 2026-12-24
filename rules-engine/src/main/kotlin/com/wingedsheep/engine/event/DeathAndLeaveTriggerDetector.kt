@@ -90,6 +90,9 @@ class DeathAndLeaveTriggerDetector(
 
         for (ability in abilities) {
             if (!matcher.isDeathTrigger(ability.trigger)) continue
+            // "Whenever a Dragon you control dies while this card is in your graveyard" (Boneyard
+            // Scourge): it wasn't there yet as it died itself.
+            if (ability.binding == TriggerBinding.ANY && Zone.BATTLEFIELD !in ability.activeZones) continue
 
             when (ability.binding) {
                 TriggerBinding.SELF, TriggerBinding.ANY -> {
@@ -158,6 +161,9 @@ class DeathAndLeaveTriggerDetector(
 
             for (ability in abilities) {
                 if (matcher.battlefieldExitAtoms(ability.trigger).isEmpty()) continue
+                // One that functions only from the graveyard (Boneyard Scourge, Nether Traitor) wasn't
+                // functioning while its source was still on the battlefield, so it has nothing to look back to.
+                if (Zone.BATTLEFIELD !in ability.activeZones) continue
                 for ((otherIndex, otherEvent) in departures.withIndex()) {
                     if (otherEvent.entityId == departedId) continue // Skip self
                     // The source saw the other leave only if it was still there: the other left
@@ -188,6 +194,16 @@ class DeathAndLeaveTriggerDetector(
         val event = a.lastKnown?.lookBackGrants?.event ?: return true
         val other = b.lastKnown?.lookBackGrants?.event ?: return true
         return event == other
+    }
+
+    /**
+     * Whether battlefield departure [a] happened in the same event as [b] or an earlier one. Events are
+     * numbered in order; one that doesn't say which it was is taken as simultaneous, as in [sameEvent].
+     */
+    internal fun leftNoLaterThan(a: ZoneChangeEvent, b: ZoneChangeEvent): Boolean {
+        val event = a.lastKnown?.lookBackGrants?.event ?: return true
+        val other = b.lastKnown?.lookBackGrants?.event ?: return true
+        return event <= other
     }
 
     /**
