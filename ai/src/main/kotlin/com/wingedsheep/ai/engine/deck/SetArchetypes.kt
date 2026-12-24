@@ -368,6 +368,29 @@ object SetArchetypes {
                     "Block in groups with Kjeldoran Warrior and Woolly Spider. Return the best creature from either graveyard with Hymn of Rebirth."),
             )
         ),
+        "TSP" to SetSynergies(
+            setCode = "TSP",
+            setName = "Time Spiral",
+            archetypes = listOf(
+                Archetype("Blink Skies", listOf(Color.WHITE, Color.BLUE),
+                    "Riftwing Cloudskate, Cloudchaser Kestrel and Crookclaw Transmuter do something as they enter and then attack in the air, and Momentary Blink uses each of them again, twice with its blue flashback. Castle Raptors holds the ground while the fliers win the race."),
+                Archetype("Flash Control", listOf(Color.BLUE, Color.BLACK),
+                    "Pass the turn with your mana up: Mystical Teachings finds any instant or flash card, from Tendrils of Corruption and Sudden Death to Draining Whelk, and does it again from the graveyard. Looter il-Kor and Careful Consideration keep the answers coming."),
+                Archetype("Madness", listOf(Color.BLACK, Color.RED),
+                    "Trespasser il-Vec, Urborg Syphon-Mage, Flowstone Channeler and Lightning Axe turn discarding into an advantage, casting Dark Withering and Gorgon Recluse for one or two mana. Strangling Soot and its flashback clear the way for the attackers."),
+                Archetype("Sliver Rush", listOf(Color.RED, Color.GREEN),
+                    "Every Sliver shares its ability with the rest: Bonesplitter Sliver and Might Sliver make them all bigger, Two-Headed Sliver makes them hard to block, and Firewake Sliver lets new arrivals attack at once. Gemhide Sliver fixes your mana for Slivers in other colours.",
+                    creatureTypes = listOf("Sliver")),
+                Archetype("Thallids", listOf(Color.BLACK, Color.GREEN),
+                    "Thallid Germinator, Deathspore Thallid and Savage Thallid grow spore counters into Saprolings, and Sporesower Thallid feeds every Fungus at once. Sacrifice the tokens to shrink blockers and grow attackers, or let Thelonite Hermit pump the whole team.",
+                    creatureTypes = listOf("Fungus", "Saproling")),
+                Archetype("Flanking Knights", listOf(Color.RED, Color.WHITE),
+                    "Benalish Cavalry, Blazing Blade Askari and Knight of the Holy Nimbus shrink whatever blocks them, and Cavalry Master gives them flanking a second time. Rift Bolt and Griffin Guide finish what the early Knights start.",
+                    creatureTypes = listOf("Knight")),
+                Archetype("Storm", listOf(Color.BLUE, Color.RED),
+                    "Suspend Rift Bolt and Errant Ephemeron so they arrive on the turn you want, chain cheap spells like Think Twice and Snapback, then copy Empty the Warrens or Grapeshot for each one. Coal Stoker's mana makes the big turn bigger."),
+            )
+        ),
         "FUT" to SetSynergies(
             setCode = "FUT",
             setName = "Future Sight",
