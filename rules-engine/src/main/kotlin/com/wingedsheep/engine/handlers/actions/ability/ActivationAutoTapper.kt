@@ -1,6 +1,6 @@
 package com.wingedsheep.engine.handlers.actions.ability
 
-import com.wingedsheep.engine.mechanics.mana.withReservedSnowBonus
+import com.wingedsheep.engine.mechanics.mana.withTapProduction
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.mechanics.mana.ManaAbilitySideEffectExecutor
 import com.wingedsheep.engine.mechanics.mana.ManaPool
@@ -90,7 +90,6 @@ internal class ActivationAutoTapper(
             ?: return null
 
         var currentState = state
-        var currentPool = pool
         val events = mutableListOf<GameEvent>()
 
         for (source in solution.sources) {
@@ -109,58 +108,7 @@ internal class ActivationAutoTapper(
             )?.let(events::add)
         }
 
-        val sourceTags = solution.sources.associate { it.entityId to
-            com.wingedsheep.engine.handlers.effects.mana.ManaProvenanceTracker.sourceTag(state, it.entityId) }
-
-        // Add produced mana to floating pool so costHandler.payAbilityCost can consume it.
-        // When the source's ability is restricted (e.g. Steelswarm Operator's
-        // {T}: Add {U}{U} restricted to artifact-source ability activations), tag the
-        // produced mana with that restriction. payAbilityCost will preferentially spend
-        // the eligible restricted mana for the cost — and any unconsumed remainder stays
-        // restricted in the pool instead of laundering into unrestricted mana.
-        for (source in solution.sources) {
-            // A tapped source may legitimately have no manaProduced entry: ManaSolver taps
-            // extra sources to pay the *internal* activation cost of a mana ability (e.g. the
-            // {1} in Hidden Grotto's "{1}, {T}: Add one mana of any color"). That mana is
-            // consumed by the ability's own cost rather than flowing into the spell/ability
-            // payment pool, so the solver intentionally omits it from manaProduced. Such a
-            // source is still tapped above; it just contributes nothing to the pool here.
-            val production = solution.manaProduced[source.entityId] ?: continue
-            val color = production.color
-            val restriction = if (color != null) {
-                source.colorRestrictions[color] ?: source.restriction
-            } else source.restriction
-            currentPool = when {
-                color != null && restriction != null ->
-                    production.coloredAmounts.entries.fold(currentPool) { pool, (unitColor, amount) ->
-                        pool.addRestricted(unitColor, amount, restriction).let { tagged ->
-                            tagged.copy(restrictedMana = tagged.restrictedMana.dropLast(amount) +
-                                tagged.restrictedMana.takeLast(amount).map { it.copy(source = sourceTags.getValue(source.entityId)) })
-                        }
-                    }
-                else -> currentPool.addProduction(production).let { produced ->
-                    val tag = sourceTags.getValue(source.entityId)
-                    produced.copy(manaUnits = produced.manaUnits +
-                        List(if (color == null) 0 else production.amount) { com.wingedsheep.engine.mechanics.mana.ManaUnit(color, tag) } +
-                        production.extraColors.flatMap { (extra, n) -> List(n) { com.wingedsheep.engine.mechanics.mana.ManaUnit(extra, tag) } } +
-                        List(production.colorless) { com.wingedsheep.engine.mechanics.mana.ManaUnit(null, tag) })
-                }
-            }
-        }
-
-        // Add per-source bonus mana from AdditionalManaOnSourceTap auras/statics (e.g.,
-        // Lavaleaper: tapping a basic land adds an extra mana of its produced color).
-        // Unlike the cast flow — which uses solve's internal accounting as the payment —
-        // the activate flow funnels all produced mana through the pool and then deducts
-        // the cost via payAbilityCost, so the *total* bonus from tapping must land in the
-        // pool. solution.remainingBonusMana would drop any bonus consumed during solve.
-        // (Multi-mana excess is already included via manaProduced.amount above.)
-        // Aura bonus mana is unrestricted — the source's restriction belongs to the
-        // printed ability, not to the aura-granted extras.
-        for (source in solution.sources) {
-            for ((color, amount) in source.fixedBonusMana) currentPool = currentPool.add(color, amount)
-        }
-        currentPool = currentPool.withReservedSnowBonus(solution)
+        val currentPool = pool.withTapProduction(state, solution)
 
         // Update state with enriched pool — carry restrictedMana and mana-source provenance through
         // so the ability-payment context can spend (and the leftover can stay) restricted, and so the

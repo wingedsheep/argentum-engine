@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.handlers.continuations
 
+import com.wingedsheep.engine.core.OrderedResponse
+import com.wingedsheep.engine.mechanics.cost.PutOnLibraryCost
 import com.wingedsheep.engine.core.suspendForDecision
 import com.wingedsheep.engine.core.ActivateAbilityChooseManaXContinuation
 import com.wingedsheep.engine.core.ActivateAbilityChooseXContinuation
@@ -292,12 +294,7 @@ class ActivateAbilityXCostContinuationResumer(
         return reenter(handler.execute(state, replay), checkForMore)
     }
 
-    /**
-     * Resume after the player picks which hand card(s) to put on top of their library for a
-     * `CostAtom.PutFromHandOnTopOfLibrary` cost (Leashling). Fills the choice into
-     * `costPayment.cardsPutOnLibrary` and re-enters the handler to pay and put the ability on the
-     * stack. A cancel backs out cleanly — nothing has been paid yet.
-     */
+    /** Re-enter with the complete ordered payment only after every choice is made. */
     private fun resumePutOnLibrary(
         state: GameState,
         continuation: ActivateAbilityPutOnLibraryContinuation,
@@ -307,17 +304,24 @@ class ActivateAbilityXCostContinuationResumer(
         if (response is CancelDecisionResponse) {
             return ExecutionResult.success(state.withPriority(continuation.action.playerId))
         }
-        if (response !is CardsSelectedResponse) {
-            return ExecutionResult.error(state, "Expected card-selection response for ActivateAbility PutFromHandOnTopOfLibrary")
-        }
-        val selected = response.selectedCards
-        if (selected.size != continuation.count || selected.toSet().size != selected.size) {
-            return ExecutionResult.error(state, "Expected ${continuation.count} distinct card(s), got ${selected.size}")
-        }
-        if (selected.any { it !in continuation.candidates }) {
-            return ExecutionResult.error(state, "Selected card is not in the list of valid candidates")
-        }
         val action = continuation.action
+        val selected = when (response) {
+            is CardsSelectedResponse -> response.selectedCards
+            is OrderedResponse -> PutOnLibraryCost.placementOrder(response.orderedObjects, continuation.placement)
+            else -> return ExecutionResult.error(state, "Expected cards to put into your library")
+        }
+        if (selected.size != continuation.count || selected.distinct().size != selected.size ||
+            selected.any { it !in continuation.candidates }
+        ) {
+            return ExecutionResult.error(state, "Expected ${continuation.count} distinct eligible cards")
+        }
+        if (response is CardsSelectedResponse && selected.size > 1) {
+            val name = state.getEntity(action.sourceId)?.get<CardComponent>()?.name
+            return PutOnLibraryCost.order(
+                state, action.playerId, DecisionContext(action.sourceId, name, DecisionPhase.CASTING),
+                selected, continuation.placement, continuation.copy(candidates = selected)
+            )
+        }
         val replay = action.copy(
             costPayment = (action.costPayment ?: AdditionalCostPayment())
                 .copy(cardsPutOnLibrary = selected)

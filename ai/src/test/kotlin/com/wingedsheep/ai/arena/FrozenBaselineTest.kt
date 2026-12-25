@@ -218,7 +218,11 @@ class FrozenBaselineTest : FunSpec({
          * Re-blessed 2026-12-24 for a second foretell price adding CastSpell.useOtherFixedCost.
          * Removing only the 14 occurrences of ", useOtherFixedCost=false" reproduces the
          * upstream hash d131a15f3535d0b5. Seat 1 still wins on turn 20 at life -8 / 16.
+         *
+         * Re-blessed 2026-12-25 for the selected flashback and harmonize costs on CastSpell.
+         * All 14 casts recorded ", flashbackAbility=null, harmonizeAbility=null". Removing that
+         * pair alone reproduced d22304c425ac1700. Seat 1 still wins on turn 20 at life -8 / 16.
          */
-        private const val GOLDEN_HASH = "d22304c425ac1700"
+        private const val GOLDEN_HASH = "f9286c46cc22b71b"
     }
 }

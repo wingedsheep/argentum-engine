@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.AlternativeCostType
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
@@ -47,7 +48,11 @@ class SacredFireScenarioTest : ScenarioTestBase() {
 
                 val fire = game.state.getGraveyard(game.player1Id).single()
                 game.execute(
-                    CastSpell(game.player1Id, fire, targets = listOf(ChosenTarget.Player(game.player2Id)))
+                    CastSpell(
+                        game.player1Id, fire, targets = listOf(ChosenTarget.Player(game.player2Id)),
+                        useAlternativeCost = true,
+                        alternativeCostType = AlternativeCostType.FLASHBACK,
+                    )
                 ).error shouldBe null
                 game.resolveStack()
 

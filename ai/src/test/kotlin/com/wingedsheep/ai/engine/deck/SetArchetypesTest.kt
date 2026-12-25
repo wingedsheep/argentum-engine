@@ -206,6 +206,30 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
 
+    "Judgment builds around green and white with a Bird deck in white and blue" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("jud"))
+
+        synergies.setName shouldBe "Judgment"
+        synergies.archetypes.map { it.name } shouldContainExactly listOf(
+            "Phantom Counters",
+            "Birds",
+            "Flying Bears",
+            "Tokens and Burn",
+            "Trample and First Strike",
+            "Threshold Fliers",
+        )
+        synergies.archetypes.map { it.colors.toSet() } shouldContainExactly listOf(
+            setOf(Color.GREEN, Color.WHITE),
+            setOf(Color.WHITE, Color.BLUE),
+            setOf(Color.GREEN, Color.BLUE),
+            setOf(Color.RED, Color.WHITE),
+            setOf(Color.RED, Color.GREEN),
+            setOf(Color.BLUE, Color.BLACK),
+        )
+        synergies.archetypes.filter { it.creatureTypes.isNotEmpty() }.associate { it.name to it.creatureTypes } shouldBe
+            mapOf("Birds" to listOf("Bird"))
+    }
+
     "Urza's Legacy models all ten color pairs without gold signposts" {
         val synergies = requireNotNull(SetArchetypes.getForSet("ulg"))
 

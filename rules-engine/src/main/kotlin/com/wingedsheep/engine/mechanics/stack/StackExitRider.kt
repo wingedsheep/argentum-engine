@@ -26,7 +26,7 @@ object StackExitRider {
      * The zone [container]'s spell must go to instead of wherever it was headed as it leaves the
      * stack, or null when nothing overrides the move. Either an [AfterResolveDestinationComponent]
      * armed for [AfterResolveDestinationComponent.everyStackExit] (aftermath, a granted jump-start),
-     * or a spell cast from the graveyard by paying its flashback or beam me up cost.
+     * or a spell cast from the graveyard by paying its flashback, harmonize or beam me up cost.
      */
     fun overrideZone(container: ComponentContainer): Zone? {
         container.get<AfterResolveDestinationComponent>()?.takeIf { it.everyStackExit }?.let { return it.zone }
@@ -36,12 +36,14 @@ object StackExitRider {
 
     /**
      * Whether [spell] was cast from a graveyard by paying a cost that exiles it on every stack exit
-     * (flashback, beam me up). The cost recorded on the spell decides, not the card's current
+     * (flashback, harmonize, beam me up). The cost recorded on the spell decides, not the card's current
      * abilities, so a conditional flashback whose condition lapsed still exiles (Viral Spawning).
      */
     fun paidGraveyardExileCost(spell: SpellOnStackComponent): Boolean =
         spell.castFromZone == Zone.GRAVEYARD &&
-            (spell.alternativeCost == AlternativeCostType.FLASHBACK || spell.alternativeCost == AlternativeCostType.BEAM_ME_UP)
+            (spell.alternativeCost == AlternativeCostType.FLASHBACK ||
+                spell.alternativeCost == AlternativeCostType.HARMONIZE ||
+                spell.alternativeCost == AlternativeCostType.BEAM_ME_UP)
 
     /**
      * Where a spell being put into its owner's [wanted] hand or library really goes: the exile its

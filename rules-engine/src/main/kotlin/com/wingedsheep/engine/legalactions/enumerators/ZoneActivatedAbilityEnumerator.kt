@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.legalactions.enumerators
 
+import com.wingedsheep.engine.handlers.actions.ability.extractPutOnLibraryCost
+import com.wingedsheep.engine.mechanics.cost.PutOnLibraryCost
 import com.wingedsheep.engine.mechanics.cost.SacrificeCostAssignment
 import com.wingedsheep.engine.state.LifePaymentPurpose
 
@@ -178,6 +180,12 @@ class ZoneActivatedAbilityEnumerator(
                 )
 
                 if (!com.wingedsheep.engine.mechanics.cost.PlayerCounterPayment.canAffordAbility(state, playerId, effectiveCost)) continue
+
+                val libraryCost = effectiveCost.extractPutOnLibraryCost()
+                if (libraryCost != null && PutOnLibraryCost.candidates(
+                        state, playerId, entityId, libraryCost, context.predicateEvaluator
+                    ).size < libraryCost.count
+                ) continue
 
                 // Sacrifice atoms ("Sacrifice a Swamp and a Forest: Return Jarad from your graveyard")
                 // are unpayable without enough permanents — and, with several atoms, without one

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.actions.spell
 
+import com.wingedsheep.engine.mechanics.GraveyardPlay
 import com.wingedsheep.engine.state.permissions.oncePerTurnGranterToSpend
 import com.wingedsheep.engine.state.components.battlefield.controlledActiveStaticAbilities
 import com.wingedsheep.engine.state.components.battlefield.liveStaticAbilities
@@ -10,6 +11,7 @@ import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.GraveyardCastRiderSelection
 import com.wingedsheep.engine.event.GrantedStaticAbility
 import com.wingedsheep.engine.handlers.ConditionEvaluator
+import com.wingedsheep.engine.mechanics.BeamMeUp
 import com.wingedsheep.engine.mechanics.BestowCasts
 import com.wingedsheep.engine.mechanics.DisturbCasts
 import com.wingedsheep.engine.mechanics.FlashTypeGrants
@@ -58,7 +60,6 @@ import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.MayCastFromGraveyard
 import com.wingedsheep.engine.state.components.identity.emblemStaticAbilitiesOf
 import com.wingedsheep.sdk.scripting.MayCastSelfFromZones
-import com.wingedsheep.sdk.scripting.MayPlayPermanentsFromGraveyard
 import com.wingedsheep.sdk.scripting.PlayFromTopOfLibrary
 import com.wingedsheep.sdk.scripting.PlayLandsAndCastFilteredFromTopOfLibrary
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
@@ -185,6 +186,9 @@ class CastZoneResolver(
         cardId: EntityId,
         action: CastSpell? = null
     ): MayCastSelfFromZones? {
+        // Only the unmarked offer uses this permission and pays its tax. A chosen
+        // graveyard grant or per-type allowance carries the cast on its own terms.
+        if (action != null && (action.graveyardCastRider != null || action.graveyardLifeCost != 0)) return null
         val container = state.getEntity(cardId) ?: return null
         // A card exiled face down has no characteristics (CR 406.3a): its own cast permission is
         // gone with them, whatever the hidden card says — mirrors the enumerator gate.
@@ -201,7 +205,8 @@ class CastZoneResolver(
             .filterIsInstance<MayCastSelfFromZones>()
             .firstOrNull { ability ->
                 val inNamedZone = ability.zones.any { zone ->
-                    cardId in state.getZone(ZoneKey(playerId, zone))
+                    if (zone == Zone.GRAVEYARD) GraveyardPlay.contains(state, playerId, cardId)
+                    else cardId in state.getZone(ZoneKey(playerId, zone))
                 }
                 inNamedZone && castsUsing(action, ability.castUsing) &&
                     // A permission priced as an alternative cost carries only a cast that announces
@@ -209,7 +214,6 @@ class CastZoneResolver(
                     // (Muldrotha) at the printed cost — and never one announcing a different
                     // alternative cost (only one alternative cost per spell).
                     (ability.alternativeManaCost == null || announcesSelfZoneCost(action)) &&
-                    !yieldsToAnotherPermission(state, playerId, cardId, cardComponent, ability, action) &&
                     (ability.condition == null ||
                     conditionEvaluator.evaluate(
                         state,
@@ -217,28 +221,6 @@ class CastZoneResolver(
                         EffectContext(sourceId = cardId, controllerId = playerId)
                     ))
             }
-    }
-
-    /**
-     * Whether a permission that changes the cast's price ([MayCastSelfFromZones.costModification],
-     * Risen Executioner's "if you pay {1} more …") stands aside so the cast goes through another
-     * permission at the printed cost. Each permission is its own authorization, and the player
-     * picks the one they cast by (Gisa and Geralf's ruling), so the tax binds only a cast this permission carries:
-     * never one that announced a graveyard-cast grant (Gisa and Geralf — its offers always stamp
-     * [CastSpell.graveyardCastRider]), nor a plain cast Muldrotha's permission covers, which shares
-     * this permission's unannounced action and so is read as the cheaper route.
-     */
-    private fun yieldsToAnotherPermission(
-        state: GameState,
-        playerId: EntityId,
-        cardId: EntityId,
-        cardComponent: CardComponent,
-        ability: MayCastSelfFromZones,
-        action: CastSpell?,
-    ): Boolean {
-        if (ability.costModification == null || action == null) return false
-        if (action.graveyardCastRider != null) return true
-        return hasMayPlayPermanentFromGraveyardPermission(state, playerId, cardId, cardComponent)
     }
 
     private fun announcesSelfZoneCost(action: CastSpell?): Boolean =
@@ -297,30 +279,83 @@ class CastZoneResolver(
     }
 
     /**
-     * True when a cast of a card in a graveyard or exile goes through a route of the card's own
-     * rather than a granted permission: an announced alternative cost that is a graveyard route
-     * of its own (and that this card really has — a bare `useAlternativeCost` doesn't count), the
-     * card's own `MayCastSelfFromZones`, Muldrotha, flashback or harmonize. Any other alternative
-     * cost (evoke, dash, …) is still cast through the grant: retrace is not an alternative cost
-     * (CR 702.81a), so the two combine. Kept in step with `CastValidator.castSource`'s route order.
+     * Pick a single permission before payment. The cost, entry rider and allowance all follow
+     * that choice. Explicit offers stay distinct even if a creature can also cast itself.
+     * With no choice supplied, prefer an intrinsic permission over a per-type allowance and
+     * require forage only if no other permission covers the cast.
      */
-    fun castGoesThroughOwnRoute(state: GameState, action: CastSpell, cardComponent: CardComponent): Boolean {
+    internal fun graveyardCastRoute(
+        state: GameState, action: CastSpell, card: CardComponent,
+    ): CastSourceRoute? {
         val playerId = action.playerId
         val cardId = action.cardId
+        if (state.turnOrder.none { cardId in state.getGraveyard(it) }) return null
+        val selection = action.graveyardCastRider
         if (action.useAlternativeCost) {
             fun announced(type: AlternativeCostType) = action.altAllows(type)
-            if (announced(AlternativeCostType.MAYHEM) && hasMayhemPermission(state, playerId, cardId)) return true
-            if (announced(AlternativeCostType.ESCAPE) && hasEscapePermission(state, playerId, cardId)) return true
-            if (announced(AlternativeCostType.WARP) && hasWarpPermission(state, playerId, cardId)) return true
-            if (announced(AlternativeCostType.DISTURB) && disturbCastFace(state, playerId, cardId) != null) return true
-            if (announced(AlternativeCostType.SNEAK) && cardComponent.typeLine.isCreature &&
-                SneakWindow.graveyardSneakGrantCost(state, playerId, cardRegistry, cardId) != null
-            ) return true
+            val keyword = when {
+                announced(AlternativeCostType.FLASHBACK) && hasFlashbackPermission(state, playerId, cardId) -> CastSourceRoute.FLASHBACK
+                action.alternativeCostType == AlternativeCostType.BEAM_ME_UP &&
+                    BeamMeUp.selected(state, action, cardRegistry, predicateEvaluator) != null -> CastSourceRoute.BEAM_ME_UP
+                announced(AlternativeCostType.HARMONIZE) && hasHarmonizePermission(state, playerId, cardId) -> CastSourceRoute.HARMONIZE
+                announced(AlternativeCostType.MAYHEM) && hasMayhemPermission(state, playerId, cardId) -> CastSourceRoute.MAYHEM
+                announced(AlternativeCostType.ESCAPE) && hasEscapePermission(state, playerId, cardId) -> CastSourceRoute.ESCAPE
+                announced(AlternativeCostType.WARP) && hasWarpPermission(state, playerId, cardId) -> CastSourceRoute.WARP_FROM_GRAVEYARD
+                announced(AlternativeCostType.DISTURB) && disturbCastFace(state, playerId, cardId) != null -> CastSourceRoute.DISTURB
+                announced(AlternativeCostType.SNEAK) && card.typeLine.isCreature && GraveyardPlay.contains(state, playerId, cardId) &&
+                    SneakWindow.graveyardSneakGrantCost(state, playerId, cardRegistry, cardId) != null -> CastSourceRoute.GRAVEYARD_SNEAK
+                else -> null
+            }
+            if (keyword != null) return keyword.takeIf { selection == null }
         }
-        if (hasMayCastSelfFromZonePermission(state, playerId, cardId, action)) return true
-        if (hasMayPlayPermanentFromGraveyardPermission(state, playerId, cardId, cardComponent)) return true
-        return hasFlashbackPermission(state, playerId, cardId) || hasHarmonizePermission(state, playerId, cardId)
+
+        fun forage() = CastSourceRoute.FORAGE_FROM_GRAVEYARD.takeIf {
+            hasMayCastCreaturesFromGraveyardWithForage(state, playerId, cardId, card)
+        }
+        fun grant() = CastSourceRoute.GRAVEYARD_PERMISSION.takeIf {
+            selectedGraveyardGrant(state, action, card) != null
+        }
+        selection?.oncePerTurnPlaySource?.let { source ->
+            return CastSourceRoute.EXILE_PERMISSION.takeIf {
+                selection == GraveyardCastRiderSelection(oncePerTurnPlaySource = source) &&
+                    state.oncePerTurnGranterToSpend(cardId, playerId, conditionEvaluator, cardRegistry) == source
+            }
+        }
+        if (selection?.forage == true) return forage()?.takeIf { selection.permanentType == null }
+        selection?.permanentType?.let { type ->
+            return CastSourceRoute.PERMANENT_FROM_GRAVEYARD.takeIf {
+                type.isPermanent && type in card.typeLine.cardTypes && state.isActiveTurnFor(playerId) &&
+                    GraveyardPlay.contains(state, playerId, cardId) &&
+                    GraveyardPlay.permissionSource(state, playerId, type.name, cardRegistry) != null
+            }
+        }
+        if (selection != null || action.graveyardLifeCost != 0) return grant()
+        if (hasMayCastSelfFromZonePermission(state, playerId, cardId, action)) return CastSourceRoute.SELF_ZONE_PERMISSION
+        if (com.wingedsheep.engine.mechanics.AftermathCasts.graveyardCastFace(
+                state, playerId, cardRegistry.getCard(card.cardDefinitionId), action
+            ) != null) return CastSourceRoute.AFTERMATH
+        // For an unspecified cast, use a free play (e.g. a card milled with permission)
+        // before a per-type allowance, and save a shared once-per-turn play for last.
+        val perType = hasMayPlayPermanentFromGraveyardPermission(state, playerId, cardId, card)
+        if (isInExileWithPlayPermission(state, playerId, cardId)) {
+            if (freeGraveyardGrantCovers(state, playerId, cardId, land = false)) grant()?.let { return it }
+            if (!perType || state.oncePerTurnGranterToSpend(cardId, playerId, conditionEvaluator, cardRegistry) == null) {
+                return CastSourceRoute.EXILE_PERMISSION
+            }
+        }
+        if (perType) return CastSourceRoute.PERMANENT_FROM_GRAVEYARD
+        return grant() ?: forage()
     }
+
+    /** The announced life payment must match the grant, including when a client omits it. */
+    fun selectedGraveyardGrant(state: GameState, action: CastSpell, card: CardComponent): MayCastFromGraveyard? =
+        findMayCastFromGraveyardGrant(state, action.playerId, action.cardId, card, action.graveyardCastRider, action.graveyardLifeCost)
+
+    /** Only casts using a may-play permission take its riders and spend its allowance. */
+    private fun castGoesThroughOwnRoute(state: GameState, action: CastSpell, cardComponent: CardComponent): Boolean =
+        if (state.turnOrder.any { action.cardId in state.getGraveyard(it) }) {
+            graveyardCastRoute(state, action, cardComponent) != CastSourceRoute.EXILE_PERMISSION
+        } else hasMayCastSelfFromZonePermission(state, action.playerId, action.cardId, action)
 
     /**
      * Check if a permanent spell can be cast from the graveyard via a MayPlayPermanentsFromGraveyard
@@ -332,9 +367,7 @@ class CastZoneResolver(
         cardId: EntityId,
         cardComponent: CardComponent
     ): Boolean {
-        // Card must be in the player's graveyard
-        val graveyardZone = ZoneKey(playerId, Zone.GRAVEYARD)
-        if (cardId !in state.getZone(graveyardZone)) return false
+        if (!GraveyardPlay.contains(state, playerId, cardId)) return false
 
         // Card must be a permanent type (not instant/sorcery)
         if (!cardComponent.typeLine.isPermanent) return false
@@ -345,7 +378,7 @@ class CastZoneResolver(
         // Find a Muldrotha-like permanent with available permission for any of this card's types
         val permanentTypes = cardComponent.typeLine.cardTypes.filter { it.isPermanent }
         for (typeName in permanentTypes.map { it.name }) {
-            if (findGraveyardPlayPermissionSource(state, playerId, typeName) != null) {
+            if (GraveyardPlay.permissionSource(state, playerId, typeName, cardRegistry) != null) {
                 return true
             }
         }
@@ -457,8 +490,7 @@ class CastZoneResolver(
         for (grant in state.projectedState.liveStaticGrants) {
             val sa = grant.ability
             if (sa !is MayCastFromGraveyard) continue
-            val anchor = state.getEntity(grant.entityId) ?: continue
-            val controller = anchor.get<com.wingedsheep.engine.state.components.identity.ControllerComponent>()?.playerId
+            val controller = state.projectedState.getController(grant.entityId)
             // Player-wide only when the anchor is a battlefield permanent — a graveyard card keeps
             // the ControllerComponent it was minted with if it was milled or discarded rather than
             // dying, and a controller-only test would read its own per-card grant as covering every
@@ -544,9 +576,11 @@ class CastZoneResolver(
         playerId: EntityId,
         cardId: EntityId,
         cardComponent: CardComponent,
-        selection: GraveyardCastRiderSelection? = null
+        selection: GraveyardCastRiderSelection? = null,
+        lifeCost: Int? = null,
     ): MayCastFromGraveyard? {
         val matches = applicableMayCastFromGraveyardGrants(state, playerId, cardId, cardComponent)
+            .filter { lifeCost == null || it.lifeCost == lifeCost }
         if (selection != null) {
             matches.firstOrNull {
                 it.entersWithCounter == selection.entersWithCounter &&
@@ -582,14 +616,9 @@ class CastZoneResolver(
         state: GameState,
         action: CastSpell,
     ): AdditionalCost? {
-        val playerId = action.playerId
-        val cardId = action.cardId
-        if (state.turnOrder.none { cardId in state.getZone(ZoneKey(it, Zone.GRAVEYARD)) }) return null
-        val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return null
-        if (castGoesThroughOwnRoute(state, action, cardComponent)) return null
-        if (castGoesThroughStaticPlayGrant(state, action, cardComponent)) return null
-        return findMayCastFromGraveyardGrant(state, playerId, cardId, cardComponent, action.graveyardCastRider)
-            ?.additionalCost
+        val card = state.getEntity(action.cardId)?.get<CardComponent>() ?: return null
+        if (graveyardCastRoute(state, action, card) != CastSourceRoute.GRAVEYARD_PERMISSION) return null
+        return selectedGraveyardGrant(state, action, card)?.additionalCost
     }
 
     private fun mayCastFromGraveyardGrantApplies(
@@ -602,9 +631,8 @@ class CastZoneResolver(
         if (sa !is MayCastFromGraveyard) return false
         if (sa.duringYourTurnOnly && !state.isActiveTurnFor(playerId)) return false
         if (sa.topOnly) {
-            val owners = if (sa.fromAnyGraveyard) state.turnOrder else listOf(playerId)
-            if (owners.none { state.getZone(ZoneKey(it, Zone.GRAVEYARD)).lastOrNull() == cardId }) return false
-        } else if (!sa.fromAnyGraveyard && cardId !in state.getZone(ZoneKey(playerId, Zone.GRAVEYARD))) return false
+            if (cardId !in GraveyardPlay.cards(state, playerId, sa.fromAnyGraveyard, topOnly = true)) return false
+        } else if (!sa.fromAnyGraveyard && !GraveyardPlay.contains(state, playerId, cardId)) return false
         // A `oncePerTurn` grant (Gisa and Geralf) stops authorizing casts once this specific
         // granter has been used this turn; the marker is cleared at cleanup.
         if (sa.oncePerTurn) {
@@ -630,8 +658,7 @@ class CastZoneResolver(
         playerId: EntityId,
         cardId: EntityId
     ): Boolean {
-        val graveyardZone = ZoneKey(playerId, Zone.GRAVEYARD)
-        if (cardId !in state.getZone(graveyardZone)) return false
+        if (!GraveyardPlay.contains(state, playerId, cardId)) return false
         val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return false
         val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId)
         return FlashbackGrants.effectiveFlashback(
@@ -652,8 +679,7 @@ class CastZoneResolver(
         playerId: EntityId,
         cardId: EntityId
     ): CardDefinition? {
-        val graveyardZone = ZoneKey(playerId, Zone.GRAVEYARD)
-        if (cardId !in state.getZone(graveyardZone)) return null
+        if (!GraveyardPlay.contains(state, playerId, cardId)) return null
         val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return null
         if (state.projectedState.hasLostAbilitiesInGraveyard(cardId)) return null
         return DisturbCasts.castFace(cardRegistry.getCard(cardComponent.cardDefinitionId))
@@ -723,8 +749,7 @@ class CastZoneResolver(
         playerId: EntityId,
         cardId: EntityId
     ): Boolean {
-        val graveyardZone = ZoneKey(playerId, Zone.GRAVEYARD)
-        if (cardId !in state.getZone(graveyardZone)) return false
+        if (!GraveyardPlay.contains(state, playerId, cardId)) return false
         val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return false
         val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId)
         return HarmonizeGrants.effectiveHarmonize(state, cardId, cardDef) != null
@@ -741,8 +766,7 @@ class CastZoneResolver(
         playerId: EntityId,
         cardId: EntityId
     ): Boolean {
-        val graveyardZone = ZoneKey(playerId, Zone.GRAVEYARD)
-        if (cardId !in state.getZone(graveyardZone)) return false
+        if (!GraveyardPlay.contains(state, playerId, cardId)) return false
         val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return false
         // Lands use the no-cost "play from graveyard" form (CR 702.187c), not the cast path.
         if (cardComponent.typeLine.isLand) return false
@@ -766,7 +790,7 @@ class CastZoneResolver(
         playerId: EntityId,
         cardId: EntityId
     ): Boolean {
-        if (cardId !in state.getZone(ZoneKey(playerId, Zone.GRAVEYARD))) return false
+        if (!GraveyardPlay.contains(state, playerId, cardId)) return false
         val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return false
         return EscapeCasts.effectiveEscape(
             state, cardId, cardRegistry.getCard(cardComponent.cardDefinitionId),
@@ -792,7 +816,7 @@ class CastZoneResolver(
         val warp = cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Warp>().firstOrNull()
         if (warp != null) {
             if (cardId in state.getZone(ZoneKey(playerId, Zone.HAND))) return true
-            if (warp.fromGraveyard && cardId in state.getZone(ZoneKey(playerId, Zone.GRAVEYARD)) &&
+            if (warp.fromGraveyard && GraveyardPlay.contains(state, playerId, cardId) &&
                 !state.projectedState.hasLostAbilitiesInGraveyard(cardId)) return true
         }
         return WarpGrants.hasGrantedWarpInHand(state, cardId, playerId, cardRegistry, predicateEvaluator)
@@ -901,8 +925,7 @@ class CastZoneResolver(
         cardId: EntityId,
         cardComponent: CardComponent
     ): Boolean {
-        val graveyardZone = ZoneKey(playerId, Zone.GRAVEYARD)
-        if (cardId !in state.getZone(graveyardZone)) return false
+        if (!GraveyardPlay.contains(state, playerId, cardId)) return false
         if (!cardComponent.typeLine.isCreature) return false
         val playerEntity = state.getEntity(playerId) ?: return false
         return playerEntity.has<MayCastCreaturesFromGraveyardWithForageComponent>()
@@ -970,7 +993,7 @@ class CastZoneResolver(
     ): String? {
         val permanentTypes = cardComponent.typeLine.cardTypes.filter { it.isPermanent }
         for (type in permanentTypes) {
-            if (findGraveyardPlayPermissionSource(state, playerId, type.name) != null) {
+            if (GraveyardPlay.permissionSource(state, playerId, type.name, cardRegistry) != null) {
                 return type.name
             }
         }
@@ -985,7 +1008,7 @@ class CastZoneResolver(
         playerId: EntityId,
         typeName: String
     ): GameState {
-        val sourceId = findGraveyardPlayPermissionSource(state, playerId, typeName) ?: return state
+        val sourceId = GraveyardPlay.permissionSource(state, playerId, typeName, cardRegistry) ?: return state
         return state.updateEntity(sourceId) { c ->
             val tracker = c.get<GraveyardPlayPermissionUsedComponent>() ?: GraveyardPlayPermissionUsedComponent()
             c.with(tracker.withUsedType(typeName))
@@ -1245,12 +1268,8 @@ class CastZoneResolver(
      * charging both would burn two allowances for one cast.
      *
      * A graveyard card a `MayCastFromGraveyard` grant also covers (Serra Paragon) goes through the
-     * permission the player picked. The enumerator offers each graveyard grant's cast with its
-     * [CastSpell.graveyardCastRider] set, and the may-play offer without one — so a selection means
-     * the graveyard grant, and no selection means this grant: charge it, and the graveyard grant's
-     * rider and allowance stay out of it (see [castGoesThroughStaticPlayGrant]). The one exception
-     * is an unlimited, rider-free graveyard grant (Yawgmoth's Agenda): it could have carried the
-     * cast at no cost, so the scarce allowance is spared.
+     * permission the player picked. [graveyardCastRoute] handles explicit choices and spares
+     * the allowance when an unlimited, rider-free graveyard grant could carry an unspecified cast.
      */
     fun findOncePerTurnPlayGranter(
         state: GameState,
@@ -1259,30 +1278,14 @@ class CastZoneResolver(
     ): EntityId? {
         val playerId = action.playerId
         val cardId = action.cardId
-        val inGraveyard = cardId in state.getGraveyard(playerId)
+        val inGraveyard = GraveyardPlay.contains(state, playerId, cardId)
         val reachable = inGraveyard ||
             state.turnOrder.any { cardId in state.getExile(it) } ||
             cardId in state.getZone(ZoneKey(playerId, Zone.SIDEBOARD))
         if (!reachable) return null
         if (castGoesThroughOwnRoute(state, action, cardComponent)) return null
-        if (inGraveyard) {
-            if (action.graveyardCastRider != null) return null
-            if (freeGraveyardGrantCovers(state, playerId, cardId, land = false)) return null
-        }
         return state.oncePerTurnGranterToSpend(cardId, playerId, conditionEvaluator, cardRegistry)
     }
-
-    /**
-     * True when a graveyard cast goes through a static may-play grant (The Holodeck) rather than a
-     * `MayCastFromGraveyard` grant: the grant's allowance is what the cast spends, so no graveyard
-     * grant's rider, additional cost or allowance applies to it.
-     */
-    fun castGoesThroughStaticPlayGrant(
-        state: GameState,
-        action: CastSpell,
-        cardComponent: CardComponent,
-    ): Boolean = action.cardId in state.getGraveyard(action.playerId) &&
-        findOncePerTurnPlayGranter(state, action, cardComponent) != null
 
     /**
      * True when an unlimited `MayCastFromGraveyard` grant with no rider, cost or life payment
@@ -1299,23 +1302,6 @@ class CastZoneResolver(
         it.unlimited && (!land || it.grant.playsLands) &&
             !it.grant.hasEntryRider && it.grant.exileCastThisWay == CastThisWayExile.NONE &&
             it.grant.additionalCost == null && it.grant.lifeCost == 0
-    }
-
-    private fun findGraveyardPlayPermissionSource(
-        state: GameState,
-        playerId: EntityId,
-        typeName: String
-    ): EntityId? {
-        for (entityId in state.getBattlefield(playerId)) {
-            val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
-            if (cardDef.liveStaticAbilities(state, entityId).any { it is MayPlayPermanentsFromGraveyard }) {
-                val tracker = state.getEntity(entityId)?.get<GraveyardPlayPermissionUsedComponent>()
-                if (tracker == null || !tracker.hasUsedType(typeName)) {
-                    return entityId
-                }
-            }
-        }
-        return null
     }
 
     companion object {

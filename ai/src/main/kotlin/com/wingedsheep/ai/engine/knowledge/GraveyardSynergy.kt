@@ -8,6 +8,8 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.MayCastSelfFromZones
+import com.wingedsheep.sdk.scripting.ZoneScopedStaticAbility
 import com.wingedsheep.sdk.scripting.CostZone
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.EventPattern
@@ -16,6 +18,9 @@ import com.wingedsheep.sdk.scripting.events.SpellCastPredicate
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.ChooseActionEffect
+import com.wingedsheep.sdk.scripting.effects.Chooser
+import com.wingedsheep.sdk.scripting.effects.SelectionMode
+import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect
 import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
@@ -52,7 +57,7 @@ import java.util.concurrent.ConcurrentHashMap
  *    distinct-type aggregation behind delirium, a gather from your graveyard). A "search your
  *    library and/or graveyard" choice is a tutor, not a payoff;
  *  - puts the cards of **every** graveyard, yours included, onto the battlefield (Living End);
- *  - exiles cards from **your** graveyard as a cost (`CostAtom.ExileFrom(GRAVEYARD)`, or the
+ *  - spends cards from **your** graveyard as a cost (`CostAtom.ExileFrom(GRAVEYARD)`, or the
  *    variable-count `AbilityCost.ExileXFromGraveyard`);
  *  - targets a card only **your** graveyard holds (a `TargetFilter` in the graveyard owned or
  *    controlled by you), however the effect then moves it.
@@ -79,6 +84,16 @@ object GraveyardSynergy {
     private val OWN_ZONE_FIELDS = setOf("zone", "zones")
 
     private val cache = ConcurrentHashMap<String, Boolean>()
+
+    /** A reason to keep this card in the graveyard itself, when choosing what to exile as a cost. */
+    internal fun worksFromGraveyard(card: CardDefinition): Boolean =
+        card.staticAbilities.any {
+            it is ZoneScopedStaticAbility && Zone.GRAVEYARD in it.activeZones ||
+                it is MayCastSelfFromZones && Zone.GRAVEYARD in it.zones
+        } || card.activatedAbilities.any { it.activateFromZone == Zone.GRAVEYARD } ||
+            card.triggeredAbilities.any { Zone.GRAVEYARD in it.activeZones } ||
+            card.keywordAbilities.any { it.keyword != Keyword.DELVE && it.keyword in GRAVEYARD_KEYWORDS } ||
+            card.keywords.any { it != Keyword.DELVE && it in GRAVEYARD_KEYWORDS }
 
     /** Whether [card] gets value from cards in its owner's graveyard. */
     fun isPayoff(card: CardDefinition): Boolean = cache.getOrPut(card.name) { Walk().visit(card) }
@@ -120,6 +135,18 @@ object GraveyardSynergy {
             if (node is Enum<*>) return false
             if (seen.put(node, Unit) != null) return false
             if (node is KeywordAbility && node.keyword in GRAVEYARD_KEYWORDS) return true
+            // A filter looking for flashback cards doesn't itself use a stocked graveyard.
+            if (node is CardPredicate.HasKeyword) return false
+            // Each player's own step includes ours. More cards in our graveyard buy more untaps.
+            if (node is com.wingedsheep.sdk.scripting.TriggeredAbility &&
+                (node.trigger as? EventPattern.StepEvent)?.player == Player.Each
+            ) {
+                val pick = EffectWalker.untapSelection(EffectWalker.leaves(node.effect))
+                val count = (pick?.selection as? SelectionMode.ChooseExactly)?.count as? DynamicAmount.AggregateZone
+                if (pick?.chooser == Chooser.TriggeringPlayer && count?.player == Player.TriggeringPlayer &&
+                    count.zone == Zone.GRAVEYARD && count.aggregation == Aggregation.COUNT
+                ) return true
+            }
             // A standing cast-from-graveyard permission names no zone field: the zone is its type.
             if (node is com.wingedsheep.sdk.scripting.MayCastFromGraveyard) return true
             // "Whenever you cast a spell from your graveyard" (Secrets of the Dead, Neerdiv) cashes in
@@ -132,6 +159,7 @@ object GraveyardSynergy {
             // Caller, Scarred Vinebreeder): the atom's `zone` is the payer's own, with no `player` beside it.
             // A cost that may take any player's graveyard (Night Soil) is graveyard hate, not a payoff.
             if (node is CostAtom.ExileFrom) return node.zone == Zone.GRAVEYARD && !node.anyPlayersZone
+            if (node is CostAtom.PutOnLibrary) return node.zone == Zone.GRAVEYARD
             // "Exile X / one or more creature cards from your graveyard" (Corpseweft, Winter, Cursed
             // Rider, Necropolis Fiend): the variable-count twin, always the payer's own graveyard.
             if (node is com.wingedsheep.sdk.scripting.AbilityCost.ExileXFromGraveyard) return true
@@ -175,6 +203,8 @@ object GraveyardSynergy {
             // trigger): a refill that staves off decking, not a graveyard put to use — whatever
             // else the same composite does is still read.
             if (node is com.wingedsheep.sdk.scripting.effects.CompositeEffect) {
+                // Grave Consequences charges life for the graveyard. Only later effects can reward it.
+                if (EffectWalker.exileBeforeGraveyardLoss(node) != null) return node.effects.drop(3).any(::visit)
                 // "Each player puts all creature cards from their graveyard onto the battlefield"
                 // (Living End, Twilight's Call): ours come back too, so a stocked graveyard pays.
                 if (CardIntentAnalyzer.returnsEveryGraveyard(node.effects)) return true

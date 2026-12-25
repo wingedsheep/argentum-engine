@@ -57,6 +57,7 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.engine.handlers.costs.GraveyardTotalExileResolver
 import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.legalactions.MeaningfulActionFilter
+import com.wingedsheep.engine.mechanics.GraveyardPlay
 import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
@@ -1624,8 +1625,8 @@ class Strategist(
 
     /**
      * The affordable offers to pay a static ability's opt-out cost (CR 116.2d — Leonin Arbiter's
-     * {2}). Never "meaningful" on their own, so [candidatesFrom] drops them; they are candidates
-     * only so [optOutFollowUps] can price the play the payment lets through.
+     * {2}). [candidatesFrom] already keeps Aura payments that can free a blocker. Include the
+     * mana-only offers too so [optOutFollowUps] can price the play the payment lets through.
      */
     private fun optOutOffers(legalActions: List<LegalAction>): List<LegalAction> =
         legalActions.filter { it.action is IgnoreStaticEffect && it.affordable }
@@ -2153,9 +2154,8 @@ class Strategist(
      *
      * Any window, not only our main phase — an instant granted at the opponent's end step is cast
      * there. Only a leaf where we hold priority again with nothing pending, in the step the line
-     * started in, and only cards in our graveyard the line granted a graveyard-cast keyword
-     * (flashback, harmonize, escape — `GameState.grantedKeywordAbilities`): a leaf with no new grant
-     * costs one list comparison, never an enumeration. Stops when the budget does.
+     * started in. A grant can add a keyword to a card in our graveyard or open other players'
+     * graveyards to our existing permissions. A leaf without a new grant needs no enumeration.
      */
     private fun grantedCastFollowUps(
         root: GameState,
@@ -2177,7 +2177,8 @@ class Strategist(
                 if (budget.expired()) return followUps
                 val (materialized, simulation) = materialize(after, cast, playerId, budget, here)
                 if (simulation is SimulationResult.Illegal || simulation is SimulationResult.StoppedAtLimit) continue
-                followUps += LandFollowUp(i, cast.copy(action = materialized), simulation.state, note = "then casts")
+                val note = if (materialized is PlayLand) "then plays" else "then casts"
+                followUps += LandFollowUp(i, cast.copy(action = materialized), simulation.state, note = note)
             }
         }
         return followUps
@@ -2192,8 +2193,8 @@ class Strategist(
         } ?: Double.NEGATIVE_INFINITY
 
     /**
-     * The affordable casts, from [leaf], of cards in [playerId]'s graveyard that the line from [root]
-     * granted a graveyard-cast keyword. Empty — without enumerating — when the line granted none, or
+     * The affordable graveyard plays a new grant makes legal. Empty without enumerating when
+     * there is no new grant, or
      * when [leaf] is not a position where we hold priority again, in the step the line started in,
      * with nothing pending.
      */
@@ -2201,17 +2202,28 @@ class Strategist(
         if (leaf.gameOver || leaf.pendingDecision != null || leaf.step != root.step ||
             leaf.priorityPlayerId != playerId
         ) return emptyList()
+        val opensOthers = leaf.grantedStaticAbilities !== root.grantedStaticAbilities &&
+            GraveyardPlay.includesOthers(leaf, playerId) && !GraveyardPlay.includesOthers(root, playerId)
         val grants = leaf.grantedKeywordAbilities
-        if (grants.isEmpty() || grants === root.grantedKeywordAbilities) return emptyList()
-        val before = root.grantedKeywordAbilities.toHashSet()
-        val graveyard = leaf.getZone(ZoneKey(playerId, Zone.GRAVEYARD))
-        val granted = grants.mapNotNullTo(HashSet()) { grant ->
-            grant.entityId.takeIf { grant !in before && it in graveyard }
+        val newKeywords = grants.isNotEmpty() && grants !== root.grantedKeywordAbilities
+        if (!opensOthers && !newKeywords) return emptyList()
+        val granted = HashSet<EntityId>()
+        if (newKeywords) {
+            val before = root.grantedKeywordAbilities.toHashSet()
+            val graveyard = leaf.getGraveyard(playerId)
+            for (grant in grants) if (grant !in before && grant.entityId in graveyard) granted.add(grant.entityId)
+        }
+        if (opensOthers) {
+            for (owner in leaf.turnOrder) if (owner != playerId) granted.addAll(leaf.getGraveyard(owner))
         }
         if (granted.isEmpty()) return emptyList()
+        // A permission that already reached another graveyard bought that play without this grant.
+        val existing = if (opensOthers) candidatesFrom(simulator.getLegalActions(root, playerId)).map { it.action } else emptyList()
         return candidatesFrom(simulator.getLegalActions(leaf, playerId)).filter { cast ->
-            val action = cast.action as? CastSpell ?: return@filter false
-            action.cardId in granted && !cast.hasUnfillableTargetRequirement &&
+            val action = cast.action
+            if (action in existing) return@filter false
+            if (action is PlayLand) return@filter action.cardId in granted
+            action is CastSpell && action.cardId in granted && !cast.hasUnfillableTargetRequirement &&
                 !(targetPolarityFromEffect && TargetSelection.aimsOnlyAtTheWrongSide(leaf, cast, playerId, intents))
         }
     }
@@ -2794,6 +2806,9 @@ class Strategist(
      * projected controller/type/counter legality.
      */
     private fun withAutomaticPayments(state: GameState, action: LegalAction): GameAction {
+        if (action.action is IgnoreStaticEffect) {
+            return SelectionCostPayment.withPlainCosts(state, action, action.action, intents)
+        }
         // Crew N / Saddle N: the enumerator offers the activation with no creatures named, and the
         // handler refuses an empty crew, so these were "illegal once materialized" and silently
         // dropped — the AI never crewed a Vehicle or saddled a Mount (2026-10-31 review, game
@@ -2819,7 +2834,6 @@ class Strategist(
             is CastSpell -> gameAction.playerId
             is ActivateAbility -> gameAction.playerId
             is CycleCard -> gameAction.playerId
-            is IgnoreStaticEffect -> gameAction.playerId
             else -> null
         }
         val cheapestFirst = SelectionCostPayment.CandidateOrder(
@@ -2874,7 +2888,6 @@ class Strategist(
             is CastSpell -> gameAction.copy(additionalCostPayment = payment)
             is ActivateAbility -> gameAction.copy(costPayment = payment)
             is CycleCard -> gameAction.copy(costPayment = payment)
-            is IgnoreStaticEffect -> gameAction.copy(sacrificeId = payment.sacrificedPermanents.firstOrNull())
             else -> gameAction
         }
     }

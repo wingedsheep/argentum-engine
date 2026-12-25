@@ -1059,17 +1059,16 @@ export function useGhostCards(playerId: EntityId | null): readonly ClientCard[] 
       }
     }
 
-    // 1b. Spells castable out of *another* player's graveyard (The Great Work's "cast instant and
-    // sorcery spells from any graveyard", Jetsam) — the server only offers these when a permission
-    // reaches that graveyard, so any such CastSpell action marks a ghost card.
+    // 1b. A permission can let us play spells or lands from another player's graveyard.
+    // Several offers (e.g. the two faces of a Pathway) still give one ghost.
     for (const zone of gameState.zones) {
       if (zone.zoneId.zoneType !== ZoneType.GRAVEYARD || zoneIdEquals(zone.zoneId, gyZoneId)) continue
       if (!zone.cardIds || zone.cardIds.length === 0) continue
       const otherGyCardIds = new Set(zone.cardIds)
       for (const actionInfo of legalActions) {
         const action = actionInfo.action
-        if (action.type !== 'CastSpell' || actionInfo.sourceZone !== 'GRAVEYARD') continue
-        if (!otherGyCardIds.has(action.cardId)) continue
+        if (action.type !== 'CastSpell' && action.type !== 'PlayLand') continue
+        if (actionInfo.sourceZone !== 'GRAVEYARD' || !otherGyCardIds.has(action.cardId)) continue
         if (actionInfo.isAffordable === false) continue
         ghostCardIds.add(action.cardId)
       }

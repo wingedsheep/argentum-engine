@@ -636,7 +636,7 @@ class LibraryAndZoneContinuationResumer(
         // A controlled search (Opposition Agent) found only what was picked.
         continuation.sourceCollection?.let { from ->
             updatedCollections += com.wingedsheep.engine.handlers.effects.library.LibrarySearchControl.narrowPool(
-                continuation.storedCollections, from, continuation.allCards, selected
+                continuation.storedCollections, from, continuation.allCards, selected, continuation.storeRemainder
             )
         }
 

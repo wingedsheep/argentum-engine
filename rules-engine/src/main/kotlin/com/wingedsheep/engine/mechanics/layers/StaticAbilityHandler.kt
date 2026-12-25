@@ -1445,6 +1445,7 @@ class StaticAbilityHandler(
             is GrantMiracleToCardsInHand,
             is com.wingedsheep.sdk.scripting.GrantCyclingToCardsInHand,
             is MayCastFromGraveyard,
+            is com.wingedsheep.sdk.scripting.GraveyardPlayRule,
             is GraveyardCardsHaveCastKeyword,
             is com.wingedsheep.sdk.scripting.GraveyardCardsHaveEscape,
             is com.wingedsheep.sdk.scripting.GraveyardCreaturesHaveSneak,

@@ -200,7 +200,7 @@ Families:
 - `CardPredicate.ColoredManaSymbolsAtLeast(colors: List<Color>, min: Int)` — Matches an object whose printed mana cost contains at least min mana symbols of colors — "a noncreature spell with one or more blue mana symbols in its mana cost" (Namor the Sub-Mariner) with the d…
 - `CardPredicate.CompareNumericProperty(property: CardNumericProperty, operator: ComparisonOperator, amount: DynamicAmount)` — Compares this object's numeric property with a late-bound amount (including another entity's property).
 - `CardPredicate.ConvokedSource` — Matches a permanent that **convoked** the source object (CR 702.51c) — "each creature that convoked it" (Zephyr Singer).
-- `CardPredicate.CouldAttachTo(reference: EffectTarget.SingleEntity)` — An Aura, Equipment or Fortification card that could be attached to the referenced permanent — "search your library for an Aura card that could enchant it" (Auratouched Mage), "return … Aura and/or…
+- `CardPredicate.CouldAttachTo(reference: EffectTarget.SingleEntity, candidateIsHost: Boolean)` — An Aura, Equipment or Fortification card that could be attached to the referenced permanent — "search your library for an Aura card that could enchant it" (Auratouched Mage), "return … Aura and/or…
 - `CardPredicate.CouldProduceColorlessMana` — Matches a land one of whose mana abilities could produce colorless mana ({C}) — Wastes, an Eldrazi Temple, a land granted "{T}: Add {C}".
 - `CardPredicate.DoesNotShareCreatureTypeWithPermanentYouControl(filter: GameObjectFilter)` — Matches creature cards that share **no** creature type with any permanent the evaluating player controls matching filter.
 - `CardPredicate.DoesNotShareLandTypeWithPermanentYouControl(filter: GameObjectFilter)` — Matches cards that share **no** land type with any permanent the evaluating player controls matching filter.
@@ -519,7 +519,7 @@ Families:
 - `CostAtom.PayPlayerCounters(counterType: CounterType, amount: DynamicAmount)` — Pay counters from the paying player, before the spell or ability resolves.
 - `CostAtom.PutCountersOnPermanent(counterType: CounterType, count: Int, filter: GameObjectFilter)` — Put count counters of counterType on a permanent matching filter that the *payer* controls — the selected-permanent sibling of PutCountersOnSelf.
 - `CostAtom.PutCountersOnSelf(counterType: CounterType, count: Int)` — Put count counters of counterType on the permanent the cost belongs to — "Put a page counter on this artifact" (Mazemind Tome), the *accruing* mirror of RemoveCounters with `self = true`.
-- `CostAtom.PutFromHandOnTopOfLibrary(count: Int, filter: GameObjectFilter)` — Put count cards matching filter from your hand on top of your library — "Put a card from your hand on top of your library: Return this creature to its owner's hand." (Leashling).
+- `CostAtom.PutOnLibrary(count: Int, filter: GameObjectFilter, zone: Zone, placement: ZonePlacement)` — Put count cards matching filter from your zone on the top or bottom of your library.
 - `CostAtom.RemoveCounters(counterType: CounterType?, count: DynamicAmount, filter: GameObjectFilter, self: Boolean, exileFilter: GameObjectFilter?, reductionPerCounter: Int, allowedTypes: Set<CounterType>, singleObject: Boolean)` — Remove count counter(s) from among permanents matching filter you control, or from this permanent when self is true.
 - `CostAtom.ReturnToHand(filter: GameObjectFilter, count: Int, youControl: Boolean, exactly: DynamicAmount?)` — Return count permanents matching filter to their owner's hand.
 - `CostAtom.RevealChosenOpponent` — Publish the source's private opponent choice and bind it to the activation.
@@ -2073,6 +2073,7 @@ Families:
 - `GraveyardCardsHaveDredge(filter: GameObjectFilter, amount: Int)` — "filter cards in your graveyard have dredge amount." A whole-graveyard grant of dredge (CR 702.52) to every card in the controller's graveyard matching filter — The Necrobloom's "Land cards in your…
 - `GraveyardCardsHaveEscape(filter: GameObjectFilter, cost: ManaCost?, additionalCost: AdditionalCost?, duringYourTurnOnly: Boolean)` — "Each filter card in your graveyard has escape." The Escape (CR 702.138) analogue of GraveyardCardsHaveCastKeyword — a whole-graveyard group grant of KeywordAbility.Escape, read through `EscapeCast…
 - `GraveyardCreaturesHaveSneak(cost: ManaCost)` — "Creature cards in your graveyard have sneak cost.
+- `GraveyardPlayRule(mode: GraveyardPlayRule.Mode)` — A rule granted to a player for playing lands and casting spells from graveyards.
 - `HasAbilitiesOfChosenLinkedExiledCard(grantActivated: Boolean, grantTriggered: Boolean)` — Grants the source permanent the **activated and/or triggered abilities of the single card it most recently *chose*** from its linked-exile pile — the "last chosen card" of a choose-from-your-exile…
 - `HasAllActivatedAbilitiesOfCards(donors: DonorCards, cardFilter: GameObjectFilter, receivedBy: GroupFilter, oncePerTurnEach: Boolean)` — Grants the permanents matching receivedBy **all activated abilities of the cards in the donors pool that match cardFilter** — the single primitive behind "exiled with this" (linked-exile) grants, "…
 - `HasCreatureTypesOf(source: EffectTarget.SingleEntity, retainedTypes: Set<String>, filter: GroupFilter)` — The permanents matching filter **have the creature types of the object source names**, replacing their own (CR 205.1a) while keeping every non-creature subtype.
@@ -2128,7 +2129,7 @@ Families:
 - `PlayersPlayWithHandsRevealed` — **Every** player plays with their hand revealed (to all players).
 - `PlayersRevealTopOfLibrary` — **Every** player plays with the top card of their library revealed (to all players), without granting anyone permission to play it from there.
 - `PlotFromTopOfLibrary(filter: GameObjectFilter)` — You may **plot** (CR 718) the top card of your library if it matches filter, paying a plot cost equal to its mana cost.
-- `PreventActivatedAbilities(filter: GameObjectFilter, abilities: ActivatedAbilityScope, anyZone: Boolean, tapSymbolOnly: Boolean, maySacrificeToIgnore: Boolean)` — Activated abilities of permanents matching filter can't be activated.
+- `PreventActivatedAbilities(filter: GameObjectFilter, abilities: ActivatedAbilityScope, anyZone: Boolean, tapSymbolOnly: Boolean, maySacrificeToIgnore: Boolean, exileFromGraveyardToIgnore: Int)` — Activated abilities of permanents matching filter can't be activated.
 - `PreventCycling` — Prevents all players from cycling cards.
 - `PreventEnchantment(auras: GameObjectFilter, exceptSource: Boolean, filter: GroupFilter)` — Prevents matching Auras from enchanting the affected permanents.
 - `PreventManaPoolEmptying` — Prevents mana pools from emptying as steps and phases end.

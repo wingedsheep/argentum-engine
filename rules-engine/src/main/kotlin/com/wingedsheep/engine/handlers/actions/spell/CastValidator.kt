@@ -143,8 +143,8 @@ import kotlin.reflect.KClass
 
 /**
  * Where a cast is being made from, and on what authority (CR 601.2a — the card moves from where it
- * is to the stack; casting it from anywhere but a hand needs a permission). The first route that
- * applies wins, in the order [CastValidator.castSource] tries them.
+ * is to the stack; casting it from anywhere but a hand needs a permission). Graveyard casts
+ * share [CastZoneResolver.graveyardCastRoute] with pricing and permission accounting.
  */
 internal enum class CastSourceRoute {
     HAND,
@@ -245,10 +245,31 @@ internal class CastValidator(
         action.faceIndex?.let { index ->
             if (printed?.cardFaces?.getOrNull(index) == null) return "This card has no such face"
         }
+        // A stale graveyard offer must not turn into an ordinary cast after a zone change.
+        if (action.graveyardCastRider != null && state.turnOrder.none { action.cardId in state.getGraveyard(it) }) {
+            return "This card is no longer in a graveyard"
+        }
         val source = castSource(state, action, cardComponent)
             ?: return "Card is not in your hand"
         val cardDef = com.wingedsheep.engine.mechanics.CastCharacteristics.definitionForCast(printed, action)
 
+        // The tap reduces only the harmonize cost. Resolve unnamed alternative casts the
+        // same way as pricing, including a card with more than one graveyard keyword.
+        if (action.alternativePayment?.harmonizeCreature != null &&
+            (action.castFaceDown || castCostTotaller.paidAlternativeCostType(state, action, cardDef) != AlternativeCostType.HARMONIZE)
+        ) return "You can only tap a creature for harmonize when paying the harmonize cost"
+
+        action.flashbackAbility?.let { selected ->
+            if (!action.useAlternativeCost || action.alternativeCostType != AlternativeCostType.FLASHBACK ||
+                FlashbackGrants.effectiveFlashback(
+                    state, action.cardId, cardDef, action.playerId, cardRegistry, predicateEvaluator, selected
+                ) == null) return "This flashback cost is not available"
+        }
+        action.harmonizeAbility?.let { selected ->
+            if (!action.useAlternativeCost || action.alternativeCostType != AlternativeCostType.HARMONIZE ||
+                HarmonizeGrants.effectiveHarmonize(state, action.cardId, cardDef, selected) == null
+            ) return "This harmonize cost is not available"
+        }
         action.escapeAbility?.let { selected ->
             if (!action.useAlternativeCost || action.alternativeCostType != AlternativeCostType.ESCAPE ||
                 com.wingedsheep.engine.mechanics.EscapeCasts.effectiveEscape(
@@ -327,78 +348,22 @@ internal class CastValidator(
     private fun castSource(state: GameState, action: CastSpell, cardComponent: CardComponent): CastSource? {
         val playerId = action.playerId
         val cardId = action.cardId
-        val routes: List<Pair<CastSourceRoute, () -> Boolean>> = listOf(
-            CastSourceRoute.HAND to {
-                cardId in state.getZone(ZoneKey(playerId, Zone.HAND)) ||
-                    com.wingedsheep.engine.legalactions.utils.HandPlayGrants.isInOpenHand(state, playerId, cardId)
-            },
-            CastSourceRoute.TOP_OF_LIBRARY to { zoneResolver.isOnTopOfLibraryWithPermission(state, playerId, cardId) },
-            CastSourceRoute.EXILE_PERMISSION to { zoneResolver.isInExileWithPlayPermission(state, playerId, cardId) },
-            CastSourceRoute.SELF_ZONE_PERMISSION to { zoneResolver.hasMayCastSelfFromZonePermission(state, playerId, cardId, action) },
-            CastSourceRoute.PERMANENT_FROM_GRAVEYARD to {
-                zoneResolver.hasMayPlayPermanentFromGraveyardPermission(state, playerId, cardId, cardComponent)
-            },
-            CastSourceRoute.BEAM_ME_UP to {
-                action.useAlternativeCost && action.alternativeCostType == AlternativeCostType.BEAM_ME_UP &&
-                    BeamMeUp.selected(state, action, cardRegistry, predicateEvaluator) != null
-            },
-            CastSourceRoute.FLASHBACK to { zoneResolver.hasFlashbackPermission(state, playerId, cardId) },
-            // Harmonize (e.g., Channeled Dragonfire) — cast from graveyard for its harmonize cost;
-            // `hasHarmonizePermission` checks the graveyard zone + Harmonize keyword.
-            CastSourceRoute.HARMONIZE to { zoneResolver.hasHarmonizePermission(state, playerId, cardId) },
-            // Mayhem (CR 702.187, e.g. Swarm, Being of Bees) — cast from graveyard for its mayhem
-            // cost if you discarded it this turn; `hasMayhemPermission` checks the keyword + gate.
-            CastSourceRoute.MAYHEM to {
-                action.useAlternativeCost && action.altAllows(AlternativeCostType.MAYHEM) &&
-                    zoneResolver.hasMayhemPermission(state, playerId, cardId)
-            },
-            // Escape (CR 702.138a) — cast from graveyard for its escape cost.
-            CastSourceRoute.ESCAPE to {
-                action.useAlternativeCost && action.altAllows(AlternativeCostType.ESCAPE) &&
-                    zoneResolver.hasEscapePermission(state, playerId, cardId)
-            },
-            // Aftermath (CR 702.127a) — the aftermath half of a split card, cast from its owner's
-            // graveyard for its printed mana cost. Only the half the action names: the other half
-            // gains no graveyard permission from it.
-            CastSourceRoute.AFTERMATH to {
-                com.wingedsheep.engine.mechanics.AftermathCasts.graveyardCastFace(
-                    state, playerId, cardRegistry.getCard(cardComponent.cardDefinitionId), action
-                ) != null
-            },
-            CastSourceRoute.GRAVEYARD_PERMISSION to {
-                zoneResolver.hasMayCastFromGraveyardPermission(state, playerId, cardId, cardComponent)
-            },
-            CastSourceRoute.FORAGE_FROM_GRAVEYARD to {
-                zoneResolver.hasMayCastCreaturesFromGraveyardWithForage(state, playerId, cardId, cardComponent)
-            },
-            // Warp from graveyard (e.g., Timeline Culler) — `hasWarpPermission` checks both hand and
-            // graveyard; this route covers the graveyard case.
-            CastSourceRoute.WARP_FROM_GRAVEYARD to {
-                action.useAlternativeCost && zoneResolver.hasWarpPermission(state, playerId, cardId)
-            },
-            CastSourceRoute.COMMANDER to { zoneResolver.hasCommanderCastPermission(state, playerId, cardId) },
-            // Granted graveyard sneak (Ninja Teen): a creature card in the player's graveyard while
-            // they control an active "creature cards in your graveyard have sneak {cost}" grant.
-            CastSourceRoute.GRAVEYARD_SNEAK to {
-                action.useAlternativeCost && action.altAllows(AlternativeCostType.SNEAK) &&
-                    cardComponent.typeLine.isCreature &&
-                    cardId in state.getGraveyard(playerId) &&
-                    SneakWindow.graveyardSneakGrantCost(state, playerId, cardRegistry, cardId) != null
-            },
-        )
-        val route = routes.firstOrNull { (_, applies) -> applies() }?.first
-
-        // Disturb (CR 702.146a) — cast transformed from your graveyard for the disturb cost. The
-        // face this cast puts on the stack is the back face, and it drives timing and targeting
-        // (CR 712.8c), so the permission check hands back the face itself. Checked only once the
-        // hand, library, exile and self-zone routes are ruled out.
-        val disturbFace = if (
-            (route == null || route > CastSourceRoute.SELF_ZONE_PERMISSION) &&
-            action.useAlternativeCost && action.altAllows(AlternativeCostType.DISTURB)
-        ) {
+        val route = when {
+            cardId in state.getZone(ZoneKey(playerId, Zone.HAND)) ||
+                com.wingedsheep.engine.legalactions.utils.HandPlayGrants.isInOpenHand(state, playerId, cardId) ->
+                CastSourceRoute.HAND
+            zoneResolver.isOnTopOfLibraryWithPermission(state, playerId, cardId) -> CastSourceRoute.TOP_OF_LIBRARY
+            state.turnOrder.any { cardId in state.getGraveyard(it) } ->
+                zoneResolver.graveyardCastRoute(state, action, cardComponent) ?: return null
+            zoneResolver.isInExileWithPlayPermission(state, playerId, cardId) -> CastSourceRoute.EXILE_PERMISSION
+            zoneResolver.hasMayCastSelfFromZonePermission(state, playerId, cardId, action) -> CastSourceRoute.SELF_ZONE_PERMISSION
+            zoneResolver.hasCommanderCastPermission(state, playerId, cardId) -> CastSourceRoute.COMMANDER
+            else -> return null
+        }
+        if (action.graveyardLifeCost != 0 && route != CastSourceRoute.GRAVEYARD_PERMISSION) return null
+        val disturbFace = if (route == CastSourceRoute.DISTURB) {
             zoneResolver.disturbCastFace(state, playerId, cardId)
         } else null
-        val resolvedRoute = route ?: (if (disturbFace != null) CastSourceRoute.DISTURB else return null)
 
         // Modal DFC back face (CR 712.11b) — the hand-side counterpart of disturb. The caster chose
         // the back face, so the card goes on the stack transformed for that face's own mana cost. No
@@ -412,7 +377,7 @@ internal class CastValidator(
         val transformedFace = disturbFace
             ?: modalBackFace
             ?: zoneResolver.permissionTransformedCastFace(state, playerId, cardId)
-        return CastSource(resolvedRoute, transformedFace)
+        return CastSource(route, transformedFace)
     }
 
     /**
@@ -798,7 +763,7 @@ internal class CastValidator(
         }
         if (action.useAlternativeCost && action.altAllows(AlternativeCostType.FLASHBACK)) {
             val minX = FlashbackGrants.effectiveFlashback(
-                state, action.cardId, cardDef, action.playerId, cardRegistry, predicateEvaluator
+                state, action.cardId, cardDef, action.playerId, cardRegistry, predicateEvaluator, action.flashbackAbility
             )?.minimumXValue ?: 0
             if ((action.xValue ?: 0) < minX) return "X can't be less than $minX when cast with flashback"
         }

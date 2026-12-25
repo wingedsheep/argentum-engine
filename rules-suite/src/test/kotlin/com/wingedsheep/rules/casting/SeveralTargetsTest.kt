@@ -68,6 +68,18 @@ class SeveralTargetsTest : RulesTest({
             illegal { you.activates(source, a, b, source) }
             you.activates(source, a, c, source)
         }
+        rule("601.2c", "exactly X cards in one graveyard caps X at the largest graveyard") {
+            val spell = you.holds(instant("{X}") {
+                targets(anywhere, exactly = DynamicAmounts.xValue(), sameOwner = true)
+                effect = gainLife()
+            })
+            you.hasInGraveyard(land())
+            val one = opponent.hasInGraveyard(land())
+            val two = opponent.hasInGraveyard(artifact())
+            you.addMana("{4}")
+            driver.legalActions(you.id).single { (it.action as? CastSpell)?.cardId == spell.id }.maxAffordableX shouldBe 2
+            you.casts(spell, one, two, x = 2)
+        }
         allows("a creature type they share", two { copy(sameCreatureType = true) }) {
             val (a, b, c) = Triple(you.controls(typed("Elf Druid")), you.controls(typed("Elf")), you.controls(typed("Bear")))
             listOf(a, b) to listOf(a, c)

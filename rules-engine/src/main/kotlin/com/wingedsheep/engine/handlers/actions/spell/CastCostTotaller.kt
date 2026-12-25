@@ -497,8 +497,9 @@ internal class CastCostTotaller(
     // Priced from the zone the card is cast from, like the plain cast, so zone-scoped modifiers
     // ("spells cast from graveyards cost {2} more") land on a flashback / mayhem / disturb cast too.
     private fun AlternativeBaseQuery.priced(base: ManaCost): ManaCost =
-        calc.calculateEffectiveCostWithAlternativeBase(
-            state, spell, base, playerId, action.targets.map { it.toEntityId() },
+        calc.calculateEffectiveCost(
+            state, spell, playerId, action.targets.map { it.toEntityId() },
+            baseCost = base, declaredCostSlot = action.declaredCostSlot,
             fromZone = if (zoneResolver.hasCommanderCastPermission(state, playerId, cardId)) Zone.COMMAND
                 else castSourceZone(state, cardId),
             announcedX = action.xValue,
@@ -523,7 +524,9 @@ internal class CastCostTotaller(
         // Flashback — printed, granted per-entity by Archmage's Newt, or granted to the whole
         // graveyard by a battlefield static (Iroh, Grand Lotus).
         AlternativeCostType.FLASHBACK to {
-            FlashbackGrants.effectiveFlashback(state, cardId, cardDef, playerId, cardRegistry, predicateEvaluator)
+            FlashbackGrants.effectiveFlashback(
+                state, cardId, cardDef, playerId, cardRegistry, predicateEvaluator, action.flashbackAbility
+            )
                 ?.takeIf { zoneResolver.hasFlashbackPermission(state, playerId, cardId) }
                 ?.let { priced(it.cost) }
         },
@@ -537,7 +540,7 @@ internal class CastCostTotaller(
         // Harmonize — printed or granted at runtime (Songcrafter Mage). The per-creature power
         // reduction is applied afterward via alternativePayment.
         AlternativeCostType.HARMONIZE to {
-            HarmonizeGrants.effectiveHarmonize(state, cardId, cardDef)
+            HarmonizeGrants.effectiveHarmonize(state, cardId, cardDef, action.harmonizeAbility)
                 ?.takeIf { zoneResolver.hasHarmonizePermission(state, playerId, cardId) }
                 ?.let { priced(it.cost) }
         },

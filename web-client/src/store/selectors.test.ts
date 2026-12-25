@@ -1,3 +1,5 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import type { ClientPlayer, LegalActionInfo } from '../types'
 
@@ -12,8 +14,9 @@ vi.stubGlobal('localStorage', {
   removeItem: () => {},
 })
 
-const { cardIdForAction, isHighlightable, turnQueueHintFor, librarySlots } = await import('./selectors')
-const { entityId, library } = await import('../types')
+const { cardIdForAction, isHighlightable, turnQueueHintFor, librarySlots, useGhostCards, useCardLegalActions } = await import('./selectors')
+const { useGameStore } = await import('./gameStore')
+const { entityId, graveyard, library } = await import('../types')
 
 // --- Fixture builders -------------------------------------------------------
 // Minimal LegalActionInfo objects — cardIdForAction/isHighlightable only read
@@ -171,6 +174,49 @@ describe('turnQueueHintFor', () => {
     expect(turnQueueHintFor([seat('a'), seat('b', true), seat('c')], entityId('a'), entityId('b'))).toBeUndefined()
     expect(turnQueueHintFor(table, entityId('a'), entityId('zz'))).toBeUndefined()
     expect(turnQueueHintFor(table, null, entityId('b'))).toBeUndefined()
+  })
+})
+
+describe('useGhostCards', () => {
+  it('shows one land in another graveyard with both face offers while a play is available', () => {
+    const card = { id: CARD, name: 'Riverglide Pathway', backFaceName: 'Lavaglide Pathway' }
+    const gameState = {
+      zones: [
+        { zoneId: graveyard(PLAYER), cardIds: [] },
+        { zoneId: graveyard(entityId('p2')), cardIds: [CARD] },
+      ],
+      cards: { [CARD]: card },
+    }
+    const play = { type: 'PlayLand' as const, playerId: PLAYER, cardId: CARD }
+    const front = actionInfo(play, { sourceZone: 'GRAVEYARD' })
+    const back = actionInfo({ ...play, asBackFace: true }, { sourceZone: 'GRAVEYARD' })
+    const seen = vi.fn()
+    function Probe() {
+      const ghosts = useGhostCards(PLAYER)
+      const actions = useCardLegalActions(ghosts[0]?.id ?? null)
+      seen(ghosts, actions)
+      return null
+    }
+
+    // Server rendering reads Zustand's initial snapshot.
+    const initial = useGameStore.getInitialState()
+    const before = { gameState: initial.gameState, legalActions: initial.legalActions }
+    function render(legalActions: LegalActionInfo[]) {
+      Object.assign(initial, { gameState, legalActions })
+      renderToStaticMarkup(createElement(Probe))
+    }
+    try {
+      render([front, back])
+      expect(seen).toHaveBeenLastCalledWith([card], [front, back])
+      render([front, back].map(a => ({ ...a, isAffordable: false })))
+      expect(seen).toHaveBeenLastCalledWith([], [])
+      render([{ ...front, sourceZone: 'HAND' }, actionInfo({ ...play, cardId: SOURCE }, { sourceZone: 'GRAVEYARD' })])
+      expect(seen).toHaveBeenLastCalledWith([], [])
+      render([])
+      expect(seen).toHaveBeenLastCalledWith([], [])
+    } finally {
+      Object.assign(initial, before)
+    }
   })
 })
 

@@ -60,19 +60,31 @@ object LibrarySearchControl {
     /**
      * The pick over a controlled search's [collection] decides what was found: the cards of
      * [offered] left unpicked drop out of that player's pool, so no later step exiles them. A search
-     * with no pick (gather, then move every match) keeps its whole pool. Empty when [collection]
-     * isn't a controlled search.
+     * with no pick (gather, then move every match) keeps its whole pool. A second pick from
+     * [remainder] continues the same search. Its picks join the first ones, while unpicked
+     * cards stay outside the pool even if some later instruction moves them.
      */
     fun narrowPool(
         collections: Map<String, List<EntityId>>,
         collection: String,
         offered: List<EntityId>,
         selected: List<EntityId>,
+        remainder: String?,
     ): Map<String, List<EntityId>> {
-        val controller = collections[PipelineState.searchControllerKey(collection)]?.firstOrNull() ?: return emptyMap()
-        val poolKey = PipelineState.searchControlledPoolKey(controller)
-        val unpicked = offered.toSet() - selected.toSet()
-        return mapOf(poolKey to collections[poolKey].orEmpty().filter { it !in unpicked })
+        val searcher = collections[PipelineState.searchedKey(collection)].orEmpty()
+        if (searcher.isEmpty()) return emptyMap()
+        val controller = collections[PipelineState.searchControllerKey(collection)].orEmpty()
+        return buildMap {
+            if (remainder != null) {
+                put(PipelineState.searchedKey(remainder), searcher)
+                put(PipelineState.searchControllerKey(remainder), controller)
+            }
+            if (controller.isNotEmpty()) {
+                val poolKey = PipelineState.searchControlledPoolKey(controller.first())
+                val previousPicks = collections[poolKey].orEmpty() - offered.toSet()
+                put(poolKey, previousPicks + selected)
+            }
+        }
     }
 
     /** The cards of [cards] a controlled search found, each with the player who controlled it. */

@@ -390,6 +390,10 @@ interface ObjectFilterBuilder<out Self> {
     fun couldAttachTo(reference: EffectTarget.SingleEntity) =
         withCardPredicate(CardPredicate.CouldAttachTo(reference))
 
+    /** Legal hosts for an attachment entering the battlefield without targeting (Infectious Rage). */
+    fun couldHost(attachment: EffectTarget.SingleEntity) =
+        withCardPredicate(CardPredicate.CouldAttachTo(attachment, candidateIsHost = true))
+
     fun powerAtMostEntity(reference: EffectTarget.SingleEntity) =
         withCardPredicate(CardPredicate.PowerAtMostEntity(reference))
 

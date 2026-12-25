@@ -45,7 +45,7 @@ object SpellCosts {
         put(CostAtom.RevealNotedCreatureType::class, AbilityOnlyAtomCostKind)
         put(CostAtom.RevealChosenOpponent::class, AbilityOnlyAtomCostKind)
         put(CostAtom.Unattach::class, AbilityOnlyAtomCostKind)
-        put(CostAtom.PutFromHandOnTopOfLibrary::class, AbilityOnlyAtomCostKind)
+        put(CostAtom.PutOnLibrary::class, AbilityOnlyAtomCostKind)
 
         // Casting-context-specific costs.
         put(AdditionalCost.PayLifePerTarget::class, PayLifePerTargetCostKind)

@@ -151,7 +151,12 @@ class PlayerActionPermissionTest : ScenarioTestBase() {
             val window = game.state.pendingDecision as com.wingedsheep.engine.core.SelectManaSourcesDecision
             window.availableSources.none { it.entityId == source } shouldBe true
             game.execute(TakePlayerAction(game.player1Id, id)).error shouldBe null
-            game.submitDecision(com.wingedsheep.engine.core.ManaSourcesSelectedResponse(window.id, listOf(source), autoPay = false)).error!! shouldContain "Selected sources"
+            // The payment window rejects an unoffered tap before trying to spend the floating mana.
+            val invalid = com.wingedsheep.engine.core.ManaSourcesSelectedResponse(window.id, listOf(source), autoPay = false)
+            game.submitDecision(invalid).error!! shouldContain "Select each available source at most once"
+            game.state.pendingDecision shouldBe window
+            game.state.stack shouldBe emptyList()
+            game.getLifeTotal(1) shouldBe 19
             game.execute(TakePlayerAction(game.player1Id, id)).error shouldBe null
             game.submitDecision(com.wingedsheep.engine.core.ManaSourcesSelectedResponse(window.id, autoPay = true)).error shouldBe null
             game.resolveStack()

@@ -53,6 +53,15 @@ class MeaningfulActionFilterTest : FunSpec({
         ) shouldBe true
     }
 
+    test("a payable Aura opt-out can free a blocker at instant speed") {
+        val type = "IgnoreStaticEffect"
+        (type in MeaningfulActionFilter.INSTANT_RESPONSE_ACTION_TYPES) shouldBe true
+        MeaningfulActionFilter.isMeaningful(action(type)) shouldBe false
+        MeaningfulActionFilter.isMeaningful(action(type, costType = "SacrificePermanent")) shouldBe true
+        MeaningfulActionFilter.isMeaningful(action(type, costType = "ExileFromGraveyard")) shouldBe true
+        MeaningfulActionFilter.isMeaningful(action(type, affordable = false, costType = "ExileFromGraveyard")) shouldBe false
+    }
+
     test("a targeted spell with no legal target is not a candidate") {
         // The Phase 1 arena measured 889 of 945 rejected AI actions as exactly this shape:
         // `CastSpell: No valid targets available`, roughly one per game.

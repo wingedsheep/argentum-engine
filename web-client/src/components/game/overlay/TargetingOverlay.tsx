@@ -1,5 +1,6 @@
 import React from 'react'
 import { useGameStore } from '@/store/gameStore.ts'
+import type { TargetingState } from '@/store/slices/types'
 import { selectIsMultiplayerGame } from '@/store/selectors.ts'
 import type { ClientCard, EntityId } from '@/types'
 import { ZoneType } from '@/types'
@@ -16,9 +17,8 @@ import { ManaSymbol } from '@/components/ui/ManaSymbols'
 import { parseManaCost } from '@/utils/manaCost'
 
 /**
- * The zone picker's heading. A cost's prompt arrives as a sentence-cased instruction ("Exile any
- * number of creature cards from your graveyard — …", "Discard a card"), shown verbatim; a target
- * description ("target creature card") reads as what to select.
+ * A target description ("target creature card") reads as what to select. Leave a complete
+ * instruction intact. Cost prompts are already instructions and bypass this formatter.
  */
 function selectionHeading(description: string): string {
   const first = description.charAt(0)
@@ -43,7 +43,7 @@ function ZoneCardTargetingOverlay({
   onViewBattlefield,
 }: {
   zoneCards: ClientCard[]
-  targetingState: { selectedTargets: readonly EntityId[]; minTargets: number; maxTargets: number; targetDescription?: string; currentRequirementIndex?: number; totalRequirements?: number; sourceCardName?: string; minTotalWeight?: number; cardWeights?: Record<string, number>; weightUnit?: string; cardTypes?: Record<string, readonly string[]> }
+  targetingState: TargetingState
   responsive: ResponsiveSizes
   onSelect: (cardId: EntityId) => void
   onDeselect: (cardId: EntityId) => void
@@ -68,6 +68,10 @@ function ZoneCardTargetingOverlay({
   const selectedCount = targetingState.selectedTargets.length
   const minTargets = targetingState.minTargets
   const maxTargets = targetingState.maxTargets
+  // The pipeline uses the sacrifice flag for pile costs too, including graveyard exile.
+  const isCost = targetingState.isSacrificeSelection
+  const noun = isCost ? 'card' : 'target'
+  const items = maxTargets > 1 ? `${noun}s` : noun
 
   // A sum-gated graveyard exile — collect evidence N (CR 701.59a) or Baron Helmut Zemo's pip total
   // — constrains the *summed measure* of the picked cards, not how many there are, so Confirm is
@@ -240,9 +244,11 @@ function ZoneCardTargetingOverlay({
             fontWeight: 600,
           }}
         >
-          {targetingState.targetDescription
-            ? selectionHeading(targetingState.targetDescription)
-            : 'Choose Target'}
+          {isCost
+            ? targetingState.targetDescription || (maxTargets > 1 ? 'Choose Cards' : 'Choose Card')
+            : targetingState.targetDescription
+              ? selectionHeading(targetingState.targetDescription)
+              : 'Choose Target'}
         </h2>
         {targetingState.sourceCardName && (
           <p
@@ -264,8 +270,8 @@ function ZoneCardTargetingOverlay({
           }}
         >
           {minTargets === 0
-            ? `Select up to ${maxTargets} target${maxTargets > 1 ? 's' : ''} (optional)`
-            : `Select ${minTargets === maxTargets ? minTargets : `${minTargets}-${maxTargets}`} target${maxTargets > 1 ? 's' : ''}`}
+            ? `Select up to ${maxTargets} ${items} (optional)`
+            : `Select ${minTargets === maxTargets ? minTargets : `${minTargets}-${maxTargets}`} ${items}`}
         </p>
       </div>
 
@@ -437,7 +443,7 @@ function ZoneCardTargetingOverlay({
       {/* No cards message */}
       {sortedCards.length === 0 && (
         <p style={{ color: '#666', fontSize: responsive.fontSize.normal }}>
-          No valid targets here.
+          {isCost ? 'No eligible cards here.' : 'No valid targets here.'}
         </p>
       )}
 
@@ -498,7 +504,7 @@ function ZoneCardTargetingOverlay({
               ? 'Skip'
               : selectedCount > 0
                 ? `Confirm (${selectedCount})`
-                : 'Confirm Target'}
+                : isCost ? 'Confirm Selection' : 'Confirm Target'}
         </button>
         <button
           onClick={onCancel}

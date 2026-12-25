@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.handlers.continuations
 
+import com.wingedsheep.engine.core.OrderedResponse
+import com.wingedsheep.engine.mechanics.cost.PutOnLibraryCost
 import com.wingedsheep.engine.mechanics.cost.SharedCreatureTypeTapCost
 import com.wingedsheep.engine.core.suspendForDecision
 import com.wingedsheep.engine.core.CardsSelectedResponse
@@ -77,7 +79,7 @@ class CostPaymentContinuationResumer(
                 else resumeSelection(state, continuation, cost, response, checkForMore)
             // Selection costs.
             is CostAtom.ExileFrom, is CostAtom.RevealFromHand, is CostAtom.Sacrifice,
-            is CostAtom.PutFromHandOnTopOfLibrary,
+            is CostAtom.PutOnLibrary,
             is CostAtom.ReturnToHand, is CostAtom.TapPermanents,
             // Collect evidence is a selection cost too — the sum gate rides on the decision's
             // `minTotalManaValue`, so resuming it is the ordinary selection path.
@@ -264,11 +266,19 @@ class CostPaymentContinuationResumer(
         response: DecisionResponse,
         checkForMore: CheckForMore
     ): ExecutionResult {
+        val atom = (cost as? PayCost.Atom)?.atom
+        if (atom is CostAtom.PutOnLibrary && response is OrderedResponse) {
+            val ordered = PutOnLibraryCost.placementOrder(response.orderedObjects, atom.placement)
+            val result = paymentService.performPayment(
+                state, continuation.payerId, cost, continuation.sourceId, ordered.associateWith { 1 }
+            )
+            return if (result.success) paid(result.state, result.events, continuation, checkForMore)
+            else declined(state, continuation, checkForMore)
+        }
         if (response !is CardsSelectedResponse) {
             return ExecutionResult.error(state, "Expected card-selection response for cost payment")
         }
         val selected = response.selectedCards.groupingBy { it }.eachCount()
-        val atom = (cost as? PayCost.Atom)?.atom
         val selectedCount = if (atom is CostAtom.RemoveCounters && atom.counterType != null) {
             selected.values.sum()
         } else {
@@ -276,6 +286,12 @@ class CostPaymentContinuationResumer(
         }
         if (selectedCount < paymentService.requiredCount(cost)) {
             return declined(state, continuation, checkForMore)
+        }
+        if (atom is CostAtom.PutOnLibrary && atom.count > 1) {
+            return PutOnLibraryCost.order(
+                state, continuation.payerId, DecisionContext(continuation.sourceId, continuation.sourceName),
+                response.selectedCards, atom.placement, continuation
+            )
         }
         // No domain re-check here: `DecisionValidators.validateSelectCards` already rejects anything
         // outside the decision's `options`, and those options come from

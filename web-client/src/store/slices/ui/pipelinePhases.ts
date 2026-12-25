@@ -15,6 +15,7 @@ import type {
 import type { AdditionalCostInfo } from '@/types/messages'
 import { TAP_FOR_GENERIC_LABEL_IMPROVISE, TAP_FOR_GENERIC_LABEL_WATERBEND } from '@/types'
 import { materializeX, parseManaCost } from '@/utils/manaCost'
+import { castOfferFace } from '@/utils/castFace'
 import { announcedX, describeWithX, reachableUnderX } from './xTargetCount'
 import type {
   PipelinePhase,
@@ -688,7 +689,9 @@ export function mergeResult(
         return { ...action, costTargetIds: selectedTargets }
       }
       if (action.type === 'IgnoreStaticEffect') {
-        return { ...action, sacrificeId: selectedTargets[0] ?? null }
+        return costType === 'ExileFromGraveyard'
+          ? { ...action, exiledCards: selectedTargets }
+          : { ...action, sacrificeId: selectedTargets[0] ?? null }
       }
       return action
     }
@@ -1174,17 +1177,19 @@ export function enterPhase(
           }
           break
         }
-        case 'ExileFromGraveyard':
+        case 'ExileFromGraveyard': {
           validTargets = [...(costInfo.validExileTargets ?? [])]
           minTargets = announcedCostX(costInfo, action) ?? costInfo.exileMinCount ?? 1
           maxTargets = announcedCostX(costInfo, action) ?? costInfo.exileMaxCount ?? costInfo.validExileTargets?.length ?? 1
           flags.isSacrificeSelection = true
           flags.targetZone = 'Graveyard'
           flags.targetDescription = costInfo.description
-          flags.sourceCardName = actionInfo.description
-            .replace(/^Cast /, '')
-            .replace(/^Activate /, '')
+          // A special action's description can be the entire instruction, including the cost.
+          const sourceId = 'sourceId' in action ? action.sourceId : 'cardId' in action ? action.cardId : undefined
+          const source = sourceId && gameState?.cards[sourceId]
+          if (source) flags.sourceCardName = castOfferFace(source, [actionInfo]).name
           break
+        }
         // "Exile an instant or sorcery spell you control" (Nivmagus Elemental): the spells are
         // clicked where they sit, on the stack, so no zone picker is named.
         case 'ExileFromStack':

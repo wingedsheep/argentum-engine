@@ -215,6 +215,33 @@ class UpkeepKeywordsTest : RulesTest({
             resolve()
             (you.life to swamps[1].isTapped) shouldBe (21 to false)
         }
+        fact("auto-pay can use an unrestricted copy of a rewarded color for cumulative upkeep") {
+            val land = you.controls(land {
+                activatedAbility { cost = Costs.Tap; effect = Effects.AddColorlessMana(1); manaAbility = true }
+                activatedAbility {
+                    cost = Costs.Tap
+                    effect = Effects.AddManaOfChoice(restriction = ManaRestriction.CreatureSpellsOnly)
+                    manaAbility = true
+                }
+            })
+            you.controls(static(AdditionalManaOnSourceTap(GameObjectFilter.Land.youControl())))
+            you.controls(enchantment {
+                cumulativeUpkeep(ManaCost.parse("{1}"), rewardedColors = setOf(Color.BLACK))
+                triggeredAbility {
+                    trigger = youPay
+                    effect = Effects.GainLife(DynamicAmounts.manaOfColorSpent(Color.BLACK, ManaPayment.KEYWORD_COST))
+                }
+            })
+            myNextUpkeep()
+            yes()
+            pay()
+            resolve()
+            you.life shouldBe 21
+            val left = you.pool.restrictedMana.single()
+            left.source?.sourceId shouldBe land.id
+            left.color shouldBe Color.BLACK
+            left.restriction shouldBe ManaRestriction.CreatureSpellsOnly
+        }
         /** "Cumulative upkeep—Sacrifice a creature." The payer chooses which, so paying takes a second decision. */
         fun sacrificeUpkeep() = enchantment {
             cumulativeUpkeepSacrifice(GameObjectFilter.Creature, "Sacrifice a creature")

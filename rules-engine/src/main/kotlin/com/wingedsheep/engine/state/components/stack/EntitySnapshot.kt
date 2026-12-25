@@ -8,6 +8,7 @@ import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
+import com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.combat.BlockedComponent
 import com.wingedsheep.engine.state.components.combat.BlockingComponent
@@ -789,6 +790,8 @@ fun attachmentLkiOf(state: GameState, entityId: EntityId?): List<AttachmentLki> 
  */
 fun attachmentIdsOf(state: GameState, entityId: EntityId?): List<EntityId> =
     entityId?.let { state.getEntity(it)?.get<AttachmentsComponent>()?.attachedIds }.orEmpty()
+        // The link survives phasing, but the attachment is absent from last-known information.
+        .filterNot { state.getEntity(it)?.has<PhasedOutComponent>() == true }
 
 /**
  * The permanent's **projected** type line: its printed types overlaid with whatever continuous

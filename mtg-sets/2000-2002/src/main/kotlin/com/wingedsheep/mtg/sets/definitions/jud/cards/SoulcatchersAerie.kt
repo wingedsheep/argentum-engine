@@ -29,7 +29,7 @@ val SoulcatchersAerie = card("Soulcatchers' Aerie") {
     // "Your graveyard" is ownership, not control: a permanent always goes to its owner's
     // graveyard (CR 400.3), so we filter by ownedByYou rather than youControl.
     triggeredAbility {
-        trigger = Triggers.a(GameObjectFilter.Creature.withSubtype("Bird").ownedByYou()).dies()
+        trigger = Triggers.a(GameObjectFilter.Any.withSubtype("Bird").ownedByYou()).dies()
         effect = Effects.AddCounters(CounterType.FEATHER, 1, EffectTarget.Self)
     }
 

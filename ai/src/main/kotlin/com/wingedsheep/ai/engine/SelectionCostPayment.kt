@@ -2,6 +2,7 @@ package com.wingedsheep.ai.engine
 
 import com.wingedsheep.ai.engine.evaluation.BoardPresence
 import com.wingedsheep.ai.engine.knowledge.CounterThresholds
+import com.wingedsheep.ai.engine.knowledge.GraveyardSynergy
 import com.wingedsheep.ai.engine.knowledge.IntentCatalog
 import com.wingedsheep.ai.engine.evaluation.SuspendedCards
 import com.wingedsheep.engine.state.components.battlefield.SuspendedComponent
@@ -9,6 +10,7 @@ import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.CycleCard
 import com.wingedsheep.engine.core.GameAction
+import com.wingedsheep.engine.core.IgnoreStaticEffect
 import com.wingedsheep.engine.legalactions.AdditionalCostData
 import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.state.GameState
@@ -52,6 +54,7 @@ internal object SelectionCostPayment {
             is CastSpell -> (gameAction.additionalCostPayment ?: AdditionalCostPayment()) to gameAction.playerId
             is ActivateAbility -> (gameAction.costPayment ?: AdditionalCostPayment()) to gameAction.playerId
             is CycleCard -> (gameAction.costPayment ?: AdditionalCostPayment()) to gameAction.playerId
+            is IgnoreStaticEffect -> AdditionalCostPayment() to gameAction.playerId
             else -> return gameAction
         }
         val order = CandidateOrder(
@@ -66,6 +69,9 @@ internal object SelectionCostPayment {
             is CastSpell -> gameAction.copy(additionalCostPayment = payment)
             is ActivateAbility -> gameAction.copy(costPayment = payment)
             is CycleCard -> gameAction.copy(costPayment = payment)
+            is IgnoreStaticEffect -> gameAction.copy(
+                sacrificeId = payment.sacrificedPermanents.firstOrNull(), exiledCards = payment.exiledCards,
+            )
             else -> gameAction
         }
     }
@@ -220,7 +226,11 @@ internal object SelectionCostPayment {
             bouncedPermanents = add(existing.bouncedPermanents) { cheapestFirst.permanents(info.validBounceTargets - it).take(if (info.countIsX) xValue else info.bounceCount) }
         )
         "ExileFromGraveyard" -> existing.copy(
-            exiledCards = add(existing.exiledCards) { (info.validExileTargets - it).take(info.exileMinCount) }
+            exiledCards = add(existing.exiledCards) {
+                val cards = info.validExileTargets - it
+                if (alongside || info.alsoRequired.isNotEmpty()) cards.take(info.exileMinCount)
+                else cheapestFirst.exileFromGraveyard(cards, info.exileMinCount)
+            }
         )
         // "Tap any number of untapped creatures you control": every candidate when the spell scales
         // with the count (Burn at the Stake's three damage per creature tapped), else only the floor.
@@ -342,6 +352,18 @@ internal object SelectionCostPayment {
         /** What the payer gains from one time counter coming off their suspended card [id]; 0 if it isn't one. */
         fun suspendedGain(id: EntityId): Double =
             payerId?.let { suspendedCards.counterRemovalGain(state, state.projectedState, id, it) } ?: 0.0
+
+        /** Preserve graveyard abilities when spare cards can pay. Leave mixed-owner offers in their groups. */
+        fun exileFromGraveyard(candidates: List<EntityId>, count: Int): List<EntityId> {
+            if (count == 0 || count >= candidates.size || !intents.isEnabled || payerId == null) return candidates.take(count)
+            val (keep, spare) = candidates.partition { id ->
+                val card = state.getEntity(id)?.get<CardComponent>()
+                if (card == null || card.ownerId != payerId) return candidates.take(count)
+                !state.projectedState.hasLostAbilitiesInGraveyard(id) &&
+                    intents.definition(card.name)?.let(GraveyardSynergy::worksFromGraveyard) == true
+            }
+            return if (spare.size >= count) spare.take(count) else spare + keep.take(count - spare.size)
+        }
 
         fun cardsInHand(candidates: List<EntityId>): List<EntityId> {
             if (candidates.size < 2) return candidates

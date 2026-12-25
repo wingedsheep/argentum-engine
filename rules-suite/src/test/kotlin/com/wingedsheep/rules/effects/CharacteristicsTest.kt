@@ -188,11 +188,28 @@ class CharacteristicsTest : RulesTest({
                     effect = Effects.BecomeAura(creatures, host)
                 }
             })
+            val destroy = you.holds(instant {
+                effect = Effects.Destroy(target(TargetFilter.Permanent.enchanted()))
+            })
+            illegal { you.casts(destroy, bear) }
             you.activates(form, bear)
             resolve()
             form.subtypes shouldContain "Aura"
-            you.does(bear) { Effects.Destroy(it) }
+            you.casts(destroy, bear)
+            resolve()
+            bear.inGraveyard shouldBe true
             form.inGraveyard shouldBe true
+        }
+        fact("a permanent stops being enchanted when its only Aura phases out") {
+            val bear = you.controls(creature(2, 2))
+            val charm = you.resolves(aura(), bear)
+            val destroy = instant {
+                effect = Effects.Destroy(target(TargetFilter.Permanent.enchanted()))
+            }
+            you.casts(destroy, bear)
+            opponent.does(charm) { Effects.PhaseOut(it) }
+            bear.onBattlefield shouldBe true
+            illegal { you.casts(destroy, bear) }
         }
         rule("116.2c", "an Aura, until its controller pays to be rid of the effect") {
             val bear = you.controls(creature(2, 2))

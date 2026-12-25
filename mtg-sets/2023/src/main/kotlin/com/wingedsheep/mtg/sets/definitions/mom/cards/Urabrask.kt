@@ -40,7 +40,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *   to the battlefield (front face up).
  *
  * Chapter III's permission is a [MayCastFromGraveyard] with `fromAnyGraveyard` and
- * `exileCastThisWay = INSTEAD_OF_GRAVEYARD`, granted to the *controller* rather than the Saga: the same resolution
+ * `exileCastThisWay = INSTEAD_OF_ANY_GRAVEYARD`, granted to the *controller* rather than the Saga: the same resolution
  * exiles the Saga and returns it as a new object, and a permission anchored to the Saga would not
  * outlive that. The trigger's "Add {R}" is not a mana ability — it rides the stack (ruling).
  */
@@ -75,7 +75,7 @@ private val TheGreatWork = card("The Great Work") {
         effect = Effects.GrantStaticAbility(
             MayCastFromGraveyard(
                 filter = GameObjectFilter.InstantOrSorcery,
-                exileCastThisWay = CastThisWayExile.INSTEAD_OF_GRAVEYARD,
+                exileCastThisWay = CastThisWayExile.INSTEAD_OF_ANY_GRAVEYARD,
                 fromAnyGraveyard = true
             ),
             target = EffectTarget.Controller,

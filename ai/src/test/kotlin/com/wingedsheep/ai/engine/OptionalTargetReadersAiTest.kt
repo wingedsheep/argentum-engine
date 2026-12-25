@@ -75,6 +75,28 @@ class OptionalTargetReadersAiTest : ScenarioTestBase() {
             TargetPolarityAnalyzer.forSpell(sequential) shouldBe listOf(TargetPolarity.UNKNOWN)
         }
 
+        test("an optional tap or untap can ready our creature when the opposing threat is already tapped") {
+            val name = "Telekinetic Bonds"
+            val definition = cardRegistry.requireCard(name)
+            val ability = definition.script.triggeredAbilities.single()
+            TargetPolarityAnalyzer.forRequirements(ability.effect, ability.allTargetRequirements) shouldBe
+                listOf(TargetPolarity.FLEXIBLE)
+            AiReadingAudit.read(definition).readFully shouldBe true
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(1, name)
+                .withCardOnBattlefield(1, "Grizzly Bears", tapped = true)
+                .withCardOnBattlefield(2, "Craw Wurm", tapped = true)
+                .withLandsOnBattlefield(1, "Island", 2)
+                .withCardInHand(1, "Street Wraith")
+                .withCardInLibrary(1, "Island")
+                .build()
+            game.cycleCard(1, "Street Wraith").error shouldBe null
+            val decision = game.state.pendingDecision.shouldBeInstanceOf<ChooseTargetsDecision>()
+            val response = AIPlayer.create(cardRegistry, game.player1Id, AiProfile.LIVE)
+                .respondToDecision(game.state, decision).shouldBeInstanceOf<TargetsResponse>()
+            response.selectedTargets.values.flatten().single() shouldBe game.findPermanent("Grizzly Bears")
+        }
+
         test("dynamic base replacement stays flexible because it can grow or shrink its target") {
             val ability = cardRegistry.getCard("Exuberant Wolfbear")!!.script.triggeredAbilities.single()
             TargetPolarityAnalyzer.forRequirements(ability.effect, ability.allTargetRequirements) shouldBe

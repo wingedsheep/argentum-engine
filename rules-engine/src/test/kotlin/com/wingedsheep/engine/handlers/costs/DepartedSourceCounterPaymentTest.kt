@@ -75,6 +75,25 @@ class DepartedSourceCounterPaymentTest : FunSpec({
         }
     }
 
+    for (kind in listOf("land", "face-down creature")) {
+        test("a $kind has no payable mana cost and suffers the consequence without a prompt") {
+            val d = driver()
+            val source = if (kind == "land") d.putLandOnBattlefield(d.player1, "Forest")
+            else d.putCreatureOnBattlefield(d.player1, "Grizzly Bears").also {
+                d.addComponent(it, com.wingedsheep.engine.state.components.identity.FaceDownComponent)
+            }
+            repeat(2) { d.putLandOnBattlefield(d.player1, "Forest") }
+            val result = d.services.effectExecutorRegistry.execute(d.state,
+                Effects.PayOrSuffer(Costs.pay.OwnManaCost,
+                    Effects.LoseLife(1, com.wingedsheep.sdk.scripting.targets.EffectTarget.Controller)),
+                EffectContext(sourceId = source, controllerId = d.player1))
+            result.error shouldBe null
+            result.pendingDecision shouldBe null
+            d.replaceState(result.state)
+            d.getLifeTotal(d.player1) shouldBe 19
+        }
+    }
+
     test("missing OwnManaCost source fails closed instead of becoming a free payment") {
         val d = driver()
         val source = EntityId.generate()

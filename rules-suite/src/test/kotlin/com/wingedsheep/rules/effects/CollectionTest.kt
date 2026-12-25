@@ -159,6 +159,25 @@ class CollectionTest : RulesTest({
             you.exile.toSet() shouldBe cards.toSet()
             land.inGraveyard shouldBe true
         }
+        fact("creatures of either color return once from all graveyards under their owners' control") {
+            val red = you.hasInGraveyard(creature(1, 1, cost = "{R}"))
+            val black = opponent.hasInGraveyard(creature(1, 1, cost = "{B}"))
+            val both = opponent.hasInGraveyard(creature(1, 1, cost = "{B}{R}") {
+                countsEach(Triggers.self.enters())
+            })
+            val green = you.hasInGraveyard(creature(1, 1, cost = "{G}"))
+            val rock = opponent.hasInGraveyard(artifact("{R}"))
+            you.does(Effects.Pipeline {
+                val cards = gather(CardSource.FromZone(
+                    Zone.GRAVEYARD, Player.Each, Filter.Creature.withAnyColor(Color.BLACK, Color.RED)
+                ))
+                move(cards, CardDestination.ToZone(Zone.BATTLEFIELD), underOwnersControl = true)
+            })
+            you.creatures shouldBe listOf(red)
+            opponent.creatures shouldContainExactlyInAnyOrder listOf(black, both)
+            opponent.counters(CounterType.ENERGY) shouldBe 1
+            (green.inGraveyard to rock.inGraveyard) shouldBe (true to true)
+        }
         fact("the bottom of a library") {
             val bottom = you.library.last()
             you.does(Effects.Pipeline { exile(gather(CardSource.BottomOfLibrary(Amount.Fixed(1)))) })
@@ -168,6 +187,17 @@ class CollectionTest : RulesTest({
             val bear = opponent.controls(creature(1, 1))
             you.does(bear) { Effects.Pipeline { exile(gather(CardSource.ChosenTargets)) } }
             bear.zone shouldBe Zone.EXILE
+        }
+        rule("608.2h", "an effect can identify the last controller of a permanent it just exiled") {
+            val stolen = opponent.controls(creature(2, 2))
+            you.does(stolen) { Effects.GainControl(it) }
+            you.does(stolen) { Effects.Pipeline {
+                exile(gather(CardSource.ChosenTargets))
+                val mine = filter(gather(CardSource.ChosenTargets), Filter.Any.youControl().currentlyIn(Zone.EXILE))
+                run(Effects.GainLife(mine.count))
+            } }
+            stolen.zone shouldBe Zone.EXILE
+            you.life shouldBe 21
         }
         fact("what this effect put onto the battlefield") {
             val bear = you.controls(creature(1, 1))

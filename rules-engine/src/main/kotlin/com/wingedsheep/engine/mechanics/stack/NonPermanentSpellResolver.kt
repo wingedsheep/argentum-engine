@@ -15,8 +15,6 @@ import com.wingedsheep.engine.handlers.effects.composite.PreTargetedEffectContex
 import com.wingedsheep.engine.handlers.effects.composite.processPreTargetedEffectQueue
 import com.wingedsheep.engine.handlers.effects.permanent.types.restoreDfcFrontFace
 import com.wingedsheep.engine.handlers.effects.permanent.types.returnDfcFace
-import com.wingedsheep.engine.mechanics.FlashbackGrants
-import com.wingedsheep.engine.mechanics.HarmonizeGrants
 import com.wingedsheep.engine.mechanics.SpliceCasts
 import com.wingedsheep.engine.mechanics.targeting.TargetValidator
 import com.wingedsheep.engine.registry.CardRegistry
@@ -377,7 +375,7 @@ internal class NonPermanentSpellResolver(
         }
 
         val cipherCreatureId = newState.getEntity(spellId)?.get<CipherEncodeChoiceComponent>()?.creatureId
-        val destination = decideDestination(state, newState, spellId, spellComponent, cardDef, resolvedScript)
+        val destination = decideDestination(newState, spellId, spellComponent, cardDef, resolvedScript)
         val intendedDestination = destination.intendedZone
 
         // Apply RedirectZoneChange replacement effects (e.g., Festival of Embers
@@ -461,10 +459,9 @@ internal class NonPermanentSpellResolver(
 
     /**
      * Pick the resolved spell's destination (CR 608.2n) from the replacements that apply to it.
-     * [state] is the state the spell began finishing in; [newState] has it off the stack.
+     * [newState] has the spell off the stack.
      */
     private fun decideDestination(
-        state: GameState,
         newState: GameState,
         spellId: EntityId,
         spellComponent: SpellOnStackComponent,
@@ -477,16 +474,8 @@ internal class NonPermanentSpellResolver(
         // "exile it instead" agrees with it.
         val cipherExile = newState.getEntity(spellId)?.has<CipherEncodeChoiceComponent>() == true
         val selfExile = resolvedScript?.selfExileOnResolve == true
-        // A graveyard cast paid with flashback or beam me up (the recorded cost — see
-        // StackExitRider), or one with flashback (printed or granted — Archmage's Newt) or Harmonize
-        // (printed or granted — Songcrafter Mage), exiles on resolution instead of returning to the
-        // graveyard.
-        val flashbackExile = StackExitRider.paidGraveyardExileCost(spellComponent) ||
-            spellComponent.castFromZone == Zone.GRAVEYARD &&
-            (FlashbackGrants.effectiveFlashback(
-                state, spellId, cardDef, spellComponent.casterId, cardRegistry, predicateEvaluator
-            ) != null ||
-                HarmonizeGrants.effectiveHarmonize(state, spellId, cardDef) != null)
+        // A spell cast under another permission may have flashback without paying it.
+        val flashbackExile = StackExitRider.paidGraveyardExileCost(spellComponent)
         // "Exile <name> with N time counters on it." is the spell's own last instruction, like
         // cipher's: a resolving spell that suspends itself is never put into a graveyard, so a
         // graveyard-worded rider (Quistis Trepe, Kylox's Voltstrider) has nothing to replace.

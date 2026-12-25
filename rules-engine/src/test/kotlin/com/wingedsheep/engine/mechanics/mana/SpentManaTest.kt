@@ -3,6 +3,7 @@ package com.wingedsheep.engine.mechanics.mana
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.dsl.Costs
@@ -47,10 +48,11 @@ class SpentManaTest : FunSpec({
         val solution = ManaSolver(d.cardRegistry, predicateEvaluator = PredicateEvaluator(cardRegistry = d.cardRegistry))
             .solve(d.state, d.player1, ManaCost.parse(cost))
         solution shouldNotBe null
-        solution!!.spentMana(d.state).copy(provenance = SpentManaProvenance()) shouldBe spent
+        val actual = solution!!.spentMana(d.state)
+        actual.copy(provenance = SpentManaProvenance()) shouldBe spent
+        actual.provenance.byCardType[CardType.LAND] shouldBe spent.total
         solution.sources.size shouldBe 2
         // All four mana the lands make is spent, floats, or paid the {1}.
-        ManaPool().let { pool -> solution.manaProduced.values.fold(pool) { p, made -> p.addProduction(made) } }
-            .withTapBonuses(solution, ManaCost.parse(cost)).total shouldBe 3
+        ManaPool().withTapProduction(d.state, solution).total shouldBe 3
     }
 })

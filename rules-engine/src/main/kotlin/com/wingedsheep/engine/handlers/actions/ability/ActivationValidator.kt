@@ -323,7 +323,7 @@ internal class ActivationValidator(
         // planeswalkers and Crew-style animation abilities are not blocked because the
         // filter (typically `Creature`) is matched in projected state.
         if (castPermissionUtils.isActivationPrevented(
-                state, action.sourceId, abilityIsManaAbility = ability.isManaAbility,
+                state, action.sourceId, action.playerId, abilityIsManaAbility = ability.isManaAbility,
                 abilityIsLoyaltyAbility = ability.isPlaneswalkerAbility, hasTapSymbol = ability.cost.hasTapCost()
             )) {
             return "Activated abilities of this permanent can't be activated"

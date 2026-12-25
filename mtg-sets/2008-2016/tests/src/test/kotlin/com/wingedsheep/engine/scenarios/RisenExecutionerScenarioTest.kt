@@ -2,6 +2,7 @@ package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.support.ScenarioTestBase
+import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import io.kotest.assertions.withClue
@@ -89,7 +90,7 @@ class RisenExecutionerScenarioTest : ScenarioTestBase() {
                 game.isOnBattlefield("Risen Executioner") shouldBe true
             }
 
-            test("cast through Muldrotha's permission, it owes no tax and is offered once") {
+            test("Muldrotha's untaxed cast and the taxed self-cast are separate offers") {
                 val game = scenario()
                     .withPlayers("Player", "Opponent")
                     .withCardOnBattlefield(1, "Muldrotha, the Gravetide")
@@ -102,9 +103,17 @@ class RisenExecutionerScenarioTest : ScenarioTestBase() {
                     .build()
 
                 val id = game.findCardsInGraveyard(1, "Risen Executioner").single()
-                val offer = game.getLegalActions(1).single { (it.action as? CastSpell)?.cardId == id }
-                offer.manaCostString shouldBe "{2}{B}{B}"
-                game.castSpellFromGraveyard(1, "Risen Executioner").error shouldBe null
+                val offers = game.getLegalActions(1).filter { (it.action as? CastSpell)?.cardId == id }
+                offers.size shouldBe 2
+                val viaMuldrotha = offers.single {
+                    (it.action as CastSpell).graveyardCastRider?.permanentType == CardType.CREATURE
+                }
+                val viaOwn = offers.single { (it.action as CastSpell).graveyardCastRider == null }
+                viaMuldrotha.manaCostString shouldBe "{2}{B}{B}"
+                viaMuldrotha.isAffordable shouldBe true
+                viaOwn.manaCostString shouldBe "{4}{B}{B}"
+                viaOwn.isAffordable shouldBe false
+                game.execute(viaMuldrotha.action).error shouldBe null
                 game.resolveStack()
                 game.isOnBattlefield("Risen Executioner") shouldBe true
             }

@@ -1,0 +1,1 @@
+- #5406 The AI drafts Judgment using six deck plans, searches for flashback spells, preserves useful cards when paying graveyard costs, times creature-land activations for combat and can use Shaman’s Trance to cast an opponent’s flashback spell for lethal damage.

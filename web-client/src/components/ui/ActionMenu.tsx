@@ -363,8 +363,11 @@ function ActionOptionButton({
   const manaPool = viewingPlayer?.manaPool
   const hasFloatingMana = manaPool != null && !isManaPoolEmpty(manaPool)
   const styleClass = getActionStyleClass(option.actionType, option.isAvailable)
-  // Only show separate mana cost if label doesn't already contain mana symbols
-  const showSeparateCost = option.manaCost && !option.label.includes('{')
+  // Flashback and harmonize labels can name the base payment. The server price
+  // includes kicker and other modifiers, even on a disabled option.
+  const inlineCost = option.label.includes('{')
+  const graveyardCast = option.action?.sourceZone === 'GRAVEYARD' && option.action.action.type === 'CastSpell'
+  const showSeparateCost = option.manaCost && (!inlineCost || graveyardCast)
   // Mana pips for a cost, showing progress against floating mana when the player has any.
   const renderCost = (cost: string | null) =>
     hasFloatingMana && manaPool
@@ -415,20 +418,19 @@ function ActionOptionButton({
           </span>
         </span>
         {showSeparateCost && (
-          option.manaCostReducedTo
-            ? (
-              // The printed cost, dimmed, then what a best-case choice leaves. "As low as" keeps it
-              // honest: the reduction depends on which creature the player picks next.
-              <span className={styles.actionButtonCostReduction}>
+          <span className={styles.actionButtonCostReduction}>
+            {inlineCost && <span className={styles.actionButtonCostNote}>Total</span>}
+            {option.manaCostReducedTo && (
+              <>
                 <span className={styles.actionButtonCostBefore}>
                   <ManaCost cost={option.manaCost} size={13} gap={1} />
                 </span>
                 <span aria-hidden className={styles.actionButtonCostArrow}>→</span>
                 <span className={styles.actionButtonCostNote}>as low as</span>
-                {renderCost(option.manaCostReducedTo)}
-              </span>
-            )
-            : renderCost(option.manaCost)
+              </>
+            )}
+            {renderCost(option.manaCostReducedTo ?? option.manaCost)}
+          </span>
         )}
       </button>
       {hasManaSelection && option.action && (

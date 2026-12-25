@@ -1,6 +1,8 @@
 package com.wingedsheep.engine.mechanics.cost
 
-import com.wingedsheep.engine.mechanics.mana.withReservedSnowBonus
+import com.wingedsheep.engine.mechanics.mana.withTapProduction
+import com.wingedsheep.engine.mechanics.mana.allocateFloating
+import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.handlers.costs.CostAtomAmounts
 import com.wingedsheep.engine.state.LifePaymentPurpose
 
@@ -175,7 +177,7 @@ class CostPaymentService(private val services: EngineServices) {
                     yesNoPrompt(state, payerId, resolved, sourceId, sourceName, ctx, "${atom.description.replaceFirstChar { it.uppercase() }}?", atom.description.replaceFirstChar { it.uppercase() })
                 is CostAtom.RevealFromHand ->
                     selectionPrompt(state, payerId, resolved, sourceId, sourceName, ctx, candidates, atom.count, useTargetingUI = false)
-                is CostAtom.PutFromHandOnTopOfLibrary ->
+                is CostAtom.PutOnLibrary ->
                     selectionPrompt(state, payerId, resolved, sourceId, sourceName, ctx, candidates, atom.count, useTargetingUI = false)
                 is CostAtom.Sacrifice ->
                     selectionPrompt(state, payerId, resolved, sourceId, sourceName, ctx, candidates, atom.count, useTargetingUI = true)
@@ -417,7 +419,7 @@ class CostPaymentService(private val services: EngineServices) {
             is CostAtom.Mill -> millTop(state, payerId, atom.count, millCount)
             is CostAtom.ExileTopOfLibrary -> exileTop(state, payerId, atom.count)
             is CostAtom.RevealFromHand -> revealSelected(state, payerId, selected.keys.toList())
-            is CostAtom.PutFromHandOnTopOfLibrary -> putSelectedOnLibrary(state, selected.keys.toList())
+            is CostAtom.PutOnLibrary -> PutOnLibraryCost.pay(state, services.zones, payerId, atom, selected.keys.toList())
             is CostAtom.Sacrifice -> sacrificeSelected(state, payerId, selected.keys.toList())
             is CostAtom.ReturnToHand -> returnSelected(state, selected.keys.toList())
             is CostAtom.TapPermanents -> tapSelected(state, selected.keys.toList())
@@ -444,18 +446,6 @@ class CostPaymentService(private val services: EngineServices) {
             is CostAtom.ExileFromGraveyardForTotal ->
                 CostPaymentExecution(state, emptyList(), success = false)
         }
-    }
-
-    /** Put each chosen hand card on top of its owner's library in turn — the last chosen ends on top. */
-    private fun putSelectedOnLibrary(state: GameState, cardIds: List<EntityId>): CostPaymentExecution {
-        if (cardIds.isEmpty()) return CostPaymentExecution(state, emptyList(), success = false)
-        val result = services.zones.moveToZoneBatch(
-            state, cardIds, Zone.LIBRARY,
-            com.wingedsheep.engine.handlers.effects.ZoneEntryOptions(
-                libraryPlacement = com.wingedsheep.engine.handlers.effects.LibraryPlacement.Top
-            )
-        )
-        return CostPaymentExecution(result.state, result.events, success = true)
     }
 
     private fun performRemoveCounters(
@@ -554,41 +544,39 @@ class CostPaymentService(private val services: EngineServices) {
         val pool = ManaPool(
             poolComponent.white, poolComponent.blue, poolComponent.black,
             poolComponent.red, poolComponent.green, poolComponent.colorless,
+            restrictedMana = poolComponent.restrictedMana,
             snowMana = poolComponent.snowMana,
             manaUnits = poolComponent.manaUnits,
             snowColorless = poolComponent.snowColorless
         ).withSpendingColors(state, payerId)
 
         // Spend floating mana first, then tap sources for the remainder.
-        val partial = pool.payPartial(manaCost)
+        val paymentContext = SpellPaymentContext.forResolutionCost(manaCost)
+        val partial = pool.payPartial(manaCost, paymentContext)
         var combined = pool
         var current = state
         val events = mutableListOf<GameEvent>()
 
         if (!partial.remainingCost.isEmpty()) {
-            val solution = services.manaSolver.solve(current, payerId, partial.remainingCost)
+            val solution = services.manaSolver.solve(current, payerId, partial.remainingCost, spellContext = paymentContext)
                 ?: return CostPaymentExecution(state, emptyList(), false)
             val (afterTaps, tapEvents) = services.manaAbilitySideEffectExecutor
                 .tapSourcesWithSideEffects(current, solution, payerId)
             current = afterTaps
             events.addAll(tapEvents)
-            for ((_, production) in solution.manaProduced) {
-                combined = combined.addProduction(production)
-            }
-            // Bonus mana from AdditionalManaOnTap / AdditionalManaOnSourceTap (e.g. Badgermole
-            // Cub's "Whenever you tap a creature for mana, add an additional {G}") and mana auras
-            // is not in `manaProduced`, so credit it here — otherwise the cost comes up short even
-            // though the solver counted the bonus toward affordability. Mirrors the activate-ability
-            // auto-tap path (ActivationAutoTapper.autoTapForManaCost).
-            for (source in solution.sources) {
-                for ((color, amount) in source.fixedBonusMana) combined = combined.add(color, amount)
-            }
-            combined = combined.withReservedSnowBonus(solution)
+            combined = combined.withTapProduction(state, solution)
         }
 
-        val newPool = combined.pay(manaCost) ?: return CostPaymentExecution(state, emptyList(), false)
+        val payment = combined.allocateFloating(manaCost, paymentContext)
+            ?: return CostPaymentExecution(state, emptyList(), false)
+        val newPool = payment.pool
         current = current.updateEntity(payerId) {
-            it.with(ManaPoolComponent(newPool.white, newPool.blue, newPool.black, newPool.red, newPool.green, newPool.colorless, snowMana = newPool.snowMana, manaUnits = newPool.manaUnits, snowColorless = newPool.snowColorless))
+            it.with(poolComponent.copy(
+                white = newPool.white, blue = newPool.blue, black = newPool.black,
+                red = newPool.red, green = newPool.green, colorless = newPool.colorless,
+                restrictedMana = newPool.restrictedMana, snowMana = newPool.snowMana,
+                manaUnits = newPool.manaUnits, snowColorless = newPool.snowColorless,
+            ))
         }
 
         val sourceName = state.getEntity(sourceId)?.get<CardComponent>()?.name ?: "the source"
@@ -596,12 +584,12 @@ class CostPaymentService(private val services: EngineServices) {
             ManaSpentEvent(
                 playerId = payerId,
                 reason = "Pay cost for $sourceName",
-                white = combined.white - newPool.white,
-                blue = combined.blue - newPool.blue,
-                black = combined.black - newPool.black,
-                red = combined.red - newPool.red,
-                green = combined.green - newPool.green,
-                colorless = combined.colorless - newPool.colorless
+                white = payment.spent.white,
+                blue = payment.spent.blue,
+                black = payment.spent.black,
+                red = payment.spent.red,
+                green = payment.spent.green,
+                colorless = payment.spent.colorless
             )
         )
         return CostPaymentExecution(current, events, success = true)
@@ -843,7 +831,8 @@ class CostPaymentService(private val services: EngineServices) {
                 is PayCost.DynamicLife -> false
                 is PayCost.Choice -> c.options.any { canAfford(state, payerId, it, sourceId, manaSolver, predicateEvaluator = predicateEvaluator, purpose = purpose) }
                 is PayCost.Atom -> when (val atom = c.atom) {
-                    is CostAtom.Mana -> manaSolver.canPay(state, payerId, atom.cost)
+                    is CostAtom.Mana -> manaSolver.canPay(state, payerId, atom.cost,
+                        spellContext = SpellPaymentContext.forResolutionCost(atom.cost))
                     // CR 119.4 — a player may pay life only if their life total is at least the amount; paying
                     // life that would reduce them to 0 or less is legal (they then lose as a state-based action).
                     is CostAtom.PayLife -> CostAtomAmounts.canPayLife( // CR 119.8 too
@@ -883,7 +872,7 @@ class CostPaymentService(private val services: EngineServices) {
                     // A shared-color reveal is wired for activated-ability costs only (see CostAtom.RevealFromHand.sharedColor).
                     is CostAtom.RevealFromHand -> !atom.sharedColor &&
                         domain(state, payerId, c, sourceId, predicateEvaluator = predicateEvaluator).size >= atom.count
-                    is CostAtom.PutFromHandOnTopOfLibrary -> domain(state, payerId, c, sourceId, predicateEvaluator = predicateEvaluator).size >= atom.count
+                    is CostAtom.PutOnLibrary -> domain(state, payerId, c, sourceId, predicateEvaluator = predicateEvaluator).size >= atom.count
                     is CostAtom.Sacrifice -> {
                         // Paid as part of casting or activating (not while something resolves), the
                         // pool drops what no cost may sacrifice (Angel of Jubilation).
@@ -962,7 +951,7 @@ class CostPaymentService(private val services: EngineServices) {
                 // The whole hand goes, so there is nothing for the payer to pick.
                 is CostAtom.DiscardHand -> null
                 is CostAtom.RevealFromHand -> cardsInHand(state, payerId, atom.filter, sourceId, predicateEvaluator = predicateEvaluator)
-                is CostAtom.PutFromHandOnTopOfLibrary -> cardsInHand(state, payerId, atom.filter, sourceId, predicateEvaluator = predicateEvaluator)
+                is CostAtom.PutOnLibrary -> PutOnLibraryCost.candidates(state, payerId, sourceId, atom, predicateEvaluator)
                 is CostAtom.ExileFrom ->
                     cardsInZone(state, payerId, atom.filter, atom.zone, if (atom.excludeSelf) sourceId else null, sourceId, predicateEvaluator = predicateEvaluator)
                         .let { if (atom.topOnly) it.takeLast(atom.count) else it }

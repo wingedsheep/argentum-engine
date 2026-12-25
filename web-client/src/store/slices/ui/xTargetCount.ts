@@ -41,8 +41,16 @@ export function reachableUnderX(
   const exactLater = requirements
     .slice(index + 1)
     .filter((req) => req.xConstrainsCountExactly && req.validTargetsByPrefix)
-  if (exactLater.length === 0) return [...candidates]
-  return candidates.filter((candidate) => {
+  // A group that cannot supply all X targets would strand the picker after the first
+  // selection (for example one card in our graveyard and two in theirs with X = 2).
+  const current = requirements[index]
+  const groups = current?.xConstrainsCountExactly ? current.selectionGroups : null
+  const eligible = new Set(candidates)
+  const viable = groups && new Set(groups.filter((group) =>
+    group.filter((id) => eligible.has(id)).length >= chosenX).flat())
+  const reachable = viable ? candidates.filter((id) => viable.has(id)) : [...candidates]
+  if (exactLater.length === 0) return reachable
+  return reachable.filter((candidate) => {
     const prefix = [...alreadySelected, candidate].join(',')
     return exactLater.every((req) =>
       Object.entries(req.validTargetsByPrefix!).some(

@@ -205,16 +205,37 @@ class CastSpellHandler(
         manaSolver, costCalculator, predicateEvaluator, cardRegistry
     )
 
-    override fun validate(state: GameState, action: CastSpell): String? = castValidator.validate(state, action)
+    /**
+     * Older clients can ask for an alternative cost without naming it. Pin a graveyard
+     * cast to the same alternative the price selects before interpreting its targets,
+     * costs or resolution. For example, granted flashback cannot also apply overload.
+     */
+    private fun resolveGraveyardAlternative(state: GameState, action: CastSpell): CastSpell? {
+        if (!action.useAlternativeCost || action.alternativeCostType != null ||
+            state.turnOrder.none { action.cardId in state.getGraveyard(it) }
+        ) return action
+        val printed = state.getEntity(action.cardId)?.get<CardComponent>()
+            ?.let { cardRegistry.getCard(it.cardDefinitionId) } ?: return null
+        val definition = com.wingedsheep.engine.mechanics.CastCharacteristics.definitionForCast(printed, action)
+        val type = castCostTotaller.paidAlternativeCostType(state, action, definition) ?: return null
+        return action.copy(alternativeCostType = type)
+    }
+
+    override fun validate(state: GameState, action: CastSpell): String? {
+        val cast = resolveGraveyardAlternative(state, action) ?: return "No alternative casting cost available"
+        return castValidator.validate(state, cast)
+    }
 
     fun executeDuringResolution(state: GameState, action: CastSpell): ExecutionResult {
         if (com.wingedsheep.engine.mechanics.SplitSecond.isLocked(state, cardRegistry, conditionEvaluator)) {
             return ExecutionResult.error(state, com.wingedsheep.engine.mechanics.SplitSecond.REJECTION)
         }
-        val error = castValidator.validate(state, action, duringResolution = true)
+        val cast = resolveGraveyardAlternative(state, action)
+            ?: return ExecutionResult.error(state, "No alternative casting cost available")
+        val error = castValidator.validate(state, cast, duringResolution = true)
         // A resolving instruction supplies its own permission to cast.
         return if (error != null) ExecutionResult.error(state, error)
-        else execute(state, action.copy(useFlashSacrifice = false))
+        else execute(state, cast.copy(useFlashSacrifice = false))
     }
 
     /**
@@ -401,7 +422,9 @@ class CastSpellHandler(
 
     internal fun executeWithLockedManaCost(state: GameState, action: CastSpell, lockedCost: ManaCost?, lockedAdditionalCosts: List<AdditionalCost>? = null,
         assist: AssistPayment? = null): ExecutionResult {
-        val result = executeAnnounced(state, action, lockedCost, lockedAdditionalCosts, assist)
+        val cast = resolveGraveyardAlternative(state, action)
+            ?: return ExecutionResult.error(state, "No alternative casting cost available")
+        val result = executeAnnounced(state, cast, lockedCost, lockedAdditionalCosts, assist)
         // An unfinished cost/target picker still presents a card in its original zone. Rebuild
         // the announcement when resumed; cancellation must not leave Aura characteristics behind.
         return if (action.cardId !in result.state.stack && action.cardId !in result.state.getBattlefield()) {
@@ -802,7 +825,7 @@ class CastSpellHandler(
 
         val paid = if (contribution == 0) casterPayment else CastPayment(
             casterPayment.payment, casterPayment.manaSpent + contribution,
-            casterPayment.manaSpentEvent, casterPayment.isForageCast
+            casterPayment.manaSpentEvent
         )
 
         // Only a cast that announced targets has a split to bind; binding an empty list would narrow
@@ -831,7 +854,6 @@ class CastSpellHandler(
             afterMarks, action, cardDef, cardComponent, transformedFace, modalBackFace, marks.wasWarped, paid.payment
         )
         var currentState = afterRecord
-        val castingFromGraveyardViaMuldrotha = castRecords.isCastViaMuldrotha(currentState, action, cardComponent)
 
         // Splice (CR 702.47a): reveal each spliced card from hand. The reveal is public — it is how
         // opponents learn what text the spell gained — but the caster picked the cards, so it doesn't
@@ -878,7 +900,7 @@ class CastSpellHandler(
 
         // --- 5. What the cast sets off -----------------------------------------------------------
 
-        currentState = castRecords.applyCastThisWayRiders(currentState, action, cardComponent, authorization, paid.isForageCast)
+        currentState = castRecords.applyCastThisWayRiders(currentState, action, cardComponent, authorization)
         val spell = CastSpellOnStack(
             action, cardDef, cardComponent, targeting.requirements,
             castFromZone = castCostTotaller.castSourceZone(state, action.cardId)
@@ -888,7 +910,7 @@ class CastSpellHandler(
         val (afterManaRiders, riderTriggers) =
             castTriggers.applyManaRiders(afterPermissionRider, spell, paid.payment.consumedRiders)
         currentState = castRecords.consumeCastPermissions(
-            afterManaRiders, state, action, cardDef, cardComponent, authorization, castingFromGraveyardViaMuldrotha
+            afterManaRiders, state, action, cardDef, cardComponent, authorization
         )
         val copyTriggers = castTriggers.copyTriggers(currentState, spell, stormCount)
         val afterRiders = castTriggers.consumeNextSpellRiders(currentState, spell, ledger.events + castResult.events)

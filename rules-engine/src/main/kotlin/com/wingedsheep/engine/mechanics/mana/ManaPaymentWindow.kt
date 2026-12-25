@@ -6,7 +6,7 @@ import com.wingedsheep.engine.core.AnswerContinuation
 import com.wingedsheep.engine.core.AttackTaxManaSelectionContinuation
 import com.wingedsheep.engine.core.ManaActionPaymentContinuation
 import com.wingedsheep.engine.core.MayPayManaSelectionContinuation
-import com.wingedsheep.engine.handlers.effects.mana.ManaProvenanceTracker
+import com.wingedsheep.engine.core.CounterUnlessPaysManaSelectionContinuation
 import com.wingedsheep.engine.core.Suspension
 import com.wingedsheep.engine.core.restoreSuspension
 import com.wingedsheep.engine.core.ExecutionResult
@@ -118,9 +118,8 @@ object ManaPaymentWindow {
         rewardedColors: Set<Color> = emptySet(),
     ): SelectManaSourcesDecision {
         val solver = manaSolver
-        val options = solver.findAvailableManaSources(state, playerId, spellContext)
-            .filter { it.tapPermanentsSubCost == null && it.entityId !in excludeSources &&
-                (spellContext == null || it.restriction?.isSatisfiedBy(spellContext) != false) }
+        val options = solver.sourcesForPicking(state, playerId, spellContext)
+            .filter { it.tapPermanentsSubCost == null && it.entityId !in excludeSources }
             .pickOptions()
         val suggestion = suggest(solver, state, playerId, remainingAfterFloating(state, playerId, cost, spellContext), options,
             PaymentTerms(spellContext, rewardedColors, excludeSources))
@@ -149,6 +148,7 @@ object ManaPaymentWindow {
     private fun termsOf(answer: AnswerContinuation): PaymentTerms = when (answer) {
         is MayPayManaSelectionContinuation -> PaymentTerms(
             SpellPaymentContext.forResolutionCost(answer.manaCost, answer.cumulativeUpkeep), answer.rewardedColors)
+        is CounterUnlessPaysManaSelectionContinuation -> PaymentTerms(SpellPaymentContext.forResolutionCost(answer.manaCost))
         is ManaActionPaymentContinuation -> PaymentTerms(answer.paymentContext, excludeSources = answer.excludedSources)
         is AttackTaxManaSelectionContinuation -> PaymentTerms(excludeSources = answer.enlistments.mapTo(mutableSetOf()) { it.enlistedId })
         else -> PaymentTerms()
@@ -234,20 +234,7 @@ object ManaPaymentWindow {
     ): Pair<GameState, List<GameEvent>>? {
         val solution = services.manaSolver.solve(state, playerId, cost, excludeSources = excludeSources, spellContext = spellContext)
             ?: return null
-        val made = ManaMade()
-        for ((sourceId, production) in solution.manaProduced) {
-            val source = solution.sources.firstOrNull { it.entityId == sourceId }
-            val restriction = production.color?.let { source?.colorRestrictions?.get(it) } ?: source?.restriction
-            val tag = ManaProvenanceTracker.sourceTag(state, sourceId)
-            made.add(production.color, if (production.color != null) production.amount else production.colorless, restriction, tag, production.snow)
-            // The other colors of a "two mana of different colors" tap.
-            for ((extra, amount) in production.extraColors) made.add(extra, amount, restriction, tag)
-        }
-        made.pool = made.pool.withTapBonuses(solution, cost, spellContext)
-        for (spent in solution.activationCostMana) {
-            val source = spent.sourceId?.takeIf { it in solution.manaProduced } ?: continue
-            made.units.remove(ManaUnit(if (spent.colorless) null else spent.color, ManaProvenanceTracker.sourceTag(state, source)))
-        }
+        val made = ManaPool().withTapProduction(state, solution)
         val (tapped, events) = services.manaAbilitySideEffectExecutor.tapSourcesWithSideEffects(state, solution, playerId)
         return made.addTo(tapped, playerId) to events
     }
@@ -362,12 +349,11 @@ object ManaPaymentWindow {
         terms: PaymentTerms,
     ): SelectManaSourcesDecision {
         val solver = manaSolver
-        val stillAvailable = solver.findAvailableManaSources(state, decision.playerId, terms.context)
-            .mapTo(mutableSetOf()) { it.entityId }
+        val stillAvailable = solver.sourcesForPicking(state, decision.playerId, terms.context)
+            .pickOptions().associateBy { it.entityId }
 
-        // Keep the original entries (the continuation validates against those) but drop the ones
-        // the board no longer offers.
-        val availableSources = decision.availableSources.filter { it.entityId in stillAvailable }
+        // Keep only originally offered sources, with the tap choices their current abilities allow.
+        val availableSources = decision.availableSources.mapNotNull { stillAvailable[it.entityId] }
 
         val remaining = remainingCost(state, decision, terms.context)
         // A life-payable prompt (Norn's Annex) re-splits its Phyrexian pips between life and mana

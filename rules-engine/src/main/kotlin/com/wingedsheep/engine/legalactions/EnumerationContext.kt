@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.legalactions
 
+import com.wingedsheep.engine.mechanics.GraveyardPlay
 import com.wingedsheep.engine.legalactions.enumerators.asFace
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Zone
@@ -189,6 +190,7 @@ class EnumerationContext(
      * and mirrored in `PlayLandHandler` so the offered list and the handler agree.
      */
     fun cantPlayLand(cardId: EntityId): Boolean =
+        GraveyardPlay.prohibited(state, playerId, cardId) ||
         com.wingedsheep.engine.mechanics.HandObjectRestrictions.isCantBePlayed(state, cardId) ||
             (filteredLandLockPresent &&
                 com.wingedsheep.engine.legalactions.utils.LandDropUtils
@@ -206,6 +208,9 @@ class EnumerationContext(
     val cantActivateLoyaltyAbilities: Boolean by lazy {
         state.getEntity(playerId)?.has<CantActivateLoyaltyAbilitiesComponent>() == true
     }
+
+    /** Candidates shared by land and spell permissions that say "from your graveyard". */
+    internal val graveyardForPlay: List<EntityId> by lazy { GraveyardPlay.cards(state, playerId) }
 
     // Hand-scoped play restriction (Memory Vessel's "they can't play cards from their hand").
     // Blocks casting spells and playing lands from the hand zone only — cards in exile/graveyard

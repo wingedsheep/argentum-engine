@@ -24018,7 +24018,7 @@
                                 "ability": {
                                     "type": "MayCastFromGraveyard",
                                     "filter": "instant|sorcery",
-                                    "exileCastThisWay": "INSTEAD_OF_GRAVEYARD",
+                                    "exileCastThisWay": "INSTEAD_OF_ANY_GRAVEYARD",
                                     "fromAnyGraveyard": true
                                 },
                                 "target": "Controller"

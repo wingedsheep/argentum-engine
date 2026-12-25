@@ -25,6 +25,7 @@ val AnuridSwarmsnapper = card("Anurid Swarmsnapper") {
         effect = Effects.GrantStaticAbility(
             CanBlockAdditionalForCreatureGroup(filter = GroupFilter.source()),
             EffectTarget.Self,
+            gainsAbility = false,
         )
     }
 

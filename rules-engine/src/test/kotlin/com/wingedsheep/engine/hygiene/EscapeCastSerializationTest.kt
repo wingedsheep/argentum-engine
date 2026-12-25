@@ -13,6 +13,28 @@ import io.kotest.matchers.shouldBe
 import kotlinx.serialization.json.Json
 
 class EscapeCastSerializationTest : StringSpec({
+    "the client-selected flashback payment survives an action round trip" {
+        val json = Json { serializersModule = engineSerializersModule }
+        val original: GameAction = CastSpell(
+            EntityId.generate(), EntityId.generate(), useAlternativeCost = true,
+            alternativeCostType = AlternativeCostType.FLASHBACK,
+            flashbackAbility = KeywordAbility.Flashback(ManaCost.parse("{X}{R}"), Costs.additional.PayLife(1), minimumXValue = 1)
+        )
+        json.decodeFromString(GameAction.serializer(),
+            json.encodeToString(GameAction.serializer(), original)) shouldBe original
+    }
+
+    "the client-selected harmonize payment survives an action round trip" {
+        val json = Json { serializersModule = engineSerializersModule }
+        val original: GameAction = CastSpell(
+            EntityId.generate(), EntityId.generate(), useAlternativeCost = true,
+            alternativeCostType = AlternativeCostType.HARMONIZE,
+            harmonizeAbility = KeywordAbility.Harmonize(ManaCost.parse("{2}{U}"))
+        )
+        json.decodeFromString(GameAction.serializer(),
+            json.encodeToString(GameAction.serializer(), original)) shouldBe original
+    }
+
     "the client-selected escape ability survives an action round trip" {
         val json = Json { serializersModule = engineSerializersModule }
         val original: GameAction = CastSpell(

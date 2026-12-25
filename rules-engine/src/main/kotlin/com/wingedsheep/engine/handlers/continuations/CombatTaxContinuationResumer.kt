@@ -1,8 +1,6 @@
 package com.wingedsheep.engine.handlers.continuations
 
-import com.wingedsheep.engine.mechanics.mana.PickedManaSources
-import com.wingedsheep.engine.mechanics.mana.floatingMana
-import com.wingedsheep.engine.mechanics.mana.withTapBonuses
+import com.wingedsheep.engine.mechanics.mana.ManaPaymentWindow
 import com.wingedsheep.engine.mechanics.mana.withSpendingColors
 import com.wingedsheep.engine.core.AttackTaxManaSelectionContinuation
 import com.wingedsheep.engine.core.BlockTaxManaSelectionContinuation
@@ -290,9 +288,20 @@ class CombatTaxContinuationResumer(
             reduced
         }
 
+        // Use the ordinary payment window so the preview, chosen taps and auto-pay agree on
+        // how much mana each land makes. Keep enlistment reservations and combat's sub-cost limits.
+        val floated = ManaPaymentWindow.floatSelectedMana(
+            services.zones, currentState, playerId, manaOwed, response,
+            availableSources.filterNot { it.requiresSacrifice || it.requiresTappingAnotherPermanent },
+            services, excludeSources = reserved
+        )
+        if (!floated.paid) return null
+        currentState = floated.state
+        events.addAll(floated.events)
+
         val playerEntity = currentState.getEntity(playerId) ?: return null
         val poolComponent = playerEntity.get<ManaPoolComponent>() ?: return null
-        var pool = ManaPool(
+        val pool = ManaPool(
             poolComponent.white, poolComponent.blue, poolComponent.black,
             poolComponent.red, poolComponent.green, poolComponent.colorless,
             restrictedMana = poolComponent.restrictedMana,
@@ -300,35 +309,6 @@ class CombatTaxContinuationResumer(
             manaUnits = poolComponent.manaUnits,
             snowColorless = poolComponent.snowColorless
         ).withSpendingColors(currentState, playerId)
-
-        val partial = pool.payPartial(manaOwed)
-        var remainingCost = partial.remainingCost
-
-        if (!remainingCost.isEmpty()) {
-            if (response.autoPay) {
-                val solver = services.manaSolver
-                val solution = solver.solve(currentState, playerId, remainingCost, excludeSources = reserved) ?: return null
-                for (source in solution.sources) {
-                    val (tappedState, tapEvents) = services.manaAbilitySideEffectExecutor.tapForManaPayingLife(currentState, source.entityId, playerId, solution.manaProduced[source.entityId])
-                    currentState = tappedState
-                    events.addAll(tapEvents)
-                }
-                for ((_, production) in solution.manaProduced) {
-                    pool = pool.addProduction(production)
-                }
-                pool = pool.withTapBonuses(solution, manaOwed)
-            } else {
-                val sourceMap = availableSources.associateBy { it.entityId }
-                // Combat-tax payment doesn't support sac / sub-cost sources yet — fall back to returning
-                // null so the caller errors with a clear message.
-                if (response.selectedSources.any { sourceMap[it]?.requiresSacrifice != false || sourceMap[it]?.requiresTappingAnotherPermanent != false }) return null
-                val (tappedState, tapEvents) = PickedManaSources(services, currentState, playerId, remainingCost, context = null)
-                    .tap(response.selectedSources, availableSources) ?: return null
-                currentState = tappedState
-                events.addAll(tapEvents)
-                pool = currentState.floatingMana(playerId)
-            }
-        }
 
         val newPool = pool.pay(manaOwed) ?: return null
         currentState = currentState.updateEntity(playerId) { container ->

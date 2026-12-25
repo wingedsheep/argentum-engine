@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 840" width="600" height="840">
+  <title>Elemental Cat · Red token creature · Haste · 1/1</title>
+  <defs>
+    <linearGradient id="frame" x2=".8" y2="1">
+      <stop stop-color="#ffbf68"/><stop offset=".37" stop-color="#aa341b"/><stop offset=".72" stop-color="#f58633"/><stop offset="1" stop-color="#5a171b"/>
+    </linearGradient>
+    <radialGradient id="sky" cx=".49" cy=".72" r=".8">
+      <stop stop-color="#f65013"/><stop offset=".45" stop-color="#832239"/><stop offset="1" stop-color="#180e25"/>
+    </radialGradient>
+    <linearGradient id="flame" x1=".2" y1=".9" x2=".9" y2="0">
+      <stop stop-color="#fff5a8"/><stop offset=".3" stop-color="#ffc438"/><stop offset=".65" stop-color="#ff5314"/><stop offset="1" stop-color="#bc102c"/>
+    </linearGradient>
+    <linearGradient id="fur" x1=".4" y1="0" x2=".6" y2="1">
+      <stop stop-color="#f44016"/><stop offset=".65" stop-color="#78182b"/><stop offset="1" stop-color="#37142a"/>
+    </linearGradient>
+    <clipPath id="window"><rect x="38" y="103" width="524" height="542" rx="9"/></clipPath>
+  </defs>
+  <rect width="600" height="840" rx="32" fill="#121014"/>
+  <rect x="21" y="21" width="558" height="798" rx="18" fill="url(#frame)" stroke="#ffcd84" stroke-width="3"/>
+  <rect x="34" y="34" width="532" height="772" rx="12" fill="#330f1d"/>
+  <g clip-path="url(#window)">
+    <path fill="url(#sky)" d="M37 100h530v550H37z"/>
+    <circle cx="278" cy="369" r="205" fill="#e64318" opacity=".32"/>
+    <circle cx="278" cy="369" r="185" fill="#ff9426" opacity=".37"/>
+    <path fill="#360e26" d="M38 526L63 473 95 496 169 444 196 470 365 506 406 491 493 398 565 443V648H38z"/>
+    <path fill="#181124" d="M36 540L123 575 210 529 339 571 456 505 516 512 565 460V650H36z"/>
+    <path fill="#fb4910" d="M38 608L142 598 173 582 156 600 297 569 229 596 329 585 195 622 159 620 38 643zm306 33 65-42 85-22 70-41v13l-62 38-79 18z"/>
+    <!-- Whip of flame behind the leaping cat -->
+    <path fill="url(#flame)" d="M360 352C432 351 493 312 484 253 467 158 370 267 397 138C409 177 454 147 456 107 479 167 443 180 468 185 497 190 515 156 515 129 555 219 496 222 539 282L506 261Q537 348 397 389Z"/>
+    <path fill="#ffec6e" d="M392 346Q515 339 497 225L517 243Q525 212 530 196C547 298 497 359 388 364Z"/>
+    <path fill="#fc4b13" d="M128 360Q103 307 62 291L117 303 78 244Q137 268 141 279L135 196Q203 281 251 261L221 212Q277 247 326 207L308 244Q363 236 377 184 379 261 337 282L449 251 397 303Z"/>
+    <path fill="#ffbf25" d="M142 342L110 308 160 325 124 274 183 309 169 258Q225 310 295 255L280 286 359 258 317 332Z"/>
+    <!-- Far legs -->
+    <path fill="#74132a" stroke="#fd7e29" stroke-width="5" d="M233 359Q244 417 152 479L83 504C55 508 56 481 77 474L131 451 177 371ZM346 342L413 338 456 416 508 446Q526 472 494 473L427 443 347 386Z"/>
+    <!-- Back, hindquarters and near foreleg -->
+    <path fill="url(#fur)" stroke="#ffca3c" stroke-width="7" stroke-linejoin="round" d="M133 346C164 287 261 300 314 287 375 272 426 274 448 320L467 364 519 368Q542 375 529 397L454 392 401 353Q382 398 318 387L273 411C257 456 243 495 197 514L147 549Q104 556 117 525L163 484 197 423 167 425Z"/>
+    <path fill="url(#flame)" d="M138 338Q208 297 254 310L228 326 275 312Q238 358 261 385L286 343Q263 436 209 470L232 419 196 460 211 357ZM309 307Q371 274 427 320L362 311 387 330Q347 310 318 360L330 322Z"/>
+    <path fill="#fff4a8" d="M200 449L185 488 126 535 169 483ZM258 374L278 351 246 419Z"/>
+    <!-- Ear tufts, cheeks and mask -->
+    <path fill="#4a1227" stroke="#ffbf36" stroke-width="6" stroke-linejoin="round" d="M108 324L93 262 152 301 181 298 238 257 222 331 246 352 217 356 229 383 196 379 162 421 126 410 103 387 71 380 95 365 77 338Z"/>
+    <path fill="#ff7724" d="M116 309L103 283 137 310ZM194 306L224 278 211 315ZM101 327L154 306 212 320 178 330 157 365 143 333 112 339Z"/>
+    <path fill="#fff188" d="M104 342Q123 340 142 359 112 369 104 342ZM168 355Q185 329 213 333 200 358 168 355Z"/>
+    <path fill="#431623" d="M117 344L125 349 124 361ZM186 338L193 336 189 352Z"/>
+    <path fill="#ffd46a" d="M106 376L138 366 151 378 168 365 201 366 159 403 132 397Z"/>
+    <path fill="#4a1025" d="M138 373L163 371 150 384Z"/>
+    <path stroke="#ffb331" stroke-width="2.5" fill="none" d="M129 380L48 367M127 385L53 394M169 380L255 357M171 386L246 386"/>
+    <path fill="#ffc338" d="M55 199l25 23-19-3zm57-49 14 32-14-14zm93 51 9-45 5 31zm59-35 47-49-33 48zm53 43 23-47-5 36zM82 431l10-17 1 11zm285 30 55-64-36 58zm81 39 28-29-8 20zm-177 14 24-51-6 34zm44 26 18-25-2 17zm209-120 40-28-23 27z"/>
+  </g>
+  <g fill="#ffe5ae" font-family="serif">
+    <text x="54" y="81" font-size="40" font-weight="bold">Elemental Cat</text>
+    <text x="55" y="693" font-size="26" letter-spacing="2">TOKEN CREATURE</text>
+    <path stroke="#ffcd84" d="M50 710H550"/>
+    <text x="55" y="764" font-size="33">Haste</text>
+    <text x="535" y="769" font-size="44" text-anchor="end" font-weight="bold">1/1</text>
+  </g>
+</svg>

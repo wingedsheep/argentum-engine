@@ -411,6 +411,13 @@ data class TargetInfo(
      * holds a candidate ("… with different mana values", one per owner), else every candidate.
      */
     fun distinctPickCount(candidates: List<EntityId> = validTargets): Int {
+        // For "X target cards from a single graveyard" the largest legal pool caps X.
+        val pools = selectionGroups ?: return countDistinctPicks(candidates)
+        val eligible = candidates.toSet()
+        return pools.maxOfOrNull { countDistinctPicks(it.filter(eligible::contains)) } ?: 0
+    }
+
+    private fun countDistinctPicks(candidates: List<EntityId>): Int {
         val groups = exclusiveGroups ?: return candidates.size
         // Greedy over the candidates, so exact for disjoint pools (one per owner / value) and a lower
         // bound when they overlap ("… that share no creature types", never an X count today). A

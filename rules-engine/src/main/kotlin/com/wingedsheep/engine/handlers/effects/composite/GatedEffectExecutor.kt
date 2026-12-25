@@ -2,7 +2,7 @@ package com.wingedsheep.engine.handlers.effects.composite
 
 import com.wingedsheep.engine.mechanics.mana.pickOptions
 import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
-import com.wingedsheep.engine.mechanics.mana.isSatisfiedBy
+import com.wingedsheep.engine.mechanics.mana.sourcesForPicking
 import com.wingedsheep.engine.state.LifePaymentPurpose
 
 import com.wingedsheep.engine.core.*
@@ -517,8 +517,7 @@ class GatedEffectExecutor(
         val sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name }
 
         val paymentContext = SpellPaymentContext.forResolutionCost(manaCost)
-        val sources = manaSolver.findAvailableManaSources(state, playerId, paymentContext)
-            .filter { it.restriction?.isSatisfiedBy(paymentContext) != false }
+        val sources = manaSolver.sourcesForPicking(state, playerId, paymentContext)
         val sourceOptions = sources.pickOptions()
         val solution = manaSolver.solve(state, playerId, manaCost, spellContext = paymentContext)
         val autoPaySuggestion = solution?.sources?.map { it.entityId } ?: emptyList()

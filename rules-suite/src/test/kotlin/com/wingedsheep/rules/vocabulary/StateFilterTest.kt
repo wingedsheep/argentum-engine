@@ -137,6 +137,35 @@ class StateFilterTest : RulesTest({
             matching(It.IsModified) shouldBe setOf(host)
             host.stats shouldBe (4 to 4)
         }
+        fun Game.checkPhasing(host: Obj, attachment: Obj, vararg predicates: It) {
+            val fullStats = (1 + predicates.size) to (1 + predicates.size)
+            for (predicate in predicates) {
+                you.controls(static(ModifyStats(1, 1, GroupFilter(Filter.Creature.withStatePredicate(predicate)))))
+                matching(predicate) shouldBe setOf(host)
+            }
+            host.stats shouldBe fullStats
+
+            opponent.does(attachment) { Effects.PhaseOut(it) }
+            for (predicate in predicates) matching(predicate) shouldBe emptySet()
+            host.stats shouldBe (1 to 1)
+
+            advanceTo(Step.UPKEEP, opponent)
+            advanceTo(Step.UPKEEP, you)
+            for (predicate in predicates) matching(predicate) shouldBe setOf(host)
+            host.stats shouldBe fullStats
+        }
+        fact("an Aura stops counting toward its host's bonuses while phased out") {
+            val host = you.controls(creature(1, 1))
+            val charm = you.resolves(aura(), host)
+            checkPhasing(host, charm, It.IsEnchanted, It.IsEnchantedByAura(ControllerPredicate.ControlledByYou), It.IsModified)
+        }
+        fact("phased-out Equipment leaves its host neither equipped nor modified") {
+            val host = you.controls(creature(1, 1))
+            val sword = you.controls(equipment())
+            you.activates(sword, host)
+            resolve()
+            checkPhasing(host, sword, It.IsEquipped, It.IsModified)
+        }
         fact("enchanted, equipped and modified") {
             val enchanted = you.controls(creature(1, 1))
             val equipped = you.controls(creature(1, 1))

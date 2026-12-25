@@ -54,6 +54,21 @@ class ManaPaymentTest : RulesTest({
     fun mountain() = land("Basic Land — Mountain", name = "Peak")
     fun forest() = land("Basic Land — Forest", name = "Grove")
 
+    section("Extra mana from a land can pay an attack tax") {
+        for (method in listOf("manual", "automatic")) fact("$method payment counts both units") {
+            opponent.controls(static(AttackTax(DynamicAmounts.fixed(2))))
+            you.controls(static(AdditionalManaOnSourceTap(Filter.Land.youControl())))
+            val grove = you.controls(forest())
+            attack(you.controls(creature(2, 2)))
+            pending<SelectManaSourcesDecision>().availableSources.single().manaAmount shouldBe 2
+            if (method == "automatic") pay() else payWith(grove)
+            grove.isTapped shouldBe true
+            you.floatingMana shouldBe 0
+            combatDamage()
+            opponent.life shouldBe 18
+        }
+    }
+
     /** "{1}, {T}: Add {B}{R}", after any [free] ability. */
     fun filter(free: Effect? = null) = artifact {
         if (free != null) activatedAbility { this.cost = Costs.Tap; effect = free; manaAbility = true }
