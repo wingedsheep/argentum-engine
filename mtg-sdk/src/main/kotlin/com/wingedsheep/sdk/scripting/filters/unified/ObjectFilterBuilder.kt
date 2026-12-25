@@ -1216,6 +1216,10 @@ interface ObjectFilterBuilder<out Self> {
     fun withoutCounter(counterType: CounterType) =
         withStatePredicate(StatePredicate.Not(StatePredicate.HasCounter(counterType)))
 
+    /** [counterType] counters can be put on it. For the choices of a cost that puts them there. */
+    fun canReceiveCounter(counterType: CounterType) =
+        withStatePredicate(StatePredicate.CanReceiveCounter(counterType))
+
     /** Must have any counter of any type */
     fun withAnyCounter() = withStatePredicate(StatePredicate.HasAnyCounter)
 

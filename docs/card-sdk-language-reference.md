@@ -3081,7 +3081,8 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   Jade Orb of Dragonkind): the counters are owed to the spell (`SpellOnStackComponent.additionalEntryCounters`)
   and given to the permanent as it enters, so counter-placement replacements (Hardened Scales) apply then
   (CR 122.6). A countered spell carries none into its next zone, and a copy of the spell owes none
-  (CR 707.2). `AddDynamicCounters` behaves the same.
+  (CR 707.2). `AddDynamicCounters` behaves the same. `asCost = true` (both) when the counters pay a cost
+  ("Cumulative upkeep—Put a -1/-1 counter on this creature"): Doubling Season's "if an effect would put" skips them.
 - `Adapt(amount, target = Self)` (`AdaptEffect`) — adapt N (CR 701.46a): if the permanent has no +1/+1
   counters as this resolves, put N +1/+1 counters on it. Always spell adapt this way, never as an `If` over
   `AddCounters` — `AdaptAsThoughNoCounters` shields can only see a real adapt. Placement goes through the
@@ -8893,6 +8894,10 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
   any kind, or none at all. `.withoutCounters()` is `StatePredicate.Not(HasAnyCounter)` for "with no
   counters on it" (Heartless Act). All three are also on `TargetFilter`
   (`TargetFilter.Creature.withoutCounters()`).
+- `.canReceiveCounter(type)` (`StatePredicate.CanReceiveCounter`) — `type` counters can be put on it: neither an all-kinds
+  prohibition (Solemnity, Blossombind) nor one for that kind (Blightbeetle) applies. For costs that put counters on
+  something, in both the choice and `canPay`, since such a cost can't be paid otherwise (CR 614.17b): Sheltering
+  Ancient, Aboroth. `CostAtom.PutCountersOnSelf` / `PutCountersOnPermanent` check it themselves.
 - `.receivedCounterThisTurn(counterType = null, placedByController = false)` — one or more counters were
   **put on** the permanent this turn; backed by `StatePredicate.ReceivedCounterThisTurn`. The
   counter-history counterpart of `.wasDealtDamageThisTurn()`: the facts are recorded at *placement* time on
@@ -17929,6 +17934,8 @@ MacCready, Lamplight Mayor (granted).
   Optional `canPay` checks whether the entire cost can be paid after the age counter is added.
   When players choose something for each counter, `Effects.Repeat` that choice and its payment (Wall of Shards:
   "An opponent gains 1 life", with `Conditions.PlayerCanGainLife` as both `canPay` and the choice's restriction).
+  `canPay` must also hold with no age counters (Solemnity stops them), when there's nothing to pay: a count compared
+  with `>= age` already does, otherwise add `Conditions.Not(Conditions.SourceHasCounter(CounterType.AGE))`.
   Optional `whenUnpaid` creates a separate trigger after sacrifice (Thought Lash).
 - `Echo` — "Echo [cost] (At the beginning of your upkeep, if this came under your control since the beginning of
   your last upkeep, sacrifice it unless you pay its echo cost.)" (CR 702.30). Display-only keyword; wire it with the

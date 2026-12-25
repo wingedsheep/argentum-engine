@@ -7,8 +7,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.cumulativeUpkeep
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
-import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val Aboroth = card("Aboroth") {
@@ -21,20 +20,20 @@ val Aboroth = card("Aboroth") {
         "age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age " +
         "counter on it.)"
 
-    val age = DynamicAmounts.countersOnSelf(CounterType.AGE)
+    // Solemnity can forbid the payment while age counters are already there. With none, the cost is
+    // zero payments and the creature can stay.
     cumulativeUpkeep(
-        // Solemnity can leave an existing age count in place but prevent payment.
-        // With no age counters the cost is zero and the creature can stay.
-        cost = Effects.If(
-            Conditions.CompareAmounts(age, ComparisonOperator.GT, 0),
-            Effects.IfYouDo(
-                action = Effects.AddDynamicCounters(CounterType.MINUS_ONE_MINUS_ONE, age, EffectTarget.Self),
-                then = Effects.Nothing,
-                otherwise = Effects.SacrificeTarget(EffectTarget.Self),
-                successCriterion = SuccessCriterion.CountersAdded
-            )
+        cost = Effects.AddDynamicCounters(
+            CounterType.MINUS_ONE_MINUS_ONE,
+            DynamicAmounts.countersOnSelf(CounterType.AGE),
+            EffectTarget.Self,
+            asCost = true
         ),
-        costText = "Put a -1/-1 counter on this creature"
+        costText = "Put a -1/-1 counter on this creature",
+        canPay = Conditions.Any(
+            Conditions.Not(Conditions.SourceHasCounter(CounterType.AGE)),
+            Conditions.SourceMatches(GameObjectFilter.Any.canReceiveCounter(CounterType.MINUS_ONE_MINUS_ONE))
+        )
     )
 
     metadata {

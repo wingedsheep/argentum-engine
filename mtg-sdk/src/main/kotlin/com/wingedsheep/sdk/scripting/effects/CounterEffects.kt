@@ -19,13 +19,17 @@ import kotlinx.serialization.Serializable
 /**
  * Add counters effect.
  * "Put X +1/+1 counters on target creature"
+ *
+ * @property asCost The counters pay a cost ("Cumulative upkeep—Put a +1/+1 counter on …"), so
+ *   "if an effect would put counters" replacements (Doubling Season) don't apply.
  */
 @SerialName("AddCounters")
 @Serializable
 data class AddCountersEffect(
     val counterType: CounterType,
     val count: Int,
-    val target: EffectTarget
+    val target: EffectTarget,
+    val asCost: Boolean = false
 ) : Effect {
     override val description: String =
         "Put ${if (count == 1) counterArticle(counterType.printed) else "$count"} ${counterType.printed} " +
@@ -39,13 +43,16 @@ private fun counterArticle(printed: String): String =
 /**
  * Add counters with a dynamic amount.
  * "Put N +1/+1 counters on target creature, where N is [amount]"
+ *
+ * @property asCost As [AddCountersEffect.asCost].
  */
 @SerialName("AddDynamicCounters")
 @Serializable
 data class AddDynamicCountersEffect(
     val counterType: CounterType,
     val amount: DynamicAmount,
-    val target: EffectTarget
+    val target: EffectTarget,
+    val asCost: Boolean = false
 ) : Effect {
     override val description: String =
         "Put ${amount.description} ${counterType.printed} counters on ${target.description}"

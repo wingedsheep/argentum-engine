@@ -2580,10 +2580,11 @@ object Effects {
     ): Effect = com.wingedsheep.sdk.scripting.effects.SetGroupCreatureSubtypesEffect(subtypes, filter, duration)
 
     /**
-     * Add counters.
+     * Add counters. [asCost] marks them as paying a cost, which Doubling Season's "if an effect
+     * would put" doesn't see.
      */
-    fun AddCounters(counterType: CounterType, count: Int, target: EffectTarget): Effect =
-        AddCountersEffect(counterType, count, target)
+    fun AddCounters(counterType: CounterType, count: Int, target: EffectTarget, asCost: Boolean = false): Effect =
+        AddCountersEffect(counterType, count, target, asCost)
 
     /**
      * Adapt [amount] (CR 701.46a): if [target] has no +1/+1 counters on it, put [amount] +1/+1
@@ -2603,8 +2604,12 @@ object Effects {
     /**
      * Add a dynamic number of counters.
      */
-    fun AddDynamicCounters(counterType: CounterType, amount: DynamicAmount, target: EffectTarget): Effect =
-        AddDynamicCountersEffect(counterType, amount, target)
+    fun AddDynamicCounters(
+        counterType: CounterType,
+        amount: DynamicAmount,
+        target: EffectTarget,
+        asCost: Boolean = false
+    ): Effect = AddDynamicCountersEffect(counterType, amount, target, asCost)
 
     /**
      * Put a player-chosen number (0 up to [max]) of a single kind of counter on a target.

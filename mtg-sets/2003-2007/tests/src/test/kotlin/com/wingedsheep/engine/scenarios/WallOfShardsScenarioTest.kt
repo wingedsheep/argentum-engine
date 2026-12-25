@@ -7,6 +7,7 @@ import com.wingedsheep.engine.state.components.player.CantGainLifeComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.csp.cards.WallOfShards
+import com.wingedsheep.mtg.sets.definitions.hou.cards.Solemnity
 import com.wingedsheep.mtg.sets.definitions.scg.cards.SulfuricVortex
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Step
@@ -32,7 +33,7 @@ class WallOfShardsScenarioTest : FunSpec({
 
     /** The last player's turn is under way; the first player's upkeep, with the Wall, comes next. */
     class Table(playerCount: Int, age: Int = 0, extraPermanents: List<String> = emptyList()) {
-        val d = GameTestDriver().apply { registerCards(TestCards.all + listOf(WallOfShards, SulfuricVortex, lifeLock)) }
+        val d = GameTestDriver().apply { registerCards(TestCards.all + listOf(WallOfShards, SulfuricVortex, Solemnity, lifeLock)) }
         val players = d.initMultiplayer(List(playerCount) { Deck.of("Plains" to 40) }, startingPlayer = playerCount - 1)
         val me: EntityId = players[0]
         val wall: EntityId
@@ -105,6 +106,14 @@ class WallOfShardsScenarioTest : FunSpec({
         t.d.pendingDecision shouldBe null
         t.life() shouldBe listOf(20, 20, 20)
         t.d.getGraveyard(t.me) shouldContain t.wall
+    }
+
+    test("with no age counters there is nothing to pay, even when no opponent can gain life") {
+        val t = Table(playerCount = 2, extraPermanents = listOf("Test Life Lock", "Solemnity"))
+        t.resolveUpkeep()
+        t.d.submitYesNo(t.me, true).error shouldBe null
+        t.life() shouldBe listOf(20, 20)
+        t.wallSurvived shouldBe true
     }
 
     test("your own life lock doesn't stop an opponent from gaining the life") {

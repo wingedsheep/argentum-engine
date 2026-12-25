@@ -2670,6 +2670,7 @@ class PredicateEvaluator(
                 val countersComponent = container.get<CountersComponent>()
                 countersComponent != null && countersComponent.getCount(predicate.counterType) >= predicate.minCount
             }
+            is StatePredicate.CanReceiveCounter -> projected.canReceiveCounters(entityId, predicate.counterType)
             StatePredicate.HasAnyCounter -> {
                 val countersComponent = container.get<CountersComponent>()
                 countersComponent != null && countersComponent.counters.values.any { it > 0 }

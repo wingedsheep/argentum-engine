@@ -949,6 +949,11 @@ internal class AffectsFilterResolver(
         StatePredicate.HasGreatestManaValueAmongAllCreatures ->
             hasGreatestManaValueAmongAllCreaturesInProjection(state, entityId, container, projectedValues)
         StatePredicate.HasLeastPower -> hasLeastPowerInProjection(state, entityId, container, projectedValues)
+        is StatePredicate.CanReceiveCounter -> {
+            val keywords = projectedValues[entityId]?.keywords.orEmpty()
+            com.wingedsheep.sdk.core.AbilityFlag.CANT_RECEIVE_COUNTERS.name !in keywords &&
+                ProjectedState.cantReceiveCountersKeyword(predicate.counterType) !in keywords
+        }
         StatePredicate.HasAnyCounter -> {
             val counters = container.get<CountersComponent>()
             counters != null && counters.counters.values.any { it > 0 }
