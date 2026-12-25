@@ -122,5 +122,20 @@ class PermanentCombinationsTest : RulesTest({
             you.resolves(destroySpell, ghost)
             (ghost.inGraveyard to you.life) shouldBe (true to 20)
         }
+        rule("708.2", "nor does what is printed on it change how it fights") {
+            fun hidden(text: CardBuilder.() -> Unit) = creature(3, 3, cost = "{5}") { keywordAbility(KeywordAbility.morph("{1}")); text() }
+            val snake = you.casts(hidden { keywordAbility(KeywordAbility.toxic(2)) }, paying = "{3}") { copy(castFaceDown = true) }
+            resolve()
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            val recluse = opponent.casts(hidden { staticAbility { ability = CantBlockUnless(Conditions.YouControl(Filter.Artifact)) } }, paying = "{3}") { copy(castFaceDown = true) }
+            resolve()
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            attack(snake)
+            combatDamage()
+            opponent.counters(CounterType.POISON) shouldBe 0
+            advanceToNextTurn(); advanceToNextTurn()
+            attack(snake)
+            block(recluse to snake)
+        }
     }
 })

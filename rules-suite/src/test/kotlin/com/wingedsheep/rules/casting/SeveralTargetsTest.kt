@@ -89,6 +89,8 @@ class SeveralTargetsTest : RulesTest({
             listOf(a, b) to listOf(a)
         }
         rule("608.2b", "a player who no longer fits is spared") {
+            val drain = instant { val it = target(TargetOpponent(restriction = Conditions.candidateLifeAtMost(19))); effect = Effects.LoseLife(1, it) }
+            illegal { you.casts(drain, opponent) }
             val doom = instant { val it = target(TargetPlayer(restriction = Conditions.candidateLifeAtMost(20))); effect = Effects.LoseLife(5, it) }
             you.casts(doom, opponent)
             opponent.does(gainLife())

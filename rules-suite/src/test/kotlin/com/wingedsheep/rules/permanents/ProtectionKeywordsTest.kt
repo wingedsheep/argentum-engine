@@ -48,6 +48,11 @@ class ProtectionKeywordsTest : RulesTest({
             opponent.resolves(damageSpell(1, "{B}"), warded)
             warded.damage shouldBe 1
         }
+        fact("from multicolored") {
+            val monk = you.controls(creature(2, 2) { staticAbility { ability = GrantHexproofFromToGroup(ProtectionScope.Multicolored, GroupFilter.source()) } })
+            illegal { opponent.casts(damageSpell(1, "{R}{G}"), monk) }
+            opponent.casts(damageSpell(1, "{R}"), monk)
+        }
         fact("a player with hexproof from a quality") {
             you.does(Effects.GrantHexproofFrom(ProtectionScope.Colors(setOf(Color.RED))))
             illegal { opponent.casts(damageSpell(1, "{R}"), you) }

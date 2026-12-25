@@ -67,6 +67,19 @@ class ExileCastingTest : RulesTest({
         }
     }
 
+    section("Exiled with time counters") {
+        rule("702.62b", "by its own text, a spell with suspend is suspended") {
+            val spell = you.resolves(sorcery("{5}", text = { keywordAbility(KeywordAbility.suspend("{1}", 4)) }) { effect = gainLife(); selfExile(timeCounters = 1) })
+            (spell.zone to spell.counters(CounterType.TIME)) shouldBe (Zone.EXILE to 1)
+            advanceTo(Step.UPKEEP, opponent)
+            advanceTo(Step.UPKEEP, you)
+            resolve()
+            if (decision is YesNoDecision) yes()
+            resolve()
+            you.life shouldBe 22
+        }
+    }
+
     keyword(Keyword.REBOUND) {
         rule("702.88a", "is exiled as it resolves and cast free at your next upkeep") {
             val spell = you.resolves(sorcery("{5}", text = { keywords(Keyword.REBOUND) }) { effect = gainLife() })

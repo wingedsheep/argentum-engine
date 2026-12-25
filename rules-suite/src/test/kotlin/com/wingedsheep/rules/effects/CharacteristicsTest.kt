@@ -317,6 +317,12 @@ class CharacteristicsTest : RulesTest({
             illegal { opponent.casts(damageSpell(1, "{R}"), other) }
             opponent.casts(damageSpell(0, "{B}"), other)
         }
+        rule("702.16b", "protection from it for you") {
+            you.does(Effects.ChooseColorThen(Effects.GrantProtectionFromChosenColor(EffectTarget.Controller)))
+            chooseColor(Color.RED)
+            illegal { opponent.casts(damageSpell(1, "{R}"), you) }
+            opponent.casts(damageSpell(1, "{B}"), you)
+        }
         fact("protection from a card type of your choice, or from colorless") {
             val bear = you.controls(creature(2, 2))
             you.does(bear) { Effects.GrantProtectionFromChosenCardType(it) }

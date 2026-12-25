@@ -92,6 +92,18 @@ class ZoneReplacementTest : RulesTest({
             you.does(Effects.Pipeline { discard(gather(Zone.HAND)) })
             held.zone shouldBe Zone.LIBRARY
         }
+        fact("shuffled into its library when it is countered, or its target is gone") {
+            fun cast(at: Obj) = you.casts(instant(text = {
+                replacementEffect(RedirectZoneChange(Zone.LIBRARY, EventPattern.ZoneChangeEvent(to = Zone.GRAVEYARD), selfOnly = true, placement = ZonePlacement.Shuffled))
+            }) { val it = target(TargetFilter.Creature); effect = Effects.Tap(it) }, at)
+            val bear = you.controls(creature(2, 2))
+            val countered = cast(bear)
+            opponent.resolves(counterSpell, countered)
+            val aimless = cast(bear)
+            opponent.resolves(destroySpell, bear)
+            resolve()
+            listOf(countered, aimless).map { it.zone } shouldBe listOf(Zone.LIBRARY, Zone.LIBRARY)
+        }
         fact("if you like, as an ability it was given") {
             val slivers = List(2) { you.controls(creature(1, 1, type = "Creature — Sliver")) }
             you.controls(static(GrantReplacementEffect(

@@ -126,6 +126,7 @@ class PlayerReplacementTest : RulesTest({
         life("gain twice as much", ModifyLifeGain(), gainLife(2), life = 24)
         life("gain none", PreventLifeGain(), gainLife(2), life = 20)
         life("gain something else", ReplaceLifeGainWith(Effects.LoseLife(1, EffectTarget.Controller)), gainLife(2), life = 19)
+        life("not be set higher, when they gain none", PreventLifeGain(), Effects.SetLifeTotal(30, EffectTarget.Controller), life = 20)
         life("lose twice as much", ModifyLifeLoss(2), Effects.LoseLife(2, EffectTarget.Controller), life = 16)
         fact("gain what radiation would take") {
             you.controls(replacing(GainLifeInsteadOfLosingLife(LifeLossOrigin.RADIATION)))

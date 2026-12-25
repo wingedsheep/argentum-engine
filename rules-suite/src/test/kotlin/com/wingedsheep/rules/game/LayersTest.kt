@@ -94,6 +94,14 @@ class LayersTest : RulesTest({
             you.controls(static(SetLandTypesForGroup(Group(Filter.Land), setOf("Forest"))))
             (swamp has Keyword.INDESTRUCTIBLE) shouldBe true
         }
+        rule("613.8a", "one that asks for a keyword, or for no abilities, waits for one that gives a keyword") {
+            val bear = you.controls(creature(2, 2))
+            you.controls(static(GrantKeyword(Keyword.TRAMPLE, Group(Filter.Creature.withKeyword(Keyword.FLYING)))))
+            you.controls(static(GrantKeyword(Keyword.HASTE, Group(Filters.CreatureWithNoAbilities))))
+            (bear has Keyword.HASTE) shouldBe true
+            you.controls(static(GrantKeyword(Keyword.FLYING, Group(Filter.Creature))))
+            listOf(Keyword.FLYING, Keyword.TRAMPLE, Keyword.HASTE).map { bear has it } shouldBe listOf(true, true, false)
+        }
         rule("613.8b", "effects that wait for each other apply in the order they came") {
             val lands = listOf("Forest", "Island").map { you.controls(land("Basic Land — $it", name = it)) }
             for ((from, to) in listOf("Forest" to "Island", "Island" to "Forest"))

@@ -34,6 +34,11 @@ class SpellTextTest : RulesTest({
             you.resolves(bounded, x = 3)
             you.life shouldBe 23
         }
+        rule("107.3b", "is 0 when it is cast free, unless it can't be 0") {
+            you.controls(static(MayCastWithoutPayingManaCost()))
+            illegal { you.casts(sorcery("{X}") { xMinimum = 1; effect = gainLife() }, paying = "") { copy(useWithoutPayingManaCost = true) } }
+            you.casts(sorcery("{X}") { effect = gainLife() }) { copy(useWithoutPayingManaCost = true) }
+        }
         rule("107.3c", "is a value the text defines, not a choice") {
             repeat(2) { opponent.controls(bear) }
             you.resolves(sorcery("{X}") {

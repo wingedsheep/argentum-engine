@@ -118,6 +118,16 @@ class AttackAndBlockKeywordsTest : RulesTest({
             illegal { block() }
             block(bear to beast)
         }
+        fun Section.excused(words: String, by: Game.(Obj) -> Unit) = rule("509.1c", words) {
+            val beast = you.controls(creature(2, 2))
+            val bear = opponent.controls(creature(2, 2))
+            attack(beast)
+            you.does(bear) { Effects.Provoke(it) }
+            by(bear)
+            block()
+        }
+        excused("unless it was tapped since") { bear -> you.does(bear) { Effects.Tap(it) } }
+        excused("unless you control it by now") { bear -> you.does(bear) { Effects.GainControl(it) } }
     }
 
     keyword(Keyword.ANNIHILATOR) {

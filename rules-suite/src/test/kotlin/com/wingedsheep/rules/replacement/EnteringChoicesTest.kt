@@ -189,6 +189,17 @@ class EnteringChoicesTest : RulesTest({
             resolve()
             (mimic.stats to body.zone) shouldBe ((4 to 5) to Zone.EXILE)
         }
+        rule("303.4f", "an Aura, then attached to something it can enchant") {
+            val (host, other) = you.controls(creature(2, 2)) to you.controls(creature(2, 2))
+            val model = you.resolves(aura { staticAbility { ability = ModifyStats(1, 1) } }, host)
+            val copier = you.casts(enchantment { replacementEffect(EntersAsCopy(copyFilter = Filter.Enchantment)) })
+            resolveTop()
+            choose(model)
+            choose(other)
+            resolve()
+            copier.onBattlefield shouldBe true
+            listOf(host, other).map { it.stats } shouldBe listOf(3 to 3, 3 to 3)
+        }
         rule("707.5", "a creature no more expensive than the mana spent on it") {
             val (cheap, dear) = listOf("{1}", "{4}").map { you.controls(creature(3, 3, cost = it)) }
             val bird = you.casts(creature(1, 1, cost = "{X}") { replacementEffect(EntersAsCopy(filterByTotalManaSpent = true, additionalSubtypes = listOf("Bird"))) }, x = 2)

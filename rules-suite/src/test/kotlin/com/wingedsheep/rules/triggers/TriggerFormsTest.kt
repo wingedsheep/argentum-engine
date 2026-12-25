@@ -310,6 +310,16 @@ class TriggerFormsTest : RulesTest({
             resolve()
             you.life shouldBe 21
         }
+        rule("603.10a", "another creature dies, but not at the same time as this card") {
+            val scourge = creature(2, 2) {
+                triggeredAbility { trigger = Triggers.another(mine).dies(); triggerZones = setOf(Zone.GRAVEYARD); effect = gainLife() }
+            }
+            you.controls(scourge); you.controls(creature(1, 1))
+            you.does(Effects.DestroyAll(Filter.Creature))
+            you.life shouldBe 20
+            you.does(you.controls(creature(1, 1))) { Effects.Destroy(it) }
+            you.life shouldBe 21
+        }
         fact("this card goes to a graveyard from a hand, not from the battlefield") {
             val card = creature(2, 2) {
                 triggeredAbility {

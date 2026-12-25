@@ -45,6 +45,10 @@ class ObjectTriggersTest : RulesTest({
         }
         fires("cards are exiled", Triggers.oneOrMore(creatures).putIntoExile(), theirs = 1) { you.does(you.controls(bear)) { Effects.Exile(it) } }
         fires("cards are put into your graveyard", Triggers.oneOrMore(creatures).putIntoYourGraveyard()) { you.does(you.controls(bear)) { Effects.Destroy(it) } }
+        fires("cards are put into your graveyard, and a token isn't one", Triggers.oneOrMore(creatures).putIntoYourGraveyard(), times = 0) {
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Elf")))
+            you.does(Effects.DestroyAll(creatures))
+        }
         fires("cards are milled", Triggers.oneOrMore(Filter.Land).putIntoYourGraveyard(fromLibrary = true)) { you.does(Patterns.Library.mill(3)) }
         fires("you sacrifice a permanent", Triggers.you.sacrifices(creatures)) {
             you.controls(bear)

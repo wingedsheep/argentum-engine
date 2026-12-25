@@ -139,6 +139,17 @@ class ActivationStaticsTest : RulesTest({
             you.takes { CrewVehicle(it, ship.id, listOf(pilot.id)) }
             you.takes { CrewVehicle(it, ship.id, listOf(wall.id)) }
         }
+        rule("602.2b", "crew and saddle cost more when activated abilities do") {
+            val (ship, horse) = you.controls(vehicle(1)) to you.controls(creature(3, 3) { keywordAbility(KeywordAbility.saddle(1)) })
+            val riders = List(2) { you.controls(creature(1, 1)) }
+            opponent.controls(static(IncreaseActivatedAbilityCost(Group(Filter.Any), Amount.Fixed(2))))
+            illegal { you.takes { CrewVehicle(it, ship.id, listOf(riders[0].id)) } }
+            you.takes("{2}") { CrewVehicle(it, ship.id, listOf(riders[0].id)) }
+            resolve()
+            illegal { you.takes { SaddleMount(it, horse.id, listOf(riders[1].id)) } }
+            you.takes("{2}") { SaddleMount(it, horse.id, listOf(riders[1].id)) }
+            you.floatingMana shouldBe 0
+        }
         fact("a creature that can't crew may still saddle") {
             val (ship, horse) = you.controls(vehicle(2)) to you.controls(creature(1, 3) { keywordAbility(KeywordAbility.saddle(2)) })
             val wreck = you.controls(creature(2, 2) { staticAbility { ability = GrantKeyword(AbilityFlag.CANT_CREW.name, Group.source()) } })

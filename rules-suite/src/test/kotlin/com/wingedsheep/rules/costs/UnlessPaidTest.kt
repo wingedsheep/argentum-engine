@@ -61,6 +61,17 @@ class UnlessPaidTest : RulesTest({
                 (gone(paid) to you.life) shouldBe (true to 15)
             }
         }
+        rule("119.4", "life, unless there is too little to pay") {
+            val source = you.controls(artifact { activatedAbility { cost = Costs.Free; effect = Effects.PayOrSuffer(Costs.pay.PayLife(12), suffer = Effects.LoseLife(5, EffectTarget.Controller)) } })
+            fun again() { you.activates(source); resolve() }
+            again(); no()
+            you.life shouldBe 15
+            again(); yes()
+            you.life shouldBe 3
+            you.does(gainLife(5))
+            again()
+            (decision to you.life) shouldBe (null to 3)
+        }
         for (price in prices.filterNot { it.name in setOf("milled cards", "mana", "the whole hand") }) fact("${price.name}, and there is none") {
             you.does(Effects.PayOrSuffer(price.cost, suffer = Effects.LoseLife(5, EffectTarget.Controller)))
             decision shouldBe null

@@ -319,6 +319,12 @@ class CastingPermissionStaticsTest : RulesTest({
             illegal { opponent.casts(enchantment()) }
             opponent.casts(artifact())
         }
+        fact("only the first one each turn") {
+            you.controls(static(GrantFlashToSpellType(creatures, controllerOnly = true, nthOfTypePerTurn = 1)))
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            you.casts(creature(1, 1))
+            illegal { you.casts(creature(1, 1)) }
+        }
         fact("only Auras that enchant creatures") {
             you.controls(static(GrantFlashToSpellType(Filter.Enchantment.withSubtype("Aura"), controllerOnly = true, enchantFilter = creatures)))
             val host = you.controls(bear)
