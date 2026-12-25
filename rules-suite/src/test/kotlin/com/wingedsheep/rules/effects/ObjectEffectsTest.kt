@@ -348,5 +348,9 @@ class ObjectEffectsTest : RulesTest({
             you.resolves(spell(Effects.Nothing), paying = "")
             monk.stats shouldBe (3 to 2)
         }
+        rule("614.1a", "a different token instead, for its controller only, when each player creates one") {
+            you.resolves(instant { effect = Effects.ForEachPlayer(Player.Each, Effects.CreateToken(1, 1, creatureTypes = setOf("Elf"))) })
+            seats.map { it.tokens.size } shouldBe listOf(1, 1)
+        }
     }
 })

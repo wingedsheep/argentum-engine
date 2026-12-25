@@ -154,6 +154,16 @@ class CombatRulesTest : RulesTest({
             combatDamage()
             opponent.life shouldBe 15
         }
+        rule("510.2", "all of it at once: being dealt damage by two creatures triggers once") {
+            val ogre = you.controls(creature(3, 9) { countsEach(Triggers.self.isDealtDamage()) })
+            val pair = List(2) { opponent.controls(creature(0, 5)) } + opponent.controls(creature(2, 2)) + opponent.controls(creature(1, 1))
+            attack(ogre)
+            block(*pair.map { it to ogre }.toTypedArray())
+            advanceTo(Step.COMBAT_DAMAGE)
+            if (decision != null) assign((ogre to pair[0]) to 3)
+            combatDamage()
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
     }
 
     section("Leaving combat") {

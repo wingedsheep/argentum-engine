@@ -62,6 +62,12 @@ class SpellTextTest : RulesTest({
             }, x = 2, with = { copy(additionalCostPayment = costs(choosing = fodder.take(2))) })
             (you.life to you.creatures.size) shouldBe (22 to 1)
         }
+        rule("107.3b", "at least 1 can't be cast for nothing, where X is 0") {
+            you.controls(static(MayCastWithoutPayingManaCost()))
+            val card = you.holds(instant("{X}") { xMinimum = 1; effect = Effects.GainLife(DynamicAmounts.xValue()) })
+            illegal { you.casts(card, paying = "") { copy(useWithoutPayingManaCost = true, xValue = 0) } }
+            you.casts(card, x = 2)
+        }
     }
 
     section("As it resolves") {
@@ -321,6 +327,11 @@ class SpellTextTest : RulesTest({
             val giant = opponent.controls(creature(6, 6))
             you.resolves(card, giant, giant, paying = "{2}") { copy(castFused = true) }
             giant.inGraveyard shouldBe true
+        }
+        rule("712.9", "played as a land by its back face, which has its own way of entering") {
+            val grace = you.holds(CardDefinition.modalDoubleFacedLand(creature(2, 2, cost = "{3}"), land(text = { replacementEffect(EntersTapped()) })))
+            you.takes { PlayLand(it, grace.id, asBackFace = true) }
+            (grace.isCreature to grace.isTapped) shouldBe (false to true)
         }
     }
 })

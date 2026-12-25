@@ -114,6 +114,17 @@ class PermanentCombinationsTest : RulesTest({
             resolve()
             (you.tokens.single().stats to you.life) shouldBe ((2 to 2) to 21)
         }
+        rule("704.5j", "the legend rule, except for one that an effect exempts for now") {
+            val legend = creature(2, 2, type = "Legendary Creature — Elf")
+            val first = you.controls(legend)
+            you.does(first) { Effects.GrantStaticAbility(LegendRuleDoesNotApplyTo(Filter.Creature.youControl()), it, Duration.EndOfTurn) }
+            val twins = listOf(first, you.resolves(legend))
+            twins.all { it.onBattlefield } shouldBe true
+            decision shouldBe null
+            advanceToDecision()
+            choose(twins[0])
+            twins.map { it.onBattlefield } shouldBe listOf(true, false)
+        }
     }
 
     section("Changing what a creature is") {
