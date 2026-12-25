@@ -1,1 +1,0 @@
-- #PRNUM Draft bots have ratings for all 143 Urza’s Legacy cards and deck plans for all ten color pairs. When Viashino Bey or a Magnetic Web creature attacks, the AI sends the rest of the group along instead of declaring an illegal attack.
