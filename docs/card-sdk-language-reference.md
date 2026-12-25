@@ -2126,8 +2126,10 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   choose among target ..." The targets come from the ability's target requirement; pair with
   `TargetObject(filter = TargetFilter.Creature, count = count, minCount = minCount)` (Forked Lightning, Skirk Volcanist) or, for "any number of target",
   a `TargetObject(unlimited = true, dynamicMaxCount = ..., filter = ...)`. Set `dynamicTotal` (a
-  `DynamicAmount`) for totals computed when the ability resolves/goes on the stack — Ureni, the Song
-  Unending: `dynamicTotal = DynamicAmounts.landsYouControl()`. Works for creatures and planeswalkers
+  `DynamicAmount`) for a total computed as the spell or ability goes on the stack (CR 601.2d, 603.3d) —
+  Ureni, the Song Unending: `dynamicTotal = DynamicAmounts.landsYouControl()`; Magmatic Core:
+  `DynamicAmounts.countersOnSelf(CounterType.AGE)`. A change before resolution doesn't move it, with
+  one target or several. Works for creatures and planeswalkers
   (`GameObjectFilter.CreatureOrPlaneswalker`); zero chosen targets ⇒ no-op, fixed or dynamic total.
   A triggered ability announces the division as it goes on the stack (CR 603.3d) even when the
   divided damage sits behind a gate — Kuldotha Flamefiend: `Effects.MayPay(cost =
@@ -2206,9 +2208,10 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   target's share and the survivors keep exactly what they were assigned (the total is *not* re-divided).
   The engine surfaces `requiresDamageDistribution` / `totalDamageToDistribute` / `minDamagePerTarget` on
   the legal action for both spells and activated abilities, and the client collects the division right
-  after targeting. When no division is supplied (a single target, or a non-interactive controller such
-  as the built-in AI) the executor deals the whole total to a lone target, or asks for the division at
-  resolution via a `DistributeDecision`.
+  after targeting. A lone target is never asked about: the engine records its share itself when the total
+  could still move (`AnnouncedDivision.soleShare`). When several targets arrive without a division (a
+  non-interactive controller such as the built-in AI) the executor asks for it at resolution via a
+  `DistributeDecision`. A copy's new target takes over the share of the target it replaces.
 - `Effects.DistributeDamageAmongCollection(amount, among, damageSource, chooser?)` — the **untargeted**
   sibling of `DividedDamage`: `damageSource` deals `amount` damage divided among the permanents in pipeline
   collection `among`. Nothing in the collection is targeted, so nothing is announced on the stack — the
@@ -3366,7 +3369,8 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   is chosen, so such a spell (Grove's Bounty) divides at resolution. A split with `minPerTarget = 0`
   ("put a counter on either of them" — Wicked Slumber) isn't a division and is always made at
   resolution among the targets still legal. All three paths find the division through the engine's
-  `AnnouncedDivision` reader, which also covers divided damage. A single target takes the whole pool;
+  `AnnouncedDivision` reader, which also covers divided damage. A single target takes the whole pool,
+  as counted at announcement;
   a spell or activation submitted without a split (the AI) divides at resolution through a
   `DistributeDecision`. "Any number of target creatures" with a fixed pool is a
   `count = N, minCount = 0` range — Jugan, the Rising Star: `targets(TargetFilter.Creature, count = 5,

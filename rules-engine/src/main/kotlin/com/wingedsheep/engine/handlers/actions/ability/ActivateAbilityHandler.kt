@@ -1,5 +1,8 @@
 package com.wingedsheep.engine.handlers.actions.ability
 
+import com.wingedsheep.engine.handlers.PipelineState
+import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.ActivateAbilityChooseManaXContinuation
 import com.wingedsheep.engine.core.ChooseOptionDecision
@@ -655,6 +658,19 @@ class ActivateAbilityHandler(
                 explicitCounts = action.modeTargetGroupCountsOrdered.getOrNull(ordinal))
             requirements.mapIndexed { i, req -> req.withCount(binding.counts[i]) }
         }
+        // Apply text-changing effects to the target requirements for resolution-time re-validation,
+        // each narrowed to the targets the activation bound to it (CR 601.2c via 602.2b).
+        val effectiveTargetReqs = if (modal != null) {
+            val outerCount = action.targets.size - action.modeTargetsOrdered.sumOf { it.size }
+            val outer = activation.targetRequirements.take(activation.ability.targetRequirements.size)
+            val binding = targetValidator.bindTargetGroups(stateBeforeActivation, action.targets.take(outerCount), outer,
+                action.playerId, sourceColors = modalChoices.sourceColors(stateBeforeActivation, action), sourceId = action.sourceId,
+                sourceSubtypes = modalChoices.sourceSubtypes(stateBeforeActivation, action),
+                xValue = activation.effectiveXValue, targetingSourceType = TargetingSourceType.ACTIVATED_ABILITY,
+                explicitCounts = action.targetGroupCounts.takeIf { it?.size == outer.size })
+            outer.mapIndexed { i, req -> req.withCount(binding.counts[i]) } + orderedModeRequirements.flatten()
+        } else boundTargetRequirements(stateBeforeActivation, activation)
+
         val abilityOnStack = ActivatedAbilityOnStackComponent(
             lifePaid = payment.lifePaid,
             chosenModes = action.chosenModes.orEmpty(),
@@ -715,20 +731,8 @@ class ActivateAbilityHandler(
             // Lock in the activation-time damage division (CR 601.2d) so removal in response
             // can't hand the controller a fresh division at resolution.
             damageDistribution = action.damageDistribution
+                ?: soleShare(stateBeforeActivation, activation, effect, effectiveTargetReqs)
         )
-
-        // Apply text-changing effects to the target requirements for resolution-time re-validation,
-        // each narrowed to the targets the activation bound to it (CR 601.2c via 602.2b).
-        val effectiveTargetReqs = if (modal != null) {
-            val outerCount = action.targets.size - action.modeTargetsOrdered.sumOf { it.size }
-            val outer = activation.targetRequirements.take(activation.ability.targetRequirements.size)
-            val binding = targetValidator.bindTargetGroups(stateBeforeActivation, action.targets.take(outerCount), outer,
-                action.playerId, sourceColors = modalChoices.sourceColors(stateBeforeActivation, action), sourceId = action.sourceId,
-                sourceSubtypes = modalChoices.sourceSubtypes(stateBeforeActivation, action),
-                xValue = activation.effectiveXValue, targetingSourceType = TargetingSourceType.ACTIVATED_ABILITY,
-                explicitCounts = action.targetGroupCounts.takeIf { it?.size == outer.size })
-            outer.mapIndexed { i, req -> req.withCount(binding.counts[i]) } + orderedModeRequirements.flatten()
-        } else boundTargetRequirements(stateBeforeActivation, activation)
 
         val activatedFrom = activationZone(stateBeforeActivation, action.sourceId)
         val stackResult = stackResolver.putActivatedAbility(
@@ -810,6 +814,7 @@ class ActivateAbilityHandler(
         val manaCost = payment.manaCost
         var currentState = state
         for (i in 2..action.repeatCount) {
+            val stateBeforeRepeat = currentState
             // Re-read mana pool from current state
             val repeatPoolComponent = currentState.getEntity(action.playerId)?.get<ManaPoolComponent>()
                 ?: ManaPoolComponent()
@@ -901,7 +906,8 @@ class ActivateAbilityHandler(
                 descriptionOverride = ability.descriptionOverride,
                 abilityIdentity = activation.abilityLookup.definitionIdentity,
                 activatedAbility = ability,
-                granterId = activation.staticGranterId
+                granterId = activation.staticGranterId,
+                damageDistribution = soleShare(stateBeforeRepeat, activation, effect, effectiveTargetReqs)
             )
             val repeatStackResult = stackResolver.putActivatedAbility(
                 currentState, repeatAbilityOnStack, action.targets,
@@ -912,6 +918,24 @@ class ActivateAbilityHandler(
             events.addAll(repeatStackResult.events)
         }
         return currentState
+    }
+
+    /** What a lone target of the ability's division was assigned as it was activated, before costs (CR 601.2d). */
+    private fun soleShare(
+        state: GameState, activation: Activation, effect: Effect, requirements: List<TargetRequirement>
+    ): Map<EntityId, Int>? {
+        val action = activation.action
+        if (action.targets.isEmpty()) return null
+        val division = AnnouncedDivision.ofActivation(effect) ?: return null
+        val context = EffectContext(
+            sourceId = action.sourceId, controllerId = action.playerId, targets = action.targets,
+            pipeline = PipelineState(namedTargets = EffectContext.buildNamedTargets(requirements, action.targets))
+        )
+        return AnnouncedDivision.soleShare(division, AnnouncedDivision.recipients(division, context)) {
+            castPermissionUtils.divisionTotalAtActivation(
+                state, division, activation.ability, action.sourceId, action.playerId, chosenX = activation.effectiveXValue
+            )
+        }
     }
 
     companion object {
