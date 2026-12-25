@@ -6555,6 +6555,64 @@
     ]
 }
 
+// Shaman's Trance
+{
+    "name": "Shaman's Trance",
+    "manaCost": "{2}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Other players can't play lands or cast spells from their graveyards this turn. You may play lands and cast spells from other players' graveyards this turn as though those cards were in your graveyard.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "EachOtherPlayer"
+                    },
+                    "body": {
+                        "type": "GrantStaticAbility",
+                        "ability": {
+                            "type": "GraveyardPlayRule",
+                            "mode": "PROHIBIT_OWN"
+                        },
+                        "target": "Controller"
+                    }
+                },
+                {
+                    "type": "GrantStaticAbility",
+                    "ability": {
+                        "type": "GraveyardPlayRule",
+                        "mode": "OTHERS_AS_OWN"
+                    },
+                    "target": "Controller"
+                }
+            ],
+            "descriptionOverride": "Other players can't play lands or cast spells from their graveyards this turn. You may play lands and cast spells from other players' graveyards this turn as though those cards were in your graveyard."
+        }
+    },
+    "metadata": {
+        "collectorNumber": "98",
+        "rarity": "RARE",
+        "artist": "Greg Hildebrandt",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/f/dfc33a4f-9ec2-4324-82a1-a4b9700572f2.jpg",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "You can cast cards in other graveyards by paying their flashback costs."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "This effect gives you no permission to activate abilities of cards in those graveyards."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Shieldmage Advocate
 {
     "name": "Shieldmage Advocate",
