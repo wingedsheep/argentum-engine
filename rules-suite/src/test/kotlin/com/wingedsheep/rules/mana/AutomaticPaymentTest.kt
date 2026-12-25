@@ -130,6 +130,46 @@ class AutomaticPaymentTest : RulesTest({
         cannotPay("more than there is", "{X}{R}", "RR", x = 2)
     }
 
+    section("Sacrificing mana sources") {
+        for (x in 0..2) fact("flashback taps both Mountains before sacrificing X of them at X = $x") {
+            val mountains = have("RR").map { it.second }
+            val spell = you.hasInGraveyard(sorcery("{X}{R}{R}", text = {
+                keywordAbility(KeywordAbility.flashback("{R}{R}", Costs.additional.SacrificeX(Filters.MountainCard)))
+            }) { effect = Effects.GainLife(DynamicAmounts.xValue()) })
+
+            val offer = driver.legalActions(you.id).single { (it.action as? CastSpell)?.cardId == spell.id }
+            offer.affordable shouldBe true
+            offer.hasXCost shouldBe true
+            offer.minX shouldBe 0
+            offer.maxAffordableX shouldBe 2
+            offer.additionalCostInfo?.countIsX shouldBe true
+            offer.additionalCostInfo?.validSacrificeTargets?.toSet() shouldBe mountains.map { it.id }.toSet()
+
+            val cast = (offer.action as CastSpell).copy(xValue = x, paymentStrategy = PaymentStrategy.AutoPay)
+            // The picker is skipped at zero. Both missing and excess sacrifices are illegal.
+            fun paying(count: Int) = cast.copy(additionalCostPayment = if (count == 0) null else costs(choosing = mountains.take(count)))
+            for (wrong in (0..2) - x) illegal { submit(paying(wrong)) }
+            submit(paying(x))
+            you.graveyard.toSet() shouldBe mountains.take(x).toSet()
+            mountains.drop(x).forEach { it.isTapped shouldBe true }
+            resolve()
+            you.life shouldBe 20 + x
+            spell.zone shouldBe Zone.EXILE
+        }
+
+        fact("a source tapped for mana no longer qualifies as an untapped land") {
+            val land = have("R").single().second
+            val spell = you.holds(sorcery("{R}", text = {
+                additionalCost(Costs.additional.SacrificeX(Filter.Land.untapped()))
+            }) { effect = Effects.GainLife(DynamicAmounts.xValue()) })
+            illegal {
+                you.casts(spell, x = 1, paying = "") {
+                    copy(paymentStrategy = PaymentStrategy.AutoPay, additionalCostPayment = costs(choosing = listOf(land)))
+                }
+            }
+        }
+    }
+
     section("Extra mana") {
         val growth = aura(enchants = TargetFilter.Land) { staticAbility { ability = AdditionalManaOnTap(Color.GREEN, DynamicAmounts.fixed(1)) } }
         for ((cost, works) in listOf("{G}{R}" to true, "{2}" to true, "{G}{G}" to false)) fact("from an Aura on the land, for $cost") {
