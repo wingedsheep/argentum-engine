@@ -4317,7 +4317,6 @@ object CardIntentAnalyzer {
             ) setOf(IntentTag.SYMMETRIC_RULE) else emptySet()
         }
         is PayOrSufferEffect -> when {
-            isSelfSacrifice(effect.suffer) -> setOf(IntentTag.UPKEEP_TAX)
             effect.player == EffectTarget.Controller && readingLeaves(effect.suffer).any {
                 it is MoveCollectionEffect && (it.destination as? CardDestination.ToZone)?.zone == Zone.HAND
             } -> setOf(IntentTag.UPKEEP_TAX)
