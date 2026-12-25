@@ -350,7 +350,7 @@ class SelectFromCollectionExecutor(
             val collections = mutableMapOf(effect.storeSelected to selected)
             if (remainderName != null) collections[remainderName] = cards.filter { it !in selected }
             collections += HiddenPools.marks(listOfNotNull(effect.storeSelected, remainderName), hiddenDeciders, prior)
-            collections += LibrarySearchControl.narrowPool(prior, effect.from, cards, selected)
+            collections += LibrarySearchControl.narrowPool(prior, effect.from, cards, selected, remainderName)
             return EffectResult.success(stateAfter).copy(updatedCollections = collections)
         }
 

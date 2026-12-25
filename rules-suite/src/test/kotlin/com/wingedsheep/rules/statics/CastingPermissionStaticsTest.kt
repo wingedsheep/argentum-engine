@@ -398,6 +398,25 @@ class CastingPermissionStaticsTest : RulesTest({
     }
 
     section("Searching") {
+        fact("control of a search follows each pick from the remainder of that search") {
+            you.controls(static(ControlOpponentsLibrarySearches))
+            val forest = opponent.hasOnTopOfLibrary(land("Land — Forest"))
+            val dual = opponent.hasOnTopOfLibrary(land("Land — Forest Plains"))
+            val left = opponent.hasOnTopOfLibrary(land("Land — Plains"))
+            opponent.does(Effects.Pipeline {
+                val cards = gather(CardSource.FromZone(Zone.LIBRARY), search = true)
+                val first = chooseUpToSplit(1, cards, filter = Filters.ForestCard, showAllCards = true)
+                val second = chooseUpToSplit(1, first.remainder, filter = Filters.PlainsCard, showAllCards = true)
+                move(exclude(cards, second.remainder), CardDestination.ToZone(Zone.BATTLEFIELD))
+            })
+            decision!!.playerId shouldBe you.id
+            choose(forest)
+            decision!!.playerId shouldBe you.id
+            choose(dual)
+            forest.zone shouldBe Zone.EXILE
+            dual.zone shouldBe Zone.EXILE
+            left.zone shouldBe Zone.LIBRARY
+        }
         fact("your opponents' searches are yours") {
             you.controls(static(ControlOpponentsLibrarySearches))
             val prize = opponent.hasOnTopOfLibrary(creature(9, 9))
