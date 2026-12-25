@@ -13408,7 +13408,11 @@ staticAbility {
   Read at the same chokepoint as the flag above, `CombatDamageUtils.getAssignedCombatDamage`, so it covers
   first strike, trample and ordered-blocker assignment alike, and an attacker reduced to 0 this way is
   dropped from the manual damage-assignment decision entirely rather than being asked to divide nothing.
-  Always granted with a duration — every card that prints it says "this turn".
+  Always granted with a duration — every card that prints it says "this turn". Like the durational
+  `GrantKeyword(CANT_BE_BLOCKED)`, the engine lowers it to a **rules effect** (`SetAssignsNoCombatDamage`),
+  since it states a quality of the creature instead of granting an ability (CR 113.12): the creature still
+  assigns none if it loses all abilities, before or after, and no "can't have or gain" prohibition stops it.
+  A flag the creature carries itself is an ability and goes with the rest.
 - `flags(AbilityFlag.ASSIGNS_COMBAT_DAMAGE_AS_ABSOLUTE_POWER)` — "if this creature's power is negative, it
   assigns combat damage as though its power were positive" (Loot, the Anomaly). CR 510.1a has a creature
   with 0 or less power assign no combat damage; with the flag a negative power is read as its absolute value
@@ -13645,8 +13649,8 @@ in the declare-blockers step, even before the turn-based block action has comple
   - a **conditional** "…can't be blocked if/as long as X" is this static inside a
     `ConditionalStaticAbility` (Nimble Brigand, Cephalid Inkmage) — a flag cannot be gated;
   - the **durational** "target creature can't be blocked this turn" is
-    `Effects.GrantKeyword(AbilityFlag.CANT_BE_BLOCKED, target, duration)`. Unlike every other
-    one-shot keyword grant, the engine lowers this one to a `SetCantBeBlocked` **rules effect**
+    `Effects.GrantKeyword(AbilityFlag.CANT_BE_BLOCKED, target, duration)`. Unlike other
+    one-shot keyword grants (bar `ASSIGNS_NO_COMBAT_DAMAGE`), the engine lowers this one to a `SetCantBeBlocked` **rules effect**
     rather than a gained ability: it is applied after Layer 6 settles, so the creature stays
     unblockable even if it loses all abilities, whichever effect is newer (Distortion Strike's
     ruling), and no "can't have or gain" prohibition stops it. A creature's *own* printed flag is
