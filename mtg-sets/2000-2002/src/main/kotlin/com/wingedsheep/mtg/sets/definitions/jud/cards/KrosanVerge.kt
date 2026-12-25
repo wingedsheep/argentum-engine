@@ -23,7 +23,8 @@ val KrosanVerge = card("Krosan Verge") {
     manaCost = ""
     colorIdentity = ""
     typeLine = "Land"
-    oracleText = "This land enters tapped.\n{T}: Add {C}.\n{2}, {T}, Sacrifice this land: Search your library for a Forest card and a Plains card, put them onto the battlefield tapped, then shuffle."
+    val search = "Search your library for a Forest card and a Plains card, put them onto the battlefield tapped, then shuffle."
+    oracleText = "This land enters tapped.\n{T}: Add {C}.\n{2}, {T}, Sacrifice this land: $search"
     replacementEffect(EntersTapped())
     activatedAbility {
         cost = Costs.Tap
@@ -33,7 +34,7 @@ val KrosanVerge = card("Krosan Verge") {
     }
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{2}"), Costs.Tap, Costs.SacrificeSelf)
-        effect = Effects.Pipeline {
+        effect = Effects.Pipeline(descriptionOverride = search) {
             val lands = gather(
                 CardSource.FromZone(Zone.LIBRARY),
                 search = true,
