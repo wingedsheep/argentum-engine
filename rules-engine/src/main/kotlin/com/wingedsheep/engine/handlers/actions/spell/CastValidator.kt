@@ -245,6 +245,10 @@ internal class CastValidator(
         action.faceIndex?.let { index ->
             if (printed?.cardFaces?.getOrNull(index) == null) return "This card has no such face"
         }
+        // A stale graveyard offer must not turn into an ordinary cast after a zone change.
+        if (action.graveyardCastRider != null && state.turnOrder.none { action.cardId in state.getGraveyard(it) }) {
+            return "This card is no longer in a graveyard"
+        }
         val source = castSource(state, action, cardComponent)
             ?: return "Card is not in your hand"
         val cardDef = com.wingedsheep.engine.mechanics.CastCharacteristics.definitionForCast(printed, action)

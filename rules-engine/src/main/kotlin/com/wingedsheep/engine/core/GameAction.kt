@@ -183,8 +183,8 @@ data class CastSpell(
      *
      * `null` means "unspecified" — the handler falls back to its rider-preferring auto-pick. The
      * graveyard-cast enumerator stamps the chosen grant's rider (possibly the no-rider
-     * `GraveyardCastRiderSelection()`), forage permission or per-type allowance so those offers
-     * remain distinct from the card's own cast permission.
+     * `GraveyardCastRiderSelection()`), forage permission, per-type allowance or competing
+     * once-per-turn play grant so those offers remain distinct from an unspecified cast.
      */
     val graveyardCastRider: GraveyardCastRiderSelection? = null,
     /**
@@ -325,6 +325,8 @@ data class GraveyardCastRiderSelection(
     val forage: Boolean = false,
     /** Spend a per-type graveyard play allowance for this permanent type. */
     val permanentType: com.wingedsheep.sdk.core.CardType? = null,
+    /** Choose this once-per-turn play grant when a per-type allowance could also pay. */
+    val oncePerTurnPlaySource: EntityId? = null,
 )
 
 /**

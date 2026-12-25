@@ -295,6 +295,44 @@ class CastingPermissionStaticsTest : RulesTest({
             you.plays(opponent.hasInGraveyard(land()))
         }
 
+        fact("a graveyard choice cannot be reused for a card in hand") {
+            val source = you.controls(static(MayPlayCardsFromExile(Filter.Permanent, oncePerTurn = true, zones = setOf(Zone.GRAVEYARD))))
+            you.controls(static(MayPlayPermanentsFromGraveyard))
+            val card = you.holds(creature(1, 1))
+            illegal { you.casts(card) { copy(graveyardCastRider = GraveyardCastRiderSelection(oncePerTurnPlaySource = source.id)) } }
+            illegal { you.casts(card) { copy(graveyardCastRider = GraveyardCastRiderSelection(permanentType = CardType.CREATURE)) } }
+            you.resolves(card)
+        }
+
+        fact("an unspecified graveyard cast saves a shared once-per-turn play for a second creature") {
+            you.controls(static(MayPlayCardsFromExile(Filter.Permanent, oncePerTurn = true, zones = setOf(Zone.GRAVEYARD))))
+            you.controls(static(MayPlayPermanentsFromGraveyard))
+            you.does(borrow)
+            you.resolves(opponent.hasInGraveyard(bear), paying = "{2}")
+            val second = you.hasInGraveyard(creature(1, 1))
+            val remaining = you.legalActions.filterIsInstance<CastSpell>().single { it.cardId == second.id }
+            remaining.graveyardCastRider?.permanentType shouldBe null
+            you.resolves(second)
+            illegal { you.casts(you.hasInGraveyard(bear), paying = "{2}") }
+        }
+
+        fact("choosing the shared play preserves the type allowance and a spent choice cannot use it") {
+            val source = you.controls(static(MayPlayCardsFromExile(Filter.Permanent, oncePerTurn = true, zones = setOf(Zone.GRAVEYARD))))
+            you.controls(static(MayPlayPermanentsFromGraveyard))
+            you.does(borrow)
+            val first = opponent.hasInGraveyard(creature(1, 1))
+            val second = you.hasInGraveyard(creature(1, 1))
+            val offers = you.legalActions.filterIsInstance<CastSpell>().filter { it.cardId == first.id }
+            val play = GraveyardCastRiderSelection(oncePerTurnPlaySource = source.id)
+            offers.map { it.graveyardCastRider } shouldContainExactlyInAnyOrder listOf(
+                play, GraveyardCastRiderSelection(permanentType = CardType.CREATURE),
+            )
+            you.resolves(first) { copy(graveyardCastRider = play) }
+            illegal { you.casts(second) { copy(graveyardCastRider = play) } }
+            you.resolves(second)
+            illegal { you.casts(you.hasInGraveyard(bear), paying = "{2}") }
+        }
+
         fact("a per-type permission follows a change of control for both spells and lands") {
             val source = you.controls(static(MayPlayPermanentsFromGraveyard))
             val spell = opponent.hasInGraveyard(bear)
@@ -659,6 +697,25 @@ class CastingPermissionStaticsTest : RulesTest({
             you.resolves(top, paying = "{2}")
             top.controller shouldBe you
             illegal { you.casts(own, paying = "{2}") }
+        }
+
+        fact("a per-type cast cannot use another graveyard play permission's mana rider") {
+            you.controls(static(MayPlayPermanentsFromGraveyard))
+            you.does(borrow)
+            val play = MayPlayCardsFromExile(creatures, oncePerTurn = true, zones = setOf(Zone.GRAVEYARD))
+            val perType = GraveyardCastRiderSelection(permanentType = CardType.CREATURE)
+            for (grant in listOf(
+                play.copy(withAnyManaType = true),
+                play.copy(spendAsAnyColor = ManaSpentAsAnyColor.COLORLESS),
+            )) {
+                val source = you.controls(static(grant))
+                val card = opponent.hasInGraveyard(creature(1, 1, cost = "{G}"))
+                illegal { you.casts(card, paying = "{C}") { copy(graveyardCastRider = perType) } }
+                legal { you.casts(card, paying = "{G}") { copy(graveyardCastRider = perType) } }
+                you.resolves(card, paying = "{C}") {
+                    copy(graveyardCastRider = GraveyardCastRiderSelection(oncePerTurnPlaySource = source.id))
+                }
+            }
         }
 
         fact("a prohibition beats separate permissions, spares other zones and expires at cleanup") {

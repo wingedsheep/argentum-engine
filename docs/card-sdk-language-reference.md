@@ -15781,13 +15781,12 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   "Once during each of your turns, you may play a permanent card you own from outside the game or from
   your graveyard" =
   `MayPlayCardsFromExile(GameObjectFilter.Permanent.ownedByYou(), condition = Conditions.IsYourTurn, oncePerTurn = true, zones = setOf(Zone.GRAVEYARD, Zone.SIDEBOARD))`
-  — one `oncePerTurn` allowance shared by both zones, lands included. A graveyard play that a
-  non-permission route also covers (Muldrotha's per-type allowance, Crucible of Worlds, the card's
-  own flashback/escape, an unlimited rider-free `MayCastFromGraveyard` such as Yawgmoth's Agenda) is
-  charged to that route instead. Beside a limited or rider-bearing `MayCastFromGraveyard` (Serra
-  Paragon) the player picks: the may-play offer (no `graveyardCastRider`) spends this grant and takes
-  no rider; the graveyard grant's offer spends that grant. A land play has no choice and spends this
-  grant.
+  — one `oncePerTurn` allowance shared by both zones, lands included. An unspecified cast uses
+  a free play permission before Muldrotha's per-type allowance and saves the shared play for last.
+  When both allowances apply, `graveyardCastRider.permanentType` selects the type and
+  `graveyardCastRider.oncePerTurnPlaySource` selects the shared play. A separate
+  `MayCastFromGraveyard` offer (Serra Paragon) carries that grant's own rider and allowance.
+  A land play uses a free permission such as Crucible of Worlds before spending a shared play.
   The legal-action enumerator walks a sideboard only while a stored permission or such a static grant
   could play from it, and the client's existing "outside the game" affordance (the one Wishes use)
   shows the offers.
@@ -15848,10 +15847,8 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   graveyard if you pay {1} more to cast it for each other creature card in your graveyard." Priced by
   `CastFromZoneEnumerator.enumerateIntrinsicZoneCast` and charged by `CastCostTotaller` (both pass it to
   `CostCalculator.calculateEffectiveCost(zonePermissionModification = …)`). The tax binds only a cast
-  this permission carries (each permission is its own authorization, and the caster picks one): a cast announcing a
-  graveyard-cast grant (Gisa and Geralf — its offer stamps `graveyardCastRider`) or a plain cast
-  Muldrotha's permission covers goes through that permission at the printed cost instead
-  (`CastZoneResolver.yieldsToAnotherPermission`). Exclusive with `alternativeManaCost` and `castUsing`,
+  this permission carries. The player can select a graveyard-cast grant such as Gisa and Geralf
+  or a per-type allowance from Muldrotha through `graveyardCastRider` to cast at the printed cost. Exclusive with `alternativeManaCost` and `castUsing`,
   and never `IncreaseLife` (a life payment is an `additionalCost`). Use a `ModifySpellCost(SpellCostTarget.SelfCast, …)` instead when *every* cast
   of the card pays the change.
   Wired through `CastZoneResolver.findMayCastSelfFromZoneAbility` (returns the applicable

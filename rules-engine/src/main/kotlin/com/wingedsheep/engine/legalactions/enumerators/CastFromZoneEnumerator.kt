@@ -43,6 +43,7 @@ import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.permissions.activeMayPlayFor
 import com.wingedsheep.engine.state.permissions.hasMayPlayFor
+import com.wingedsheep.engine.state.permissions.oncePerTurnGranterToSpend
 import com.wingedsheep.engine.state.components.player.MayCastCreaturesFromGraveyardWithForageComponent
 import com.wingedsheep.engine.state.components.identity.PlayWithAdditionalCostComponent
 import com.wingedsheep.engine.state.components.identity.PlayWithCostIncreaseComponent
@@ -162,7 +163,8 @@ class CastFromZoneEnumerator(
         for (libraryOwnerId in context.state.turnOrder) {
             enumerateTopOfLibrary(context, result, libraryOwnerId)
         }
-        val linkedExileCardIds = enumerateExileCards(context, result)
+        val zones = CastZoneResolver(context.cardRegistry, context.conditionEvaluator, context.legality)
+        val linkedExileCardIds = enumerateExileCards(context, result, zones)
         enumerateLinkedExile(context, result, linkedExileCardIds)
         enumerateIntrinsicZoneCast(context, result, linkedExileCardIds)
         enumerateGraveyardPermanents(context, result)
@@ -180,7 +182,6 @@ class CastFromZoneEnumerator(
         enumerateCommandZone(context, result)
         enumerateKickerForZoneCasts(context, result)
 
-        val zones = CastZoneResolver(context.cardRegistry, context.conditionEvaluator, context.legality)
         offerTopLibraryRiderChoice(context, zones, result)
 
         val costs = com.wingedsheep.engine.handlers.actions.spell.CastAdditionalCosts(
@@ -697,7 +698,8 @@ class CastFromZoneEnumerator(
 
     private fun enumerateExileCards(
         context: EnumerationContext,
-        result: MutableList<LegalAction>
+        result: MutableList<LegalAction>,
+        zones: CastZoneResolver,
     ): MutableSet<EntityId> {
         val state = context.state
         val playerId = context.playerId
@@ -749,6 +751,7 @@ class CastFromZoneEnumerator(
 
             // Non-land spell with play permission
             if (!cardComponent.typeLine.isLand) {
+                val start = result.size
                 if (context.cantCastSpell(cardId)) {
                     val costString = if (playForFree) "{0}" else cardComponent.manaCost.toString()
                     result.add(
@@ -1084,6 +1087,22 @@ class CastFromZoneEnumerator(
                                 )
                             }
                         }
+                    }
+                }
+                // An unspecified cast would spend the per-type allowance. Keep the competing
+                // play offer selectable, including its alternate faces and payment variants.
+                if (sourceZoneLabel == "GRAVEYARD" && permissions.any { it.oncePerTurn } &&
+                    zones.hasMayPlayPermanentFromGraveyardPermission(state, playerId, cardId, cardComponent)
+                ) {
+                    val source = state.oncePerTurnGranterToSpend(cardId, playerId, context.conditionEvaluator, context.cardRegistry) ?: continue
+                    val selection = GraveyardCastRiderSelection(oncePerTurnPlaySource = source)
+                    for (index in start until result.size) {
+                        val offer = result[index]
+                        val cast = offer.action as? CastSpell ?: continue
+                        result[index] = offer.copy(
+                            description = "${offer.description} (use once-per-turn play)",
+                            action = cast.copy(graveyardCastRider = selection),
+                        )
                     }
                 }
             }

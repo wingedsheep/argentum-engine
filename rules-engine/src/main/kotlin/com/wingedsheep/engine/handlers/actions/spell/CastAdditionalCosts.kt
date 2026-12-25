@@ -188,7 +188,7 @@ class CastAdditionalCosts(
             null, CastSourceRoute.SELF_ZONE_PERMISSION ->
                 zoneResolver.findMayCastSelfFromZoneAbility(state, action.playerId, action.cardId, action)
                     ?.additionalCost?.let { add(it) }
-            CastSourceRoute.GRAVEYARD_PERMISSION -> if (card != null) {
+            CastSourceRoute.GRAVEYARD_PERMISSION -> {
                 zoneResolver.selectedGraveyardGrant(state, action, card)?.additionalCost?.let { add(it) }
             }
             CastSourceRoute.FORAGE_FROM_GRAVEYARD -> add(AdditionalCost.Forage)

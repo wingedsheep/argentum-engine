@@ -315,6 +315,12 @@ class CastZoneResolver(
         fun grant() = CastSourceRoute.GRAVEYARD_PERMISSION.takeIf {
             selectedGraveyardGrant(state, action, card) != null
         }
+        selection?.oncePerTurnPlaySource?.let { source ->
+            return CastSourceRoute.EXILE_PERMISSION.takeIf {
+                selection == GraveyardCastRiderSelection(oncePerTurnPlaySource = source) &&
+                    state.oncePerTurnGranterToSpend(cardId, playerId, conditionEvaluator, cardRegistry) == source
+            }
+        }
         if (selection?.forage == true) return forage()?.takeIf { selection.permanentType == null }
         selection?.permanentType?.let { type ->
             return CastSourceRoute.PERMANENT_FROM_GRAVEYARD.takeIf {
@@ -328,13 +334,16 @@ class CastZoneResolver(
         if (com.wingedsheep.engine.mechanics.AftermathCasts.graveyardCastFace(
                 state, playerId, cardRegistry.getCard(card.cardDefinitionId), action
             ) != null) return CastSourceRoute.AFTERMATH
-        // The per-type offer is marked above. The unmarked offer for a card milled
-        // with permission to play it uses that grant, saving the per-type allowance.
+        // For an unspecified cast, use a free play (e.g. a card milled with permission)
+        // before a per-type allowance, and save a shared once-per-turn play for last.
+        val perType = hasMayPlayPermanentFromGraveyardPermission(state, playerId, cardId, card)
         if (isInExileWithPlayPermission(state, playerId, cardId)) {
-            if (!freeGraveyardGrantCovers(state, playerId, cardId, land = false)) return CastSourceRoute.EXILE_PERMISSION
-            grant()?.let { return it }
+            if (freeGraveyardGrantCovers(state, playerId, cardId, land = false)) grant()?.let { return it }
+            if (!perType || state.oncePerTurnGranterToSpend(cardId, playerId, conditionEvaluator, cardRegistry) == null) {
+                return CastSourceRoute.EXILE_PERMISSION
+            }
         }
-        if (hasMayPlayPermanentFromGraveyardPermission(state, playerId, cardId, card)) return CastSourceRoute.PERMANENT_FROM_GRAVEYARD
+        if (perType) return CastSourceRoute.PERMANENT_FROM_GRAVEYARD
         return grant() ?: forage()
     }
 
@@ -1251,12 +1260,8 @@ class CastZoneResolver(
      * charging both would burn two allowances for one cast.
      *
      * A graveyard card a `MayCastFromGraveyard` grant also covers (Serra Paragon) goes through the
-     * permission the player picked. The enumerator offers each graveyard grant's cast with its
-     * [CastSpell.graveyardCastRider] set, and the may-play offer without one — so a selection means
-     * the graveyard grant, and no selection means this grant: charge it, and the graveyard grant's
-     * rider and allowance stay out of it (see [graveyardCastRoute]). The one exception
-     * is an unlimited, rider-free graveyard grant (Yawgmoth's Agenda): it could have carried the
-     * cast at no cost, so the scarce allowance is spared.
+     * permission the player picked. [graveyardCastRoute] handles explicit choices and spares
+     * the allowance when an unlimited, rider-free graveyard grant could carry an unspecified cast.
      */
     fun findOncePerTurnPlayGranter(
         state: GameState,
@@ -1271,10 +1276,6 @@ class CastZoneResolver(
             cardId in state.getZone(ZoneKey(playerId, Zone.SIDEBOARD))
         if (!reachable) return null
         if (castGoesThroughOwnRoute(state, action, cardComponent)) return null
-        if (inGraveyard) {
-            if (action.graveyardCastRider != null) return null
-            if (freeGraveyardGrantCovers(state, playerId, cardId, land = false)) return null
-        }
         return state.oncePerTurnGranterToSpend(cardId, playerId, conditionEvaluator, cardRegistry)
     }
 
