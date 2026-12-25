@@ -53,6 +53,9 @@ class SuspectExecutor : EffectExecutor<SuspectEffect> {
         state.getEntity(entityId)?.get<CardComponent>()
             ?: return EffectResult.success(state)
 
+        // Its own source has left: the card it became is another object (CR 400.7).
+        if (entityId !in state.getBattlefield()) return EffectResult.success(state)
+
         // CR 701.60d — already suspected, so nothing happens at all.
         if (com.wingedsheep.engine.handlers.predicates.isSuspected(state, entityId)) {
             return EffectResult.success(state)

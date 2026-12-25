@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.permanent.counters
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.core.CountersAddedEvent
 import com.wingedsheep.engine.core.EffectResult
@@ -55,6 +56,11 @@ class AddCountersExecutor(
         } else {
             context.resolveTarget(effect.target, state)
         } ?: return EffectResult.error(state, "No valid target for counters")
+
+        // "Put a counter on this creature" after it was sacrificed to pay for it: its card in the graveyard isn't one.
+        if (effect.target == EffectTarget.Self && state.logicalZone(targetId)?.zoneType == Zone.GRAVEYARD) {
+            return EffectResult.success(state, emptyList())
+        }
 
         // A permanent spell on the stack is given them as it enters, not now (CR 122.6).
         EntersWithReplacements.oweToSpell(state, targetId, effect.counterType, effect.count)

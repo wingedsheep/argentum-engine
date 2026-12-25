@@ -34,6 +34,9 @@ class RegenerateExecutor : EffectExecutor<RegenerateEffect> {
         val targetId = context.resolveTarget(effect.target, state)
             ?: return EffectResult.error(state, "Could not resolve target for RegenerateEffect")
 
+        // Nothing is left to shield: whatever the permanent became is another object (CR 400.7).
+        if (targetId !in state.getBattlefield()) return EffectResult.success(state)
+
         val newState = state.addFloatingEffect(
             layer = Layer.ABILITY,
             modification = SerializableModification.RegenerationShield(

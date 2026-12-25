@@ -68,13 +68,22 @@ class GoneByThenTest : RulesTest({
         "another player's control" to Effects.GainControl(self),
     )
 
+    /** What the game knows of a permanent that sacrificed itself for an ability that does [effect]. */
+    fun Game.after(effect: Effect): Pair<Obj, List<Any?>> {
+        val martyr = you.controls(creature(2, 3) { activatedAbility { cost = Costs.SacrificeSelf; this.effect = effect then gainLife() } })
+        val effects = state.floatingEffects.size
+        you.activates(martyr)
+        resolve()
+        return martyr to listOf(state.getEntity(martyr.id)!!.all().map { it::class.simpleName }.toSet(), state.floatingEffects.size - effects)
+    }
+
     section("Its own source") {
         for ((what, effect) in effects) rule("400.7", what) {
-            val martyr = you.controls(creature(2, 3) { activatedAbility { cost = Costs.SacrificeSelf; this.effect = effect then gainLife() } })
-            val before = battlefield - martyr
-            you.activates(martyr)
-            resolve()
-            (you.life to martyr.zone) shouldBe (21 to Zone.GRAVEYARD)
+            val before = battlefield
+            val (_, untouched) = after(Effects.Nothing)
+            val (martyr, left) = after(effect)
+            left shouldBe untouched
+            (you.life to martyr.zone) shouldBe (22 to Zone.GRAVEYARD)
             battlefield shouldBe before
             you.does(martyr) { Effects.Move(it, Zone.BATTLEFIELD) }
             martyr.stats shouldBe (2 to 3)

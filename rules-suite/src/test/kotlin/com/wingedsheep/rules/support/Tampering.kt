@@ -1,12 +1,15 @@
 package com.wingedsheep.rules.support
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.toEntityId
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.player.CantCastSpellsComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AlternativePaymentChoice
 import com.wingedsheep.sdk.scripting.ChoiceSlot
@@ -46,6 +49,7 @@ internal fun Game.forgeries(action: GameAction): List<Pair<String, GameAction>> 
         permanents("an opponent's creature") { it.controller?.id != action.playerId && it.isCreature && !it.isTapped },
         permanents("a tapped creature") { it.controller?.id == action.playerId && it.isCreature && it.isTapped },
         permanents("a noncreature") { it.controller?.id == action.playerId && !it.isCreature },
+        seat(action.playerId).run { hand + graveyard + library }.firstOrNull { it.isCreature || zoneOf(it.id)?.zoneType == Zone.LIBRARY }?.let { "a card that isn't on the battlefield" to it.id },
         "something that isn't there" to nobody,
     )
     fun creatures(all: List<EntityId>, vehicle: EntityId, with: (List<EntityId>) -> GameAction) {
@@ -141,11 +145,13 @@ internal fun Game.forgeries(action: GameAction): List<Pair<String, GameAction>> 
 internal fun Game.situations(action: GameAction): List<Pair<String, (GameState) -> GameState>> = when (action) {
     is CastSpell -> listOf(
         "in an upkeep" to ::upkeep,
+        "with something on the stack" to ::busy,
         "under \"you can't cast spells\"" to { it.updateEntity(action.playerId) { player -> player.with(CantCastSpellsComponent()) } },
     )
-    is PlayLand, is ForetellCard, is PlotCard, is SuspendCardFromHand, is UnlockRoomDoor, is SaddleMount, is PutCompanionIntoHand -> listOf("in an upkeep" to ::upkeep)
+    is PlayLand, is ForetellCard, is PlotCard, is SuspendCardFromHand, is UnlockRoomDoor, is SaddleMount, is PutCompanionIntoHand -> listOf("in an upkeep" to ::upkeep, "with something on the stack" to ::busy)
     is ActivateAbility, is CrewVehicle, is CycleCard, is TypecycleCard -> listOf(
         "in an upkeep" to ::upkeep,
+        "with something on the stack" to ::busy,
         "under \"abilities can't be activated\"" to {
             driver.replaceState(it)
             val lock = static(PreventActivatedAbilities(GameObjectFilter.Any, anyZone = true))
@@ -155,6 +161,17 @@ internal fun Game.situations(action: GameAction): List<Pair<String, (GameState) 
         },
     )
     else -> emptyList()
+}
+
+/** With an opponent's spell on the stack. */
+private fun Game.busy(before: GameState): GameState {
+    driver.replaceState(before)
+    val spell = instant { effect = Effects.Nothing }
+    register(spell)
+    val (you, opponent) = before.priorityPlayerId!! to seats.first { it.id != before.priorityPlayerId }.id
+    driver.replaceState(before.copy(priorityPlayerId = opponent))
+    driver.submit(CastSpell(opponent, driver.putCardInHand(opponent, spell.name)))
+    return state.copy(priorityPlayerId = you, priorityPassedBy = emptySet())
 }
 
 private fun upkeep(state: GameState) = state.copy(phase = Phase.BEGINNING, step = Step.UPKEEP)
@@ -188,10 +205,24 @@ internal fun Game.falseClaims(action: GameAction): List<Pair<String, GameAction>
     val mayTarget = driver.legalActions(action.playerId).any { it.requiresTargets && targeted(it.action) == targeted(action) }
     val rival = seats.first { it.id != action.playerId }
     val someone = ChosenTarget.Player(rival.id)
+    /** [targets] with the last one replaced by something that isn't where it is said to be. */
+    fun misplaced(targets: List<ChosenTarget>) = targets.lastOrNull()?.let { last ->
+        val id = last.toEntityId()
+        val card = seat(action.playerId).library.firstOrNull()?.id
+        listOfNotNull(
+            "a player who isn't there" to ChosenTarget.Player(EntityId("nobody")),
+            card?.let { "a permanent that isn't on the battlefield" to ChosenTarget.Permanent(it) },
+            card?.let { "a card that isn't in the graveyard" to ChosenTarget.Card(it, action.playerId, Zone.GRAVEYARD) },
+            card?.let { "a card in the library" to ChosenTarget.Card(it, action.playerId, Zone.LIBRARY) },
+            (last as? ChosenTarget.Permanent)?.let { "a permanent as a spell" to ChosenTarget.Spell(id) },
+            (last as? ChosenTarget.Spell)?.let { "a spell as a permanent" to ChosenTarget.Permanent(id) },
+        ).map { (what, wrong) -> what to targets.dropLast(1) + wrong }
+    }.orEmpty()
     when (action) {
         is ActivateAbility -> {
             if (action.targets.isEmpty() && !mayTarget) add("a target" to action.copy(targets = listOf(someone)))
             if (action.targets.isNotEmpty()) add("one target more" to action.copy(targets = action.targets + someone))
+            misplaced(action.targets).forEach { (what, targets) -> add(what to action.copy(targets = targets)) }
             add("a negative X" to action.copy(xValue = -1))
             if (action.damageDistribution == null) add("divided damage" to action.copy(damageDistribution = mapOf(rival.id to 5)))
             if (action.chosenModes == null) add("a mode" to action.copy(chosenModes = listOf(0)))
@@ -200,6 +231,7 @@ internal fun Game.falseClaims(action: GameAction): List<Pair<String, GameAction>
             fun claim(what: String, change: CastSpell.() -> CastSpell) = action.change().let { if (it != action) add(what to it) }
             if (action.targets.isEmpty() && !mayTarget) claim("a target") { copy(targets = listOf(someone)) }
             if (action.targets.isNotEmpty()) claim("one target more") { copy(targets = targets + someone) }
+            misplaced(action.targets).forEach { (what, targets) -> claim(what) { copy(targets = targets) } }
             claim("nothing to pay") { copy(useWithoutPayingManaCost = true) }
             claim("a negative X") { copy(xValue = -1) }
             if (!action.useAlternativeCost && !action.castFaceDown) {
