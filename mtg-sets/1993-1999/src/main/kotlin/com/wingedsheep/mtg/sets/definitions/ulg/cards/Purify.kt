@@ -35,7 +35,7 @@ val Purify = card("Purify") {
         rarity = Rarity.RARE
         collectorNumber = "19"
         artist = "John Avon"
-        flavorText = "\"Our Mother! The sky was Her hair; the sun, Her face. She danced on the grass and in the hills.\"\n—Song of All, canto 23"
+        flavorText = "\"Our Mother! The sky was Her hair; the sun, Her face. She danced on the grass and in the hills.\"\n—*Song of All*, canto 23"
         imageUri = "https://cards.scryfall.io/normal/front/5/3/5341da18-df05-4135-b948-7aa3e3d7a492.jpg"
     }
 }

@@ -315,6 +315,19 @@ class CostModificationTest : RulesTest({
             you.controls(land())
             you.resolves(artifact("{3}"), paying = "{1}")
         }
+        fact("a tax outside the caster's turn follows the caster across both turns") {
+            opponent.controls(static(ModifySpellCost(
+                SpellCostTarget.AnyCaster(Filter.Any), CostModification.IncreaseGeneric(3),
+                CostGating.OnlyIf(Conditions.IsNotYourTurn, conditionFromCaster = true)
+            )))
+            you.resolves(spell(idle))
+            illegal { opponent.casts(spell(idle)) }
+            opponent.resolves(spell(idle), paying = "{3}")
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            opponent.resolves(spell(idle))
+            illegal { you.casts(spell(idle)) }
+            you.resolves(spell(idle), paying = "{3}")
+        }
         fact("cast a certain way, and no other") {
             you.controls(static(ModifySpellCost(SpellCostTarget.YouCast(Filter.Any), CostModification.ReduceGeneric(2), castUsing = Keyword.DASH)))
             val goblin = creature(1, 1, cost = "{2}{R}") { dash = "{2}{R}" }

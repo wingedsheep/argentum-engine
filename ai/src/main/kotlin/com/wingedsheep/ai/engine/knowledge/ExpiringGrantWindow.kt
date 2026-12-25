@@ -2094,7 +2094,7 @@ internal object ExpiringGrantWindow {
         val watchRiders = mutableListOf<EffectTarget>()
         // The creatures it untaps beside the keyword it grants them — see the TapUntapEffect case.
         val untapped = mutableSetOf<EffectTarget>()
-        val leaves = EffectWalker.leaves(effect)
+        val leaves = EffectWalker.leaves(effect).map(EffectWalker::targetGroupMember)
         // The creatures it strips of every ability for the turn — see the BecomeCreatureEffect case.
         val neutralized = if (!readShrinks) emptySet() else leaves.mapNotNullTo(mutableSetOf()) { leaf ->
             (leaf as? RemoveAllAbilitiesEffect)
@@ -2120,6 +2120,7 @@ internal object ExpiringGrantWindow {
                 leaf is TapUntapEffect && !leaf.tap && leaf.target != EffectTarget.Self &&
                     leaves.any {
                         (it is GrantKeywordEffect && it.duration == Duration.EndOfTurn && it.target == leaf.target) ||
+                            (it is ModifyStatsEffect && it.duration == Duration.EndOfTurn && it.target == leaf.target) ||
                             (it is MarkMustBlockEffect && it.target == leaf.target)
                     } -> {
                     watchRiders += leaf.target

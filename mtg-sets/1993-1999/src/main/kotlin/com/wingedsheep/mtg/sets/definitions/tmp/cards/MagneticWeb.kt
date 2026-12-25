@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.JoinAttackOf
 import com.wingedsheep.sdk.scripting.MustAttack
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
@@ -25,7 +26,7 @@ val MagneticWeb = card("Magnetic Web") {
     val magnetized = GameObjectFilter.Creature.withCounter(CounterType.MAGNET)
 
     staticAbility {
-        ability = MustAttack(GroupFilter(magnetized), ifAnyAttack = true)
+        ability = MustAttack(GroupFilter(magnetized), joins = JoinAttackOf.AnyMember)
     }
 
     triggeredAbility {

@@ -171,7 +171,7 @@ class SpellCounterer(
         return ExecutionResult.success(
             newState,
             listOf(
-                SpellCounteredEvent(spellId, cardComponent?.name ?: "Unknown", countererId),
+                counteredEvent(state, spellId, cardComponent?.name ?: "Unknown", countererId),
                 ZoneChangeEvent(
                     spellId,
                     cardComponent?.name ?: "Unknown",
@@ -226,7 +226,7 @@ class SpellCounterer(
             return counterSpell(state, spellId, countererId, counteringSourceId)
         }
         return ExecutionResult(
-            moved.state, listOf(SpellCounteredEvent(spellId, card.name, countererId)) + moved.events, moved.outcome
+            moved.state, listOf(counteredEvent(state, spellId, card.name, countererId)) + moved.events, moved.outcome
         )
     }
 
@@ -379,7 +379,7 @@ class SpellCounterer(
         return ExecutionResult.success(
             newState,
             listOf(
-                SpellCounteredEvent(spellId, cardComponent?.name ?: "Unknown", countererId),
+                counteredEvent(state, spellId, cardComponent?.name ?: "Unknown", countererId),
                 ZoneChangeEvent(
                     spellId,
                     cardComponent?.name ?: "Unknown",
@@ -470,7 +470,7 @@ class SpellCounterer(
         return ExecutionResult.success(
             newState,
             listOf(
-                SpellCounteredEvent(spellId, cardComponent?.name ?: "Unknown", controllerId),
+                counteredEvent(state, spellId, cardComponent?.name ?: "Unknown", controllerId),
                 ZoneChangeEvent(
                     spellId,
                     cardComponent?.name ?: "Unknown",
@@ -723,6 +723,13 @@ class SpellCounterer(
                 )
             )
         )
+    }
+
+    private fun counteredEvent(
+        state: GameState, spellId: EntityId, name: String, countererId: EntityId?
+    ): SpellCounteredEvent {
+        val spell = state.getEntity(spellId)?.get<SpellOnStackComponent>()
+        return SpellCounteredEvent(spellId, name, countererId, spell?.takeIf { it.castFromZone != null }?.castBy)
     }
 
     /**

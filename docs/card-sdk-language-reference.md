@@ -9985,7 +9985,7 @@ put on the player by anyone: "whenever you get one or more {E}", `CountersPlaced
 `losesLife(batch?, exactly?, firstTimeEachTurn?)`, `paysLife()`, `losesGame()`, `sacrifices(filter, batch?)`,
 `sacrificesAnother(filter)`, `taps(filter, batch?)`, `tapsLandForMana(land?)`, `tapsPermanentForMana(permanent?)`, `createsToken(token?)`,
 `makesRandomChoice()` (a target or mode chosen at random, or a random discard — Chira, All In),
-`exploits(nontoken?)`, `commitsCrime()`, `givesAGift()`, `countersASpell()`, `scries()`, `surveils()`, `scriesOrSurveils()`, `facesADilemma()`, `proliferates()`,
+`exploits(nontoken?)`, `commitsCrime()`, `givesAGift()`, `countersASpell()`, `hasSpellCountered()`, `scries()`, `surveils()`, `scriesOrSurveils()`, `facesADilemma()`, `proliferates()`,
 `discovers()`, `collectsEvidence()`, `forages()`, `foretells()`, `investigates(firstTimeEachTurn?)`, `solvesACase()`, `clashes(andWins?)`,
 `isTemptedByTheRing(bearerChosen?)`, `bends(types)`, `manifestsDread()`, `expends(n)`,
 `venturesIntoTheDungeon()`, `completesADungeon()`, `takesTheInitiative()`, `becomesTheMonarch()`,
@@ -11757,6 +11757,9 @@ Triggers.you.casts(GameObjectFilter.Noncreature or
 
 ### Countering a spell
 
+- `Triggers.you.hasSpellCountered()` — "Whenever a spell you cast is countered" (Multani's Presence).
+  `EventPattern.CounterSpellEvent(caster = Player.You)` matches the original caster even when control
+  of the spell changes. An uncast copy has no caster.
 - `Triggers.you.countersASpell()` — "Whenever a spell or ability you control counters a spell"
   (Baral, Chief of Compliance). `EventPattern.CounterSpellEvent(counterer)` matched against
   `SpellCounteredEvent.countererId`, the controller of the spell or ability that did the countering
@@ -13593,8 +13596,10 @@ staticAbility {
   (goaders included), and the attacked player must be named no more often than another opponent player
   the creature could legally attack (CR 508.1d). The durational group form is `Effects.MustAttackGroup`.
   `MustAttackDefender.Source` is rejected here; only the resolved group effect names its source.
-  `ifAnyAttack = true` binds the group only when one of its creatures attacks: "If a creature with a magnet counter
+  `joins = JoinAttackOf.AnyMember` binds the group only when one of its creatures attacks: "If a creature with a magnet counter
   on it attacks, all creatures with magnet counters on them attack if able" (**Magnetic Web**).
+  `MustAttack(GroupFilter.AllCreaturesYouControl, joins = JoinAttackOf.Source)` requires the group
+  to attack if able when the source joins the proposed attack (Viashino Bey).
   Grant it for a
   duration with `Effects.GrantStaticAbility(MustAttack(defender = MustAttackDefender.APlayer), creature, Duration.UntilYourNextTurn)`
   (Nahiri, the Unforgiving) — a granted static's `UntilYourNextTurn` ends at the start of the *granting*
@@ -14100,12 +14105,15 @@ in the declare-blockers step, even before the turn-based block action has comple
   effect resolves — Nahiri's Lithoforming's "You may play X additional lands this turn" is
   `Effects.PlayAdditionalLands(DynamicAmounts.xValue())`; 0 or less grants nothing. It raises the
   controller's `LandDropsComponent.remaining` for the turn and stacks with `GrantAdditionalLandDrop`.
-- `PlayersCantPlayLands(affected = Player.Each, condition = null, landFilter = GameObjectFilter.Any, conditionFromCaster = false)`
+- `PlayersCantPlayLands(affected = Player.Each, condition = null, landFilter = GameObjectFilter.Any, conditionFromCaster = false, maySacrificeToIgnore = false)`
   — the land-play sibling of `PlayersCantCastSpells` (Worms of the Earth). Playing a land is a
   *special action*, not casting a spell, so a card stopping one says nothing about the other.
   Enforced in **both** `PlayLandHandler` (rejecting the action) and `EnumerationContext` (never
   advertising it) via `LandDropUtils.playerCantPlayLands`, which also unwraps a
   `ConditionalStaticAbility` so an "as long as …" gate is honored rather than locking forever.
+  With `maySacrificeToIgnore = true`, an affected player with priority may sacrifice a permanent
+  as a special action. That player ignores the source's land and spell restrictions for the rest
+  of the turn (Damping Engine).
   Scoped along the same three axes as `PlayersCantCastSpells`: **who** (`affected`), **which**
   (`landFilter`, matched against the land card being played, so card predicates read the same from
   hand, graveyard or exile — City in a Bottle narrows it to `originallyPrintedInSet("ARN")`) and
@@ -14652,8 +14660,10 @@ staticAbility {
     declared it count (including ones cast before the modifier's source arrived). Vine Gecko's "the
     first kicked spell you cast each turn costs {1} less" is
     `NthOfTypePerTurn(1, declaredCost = ChoiceSlot.KICKED)` over `YouCast(GameObjectFilter.Any)`.
-  - `OnlyIf(condition)` — applies only while `condition` holds at cast time. "You" in the condition
-    is the modifier's controller (the caster only for a `SelfCast` modifier), so a tax on other
+  - `OnlyIf(condition, conditionFromCaster = false)` — applies only while `condition` holds at cast time.
+    Set `conditionFromCaster = true` to evaluate the condition from the caster's perspective, as with
+    Defense Grid's `OnlyIf(Conditions.IsNotYourTurn, conditionFromCaster = true)`.
+    By default "you" means the modifier's controller, so a tax on other
     players' spells reads its own controller's state: Paladin Class's "spells your opponents cast
     during your turn cost {1} more" is `OpponentsCast(GameObjectFilter.Any)` gated by
     `OnlyIf(Conditions.IsYourTurn)`. Gates the *whole* modification, so it composes with the dynamic per-unit

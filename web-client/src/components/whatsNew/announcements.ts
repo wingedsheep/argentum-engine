@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-ulg',
+    date: '2026-12-25',
+    kind: 'set',
+    setCode: 'ULG',
+    title: 'Urza’s Legacy is complete',
+    body:
+      "Turn a land into a surprise blocker, bring back Rancor, or reuse an echo creature with Unearth. All 143 cards are available for draft and sealed play.",
+    tryIf: 'animated lands, echo and returning Auras',
+  },
+  {
     id: 'set-usg',
     date: '2026-12-25',
     kind: 'set',

@@ -1,3 +1,145 @@
+// About Face
+{
+    "name": "About Face",
+    "manaCost": "{R}",
+    "typeLine": "Instant",
+    "oracleText": "Switch target creature's power and toughness until end of turn.",
+    "script": {
+        "spellEffect": {
+            "type": "SwitchPowerToughness",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "73",
+        "artist": "Melissa A. Benson",
+        "flavorText": "The overconfident are the most vulnerable.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/5/85e71828-095b-4729-ab11-c6c39ba29aab.jpg?1783946237",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Effects that switch a creature's power and toughness apply after all other effects, regardless of when those effects began to apply. For instance, if you target a 1/2 creature then give it +2/+0 later in the turn, it's a 2/3 creature, not a 4/1 creature."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Because damage remains marked on a creature until the damage is removed as the turn ends, nonlethal damage dealt to a creature may become lethal if you switch its power and toughness during that turn."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Switching a creature's power and toughness twice (or any even number of times) effectively returns the creature to the power and toughness it had before any switches."
+            },
+            {
+                "date": "2005-11-01",
+                "text": "Note that the wording \"Effects that alter the creature's power alter its toughness instead, and vice versa, this turn\" has been removed."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Angel's Trumpet
+{
+    "name": "Angel's Trumpet",
+    "manaCost": "{3}",
+    "typeLine": "Artifact",
+    "oracleText": "All creatures have vigilance.\nAt the beginning of each player's end step, tap all untapped creatures that player controls that didn't attack this turn. This artifact deals damage to the player equal to the number of creatures tapped this way.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Angel's Trumpet:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            "IsUntapped",
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": "AttackedThisTurn"
+                                            }
+                                        ],
+                                        "controllerPredicate": "ControlledByActivePlayer"
+                                    }
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "TapUntapCollection",
+                            "collectionName": "gathered0"
+                        },
+                        {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "VariableReference",
+                                "variableName": "gathered0_count"
+                            },
+                            "target": {
+                                "type": "PlayerRef",
+                                "player": "ActivePlayer"
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "VIGILANCE",
+                "filter": {
+                    "baseFilter": "creature"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "121",
+        "rarity": "UNCOMMON",
+        "artist": "Kev Walker",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/c/0c7b248a-3c74-4592-b357-47989568298c.jpg?1783946225",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "Angel's Trumpet affects creatures with Defender and other creatures that can't attack for some reason."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "It does not affect creatures which did not attack, but which are already tapped at the time the ability resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
+}
+
 // Angelic Curator
 {
     "name": "Angelic Curator",
@@ -28,6 +170,85 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Anthroplasm
+{
+    "name": "Anthroplasm",
+    "manaCost": "{2}{U}{U}",
+    "typeLine": "Creature — Shapeshifter",
+    "oracleText": "This creature enters with two +1/+1 counters on it.\n{X}, {T}: Remove all +1/+1 counters from this creature and put X +1/+1 counters on it.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 0
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Anthroplasm:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{X}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "RemoveCounters",
+                            "counterType": "PLUS_ONE_PLUS_ONE",
+                            "count": {
+                                "type": "EntityProperty",
+                                "entity": "Self",
+                                "numericProperty": {
+                                    "type": "CounterCount",
+                                    "counterType": "PLUS_ONE_PLUS_ONE"
+                                }
+                            },
+                            "target": "Self"
+                        },
+                        {
+                            "type": "AddDynamicCounters",
+                            "counterType": "PLUS_ONE_PLUS_ONE",
+                            "amount": "XValue",
+                            "target": "Self"
+                        }
+                    ]
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "count": 2,
+                "selfOnly": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "25",
+        "rarity": "RARE",
+        "artist": "Ron Spencer",
+        "flavorText": "I never metamorphosis I didn't like.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/8/089e2bc7-0063-47bf-8f66-48bed6eb046b.jpg?1783946250",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "While Anthroplasm does become 0/0 for a moment while its ability resolves, state-based actions are not checked until the ability has finished resolving. By that time, it will have some +1/+1 counters on it (assuming X was greater than 0), and so will not be put into its owner’s graveyard."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -62,6 +283,70 @@
         "artist": "Pete Venters",
         "flavorText": "Some do. Some teach. The rest look it up.",
         "imageUri": "https://cards.scryfall.io/normal/front/9/9/9936cb4d-f4e3-4fc7-869e-8f17056e57d5.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Aura Flux
+{
+    "name": "Aura Flux",
+    "manaCost": "{2}{U}",
+    "typeLine": "Enchantment",
+    "oracleText": "Other enchantments have \"At the beginning of your upkeep, sacrifice this enchantment unless you pay {2}.\"",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantTriggeredAbility",
+                "ability": {
+                    "id": "Aura Flux:1",
+                    "trigger": {
+                        "type": "StepEvent",
+                        "step": "UPKEEP"
+                    },
+                    "binding": "ANY",
+                    "effect": {
+                        "type": "PayOrSuffer",
+                        "cost": {
+                            "type": "PayAtom",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}"
+                            }
+                        },
+                        "suffer": {
+                            "type": "SacrificeTarget",
+                            "target": "Self"
+                        }
+                    }
+                },
+                "filter": {
+                    "baseFilter": "enchantment",
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "27",
+        "artist": "John Avon",
+        "flavorText": "To some, the Tolarian sunrise was a blinding flash; to others, a lingering glow.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/6/a6be1542-70b8-4e97-a951-100966dc46ce.jpg?1783946249",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "If two or more Aura Fluxes are on the battlefield, they will give the text to each other. And they will cause each other enchantment to have two triggered abilities for which the player would have to pay."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "This card adds a triggered ability to all other enchantments."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "You choose whether to pay {2} or not on resolution. If not, then you sacrifice the enchantment."
+            }
+        ]
     },
     "colorIdentityOverride": [
         "BLUE"
@@ -353,6 +638,135 @@
     ]
 }
 
+// Bouncing Beebles
+{
+    "name": "Bouncing Beebles",
+    "manaCost": "{2}{U}",
+    "typeLine": "Creature — Beeble",
+    "oracleText": "This creature can't be blocked as long as defending player controls an artifact.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "CantBeBlockedIfDefenderControls",
+                "permanentFilter": {
+                    "cardPredicates": [
+                        "IsArtifact"
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "28",
+        "artist": "Jeff Miracola",
+        "flavorText": "Beebles are frequently hurled against stone surfaces at high speed but always zing back into the air with a giggle.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/6/8656bdd4-0c45-43f9-b2dc-d11a355ff747.jpg?1783946249"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Brink of Madness
+{
+    "name": "Brink of Madness",
+    "manaCost": "{2}{B}{B}",
+    "typeLine": "Enchantment",
+    "oracleText": "At the beginning of your upkeep, if you have no cards in hand, sacrifice this enchantment and target opponent discards their hand.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Brink of Madness:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "SacrificeTarget",
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "FromZone",
+                                        "zone": "Hand",
+                                        "player": {
+                                            "type": "BoundVariable",
+                                            "name": "t0"
+                                        }
+                                    },
+                                    "storeAs": "discardedHand"
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "discardedHand",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Graveyard",
+                                        "player": {
+                                            "type": "BoundVariable",
+                                            "name": "t0"
+                                        }
+                                    },
+                                    "moveType": "Discard"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetOpponent",
+                    "id": "t0"
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateZone",
+                        "player": "You",
+                        "zone": "Hand"
+                    },
+                    "operator": "LTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 0
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "50",
+        "rarity": "RARE",
+        "artist": "Donato Giancola",
+        "flavorText": "\"The fools thought me dead. But I built an empire inside my tomb.\"\n—Kerrick, sleeper agent",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/f/ff5391d8-b546-4159-955e-16bb58052311.jpg?1783946243",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "The ability only triggers if you have no cards in your hand as your upkeep step begins."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "You must sacrifice Brink of Madness if possible, but the opponent discards their hand even if you can’t sacrifice it for some reason (for example, if it were returned to its owner’s hand before the ability resolved)."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Burst of Energy
 {
     "name": "Burst of Energy",
@@ -383,6 +797,55 @@
         "artist": "Mark Brill",
         "flavorText": "\"I stand ready to die for our world. Who will stand with me?\"\n—Radiant, archangel",
         "imageUri": "https://cards.scryfall.io/normal/front/4/3/43d590d2-cfa3-43d1-9e65-bc68b5a2a3ee.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Cessation
+{
+    "name": "Cessation",
+    "manaCost": "{2}{W}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature can't attack.\nWhen this Aura is put into a graveyard from the battlefield, return it to its owner's hand.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Cessation:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": "Self",
+                    "destination": "Hand"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "CantAttack",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "AttachedTo"
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "4",
+        "artist": "Mark Zug",
+        "flavorText": "\"The face of Light will shine upon them, and they will know war no more.\"\n—*Song of All*, canto 918",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/a/3a113f0c-8249-427b-979b-10898ec66a3a.jpg?1783946253"
     },
     "colorIdentityOverride": [
         "WHITE"
@@ -566,6 +1029,77 @@
     ]
 }
 
+// Damping Engine
+{
+    "name": "Damping Engine",
+    "manaCost": "{4}",
+    "typeLine": "Artifact",
+    "oracleText": "A player who controls more permanents than each other player can't play lands or cast artifact, creature, or enchantment spells. That player may sacrifice a permanent of their choice for that player to ignore this effect until end of turn.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "PlayersCantPlayLands",
+                "condition": {
+                    "type": "PlayerHasMost",
+                    "player": "You",
+                    "amount": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "permanent"
+                    },
+                    "includeTies": false
+                },
+                "conditionFromCaster": true,
+                "maySacrificeToIgnore": true
+            },
+            {
+                "type": "PlayersCantCastSpells",
+                "affected": "Each",
+                "spellFilter": {
+                    "cardPredicates": [
+                        {
+                            "type": "Or",
+                            "predicates": [
+                                "IsArtifact",
+                                "IsCreature",
+                                "IsEnchantment"
+                            ]
+                        }
+                    ]
+                },
+                "condition": {
+                    "type": "PlayerHasMost",
+                    "player": "You",
+                    "amount": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "permanent"
+                    },
+                    "includeTies": false
+                },
+                "conditionFromCaster": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "124",
+        "rarity": "RARE",
+        "artist": "rk post",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/7/87841977-75ff-49c3-b832-3f0cf48b50b2.jpg?1783946223",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "A player affected by this card can sacrifice a permanent any time they could cast an instant. This is a special action that doesn’t use the stack and can’t be responded to."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "A player can only sacrifice a permanent to end this effect if they have more permanents than any other player, and they haven’t already sacrificed a permanent to end the effect this turn. The ability to sacrifice a creature is granted by the same effect that is being ended."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
+}
+
 // Darkwatch Elves
 {
     "name": "Darkwatch Elves",
@@ -666,6 +1200,320 @@
     ]
 }
 
+// Defense Grid
+{
+    "name": "Defense Grid",
+    "manaCost": "{2}",
+    "typeLine": "Artifact",
+    "oracleText": "Each spell costs {3} more to cast except during its controller's turn.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifySpellCost",
+                "target": {
+                    "type": "AnyCaster",
+                    "filter": {}
+                },
+                "modification": {
+                    "type": "IncreaseGeneric",
+                    "amount": 3
+                },
+                "gating": {
+                    "type": "OnlyIf",
+                    "condition": "IsNotYourTurn",
+                    "conditionFromCaster": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "125",
+        "rarity": "RARE",
+        "artist": "Mark Tedin",
+        "flavorText": "\"We've managed to keep the goblins in their assigned areas, but there's little we can do about the smell.\"\n—Whip Tongue, viashino technician",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/c/5c2592c9-7e64-40c1-a9cb-c0994094a1e0.jpg?1783946224",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "In Two-Headed Giant, spells don't cost extra on your own turn."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "The additional cost can be reduced by effects that reduce costs, such as Sapphire Medallion."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
+}
+
+// Defense of the Heart
+{
+    "name": "Defense of the Heart",
+    "manaCost": "{3}{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "At the beginning of your upkeep, if an opponent controls three or more creatures, sacrifice this enchantment, search your library for up to two creature cards, put those cards onto the battlefield, then shuffle.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Defense of the Heart:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "SacrificeTarget",
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "FromZone",
+                                        "zone": "Library",
+                                        "filter": "creature"
+                                    },
+                                    "storeAs": "searchable",
+                                    "search": true
+                                },
+                                {
+                                    "type": "SelectFromCollection",
+                                    "from": "searchable",
+                                    "selection": {
+                                        "type": "ChooseUpTo",
+                                        "count": {
+                                            "type": "Fixed",
+                                            "amount": 2
+                                        }
+                                    },
+                                    "storeSelected": "found",
+                                    "prompt": "Search your library for up to two creature cards to put onto the battlefield",
+                                    "selectedLabel": "Put onto the battlefield"
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "found",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Battlefield"
+                                    }
+                                },
+                                "ShuffleLibrary",
+                                "EmitLibrarySearchedEvent"
+                            ]
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "GreatestAmongPlayers",
+                        "players": "EachOpponent",
+                        "inner": {
+                            "type": "AggregateBattlefield",
+                            "player": "You",
+                            "filter": "creature"
+                        }
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "100",
+        "rarity": "RARE",
+        "artist": "Rebecca Guay",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/e/9e93381f-627f-41b6-b1b6-45d712a44d8e.jpg?1783946231",
+        "rulings": [
+            {
+                "date": "2023-09-01",
+                "text": "Defense of the Heart's ability will check if an opponent controls three or more creatures as your upkeep begins. If none of them do, the ability won't trigger at all. If an opponent does, the ability will check again as it tries to resolve. If none of your opponents control three or more creatures at that point, the ability won't do anything. The opponent that controls three or more creatures as the ability resolves doesn't have to be the same opponent that controlled three or more creatures as it triggered."
+            },
+            {
+                "date": "2023-09-01",
+                "text": "If Defense of the Heart leaves the battlefield while its triggered ability is on the stack, the ability will still resolve as normal."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Delusions of Mediocrity
+{
+    "name": "Delusions of Mediocrity",
+    "manaCost": "{3}{U}",
+    "typeLine": "Enchantment",
+    "oracleText": "When this enchantment enters, you gain 10 life.\nWhen this enchantment leaves the battlefield, you lose 10 life.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Delusions of Mediocrity:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 10
+                    }
+                }
+            },
+            {
+                "id": "Delusions of Mediocrity:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield"
+                },
+                "effect": {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 10
+                    },
+                    "target": "Controller"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "30",
+        "rarity": "RARE",
+        "artist": "Jeff Laubenstein",
+        "flavorText": "When nothing but second best will do.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/9/899088b3-4cdf-47c0-8c52-3c9f55c086c4.jpg?1783946247"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Deranged Hermit
+{
+    "name": "Deranged Hermit",
+    "manaCost": "{3}{G}{G}",
+    "typeLine": "Creature — Elf",
+    "oracleText": "Echo {3}{G}{G} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)\nWhen this creature enters, create four 1/1 green Squirrel creature tokens.\nSquirrel creatures get +1/+1.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "ECHO"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Deranged Hermit:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomMana",
+                            "cost": "{3}{G}{G}"
+                        }
+                    },
+                    "suffer": "SacrificeSelf",
+                    "keyword": "ECHO"
+                },
+                "interveningIf": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Battlefield"
+                            ]
+                        },
+                        {
+                            "type": "Not",
+                            "condition": {
+                                "type": "EntityMatches",
+                                "entity": "Self",
+                                "filter": {
+                                    "statePredicates": [
+                                        {
+                                            "type": "ControlledContinuouslySince",
+                                            "since": "YOUR_LAST_UPKEEP"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Echo {3}{G}{G} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)"
+            },
+            {
+                "id": "Deranged Hermit:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 4
+                    },
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "GREEN"
+                    ],
+                    "creatureTypes": [
+                        "Squirrel"
+                    ]
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 1,
+                "toughnessBonus": 1,
+                "filter": {
+                    "baseFilter": "creature Squirrel"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "101",
+        "rarity": "RARE",
+        "artist": "Kev Walker",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/f/bf0e94c9-61c4-4cc0-b5ce-db62bc2660ee.jpg?1783946230",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "The Squirrel tokens get the bonus, so they are effectively 2/2 creatures until the Hermit leaves the battlefield. And they get bigger if multiple Hermits are on the battlefield."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Devout Harpist
 {
     "name": "Devout Harpist",
@@ -724,6 +1572,43 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Engineered Plague
+{
+    "name": "Engineered Plague",
+    "manaCost": "{2}{B}",
+    "typeLine": "Enchantment",
+    "oracleText": "As this enchantment enters, choose a creature type.\nAll creatures of the chosen type get -1/-1.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": -1,
+                "toughnessBonus": -1,
+                "filter": {
+                    "baseFilter": "creature",
+                    "chosenSubtypeKey": "chosenCreatureType"
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithChoice",
+                "choiceType": "CREATURE_TYPE"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "51",
+        "rarity": "UNCOMMON",
+        "artist": "Michael Sutfin",
+        "flavorText": "\"The admixture of bitterwort in the viral brew has produced most favorable results.\"\n—Phyrexian progress notes",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/7/27e158d5-efb2-4f90-8898-60ede98f7d29.jpg?1783946242"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -1222,6 +2107,64 @@
     ]
 }
 
+// Gang of Elk
+{
+    "name": "Gang of Elk",
+    "manaCost": "{5}{G}",
+    "typeLine": "Creature — Elk Beast",
+    "oracleText": "Whenever this creature becomes blocked, it gets +2/+2 until end of turn for each creature blocking it.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Gang of Elk:1",
+                "trigger": "BecomesBlockedEvent",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Multiply",
+                        "amount": {
+                            "type": "EntityProperty",
+                            "entity": "TriggeringEntity",
+                            "numericProperty": "BlockerCount"
+                        },
+                        "multiplier": 2
+                    },
+                    "toughnessModifier": {
+                        "type": "Multiply",
+                        "amount": {
+                            "type": "EntityProperty",
+                            "entity": "TriggeringEntity",
+                            "numericProperty": "BlockerCount"
+                        },
+                        "multiplier": 2
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "102",
+        "rarity": "UNCOMMON",
+        "artist": "Una Fricker",
+        "flavorText": "The elk is Gaea's favorite, who wears the forest on its brow.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/a/5a84177f-43a3-4d14-9a4c-2ca931cfe092.jpg?1783946229",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "Gang of Elk gets the bonus once for each blocker."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Ghitu Encampment
 {
     "name": "Ghitu Encampment",
@@ -1345,6 +2288,103 @@
         "artist": "Melissa A. Benson",
         "flavorText": "\"They are called 'Mi'uto,' which means 'one use.'\"\n—Jhoira, artificer",
         "imageUri": "https://cards.scryfall.io/normal/front/1/3/131dce1c-e9c8-437a-b7aa-36a47049d2d2.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Ghitu Slinger
+{
+    "name": "Ghitu Slinger",
+    "manaCost": "{2}{R}",
+    "typeLine": "Creature — Human Nomad",
+    "oracleText": "Echo {2}{R} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)\nWhen this creature enters, it deals 2 damage to any target.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "ECHO"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ghitu Slinger:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomMana",
+                            "cost": "{2}{R}"
+                        }
+                    },
+                    "suffer": "SacrificeSelf",
+                    "keyword": "ECHO"
+                },
+                "interveningIf": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Battlefield"
+                            ]
+                        },
+                        {
+                            "type": "Not",
+                            "condition": {
+                                "type": "EntityMatches",
+                                "entity": "Self",
+                                "filter": {
+                                    "statePredicates": [
+                                        {
+                                            "type": "ControlledContinuouslySince",
+                                            "since": "YOUR_LAST_UPKEEP"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Echo {2}{R} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)"
+            },
+            {
+                "id": "Ghitu Slinger:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "AnyTarget",
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "77",
+        "artist": "Melissa A. Benson",
+        "flavorText": "If you survive a slinger attack, the slinger wished you to live.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/7/67e4bc1d-6a4b-408a-8921-433249c960f9.jpg?1783946237"
     },
     "colorIdentityOverride": [
         "RED"
@@ -1588,6 +2628,49 @@
     ]
 }
 
+// Granite Grip
+{
+    "name": "Granite Grip",
+    "manaCost": "{2}{R}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature gets +1/+0 for each Mountain you control.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantDynamicStats",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "AttachedTo"
+                },
+                "powerBonus": {
+                    "type": "AggregateBattlefield",
+                    "player": "You",
+                    "filter": "land Mountain"
+                },
+                "toughnessBonus": {
+                    "type": "Fixed",
+                    "amount": 0
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "81",
+        "artist": "Mike Raabe",
+        "flavorText": "There's beauty in the desert—but it's best to view it from afar.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/e/ee9e0e7e-ada8-49f5-9dd9-f62464697675.jpg?1783946235"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Grim Monolith
 {
     "name": "Grim Monolith",
@@ -1637,6 +2720,375 @@
         "imageUri": "https://cards.scryfall.io/normal/front/9/d/9ddc9fe1-17c8-4e1d-aeb8-c4214e881280.jpg?1783946223"
     },
     "colorIdentityOverride": []
+}
+
+// Harmonic Convergence
+{
+    "name": "Harmonic Convergence",
+    "manaCost": "{2}{G}",
+    "typeLine": "Instant",
+    "oracleText": "Put all enchantments on top of their owners' libraries.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "BattlefieldMatching",
+                        "group": {
+                            "baseFilter": "enchantment"
+                        }
+                    },
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst",
+                        "readsCollections": [
+                            "gathered0"
+                        ]
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "FilterCollection",
+                                "from": "gathered0",
+                                "filter": "own:you",
+                                "storeMatching": "matching2"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "matching2",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Library",
+                                    "placement": "Top"
+                                },
+                                "order": "ControllerChooses"
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "103",
+        "rarity": "UNCOMMON",
+        "artist": "John Avon",
+        "flavorText": "When the eternal stars align, can mere mortals resist?",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/a/5aafc380-cf4d-4843-b9c3-c389d9c5e942.jpg?1783946230",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "If any player needs to put more than one enchantment on top of their library, they choose the order."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Hidden Gibbons
+{
+    "name": "Hidden Gibbons",
+    "manaCost": "{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "When an opponent casts an instant spell, if this permanent is an enchantment, it becomes a 4/4 Ape creature.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Hidden Gibbons:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            "IsInstant"
+                        ]
+                    },
+                    "player": "EachOpponent"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "BecomeCreature",
+                    "power": {
+                        "type": "Fixed",
+                        "amount": 4
+                    },
+                    "toughness": {
+                        "type": "Fixed",
+                        "amount": 4
+                    },
+                    "creatureTypes": [
+                        "Ape"
+                    ],
+                    "removeTypes": [
+                        "ENCHANTMENT"
+                    ],
+                    "duration": "Permanent"
+                },
+                "interveningIf": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "enchantment"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "104",
+        "rarity": "RARE",
+        "artist": "Una Fricker",
+        "flavorText": "When these apes want something, it's a matter of gibbon take.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/f/8f94da51-b4d9-4d79-9113-39f8f4a1be34.jpg?1783946229",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "The ability triggers when the spell is cast, so it becomes a creature before the spell resolves."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "A noncreature permanent that turns into a creature can attack, and its {T} abilities can be activated, only if its controller has continuously controlled that permanent since the beginning of their most recent turn. It doesn't matter how long the permanent has been a creature."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "When it turns into a creature, it is no longer an enchantment."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "It changes into a creature even if the spell is countered."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Hope and Glory
+{
+    "name": "Hope and Glory",
+    "manaCost": "{1}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Untap two target creatures. Each of them gets +1/+1 until end of turn.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.TargetsOf",
+                        "group": "t0"
+                    },
+                    "body": {
+                        "type": "TapUntap",
+                        "target": "IterationEntity",
+                        "tap": false
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.TargetsOf",
+                        "group": "t0"
+                    },
+                    "body": {
+                        "type": "ModifyStats",
+                        "powerModifier": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "toughnessModifier": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "target": "IterationEntity"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "count": 2,
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "9",
+        "rarity": "UNCOMMON",
+        "artist": "Heather Hudson",
+        "flavorText": "\"Serra ruled by faith. I cannot afford that luxury.\"\n—Radiant, archangel",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/c/7cc6478f-4ae5-4f26-baa9-b28e992f962e.jpg?1783946253",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "Must target two different creatures."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Impending Disaster
+{
+    "name": "Impending Disaster",
+    "manaCost": "{1}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "At the beginning of your upkeep, if there are seven or more lands on the battlefield, sacrifice this enchantment and destroy all lands.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Impending Disaster:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "SacrificeTarget",
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "BattlefieldMatching",
+                                        "group": {
+                                            "baseFilter": "land"
+                                        }
+                                    },
+                                    "storeAs": "destroyAll_gathered"
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "destroyAll_gathered",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Graveyard"
+                                    },
+                                    "moveType": "Destroy"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "Each",
+                        "filter": "land"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 7
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "82",
+        "rarity": "RARE",
+        "artist": "Pete Venters",
+        "flavorText": "\"The goblins are in charge of maintenance? Why not just set it on fire now and call it a day?\"\n—Whip Tongue, viashino technician",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/4/44497303-9686-4810-bf0f-876dd9696cab.jpg?1783946235",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "If this card is not on the battlefield at the times its ability resolves, then you can’t sacrifice it. However, you still destroy all lands."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "This ability does not trigger at all if there are not seven lands on the battlefield at the beginning of upkeep. It checks this number again when it is going to resolve and does not do anything if the land count is below 7."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "The ability is not optional."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Intervene
+{
+    "name": "Intervene",
+    "manaCost": "{U}",
+    "typeLine": "Instant",
+    "oracleText": "Counter target spell that targets a creature.",
+    "script": {
+        "spellEffect": "Counter",
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "TargetsMatching",
+                                "subfilter": {
+                                    "cardPredicates": [
+                                        "IsCreature"
+                                    ]
+                                }
+                            }
+                        ]
+                    },
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "33",
+        "artist": "Heather Hudson",
+        "flavorText": "\"At first I simply observed. But I found that without investment in others, life serves no purpose.\"\n—Karn, silver golem",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/b/4b0e3894-5dfe-4d03-9996-eebf96c58168.jpg?1783946246",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "If a spell is modal, use the target(s) of the current mode only for this check. Targets for the other modes are never selected."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "Intervene can only target a spell that is currently targeting a creature."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "It means “targeting at least one creature” not “exactly one creature”."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "If the spell’s target leaves the battlefield before this spell resolves, Intervene won’t resolve since it no longer targets a spell that targets a creature."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
 }
 
 // Iron Maiden
@@ -1725,6 +3177,56 @@
     "colorIdentityOverride": [
         "WHITE"
     ]
+}
+
+// Jhoira's Toolbox
+{
+    "name": "Jhoira's Toolbox",
+    "manaCost": "{2}",
+    "typeLine": "Artifact Creature — Insect",
+    "oracleText": "{2}: Regenerate target artifact creature.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Jhoira's Toolbox:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}"
+                    }
+                },
+                "effect": {
+                    "type": "Regenerate",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "artifact creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "128",
+        "rarity": "UNCOMMON",
+        "artist": "Mike Raabe",
+        "flavorText": "It entertained Jhoira to craft a kit that could bring her the tools.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/d/edb38309-c02c-496c-894f-786a2f6e3d1c.jpg?1783946221"
+    },
+    "colorIdentityOverride": []
 }
 
 // Karmic Guide
@@ -1935,6 +3437,60 @@
     ]
 }
 
+// Last-Ditch Effort
+{
+    "name": "Last-Ditch Effort",
+    "manaCost": "{R}",
+    "typeLine": "Instant",
+    "oracleText": "Sacrifice any number of creatures. Last-Ditch Effort deals that much damage to any target.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "Sacrifice",
+                    "filter": "creature",
+                    "any": true
+                },
+                {
+                    "type": "DealDamage",
+                    "amount": "PermanentsSacrificedThisWay",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "83",
+        "rarity": "UNCOMMON",
+        "artist": "Dan Frazier",
+        "flavorText": "\"If you're gonna lose, at least make sure they don't win as much.\"\n—Jula, goblin raider",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/9/295f7fe0-0681-4b25-807f-30ed70ec78d5.jpg?1783946235",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "The creatures are chosen and sacrificed on resolution."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "It deals one damage for each creature sacrificed."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Levitation
 {
     "name": "Levitation",
@@ -1961,6 +3517,118 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Lurking Skirge
+{
+    "name": "Lurking Skirge",
+    "manaCost": "{1}{B}",
+    "typeLine": "Enchantment",
+    "oracleText": "When a creature is put into an opponent's graveyard from the battlefield, if this permanent is an enchantment, it becomes a 3/2 Phyrexian Imp creature with flying.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Lurking Skirge:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature own:opponent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "BecomeCreature",
+                    "power": {
+                        "type": "Fixed",
+                        "amount": 3
+                    },
+                    "toughness": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "keywords": [
+                        "FLYING"
+                    ],
+                    "creatureTypes": [
+                        "Phyrexian",
+                        "Imp"
+                    ],
+                    "removeTypes": [
+                        "ENCHANTMENT"
+                    ],
+                    "duration": "Permanent"
+                },
+                "interveningIf": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "enchantment"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "55",
+        "rarity": "RARE",
+        "artist": "Daren Bader",
+        "flavorText": "They never miss a funeral.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/0/9063cc12-a822-4488-856e-93d70ecfe37f.jpg?1783946241",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "A noncreature permanent that turns into a creature can attack, and its {T} abilities can be activated, only if its controller has continuously controlled that permanent since the beginning of their most recent turn. It doesn't matter how long the permanent has been a creature."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Martyr's Cause
+{
+    "name": "Martyr's Cause",
+    "manaCost": "{2}{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "Sacrifice a creature: The next time a source of your choice would deal damage to any target this turn, prevent that damage.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Martyr's Cause:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomSacrifice",
+                        "filter": "creature"
+                    }
+                },
+                "effect": {
+                    "type": "PreventDamageShield",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "sourceFilter": "PreventFromChosen",
+                    "nextInstanceOnly": true
+                },
+                "targetRequirements": [
+                    {
+                        "type": "AnyTarget",
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "13",
+        "rarity": "UNCOMMON",
+        "artist": "Jeff Laubenstein",
+        "flavorText": "Dying is a soldier's talent.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/c/4c1f026b-8c7f-4051-9922-5684a6b2c06b.jpg?1783946251"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -2135,7 +3803,7 @@
     "name": "Miscalculation",
     "manaCost": "{1}{U}",
     "typeLine": "Instant",
-    "oracleText": "Counter target spell unless its controller pays {2}.\nCycling {2}",
+    "oracleText": "Counter target spell unless its controller pays {2}.\nCycling {2} ({2}, Discard this card: Draw a card.)",
     "keywordAbilities": [
         {
             "type": "Cycling",
@@ -2174,6 +3842,75 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Molten Hydra
+{
+    "name": "Molten Hydra",
+    "manaCost": "{1}{R}",
+    "typeLine": "Creature — Hydra",
+    "oracleText": "{1}{R}{R}: Put a +1/+1 counter on this creature.\n{T}, Remove all +1/+1 counters from this creature: It deals damage to any target equal to the number of +1/+1 counters removed this way.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Molten Hydra:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}{R}{R}"
+                    }
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 1,
+                    "target": "Self"
+                }
+            },
+            {
+                "id": "Molten Hydra:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        "CostTap",
+                        {
+                            "type": "CostRemoveAllCounters",
+                            "counterType": "PLUS_ONE_PLUS_ONE"
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": "CountersRemovedAsCost",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "AnyTarget",
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "85",
+        "rarity": "RARE",
+        "artist": "Greg Staples",
+        "flavorText": "Keep off the glass.\n—Hydra warning sign",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/5/95234b29-9ac8-4200-b42d-9653ba51b010.jpg?1783946234"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -2227,6 +3964,390 @@
     ]
 }
 
+// Multani's Acolyte
+{
+    "name": "Multani's Acolyte",
+    "manaCost": "{G}{G}",
+    "typeLine": "Creature — Elf",
+    "oracleText": "Echo {G}{G} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)\nWhen this creature enters, draw a card.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "ECHO"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Multani's Acolyte:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomMana",
+                            "cost": "{G}{G}"
+                        }
+                    },
+                    "suffer": "SacrificeSelf",
+                    "keyword": "ECHO"
+                },
+                "interveningIf": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Battlefield"
+                            ]
+                        },
+                        {
+                            "type": "Not",
+                            "condition": {
+                                "type": "EntityMatches",
+                                "entity": "Self",
+                                "filter": {
+                                    "statePredicates": [
+                                        {
+                                            "type": "ControlledContinuouslySince",
+                                            "since": "YOUR_LAST_UPKEEP"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Echo {G}{G} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)"
+            },
+            {
+                "id": "Multani's Acolyte:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "108",
+        "artist": "Edward P. Beard, Jr.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/e/4e5fdecb-bca0-48ea-b5bb-d0886c7d3316.jpg?1783946228"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Multani's Presence
+{
+    "name": "Multani's Presence",
+    "manaCost": "{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever a spell you've cast is countered, draw a card.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Multani's Presence:1",
+                "trigger": {
+                    "type": "CounterSpellEvent",
+                    "counterer": "Each",
+                    "caster": "You"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "109",
+        "rarity": "UNCOMMON",
+        "artist": "Scott M. Fischer",
+        "flavorText": "When a tree falls in the forest, Multani hears it.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/8/38bfa984-5fe9-44ad-b13f-3276951f9f10.jpg?1783946229",
+        "rulings": [
+            {
+                "date": "2018-04-27",
+                "text": "A spell that doesn’t resolve because its targets are illegal isn’t countered, so this ability won’t trigger. This is a change from previous rules."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Multani, Maro-Sorcerer
+{
+    "name": "Multani, Maro-Sorcerer",
+    "manaCost": "{4}{G}{G}",
+    "typeLine": "Legendary Creature — Elemental Sorcerer",
+    "oracleText": "Shroud (This creature can't be the target of spells or abilities.)\nMultani's power and toughness are each equal to the total number of cards in all players' hands.",
+    "creatureStats": {
+        "power": {
+            "type": "Dynamic",
+            "source": {
+                "type": "AggregateZone",
+                "player": "Each",
+                "zone": "Hand"
+            }
+        },
+        "toughness": {
+            "type": "Dynamic",
+            "source": {
+                "type": "AggregateZone",
+                "player": "Each",
+                "zone": "Hand"
+            }
+        }
+    },
+    "keywords": [
+        "SHROUD"
+    ],
+    "metadata": {
+        "collectorNumber": "107",
+        "rarity": "RARE",
+        "artist": "Daren Bader",
+        "flavorText": "\"To make peace with the forest, make peace with me.\"\n—Multani, to Urza",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/d/0d6cc98b-b376-40af-8308-198bab00b2b1.jpg?1783946229"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// No Mercy
+{
+    "name": "No Mercy",
+    "manaCost": "{2}{B}{B}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever a creature deals damage to you, destroy it.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "No Mercy:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "You"
+                    },
+                    "sourceFilter": "creature"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": "TriggeringEntity",
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "56",
+        "rarity": "RARE",
+        "artist": "Mark Tedin",
+        "flavorText": "\"We had years to prepare, while they had mere minutes.\"\n—Kerrick, sleeper agent",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/e/4e2fc29c-0223-4b03-864f-eb9149abc921.jpg?1783946242",
+        "rulings": [
+            {
+                "date": "2022-12-08",
+                "text": "No Mercy’s ability triggers whenever any creature, including creatures you control, deals damage to you, not only combat damage."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Opal Avenger
+{
+    "name": "Opal Avenger",
+    "manaCost": "{2}{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "When you have 10 or less life, if this permanent is an enchantment, it becomes a 3/5 Soldier creature.",
+    "script": {
+        "stateTriggeredAbilities": [
+            {
+                "id": "Opal Avenger:1",
+                "condition": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "EntityMatches",
+                            "entity": "Self",
+                            "filter": "enchantment"
+                        },
+                        {
+                            "type": "Compare",
+                            "left": {
+                                "type": "LifeTotal",
+                                "player": "You"
+                            },
+                            "operator": "LTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 10
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "EntityMatches",
+                            "entity": "Self",
+                            "filter": "enchantment"
+                        }
+                    },
+                    "then": {
+                        "type": "BecomeCreature",
+                        "power": {
+                            "type": "Fixed",
+                            "amount": 3
+                        },
+                        "toughness": {
+                            "type": "Fixed",
+                            "amount": 5
+                        },
+                        "creatureTypes": [
+                            "Soldier"
+                        ],
+                        "removeTypes": [
+                            "ENCHANTMENT"
+                        ],
+                        "duration": "Permanent"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "15",
+        "rarity": "RARE",
+        "artist": "Edward P. Beard, Jr.",
+        "flavorText": "As the sun grew cold in the realm, the statue grew warm.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/9/f9337bbe-e092-469d-8122-77f92e233306.jpg?1783946251",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "A noncreature permanent that turns into a creature can attack, and its {T} abilities can be activated, only if its controller has continuously controlled that permanent since the beginning of their most recent turn. It doesn't matter how long the permanent has been a creature."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "When it turns into a creature, it is no longer an enchantment."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Opal Champion
+{
+    "name": "Opal Champion",
+    "manaCost": "{2}{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "When an opponent casts a creature spell, if this permanent is an enchantment, it becomes a 3/3 Knight creature with first strike.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Opal Champion:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ]
+                    },
+                    "player": "EachOpponent"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "BecomeCreature",
+                    "power": {
+                        "type": "Fixed",
+                        "amount": 3
+                    },
+                    "toughness": {
+                        "type": "Fixed",
+                        "amount": 3
+                    },
+                    "keywords": [
+                        "FIRST_STRIKE"
+                    ],
+                    "creatureTypes": [
+                        "Knight"
+                    ],
+                    "removeTypes": [
+                        "ENCHANTMENT"
+                    ],
+                    "duration": "Permanent"
+                },
+                "interveningIf": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "enchantment"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "16",
+        "artist": "Edward P. Beard, Jr.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/6/2699cf3b-df54-4c77-ba19-3bc7598ae3fa.jpg?1783946250",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "A noncreature permanent that turns into a creature can attack, and its {T} abilities can be activated, only if its controller has continuously controlled that permanent since the beginning of their most recent turn. It doesn't matter how long the permanent has been a creature."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "A \"creature spell\" is any spell with the type Creature, even if it has other types such as Artifact or Enchantment. Older cards of type Summon are also Creature spells."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "It triggers when the spell is cast, so it becomes a creature before the spell resolves. A creature that would destroy an enchantment when it enters can't be used to destroy this card, since it will no longer be an enchantment when the creature enters."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "When it turns into a creature, it is no longer an enchantment."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "It changes into a creature even if the spell is countered."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Opportunity
 {
     "name": "Opportunity",
@@ -2261,6 +4382,84 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Ostracize
+{
+    "name": "Ostracize",
+    "manaCost": "{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Target opponent reveals their hand. You choose a creature card from it. That player discards that card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "RevealHand",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Hand",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "storeAs": "gathered1"
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "gathered1",
+                    "selection": {
+                        "type": "ChooseExactly",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "filter": "creature",
+                    "storeSelected": "selected2",
+                    "prompt": "Choose a creature card to discard",
+                    "showAllCards": true,
+                    "alwaysPrompt": true
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "selected2",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "moveType": "Discard"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetOpponent",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "57",
+        "artist": "Chippy",
+        "flavorText": "Kerrick was to find that some borders can never be crossed.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/b/7b00193a-84ae-4465-943d-01e3d5fa9aca.jpg?1783946241"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -2346,6 +4545,83 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Parch
+{
+    "name": "Parch",
+    "manaCost": "{1}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Choose one —\n• Parch deals 2 damage to any target.\n• Parch deals 4 damage to target blue creature.",
+    "script": {
+        "spellEffect": {
+            "type": "Modal",
+            "modes": [
+                {
+                    "effect": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "targetRequirements": [
+                        {
+                            "type": "AnyTarget",
+                            "id": "t0"
+                        }
+                    ],
+                    "description": "Deal 2 damage to any target"
+                },
+                {
+                    "effect": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 4
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t1"
+                        }
+                    },
+                    "targetRequirements": [
+                        {
+                            "type": "TargetObject",
+                            "filter": {
+                                "baseFilter": "creature blue"
+                            },
+                            "id": "t1"
+                        }
+                    ],
+                    "description": "Deal 4 damage to target blue creature"
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "86",
+        "artist": "Ron Spencer",
+        "flavorText": "\"Your porous flesh betrays you.\"\n—Fire Eye, viashino bey",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/3/d3ab8065-cecc-4b19-be93-7cf791a93e62.jpg?1783946234",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "You choose the mode when you announce the spell."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "You can choose to use the 2 damage mode on a blue creature if you want."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -2809,6 +5085,97 @@
     ]
 }
 
+// Planar Collapse
+{
+    "name": "Planar Collapse",
+    "manaCost": "{1}{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "At the beginning of your upkeep, if there are four or more creatures on the battlefield, sacrifice this enchantment and destroy all creatures. They can't be regenerated.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Planar Collapse:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "SacrificeTarget",
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "BattlefieldMatching",
+                                        "group": {
+                                            "baseFilter": "creature"
+                                        }
+                                    },
+                                    "storeAs": "destroyAll_gathered"
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "destroyAll_gathered",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Graveyard"
+                                    },
+                                    "moveType": "Destroy",
+                                    "noRegenerate": true
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "Each",
+                        "filter": "creature"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 4
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "18",
+        "rarity": "RARE",
+        "artist": "Mark Zug",
+        "flavorText": "With heavy heart, Urza doused one world's light to rekindle another's.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/e/ee22cf3c-51b0-4790-ab13-985cbe900c3b.jpg?1783946249",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "If this card is not on the battlefield when the ability resolves, then you can’t sacrifice it. However, you still destroy all creatures."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "This ability does not trigger at all if there are not 4 or more creatures on the battlefield. It also checks this at the start of resolution and does nothing if this is not still true."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "The ability is not optional."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Purify
 {
     "name": "Purify",
@@ -2836,7 +5203,7 @@
         "collectorNumber": "19",
         "rarity": "RARE",
         "artist": "John Avon",
-        "flavorText": "\"Our Mother! The sky was Her hair; the sun, Her face. She danced on the grass and in the hills.\"\n—Song of All, canto 23",
+        "flavorText": "\"Our Mother! The sky was Her hair; the sun, Her face. She danced on the grass and in the hills.\"\n—*Song of All*, canto 23",
         "imageUri": "https://cards.scryfall.io/normal/front/5/3/5341da18-df05-4135-b948-7aa3e3d7a492.jpg"
     },
     "colorIdentityOverride": [
@@ -2888,6 +5255,77 @@
         "artist": "Dan Frazier",
         "flavorText": "Do not judge a lizard by its size.\n—Ghitu proverb",
         "imageUri": "https://cards.scryfall.io/normal/front/9/6/96136626-4777-4e58-865b-c4d3f6ceb59d.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Pyromancy
+{
+    "name": "Pyromancy",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "{3}, Discard a card at random: This enchantment deals damage to any target equal to the mana value of the discarded card.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Pyromancy:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{3}"
+                            }
+                        },
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomDiscard",
+                                "random": true
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "ContextProperty",
+                        "key": "DISCARDED_AS_COST_TOTAL_MANA_VALUE"
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "AnyTarget",
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "88",
+        "rarity": "RARE",
+        "artist": "Quinton Hoover",
+        "flavorText": "Who harnesses fire controls the world.\n—Ghitu proverb",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/5/35a91a58-cc8b-47a3-8c53-43c32753a00d.jpg?1783946233",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "A card with X in the cost is treated as X=0."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "You pick the target before you know which card is going to be discarded."
+            }
+        ]
     },
     "colorIdentityOverride": [
         "RED"
@@ -3006,6 +5444,95 @@
     ]
 }
 
+// Radiant's Dragoons
+{
+    "name": "Radiant's Dragoons",
+    "manaCost": "{3}{W}",
+    "typeLine": "Creature — Human Soldier",
+    "oracleText": "Echo {3}{W} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)\nWhen this creature enters, you gain 5 life.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 5
+    },
+    "keywords": [
+        "ECHO"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Radiant's Dragoons:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomMana",
+                            "cost": "{3}{W}"
+                        }
+                    },
+                    "suffer": "SacrificeSelf",
+                    "keyword": "ECHO"
+                },
+                "interveningIf": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Battlefield"
+                            ]
+                        },
+                        {
+                            "type": "Not",
+                            "condition": {
+                                "type": "EntityMatches",
+                                "entity": "Self",
+                                "filter": {
+                                    "statePredicates": [
+                                        {
+                                            "type": "ControlledContinuouslySince",
+                                            "since": "YOUR_LAST_UPKEEP"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Echo {3}{W} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)"
+            },
+            {
+                "id": "Radiant's Dragoons:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 5
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "21",
+        "rarity": "UNCOMMON",
+        "artist": "Pete Venters",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/a/8a0f39de-6ad2-410c-bc6c-75fd3c8d159b.jpg?1783946249"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Radiant's Judgment
 {
     "name": "Radiant's Judgment",
@@ -3042,6 +5569,86 @@
         "collectorNumber": "22",
         "artist": "Greg Staples",
         "imageUri": "https://cards.scryfall.io/normal/front/2/8/28d2718e-c6fc-4961-b094-11f25f1177ff.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Radiant, Archangel
+{
+    "name": "Radiant, Archangel",
+    "manaCost": "{3}{W}{W}",
+    "typeLine": "Legendary Creature — Angel",
+    "oracleText": "Flying, vigilance\nRadiant gets +1/+1 for each other creature on the battlefield with flying.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING",
+        "VIGILANCE"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantDynamicStats",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "Self"
+                },
+                "powerBonus": {
+                    "type": "AggregateBattlefield",
+                    "player": "Each",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "HasKeyword",
+                                "keyword": "FLYING"
+                            }
+                        ],
+                        "statePredicates": [
+                            {
+                                "type": "StateNot",
+                                "predicate": {
+                                    "type": "IsEntity",
+                                    "reference": "Self"
+                                }
+                            }
+                        ]
+                    }
+                },
+                "toughnessBonus": {
+                    "type": "AggregateBattlefield",
+                    "player": "Each",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "HasKeyword",
+                                "keyword": "FLYING"
+                            }
+                        ],
+                        "statePredicates": [
+                            {
+                                "type": "StateNot",
+                                "predicate": {
+                                    "type": "IsEntity",
+                                    "reference": "Self"
+                                }
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "20",
+        "rarity": "RARE",
+        "artist": "Michael Sutfin",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/9/99509da7-3e11-4c38-804b-286ce572f36e.jpg?1783946249"
     },
     "colorIdentityOverride": [
         "WHITE"
@@ -3291,6 +5898,402 @@
     ]
 }
 
+// Rebuild
+{
+    "name": "Rebuild",
+    "manaCost": "{2}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Return all artifacts to their owners' hands.\nCycling {2} ({2}, Discard this card: Draw a card.)",
+    "keywordAbilities": [
+        {
+            "type": "Cycling",
+            "cost": "{2}"
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "BattlefieldMatching",
+                        "group": {
+                            "baseFilter": "artifact"
+                        }
+                    },
+                    "storeAs": "returnAllToHand_gathered"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "returnAllToHand_gathered",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Hand"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "40",
+        "rarity": "UNCOMMON",
+        "artist": "Allen Williams",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/d/4dc1613c-a149-4f04-9950-41637d35d675.jpg?1783946245",
+        "rulings": [
+            {
+                "date": "2019-06-14",
+                "text": "Artifact cards not on the battlefield won't be returned by Rebuild."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Repopulate
+{
+    "name": "Repopulate",
+    "manaCost": "{1}{G}",
+    "typeLine": "Instant",
+    "oracleText": "Shuffle all creature cards from target player's graveyard into that player's library.\nCycling {2} ({2}, Discard this card: Draw a card.)",
+    "keywordAbilities": [
+        {
+            "type": "Cycling",
+            "cost": "{2}"
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Graveyard",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "filter": "creature"
+                    },
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered0",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Library",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                {
+                    "type": "ShuffleLibrary",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "111",
+        "artist": "Una Fricker",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/a/aac77869-97bc-4976-9ee0-3d60e162b78a.jpg?1783946228",
+        "rulings": [
+            {
+                "date": "2008-10-01",
+                "text": "Cycling is an activated ability. Effects that interact with activated abilities (such as Stifle or Rings of Brighthearth) will interact with cycling. Effects that interact with spells (such as Remove Soul or Faerie Tauntings) will not."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Ring of Gix
+{
+    "name": "Ring of Gix",
+    "manaCost": "{3}",
+    "typeLine": "Artifact",
+    "oracleText": "Echo {3} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)\n{1}, {T}: Tap target artifact, creature, or land.",
+    "keywords": [
+        "ECHO"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ring of Gix:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomMana",
+                            "cost": "{3}"
+                        }
+                    },
+                    "suffer": "SacrificeSelf",
+                    "keyword": "ECHO"
+                },
+                "interveningIf": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Battlefield"
+                            ]
+                        },
+                        {
+                            "type": "Not",
+                            "condition": {
+                                "type": "EntityMatches",
+                                "entity": "Self",
+                                "filter": {
+                                    "statePredicates": [
+                                        {
+                                            "type": "ControlledContinuouslySince",
+                                            "since": "YOUR_LAST_UPKEEP"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Echo {3} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)"
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Ring of Gix:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "TapUntap",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "artifact|land|creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "131",
+        "rarity": "RARE",
+        "artist": "Mark Tedin",
+        "flavorText": "Not every cage is made of bars.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/b/0b09dc9b-ed01-49de-9675-48c41f428385.jpg?1783946221"
+    },
+    "colorIdentityOverride": []
+}
+
+// Rivalry
+{
+    "name": "Rivalry",
+    "manaCost": "{2}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "At the beginning of each player's upkeep, if that player controls more lands than each other player, this enchantment deals 2 damage to them.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Rivalry:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": "ActivePlayer"
+                    }
+                },
+                "interveningIf": {
+                    "type": "PlayerHasMost",
+                    "player": "ActivePlayer",
+                    "amount": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "land"
+                    },
+                    "includeTies": false
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "90",
+        "rarity": "RARE",
+        "artist": "Brian Snõddy",
+        "flavorText": "The goblins revered it; the viashino defended it. Only Urza understood it.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/b/3b79677b-d5b9-47c7-a5f5-45446d5cddff.jpg?1783946233",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "This ability will only trigger if the player controls more lands at the beginning of upkeep. This condition is checked again at the start of resolution, and if not true, then nothing happens."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Scrapheap
+{
+    "name": "Scrapheap",
+    "manaCost": "{3}",
+    "typeLine": "Artifact",
+    "oracleText": "Whenever an artifact or enchantment is put into your graveyard from the battlefield, you gain 1 life.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Scrapheap:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "artifact|enchantment own:you",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "132",
+        "rarity": "RARE",
+        "artist": "Bradley Williams",
+        "flavorText": "Junk heaps have rats, but scrapheaps have goblins.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/4/14aa4474-96a0-4c1d-a09d-73b9c1073b00.jpg?1783946221"
+    },
+    "colorIdentityOverride": []
+}
+
+// Second Chance
+{
+    "name": "Second Chance",
+    "manaCost": "{2}{U}",
+    "typeLine": "Enchantment",
+    "oracleText": "At the beginning of your upkeep, if you have 5 or less life, sacrifice this enchantment and take an extra turn after this one.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Second Chance:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "SacrificeTarget",
+                            "target": "Self"
+                        },
+                        "TakeExtraTurn"
+                    ]
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "LifeTotal",
+                        "player": "You"
+                    },
+                    "operator": "LTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 5
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "41",
+        "rarity": "RARE",
+        "artist": "Mark Tedin",
+        "flavorText": "The greatest gift is the opportunity to right one's wrongs.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/2/62d1a0da-40b9-4e79-bace-b93f98ae4695.jpg?1783946245",
+        "rulings": [
+            {
+                "date": "2022-12-08",
+                "text": "If multiple \"extra turn\" effects resolve in the same turn, take them in the reverse of the order that the effects resolved. In other words, the most recently created extra turn is taken first."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "On resolution of the trigger you have to sacrifice this card if you have 5 life or less. If you can't (because it is not on the battlefield, for example), then you still take an extra turn after this one."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "It is not optional."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "The ability will only trigger if you have 5 or less life at the beginning of upkeep. This is checked again at the start of resolution and nothing happens if you do not still have 5 or less life."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Shivan Phoenix
 {
     "name": "Shivan Phoenix",
@@ -3330,6 +6333,60 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Sick and Tired
+{
+    "name": "Sick and Tired",
+    "manaCost": "{2}{B}",
+    "typeLine": "Instant",
+    "oracleText": "Two target creatures each get -1/-1 until end of turn.",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": {
+                "type": "IterationSpace.TargetsOf",
+                "group": "t0"
+            },
+            "body": {
+                "type": "ModifyStats",
+                "powerModifier": {
+                    "type": "Fixed",
+                    "amount": -1
+                },
+                "toughnessModifier": {
+                    "type": "Fixed",
+                    "amount": -1
+                },
+                "target": "IterationEntity"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "count": 2,
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "66",
+        "artist": "Val Mayerik",
+        "flavorText": "The Phyrexians' only interest in organic life is discerning its weakness.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/7/8736f8a2-ee8d-49d2-883f-b22cbe3f3645.jpg?1783946239",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "Must target two different creatures."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -3386,6 +6443,265 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Simian Grunts
+{
+    "name": "Simian Grunts",
+    "manaCost": "{2}{G}",
+    "typeLine": "Creature — Ape",
+    "oracleText": "Flash\nEcho {2}{G} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLASH",
+        "ECHO"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Simian Grunts:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomMana",
+                            "cost": "{2}{G}"
+                        }
+                    },
+                    "suffer": "SacrificeSelf",
+                    "keyword": "ECHO"
+                },
+                "interveningIf": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Battlefield"
+                            ]
+                        },
+                        {
+                            "type": "Not",
+                            "condition": {
+                                "type": "EntityMatches",
+                                "entity": "Self",
+                                "filter": {
+                                    "statePredicates": [
+                                        {
+                                            "type": "ControlledContinuouslySince",
+                                            "since": "YOUR_LAST_UPKEEP"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Echo {2}{G} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "113",
+        "artist": "Pete Venters",
+        "flavorText": "These monkeys mean business.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/0/a0aaea3e-a67a-4d9c-9059-e6beb05f97b1.jpg?1783946227",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "This card is always a creature spell and is never an instant spell, no matter when you cast it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Sleeper's Guile
+{
+    "name": "Sleeper's Guile",
+    "manaCost": "{2}{B}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature has fear. (It can't be blocked except by artifact creatures and/or black creatures.)\nWhen this Aura is put into a graveyard from the battlefield, return it to its owner's hand.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Sleeper's Guile:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": "Self",
+                    "destination": "Hand"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "FEAR"
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "67",
+        "artist": "Daren Bader",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/0/a001ca83-35b5-48e5-8337-92258d5affc2.jpg?1783946238"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Slow Motion
+{
+    "name": "Slow Motion",
+    "manaCost": "{2}{U}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nAt the beginning of the upkeep of enchanted creature's controller, that player sacrifices that creature unless they pay {2}.\nWhen this Aura is put into a graveyard from the battlefield, return it to its owner's hand.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Slow Motion:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ATTACHED",
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomMana",
+                            "cost": "{2}"
+                        }
+                    },
+                    "suffer": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.WhenCondition",
+                            "condition": {
+                                "type": "EntityMatches",
+                                "entity": "TriggeringEntity",
+                                "filter": "permanent ctrl:triggering-player"
+                            }
+                        },
+                        "then": {
+                            "type": "SacrificeTarget",
+                            "target": "TriggeringEntity",
+                            "sacrificedByItsController": true
+                        }
+                    },
+                    "player": {
+                        "type": "PlayerRef",
+                        "player": "TriggeringPlayer"
+                    }
+                }
+            },
+            {
+                "id": "Slow Motion:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": "Self",
+                    "destination": "Hand"
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "42",
+        "artist": "Todd Lockwood",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/8/2860a20d-e1bf-4e46-8c07-a858f616d5a5.jpg?1783946245",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "You choose whether to pay or not on resolution. If not, then you sacrifice the creature. You can choose to not pay if you no longer control the creature on resolution."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Sluggishness
+{
+    "name": "Sluggishness",
+    "manaCost": "{1}{R}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature can't block.\nWhen this Aura is put into a graveyard from the battlefield, return it to its owner's hand.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Sluggishness:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": "Self",
+                    "destination": "Hand"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "CantBlock",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "AttachedTo"
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "92",
+        "artist": "Pete Venters",
+        "flavorText": "Vark decided to lie down and think of a good excuse to quit working.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/b/2ba91431-3fcd-4b44-ae7b-a69eb18efd5f.jpg?1783946233"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -3563,6 +6879,49 @@
     ]
 }
 
+// Subversion
+{
+    "name": "Subversion",
+    "manaCost": "{3}{B}{B}",
+    "typeLine": "Enchantment",
+    "oracleText": "At the beginning of your upkeep, each opponent loses 1 life. You gain life equal to the life lost this way.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Subversion:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DrainLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "68",
+        "rarity": "RARE",
+        "artist": "Rob Alexander",
+        "flavorText": "Kerrick's corrupt domain swelled like a blister on Tolaria's skin.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/0/50f1bca9-5831-4e8b-8920-f28ebb3ffb27.jpg?1783946238",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "This is loss of life, not damage. It can’t be prevented."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Sustainer of the Realm
 {
     "name": "Sustainer of the Realm",
@@ -3650,6 +7009,47 @@
     ]
 }
 
+// Tethered Skirge
+{
+    "name": "Tethered Skirge",
+    "manaCost": "{2}{B}",
+    "typeLine": "Creature — Phyrexian Imp",
+    "oracleText": "Flying\nWhenever this creature becomes the target of a spell or ability, you lose 1 life.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Tethered Skirge:1",
+                "trigger": "BecomesTargetEvent",
+                "effect": {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": "Controller"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "70",
+        "rarity": "UNCOMMON",
+        "artist": "Brian Snõddy",
+        "flavorText": "It bites the hand that leads it.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/a/0ab1d02c-5d9d-4436-af3b-fb7190c1c028.jpg?1783946238"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Thornwind Faeries
 {
     "name": "Thornwind Faeries",
@@ -3693,6 +7093,404 @@
         "artist": "Rebecca Guay",
         "flavorText": "Guarding the ship is the Thornwinds' first concern. Getting along with the locals ranks fourth or fifth at best.",
         "imageUri": "https://cards.scryfall.io/normal/front/9/c/9cb4b20a-448a-4855-9e60-19625f921a4d.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Thran Lens
+{
+    "name": "Thran Lens",
+    "manaCost": "{2}",
+    "typeLine": "Artifact",
+    "oracleText": "All permanents are colorless.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "SetColors",
+                "colors": [],
+                "filter": {
+                    "baseFilter": "permanent"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "133",
+        "rarity": "RARE",
+        "artist": "Allen Williams",
+        "flavorText": "\"Every device in the rig is evidence of Thran enlightenment. All mana was the same to them, whether from rock or water, growth or decay. Can you imagine such unity of vision?\"\n—Urza, journal",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/0/200c3666-5ba0-4f0a-adbe-a97af0aa28d1.jpg?1783946221",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "Does not make the permanents into artifacts. They are simply without color."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "Does not prevent a spell or ability from adding color to permanents after this effect is applied."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
+}
+
+// Thran War Machine
+{
+    "name": "Thran War Machine",
+    "manaCost": "{4}",
+    "typeLine": "Artifact Creature — Construct",
+    "oracleText": "Echo {4} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)\nThis creature attacks each combat if able.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 5
+    },
+    "keywords": [
+        "ECHO"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Thran War Machine:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomMana",
+                            "cost": "{4}"
+                        }
+                    },
+                    "suffer": "SacrificeSelf",
+                    "keyword": "ECHO"
+                },
+                "interveningIf": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Battlefield"
+                            ]
+                        },
+                        {
+                            "type": "Not",
+                            "condition": {
+                                "type": "EntityMatches",
+                                "entity": "Self",
+                                "filter": {
+                                    "statePredicates": [
+                                        {
+                                            "type": "ControlledContinuouslySince",
+                                            "since": "YOUR_LAST_UPKEEP"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Echo {4} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)"
+            }
+        ],
+        "staticAbilities": [
+            "MustAttack"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "134",
+        "rarity": "UNCOMMON",
+        "artist": "Pete Venters",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/9/5908714a-be91-4279-b87e-e2bc09dbaaba.jpg?1783946221"
+    },
+    "colorIdentityOverride": []
+}
+
+// Thran Weaponry
+{
+    "name": "Thran Weaponry",
+    "manaCost": "{4}",
+    "typeLine": "Artifact",
+    "oracleText": "Echo {4} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)\nYou may choose not to untap this artifact during your untap step.\n{2}, {T}: All creatures get +2/+2 for as long as this artifact remains tapped.",
+    "keywords": [
+        "ECHO"
+    ],
+    "flags": [
+        "MAY_NOT_UNTAP"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Thran Weaponry:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomMana",
+                            "cost": "{4}"
+                        }
+                    },
+                    "suffer": "SacrificeSelf",
+                    "keyword": "ECHO"
+                },
+                "interveningIf": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Battlefield"
+                            ]
+                        },
+                        {
+                            "type": "Not",
+                            "condition": {
+                                "type": "EntityMatches",
+                                "entity": "Self",
+                                "filter": {
+                                    "statePredicates": [
+                                        {
+                                            "type": "ControlledContinuouslySince",
+                                            "since": "YOUR_LAST_UPKEEP"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Echo {4} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)"
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Thran Weaponry:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature"
+                        }
+                    },
+                    "body": {
+                        "type": "ModifyStats",
+                        "powerModifier": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "toughnessModifier": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "target": "IterationEntity",
+                        "duration": {
+                            "type": "WhileSourceTapped",
+                            "sourceDescription": "this artifact"
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "135",
+        "rarity": "RARE",
+        "artist": "Anthony S. Waters",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/0/60f005ae-fca1-4a48-84a3-4b217ac879ce.jpg?1783946220"
+    },
+    "colorIdentityOverride": []
+}
+
+// Ticking Gnomes
+{
+    "name": "Ticking Gnomes",
+    "manaCost": "{3}",
+    "typeLine": "Artifact Creature — Gnome",
+    "oracleText": "Echo {3} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)\nSacrifice this creature: It deals 1 damage to any target.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "ECHO"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ticking Gnomes:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomMana",
+                            "cost": "{3}"
+                        }
+                    },
+                    "suffer": "SacrificeSelf",
+                    "keyword": "ECHO"
+                },
+                "interveningIf": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Battlefield"
+                            ]
+                        },
+                        {
+                            "type": "Not",
+                            "condition": {
+                                "type": "EntityMatches",
+                                "entity": "Self",
+                                "filter": {
+                                    "statePredicates": [
+                                        {
+                                            "type": "ControlledContinuouslySince",
+                                            "since": "YOUR_LAST_UPKEEP"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Echo {3} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)"
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Ticking Gnomes:2",
+                "cost": "CostSacrificeSelf",
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "AnyTarget",
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "136",
+        "rarity": "UNCOMMON",
+        "artist": "Henry Van Der Linde",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/2/6241755c-ff3d-44db-a99d-960bea54633e.jpg?1783946220"
+    },
+    "colorIdentityOverride": []
+}
+
+// Tinker
+{
+    "name": "Tinker",
+    "manaCost": "{2}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "As an additional cost to cast this spell, sacrifice an artifact.\nSearch your library for an artifact card, put that card onto the battlefield, then shuffle.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Library",
+                        "filter": "artifact"
+                    },
+                    "storeAs": "searchable",
+                    "search": true
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "searchable",
+                    "selection": {
+                        "type": "ChooseUpTo",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "storeSelected": "found",
+                    "prompt": "Search your library for an artifact card to put onto the battlefield",
+                    "selectedLabel": "Put onto the battlefield"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "found",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Battlefield"
+                    }
+                },
+                "ShuffleLibrary",
+                "EmitLibrarySearchedEvent"
+            ]
+        },
+        "additionalCosts": [
+            {
+                "type": "AdditionalAtom",
+                "atom": {
+                    "type": "AtomSacrifice",
+                    "filter": "artifact"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "45",
+        "rarity": "UNCOMMON",
+        "artist": "Mike Raabe",
+        "flavorText": "\"I wonder how it feels to be bored.\"\n—Jhoira, artificer",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/d/7da23b15-dfb8-4267-9b33-d7a4c035c434.jpg?1783946244",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "Because the \"search\" requires you to find a card with certain characteristics, you don't have to find the card if you don't want to."
+            }
+        ]
     },
     "colorIdentityOverride": [
         "BLUE"
@@ -3749,6 +7547,108 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Treacherous Link
+{
+    "name": "Treacherous Link",
+    "manaCost": "{1}{B}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nAll damage that would be dealt to enchanted creature is dealt to its controller instead.",
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "RedirectDamage",
+                "redirectTo": "TargetController",
+                "appliesTo": {
+                    "type": "DamageEvent",
+                    "recipient": {
+                        "type": "RecipientObject",
+                        "filter": {
+                            "statePredicates": [
+                                "IsAttachedToBySource"
+                            ]
+                        }
+                    }
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "71",
+        "rarity": "UNCOMMON",
+        "artist": "Carl Critchlow",
+        "flavorText": "\"You cannot possibly know the toll your alliances will exact from you.\"\n—Barrin, to Urza",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/e/2e5f8581-411b-4403-9c3a-3cf2156f6779.jpg?1783946238"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Treefolk Mystic
+{
+    "name": "Treefolk Mystic",
+    "manaCost": "{3}{G}",
+    "typeLine": "Creature — Treefolk",
+    "oracleText": "Whenever this creature blocks or becomes blocked by a creature, destroy all Auras attached to that creature.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Treefolk Mystic:1",
+                "trigger": {
+                    "type": "BlocksOrBecomesBlockedByEvent",
+                    "partnerFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ]
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "AttachedToTarget",
+                                "host": "TriggeringEntity",
+                                "filter": "enchantment Aura"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Destroy"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "114",
+        "artist": "DiTerlizzi",
+        "flavorText": "Urza's wards fell from him like autumn leaves as he entered the dreaming grove. He awoke imprisoned in living wood.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/6/9697acf5-9bc5-411d-8574-fe6185f18672.jpg?1783946227"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -3870,6 +7770,127 @@
     ]
 }
 
+// Urza's Blueprints
+{
+    "name": "Urza's Blueprints",
+    "manaCost": "{6}",
+    "typeLine": "Artifact",
+    "oracleText": "Echo {6} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)\n{T}: Draw a card.",
+    "keywords": [
+        "ECHO"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Urza's Blueprints:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomMana",
+                            "cost": "{6}"
+                        }
+                    },
+                    "suffer": "SacrificeSelf",
+                    "keyword": "ECHO"
+                },
+                "interveningIf": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Battlefield"
+                            ]
+                        },
+                        {
+                            "type": "Not",
+                            "condition": {
+                                "type": "EntityMatches",
+                                "entity": "Self",
+                                "filter": {
+                                    "statePredicates": [
+                                        {
+                                            "type": "ControlledContinuouslySince",
+                                            "since": "YOUR_LAST_UPKEEP"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Echo {6} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)"
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Urza's Blueprints:2",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "137",
+        "rarity": "RARE",
+        "artist": "Tom Wänerstrand",
+        "flavorText": "From concept to paper to reality.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/2/026f0d4b-c13e-48a6-915f-b0edd2ac0ae8.jpg?1783946219"
+    },
+    "colorIdentityOverride": []
+}
+
+// Viashino Bey
+{
+    "name": "Viashino Bey",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Creature — Lizard",
+    "oracleText": "If this creature attacks, all creatures you control attack if able.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 3
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "MustAttack",
+                "filter": {
+                    "baseFilter": "creature ctrl:you"
+                },
+                "joins": "Source"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "93",
+        "artist": "Bradley Williams",
+        "flavorText": "When the bey runs, match his stride.\n—Viashino saying",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/6/26cc07c6-60c7-4abe-8197-7544887ec64d.jpg?1783946233",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "The ability is not a triggered ability. It is a constraint on declaring an attack."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Viashino Cutthroat
 {
     "name": "Viashino Cutthroat",
@@ -3907,6 +7928,83 @@
         "artist": "Edward P. Beard, Jr.",
         "flavorText": "\"You guys go on ahead. I'll catch up with ya.\"\n—Vark, goblin scout, last words",
         "imageUri": "https://cards.scryfall.io/normal/front/b/c/bcbab69d-3259-40f4-a588-ab550858a178.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Viashino Heretic
+{
+    "name": "Viashino Heretic",
+    "manaCost": "{2}{R}",
+    "typeLine": "Creature — Lizard",
+    "oracleText": "{1}{R}, {T}: Destroy target artifact. This creature deals damage to that artifact's controller equal to the artifact's mana value.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Viashino Heretic:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}{R}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "destination": "Graveyard",
+                            "byDestruction": true
+                        },
+                        {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "EntityProperty",
+                                "entity": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "numericProperty": "ManaValue"
+                            },
+                            "target": "TargetController"
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "artifact"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "95",
+        "rarity": "UNCOMMON",
+        "artist": "Douglas Shuler",
+        "flavorText": "\"The past is buried for good reason.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/4/143e435e-e3a1-45b0-81c3-bd47916df8ac.jpg?1783946232"
     },
     "colorIdentityOverride": [
         "RED"
@@ -3991,6 +8089,89 @@
         "artist": "Greg Staples",
         "flavorText": "Awake and awing in the blink of an eye.",
         "imageUri": "https://cards.scryfall.io/normal/front/3/7/37940486-2d7f-40d9-9c19-151b9307d374.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Walking Sponge
+{
+    "name": "Walking Sponge",
+    "manaCost": "{1}{U}",
+    "typeLine": "Creature — Sponge",
+    "oracleText": "{T}: Target creature loses your choice of flying, first strike, or trample until end of turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Walking Sponge:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "ChooseAction",
+                    "choices": [
+                        {
+                            "label": "Flying",
+                            "effect": {
+                                "type": "RemoveKeyword",
+                                "keyword": "FLYING",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        },
+                        {
+                            "label": "First strike",
+                            "effect": {
+                                "type": "RemoveKeyword",
+                                "keyword": "FIRST_STRIKE",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        },
+                        {
+                            "label": "Trample",
+                            "effect": {
+                                "type": "RemoveKeyword",
+                                "keyword": "TRAMPLE",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "47",
+        "rarity": "UNCOMMON",
+        "artist": "Ron Spencer",
+        "flavorText": "Not only does it catch fish, it cleans them too.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/1/b125d1e7-5d9b-4997-88b0-71bdfc19c6f2.jpg?1783946243",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "The target loses just one of the listed abilities."
+            }
+        ]
     },
     "colorIdentityOverride": [
         "BLUE"
@@ -4189,6 +8370,167 @@
         "artist": "Henry Van Der Linde",
         "flavorText": "\"Argoth's doom rained from a clear sky. Yavimaya will not share that fate.\"\n—Multani, maro-sorcerer",
         "imageUri": "https://cards.scryfall.io/normal/front/1/9/19116d5d-8f2d-4e85-849d-1fbaa67e8cfd.jpg"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Yavimaya Granger
+{
+    "name": "Yavimaya Granger",
+    "manaCost": "{2}{G}",
+    "typeLine": "Creature — Elf",
+    "oracleText": "Echo {2}{G} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)\nWhen this creature enters, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "ECHO"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Yavimaya Granger:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomMana",
+                            "cost": "{2}{G}"
+                        }
+                    },
+                    "suffer": "SacrificeSelf",
+                    "keyword": "ECHO"
+                },
+                "interveningIf": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Battlefield"
+                            ]
+                        },
+                        {
+                            "type": "Not",
+                            "condition": {
+                                "type": "EntityMatches",
+                                "entity": "Self",
+                                "filter": {
+                                    "statePredicates": [
+                                        {
+                                            "type": "ControlledContinuouslySince",
+                                            "since": "YOUR_LAST_UPKEEP"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Echo {2}{G} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)"
+            },
+            {
+                "id": "Yavimaya Granger:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Library",
+                                    "filter": "basicland"
+                                },
+                                "storeAs": "searchable",
+                                "search": true
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "searchable",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeSelected": "found",
+                                "prompt": "Search your library for a basic land card to put onto the battlefield tapped",
+                                "selectedLabel": "Put onto the battlefield tapped"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "found",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Battlefield",
+                                    "placement": "Tapped"
+                                }
+                            },
+                            "ShuffleLibrary",
+                            "EmitLibrarySearchedEvent"
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "118",
+        "artist": "Henry Van Der Linde",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/5/05414a41-b50c-49b6-9c27-f3170017d9b0.jpg?1783946224",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "Because the “search” requires you to find a card with certain characteristics, you don’t have to find the card if you don’t want to."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Yavimaya Scion
+{
+    "name": "Yavimaya Scion",
+    "manaCost": "{4}{G}",
+    "typeLine": "Creature — Treefolk",
+    "oracleText": "Protection from artifacts",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywordAbilities": [
+        {
+            "type": "Protection",
+            "scope": {
+                "type": "ProtectionScope.CardType",
+                "cardType": "Artifact"
+            }
+        }
+    ],
+    "metadata": {
+        "collectorNumber": "119",
+        "artist": "DiTerlizzi",
+        "flavorText": "Each time the saw blade bit, the tree spat it out.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/2/a2f80036-1058-4513-8549-0557df9b5d61.jpg?1783946225"
     },
     "colorIdentityOverride": [
         "GREEN"

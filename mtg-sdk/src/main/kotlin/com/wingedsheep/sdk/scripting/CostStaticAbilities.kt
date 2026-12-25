@@ -636,7 +636,14 @@ sealed interface CostGating {
      */
     @SerialName("OnlyIf")
     @Serializable
-    data class OnlyIf(val condition: Condition) : CostGating
+    data class OnlyIf(
+        val condition: Condition,
+        /**
+         * Read "you" in [condition] as the player casting the spell instead: "each spell costs {3}
+         * more to cast except during its controller's turn" (Defense Grid).
+         */
+        val conditionFromCaster: Boolean = false
+    ) : CostGating
 }
 
 /**

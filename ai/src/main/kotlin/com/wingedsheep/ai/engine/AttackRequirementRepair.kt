@@ -1,10 +1,10 @@
 package com.wingedsheep.ai.engine
 
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.mechanics.combat.JointAttackRequirements
 import com.wingedsheep.engine.mechanics.combat.OpponentsMustAttackYouRequirement
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.model.EntityId
 
 /**
@@ -50,11 +50,11 @@ object AttackRequirementRepair {
             )
             for (attacker in candidateOrder(state, validAttackers)) {
                 val defender = defenders.firstOrNull { canAttack(attacker, it) } ?: continue
-                return withJoiningAttackers(state, mapOf(attacker to defender), validAttackers, canAttack)
+                return withJoiningAttackers(state, cardRegistry, mapOf(attacker to defender), validAttackers, canAttack)
             }
         }
         val required = requiredPlayers(state, cardRegistry, playerId)
-        if (required.isEmpty()) return withJoiningAttackers(state, plan, validAttackers, canAttack)
+        if (required.isEmpty()) return withJoiningAttackers(state, cardRegistry, plan, validAttackers, canAttack)
         val projected = state.projectedState
         val repaired = plan.toMutableMap()
         for (player in required) {
@@ -70,29 +70,33 @@ object AttackRequirementRepair {
             val pick = spare.firstOrNull() ?: redirectable.firstOrNull() ?: continue
             repaired[pick] = player
         }
-        return withJoiningAttackers(state, repaired, validAttackers, canAttack)
+        return withJoiningAttackers(state, cardRegistry, repaired, validAttackers, canAttack)
     }
 
     /**
-     * Adds every creature that must attack whenever another of its controller's creatures does
-     * ([AbilityFlag.MUST_ATTACK_WITH_OTHERS], Ekundu Cyclops) to a nonempty [plan]. The requirement
-     * depends on the plan, so the engine can't list it as mandatory up front.
+     * Completes a nonempty [plan] with every creature another attacker obliges to join it
+     * ([JointAttackRequirements]: Ekundu Cyclops, Magnetic Web, Viashino Bey). The requirement
+     * depends on the plan, so the engine can't list it as mandatory up front. A creature that joins
+     * can bring in others, so this repeats until nothing more is bound.
      */
     fun withJoiningAttackers(
         state: GameState,
+        cardRegistry: CardRegistry?,
         plan: Map<EntityId, EntityId>,
         validAttackers: List<EntityId>,
         canAttack: (EntityId, EntityId) -> Boolean,
     ): Map<EntityId, EntityId> {
-        if (plan.isEmpty()) return plan
-        val projected = state.projectedState
-        val joining = validAttackers.filter {
-            it !in plan && projected.hasKeyword(it, AbilityFlag.MUST_ATTACK_WITH_OTHERS)
-        }
-        if (joining.isEmpty()) return plan
+        if (plan.isEmpty() || cardRegistry == null) return plan
+        val joint = JointAttackRequirements(state, cardRegistry, PredicateEvaluator(cardRegistry))
+        val waiting = validAttackers.filterTo(mutableListOf()) { it !in plan && joint.mayBind(it) }
+        if (waiting.isEmpty()) return plan
         val defenders = (plan.values + state.turnOrder).distinct()
-        return plan + joining.mapNotNull { attacker ->
-            defenders.firstOrNull { canAttack(attacker, it) }?.let { attacker to it }
-        }
+        val joined = plan.toMutableMap()
+        do {
+            val bound = waiting.filter { joint.binds(it, joined.keys) }
+            waiting.removeAll(bound)
+            for (attacker in bound) defenders.firstOrNull { canAttack(attacker, it) }?.let { joined[attacker] = it }
+        } while (bound.isNotEmpty())
+        return joined
     }
 }

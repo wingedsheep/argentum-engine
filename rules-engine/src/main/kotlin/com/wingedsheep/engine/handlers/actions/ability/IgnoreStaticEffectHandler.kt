@@ -6,6 +6,7 @@ import com.wingedsheep.engine.core.IgnoreStaticEffect
 import com.wingedsheep.engine.core.PermanentsSacrificedEvent
 import com.wingedsheep.engine.core.StaticEffectIgnoredEvent
 import com.wingedsheep.engine.event.canTakePlayerActionAtPriority
+import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.actions.ActionHandler
 import com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
@@ -37,6 +38,7 @@ class IgnoreStaticEffectHandler(
     manaAbilitySideEffectExecutor: ManaAbilitySideEffectExecutor,
     private val cardRegistry: CardRegistry,
     private val zones: ZoneTransitionService,
+    private val conditionEvaluator: ConditionEvaluator,
 ) : ActionHandler<IgnoreStaticEffect> {
     override val actionType: KClass<IgnoreStaticEffect> = IgnoreStaticEffect::class
 
@@ -46,7 +48,7 @@ class IgnoreStaticEffectHandler(
         if (state.pendingDecision != null) return "A decision must be completed first"
         if (!canTakePlayerActionAtPriority(state, action.playerId)) return "You don't have priority"
         if (action.sacrificeId != null) {
-            val options = StaticEffectOptOuts.sacrificeOptions(state, action.playerId, action.sourceId, cardRegistry)
+            val options = StaticEffectOptOuts.sacrificeOptions(state, action.playerId, action.sourceId, cardRegistry, conditionEvaluator)
             return if (action.sacrificeId in options) null else "Cannot sacrifice that permanent to ignore this effect"
         }
         val cost = StaticEffectOptOuts.ignoreCost(state, action.playerId, action.sourceId)
@@ -100,6 +102,6 @@ class IgnoreStaticEffectHandler(
 
     companion object {
         fun create(services: EngineServices): IgnoreStaticEffectHandler =
-            IgnoreStaticEffectHandler(services.manaSolver, services.manaAbilitySideEffectExecutor, services.cardRegistry, services.zones)
+            IgnoreStaticEffectHandler(services.manaSolver, services.manaAbilitySideEffectExecutor, services.cardRegistry, services.zones, services.conditionEvaluator)
     }
 }
