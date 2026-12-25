@@ -53,10 +53,17 @@ object NumericTargetEquality {
         requirement: com.wingedsheep.sdk.scripting.targets.TargetRequirement,
         minimum: Int = requirement.effectiveMinCount,
     ): List<List<EntityId>>? {
-        val property = DynamicTargetCount.objectOf(requirement)?.sameNumericProperty ?: return null
+        val target = DynamicTargetCount.objectOf(requirement) ?: return null
+        val property = target.sameNumericProperty
+        if (property == null && !target.sameOwner) return null
         val owners = OwnerTargetDistribution.bounds(state, requirement, ids)
         val needed = maxOf(minimum, owners?.min ?: 0)
-        return groups(state, ids, property).filter { group ->
+        // Each pool must supply the entire selection. Two opposing graveyards with one
+        // card each cannot pay for two targets from a single graveyard.
+        val pools = if (property != null) groups(state, ids, property) else listOf(ids)
+        val compatible = if (target.sameOwner) pools.flatMap { OwnerTargetDistribution.groups(state, requirement, it) }
+            else pools
+        return compatible.filter { group ->
             group.size >= needed && (owners == null || OwnerTargetDistribution.groups(state, requirement, group).size >= owners.min)
         }
     }

@@ -46,6 +46,28 @@ class SeveralTargetsTest : RulesTest({
             val (a, b, c) = Triple(opponent.hasInGraveyard(land()), opponent.hasInGraveyard(land()), you.hasInGraveyard(land()))
             listOf(a, b) to listOf(a, c)
         }
+        rule("601.2c", "one opposing graveyard must supply every required target", players = 3) {
+            val source = you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Free
+                    targets(TargetFilter(Filter.Any.ownedByOpponent(), zone = Zone.GRAVEYARD), count = 2, sameOwner = true)
+                    target(TargetFilter.Artifact)
+                    effect = gainLife()
+                }
+            })
+            fun offer() = driver.legalActions(you.id).singleOrNull { (it.action as? ActivateAbility)?.sourceId == source.id }
+            val a = opponent.hasInGraveyard(land())
+            val b = seats[2].hasInGraveyard(land())
+            offer() shouldBe null
+
+            val c = opponent.hasInGraveyard(land())
+            offer()!!.targetRequirements!!.first().validTargets.toSet() shouldBe setOf(a.id, c.id)
+            val d = seats[2].hasInGraveyard(land())
+            offer()!!.targetRequirements!!.first().selectionGroups!!.map { it.toSet() }.toSet() shouldBe
+                setOf(setOf(a.id, c.id), setOf(b.id, d.id))
+            illegal { you.activates(source, a, b, source) }
+            you.activates(source, a, c, source)
+        }
         allows("a creature type they share", two { copy(sameCreatureType = true) }) {
             val (a, b, c) = Triple(you.controls(typed("Elf Druid")), you.controls(typed("Elf")), you.controls(typed("Bear")))
             listOf(a, b) to listOf(a, c)

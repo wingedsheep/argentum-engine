@@ -450,9 +450,8 @@ class TargetEnumerationUtils(
         )
         return requirements.mapIndexed { index, req ->
             val legal = tables[index].values.flatten().distinct()
-            val groups = (req as? TargetObject)?.sameNumericProperty?.let {
-                com.wingedsheep.engine.mechanics.targeting.NumericTargetEquality.groups(state, legal, it)
-            }
+            val groups = com.wingedsheep.engine.mechanics.targeting.NumericTargetEquality
+                .compatibleGroups(state, legal, req)
             TargetInfo(
                 index = index,
                 description = req.description,
