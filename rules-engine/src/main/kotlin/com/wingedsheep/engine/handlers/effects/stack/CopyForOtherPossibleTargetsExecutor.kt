@@ -1,11 +1,13 @@
 package com.wingedsheep.engine.handlers.effects.stack
 
-import com.wingedsheep.engine.core.CopyForChosenPossibleTargetContinuation
+import com.wingedsheep.engine.core.CopyForPossibleTargetsContinuation
 import com.wingedsheep.engine.core.DecisionContext
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.ExecutionResult
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.Outcome
+import com.wingedsheep.engine.core.OrderObjectsDecision
+import com.wingedsheep.engine.core.SearchCardInfo
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.core.suspendForDecision
 import com.wingedsheep.engine.handlers.EffectContext
@@ -19,8 +21,10 @@ import com.wingedsheep.engine.handlers.effects.library.KeywordActionAmountModifi
 import com.wingedsheep.engine.mechanics.stack.StackPlacement
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.faceDownDisplayName
 import com.wingedsheep.engine.state.components.identity.CantBeCopiedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.PlayerComponent
 import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
@@ -41,8 +45,8 @@ import kotlin.reflect.KClass
  * auto-assigned a distinct one of those objects.
  *
  * Unlike [CopyTargetSpellExecutor], no copy is ever retargeted by the player: the candidate set and
- * each copy's target fall out of the board (the only pause is `ONE_CHOSEN`'s pick among several
- * candidates, below):
+ * each copy's target fall out of the board. The copier only orders several copies, or makes
+ * `ONE_CHOSEN`'s pick among several candidates (both below):
  *
  *  1. The effect's **copier** is the reference player throughout — it controls the copies, and the
  *     effect's `candidates` filter and each candidate's legality are evaluated relative to it. "You
@@ -56,15 +60,14 @@ import kotlin.reflect.KClass
  *     the spell or ability has more than one target, each of its targets must be the same player or
  *     object"). A modal original's per-mode targets are rewritten the same way (700.2g).
  *
- * 707.10d puts the copies on the stack "in the order of their controller's choice". No card in the
- * family cares — the copies are independent and the order only decides resolution order among
- * simultaneously-created copies — so they go on in battlefield order rather than costing the player a
- * decision.
+ * 707.10d puts the copies on the stack in the order of their controller's choice. With two or more
+ * copies the copier answers an [OrderObjectsDecision] over the copies' targets, first to resolve
+ * first; a lone copy asks nothing. Copies a copy-count replacement adds go on after the ordered ones.
  *
  * With [PossibleTargetCopies.ONE_CHOSEN] (Beamsplitter Mage) the same candidate set is computed, but
  * only one copy is made: aimed at the sole candidate, or — when there are several — at the one the
- * copier picks from a board selection ([CopyForChosenPossibleTargetContinuation] resumes into
- * [copyOnto]).
+ * copier picks from a board selection. Either answer resumes into [copyOnto] through
+ * [CopyForPossibleTargetsContinuation].
  *
  * With `collection` set (CR 707.10e — "copy a spell or ability and specify a new target for the copy",
  * Frontline Heroism's "the copy targets that token") the candidates are further narrowed to the
@@ -137,37 +140,66 @@ class CopyForOtherPossibleTargetsExecutor(
         }
         if (candidates.isEmpty()) return EffectResult.success(state)
 
-        if (effect.selection == PossibleTargetCopies.ONE_CHOSEN && candidates.size > 1) {
+        if (candidates.size > 1) {
             val sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name }
-            val copiedName = container.get<CardComponent>()?.name ?: "that spell"
-            val continuation = CopyForChosenPossibleTargetContinuation(
+            val copiedName = if (isAbility) "that ability" else container.get<CardComponent>()?.name ?: "that spell"
+            val continuation = CopyForPossibleTargetsContinuation(
                 effect = effect,
                 effectContext = context,
                 originalId = originalId,
                 copierId = copierId,
                 candidates = candidates
             )
+            val decisionContext = DecisionContext(sourceId = context.sourceId, sourceName = sourceName)
             return EffectResult.from(state.suspendForDecision({ decisionId ->
-                SelectCardsDecision(
-                    id = decisionId,
-                    playerId = copierId,
-                    prompt = "Choose the target for the copy of $copiedName",
-                    context = DecisionContext(sourceId = context.sourceId, sourceName = sourceName),
-                    options = candidates,
-                    minSelections = 1,
-                    maxSelections = 1,
-                    useTargetingUI = true
-                )
+                when (effect.selection) {
+                    PossibleTargetCopies.ONE_CHOSEN -> SelectCardsDecision(
+                        id = decisionId,
+                        playerId = copierId,
+                        prompt = "Choose the target for the copy of $copiedName",
+                        context = decisionContext,
+                        options = candidates,
+                        minSelections = 1,
+                        maxSelections = 1,
+                        useTargetingUI = true
+                    )
+                    // Offered in the order that stacks the copies in candidate order when confirmed
+                    // unchanged.
+                    PossibleTargetCopies.EACH -> OrderObjectsDecision(
+                        id = decisionId,
+                        playerId = copierId,
+                        prompt = "Order the copies of $copiedName by target (first to resolve first)",
+                        context = decisionContext,
+                        objects = candidates.asReversed(),
+                        cardInfo = candidates.associateWith { copyTargetInfo(state, it) },
+                        orderingTitle = "Order Copies",
+                        firstLabel = "RESOLVES FIRST",
+                        lastLabel = "RESOLVES LAST"
+                    )
+                }
             }, continuation))
         }
 
-        val copyTargets = if (effect.selection == PossibleTargetCopies.ONE_CHOSEN) candidates.take(1) else candidates
-        return copyOnto(state, effect, context, originalId, copierId, copyTargets)
+        return copyOnto(state, effect, context, originalId, copierId, candidates)
+    }
+
+    /** How a copy's target is shown while ordering: a player by name, a face-down permanent by its label only. */
+    private fun copyTargetInfo(state: GameState, id: EntityId): SearchCardInfo {
+        val entity = state.getEntity(id)
+        entity?.get<PlayerComponent>()?.let { return SearchCardInfo(name = it.name, manaCost = "", typeLine = "Player") }
+        faceDownDisplayName(state, id)?.let { return SearchCardInfo(name = it, manaCost = "", typeLine = "Creature") }
+        val card = entity?.get<CardComponent>()
+        return SearchCardInfo(
+            name = card?.name ?: "Permanent",
+            manaCost = card?.manaCost?.toString() ?: "",
+            typeLine = card?.typeLine?.toString() ?: "",
+            imageUri = card?.imageUri
+        )
     }
 
     /**
-     * Put one copy of [originalId] on the stack per entry of [copyTargets], each filling every target
-     * slot with that object, then add any copies a copy-count replacement (Twinning Staff) asks for.
+     * Put one copy of [originalId] on the stack per entry of [copyTargets], in that order (the last
+     * resolves first), each filling every target slot with that object, then add any copies a copy-count replacement (Twinning Staff) asks for.
      */
     fun copyOnto(
         state: GameState,

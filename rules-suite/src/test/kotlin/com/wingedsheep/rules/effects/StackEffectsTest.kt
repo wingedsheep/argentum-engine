@@ -331,6 +331,8 @@ class StackEffectsTest : RulesTest({
                 }
             })
             you.resolves(damageSpell(2), bears[0])
+            choose(bears[1], bears[2])
+            resolve()
             bears.map { it.damage } shouldBe listOf(2, 2, 2)
         }
         fact("a chain its victims may pass on") {

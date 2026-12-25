@@ -1180,11 +1180,11 @@ enum class PossibleTargetCopies {
  *  - Agrus Kos, Eternal Soldier — "copy that ability for each other creature you control that ability
  *    could target"
  *
- * This is the 707.10d shape, not the 707.10c one: **no retarget decision is involved** (only
- * `ONE_CHOSEN`'s pick of which candidate, made from the board's legal set). Contrast
+ * This is the 707.10d shape, not the 707.10c one: **no retarget decision is involved**. The copier
+ * only chooses the order several copies go on the stack in, or `ONE_CHOSEN`'s candidate. Contrast
  * [CopyTargetSpellEffect] with a `copies` count, which makes N copies and pauses so the controller
  * *may choose* new targets for each — here both the number of copies and each copy's target fall out
- * of the board, so the copies go straight onto the stack.
+ * of the board.
  *
  * [target] may be an instant/sorcery spell or an activated/triggered ability on the stack; the engine
  * dispatches on what it finds there. The candidate set is every object matching [candidates] that is a

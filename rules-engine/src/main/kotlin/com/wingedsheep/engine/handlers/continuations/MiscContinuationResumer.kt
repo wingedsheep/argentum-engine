@@ -16,6 +16,7 @@ import com.wingedsheep.sdk.scripting.effects.FlipCoinEffect
 import com.wingedsheep.sdk.scripting.effects.FlipCoinsEffect
 import com.wingedsheep.sdk.scripting.effects.FlipCoinsUntilLossEffect
 import com.wingedsheep.sdk.scripting.effects.FlipTwoCoinsEffect
+import com.wingedsheep.sdk.scripting.effects.PossibleTargetCopies
 import com.wingedsheep.engine.handlers.effects.life.LifePaymentService
 import com.wingedsheep.engine.handlers.effects.permanent.counters.ProliferateExecutor
 import com.wingedsheep.engine.handlers.effects.permanent.counters.MoveChosenCountersFlow
@@ -50,7 +51,7 @@ class MiscContinuationResumer(
         resumer(StormCopyTargetContinuation::class, ::resumeStormCopyTarget),
         resumer(StormCopyModalTargetContinuation::class, ::resumeStormCopyModalTarget),
         resumer(CopyEachSpellContinuation::class, ::resumeCopyEachSpell),
-        resumer(CopyForChosenPossibleTargetContinuation::class, ::resumeCopyForChosenPossibleTarget),
+        resumer(CopyForPossibleTargetsContinuation::class, ::resumeCopyForPossibleTargets),
         resumer(CopyTriggeredAbilityTargetContinuation::class, ::resumeCopyTriggeredAbilityTarget),
         resumer(CopyActivatedAbilityTargetContinuation::class, ::resumeCopyActivatedAbilityTarget),
         resumer(CopyAbilityTargetContinuation::class, ::resumeCopyAbilityTarget),
@@ -704,21 +705,29 @@ class MiscContinuationResumer(
         return checkForMore(result.stateWithOutputsHandedOn(), flipEvents + result.events)
     }
 
-    /** The copier picked which candidate Beamsplitter Mage's single copy targets; make that copy. */
-    private fun resumeCopyForChosenPossibleTarget(
+    /**
+     * The copier picked which candidate Beamsplitter Mage's single copy targets, or the order the
+     * copies resolve in (CR 707.10d). The last copy put on the stack resolves first, so the chosen
+     * resolution order is stacked from its end.
+     */
+    private fun resumeCopyForPossibleTargets(
         state: GameState,
-        continuation: CopyForChosenPossibleTargetContinuation,
+        continuation: CopyForPossibleTargetsContinuation,
         response: DecisionResponse,
         checkForMore: CheckForMore
     ): ExecutionResult {
-        val chosen = (response as? CardsSelectedResponse)?.selectedCards?.singleOrNull()
-            ?.takeIf { it in continuation.candidates }
-            ?: return ExecutionResult.error(state, "Choose exactly one of the offered creatures for the copy")
+        val copyTargets = when (continuation.effect.selection) {
+            PossibleTargetCopies.ONE_CHOSEN -> (response as? CardsSelectedResponse)?.selectedCards
+                ?.takeIf { it.size == 1 && it.single() in continuation.candidates }
+                ?: return ExecutionResult.error(state, "Choose exactly one of the offered creatures for the copy")
+            PossibleTargetCopies.EACH -> (response as? OrderedResponse)?.orderedObjects?.asReversed()
+                ?: return ExecutionResult.error(state, "Expected an order for the copies")
+        }
         val result = com.wingedsheep.engine.handlers.effects.stack.CopyForOtherPossibleTargetsExecutor(
             services.targetFinder, services.predicateEvaluator
         ).copyOnto(
             state, continuation.effect, continuation.effectContext,
-            continuation.originalId, continuation.copierId, listOf(chosen)
+            continuation.originalId, continuation.copierId, copyTargets
         )
         // A copy-count replacement's extra copy may itself pause for new targets.
         if (result.outcome !is Outcome.Done) return result.toExecutionResult()

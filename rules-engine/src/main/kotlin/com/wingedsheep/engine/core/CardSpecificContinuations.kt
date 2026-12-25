@@ -462,12 +462,13 @@ data class StormCopyTargetContinuation(
 ) : AnswerContinuation
 
 /**
- * Resume a [com.wingedsheep.sdk.scripting.effects.CopyForOtherPossibleTargetsEffect] with
- * `selection = ONE_CHOSEN` (Beamsplitter Mage) once the copier has picked which of [candidates] the
- * single copy of [originalId] targets.
+ * Resume a [com.wingedsheep.sdk.scripting.effects.CopyForOtherPossibleTargetsEffect] once the copier
+ * has answered about [candidates], the objects copies of [originalId] could target: which one the
+ * single copy targets (`selection = ONE_CHOSEN`, Beamsplitter Mage), or the order the copies resolve
+ * in, first to last (`selection = EACH`, CR 707.10d).
  */
 @Serializable
-data class CopyForChosenPossibleTargetContinuation(
+data class CopyForPossibleTargetsContinuation(
     val effect: com.wingedsheep.sdk.scripting.effects.CopyForOtherPossibleTargetsEffect,
     val effectContext: com.wingedsheep.engine.handlers.EffectContext,
     val originalId: EntityId,

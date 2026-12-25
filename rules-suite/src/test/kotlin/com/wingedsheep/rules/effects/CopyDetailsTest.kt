@@ -190,7 +190,109 @@ class CopyDetailsTest : RulesTest({
             resolve()
             copier(Effects.CopyForEachOtherPossibleTarget(creatures, includePlayers = true))
             you.resolves(damageSpell(2), first)
+            choose(second, you, opponent)
+            resolve()
             (you.life to opponent.life) shouldBe (18 to 18)
+        }
+        fun radiate(includePlayers: Boolean = false) = targeting(TargetFilter.SpellOnStack) {
+            Effects.CopyForEachOtherPossibleTarget(creatures, target = it, includePlayers = includePlayers)
+        }
+        rule("707.10d", "in the order their controller chooses, players and creatures alike") {
+            val (aimed, a, b) = List(3) { opponent.controls(creature(0, 9)) }
+            val original = you.casts(damageSpell(2), aimed)
+            you.casts(radiate(includePlayers = true), original)
+            resolveTop()
+            val asked = pending<OrderObjectsDecision>()
+            asked.playerId shouldBe you.id
+            asked.objects shouldContainExactlyInAnyOrder listOf(a.id, b.id, you.id, opponent.id)
+            choose(b, opponent, a, you)
+            fun hits() = listOf(b.damage, 20 - opponent.life, a.damage, 20 - you.life, aimed.damage)
+            state.stack.size shouldBe 5
+            for (resolved in 1..5) {
+                resolveTop()
+                hits() shouldBe List(5) { if (it < resolved) 2 else 0 }
+            }
+        }
+        rule("707.10d", "so that player decides who dies first") {
+            val aimed = opponent.controls(creature(0, 30))
+            you.casts(radiate(includePlayers = true), you.casts(damageSpell(20), aimed))
+            resolveTop()
+            choose(opponent, you)
+            resolveTop()
+            (you.life to opponent.life) shouldBe (20 to 0)
+            state.gameOver shouldBe true
+        }
+        rule("707.10d", "in an order that is only asked for when there are several copies") {
+            val aimed = opponent.controls(creature(0, 9))
+            for (others in 0..1) {
+                repeat(others) { opponent.controls(creature(0, 9)) }
+                you.casts(radiate(), you.casts(damageSpell(1), aimed))
+                resolveTop()
+                decision shouldBe null
+                state.stack.size shouldBe 1 + others
+                resolve()
+            }
+        }
+        rule("707.10d", "in the order of the player who controls the copies, whoever's effect made them") {
+            opponent.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.anyPlayer.casts(Filter.Instant)
+                    effect = Effects.CopyForEachOtherPossibleTarget(creatures.youControl(), copier = Player.TriggeringPlayer)
+                }
+            })
+            val (aimed, a, b) = List(3) { you.controls(creature(0, 9)) }
+            you.casts(damageSpell(2), aimed)
+            resolveTop()
+            pending<OrderObjectsDecision>().playerId shouldBe you.id
+            choose(a, b)
+            resolveTop()
+            listOf(a, b, aimed).map { it.damage } shouldBe listOf(2, 0, 0)
+        }
+        rule("707.10d", "in the chosen order for the copies of an ability") {
+            val pinger = you.controls(creature(1, 1) {
+                activatedAbility {
+                    cost = Costs.Free
+                    val t = target(TargetFilter.Creature)
+                    effect = Effects.DealDamage(1, t)
+                }
+            })
+            val row = List(3) { opponent.controls(creature(0, 9)) }
+            you.activates(pinger, pinger)
+            you.casts(instant {
+                val t = target(TargetFilter.ActivatedOrTriggeredAbilityOnStack)
+                effect = Effects.CopyForEachOtherPossibleTarget(creatures.opponentControls(), target = t)
+            }, obj(state.stack.last()))
+            resolveTop()
+            choose(row[1], row[2], row[0])
+            for (hit in listOf(listOf(0, 1, 0), listOf(0, 1, 1), listOf(1, 1, 1))) {
+                resolveTop()
+                row.map { it.damage } shouldBe hit
+            }
+        }
+        rule("707.10d", "in the chosen order, before a copy added by a replacement effect picks its target") {
+            you.controls(replacing(ModifyKeywordActionAmount(appliesTo = EventPattern.SpellCopiedEvent(), modifier = 1)))
+            val (aimed, a, b) = List(3) { opponent.controls(creature(0, 9)) }
+            you.casts(radiate(), you.casts(targeting(TargetFilter.Creature) { Effects.DealDamage(2, it) }, aimed))
+            resolveTop()
+            choose(b, a)
+            chooseTargets(a)
+            for (hit in listOf(listOf(2, 0), listOf(2, 2), listOf(4, 2))) {
+                resolveTop()
+                listOf(a.damage, b.damage) shouldBe hit
+            }
+            resolve()
+            aimed.damage shouldBe 2
+        }
+        rule("708.2a", "ordered without naming a face-down creature") {
+            val (aimed, hidden, seen) = List(3) { opponent.controls(bear) }
+            you.does(hidden) { Effects.TurnFaceDown(it) }
+            you.casts(radiate(), you.casts(damageSpell(1), aimed))
+            resolveTop()
+            val shown = pending<OrderObjectsDecision>().cardInfo!!
+            shown.getValue(hidden.id).name shouldBe "Face-down creature"
+            shown.getValue(hidden.id).imageUri shouldBe null
+            shown.getValue(seen.id).name shouldBe bear.name
+            choose(hidden, seen)
         }
         rule("707.10d", "only for what is a legal target with the X chosen for the spell") {
             fun sized(filter: Filter) = targeting(TargetFilter(filter), cost = "{X}") { Effects.DealDamage(1, it) }
