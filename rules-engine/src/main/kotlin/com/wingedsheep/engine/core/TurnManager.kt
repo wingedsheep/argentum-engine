@@ -1243,7 +1243,8 @@ class TurnManager(
     /** Start the next player's turn, the current turn's cleanup being over. */
     fun passTurn(state: GameState): ExecutionResult {
         if (state.activePlayerId == null) return ExecutionResult.error(state, "No active player")
-        val ready = state.copy(priorityPlayerId = null, priorityPassedBy = emptySet())
+        val ready = cleanupPhaseManager.forgetTheTurn(state)
+            .copy(priorityPlayerId = null, priorityPassedBy = emptySet())
         return selectNextTurn(ready)
     }
 

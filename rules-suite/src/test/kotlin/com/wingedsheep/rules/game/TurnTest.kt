@@ -1,25 +1,26 @@
 package com.wingedsheep.rules.game
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
-import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.costs.*
 import com.wingedsheep.sdk.scripting.effects.*
 import com.wingedsheep.sdk.scripting.events.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
 import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
-import com.wingedsheep.sdk.dsl.Targets
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
-import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
-import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 
 /** The parts of a turn, and what happens in them without anybody doing anything. */
 class TurnTest : RulesTest({
@@ -43,6 +44,15 @@ class TurnTest : RulesTest({
             val (mine, theirs) = you.hand.size to opponent.hand.size
             advanceTo(Step.PRECOMBAT_MAIN, opponent)
             (you.hand.size to opponent.hand.size) shouldBe (mine to theirs + 1)
+        }
+    }
+
+    section("Drawing") {
+        rule("103.8a", "only the player who goes first skips the draw, and only in the first turn") {
+            val hand = you.hand.size
+            advanceTo(Step.UPKEEP, you)
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            you.hand.size shouldBe hand + 1
         }
     }
 
@@ -90,6 +100,37 @@ class TurnTest : RulesTest({
             advanceTo(Step.END, opponent)
             resolve()
             you.life shouldBe 22
+        }
+    }
+
+    section("Cleaning up again") {
+        rule("514.3a", "once players got priority there, another cleanup step follows") {
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.you.discards(); effect = Effects.DrawCards(1); oncePerTurn = true } })
+            repeat(8 - you.hand.size) { you.holds(land()) }
+            repeat(2) {
+                advanceToDecision()
+                step shouldBe Step.CLEANUP
+                choose(you.hand.first())
+            }
+            advanceTo(Step.UPKEEP, opponent)
+            you.hand.size shouldBe 7
+        }
+    }
+
+    section("Still the same turn") {
+        rule("514.3a", "what happened this turn still counts for a spell cast while cleaning up") {
+            val memory = instant("{5}", text = { madness("{0}") }) {
+                effect = Effects.If(Conditions.CreatureDiedThisTurn, gainLife(3))
+            }
+            val card = you.holds(memory)
+            repeat(8 - you.hand.size) { you.holds(land()) }
+            you.does(you.controls(creature(1, 1))) { Effects.Destroy(it) }
+            advanceToDecision()
+            choose(card)
+            resolve()
+            yes()
+            resolve()
+            you.life shouldBe 23
         }
     }
 

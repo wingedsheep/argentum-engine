@@ -136,6 +136,27 @@ class CardFramesTest : RulesTest({
             combatDamage()
             siege.counters(CounterType.DEFENSE) shouldBe 1
         }
+        rule("506.4c", "that is gone leaves its attackers attacking nothing") {
+            val siege = you.resolves(permanent("Battle — Siege") { startingDefense = 5 })
+            val raider = you.controls(creature(2, 2))
+            val guard = opponent.controls(creature(0, 3))
+            attack(raider, defender = siege)
+            you.does(siege) { Effects.Destroy(it) }
+            block(guard to raider)
+            combatDamage()
+            (guard.damage to opponent.life) shouldBe (2 to 20)
+        }
+        rule("310.8c", "can't attack or block, even as a creature") {
+            val siege = you.resolves(permanent("Battle — Siege") { startingDefense = 5 })
+            you.does(siege) { Effects.BecomeCreature(it, 3, 3) }
+            siege.isCreature shouldBe true
+            illegal { attack(siege) }
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            you.does(siege) { Effects.BecomeCreature(it, 3, 3) }
+            val raider = opponent.controls(creature(2, 2))
+            attack(raider)
+            illegal { block(siege to raider) }
+        }
     }
 
     section("Planeswalker") {

@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
 import com.wingedsheep.sdk.scripting.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import io.kotest.matchers.shouldBe
 
 /** The combat phase itself: declaring, restrictions and requirements, and assigning damage. */
@@ -162,6 +163,16 @@ class CombatRulesTest : RulesTest({
             opponent.resolves(targeting(TargetFilter.Creature) { Effects.GainControl(it) }, giant)
             combatDamage()
             (you.life to opponent.life) shouldBe (20 to 20)
+        }
+        rule("509.1h", "an attacker stays blocked when its last blocker leaves, until it leaves combat itself") {
+            val giant = you.controls(creature(4, 4))
+            val chump = opponent.controls(creature(1, 1))
+            attack(giant)
+            block(chump to giant)
+            you.does(chump) { Effects.Destroy(it) }
+            matching(StatePredicate.IsBlocked) shouldBe setOf(giant)
+            you.does(giant) { Effects.RemoveFromCombat(it) }
+            matching(StatePredicate.IsBlocked) shouldBe emptySet()
         }
         rule("506.4b", "tapping a blocker doesn't stop its damage") {
             val bear = you.controls(creature(2, 2))

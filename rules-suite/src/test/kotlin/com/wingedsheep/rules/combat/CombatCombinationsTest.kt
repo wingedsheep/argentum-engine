@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
 import com.wingedsheep.sdk.scripting.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import io.kotest.matchers.shouldBe
 
 /** Where two combat keywords meet. A keyword on its own is tested in its home, never here. */
@@ -156,6 +157,12 @@ class CombatCombinationsTest : RulesTest({
                 you.does(snake, wall) { one, other -> Effects.Fight(one, other) }
                 wall.inGraveyard shouldBe true
             }
+            val snake = you.controls(creature(1, 9, Keyword.WITHER, Keyword.DEATHTOUCH))
+            val wall = opponent.controls(creature(0, 9))
+            attack(snake)
+            block(wall to snake)
+            combatDamage()
+            wall.inGraveyard shouldBe true
         }
         rule("702.80a", "wither shrinks the blocker before it deals regular damage") {
             val rat = you.controls(creature(2, 2, Keyword.FIRST_STRIKE, Keyword.WITHER))
@@ -165,6 +172,23 @@ class CombatCombinationsTest : RulesTest({
             combatDamage()
             giant.stats shouldBe (1 to 3)
             rat.damage shouldBe 1
+        }
+        rule("701.19a", "a blocker that regenerates from first-strike damage has left combat, and strikes nobody") {
+            val knight = you.controls(creature(2, 2, Keyword.FIRST_STRIKE))
+            val troll = opponent.controls(creature(2, 2))
+            attack(knight)
+            block(troll to knight)
+            opponent.does(troll) { Effects.Regenerate(it) }
+            combatDamage()
+            (troll.onBattlefield to knight.damage) shouldBe (true to 0)
+        }
+        rule("702.7b", "a blocker whose attacker died to first strikes is still blocking, and can't be told to block again") {
+            val bear = you.controls(creature(2, 2))
+            val knight = opponent.controls(creature(2, 2, Keyword.FIRST_STRIKE))
+            attack(bear)
+            block(knight to bear)
+            advanceTo(Step.FIRST_STRIKE_COMBAT_DAMAGE)
+            (bear.inGraveyard to matching(StatePredicate.IsBlocking)) shouldBe (true to setOf(knight))
         }
     }
 
