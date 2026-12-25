@@ -1,0 +1,1 @@
+- #PRNUM the AI sees a creature made to block mid-combat (Balduvian Warlord, False Orders) as a combat trick and sends that blocker into the attacker the simulated combat favours instead of the one that ranks best as a card, and it aims a "target creature blocks target creature" (Rimehorn Aurochs, Hunt Down) at their creature and our attacker

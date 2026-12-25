@@ -2202,6 +2202,11 @@ object TargetPolarityAnalyzer {
         is FightEffect -> ownSideSlot(leaf.target1, requirements)
         // Grim Contest lends its creature's toughness the same way a fighter lends its power.
         is MutualDamageEffect -> ownSideSlot(leaf.target1, requirements)
+        // "Target creature blocks target creature this turn if able" (Hunt Down, Rimehorn Aurochs):
+        // the forced blocker is the opponent's, and a creature can't block its own side's attacker,
+        // so the attacker it must meet is ours, the one that wins the fight best.
+        is ForceBlockEffect -> leaf.attacker.takeIf { it.isSlot() }?.let { slotOf(it, requirements) }
+            ?.takeIf { !isOpponentSide(requirements[it]) }
         else -> null
     }
 
