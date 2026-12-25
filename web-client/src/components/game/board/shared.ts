@@ -683,6 +683,14 @@ export function getTimeCounters(card: ClientCard): number {
 }
 
 /**
+ * Get the number of fade counters on a card. One is removed each upkeep; when none is left to
+ * remove, the permanent is sacrificed.
+ */
+export function getFadeCounters(card: ClientCard): number {
+  return card.counters[CounterType.FADE] ?? 0
+}
+
+/**
  * Get the number of feather counters on a card. Feather counters appear on
  * Soulcatchers' Aerie and accrue when Birds die, boosting Bird creatures.
  */

@@ -26,6 +26,7 @@ const COMMON_COUNTERS = [
   'LORE',
   'POISON',
   'TIME',
+  'FADE',
   'OMEN',
   'HONE',
 ]

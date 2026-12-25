@@ -54,6 +54,7 @@ import {
   getGrowthCounters,
   getFeatherCounters,
   getTimeCounters,
+  getFadeCounters,
   getCounterCount,
   PASSIVE_COUNTER_TYPES,
 } from '../board/shared'
@@ -2021,6 +2022,20 @@ function GameCardImpl({
           <i className={`ms ms-${counterManaClass.TIME}`} style={{ fontSize: responsive.badges.counterIconFontSize }} />
           <span style={{ fontWeight: 700 }}>
             {getTimeCounters(card)}
+          </span>
+        </div>
+      )}
+
+      {/* Fade counter badge: counts down to its sacrifice, CR 702.32a */}
+      {battlefield && getFadeCounters(card) > 0 && (
+        <div style={{
+          ...styles.timeCounterBadge,
+          fontSize: responsive.badges.counterTextFontSize,
+          padding: responsive.badges.badgePadding,
+        }}>
+          <i className={`ms ms-${counterManaClass.FADE}`} style={{ fontSize: responsive.badges.counterIconFontSize }} />
+          <span style={{ fontWeight: 700 }}>
+            {getFadeCounters(card)}
           </span>
         </div>
       )}
