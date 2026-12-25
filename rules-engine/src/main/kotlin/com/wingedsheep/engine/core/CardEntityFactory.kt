@@ -309,13 +309,14 @@ object CardEntityFactory {
         val protectionMulticolored = protections.any { it.scope == ProtectionScope.Multicolored }
         // "Protection from mana value 3 or greater" (Mistmeadow Skulk).
         val protectionManaValues = protections.mapNotNull { it.scope as? ProtectionScope.ManaValue }.toSet()
+        val protectionEverything = protections.any { it.scope == ProtectionScope.Everything }
         if (protectionColors.isEmpty() && protectionSubtypes.isEmpty() &&
             protectionSupertypes.isEmpty() && protectionCardTypes.isEmpty() && protectionSourceKinds.isEmpty() &&
-            !protectionMulticolored && protectionManaValues.isEmpty()
+            !protectionMulticolored && protectionManaValues.isEmpty() && !protectionEverything
         ) return null
         return ProtectionComponent(
             protectionColors, protectionSubtypes, protectionSupertypes, protectionCardTypes, protectionSourceKinds,
-            protectionMulticolored, protectionManaValues
+            protectionMulticolored, protectionManaValues, protectionEverything
         )
     }
 }

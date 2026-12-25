@@ -35,5 +35,7 @@ data class ProtectionComponent(
      * Mana-value qualities — "protection from mana value 3 or greater" (Mistmeadow Skulk), each
      * projected as its `PROTECTION_FROM_MANAVALUE_<OP>_<N>` keyword.
      */
-    val manaValues: Set<com.wingedsheep.sdk.scripting.ProtectionScope.ManaValue> = emptySet()
+    val manaValues: Set<com.wingedsheep.sdk.scripting.ProtectionScope.ManaValue> = emptySet(),
+    /** "Protection from everything" (`PROTECTION_FROM_EVERYTHING`) — Progenitus. */
+    val everything: Boolean = false
 ) : Component

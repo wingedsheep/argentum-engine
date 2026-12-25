@@ -4441,6 +4441,20 @@ object Effects {
     ): Effect = GrantKeywordEffect("PROTECTION_FROM_${color.name}", target, duration)
 
     /**
+     * The inverse of [GrantProtectionFromColor]: "Target creature loses protection from black until
+     * end of turn." (Cephalid Snitch)
+     *
+     * Every instance of protection from [color] goes, printed or granted, but one granted later
+     * applies again (CR 613.7). Protection from another quality is a separate ability (CR 702.16g)
+     * and stays, protection from everything included.
+     */
+    fun RemoveProtectionFromColor(
+        color: Color,
+        target: EffectTarget,
+        duration: Duration = Duration.EndOfTurn
+    ): Effect = RemoveKeywordEffect("PROTECTION_FROM_${color.name}", target, duration)
+
+    /**
      * Grant protection from a fixed card type to a target (no player choice).
      * "Target permanent you control gains protection from artifacts …" (Razor Barrier)
      *
