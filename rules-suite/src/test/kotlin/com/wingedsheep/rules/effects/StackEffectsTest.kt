@@ -446,6 +446,32 @@ class StackEffectsTest : RulesTest({
             resolve()
             listOf(you.life, opponent.life) shouldBe listOf(20, 18)
         }
+        fact("to a creature, if that is what the new target must be: no player, and no creature card") {
+            val bear = you.controls(creature(0, 9))
+            val toCreature = { spell: Obj -> you.does(spell) { Effects.ChangeTarget(spell = it, newTargetFilter = creatures) } }
+            toCreature(opponent.casts(damageSpell(2), you))
+            illegal { choose(opponent) }
+            choose(bear)
+            resolve()
+            (bear.damage to you.life) shouldBe (2 to 20)
+
+            val (corpse, other) = List(2) { you.hasInGraveyard(creature(2, 2)) }
+            toCreature(opponent.casts(instant {
+                val it = target(TargetFilter.Creature.or(TargetFilter.CreatureInGraveyard))
+                effect = Effects.Exile(it)
+            }, corpse))
+            illegal { choose(other) }
+            choose(bear)
+            resolve()
+            listOf(bear, corpse, other).map { it.zone } shouldBe listOf(Zone.EXILE, Zone.GRAVEYARD, Zone.GRAVEYARD)
+
+            // With no creature to change it to, or with somebody else named, it stays as it was.
+            toCreature(opponent.casts(damageSpell(1), you))
+            resolve()
+            you.does(opponent.casts(damageSpell(1), you), opponent) { spell, player -> Effects.ChangeTarget(to = player, spell = spell, newTargetFilter = creatures) }
+            resolve()
+            listOf(you.life, opponent.life) shouldBe listOf(18, 20)
+        }
     }
 
     section("Afterwards") {
