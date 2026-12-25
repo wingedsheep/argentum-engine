@@ -149,6 +149,11 @@ class ZoneReplacementTest : RulesTest({
             you.resolves(destroySpell, slivers[1])
             no()
             slivers.map { it.zone } shouldBe listOf(Zone.LIBRARY, Zone.GRAVEYARD)
+            // Whoever's effect grants it, the creature's controller decides and its owner's library gets it.
+            val theirs = opponent.controls(creature(1, 1, type = "Creature — Sliver"))
+            you.resolves(destroySpell, theirs)
+            yes()
+            opponent.library.first() shouldBe theirs
         }
         fact("a permanent that would die is exiled, and something else happens too") {
             val nexus = you.controls(creature(2, 2) {

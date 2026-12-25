@@ -261,6 +261,31 @@ class PlayerEffectsTest : RulesTest({
             you.does(Effects.PlaySubgame())
             you.battlefield shouldBe emptyList()
         }
+        rule("730.3", "a subgame is lost by whoever has too few cards to start it, which costs them only what the effect says") {
+            opponent.does(Patterns.Library.mill(35))
+            you.does(Effects.PlaySubgame { losers -> Effects.ForEachPlayer(losers.asPlayers, Effects.LoseHalfLife(roundUp = true)) })
+            listOf(you.life, opponent.life) shouldBe listOf(20, 10)
+            opponent.library.size shouldBe 5
+        }
+        rule("728.5", "cards left out of the restart wait for it in exile, and are then put onto the battlefield") {
+            val karn = you.controls(artifact {
+                activatedAbility { cost = Costs.Free; val it = target(TargetFilter.Permanent); effect = Effects.ExileLinkedToSource(it) }
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.Pipeline {
+                        val kept = gather(CardSource.FromLinkedExile())
+                        run(Effects.RestartGame(exempt = kept, afterRestart = Effects.Pipeline { move(kept, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You)) }))
+                    }
+                }
+            })
+            val stolen = opponent.controls(creature(3, 3, name = "Stolen"))
+            you.activates(karn, stolen)
+            resolve()
+            you.activates(karn, index = 1)
+            resolve()
+            you.creatures.map { it.name } shouldBe listOf("Stolen")
+            attack(you.creatures.single())
+        }
         rule("702.16j", "a player with protection from everything can't be targeted or dealt damage") {
             you.does(Effects.GrantPlayerProtection())
             illegal { opponent.casts(damageSpell(1), you) }

@@ -273,6 +273,11 @@ class EnteringChoicesTest : RulesTest({
         }
         val yours = EventPattern.ZoneChangeEvent(filter = Filter.Creature.youControl(), to = Zone.BATTLEFIELD)
         others("others with a counter", EntersWithCounters(count = 1, otherOnly = true, appliesTo = yours)) { it.counters() == 1 }
+        rule("614.12", "with the counters it is given, not more by its own effect on others") {
+            you.controls(creature(1, 1) { replacementEffect(EntersWithCounters(count = 1, otherOnly = true, appliesTo = yours)) })
+            you.resolves(creature(1, 1) { replacementEffect(ModifyCounterPlacement()) }).counters() shouldBe 1
+            you.resolves(bear).counters() shouldBe 2
+        }
         others("others with counters for an amount", EntersWithDynamicCounters(count = DynamicAmounts.fixed(1), otherOnly = true, appliesTo = yours)) { it.counters() == 1 }
         others("others with an added type", EntersAs(characteristics = EntersWithCharacteristics.adding(Subtype("Mutant")), otherOnly = true, appliesTo = yours)) { "Mutant" in it.subtypes }
         rule("614.12", "only itself with a keyword, if kicked") {

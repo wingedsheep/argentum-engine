@@ -290,6 +290,15 @@ class AlternativeCostsTest : RulesTest({
             you.life shouldBe 25
             miracle.inGraveyard shouldBe true
         }
+        rule("702.94a", "not later, if it wasn't revealed as it was drawn") {
+            advanceTo(Step.END)
+            val miracle = you.hasOnTopOfLibrary(instant("{7}", text = { keywordAbility(KeywordAbility.miracle("{W}")) }) { effect = gainLife(5) })
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            you.does(Effects.DrawCards(1))
+            no()
+            illegal { you.casts(miracle, paying = "{W}", with = via(AlternativeCostType.MIRACLE)) }
+            miracle.zone shouldBe Zone.HAND
+        }
     }
 
     keyword(Keyword.MADNESS) {

@@ -386,6 +386,19 @@ class ManaProductionTest : RulesTest({
             you.activates(rock, paying = "{W}")
             illegal { you.activates(rock, index = 1, paying = "{W}") }
         }
+        rule("609.4b", "only snow mana as any color") {
+            you.controls(static(MayPlayCardsFromExile(anything, spendAsAnyColor = ManaSpentAsAnyColor.SNOW)))
+            val snow = you.controls(land("Basic Snow Land — Forest"))
+            val exiled = you.hasInExile(spell(idle, "{B}"))
+            val colorless = you.hasInExile(spell(idle, "{C}"))
+            fun cast(card: Obj) = you.takes { CastSpell(it, card.id, paymentStrategy = PaymentStrategy.FromPool) }
+            you.addMana("{G}")
+            illegal { cast(exiled) }
+            you.activates(snow)
+            illegal { cast(colorless) }
+            cast(exiled)
+            you.floatingMana shouldBe 1
+        }
         rule("609.4b", "white as any color, and the rest only as colorless") {
             you.controls(static(SpendManaAsColor(Color.WHITE, null, otherManaOnlyAsColorless = true)))
             you.casts(spell(idle, "{G}"), paying = "{W}")

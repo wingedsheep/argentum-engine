@@ -125,6 +125,16 @@ class TriggerFormsTest : RulesTest({
         another("explores", { explores() }) { bear -> you.does(bear) { Effects.Explore(it) } }
         another("connives", { connives() }) { bear -> you.does(bear) { Effects.Connive(it) } }
         another("deals damage", { dealsDamage() }) { bear -> you.does(bear) { Effects.DealDamage(Amount.Fixed(1), EffectTarget.PlayerRef(Player.EachOpponent), damageSource = it) } }
+        rule("608.2h", "an ability has what its Aura enchanted deal the damage, though both are gone") {
+            val host = you.controls(creature(2, 2, Keyword.INFECT))
+            val curse = you.resolves(aura {
+                activatedAbility { cost = Costs.Free; effect = Effects.DealDamage(1, EffectTarget.PlayerRef(Player.EachOpponent), damageSource = EffectTarget.EnchantedCreature) }
+            }, host)
+            you.activates(curse)
+            opponent.casts(destroySpell, host)
+            resolve()
+            (curse.inGraveyard to opponent.counters(CounterType.POISON)) shouldBe (true to 1)
+        }
         another("deals damage to you", { dealsDamage(to = Recipient.You) }) { bear -> you.does(bear) { Effects.DealDamage(Amount.Fixed(1), EffectTarget.Controller, damageSource = it) } }
         another("becomes saddled", { becomesSaddled() }) { bear -> you.does(bear) { Effects.BecomeSaddled(it) } }
         another("becomes renowned", { becomesRenowned() }) { bear -> you.does(bear) { Effects.BecomeRenowned(it) } }
