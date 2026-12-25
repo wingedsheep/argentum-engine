@@ -221,6 +221,45 @@ class BeginningPhaseManager(
                 newState.getEntity(entityId)?.has<ExertedComponent>() != true
         }
 
+        val choices = untapTypeChoices(newState, cardRegistry, predicateEvaluator, untappingTeam, permanentsNotRestricted)
+        return finishUntap(newState, untappingTeam, permanentsNotRestricted, choices, events)
+    }
+
+    fun resumeUntapType(state: GameState, frame: UntapTypeContinuation, response: DecisionResponse): ExecutionResult {
+        val choice = frame.remaining.first()
+        if (response !is OptionChosenResponse || response.optionIndex !in choice.types.indices) {
+            return ExecutionResult.error(state, "Choose an available permanent type")
+        }
+        val type = choice.types[response.optionIndex]
+        val projected = state.projectedState
+        val blocked = choice.matching.filterNotTo(hashSetOf()) { projected.hasType(it, type.name) }
+        return finishUntap(state, frame.untappingTeam, frame.candidates.filterNot { it in blocked },
+            frame.remaining.drop(1), mutableListOf())
+    }
+
+    private fun finishUntap(
+        state: GameState,
+        untappingTeam: Set<EntityId>,
+        permanentsNotRestricted: List<EntityId>,
+        choices: List<UntapTypeChoice>,
+        events: MutableList<GameEvent>,
+    ): ExecutionResult {
+        val activePlayer = state.activePlayerId ?: return ExecutionResult.error(state, "No active player")
+        if (choices.isNotEmpty()) {
+            val choice = choices.first()
+            val options = choice.types.map { it.displayName }
+            return state.suspendForDecision(
+                question = { id -> ChooseOptionDecision(id, choice.player, "Choose which permanent type can untap",
+                    DecisionContext(phase = DecisionPhase.STATE_BASED), options, defaultSearch = options.first()) },
+                answer = UntapTypeContinuation(choices, permanentsNotRestricted, untappingTeam),
+                events = events,
+            )
+        }
+        var newState = state
+        val projected = state.projectedState
+        val activeTeam = state.sharedTurnTeam(activePlayer).toSet()
+        val stepHappens = untappingTeam.isNotEmpty()
+
         // Freeze restrictions before the simultaneous untap: a tapped conditional source may
         // untap alongside everything else without retroactively restricting that same action.
         // A zero cap (Meekstone — "creatures with power 3 or greater don't untap") leaves the

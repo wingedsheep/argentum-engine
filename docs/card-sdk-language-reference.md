@@ -13553,7 +13553,7 @@ staticAbility {
   controller's untap step with removal of every counter of that type. Explicit untap effects
   leave the counters alone. Freyalise's Winds grants it to permanents with wind counters using
   `GrantStaticAbility` and a group filtered by `withCounter(CounterType.WIND)`.
-- `UntapLimitPerStep(filter, max, players = Player.Each)` — untap-count cap, "Players can't untap more than `max` `filter`
+- `UntapLimitPerStep(filter, max, players = Player.Each, exceptChosenType = emptyList())` — untap-count cap, "Players can't untap more than `max` `filter`
   permanents during their untap steps" (Damping Field: artifacts, one). `players` narrows whose untap steps
   it caps, resolved relative to the source's controller: Dovin Baan's emblem ("Your opponents can't untap
   more than two permanents during their untap steps") is `UntapLimitPerStep(GameObjectFilter.Permanent, 2,
@@ -13570,6 +13570,11 @@ staticAbility {
   existing suppression by `hasLostAllAbilities` rather than ordering grants against removal timestamps.
   Filters use the shared predicate evaluator and projected characteristics, with "you" relative to
   the source's projected controller. Each player's cap is separate on a shared team turn.
+  For Storage Matrix, pair a zero cap on permanents with
+  `exceptChosenType = listOf(CardType.ARTIFACT, CardType.CREATURE, CardType.LAND)` and
+  `condition = Conditions.SourceIsUntapped`. Each affected player chooses a type before untapping.
+  A permanent with that type passes this restriction, even if it has other types. Each source makes
+  a separate restriction and other untap limits still apply.
   Affected players choose permanents to **keep tapped** through the existing battlefield selection
   decision. Keeping all tapped is legal. Duplicate caps do not add; overlapping caps reuse kept
   permanents and each constraint is validated on submission. The minimum selection count is a safe

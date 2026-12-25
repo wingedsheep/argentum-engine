@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.core
 
+import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.model.EntityId
 import kotlinx.serialization.Serializable
 
@@ -31,3 +32,18 @@ data class FinishUntapStepContinuation(
 /** Select the replacement for a team's untap: at most one pending skip is spent. */
 @Serializable
 data class UntapStepSkipChoiceContinuation(val pendingPlayers: List<EntityId>) : AnswerContinuation
+
+/** Type choices are collected before the untap and before applying any numeric caps. */
+@Serializable
+data class UntapTypeChoice(
+    val player: EntityId,
+    val types: List<CardType>,
+    val matching: List<EntityId>,
+)
+
+@Serializable
+data class UntapTypeContinuation(
+    val remaining: List<UntapTypeChoice>,
+    val candidates: List<EntityId>,
+    val untappingTeam: Set<EntityId>,
+) : AnswerContinuation
