@@ -322,10 +322,11 @@ class ActivationStaticsTest : RulesTest({
             you.life shouldBe 17
         }
         rule("706.6", "roll three dice, ignore all but the highest") {
-            you.does(Effects.RollDice(count = Amount.Fixed(3), sides = 20, keepHighestOnly = true))
+            you.does(Effects.RollDice(count = Amount.Fixed(3), sides = 20, keepHighestOnly = true, storeTotalAs = "total") then Effects.GainLife(Amount.VariableReference("total")))
             val dice = driver.events.filterIsInstance<DieRolledEvent>()
             dice.size shouldBe 3
             dice.single { !it.ignored }.result shouldBe dice.maxOf { it.result }
+            you.life shouldBe 20 + dice.maxOf { it.result }
         }
         rule("901.9", "a planar die rolls no number, and an extra one is no extra die for anything else") {
             you.controls(static(RollAdditionalDice(planarOnly = true)))

@@ -54,6 +54,9 @@ class TurnsToComeTest : RulesTest({
             advanceTo(Step.END)
             combats.onBattlefield shouldBe true
             you.counters(CounterType.ENERGY) shouldBe 1
+            advanceTo(Step.END, whose = you)
+            advanceTo(Step.END, whose = opponent)
+            you.counters(CounterType.ENERGY) shouldBe 3
         }
         rule("614.10", "both main phases of this turn") {
             advanceTo(Step.UPKEEP, whose = opponent)

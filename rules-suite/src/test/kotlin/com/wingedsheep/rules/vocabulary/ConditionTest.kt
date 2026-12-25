@@ -267,11 +267,13 @@ class ConditionTest : RulesTest({
             holds(PermanentTypeEnteredBattlefieldThisTurn(CardType.ARTIFACT), by = opponent) shouldBe false
         }
         fact("a permanent entered face down, or was turned face up") {
+            opponent.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Elf")))
             val spy = you.casts(creature(5, 5, cost = "{6}") { keywordAbility(KeywordAbility.morph("{1}")) }, paying = "{3}") {
                 copy(castFaceDown = true)
             }
             resolve()
             holds(PermanentEnteredFaceDownThisTurn()) shouldBe true
+            holds(PermanentEnteredFaceDownThisTurn(), by = opponent) shouldBe false
             holds(PlayerTurnedPermanentFaceUpThisTurn(Player.You)) shouldBe false
             you.takes("{1}") { TurnFaceUp(it, spy.id, PaymentStrategy.FromPool) }
             holds(PlayerTurnedPermanentFaceUpThisTurn(Player.You)) shouldBe true
@@ -451,6 +453,24 @@ class ConditionTest : RulesTest({
             if (decision is SelectCardsDecision) choose(hound)
             you.resolves(hound, paying = "{1}", with = via(AlternativeCostType.MAYHEM))
             you.life shouldBe 24
+        }
+        fact("from which zone, asked of the permanent") {
+            val zones = listOf(Zone.HAND to 1, Zone.GRAVEYARD to 10, Zone.LIBRARY to 100, Zone.EXILE to 1000)
+            val pilgrim = creature(1, 1) {
+                for ((zone, life) in zones) triggeredAbility { trigger = Triggers.self.enters(); effect = Effects.If(Conditions.WasCastFromZone(zone), gainLife(life)) }
+            }
+            listOf(MayCastFromGraveyard(Filter.Any), PlayLandsAndCastFilteredFromTopOfLibrary(Filter.Any), MayPlayCardsFromExile(Filter.Any)).forEach { you.controls(static(it)) }
+            for ((zone, life) in zones) {
+                val before = you.life
+                you.casts(when (zone) {
+                    Zone.HAND -> you.holds(pilgrim)
+                    Zone.GRAVEYARD -> you.hasInGraveyard(pilgrim)
+                    Zone.LIBRARY -> you.hasOnTopOfLibrary(pilgrim)
+                    else -> you.hasInExile(pilgrim)
+                })
+                resolve()
+                you.life - before shouldBe life
+            }
         }
         fact("by sneaking") {
             val attacker = you.controls(creature(1, 1))

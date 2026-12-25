@@ -208,6 +208,20 @@ class AlternativeCostsTest : RulesTest({
             attacker.zone shouldBe Zone.HAND
             you.life shouldBe 21
         }
+        rule("702.190b", "a creature enters tapped and attacking what the returned one did, anything else just tapped") {
+            val attackers = List(2) { you.controls(creature(1, 1)) }
+            attack(*attackers.toTypedArray())
+            block()
+            fun sneaks(card: CardDefinition, returned: Obj) = you.casts(card, paying = "{U}", with = via(SNEAK, costs(returning = listOf(returned)))).also { resolve() }
+            val rat = sneaks(creature(3, 3, cost = "{5}") {
+                sneak("{U}")
+                triggeredAbility { trigger = Triggers.self.enters(); effect = Effects.If(Conditions.SneakCostWasPaid, gainLife()) }
+            }, attackers[0])
+            val relic = sneaks(artifact("{5}") { sneak("{U}") }, attackers[1])
+            listOf(rat, relic).map { it.isTapped } shouldBe listOf(true, true)
+            combatDamage()
+            (opponent.life to you.life) shouldBe (17 to 21)
+        }
     }
 
     keyword(Keyword.CLEAVE) {

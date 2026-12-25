@@ -50,6 +50,10 @@ class ActivationCostsTest : RulesTest({
             illegal { you.activates(fresh) }
             you.activates(fresh, index = 1)
             resolve()
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            illegal { you.activates(fresh) }
+            advanceTo(Step.UPKEEP, you)
+            you.activates(fresh)
         }
         rule("701.43a", "exert: it doesn't untap during your next untap step") {
             val glory = you.controls(creature(1, 1) { gainsLifeFor(Costs.Composite(Costs.Tap, Costs.Exert)) })

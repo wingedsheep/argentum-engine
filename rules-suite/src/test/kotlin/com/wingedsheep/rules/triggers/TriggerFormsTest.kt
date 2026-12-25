@@ -320,6 +320,21 @@ class TriggerFormsTest : RulesTest({
             you.does(you.controls(creature(1, 1))) { Effects.Destroy(it) }
             you.life shouldBe 21
         }
+        rule("400.7", "a card is sacrificed or cycled, but not when the same card is lost another way later") {
+            you.controls(enchantment { countsEach(Triggers.you.sacrifices(creatures)); countsEach(Triggers.you.cycles()) })
+            val bear = you.controls(creature(2, 2) { keywordAbility(KeywordAbility.cycling("{0}")) })
+            fun back(to: Zone) = you.resolves(targeting(TargetFilter.CardInGraveyard) { Effects.Move(it, to) }, bear)
+            you.does(Effects.SacrificeOwn(creatures))
+            back(Zone.BATTLEFIELD)
+            you.does(bear) { Effects.Destroy(it) }
+            you.counters(CounterType.ENERGY) shouldBe 1
+            back(Zone.HAND)
+            you.takes { CycleCard(it, bear.id) }
+            resolve()
+            back(Zone.HAND)
+            you.does(Patterns.Hand.discardHand())
+            you.counters(CounterType.ENERGY) shouldBe 2
+        }
         fact("this card goes to a graveyard from a hand, not from the battlefield") {
             val card = creature(2, 2) {
                 triggeredAbility {
