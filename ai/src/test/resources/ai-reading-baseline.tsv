@@ -2055,6 +2055,7 @@ Battlefield Percher
 Battlefield Promotion
 Battlefield Raptor
 Battlefield Scavenger
+Battlefield Scrounger
 Battlefield Thaumaturge
 Battleflight Eagle
 Battlefly Swarm
@@ -9607,6 +9608,7 @@ Fumulus, the Infestation
 Funeral Charm
 Funeral Longboat
 Funeral March
+Funeral Pyre
 Funeral Rites
 Funeral Room // Awakening Hall
 Fungal Behemoth
@@ -10830,6 +10832,7 @@ Gravblade Heavy
 Grave Betrayal
 Grave Birthing
 Grave Bramble
+Grave Consequences
 Grave Endeavor
 Grave Exchange
 Grave Pact
@@ -11031,6 +11034,7 @@ Grindstone
 Grinning Demon
 Grinning Ignus
 Grinning Totem
+Grip of Amnesia
 Grip of Chaos	intent: ReselectTargetRandomlyEffect
 Grip of Desolation
 Grip of Phyresis
@@ -12668,6 +12672,7 @@ Infectious Bloodlust
 Infectious Horror
 Infectious Host
 Infectious Inquiry
+Infectious Rage
 Infernal Captor
 Infernal Caretaker
 Infernal Contract
@@ -15029,6 +15034,7 @@ Lost Monarch of Ifnir
 Lost Order of Jarkeld
 Lost Soul
 Lost in Space
+Lost in Thought
 Lost in a Labyrinth
 Lost in the Maze
 Lost in the Mist
@@ -15680,6 +15686,7 @@ Mask of the Schemer
 Masked Admirers
 Masked Bandits
 Masked Blackguard
+Masked Gorgon
 Masked Meower
 Masked Vandal
 Maskwood Nexus
@@ -16350,6 +16357,7 @@ Mist Dragon
 Mist Intruder
 Mist Leopard
 Mist Raven
+Mist of Stagnation
 Mist-Cloaked Herald
 Mist-Syndicate Naga
 Mistbind Clique	polarity: Pipeline(BattlefieldMatching→?)
@@ -16626,6 +16634,7 @@ Moorland Haunt
 Moorland Inquisitor
 Moorland Rescuer
 Morale
+Morality Shift
 Moraug, Fury of Akoum
 Morbid Bloom
 Morbid Curiosity
@@ -17002,8 +17011,10 @@ Nantuko Cultivator
 Nantuko Disciple
 Nantuko Elder
 Nantuko Husk
+Nantuko Monastery
 Nantuko Shade
 Nantuko Shaman
+Nantuko Tracer
 Nantuko Vigilante
 Naomi, Pillar of Order
 Narci, Fable Singer
@@ -19646,6 +19657,7 @@ Quicksmith Spy
 Quiet Contemplation
 Quiet Disrepair
 Quiet Purity
+Quiet Speculation
 Quietus Spike
 Quill-Blade Laureate
 Quill-Slinger Boggart
@@ -19981,6 +19993,7 @@ Rathi Dragon
 Rathi Intimidator
 Rathi Trapper
 Rats of Rath
+Rats' Feast
 Rattleback Apothecary
 Rattleblaze Scarecrow
 Rattlechains
@@ -20714,6 +20727,7 @@ Rift Elemental
 Rift Sower
 Riftburst Hellion
 Riftmarked Knight
+Riftstone Portal
 Riftsweeper
 Riftwing Cloudskate
 Rig for War
@@ -22116,6 +22130,7 @@ Seeds of Strength
 Seedship Agrarian
 Seedship Broodtender
 Seedship Impact
+Seedtime
 Seek the Horizon
 Seek the Wilds
 Seeker
@@ -22196,6 +22211,7 @@ Self-Inflicted Wound
 Self-Reflection
 Selfcraft Mechan
 Selfless Cathar
+Selfless Exorcist
 Selfless Glyphweaver
 Selfless Police Captain
 Selfless Safewright
@@ -22448,6 +22464,7 @@ Shaman of Forgotten Ways
 Shaman of Spring
 Shaman of the Great Hunt
 Shaman of the Pack
+Shaman's Trance
 Shamanic Revelation
 Shamble Back
 Shambleshark
@@ -23536,6 +23553,7 @@ Solidarity
 Solidarity of Heroes
 Solitary Camel
 Solitary Cell
+Solitary Confinement
 Solitary Hunter
 Solitary Sanctuary
 Soliton
@@ -23704,6 +23722,7 @@ Souldrinker
 Soulfire Eruption
 Soulfire Grand Master
 Soulflayer
+Soulgorger Orgg
 Soulherder
 Soulknife Spy
 Soulless Jailer
@@ -25128,7 +25147,7 @@ Sweet-Gum Recluse
 Sweettooth Witch
 Swell of Courage
 Swell of Growth
-Swelter	polarity: ForEachEffect
+Swelter
 Sweltering Suns
 Swerve
 Swift Justice
@@ -25584,6 +25603,7 @@ Tel-Jilad Fallen
 Tel-Jilad Justice
 Tel-Jilad Stylus
 Telekinesis
+Telekinetic Bonds
 Telekinetic Sliver
 Telemin Performance
 Telepathic Spies	intent: LookAtTargetHandEffect
@@ -29028,6 +29048,7 @@ Weaver of Lies
 Weaver of Lightning
 Web
 Web Up
+Web of Inertia
 Web of Life and Destiny
 Web-Shooters
 Web-Warriors
@@ -29616,7 +29637,11 @@ Worldspine Wurm
 Worldwalker Helm
 Worm Harvest
 Wormfang Behemoth
+Wormfang Crab
+Wormfang Drake
 Wormfang Manta
+Wormfang Newt
+Wormfang Turtle
 Wormhole Serpent
 Worms of the Earth
 Wormwood Dryad
