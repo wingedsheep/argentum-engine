@@ -423,6 +423,32 @@ object SetArchetypes {
                     "Redirect damage from Warrior en-Kor to Wall of Blossoms. Grow your attackers with Spike counters and cash in a doomed Sliver for life."),
             )
         ),
+        "USG" to SetSynergies(
+            setCode = "USG",
+            setName = "Urza's Saga",
+            archetypes = listOf(
+                Archetype("Air Patrol", listOf(Color.WHITE, Color.BLUE),
+                    "Block on the ground with Fog Bank. Send Pegasus Charger and Pendrell Drake over the blockers."),
+                Archetype("Cycling and Revival", listOf(Color.BLUE, Color.BLACK),
+                    "Cycle Drifting Djinn or Sandbar Serpent early. Sacrifice Ravenous Skirge to Victimize to bring two creatures back."),
+                Archetype("Goblins for the Ghoul", listOf(Color.BLACK, Color.RED),
+                    "Turn Goblin Offensive tokens into extra damage with Phyrexian Ghoul. Save Arc Lightning for blockers."),
+                Archetype("Echo Attack", listOf(Color.RED, Color.GREEN),
+                    "Cast Acridian early and pay echo before adding another attacker. Use Falter to get past a crowded defense."),
+                Archetype("Returning Auras", listOf(Color.GREEN, Color.WHITE),
+                    "Put Blanchwood Armor on a flier. Recover it with Monk Idealist if the creature dies."),
+                Archetype("Pestilence Control", listOf(Color.WHITE, Color.BLACK),
+                    "Keep Disciple of Grace in play through repeated Pestilence activations. Use Congregate before clearing the board."),
+                Archetype("Crab and Study", listOf(Color.BLUE, Color.RED),
+                    "Enchant Horseshoe Crab with Hermetic Study. Spend blue mana to untap it and finish larger targets with Shower of Sparks."),
+                Archetype("Graveyard Harvest", listOf(Color.BLACK, Color.GREEN),
+                    "Sacrifice expendable creatures to Phyrexian Ghoul with Fecundity in play. Rebuild with Victimize."),
+                Archetype("First Strike", listOf(Color.RED, Color.WHITE),
+                    "Boost Pegasus Charger with Angelic Page before first strike damage. Use Heat Ray to remove a larger blocker."),
+                Archetype("Untapped Mana", listOf(Color.GREEN, Color.BLUE),
+                    "Enchant a land with Fertile Ground. Untap it with Peregrine Drake to cast another spell in the same turn."),
+            )
+        ),
         "FUT" to SetSynergies(
             setCode = "FUT",
             setName = "Future Sight",

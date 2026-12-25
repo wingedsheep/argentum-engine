@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-usg',
+    date: '2026-12-25',
+    kind: 'set',
+    setCode: 'USG',
+    title: 'Urza’s Saga is complete',
+    body:
+      "Draft the full set or build a sealed deck. Wake up Opal enchantments, plan your echo payments and pair Horseshoe Crab with Hermetic Study.",
+    tryIf: 'enchantments, echo creatures and cycling lands',
+  },
+  {
     id: 'set-sth',
     date: '2026-12-24',
     kind: 'set',

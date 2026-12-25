@@ -834,6 +834,72 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  USG: {
+    setCode: 'USG',
+    setName: "Urza's Saga",
+    archetypes: [
+      {
+        name: 'Air Patrol',
+        colors: ['W', 'U'],
+        keyCard: 'Pegasus Charger',
+        description: 'Block on the ground with Fog Bank. Send Pegasus Charger and Pendrell Drake over the blockers.',
+      },
+      {
+        name: 'Cycling and Revival',
+        colors: ['U', 'B'],
+        keyCard: 'Victimize',
+        description: 'Cycle Drifting Djinn or Sandbar Serpent early. Sacrifice Ravenous Skirge to Victimize to bring two creatures back.',
+      },
+      {
+        name: 'Goblins for the Ghoul',
+        colors: ['B', 'R'],
+        keyCard: 'Phyrexian Ghoul',
+        description: 'Turn Goblin Offensive tokens into extra damage with Phyrexian Ghoul. Save Arc Lightning for blockers.',
+      },
+      {
+        name: 'Echo Attack',
+        colors: ['R', 'G'],
+        keyCard: 'Acridian',
+        description: 'Cast Acridian early and pay echo before adding another attacker. Use Falter to get past a crowded defense.',
+      },
+      {
+        name: 'Returning Auras',
+        colors: ['G', 'W'],
+        keyCard: 'Monk Idealist',
+        description: 'Put Blanchwood Armor on a flier. Recover it with Monk Idealist if the creature dies.',
+      },
+      {
+        name: 'Pestilence Control',
+        colors: ['W', 'B'],
+        keyCard: 'Pestilence',
+        description: 'Keep Disciple of Grace in play through repeated Pestilence activations. Use Congregate before clearing the board.',
+      },
+      {
+        name: 'Crab and Study',
+        colors: ['U', 'R'],
+        keyCard: 'Hermetic Study',
+        description: 'Enchant Horseshoe Crab with Hermetic Study. Spend blue mana to untap it and finish larger targets with Shower of Sparks.',
+      },
+      {
+        name: 'Graveyard Harvest',
+        colors: ['B', 'G'],
+        keyCard: 'Fecundity',
+        description: 'Sacrifice expendable creatures to Phyrexian Ghoul with Fecundity in play. Rebuild with Victimize.',
+      },
+      {
+        name: 'First Strike',
+        colors: ['R', 'W'],
+        keyCard: 'Angelic Page',
+        description: 'Boost Pegasus Charger with Angelic Page before first strike damage. Use Heat Ray to remove a larger blocker.',
+      },
+      {
+        name: 'Untapped Mana',
+        colors: ['G', 'U'],
+        keyCard: 'Peregrine Drake',
+        description: 'Enchant a land with Fertile Ground. Untap it with Peregrine Drake to cast another spell in the same turn.',
+      },
+    ],
+  },
   FUT: {
     setCode: 'FUT',
     setName: 'Future Sight',
