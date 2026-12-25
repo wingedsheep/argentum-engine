@@ -188,6 +188,17 @@ class CollectionTest : RulesTest({
             you.does(bear) { Effects.Pipeline { exile(gather(CardSource.ChosenTargets)) } }
             bear.zone shouldBe Zone.EXILE
         }
+        rule("608.2h", "an effect can identify the last controller of a permanent it just exiled") {
+            val stolen = opponent.controls(creature(2, 2))
+            you.does(stolen) { Effects.GainControl(it) }
+            you.does(stolen) { Effects.Pipeline {
+                exile(gather(CardSource.ChosenTargets))
+                val mine = filter(gather(CardSource.ChosenTargets), Filter.Any.youControl().currentlyIn(Zone.EXILE))
+                run(Effects.GainLife(mine.count))
+            } }
+            stolen.zone shouldBe Zone.EXILE
+            you.life shouldBe 21
+        }
         fact("what this effect put onto the battlefield") {
             val bear = you.controls(creature(1, 1))
             you.does(

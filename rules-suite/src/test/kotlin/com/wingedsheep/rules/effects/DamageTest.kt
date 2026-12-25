@@ -78,6 +78,15 @@ class DamageTest : RulesTest({
                 }
                 opponent.life shouldBe 24
             }
+            rule("108.4", "a card dealing damage from exile ignores its former controller's bonus for $scope") {
+                opponent.controls(bonus)
+                val source = opponent.controls(creature(2, 2))
+                you.does(source) { Effects.Exile(it) }
+                source.zone shouldBe Zone.EXILE
+                val victim = wall(4)
+                you.does(source, victim) { from, to -> Effects.DealDamage(2, to, damageSource = from) }
+                victim.damage shouldBe 2
+            }
             rule("608.2h", "a creature exiled to activate its own ability still gets the bonus for $scope") {
                 you.controls(bonus)
                 val source = you.controls(creature(2, 2) {

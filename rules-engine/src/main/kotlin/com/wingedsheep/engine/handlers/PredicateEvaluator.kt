@@ -970,7 +970,7 @@ class PredicateEvaluator(
         fun colors(): Set<String> {
             val colors = projectedValues?.colors ?: projected.offBattlefieldColors(entityId)
                 ?: card.colors.map { it.name }.toSet()
-            return if (context?.damageColorSource == entityId) projected.damageColors(colors) else colors
+            return if (context?.damageSourceId == entityId) projected.damageColors(colors) else colors
         }
         // A graveyard card under "Cards in graveyards lose all abilities" (Yixlid Jailer) has none.
         fun lostInGraveyard() = projectedValues == null && projected.hasLostAbilitiesInGraveyard(entityId)
@@ -1957,9 +1957,15 @@ class PredicateEvaluator(
             ControllerPredicate.ControlledByTargetPlayer,
             ControllerPredicate.ControlledByTriggeringPlayer,
             is ControllerPredicate.ControlledByReferencedPlayer -> {
-                // A live card in exile can retain its initial ControllerComponent through a mill.
-                // It has no controller (CR 108.4). A departed source uses matchesSnapshot instead.
-                if (state.logicalZone(entityId)?.zoneType == Zone.EXILE) return false
+                if (state.logicalZone(entityId)?.zoneType == Zone.EXILE) {
+                    // A card dealing damage from exile has no controller (CR 108.4). A departed
+                    // damage source instead uses matchesSnapshot. A resolving effect can still
+                    // ask who controlled a permanent it just exiled (CR 608.2h).
+                    if (context.damageSourceId == entityId) return false
+                    val lastController = container.get<LastKnownPermanentComponent>()?.snapshot?.controllerId
+                        ?: return false
+                    return playerMatchesControlLeaf(state, projected, lastController, predicate, context)
+                }
                 // Use projected controller if available; otherwise fall back to the base
                 // ControllerComponent, for stack objects (spells and abilities) the controllerId
                 // stored on their stack components, and for a departed permanent its last-known one.
@@ -3724,8 +3730,8 @@ data class PredicateContext(
      * relative to what's being damaged (Well-Laid Plans).
      */
     val recipientId: EntityId? = null,
-    /** The source whose colors are being queried by a damage replacement (Ghostly Flame). */
-    val damageColorSource: EntityId? = null,
+    /** Source whose colors and control are being tested by a damage replacement. */
+    val damageSourceId: EntityId? = null,
     /**
      * Last-known information for [sourceId] when the source has left the battlefield, threaded into
      * the [EffectContext] that [PredicateEvaluator.evaluateDynamicCap] reconstructs so a

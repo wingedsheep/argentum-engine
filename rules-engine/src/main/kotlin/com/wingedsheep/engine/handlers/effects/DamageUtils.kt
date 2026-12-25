@@ -1730,7 +1730,7 @@ object DamageUtils {
         if (filter == GameObjectFilter.Any) return true
         if (sourceId == null) return false
         val context = PredicateContext(
-            controllerId = hostControllerId, sourceId = hostId, recipientId = recipientId, damageColorSource = sourceId
+            controllerId = hostControllerId, sourceId = hostId, recipientId = recipientId, damageSourceId = sourceId
         )
         if (sourceSnapshot == null) return predicateEvaluator.matches(state, projected, sourceId, filter, context)
         val colors = sourceSnapshot.colors?.let(projected::damageColors)
