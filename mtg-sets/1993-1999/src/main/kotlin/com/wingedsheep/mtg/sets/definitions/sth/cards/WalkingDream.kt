@@ -25,7 +25,11 @@ val WalkingDream = card("Walking Dream") {
 
     staticAbility {
         condition = Conditions.CompareAmounts(
-            DynamicAmounts.battlefield(Player.EachOpponent, GameObjectFilter.Creature).count(),
+            // Any single opponent with two creatures, not the opponents' creatures added together.
+            DynamicAmounts.greatestAmongPlayers(
+                DynamicAmounts.battlefield(Player.You, GameObjectFilter.Creature).count(),
+                players = Player.EachOpponent
+            ),
             ComparisonOperator.GTE, 2
         )
         ability = UntapLimitPerStep(GameObjectFilter.Permanent.sourceItself(), 0)

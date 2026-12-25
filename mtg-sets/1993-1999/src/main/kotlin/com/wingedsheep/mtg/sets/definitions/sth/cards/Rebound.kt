@@ -3,6 +3,8 @@ package com.wingedsheep.mtg.sets.definitions.sth.cards
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.ChangedTargets
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
 
@@ -13,8 +15,11 @@ val Rebound = card("Rebound") {
     oracleText = "Change the target of target spell that targets only a player. The new target must be a player."
 
     spell {
-        val t = target(TargetFilter.SpellOnStack.withSingleTarget().targetsPlayer(Player.Any))
-        effect = Effects.ChangeTarget(newTargetMustBePlayer = true, spell = t)
+        val t = target(
+            // One object for every "target", and that object is a player.
+            TargetFilter.SpellOnStack.targetsOnly(GameObjectFilter.Any, includePlayers = true).targetsPlayer(Player.Any)
+        )
+        effect = Effects.ChangeTarget(newTargetMustBePlayer = true, spell = t, changes = ChangedTargets.ALL)
     }
 
     metadata {

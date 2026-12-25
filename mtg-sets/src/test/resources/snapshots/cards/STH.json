@@ -3882,10 +3882,23 @@
                     ]
                 },
                 {
+                    "type": "FilterCollection",
+                    "from": "stored0",
+                    "filter": {
+                        "statePredicates": [
+                            {
+                                "type": "InZone",
+                                "zone": "Graveyard"
+                            }
+                        ]
+                    },
+                    "storeMatching": "matching1"
+                },
+                {
                     "type": "ForEach",
                     "space": {
                         "type": "IterationSpace.Collection",
-                        "collection": "stored0"
+                        "collection": "matching1"
                     },
                     "body": {
                         "type": "CreateToken",
@@ -4731,7 +4744,8 @@
             "spell": {
                 "type": "BoundVariable",
                 "name": "t0"
-            }
+            },
+            "changes": "ALL"
         },
         "targetRequirements": [
             {
@@ -4740,12 +4754,15 @@
                     "baseFilter": {
                         "cardPredicates": [
                             {
+                                "type": "TargetsMatching",
+                                "subfilter": {},
+                                "only": true,
+                                "includePlayers": true
+                            },
+                            {
                                 "type": "TargetsPlayer",
                                 "player": "Any"
                             }
-                        ],
-                        "statePredicates": [
-                            "HasSingleTarget"
                         ]
                     },
                     "zone": "Stack"
@@ -5581,7 +5598,12 @@
                         "type": "BoundVariable",
                         "name": "t0"
                     },
-                    "newTargetMustBeCreature": true
+                    "changes": "ALL",
+                    "newTargetFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ]
+                    }
                 },
                 "targetRequirements": [
                     {
@@ -5598,11 +5620,9 @@
                                             "statePredicates": [
                                                 "IsSource"
                                             ]
-                                        }
+                                        },
+                                        "only": true
                                     }
-                                ],
-                                "statePredicates": [
-                                    "HasSingleTarget"
                                 ],
                                 "anyOf": [
                                     {},
@@ -7653,9 +7673,13 @@
                 "condition": {
                     "type": "Compare",
                     "left": {
-                        "type": "AggregateBattlefield",
-                        "player": "EachOpponent",
-                        "filter": "creature"
+                        "type": "GreatestAmongPlayers",
+                        "players": "EachOpponent",
+                        "inner": {
+                            "type": "AggregateBattlefield",
+                            "player": "You",
+                            "filter": "creature"
+                        }
                     },
                     "operator": "GTE",
                     "right": {

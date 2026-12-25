@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.sth.cards
 
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.card
@@ -20,8 +21,10 @@ val MoggInfestation = card("Mogg Infestation") {
             val destroyed = runStoringCollection {
                 Effects.DestroyAll(GameObjectFilter.Creature.targetPlayerControls(), storeDestroyedAs = it)
             }
+            // A creature exiled instead (Rest in Peace) was destroyed but didn't die.
+            val died = filter(destroyed, GameObjectFilter.Any.currentlyIn(Zone.GRAVEYARD))
             run(Effects.ForEachInCollection(
-                destroyed,
+                died,
                 Effects.CreateToken(1, 1, setOf(Color.RED), setOf("Goblin"), count = 2, controller = t)
             ))
         }

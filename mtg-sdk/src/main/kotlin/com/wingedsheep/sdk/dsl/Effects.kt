@@ -6322,7 +6322,8 @@ object Effects {
      * with no choice of new target. With [to], a spell or ability with several targets has one of
      * them changed — the controller picks which (Spellskite's "change a target"). Pass
      * [changes] = `ChangedTargets.ALL` beside a `targetsOnly(…)` filter, so a spell that names its
-     * one object several times has every target changed (Muck Drubb, Torchling).
+     * one object several times has every target changed (Muck Drubb, Torchling). [newTargetFilter]
+     * is "the new target must be a creature" (Silver Wyvern): a permanent on the battlefield matching it.
      */
     fun ChangeTarget(
         newTargetMustBePlayer: Boolean = false,
@@ -6330,8 +6331,8 @@ object Effects {
         to: EffectTarget? = null,
         spell: EffectTarget = EffectTarget.ContextTarget(0),
         changes: ChangedTargets = ChangedTargets.ONE,
-        newTargetMustBeCreature: Boolean = false,
-    ): Effect = ChangeTargetEffect(newTargetMustBePlayer, onlyIfCurrentTargetIsController, to, spell, changes, newTargetMustBeCreature)
+        newTargetFilter: GameObjectFilter? = null,
+    ): Effect = ChangeTargetEffect(newTargetMustBePlayer, onlyIfCurrentTargetIsController, to, spell, changes, newTargetFilter)
 
     /**
      * Reselect the target of the triggering spell or ability at random.

@@ -1808,6 +1808,7 @@ class ZoneTransitionService(
                 newState = stampDoubleFacedFrontFace(newState, cardRegistry, entityId)
                 newState = com.wingedsheep.engine.handlers.effects.copy.EffectCopyEntry.apply(newState, entityId, choice)
             }
+            newState = com.wingedsheep.engine.mechanics.GraveyardText.apply(newState, entityId, destControllerId, cardRegistry)
         }
         newState = newState.addToZone(destZoneKey, entityId)
         if (!options.faceDown) options.entersWith?.takeIf {

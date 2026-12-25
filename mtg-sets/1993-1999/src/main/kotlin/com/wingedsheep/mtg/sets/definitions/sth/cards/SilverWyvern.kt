@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.ChangedTargets
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 val SilverWyvern = card("Silver Wyvern") {
@@ -22,9 +23,10 @@ val SilverWyvern = card("Silver Wyvern") {
 
     activatedAbility {
         cost = Costs.Mana("{U}")
-        val t = target(TargetFilter.SpellOrAbilityOnStack.withSingleTarget()
-            .targetsMatching(GameObjectFilter.Permanent.sourceItself()))
-        effect = Effects.ChangeTarget(newTargetMustBeCreature = true, spell = t)
+        val t = target(TargetFilter.SpellOrAbilityOnStack.targetsOnly(GameObjectFilter.Permanent.sourceItself()))
+        effect = Effects.ChangeTarget(
+            spell = t, changes = ChangedTargets.ALL, newTargetFilter = GameObjectFilter.Creature
+        )
     }
 
     metadata {

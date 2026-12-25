@@ -4,6 +4,7 @@ import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutorRegistry
 import com.wingedsheep.engine.handlers.effects.copy.withCopyIdentity
+import com.wingedsheep.engine.state.components.identity.revertTextBoxExchange
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.registry.CardRegistry
@@ -142,6 +143,8 @@ internal class PermanentSpellResolver(
         val offStack = if (spellId in state.stack) state.removeFromStack(spellId)
         else state.withoutObjectGrants(spellId).withoutObjectKeywordGrants(spellId)
         var newState = com.wingedsheep.engine.mechanics.CastCharacteristics.end(offStack, spellId)
+        // So does text it took on for the entry, before the copy it sits on top of.
+        newState = newState.updateEntity(spellId) { it.revertTextBoxExchange(cardRegistry) }
         // A spell that took on a copied identity as it would enter (a Clone copying Mox Diamond)
         // is its printed card again once it goes elsewhere (CR 400.7).
         val copyOf = container.get<com.wingedsheep.engine.state.components.identity.CopyOfComponent>()
@@ -229,13 +232,18 @@ internal class PermanentSpellResolver(
     }
 
     private fun resolveRemainingEntry(
-        state: GameState,
+        resolvingState: GameState,
         spellId: EntityId,
         spellComponent: SpellOnStackComponent,
-        cardComponent: CardComponent?,
+        resolvingCard: CardComponent?,
         entryPaid: Boolean = false,
     ): ExecutionResult {
-        val controllerId = entryController(state, spellId, spellComponent)
+        val controllerId = entryController(resolvingState, spellId, spellComponent)
+        // Text it would have on the battlefield (Volrath's Shapeshifter) supplies the choices and
+        // replacements below (CR 614.12).
+        val state = if (spellComponent.castFaceDown) resolvingState
+            else com.wingedsheep.engine.mechanics.GraveyardText.apply(resolvingState, spellId, controllerId, cardRegistry)
+        val cardComponent = if (state === resolvingState) resolvingCard else state.getEntity(spellId)?.get<CardComponent>()
         val ownerId = cardComponent?.ownerId ?: controllerId
         val cardDef = cardComponent?.cardDefinitionId?.let { cardRegistry.getCard(it) }
         // A battlefield-entry replacement that sends it elsewhere instead — Hallowed Moonlight's
