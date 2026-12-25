@@ -16,6 +16,7 @@ import com.wingedsheep.sdk.scripting.values.*
 import com.wingedsheep.sdk.dsl.Targets
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
+import io.kotest.matchers.string.shouldContain
 
 /** Keywords that count turns: the permanent must be paid for, or runs out. */
 class UpkeepKeywordsTest : RulesTest({
@@ -63,6 +64,117 @@ class UpkeepKeywordsTest : RulesTest({
             resolve()
             halls.counters(CounterType.AGE) shouldBe 0
             halls.inGraveyard shouldBe true
+        }
+
+        /** The upkeep trigger resolves with [age] counters on the permanent, the new one included. */
+        fun Game.upkeepWithAge(cost: String, age: Int, costText: String = cost): Obj {
+            val permanent = you.controls(enchantment { cumulativeUpkeep(ManaCost.parse(cost), costText) })
+            if (age > 1) permanent.withCounters(CounterType.AGE, age - 1)
+            myNextUpkeep()
+            return permanent
+        }
+
+        rule("107.4h", "{S} can't be paid by a nonsnow land") {
+            repeat(3) { you.controls(land("Basic Land — Plains")) }
+            upkeepWithAge("{S}", age = 1).inGraveyard shouldBe true
+        }
+        rule("702.24a", "{S} is paid by one snow source for each age counter") {
+            val snow = List(3) { you.controls(land("Basic Snow Land — Plains")) }
+            val plain = you.controls(land("Basic Land — Plains"))
+            val permanent = upkeepWithAge("{S}", age = 3)
+            yes()
+            permanent.onBattlefield shouldBe true
+            snow.all { it.isTapped } shouldBe true
+            plain.isTapped shouldBe false
+        }
+        rule("702.24a", "is sacrificed with too few snow sources, and none of them is tapped") {
+            val snow = List(2) { you.controls(land("Basic Snow Land — Plains")) }
+            you.controls(land("Basic Land — Plains"))
+            upkeepWithAge("{S}", age = 3).inGraveyard shouldBe true
+            snow.none { it.isTapped } shouldBe true
+        }
+        rule("702.24a", "floating snow mana and a snow land pay {S}{S} together") {
+            val first = you.controls(land("Basic Snow Land — Plains"))
+            val permanent = you.controls(enchantment { cumulativeUpkeep(ManaCost.parse("{S}")) })
+            permanent.withCounters(CounterType.AGE, 1)
+            advanceTo(Step.UPKEEP, opponent)
+            advanceTo(Step.UPKEEP, you)
+            val second = you.controls(land("Basic Snow Land — Island"))
+            you.activates(first)
+            resolve()
+            yes()
+            permanent.onBattlefield shouldBe true
+            (second.isTapped to you.floatingMana) shouldBe (true to 0)
+        }
+        rule("107.4h", "a snow Aura's additional mana pays for a second age counter") {
+            val snow = you.controls(land("Basic Snow Land — Plains"))
+            you.casts(permanent("Snow Enchantment — Aura") {
+                auraTarget = TargetObject(filter = TargetFilter.Land)
+                staticAbility { ability = AdditionalManaOnTap(amount = DynamicAmount.Fixed(1), anyColor = true) }
+            }, snow)
+            resolve()
+            val permanent = upkeepWithAge("{S}", age = 2)
+            yes()
+            (permanent.onBattlefield to snow.isTapped) shouldBe (true to true)
+        }
+        rule("702.24a", "an Aura's additional mana pays for a second age counter") {
+            val forest = you.controls(land("Basic Land — Forest"))
+            you.casts(aura(enchants = TargetFilter.Land) {
+                staticAbility { ability = AdditionalManaOnTap(color = Color.GREEN, amount = DynamicAmount.Fixed(1)) }
+            }, forest)
+            resolve()
+            val permanent = upkeepWithAge("{G}", age = 2)
+            yes()
+            (permanent.onBattlefield to forest.isTapped) shouldBe (true to true)
+        }
+        rule("702.24a", "an Aura's additional mana of any color pays for a second age counter") {
+            val forest = you.controls(land("Basic Land — Forest"))
+            you.resolves(aura(enchants = TargetFilter.Land) {
+                staticAbility { ability = AdditionalManaOnTap(amount = DynamicAmount.Fixed(1), anyColor = true) }
+            }, forest)
+            val permanent = upkeepWithAge("{G/W}", age = 2, costText = "{G} or {W}")
+            yes()
+            (permanent.onBattlefield to forest.isTapped) shouldBe (true to true)
+        }
+        rule("106.4", "mana beyond the cost stays in the pool, and is still snow") {
+            you.controls(land("Snow Land") {
+                activatedAbility {
+                    cost = Costs.Tap
+                    effect = Effects.AddMana(Color.GREEN, 2)
+                    manaAbility = true
+                }
+            })
+            val permanent = upkeepWithAge("{S}", age = 1)
+            yes()
+            (permanent.onBattlefield to you.floatingMana) shouldBe (true to 1)
+            you.pool.snowTotal shouldBe 1
+        }
+        rule("702.24a", "one land that makes two mana pays for two age counters") {
+            val garden = you.controls(land {
+                activatedAbility {
+                    cost = Costs.Tap
+                    effect = Effects.AddMana(Color.GREEN, 2)
+                    manaAbility = true
+                }
+            })
+            val permanent = upkeepWithAge("{G}", age = 2)
+            yes()
+            (permanent.onBattlefield to garden.isTapped) shouldBe (true to true)
+        }
+        rule("702.24a", "a choice of two colors is made separately for each age counter") {
+            val plains = you.controls(land("Basic Land — Plains"))
+            val island = you.controls(land("Basic Land — Island"))
+            val permanent = upkeepWithAge("{W/U}", age = 2, costText = "{W} or {U}")
+            pending<YesNoDecision>().prompt shouldContain "{W} or {U} for each age counter"
+            yes()
+            permanent.onBattlefield shouldBe true
+            (plains.isTapped to island.isTapped) shouldBe (true to true)
+        }
+        rule("702.24a", "a choice of two colors can't be paid with a third") {
+            val plains = you.controls(land("Basic Land — Plains"))
+            you.controls(land("Basic Land — Swamp"))
+            upkeepWithAge("{W/U}", age = 2, costText = "{W} or {U}").inGraveyard shouldBe true
+            plains.isTapped shouldBe false
         }
     }
 

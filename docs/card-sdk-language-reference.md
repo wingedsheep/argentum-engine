@@ -17844,9 +17844,12 @@ MacCready, Lamplight Mayor (granted).
   countersOn(Self, AGE) × perCounter, color), then = Nothing, otherwise = SacrificeTarget(Self))`. The total is
   counted at resolution, after the new counter, and paid all-or-nothing; an unaffordable total skips straight to
   the sacrifice. Multiple calls trigger separately and each counts every age counter (CR 702.24b).
-  The helper accepts generic and colored mana in any combination: it pays
+  The helper accepts generic, colored, hybrid and snow (`{S}`) mana in any combination: it pays
   `Effects.PayDynamicMana(ageCounters, costPerUnit = cost)`, the entire cost once per age counter.
   Firestorm Hellkite with two age counters requires two blue and two red mana in one payment.
+  For a printed choice such as "Cumulative upkeep {G} or {W}", pass one hybrid pip and the printed wording:
+  `cumulativeUpkeep(ManaCost.parse("{G/W}"), costText = "{G} or {W}")`. The color is chosen separately for each
+  age counter (Arctic Nishoba).
   For a token, pair `Keyword.CUMULATIVE_UPKEEP` with
   `triggeredAbilities = listOf(cumulativeUpkeepAbility(ManaCost.parse("{G}")))` (Splintering Wind).
   For a separate targeted trigger when the mana cost goes unpaid, supply

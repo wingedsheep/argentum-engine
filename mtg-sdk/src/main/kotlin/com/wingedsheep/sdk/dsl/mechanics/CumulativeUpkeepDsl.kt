@@ -32,23 +32,29 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount
  * Multiple calls add multiple abilities, which trigger separately and each count *all* the age
  * counters on the permanent when they resolve (CR 702.24b).
  *
- * The full mana cost is paid at once, including mixed costs such as {U}{R}.
+ * The full mana cost is paid at once, including mixed costs such as {U}{R}. A choice of colors
+ * ("cumulative upkeep {W} or {U}") is one hybrid pip, so the choice is made separately for each age
+ * counter (CR 702.24a); pass the printed wording as [costText].
  */
 fun CardBuilder.cumulativeUpkeep(
     cost: ManaCost,
+    costText: String = cost.toString(),
     whenUnpaid: (TargetedEffectBuilder.(ageCounters: DynamicAmount) -> Unit)? = null
 ) {
-    triggeredAbilities += cumulativeUpkeepAbility(cost, whenUnpaid)
+    triggeredAbilities += cumulativeUpkeepAbility(cost, costText, whenUnpaid)
     keywordSet.add(Keyword.CUMULATIVE_UPKEEP)
 }
 
 /** The same cumulative upkeep trigger for a token's copiable abilities. */
 fun cumulativeUpkeepAbility(
     cost: ManaCost,
+    costText: String = cost.toString(),
     whenUnpaid: (TargetedEffectBuilder.(ageCounters: DynamicAmount) -> Unit)? = null
 ): TriggeredAbility {
-    require(cost.cmc > 0 && cost.symbols.all { it is ManaSymbol.Generic || it is ManaSymbol.Colored }) {
-        "Cumulative upkeep requires a positive generic or colored mana cost"
+    require(cost.cmc > 0 && cost.symbols.all {
+        it is ManaSymbol.Generic || it is ManaSymbol.Colored || it is ManaSymbol.Hybrid || it is ManaSymbol.Snow
+    }) {
+        "Cumulative upkeep requires a positive mana cost of generic, colored, hybrid or snow symbols"
     }
     val age = DynamicAmounts.countersOn(EffectTarget.Self, CounterType.AGE)
     val sacrifice = Effects.SacrificeTarget(EffectTarget.Self)
@@ -68,9 +74,9 @@ fun cumulativeUpkeepAbility(
                 cost = Effects.PayDynamicMana(age, costPerUnit = cost, cumulativeUpkeep = true),
                 then = Effects.Nothing,
                 otherwise = unpaid,
-                descriptionOverride = "Pay cumulative upkeep ($cost for each age counter), or sacrifice this permanent?",
+                descriptionOverride = "Pay cumulative upkeep ($costText for each age counter), or sacrifice this permanent?",
             )
-        description = "Cumulative upkeep $cost (At the beginning of your upkeep, put an age counter on " +
+        description = "Cumulative upkeep $costText (At the beginning of your upkeep, put an age counter on " +
             "this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)"
     }
 }
