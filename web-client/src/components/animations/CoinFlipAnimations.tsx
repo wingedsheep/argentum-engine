@@ -179,7 +179,7 @@ function CoinFlipAnimationCard({
           boxShadow: '0 2px 8px rgba(0, 0, 0, 0.5)',
         }}
       >
-        {sharedLabel ? `${animation.sourceName} — Coin flips` : label}
+        {sharedLabel ? `${animation.sourceName} — ${animation.isOpponent ? 'Opponent’s coin' : 'Coin'} flips` : label}
       </div>}
     </div>
   )

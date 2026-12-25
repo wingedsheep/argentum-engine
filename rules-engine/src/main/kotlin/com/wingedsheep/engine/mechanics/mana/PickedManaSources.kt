@@ -77,9 +77,12 @@ internal fun ManaPool.withTapBonuses(solution: ManaSolution, cost: ManaCost, con
     var pool = withReservedSnowBonus(solution)
     for (source in solution.sources) {
         for ((color, amount) in source.fixedBonusMana) pool = pool.add(color, amount)
+        if (source.bonusManaColorlessPerTap > 0) pool = pool.addColorless(source.bonusManaColorlessPerTap)
     }
     for (excess in solution.activationPayerExcess.values) pool = pool.addProduction(excess)
-    val (flexible, fixed) = solution.activationCostMana.partition { it.anyColor && it.countsTowardSpent }
+    // A source with a fixed-color bonus beside an any-color one has the former credited above.
+    val choosing = solution.sources.filter { it.anyColorBonus > 0 }.mapTo(HashSet()) { it.entityId }
+    val (flexible, fixed) = solution.activationCostMana.partition { it.anyColor && it.countsTowardSpent && it.sourceId in choosing }
     for (unit in fixed) pool = pool.without(unit)
     val flexibleUnits = solution.sources.sumOf { source ->
         if (source.anyColorBonus == 0) 0
@@ -188,7 +191,8 @@ internal class PickedManaSources(
     private fun tapOne(option: ManaSourceOption, source: ManaSource) {
         val tag = ManaProvenanceTracker.sourceTag(state, source.entityId)
         for ((color, amount) in source.fixedBonusMana) cover(color, amount)
-        val color = neededColor(source.availableColorsFor(context), stillNeeded, context) { source.amountFor(it) }
+        if (source.bonusManaColorlessPerTap > 0) cover(null, source.bonusManaColorlessPerTap)
+        val color = kindToMake(source)
         val amount = source.amountFor(color)
         val (tapped, tapEvents) = ManaPaymentWindow.tapOrSacrifice(services, state, option, playerId,
             ManaAbilityLifeCost.creditedProduction(setOfNotNull(color), amount + source.compositeBonusMana.values.sum()))
@@ -206,11 +210,28 @@ internal class PickedManaSources(
         }
         val bonusColor = source.bonusManaColor
         if (bonusColor != null && source.bonusManaPerTap > 0) made.add(bonusColor, source.bonusManaPerTap, null, null)
+        if (source.bonusManaColorlessPerTap > 0) made.add(null, source.bonusManaColorlessPerTap, null, null)
         repeat(source.anyColorBonus) {
             val chosen = neededColor(Color.entries, stillNeeded, context) ?: return@repeat
             cover(chosen, 1)
             made.add(chosen, 1, null, null)
         }
+    }
+
+    /**
+     * The color [source] makes for what is still needed, or null for its colorless mana: that when it
+     * pays more (Temple of the False God under Urborg), or as much without a pain land's damage.
+     */
+    private fun kindToMake(source: ManaSource): Color? {
+        val color = neededColor(source.availableColorsFor(context), stillNeeded, context) { source.amountFor(it) }
+        if (color == null || !source.producesColorless || source.differentColors) return color
+        fun leaves(kind: Color?): Int {
+            val amount = source.amountFor(kind)
+            val made = if (kind == null) ManaPool().addColorless(amount) else ManaPool().add(kind, amount)
+            return made.payPartial(stillNeeded, context).remainingCost.cmc
+        }
+        val difference = leaves(null) - leaves(color)
+        return if (difference < 0 || difference == 0 && (source.colorPainCost[color] ?: 0) > source.colorlessPainCost) null else color
     }
 
     /** "Two mana of different colors": each unit a color the cost still wants, none twice. */

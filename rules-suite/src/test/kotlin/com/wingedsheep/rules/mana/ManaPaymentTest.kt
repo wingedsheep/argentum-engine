@@ -136,6 +136,56 @@ class ManaPaymentTest : RulesTest({
         }
     }
 
+    section("Picked by hand") {
+        /** You may pay [price] to gain 5 life, by tapping [picked]. */
+        fun Game.pays(price: String, vararg picked: Obj) {
+            you.casts(spell(Effects.MayPay(ManaCost.parse(price), gainLife(5))))
+            resolveTop()
+            if (decision is YesNoDecision) yes()
+            payWith(*picked)
+            resolve()
+            (you.life to you.floatingMana) shouldBe (25 to 0)
+        }
+        rule("106.1", "a land that makes {B} or {C}{C} makes the {C}{C} when that is what pays") {
+            pays("{2}", you.controls(land {
+                activatedAbility { this.cost = Costs.Tap; effect = Effects.AddMana(Color.BLACK); manaAbility = true }
+                activatedAbility { this.cost = Costs.Tap; effect = Effects.AddColorlessMana(2); manaAbility = true }
+            }))
+        }
+        rule("106.1", "a pain land pays {C} with its colorless mana, and generic mana without the damage") {
+            for (price in listOf("{C}", "{1}")) {
+                val before = you.life
+                pays(price, you.controls(land {
+                    activatedAbility {
+                        this.cost = Costs.Tap
+                        effect = Effects.AddMana(Color.RED) then Effects.DealDamage(1, EffectTarget.Controller)
+                        manaAbility = true
+                    }
+                    activatedAbility { this.cost = Costs.Tap; effect = Effects.AddColorlessMana(1); manaAbility = true }
+                }))
+                you.does(Effects.LoseLife(you.life - before, EffectTarget.Controller))
+            }
+        }
+        fun Game.waste() = you.controls(land { activatedAbility { this.cost = Costs.Tap; effect = Effects.AddColorlessMana(1); manaAbility = true } })
+        fun colorlessBonus() = static(AdditionalManaOnSourceTap(
+            sourceFilter = Filter.Permanent.youControl(), color = null, whenProducing = TappedForManaType.COLORLESS))
+        rule("605.4a", "an additional {C} for tapping it for {C} pays too") {
+            you.controls(colorlessBonus())
+            pays("{2}", waste())
+        }
+        rule("605.4a", "an additional {C} pays a source's own {1} when it's all paid for you") {
+            you.controls(colorlessBonus())
+            val sources = listOf(waste(), you.controls(filter()))
+            you.casts(spell(Effects.MayPay(ManaCost.parse("{C}{B}"), gainLife(5))))
+            resolveTop()
+            if (decision is YesNoDecision) yes()
+            pay()
+            resolve()
+            sources.all { it.isTapped } shouldBe true
+            (you.life to you.floatingMana) shouldBe (25 to 1)
+        }
+    }
+
     section("Paid for you") {
         rule("602.2b", "a source with a mana cost of its own has it paid too, unlike when picked") {
             val sources = listOf(you.controls(forest()), you.controls(filter()))

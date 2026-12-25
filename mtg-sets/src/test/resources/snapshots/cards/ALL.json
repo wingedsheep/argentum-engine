@@ -9720,21 +9720,41 @@
                             "gate": {
                                 "type": "Gate.WhenCondition",
                                 "condition": {
-                                    "type": "Compare",
-                                    "left": {
-                                        "type": "AggregateZone",
-                                        "player": "You",
-                                        "zone": "Library"
-                                    },
-                                    "operator": "GTE",
-                                    "right": {
-                                        "type": "EntityProperty",
-                                        "entity": "Self",
-                                        "numericProperty": {
-                                            "type": "CounterCount",
-                                            "counterType": "AGE"
+                                    "type": "Any",
+                                    "conditions": [
+                                        {
+                                            "type": "Not",
+                                            "condition": {
+                                                "type": "EntityMatches",
+                                                "entity": "Self",
+                                                "filter": {
+                                                    "statePredicates": [
+                                                        {
+                                                            "type": "HasCounter",
+                                                            "counterType": "AGE"
+                                                        }
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "type": "Compare",
+                                            "left": {
+                                                "type": "AggregateZone",
+                                                "player": "You",
+                                                "zone": "Library"
+                                            },
+                                            "operator": "GTE",
+                                            "right": {
+                                                "type": "EntityProperty",
+                                                "entity": "Self",
+                                                "numericProperty": {
+                                                    "type": "CounterCount",
+                                                    "counterType": "AGE"
+                                                }
+                                            }
                                         }
-                                    }
+                                    ]
                                 }
                             },
                             "then": {

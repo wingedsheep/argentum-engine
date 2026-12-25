@@ -41,12 +41,21 @@ class BalduvianFallenScenarioTest : FunSpec({
     val blueBlack = manaLand("Test Blue-Black Land", Effects.AddMana(Color.BLUE), Effects.AddMana(Color.BLACK))
     val anyColor = manaLand("Test Any-Color Land", Effects.AddAnyColorMana(1))
     val doubleBlack = manaLand("Test Double-Black Land", Effects.AddMana(Color.BLACK, 2))
+    val blackRedFilter = card("Test Black-Red Filter") {
+        typeLine = "Land"
+        activatedAbility {
+            cost = Costs.Composite(Costs.Mana("{1}"), Costs.Tap)
+            effect = Effects.AddMana(Color.BLACK) then Effects.AddMana(Color.RED)
+            manaAbility = true
+            timing = TimingRule.ManaAbility
+        }
+    }
     val wastes = manaLand("Test Colorless Land", Effects.AddColorlessMana(1))
 
     /** My next upkeep, with a Fallen that had [age] counters and [lands] of mine untapped. */
     class Table(age: Int, vararg lands: String, beforeResolving: Table.() -> Unit = {}) {
         val d = GameTestDriver().apply {
-            registerCards(TestCards.all + listOf(BalduvianFallen, blueBlack, anyColor, doubleBlack, wastes))
+            registerCards(TestCards.all + listOf(BalduvianFallen, blueBlack, anyColor, doubleBlack, wastes, blackRedFilter))
         }
         val me: EntityId
         val fallen: EntityId
@@ -169,6 +178,34 @@ class BalduvianFallenScenarioTest : FunSpec({
         t.size shouldBe (4 to 5)
         t.pool.green shouldBe 1
         t.pool.red shouldBe 0
+        t.tapped shouldBe emptyList()
+    }
+
+    test("a land that needs {1} for its black and red mana can't be picked to pay with it for free") {
+        val t = Table(1, "Test Black-Red Filter", "Island", "Island")
+        t.yes()!!.availableSources.map { it.entityId } shouldContainExactlyInAnyOrder t.lands.drop(1)
+        t.respond(listOf(t.lands[0])).error shouldNotBe null
+        t.tapped shouldBe emptyList()
+        t.autoPay()
+        t.size shouldBe (5 to 5)
+        t.tapped.size shouldBe 2
+    }
+
+    test("after tapping a land by hand, the suggestion still prefers black and red") {
+        val t = Table(1, "Test Blue-Black Land", "Island", "Swamp")
+        t.yes()
+        val black = blueBlack.activatedAbilities.last()
+        t.d.submit(ActivateAbility(t.me, t.lands[0], black.id)).error shouldBe null
+        (t.d.pendingDecision as SelectManaSourcesDecision).autoPaySuggestion shouldBe listOf(t.lands[2])
+    }
+
+    test("floating mana of other colors is enough for auto-pay") {
+        val t = Table(1, "Swamp") { d.giveMana(me, Color.GREEN, 2) }
+        val window = t.yes()!!
+        window.autoPaySuggestion shouldBe emptyList()
+        window.autoPayable shouldBe true
+        t.autoPay()
+        t.size shouldBe (3 to 5)
         t.tapped shouldBe emptyList()
     }
 
