@@ -880,6 +880,11 @@ data class ChangeTargetEffect(
         if (newTargetMustBePlayer) append(". The new target must be a player")
         if (newTargetFilter != null) append(". The new target must be a ${newTargetFilter.description}")
     }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val replaced = newTargetFilter?.applyTextReplacement(replacer)
+        return if (replaced === newTargetFilter) this else copy(newTargetFilter = replaced)
+    }
 }
 
 /**
