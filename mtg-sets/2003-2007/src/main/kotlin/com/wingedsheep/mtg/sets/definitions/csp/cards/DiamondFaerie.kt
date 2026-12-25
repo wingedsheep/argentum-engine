@@ -23,6 +23,7 @@ val DiamondFaerie = card("Diamond Faerie") {
     activatedAbility {
         cost = Costs.Mana("{1}{S}")
         effect = Patterns.Group.modifyStatsForAll(1, 1, GroupFilter(GameObjectFilter.Creature.snow().youControl()))
+        description = "{1}{S}: Snow creatures you control get +1/+1 until end of turn."
     }
 
     metadata {

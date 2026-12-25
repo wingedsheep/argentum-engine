@@ -36,6 +36,8 @@ val ArcumDagsson = card("Arcum Dagsson") {
                     )
                 )
             )
+        description = "{T}: Target artifact creature's controller sacrifices it. That player may search their " +
+            "library for a noncreature artifact card, put it onto the battlefield, then shuffle."
     }
 
     metadata {

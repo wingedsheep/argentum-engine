@@ -95,7 +95,8 @@ function CoinFlipAnimationCard({
   // on top of each other. A lone coin keeps the centred position it has always had.
   const laneCount = animation.laneCount ?? 1
   const laneIndex = animation.laneIndex ?? 0
-  const laneSpacing = 170
+  // One coin per age counter can outgrow the screen, so a long row closes up.
+  const laneSpacing = Math.min(170, (window.innerWidth - 40) / laneCount)
   const laneOffset = (laneIndex - (laneCount - 1) / 2) * laneSpacing
 
   return (
@@ -162,7 +163,11 @@ function CoinFlipAnimationCard({
           borderRadius: 4,
           fontSize: 13,
           fontWeight: 600,
-          whiteSpace: 'nowrap',
+          // In a row of coins the label wraps inside its own lane instead of running over the next one.
+          whiteSpace: laneCount > 1 ? 'normal' : 'nowrap',
+          maxWidth: laneCount > 1 ? laneSpacing - 10 : undefined,
+          boxSizing: 'border-box',
+          textAlign: 'center',
           boxShadow: '0 2px 8px rgba(0, 0, 0, 0.5)',
         }}
       >

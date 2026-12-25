@@ -283,7 +283,7 @@ export function ManaSourceSelectionUI({
         {decision.canDecline && (
           <button
             onClick={handleDecline}
-            className={`${styles.confirmButton} ${styles.confirmButtonSmall}`}
+            className={`${styles.noButton} ${styles.confirmButtonSmall}`}
           >
             Decline
           </button>

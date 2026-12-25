@@ -40,6 +40,9 @@ val BalduvianWarlord = card("Balduvian Warlord") {
                 )
                 run(Effects.BecomeBlocking(creature, chosen.asTarget))
             }
+        description = "{T}: Remove target blocking creature from combat. Creatures it was blocking that hadn't " +
+            "become blocked by another creature this combat become unblocked, then it blocks an attacking creature " +
+            "of your choice."
     }
 
     metadata {
