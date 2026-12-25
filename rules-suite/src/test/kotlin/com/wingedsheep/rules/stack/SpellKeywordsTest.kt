@@ -117,6 +117,16 @@ class SpellKeywordsTest : RulesTest({
             resolve()
             you.life shouldBe 31
         }
+        for ((from, best) in listOf(Zone.HAND to 31, Zone.GRAVEYARD to 30)) rule("702.102a", "cast free from the ${from.name.lowercase()}, as ${if (from == Zone.HAND) "both halves too" else "one half only"}") {
+            val card = split(first = Keyword.FUSE).let { if (from == Zone.HAND) you.holds(it) else you.hasInGraveyard(it) }
+            you.does(Effects.Pipeline { run(Effects.CastFromCollectionWithoutPayingCost(chooseSpell(gather(from)))) })
+            if (decision is SelectCardsDecision) choose(card)
+            val ways = pending<ChooseOptionDecision>().options
+            ways shouldBe listOf("${card.name} (fused)", "Heads", "Tails").takeLast(if (from == Zone.HAND) 3 else 2)
+            chooseOption(if (from == Zone.HAND) ways.first() else ways.last())
+            resolve()
+            you.life shouldBe best
+        }
     }
 
     keyword(Keyword.AFTERMATH) {

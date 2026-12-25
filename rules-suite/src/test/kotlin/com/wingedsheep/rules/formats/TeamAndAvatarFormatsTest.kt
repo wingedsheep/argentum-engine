@@ -37,6 +37,16 @@ class TeamAndAvatarFormatsTest : RulesTest({
             you.resolves(damageSpell(30), seats[3])
             seats.map { it.hasLost } shouldBe listOf(false, false, true, true)
         }
+        rule("810.1", "and a teammate isn't an opponent", players = 4, format = Format.TwoHeadedGiant()) {
+            you.controls(enchantment { countsEach(Triggers.a().controlChanges(ControlChangeDirection.LOST, toOpponent = true)) })
+            for ((taker, counted) in listOf(seats[1] to 0, seats[2] to 1)) {
+                val bear = you.controls(creature(2, 2))
+                taker.does(bear) { Effects.GainControl(it) }
+                resolve()
+                bear.controller shouldBe taker
+                you.counters(CounterType.ENERGY) shouldBe counted
+            }
+        }
         rule("810.8d", "at 15 poison counters", players = 4, format = Format.TwoHeadedGiant()) {
             val enemy = seats[2]
             you.does(enemy) { Effects.AddCounters(CounterType.POISON, 14, it) }

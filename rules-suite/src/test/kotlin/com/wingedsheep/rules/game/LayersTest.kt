@@ -94,6 +94,13 @@ class LayersTest : RulesTest({
             you.controls(static(SetLandTypesForGroup(Group(Filter.Land), setOf("Forest"))))
             (swamp has Keyword.INDESTRUCTIBLE) shouldBe true
         }
+        rule("613.7a", "a card in a graveyard gives nothing once it has lost its abilities there") {
+            val bear = you.controls(creature(2, 2))
+            you.hasInGraveyard(creature(2, 2) { staticAbility { activeZones = setOf(Zone.GRAVEYARD); ability = GrantKeyword(Keyword.HASTE, Group(Filter.Creature)) } })
+            (bear has Keyword.HASTE) shouldBe true
+            you.controls(static(LoseAllAbilities.cardsInGraveyards()))
+            (bear has Keyword.HASTE) shouldBe false
+        }
         rule("613.8a", "one that asks for a keyword, or for no abilities, waits for one that gives a keyword") {
             val bear = you.controls(creature(2, 2))
             you.controls(static(GrantKeyword(Keyword.TRAMPLE, Group(Filter.Creature.withKeyword(Keyword.FLYING)))))

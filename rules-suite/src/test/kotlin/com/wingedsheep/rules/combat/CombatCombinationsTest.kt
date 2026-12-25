@@ -38,6 +38,16 @@ class CombatCombinationsTest : RulesTest({
             block(god to rhino)
             illegal { assign((rhino to god) to 1, (rhino to opponent) to 4) }
         }
+        rule("702.19f", "none is left over for a planeswalker that is gone, or for its controller") {
+            val rhino = you.controls(creature(5, 5, Keyword.TRAMPLE))
+            val walker = opponent.controls(planeswalker(3))
+            val wall = opponent.controls(creature(0, 9))
+            attack(rhino, defender = walker)
+            block(wall to rhino)
+            you.does(walker) { Effects.Destroy(it) }
+            combatDamage()
+            (wall.damage to opponent.life) shouldBe (5 to 20)
+        }
         rule("702.19b", "damage already marked on the blocker counts towards lethal") {
             val rhino = you.controls(creature(5, 5, Keyword.TRAMPLE))
             val wall = opponent.controls(creature(0, 4))
