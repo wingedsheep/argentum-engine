@@ -1,0 +1,1 @@
+- The AI drafts Judgment using six deck plans and card ratings, and can use Shaman’s Trance to cast an opponent’s flashback spell for lethal damage.

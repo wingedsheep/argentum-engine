@@ -2,6 +2,8 @@ package com.wingedsheep.mtg.sets.definitions.jud
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.limited.BoosterStrategy
+import com.wingedsheep.sdk.limited.StandardBooster
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
@@ -10,7 +12,7 @@ import com.wingedsheep.sdk.model.TokenPrinting
 /**
  * Judgment (2002)
  *
- * The third and final set in the Odyssey block, set on the plane of Otaria.
+ * The third and final set in the Odyssey block, set on the continent of Otaria.
  *
  * Set Code: JUD
  * Release Date: May 27, 2002
@@ -22,7 +24,9 @@ object JudgmentSet : MtgSet {
     override val releaseDate = "2002-05-27"
     override val block = "Odyssey"
     override val basicLandsFallbackCode = "POR"
-    override val incomplete = true
+
+    // Each foil takes a slot of its own rarity (mtg.wtf/pack/jud).
+    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 11, mythicChance = 0.0)
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

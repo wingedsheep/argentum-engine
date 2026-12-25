@@ -89,6 +89,25 @@ object SetArchetypes {
                     "Efficient green creatures and white protection build a sturdy midrange board. Sir Shandlar, Lord Magnus and Torsten Von Ursus outclass the opponent's creatures in the late game."),
             )
         ),
+        "JUD" to SetSynergies(
+            setCode = "JUD",
+            setName = "Judgment",
+            archetypes = listOf(
+                Archetype("Phantom Counters", listOf(Color.GREEN, Color.WHITE),
+                    "Give Phantom Nomad another +1/+1 counter with Ironshell Beetle. Enchant it with Elephant Guide to keep it attacking even after its counters run out."),
+                Archetype("Birds", listOf(Color.WHITE, Color.BLUE),
+                    "Follow Suntail Hawk with Aven Fogbringer and race in the air. Count opposing Birds before playing Soulcatchers' Aerie, since its bonus helps them too.",
+                    creatureTypes = listOf("Bird")),
+                Archetype("Flying Bears", listOf(Color.GREEN, Color.BLUE),
+                    "Fill your graveyard with Mental Note to get four Bears from Grizzly Fate. Discard Wonder to Hapless Researcher and keep an Island in play to fly over blockers."),
+                Archetype("Tokens and Burn", listOf(Color.RED, Color.WHITE),
+                    "Attack with the Birds from Battle Screech and use Lava Dart to pick off small fliers. Cast Lead Astray before blocks to tap two creatures and push through the last few points."),
+                Archetype("Trample and First Strike", listOf(Color.RED, Color.GREEN),
+                    "Use Harvester Druid to cast Giant Warthog a turn early. Sacrifice Liberated Dwarf after blocks to let the Warthog trample over a 5/5 and survive with first strike."),
+                Archetype("Threshold Fliers", listOf(Color.BLUE, Color.BLACK),
+                    "Attack with Wormfang Drake while Mental Note fills your graveyard. At seven cards, Toxic Stench can take down even the biggest nonblack flier."),
+            )
+        ),
         "ONS" to SetSynergies(
             setCode = "ONS",
             setName = "Onslaught",
