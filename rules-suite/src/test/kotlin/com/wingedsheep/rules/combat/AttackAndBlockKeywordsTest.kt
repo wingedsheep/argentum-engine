@@ -119,10 +119,11 @@ class AttackAndBlockKeywordsTest : RulesTest({
             block(bear to beast)
         }
         fun Section.excused(words: String, by: Game.(Obj) -> Unit) = rule("509.1c", words) {
-            val beast = you.controls(creature(2, 2))
+            val beast = you.controls(creature(2, 2) { activatedAbility { cost = Costs.Free; val it = target(TargetFilter.Creature); effect = Effects.Provoke(it) } })
             val bear = opponent.controls(creature(2, 2))
             attack(beast)
-            you.does(bear) { Effects.Provoke(it) }
+            you.activates(beast, bear)
+            resolve()
             by(bear)
             block()
         }

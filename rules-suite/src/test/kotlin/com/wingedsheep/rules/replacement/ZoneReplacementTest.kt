@@ -97,12 +97,14 @@ class ZoneReplacementTest : RulesTest({
                 replacementEffect(RedirectZoneChange(Zone.LIBRARY, EventPattern.ZoneChangeEvent(to = Zone.GRAVEYARD), selfOnly = true, placement = ZonePlacement.Shuffled))
             }) { val it = target(TargetFilter.Creature); effect = Effects.Tap(it) }, at)
             val bear = you.controls(creature(2, 2))
+            you.controls(enchantment { countsEach(Triggers.you.shufflesLibrary()) })
             val countered = cast(bear)
             opponent.resolves(counterSpell, countered)
             val aimless = cast(bear)
             opponent.resolves(destroySpell, bear)
             resolve()
             listOf(countered, aimless).map { it.zone } shouldBe listOf(Zone.LIBRARY, Zone.LIBRARY)
+            you.counters(CounterType.ENERGY) shouldBe 2
         }
         fact("if you like, as an ability it was given") {
             val slivers = List(2) { you.controls(creature(1, 1, type = "Creature — Sliver")) }
