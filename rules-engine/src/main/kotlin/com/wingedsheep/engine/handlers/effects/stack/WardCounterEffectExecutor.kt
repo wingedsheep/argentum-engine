@@ -31,6 +31,8 @@ import com.wingedsheep.engine.mechanics.CompelledActionImmunity
 import com.wingedsheep.sdk.scripting.CompelledAction
 import com.wingedsheep.engine.mechanics.mana.CostCalculator
 import com.wingedsheep.engine.mechanics.mana.ManaSolver
+import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
+import com.wingedsheep.engine.mechanics.mana.isSatisfiedBy
 import com.wingedsheep.engine.legalactions.TapForGenericPermanentData
 import com.wingedsheep.engine.mechanics.mana.TapForGeneric
 import com.wingedsheep.engine.legalactions.utils.CostEnumerationUtils
@@ -461,7 +463,7 @@ class WardCounterEffectExecutor(
             manaSolver: ManaSolver = ManaSolver(zones.cardRegistry, zones.predicateEvaluator),
             waterbendPermanents: List<TapForGenericPermanentData>? = null
         ): Boolean {
-            if (manaSolver.canPay(state, payingPlayerId, manaCost)) return true
+            if (manaSolver.canPay(state, payingPlayerId, manaCost, spellContext = SpellPaymentContext.forResolutionCost(manaCost))) return true
             if (!waterbend) return false
             val costUtils = costEnumerationUtils(zones)
             val permanents = waterbendPermanents
@@ -760,10 +762,12 @@ class WardCounterEffectExecutor(
                 return counterSpellOrAbility(state, counterer, spellEntityId, controllerId)
             }
 
-            val sources = manaSolver.findAvailableManaSources(state, payingPlayerId)
+            val paymentContext = SpellPaymentContext.forResolutionCost(manaCost)
+            val sources = manaSolver.findAvailableManaSources(state, payingPlayerId, paymentContext)
+                .filter { it.restriction?.isSatisfiedBy(paymentContext) != false }
             val sourceOptions = sources.mapNotNull { it.directTapOption() }
 
-            val solution = manaSolver.solve(state, payingPlayerId, manaCost)
+            val solution = manaSolver.solve(state, payingPlayerId, manaCost, spellContext = paymentContext)
             val autoPaySuggestion = solution?.sources?.map { it.entityId } ?: emptyList()
 
             val waterbendOptions = waterbendPermanents.map {

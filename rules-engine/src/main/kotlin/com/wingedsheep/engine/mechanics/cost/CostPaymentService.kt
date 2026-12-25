@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.mechanics.cost
 
 import com.wingedsheep.engine.mechanics.mana.withTapProduction
+import com.wingedsheep.engine.mechanics.mana.allocateFloating
 import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.handlers.costs.CostAtomAmounts
 import com.wingedsheep.engine.state.LifePaymentPurpose
@@ -578,9 +579,9 @@ class CostPaymentService(private val services: EngineServices) {
             combined = combined.withTapProduction(state, solution)
         }
 
-        val payment = combined.payPartial(manaCost, paymentContext)
-        if (!payment.remainingCost.isEmpty()) return CostPaymentExecution(state, emptyList(), false)
-        val newPool = payment.newPool
+        val payment = combined.allocateFloating(manaCost, paymentContext)
+            ?: return CostPaymentExecution(state, emptyList(), false)
+        val newPool = payment.pool
         current = current.updateEntity(payerId) {
             it.with(poolComponent.copy(
                 white = newPool.white, blue = newPool.blue, black = newPool.black,
@@ -595,12 +596,12 @@ class CostPaymentService(private val services: EngineServices) {
             ManaSpentEvent(
                 playerId = payerId,
                 reason = "Pay cost for $sourceName",
-                white = payment.manaSpent.white,
-                blue = payment.manaSpent.blue,
-                black = payment.manaSpent.black,
-                red = payment.manaSpent.red,
-                green = payment.manaSpent.green,
-                colorless = payment.manaSpent.colorless
+                white = payment.spent.white,
+                blue = payment.spent.blue,
+                black = payment.spent.black,
+                red = payment.spent.red,
+                green = payment.spent.green,
+                colorless = payment.spent.colorless
             )
         )
         return CostPaymentExecution(current, events, success = true)
