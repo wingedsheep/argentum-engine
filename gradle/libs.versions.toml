@@ -14,6 +14,10 @@ springdocOpenapi = "3.3.1"
 kover = "0.9.11"
 classgraph = "6.0.4"
 testcontainers = "2.0.5"
+# Temporary security override of the version the Spring Boot BOM manages (applied as `extra[...]` in
+# game-server and gym-server). Remove it, here and there, once the BOM manages that version or a
+# newer one; otherwise it holds the library back.
+jackson3 = "3.1.10"
 
 [libraries]
 kotlinGradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
