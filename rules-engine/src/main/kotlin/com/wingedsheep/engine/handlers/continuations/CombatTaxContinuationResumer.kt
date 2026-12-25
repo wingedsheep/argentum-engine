@@ -1,8 +1,7 @@
 package com.wingedsheep.engine.handlers.continuations
 
-import com.wingedsheep.engine.mechanics.mana.ManaAbilityLifeCost
+import com.wingedsheep.engine.mechanics.mana.ManaPaymentWindow
 import com.wingedsheep.engine.mechanics.mana.withSpendingColors
-import com.wingedsheep.engine.handlers.effects.mana.ManaProvenanceTracker
 import com.wingedsheep.engine.core.AttackTaxManaSelectionContinuation
 import com.wingedsheep.engine.core.BlockTaxManaSelectionContinuation
 import com.wingedsheep.engine.core.DecisionResponse
@@ -289,9 +288,20 @@ class CombatTaxContinuationResumer(
             reduced
         }
 
+        // Use the ordinary payment window so the preview, chosen taps and auto-pay agree on
+        // how much mana each land makes. Keep enlistment reservations and combat's sub-cost limits.
+        val floated = ManaPaymentWindow.floatSelectedMana(
+            services.zones, currentState, playerId, manaOwed, response,
+            availableSources.filterNot { it.requiresSacrifice || it.requiresTappingAnotherPermanent },
+            services, excludeSources = reserved
+        )
+        if (!floated.paid) return null
+        currentState = floated.state
+        events.addAll(floated.events)
+
         val playerEntity = currentState.getEntity(playerId) ?: return null
         val poolComponent = playerEntity.get<ManaPoolComponent>() ?: return null
-        var pool = ManaPool(
+        val pool = ManaPool(
             poolComponent.white, poolComponent.blue, poolComponent.black,
             poolComponent.red, poolComponent.green, poolComponent.colorless,
             restrictedMana = poolComponent.restrictedMana,
@@ -299,45 +309,6 @@ class CombatTaxContinuationResumer(
             manaUnits = poolComponent.manaUnits,
             snowColorless = poolComponent.snowColorless
         ).withSpendingColors(currentState, playerId)
-
-        val partial = pool.payPartial(manaOwed)
-        var remainingCost = partial.remainingCost
-
-        if (!remainingCost.isEmpty()) {
-            if (response.autoPay) {
-                val solver = services.manaSolver
-                val solution = solver.solve(currentState, playerId, remainingCost, excludeSources = reserved) ?: return null
-                for (source in solution.sources) {
-                    val (tappedState, tapEvents) = services.manaAbilitySideEffectExecutor.tapForManaPayingLife(currentState, source.entityId, playerId, solution.manaProduced[source.entityId])
-                    currentState = tappedState
-                    events.addAll(tapEvents)
-                }
-                for ((_, production) in solution.manaProduced) {
-                    pool = pool.addProduction(production)
-                }
-            } else {
-                val sourceMap = availableSources.associateBy { it.entityId }
-                for (sourceId in response.selectedSources) {
-                    val source = sourceMap[sourceId] ?: return null
-                    if (source.requiresSacrifice || source.requiresTappingAnotherPermanent) {
-                        // Combat-tax payment doesn't support sac / sub-cost sources yet — fall back
-                        // to returning null so the caller errors with a clear message.
-                        return null
-                    }
-                    val (tappedState, tapEvents) = services.manaAbilitySideEffectExecutor.tapForManaPayingLife(currentState, sourceId, playerId, ManaAbilityLifeCost.creditedProduction(source.producesColors, source.manaAmount))
-                    currentState = tappedState
-                    events.addAll(tapEvents)
-                    pool = when {
-                        source.producesColors.isNotEmpty() -> source.producesColors.first().let { color ->
-                            pool.add(color).let { if (ManaProvenanceTracker.isSnowSource(currentState, sourceId)) it.markSnow(color, 1) else it }
-                        }
-                        source.producesColorless ->
-                            pool.addColorless(1).let { if (ManaProvenanceTracker.isSnowSource(currentState, sourceId)) it.markSnow(null, 1) else it }
-                        else -> pool
-                    }
-                }
-            }
-        }
 
         val newPool = pool.pay(manaOwed) ?: return null
         currentState = currentState.updateEntity(playerId) { container ->

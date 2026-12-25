@@ -541,11 +541,12 @@ class CastPaymentProcessor(
                 }
             }
 
-            // Aura bonus mana (Shimmerwilds Growth, Fertile Ground, …) spent on the cost is not in
-            // `manaProduced`; fold it in so "if {B}{B} was spent" gates (Deceit) see it. See
-            // [ManaSolution.bonusManaSpentByColor].
-            for ((color, amount) in solution.bonusManaSpentByColor) {
-                when (color) {
+            // Extra mana actually spent counts toward the spell. Any unused primary units
+            // were included above in the gross production and must come back out.
+            for (entry in solution.spentBonuses + solution.remainingBonusMana.filterNot { it.countsTowardSpent }) {
+                val amount = if (entry.countsTowardSpent) entry.amount else -entry.amount
+                if (entry.colorless) colorlessSpent += amount
+                else when (entry.color) {
                     Color.WHITE -> whiteSpent += amount
                     Color.BLUE -> blueSpent += amount
                     Color.BLACK -> blackSpent += amount

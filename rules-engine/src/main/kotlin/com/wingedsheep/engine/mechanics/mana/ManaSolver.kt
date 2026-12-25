@@ -236,11 +236,41 @@ data class ManaSource(
      * each other ([BonusManaEntry.excludedColors]), so one tap never pays {G}{G}.
      */
     val differentColors: Boolean = false,
+    /** Triggered units whose type is chosen from the mana made by the actual tap. */
+    val mirrorManaPerTap: Int = 0,
+    /** The original mana must float. Only the separate trigger can pay the immediate pip. */
+    internal val mirrorOnly: Boolean = false,
+    /** Colorless units made by the tap itself, separate from a triggered {C} bonus. */
+    val compositeColorlessMana: Int = 0,
+    /** The activation producing the composite leaves. Null is a colorless primary. */
+    val compositePrimaryColor: Color? = null,
+    /** A cheaper activation of the same color cannot also supply this tap's extra mana. */
+    val compositeActivationCost: Int = 0,
+    /** Restrictions of the additional leaves only. A mirror is a separate, unrestricted unit. */
+    val compositeRestrictions: Map<Color?, ManaRestriction> = emptyMap(),
+    /** A more expensive tap for the same color can pay a cost the cheapest tap could not. */
+    val largerTaps: Map<Color, PaidTap> = emptyMap(),
 ) {
-    /**
-     * Returns the set of colors this source can produce for a given spell context.
-     * Filters out colors whose restriction is not satisfied.
-     */
+    data class PaidTap(val amount: Int, val activationCost: Int)
+
+    internal fun useLargerTaps(): ManaSource {
+        if (largerTaps.isEmpty()) return this
+        return copy(
+            colorAmounts = colorAmounts + largerTaps.mapValues { it.value.amount },
+            colorActivationManaCost = colorActivationManaCost + largerTaps.mapValues { it.value.activationCost },
+            // The retry needs the paid tap, not the additional colors of a cheaper ability.
+            compositeBonusMana = if (compositePrimaryColor in largerTaps) emptyMap() else compositeBonusMana,
+            compositeColorlessMana = if (compositePrimaryColor in largerTaps) 0 else compositeColorlessMana,
+        )
+    }
+
+    val totalBonusMana: Int
+        get() = bonusManaPerTap + bonusManaColorlessPerTap + mirrorManaPerTap +
+            compositeColorlessMana + compositeBonusMana.values.sum()
+
+    fun colorlessBonusFor(primary: Color?): Int =
+        if (primary == null || compositeColorlessMana > 0) bonusManaColorlessPerTap else 0
+
     /**
      * Mana one tap yields when it produces [color] (null = colorless). [manaAmount] is the most any
      * of the source's abilities yields; a per-kind entry narrows it for the kind actually produced.
@@ -256,20 +286,34 @@ data class ManaSource(
     val barsGeneric: Boolean
         get() = restriction?.paysGeneric == false || colorRestrictions.values.any { !it.paysGeneric }
 
-    /**
-     * Every fixed-color mana one tap adds beyond what `manaProduced` records: the aura/tap bonus
-     * ([bonusManaColor]) plus each extra composite leaf ([compositeBonusMana]). Payment paths credit
-     * this to the pool so the cost isn't short of mana the solver counted.
-     */
-    val fixedBonusMana: Map<Color, Int>
-        get() {
-            val bonusColor = bonusManaColor
-            if (bonusManaPerTap <= 0 || bonusColor == null) return compositeBonusMana
-            return compositeBonusMana + (bonusColor to (compositeBonusMana[bonusColor] ?: 0) + bonusManaPerTap)
-        }
+    val hasComposite: Boolean get() = compositeBonusMana.isNotEmpty() || compositeColorlessMana > 0
 
+    /** Choosing a different ability (e.g. a granted tap for white) gives none of the other tap's mana. */
+    fun forTap(color: Color?): ManaSource =
+        if (!hasComposite || (color == compositePrimaryColor &&
+                (color == null || compositeActivationCost <= (colorActivationManaCost[color] ?: 0)))) this
+        else copy(compositeBonusMana = emptyMap(), compositeColorlessMana = 0)
+
+    /** Prefer an unrestricted, free composite tap over a grant duplicating one of its extra colors. */
+    fun autoPayChoices(): ManaSource {
+        val primary = compositePrimaryColor
+        if (!hasComposite || compositeActivationCost > 0 || restriction != null || compositeRestrictions.isNotEmpty() || (primary != null &&
+            (primary in colorActivationManaCost || primary in colorPainCost ||
+                primary in colorRestrictions || primary in colorsRequiringSacrifice)) ||
+            producesColors.none { it != primary && it in compositeBonusMana }
+        ) return this
+        return copy(producesColors = producesColors.filterTo(mutableSetOf()) { it == primary || it !in compositeBonusMana })
+    }
+
+    internal val freeColorlessTap get() = producesColorless &&
+        (!hasComposite || compositePrimaryColor != null || compositeActivationCost == 0) && paysGenericWith(null)
+
+    internal fun freeActivationColor(context: SpellPaymentContext?) =
+        availableColorsFor(context).firstOrNull { it !in colorActivationManaCost && paysGenericWith(it) }
+
+    /** The source's colors whose restrictions admit the current payment. */
     fun availableColorsFor(spellContext: SpellPaymentContext?): Set<Color> {
-        if (colorRestrictions.isEmpty() || spellContext == null) return producesColors
+        if (mirrorOnly || colorRestrictions.isEmpty() || spellContext == null) return producesColors
         return producesColors.filter { color ->
             val restriction = colorRestrictions[color]
             restriction == null || restriction.isSatisfiedBy(spellContext)
@@ -321,30 +365,58 @@ data class ManaSolution(
      * mana-spent-on-X accumulator that backs `DynamicAmount.ManaSpentOnX`.
      */
     val xRestrictedManaSpent: Map<Color, Int> = emptyMap(),
-    /**
-     * Per-color count of genuinely-extra aura bonus mana (Shimmerwilds Growth, Fertile Ground, …)
-     * the solver consumed to pay colored/hybrid pips or generic. This mana is NOT in [manaProduced]
-     * (which only tracks the printed mana of tapped sources), so the cast/ability payment path must
-     * add it to the per-color mana-spent tally that backs `Conditions.ManaSpentToCastIncludes`.
-     */
-    val bonusManaSpentByColor: Map<Color, Int> = emptyMap(),
-    /**
-     * Of that consumed aura bonus mana, how much was snow mana ([BonusManaEntry.snow]) and its
-     * colors — the "{S} spent" share [manaProduced]'s snow flag can't see.
-     */
-    val bonusSnowManaSpent: Int = 0,
-    val bonusSnowColorsSpent: Set<Color> = emptySet(),
-    /**
-     * Aura bonus mana a reserved snow source's tap paid `{S}` pips with ([ManaSolver] `solveWithSnow`):
-     * spent, and — like all bonus mana — not in [manaProduced], which holds only what each source's
-     * own ability made. Payment paths that route every unit through the pool add these first.
-     */
-    val reservedSnowBonus: List<BonusManaEntry> = emptyList(),
-)
+    /** Extra units spent on this payment, excluding any spent activating other sources. */
+    val spentBonuses: List<BonusManaEntry> = emptyList(),
+) {
+    val bonusSnowManaSpent: Int get() = spentBonuses.sumOf { if (it.snow) it.amount else 0 }
+    val bonusSnowColorsSpent: Set<Color> get() = if (spentBonuses.isEmpty()) emptySet() else spentBonuses.mapNotNullTo(mutableSetOf()) {
+        if (it.snow && !it.colorless) it.color else null
+    }
+}
 
-/** [solution]'s [ManaSolution.reservedSnowBonus], added to this pool as snow mana. */
-fun ManaPool.withReservedSnowBonus(solution: ManaSolution): ManaPool =
-    solution.reservedSnowBonus.fold(this) { pool, entry -> pool.add(entry.color, entry.amount).markSnow(entry.color, entry.amount) }
+/** Rebuild the pool with exactly the bonuses paid toward this cost or left floating. */
+internal fun ManaPool.withTapBonuses(solution: ManaSolution): ManaPool {
+    if (solution.spentBonuses.isEmpty() && solution.remainingBonusMana.isEmpty()) return this
+    var pool = this
+    fun credit(entry: BonusManaEntry) {
+        if (!entry.countsTowardSpent) return // Excess already included in manaProduced.
+        val color = entry.color.takeUnless { entry.colorless }
+        pool = when {
+            entry.restriction != null -> pool.addRestricted(color, entry.amount, entry.restriction)
+            color == null -> pool.addColorless(entry.amount)
+            else -> pool.add(color, entry.amount)
+        }
+        if (entry.snow) pool = pool.markSnow(color, entry.amount)
+    }
+    solution.spentBonuses.forEach(::credit)
+    solution.remainingBonusMana.forEach(::credit)
+    return pool
+}
+
+/** A hand-picked source has a fixed tap. Resolve each mirror from just its own production. */
+internal fun ManaPool.withSelectedTapBonuses(
+    tap: ManaSource, primary: Color?, needed: ManaCost? = null, context: SpellPaymentContext? = null
+): ManaPool {
+    var pool = this
+    if (tap.bonusManaColor != null) pool = pool.add(tap.bonusManaColor, tap.bonusManaPerTap)
+    val colorless = tap.colorlessBonusFor(primary)
+    if (colorless > 0) pool = pool.addColorless(colorless)
+    if (tap.mirrorManaPerTap == 0) return pool
+    val choices = tap.mirrorTypes(primary)
+    repeat(tap.mirrorManaPerTap) {
+        fun adding(color: Color?) = if (color == null) pool.addColorless() else pool.add(color)
+        val choice = if (needed == null || choices.size == 1) primary else
+            choices.minBy { adding(it).payPartial(needed, context).remainingCost.cmc }
+        pool = adding(choice)
+    }
+    return pool
+}
+
+private fun ManaSource.mirrorTypes(primary: Color?) = buildSet<Color?> {
+    add(primary)
+    addAll(compositeBonusMana.keys)
+    if (compositeColorlessMana > 0) add(null)
+}
 
 /**
  * A unit of bonus mana that wasn't consumed by the current solve. Carries the source's
@@ -391,7 +463,29 @@ data class BonusManaEntry(
      * remaining units stay distinct. [color] is always a color outside this set (the fallback).
      */
     val excludedColors: Set<Color> = emptySet(),
+    /** Nonempty for one unit that can copy any of these types. Null denotes colorless. */
+    val mirrorTypes: Set<Color?> = emptySet(),
 )
+
+/**
+ * Alternative abilities contribute only the chosen primary type. Composite leaves add all their
+ * types, while other tap bonuses and mana already in the pool are never eligible to be copied.
+ */
+private fun MutableList<BonusManaEntry>.floatColorlessAndMirrors(source: ManaSource, primary: Color?) {
+    if (source.compositeColorlessMana > 0) add(BonusManaEntry(
+        Color.WHITE, source.compositeColorlessMana, source.compositeRestrictions[null] ?: source.restriction,
+        colorless = true, countsTowardSpent = true, sourceId = source.entityId, snow = source.isSnow
+    ))
+    val triggered = source.colorlessBonusFor(primary)
+    if (triggered > 0) add(BonusManaEntry(Color.WHITE, triggered, colorless = true,
+        countsTowardSpent = true, sourceId = source.entityId))
+    if (source.mirrorManaPerTap == 0) return
+    val types = source.mirrorTypes(primary)
+    repeat(source.mirrorManaPerTap) {
+        add(BonusManaEntry(primary ?: Color.WHITE, colorless = primary == null, countsTowardSpent = true,
+            sourceId = source.entityId, mirrorTypes = types))
+    }
+}
 
 /**
  * The mana a single source produces for a payment.
@@ -516,36 +610,57 @@ class ManaSolver private constructor(
         if (cost.snowCount > 0) {
             return solveWithSnow(state, playerId, cost, xValue, excludeSources, spellContext, precomputedSources, xManaRestriction)
         }
-        val attempt = SolveAttempt()
-        return solveOnce(state, playerId, cost, xValue, excludeSources, spellContext, precomputedSources, xManaRestriction, attempt)
-            // Mana that can't pay generic (Jegantha) is only useful on colored pips; the default
-            // pass may give those pips to lands the generic part then needed. Retry with it first.
-            ?: if (attempt.sawGenericBarredSource) solveOnce(state, playerId, cost, xValue, excludeSources,
-                spellContext, precomputedSources, xManaRestriction, attempt, preferGenericBarred = true) else null
+        val sources = autoPaySources(state, playerId, excludeSources, spellContext, precomputedSources)
+        fun tryPayment(available: List<ManaSource>): ManaSolution? {
+            fun solveWith(preferBarred: Boolean) = solveOnce(state, playerId, cost, xValue, spellContext,
+                available, xManaRestriction, preferGenericBarred = preferBarred)
+            return solveWith(false)
+                // Mana that can't pay generic (Jegantha) is only useful on colored pips.
+                ?: if (available.any { it.barsGeneric }) solveWith(true) else null
+        }
+        fun tryTaps(taps: List<ManaSource>) = tryPayment(taps)
+            // A grant can offer {T}: Add {G} beside a costlier devotion ability. Never take
+            // the larger amount for the cheaper price. Retry only when both choices exist.
+            ?: if (taps.any { it.largerTaps.isNotEmpty() }) tryPayment(taps.map { it.useLargerTaps() }) else null
+        tryTaps(sources)?.let { return it }
+        if (spellContext == null) return null
+
+        // A spending restriction on a land's own mana does not prevent tapping it for
+        // an unrestricted trigger. Prefer ordinary taps, then try these alternatives.
+        val raw = precomputedSources ?: findAvailableManaSources(state, playerId)
+        if (raw.none { it.mirrorManaPerTap > 0 && (it.restriction != null || it.colorRestrictions.isNotEmpty()) }) return null
+        val alternatives = autoPaySources(state, playerId, excludeSources, null, raw)
+            .mapNotNull { it.restrictedMirrorTap(spellContext) }.associateBy { it.entityId }
+        if (alternatives.isEmpty()) return null
+        return tryTaps(sources.filterNot { it.entityId in alternatives } + alternatives.values)
     }
 
-    /** What one [solveOnce] pass saw, for [solve]'s retry decision. */
-    private class SolveAttempt(var sawGenericBarredSource: Boolean = false)
+    private fun ManaSource.restrictedMirrorTap(context: SpellPaymentContext): ManaSource? {
+        if (mirrorManaPerTap == 0 || hasContextSensitiveAbilities || differentColors) return null
+        val colors = producesColors - availableColorsFor(context)
+        val colorless = producesColorless && restriction?.isSatisfiedBy(context) == false
+        if (colors.isEmpty() && !colorless) return null
+        val keepExtras = if (compositePrimaryColor == null) colorless else compositePrimaryColor in colors
+        return copy(
+            producesColors = colors, producesColorless = colorless, mirrorOnly = true,
+            restriction = restriction.takeIf { colorless },
+            compositeBonusMana = if (keepExtras) compositeBonusMana else emptyMap(),
+            compositeColorlessMana = if (keepExtras) compositeColorlessMana else 0,
+        )
+    }
 
     private fun solveOnce(
         state: GameState,
         playerId: EntityId,
         cost: ManaCost,
         xValue: Int,
-        excludeSources: Set<EntityId>,
         spellContext: SpellPaymentContext?,
-        precomputedSources: List<ManaSource>?,
+        availableSources: List<ManaSource>,
         xManaRestriction: Set<Color>,
-        attempt: SolveAttempt,
         /** Tap sources whose mana can't pay generic for colored pips before any other source. */
         preferGenericBarred: Boolean = false,
     ): ManaSolution? {
-        val availableSources = autoPaySources(state, playerId, excludeSources, spellContext, precomputedSources)
-
-        if (availableSources.isEmpty() && cost.cmc > 0) {
-            return null
-        }
-        attempt.sawGenericBarredSource = availableSources.any { it.barsGeneric }
+        if (availableSources.isEmpty() && cost.cmc > 0) return null
 
         // Analyze hand to inform smart tapping decisions
         val handRequirements = analyzeHandRequirements(state, playerId)
@@ -566,22 +681,27 @@ class ManaSolver private constructor(
         // mana retains its restriction when it lands in the player's pool.
         val bonusManaPool = mutableListOf<BonusManaEntry>()
 
-        // The colour each used source was tapped for — selects which activation cost it owes.
-        val usedColor = mutableMapOf<EntityId, Color?>()
+        // A filter's production is unavailable to other filters until its own cost is covered.
+        val unpaidActivations = mutableMapOf<EntityId, Int>()
+        fun charge(source: ManaSource, primary: Color?) {
+            val cost = if (source.hasComposite) source.compositeActivationCost
+                else primary?.let { source.colorActivationManaCost[it] } ?: 0
+            if (cost > 0) unpaidActivations[source.entityId] = cost
+        }
 
-        // Per-color tally of aura bonus mana (entries flagged [BonusManaEntry.countsTowardSpent])
-        // actually spent on the cost. Reported via [ManaSolution.bonusManaSpentByColor] so callers
-        // fold it into the mana-spent-to-cast tally — see [BonusManaEntry.countsTowardSpent].
-        val bonusManaSpentByColor = mutableMapOf<Color, Int>()
-        var bonusSnowSpent = 0
-        val bonusSnowColors = mutableSetOf<Color>()
+        val spentBonuses = mutableListOf<BonusManaEntry>()
+        fun creditBonus(entry: BonusManaEntry, color: Color?) {
+            if (entry.countsTowardSpent) spentBonuses += entry.copy(
+                color = color ?: Color.WHITE, colorless = color == null, amount = 1
+            )
+        }
 
         // The extra fixed colors of a composite tap (Timeless Lotus's {U}{B}{R}{G} beside its {W}),
         // one entry per color. Genuinely-extra mana, not in `manaProduced` — count it when spent.
         fun floatCompositeBonus(source: ManaSource) {
             for ((color, amount) in source.compositeBonusMana) {
-                bonusManaPool.add(BonusManaEntry(color, amount, source.colorRestrictions[color] ?: source.restriction,
-                    countsTowardSpent = true, sourceId = source.entityId))
+                bonusManaPool.add(BonusManaEntry(color, amount, source.compositeRestrictions[color] ?: source.restriction,
+                    countsTowardSpent = true, sourceId = source.entityId, snow = source.isSnow))
             }
         }
 
@@ -612,10 +732,11 @@ class ManaSolver private constructor(
         }
 
         // Helper to update available counts when a source is used
-        fun useSource(source: ManaSource, colorUsed: Color?) {
+        fun useSource(candidate: ManaSource, colorUsed: Color?) {
+            val source = candidate.forTap(colorUsed)
             usedSources.add(source)
-            usedColor[source.entityId] = colorUsed
-            remainingSources.remove(source)
+            charge(source, colorUsed)
+            remainingSources.remove(candidate)
             for (color in source.producesColors) {
                 availableSourcesByColor[color] = (availableSourcesByColor[color] ?: 1) - 1
             }
@@ -625,20 +746,28 @@ class ManaSolver private constructor(
             // The amount is the produced kind's own (ManaSource.amountFor): a Forest with a granted
             // "{T}: Add {C}{C}" leaves one {C} over when tapped for colorless, none when tapped for {G}.
             val producedAmount = source.amountFor(colorUsed)
-            if (producedAmount > 1 && colorUsed != null && source.differentColors) {
+            val activationPayer = source.entityId !in manaProduced
+            if (source.mirrorOnly) {
+                val restriction = colorUsed?.let { source.colorRestrictions[it] } ?: source.restriction
+                bonusManaPool += BonusManaEntry(colorUsed ?: Color.WHITE, producedAmount, restriction,
+                    colorless = colorUsed == null, countsTowardSpent = activationPayer,
+                    sourceId = source.entityId, snow = source.isSnow)
+            } else if (producedAmount > 1 && colorUsed != null && source.differentColors) {
                 // "Two mana of different colors": the tap made one [colorUsed]; the rest are any
                 // other colors, decided when spent (or at the end, if they float).
                 floatDifferentColorUnits(source, colorUsed, producedAmount - 1)
             } else if (producedAmount > 1) {
                 if (colorUsed != null) {
                     val restrictionForExcess = source.colorRestrictions[colorUsed] ?: source.restriction
-                    bonusManaPool.add(BonusManaEntry(colorUsed, producedAmount - 1, restrictionForExcess, sourceId = source.entityId, snow = source.isSnow))
+                    bonusManaPool.add(BonusManaEntry(colorUsed, producedAmount - 1, restrictionForExcess,
+                        countsTowardSpent = activationPayer, sourceId = source.entityId, snow = source.isSnow))
                 } else if (source.producesColorless) {
                     // Colorless excess (e.g. the second {C} of Sol Ring's "{T}: Add {C}{C}").
                     // Float it as colorless so a later generic/{C} pip can consume it, or it
                     // lands in the pool — instead of being silently dropped.
                     bonusManaPool.add(
-                        BonusManaEntry(Color.WHITE, producedAmount - 1, source.restriction, colorless = true, sourceId = source.entityId, snow = source.isSnow)
+                        BonusManaEntry(Color.WHITE, producedAmount - 1, source.restriction, colorless = true,
+                            countsTowardSpent = activationPayer, sourceId = source.entityId, snow = source.isSnow)
                     )
                 }
             }
@@ -646,71 +775,57 @@ class ManaSolver private constructor(
             // the aura grants extra mana on top of the source's printed ability).
             floatAuraBonus(source)
             floatCompositeBonus(source)
-            // Colorless tap-bonus (Ultima's "tap a land for {C}, add an additional {C}"). Floated as
-            // a colorless entry so it can pay {C}/generic pips or float to the pool.
-            if (source.bonusManaColorlessPerTap > 0) {
-                bonusManaPool.add(
-                    BonusManaEntry(
-                        color = Color.WHITE,
-                        amount = source.bonusManaColorlessPerTap,
-                        restriction = null,
-                        colorless = true,
-                        countsTowardSpent = true,
-                        sourceId = source.entityId,
-                    )
-                )
+            bonusManaPool.floatColorlessAndMirrors(source, colorUsed)
+            if (source.mirrorOnly) {
+                // The trigger pays this pip. A filter's activation doesn't count as spell spend.
+                val copy = bonusManaPool.removeLast()
+                if (!activationPayer) creditBonus(copy, colorUsed)
             }
         }
 
-        // Helper to spend one bonus mana of a specific color for a colored cost. The
-        // restriction was already checked when the source was admitted into
-        // `availableSources`, so any matching-color entry is eligible for this payment.
-        // Consumption is FIFO over `bonusManaPool` (insertion order = tap order); for the
-        // current solve any order is correct, and the choice affects only which
-        // restrictions land back in [ManaSolution.remainingBonusMana] for the caller.
+        fun commitColoredUnit(entry: BonusManaEntry, color: Color) = when {
+            entry.mirrorTypes.isNotEmpty() -> entry.copy(color = color, colorless = false, amount = 0)
+            entry.excludedColors.isNotEmpty() -> commitDifferentColorUnit(entry, color)
+            else -> entry.copy(amount = entry.amount - 1)
+        }
+
+        fun BonusManaEntry.available() = amount > 0 && restriction?.isEligibleForPayment(spellContext) != false
+
         fun spendBonusMana(color: Color): Boolean {
-            // An any-color bonus entry (Fertile Ground) can pay a cost of any color; prefer an exact
-            // color match first so fixed-color bonuses aren't wasted on flexible demand. Colorless
-            // excess is excluded — it can never satisfy a colored pip.
+            // Spend a fixed unit first, then a constrained mirror, then any-color mana.
             val idx = bonusManaPool.indexOfFirst {
-                it.color == color && !it.colorless && it.amount > 0 && it.excludedColors.isEmpty()
+                it.color == color && !it.colorless && !it.anyColor && it.available() && it.mirrorTypes.isEmpty()
             }
                 .takeIf { it >= 0 }
-                ?: bonusManaPool.indexOfFirst { it.anyColor && it.amount > 0 && color !in it.excludedColors }
+                ?: bonusManaPool.indexOfFirst { it.amount > 0 && color in it.mirrorTypes }.takeIf { it >= 0 }
+                ?: bonusManaPool.indexOfFirst { it.anyColor && it.available() && color !in it.excludedColors }
             if (idx < 0) return false
             val entry = bonusManaPool[idx]
-            bonusManaPool[idx] = if (entry.excludedColors.isNotEmpty()) commitDifferentColorUnit(entry, color)
-                else entry.copy(amount = entry.amount - 1)
-            // A colored pip paid from genuinely-extra aura bonus mana contributes its color to the
-            // mana-spent tally. The mana produced is exactly `color` (a fixed-color entry matches it;
-            // an any-color entry produces the demanded color).
-            if (entry.countsTowardSpent) {
-                bonusManaSpentByColor[color] = (bonusManaSpentByColor[color] ?: 0) + 1
-                if (entry.snow) { bonusSnowSpent++; bonusSnowColors += color }
-            }
+            bonusManaPool[idx] = commitColoredUnit(entry, color)
+            creditBonus(entry, color)
             return true
         }
 
         // Helper to spend one bonus mana of any color for a generic cost. Same FIFO
         // policy as [spendBonusMana].
-        fun spendAnyBonusMana(notFrom: EntityId? = null): Boolean {
+        fun spendAnyBonusMana(forActivation: Boolean = false): Boolean {
             val idx = bonusManaPool.indexOfFirst {
-                it.amount > 0 && (notFrom == null || it.sourceId != notFrom) && it.restriction?.paysGeneric != false
+                it.available() && it.restriction?.paysGeneric != false &&
+                    (!forActivation || it.sourceId == null || it.sourceId !in unpaidActivations)
             }
             if (idx < 0) return false
             val entry = bonusManaPool[idx]
             // A "different colors" unit paying generic still has to be some color; commit its fallback.
             bonusManaPool[idx] = if (entry.excludedColors.isNotEmpty()) commitDifferentColorUnit(entry, entry.color)
                 else entry.copy(amount = entry.amount - 1)
-            // Generic paid from extra aura bonus mana counts its fixed color (mirroring
-            // ManaPool.payPartial, where colored mana spent on generic still tracks as that color).
-            // An any-color bonus has no color committed at solve time, so it stays uncounted here.
-            if (entry.countsTowardSpent && !entry.anyColor && !entry.colorless) {
-                bonusManaSpentByColor[entry.color] = (bonusManaSpentByColor[entry.color] ?: 0) + 1
-            }
-            if (entry.countsTowardSpent && entry.snow) {
-                bonusSnowSpent++
-                if (!entry.anyColor && !entry.colorless) bonusSnowColors += entry.color
+            if (!forActivation) {
+                creditBonus(entry, entry.color.takeUnless { entry.colorless })
+            } else if (!entry.countsTowardSpent && entry.sourceId != null && entry.excludedColors.isEmpty()) {
+                // A primary unit spent on a filter must also leave the pool reconstruction.
+                manaProduced.computeIfPresent(entry.sourceId) { _, made ->
+                    if (made.color == null) made.copy(colorless = made.colorless - 1)
+                    else made.copy(amount = made.amount - 1)
+                }
             }
             return true
         }
@@ -718,10 +833,13 @@ class ManaSolver private constructor(
         // Helper to spend one colorless bonus mana for a {C} pip — only colorless excess
         // (e.g. Sol Ring's second {C}) qualifies; colored bonus mana can't pay {C}.
         fun spendColorlessBonusMana(): Boolean {
-            val idx = bonusManaPool.indexOfFirst { it.colorless && it.amount > 0 }
+            val idx = bonusManaPool.indexOfFirst { it.colorless && it.available() && it.mirrorTypes.isEmpty() }
+                .takeIf { it >= 0 }
+                ?: bonusManaPool.indexOfFirst { it.amount > 0 && null in it.mirrorTypes }
             if (idx < 0) return false
             val entry = bonusManaPool[idx]
-            bonusManaPool[idx] = entry.copy(amount = entry.amount - 1)
+            bonusManaPool[idx] = entry.copy(amount = entry.amount - 1, colorless = true)
+            creditBonus(entry, null)
             return true
         }
 
@@ -730,13 +848,14 @@ class ManaSolver private constructor(
         fun tapIntoBonusPool(source: ManaSource) {
             usedSources.add(source)
             remainingSources.remove(source)
-            usedColor[source.entityId] = source.availableColorsFor(spellContext).firstOrNull()
+            val primaryColor = if (source.hasComposite) source.compositePrimaryColor
+                else source.availableColorsFor(spellContext).firstOrNull()
+            charge(source, primaryColor)
             for (c in source.producesColors) {
                 availableSourcesByColor[c] = (availableSourcesByColor[c] ?: 1) - 1
             }
             // Printed mana → recorded as produced (mana-spent tally) and routed into the bonus pool
             // so the generic pass can consume it (or it floats back to the player's pool).
-            val primaryColor = source.availableColorsFor(spellContext).firstOrNull()
             if (primaryColor != null && source.differentColors && source.amountFor(primaryColor) > 1) {
                 manaProduced[source.entityId] = ManaProduction(color = primaryColor, amount = 1)
                 bonusManaPool.add(BonusManaEntry(primaryColor, 1,
@@ -748,10 +867,12 @@ class ManaSolver private constructor(
                     source.colorRestrictions[primaryColor] ?: source.restriction, sourceId = source.entityId, snow = source.isSnow))
             } else {
                 manaProduced[source.entityId] = ManaProduction(colorless = source.amountFor(null))
+                bonusManaPool.add(BonusManaEntry(Color.WHITE, source.amountFor(null), source.restriction,
+                    colorless = true, sourceId = source.entityId, snow = source.isSnow))
             }
-            // Aura bonus → bonus pool (any-color or fixed).
-            if (source.bonusManaPerTap > 0) bonusManaPool.addAll(auraBonusEntries(source, source.bonusManaPerTap))
+            floatAuraBonus(source)
             floatCompositeBonus(source)
+            bonusManaPool.floatColorlessAndMirrors(source, primaryColor)
         }
 
         // Helper for a colored pip that no *printed* source can produce, but an as-yet-untapped
@@ -879,8 +1000,7 @@ class ManaSolver private constructor(
         val matchingSources = if (!substitutes) emptyList() else remainingSources.filter { source ->
             val relevant = source.availableColorsFor(spellContext).any { it in strictColors } ||
                 (needsColorless && source.producesColorless)
-            (relevant || (strictColors.isNotEmpty() && snowStandIn(source) != null)) && source.bonusManaPerTap == 0 && source.bonusManaColorlessPerTap == 0 &&
-                source.compositeBonusMana.isEmpty() &&
+            (relevant || (strictColors.isNotEmpty() && snowStandIn(source) != null)) && source.totalBonusMana == 0 &&
                 source.colorActivationManaCost.values.all { it == 0 } &&
                 source.producesColors.all { source.amountFor(it) == 1 } &&
                 (!source.producesColorless || source.amountFor(null) == 1)
@@ -1045,8 +1165,13 @@ class ManaSolver private constructor(
                             calculateTapPriority(it, handRequirements, availableSourcesByColor) +
                                 painPenalty(it, it.colorlessPainCost)
                         }
-                        ?: return null
-
+                    if (source == null) {
+                        // A composite may put its colorless leaf after the primary color.
+                        val composite = remainingSources.firstOrNull { it.compositeColorlessMana > 0 } ?: return null
+                        tapIntoBonusPool(composite)
+                        if (!spendColorlessBonusMana()) return null
+                        continue
+                    }
                     manaProduced[source.entityId] = ManaProduction(colorless = source.amountFor(null))
                     useSource(source, null)
                 }
@@ -1088,34 +1213,24 @@ class ManaSolver private constructor(
         //     consumed by the ability's activation cost rather than flowing into the
         //     spell's payment pool. Excess mana from multi-mana sources does still
         //     flow to the bonus pool and remains available for the generic pass.
-        val billed = mutableSetOf<EntityId>()
-        fun activationCostOf(source: ManaSource): Int =
-            usedColor[source.entityId]?.let { source.colorActivationManaCost[it] } ?: 0
-
-        // Settles the activation cost of every source tapped so far, including sources tapped to
-        // pay an earlier one. Re-run after each tap in the passes below: a source pulled in by the
-        // generic pass owes its {1} too. Its own bonus mana never pays it.
+        // A filter must be funded before it produces anything, even when two filters would
+        // leave enough bonus mana to pay for each other. Start with a free activation.
         fun settleActivationCosts(): Boolean {
             while (true) {
-                val next = usedSources.firstOrNull { it.entityId !in billed } ?: return true
-                billed.add(next.entityId)
-                var owed = activationCostOf(next)
+                val next = unpaidActivations.entries.firstOrNull() ?: return true
+                var owed = next.value
                 while (owed > 0) {
-                    if (spendAnyBonusMana(notFrom = next.entityId)) {
+                    if (spendAnyBonusMana(forActivation = true)) {
                         owed--
                         continue
                     }
-                    // Prefer a payer that owes nothing itself, then the usual tap priority.
-                    val payer = remainingSources.minWithOrNull(
-                        compareBy<ManaSource>(
-                            { src -> src.producesColors.firstOrNull()?.let { src.colorActivationManaCost[it] } ?: 0 },
-                            { src -> calculateTapPriority(src, handRequirements, availableSourcesByColor) },
-                        )
-                    ) ?: return false
-                    // Tap for activation cost; attribute any excess to bonus pool.
-                    useSource(payer, payer.producesColors.firstOrNull())
+                    val payer = remainingSources.filter { src ->
+                        src.freeColorlessTap || src.freeActivationColor(spellContext) != null
+                    }.minByOrNull { calculateTapPriority(it, handRequirements, availableSourcesByColor) } ?: return false
+                    useSource(payer, if (payer.freeColorlessTap) null else payer.freeActivationColor(spellContext))
                     owed--
                 }
+                unpaidActivations.remove(next.key)
             }
         }
         if (!settleActivationCosts()) return null
@@ -1131,15 +1246,20 @@ class ManaSolver private constructor(
             // Spend bonus mana of an allowed color (or an any-color bonus) toward X.
             fun spendBonusManaOnX(): Color? {
                 val idx = bonusManaPool.indexOfFirst {
-                    it.amount > 0 && it.restriction?.paysGeneric != false &&
-                        (it.color in allowedOnX || (it.anyColor && allowedOnX.any { c -> c !in it.excludedColors }))
+                    it.available() && it.restriction?.paysGeneric != false &&
+                        ((!it.colorless && it.color in allowedOnX) || allowedOnX.any { c ->
+                            c in it.mirrorTypes || (it.anyColor && c !in it.excludedColors)
+                        })
                 }
                 if (idx < 0) return null
                 val entry = bonusManaPool[idx]
-                val color = if (entry.color in allowedOnX) entry.color
-                    else allowedOnX.first { it !in entry.excludedColors }
-                bonusManaPool[idx] = if (entry.excludedColors.isNotEmpty()) commitDifferentColorUnit(entry, color)
-                    else entry.copy(amount = entry.amount - 1)
+                val color = when {
+                    !entry.colorless && entry.color in allowedOnX -> entry.color
+                    entry.mirrorTypes.isNotEmpty() -> allowedOnX.first { it in entry.mirrorTypes }
+                    else -> allowedOnX.first { it !in entry.excludedColors }
+                }
+                bonusManaPool[idx] = commitColoredUnit(entry, color)
+                creditBonus(entry, color)
                 return color
             }
             var xRemaining = xValue
@@ -1206,7 +1326,9 @@ class ManaSolver private constructor(
                 // Not enough single-mana sources — prefer multi-mana for efficiency
                 genericSources.minByOrNull { source ->
                     val basePriority = calculateTapPriority(source, handRequirements, availableSourcesByColor)
-                    val savedTaps = minOf(source.manaAmount, genericRemaining) - 1
+                    // Plan a high-output filter before its funding tap. Spending all of
+                    // the latter on the spell first would leave its activation unpaid.
+                    val savedTaps = minOf(source.manaAmount + source.totalBonusMana, genericRemaining) - 1
                     basePriority - savedTaps * 25 + wastePenalty(source)
                 }
             } else {
@@ -1231,6 +1353,7 @@ class ManaSolver private constructor(
         // one spell fire the rider twice (Pyromancer's Goggles: "That many copies will be
         // created"), so identical riders must not collapse.
         val consumedRiders: List<ManaSpellRider> = usedSources.flatMap { source ->
+            if (source.mirrorOnly) return@flatMap emptyList()
             val production = manaProduced[source.entityId] ?: return@flatMap emptyList()
             val color = production.color
                 ?: return@flatMap if (production.colorless > 0) source.colorlessRiders.toList() else emptyList()
@@ -1268,9 +1391,7 @@ class ManaSolver private constructor(
             floatingBonus,
             consumedRiders,
             xRestrictedManaSpent = xRestrictedSpent,
-            bonusManaSpentByColor = bonusManaSpentByColor,
-            bonusSnowManaSpent = bonusSnowSpent,
-            bonusSnowColorsSpent = bonusSnowColors,
+            spentBonuses = spentBonuses,
         )
     }
 
@@ -1325,8 +1446,9 @@ class ManaSolver private constructor(
             // silently sacrifice; the {W} path remains usable, and manual selection still
             // offers the sacrifice ability for these colors.
             .map { source ->
-                if (source.colorsRequiringSacrifice.isEmpty()) source
-                else source.copy(producesColors = source.producesColors - source.colorsRequiringSacrifice)
+                val allowed = if (source.colorsRequiringSacrifice.isEmpty()) source
+                    else source.copy(producesColors = source.producesColors - source.colorsRequiringSacrifice)
+                allowed.autoPayChoices()
             }
     }
 
@@ -1472,13 +1594,11 @@ class ManaSolver private constructor(
         val produced = rest.manaProduced.toMutableMap()
         val leftovers = rest.remainingBonusMana.toMutableList()
         val riders = rest.consumedRiders.toMutableList()
-        val reservedBonus = rest.reservedSnowBonus.toMutableList()
-        val bonusSpent = rest.bonusManaSpentByColor.toMutableMap()
-        var bonusSnowSpent = rest.bonusSnowManaSpent
-        val bonusSnowColors = rest.bonusSnowColorsSpent.toMutableSet()
+        val spent = rest.spentBonuses.toMutableList()
         var unpaid = pips
-        for (source in reserved) {
-            val kind = kindFor(source)
+        for (candidate in reserved) {
+            val kind = kindFor(candidate)
+            val source = candidate.forTap(kind)
             val amount = source.amountFor(kind)
             val fromOwn = minOf(unpaid, amount)
             val fromBonus = minOf(unpaid - fromOwn, snowBonusFor(source, kind))
@@ -1488,10 +1608,7 @@ class ManaSolver private constructor(
             // The aura's bonus units that pay a pip take the tapped kind's color; they are spent aura
             // mana (CR 106.3), not the source's own production.
             if (kind != null && fromBonus > 0) {
-                reservedBonus += BonusManaEntry(kind, fromBonus, countsTowardSpent = true, sourceId = source.entityId, snow = true)
-                bonusSpent[kind] = (bonusSpent[kind] ?: 0) + fromBonus
-                bonusSnowSpent += fromBonus
-                bonusSnowColors += kind
+                spent += BonusManaEntry(kind, fromBonus, countsTowardSpent = true, sourceId = source.entityId, snow = true)
             }
             // What the tap makes beyond the pips it pays floats.
             if (amount > fromOwn) {
@@ -1501,8 +1618,10 @@ class ManaSolver private constructor(
             if (source.bonusManaPerTap > fromBonus && (source.bonusManaColor != null || source.bonusManaIsAnyColor)) {
                 leftovers += auraBonusEntries(source, source.bonusManaPerTap - fromBonus)
             }
+            leftovers.floatColorlessAndMirrors(source, kind)
             for ((color, extra) in source.compositeBonusMana) {
-                leftovers += BonusManaEntry(color, extra, sourceId = source.entityId)
+                leftovers += BonusManaEntry(color, extra, source.compositeRestrictions[color] ?: source.restriction,
+                    countsTowardSpent = true, sourceId = source.entityId, snow = source.isSnow)
             }
             riders += (if (kind == null) source.colorlessRiders else source.colorRiders[kind].orEmpty())
         }
@@ -1511,10 +1630,7 @@ class ManaSolver private constructor(
             manaProduced = produced,
             remainingBonusMana = leftovers,
             consumedRiders = riders,
-            bonusManaSpentByColor = bonusSpent,
-            bonusSnowManaSpent = bonusSnowSpent,
-            bonusSnowColorsSpent = bonusSnowColors,
-            reservedSnowBonus = reservedBonus,
+            spentBonuses = spent,
         )
     }
 
@@ -1795,20 +1911,7 @@ class ManaSolver private constructor(
             // Collect all tap-based mana abilities to build a combined ManaSource
             val combinedColors = mutableSetOf<Color>()
             var producesColorless = false
-            // Gross mana per tap, taken from the ability that produces the most. Dynamic amounts
-            // are evaluated against the current board (see evaluateManaAmount); the floor of 1
-            // covers the intrinsic basic-land ability seeded below, which carries no amount.
-            var maxManaAmount = 1
-            // The most mana one tap yields *per kind*. A tap activates one ability, so when the
-            // abilities disagree on amount by kind ({G} vs a granted {C}{C}) the aggregate
-            // maxManaAmount alone would promise {G}{G}; these feed ManaSource.colorAmounts /
-            // colorlessAmount so each kind keeps its own yield.
-            val perColorAmount = mutableMapOf<Color, Int>()
-            var colorlessAmountMax = 0
-            fun recordAmount(colors: Collection<Color>, colorless: Boolean, amount: Int) {
-                for (color in colors) perColorAmount[color] = maxOf(perColorAmount[color] ?: 0, amount)
-                if (colorless) colorlessAmountMax = maxOf(colorlessAmountMax, amount)
-            }
+            val yields = TapYields()
             // Extra mana produced by the SAME tap when one mana ability adds more than one mana of
             // different kinds via a CompositeEffect — Gruul Turf's "{T}: Add {R}{G}" and Mossfire
             // Valley's "{1}, {T}: Add {R}{G}" are `AddMana(RED) then AddMana(GREEN)`. `producesColors`
@@ -1817,8 +1920,7 @@ class ManaSolver private constructor(
             // how to spend it — see useSource / spendBonusMana / payColoredPipFromAuraBonus). Without
             // this the second color is dropped and a spell payable only with it (Grumgully {1}{R}{G})
             // is wrongly reported unaffordable, so the client never highlights it.
-            val extraBonusByColor = mutableMapOf<Color, Int>()
-            var extraColorlessBonus = 0
+            var extra: CompositeProduction? = null
             // An ability on this source adds "mana of different colors" (ManaSource.differentColors).
             var producesDifferentColors = false
             var anyAbilityHasNoPainCost = false
@@ -1844,8 +1946,6 @@ class ManaSolver private constructor(
             var hasMixedRestrictions = false
             // Track per-color restrictions (for sources with mixed restricted/unrestricted abilities)
             val perColorRestrictions = mutableMapOf<Color, ManaRestriction?>()
-            // Track the minimum mana-cost-to-activate per color (cheapest ability producing it)
-            val perColorActivationCost = mutableMapOf<Color, Int>()
             // Track the minimum life cost (pain) per color, and for colorless production,
             // across the abilities producing each — see ManaSource.colorPainCost.
             val perColorPainCost = mutableMapOf<Color, Int>()
@@ -1873,7 +1973,7 @@ class ManaSolver private constructor(
             // unrestricted, free, sacrifice-free and rider-free. Other abilities can add
             // their own colors/restrictions on top in the loop below.
             landSubtypeSeedColors?.let { seed ->
-                recordAmount(seed, colorless = landSubtypeSeedColorless, amount = 1)
+                yields.record(0, seed, colorless = landSubtypeSeedColorless, amount = 1)
                 if (landSubtypeSeedColorless) {
                     producesColorless = true
                     cheapestColorlessPain = 0
@@ -1884,7 +1984,6 @@ class ManaSolver private constructor(
                 combinedColors.addAll(seed)
                 sacrificeFreeColors.addAll(seed)
                 for (color in seed) {
-                    perColorActivationCost[color] = 0
                     perColorRestrictions[color] = null
                     perColorPainCost[color] = 0
                 }
@@ -2067,43 +2166,19 @@ class ManaSolver private constructor(
                 // separately via colorActivationManaCost / colorlessActivationManaCost,
                 // tapping additional sources to cover them.
                 val effectColors = mutableSetOf<Color>()
-                // A single tap that adds several mana of different kinds (Gruul Turf: {R}{G}). The
-                // primary leaf below feeds producesColors/maxManaAmount as usual; the *additional*
-                // fixed-color/colorless leaves have no home in the choice-based producesColors set,
-                // so route them through the bonus-mana channel. Only unconditional AddMana/
-                // AddColorlessMana leaves are folded — anything gated/choice-based stays with the
-                // primary path to avoid over-counting.
-                // …but only from an ability auto-pay is actually allowed to activate. The bonus-mana
-                // channel carries no provenance, so a sacrifice-gated (Ancient Spring's "{T},
-                // Sacrifice this land: Add {W}{B}") or tap-another-permanent ability would donate
-                // free floating mana on top of the source's sacrifice-free tap — letting auto-pay
-                // spend {W}{B} it never paid for. The primary leaf's color is already fenced off by
-                // colorsRequiringSacrifice / tapPermanentsSubCost; the extra leaves are dropped here.
-                val abilityIsAutoPayable = !abilityRequiresSacrifice && abilityTapPermanentsSubCost == null
-                if (abilityIsAutoPayable && ability.effect is CompositeEffect && manaEffect is AddManaEffect) {
-                    var seenPrimary = false
-                    for (leaf in (ability.effect as CompositeEffect).effects) {
-                        when (leaf) {
-                            is AddManaEffect -> {
-                                if (!seenPrimary && leaf === manaEffect) {
-                                    seenPrimary = true // the primary leaf; handled by the `when` below
-                                } else {
-                                    extraBonusByColor.merge(leaf.color, evaluateManaAmount(leaf.amount, producing, entityId, playerId), Int::plus)
-                                }
-                            }
-                            is AddColorlessManaEffect ->
-                                extraColorlessBonus += evaluateManaAmount(leaf.amount, producing, entityId, playerId)
-                            else -> {}
-                        }
-                    }
+                // A sacrifice or secondary tap has to be chosen explicitly. Its extra leaves
+                // must never ride along on an automatic activation of the same source.
+                if (extra == null && !abilityRequiresSacrifice && abilityTapPermanentsSubCost == null) {
+                    extra = compositeProduction(
+                        ability.effect, manaEffect, producing, entityId, playerId, abilityActivationManaCost
+                    )
                 }
                 val effectRestriction: ManaRestriction? = ChosenTypeManaRestriction.bind(when (val effect = manaEffect) {
                     is AddManaEffect -> {
                         combinedColors.add(effect.color)
                         effectColors.add(effect.color)
                         val manaAmount = evaluateManaAmount(effect.amount, producing, entityId, playerId)
-                        maxManaAmount = maxOf(maxManaAmount, manaAmount)
-                        recordAmount(listOf(effect.color), colorless = false, amount = manaAmount)
+                        yields.record(abilityActivationManaCost, listOf(effect.color), colorless = false, amount = manaAmount)
                         if (effect.riders.isNotEmpty()) {
                             perColorRiders.getOrPut(effect.color) { mutableSetOf() }.addAll(effect.riders)
                         }
@@ -2112,8 +2187,7 @@ class ManaSolver private constructor(
                     is AddColorlessManaEffect -> {
                         producesColorless = true
                         val manaAmount = evaluateManaAmount(effect.amount, producing, entityId, playerId)
-                        maxManaAmount = maxOf(maxManaAmount, manaAmount)
-                        recordAmount(emptyList(), colorless = true, amount = manaAmount)
+                        yields.record(abilityActivationManaCost, emptyList(), colorless = true, amount = manaAmount)
                         colorlessRiders.addAll(effect.riders)
                         effect.restriction
                     }
@@ -2151,13 +2225,11 @@ class ManaSolver private constructor(
                         effectColors.addAll(producible)
                         if (perColor != null) {
                             for ((color, manaAmount) in perColor) {
-                                maxManaAmount = maxOf(maxManaAmount, manaAmount)
-                                recordAmount(if (colorless) emptyList() else listOf(replaced ?: color), colorless = colorless, amount = manaAmount)
+                                yields.record(abilityActivationManaCost, if (colorless) emptyList() else listOf(replaced ?: color), colorless = colorless, amount = manaAmount)
                             }
                         } else if (resolved.isNotEmpty()) {
                             val manaAmount = evaluateManaAmount(effect.amount, producing, entityId, playerId)
-                            maxManaAmount = maxOf(maxManaAmount, manaAmount)
-                            recordAmount(producible, colorless = colorless, amount = manaAmount)
+                            yields.record(abilityActivationManaCost, producible, colorless = colorless, amount = manaAmount)
                             if (effect.riders.isNotEmpty()) {
                                 for (color in producible) {
                                     perColorRiders.getOrPut(color) { mutableSetOf() }.addAll(effect.riders)
@@ -2172,19 +2244,11 @@ class ManaSolver private constructor(
                         if (effect.differentColors) producesDifferentColors = true
                         val manaAmount = evaluateManaAmount(effect.amountSource, producing, entityId, playerId)
                             .let { if (effect.differentColors) minOf(it, effect.allowedColors.size) else it }
-                        maxManaAmount = maxOf(maxManaAmount, manaAmount)
-                        recordAmount(effect.allowedColors, colorless = false, amount = manaAmount)
+                        yields.record(abilityActivationManaCost, effect.allowedColors, colorless = false, amount = manaAmount)
                         effect.restriction
                     }
                     else -> null
                 }, state, entityId)
-
-                // Record the cheapest activation mana cost per color this ability produces.
-                for (color in effectColors) {
-                    val existing = perColorActivationCost[color]
-                    perColorActivationCost[color] = if (existing == null) abilityActivationManaCost
-                    else minOf(existing, abilityActivationManaCost)
-                }
 
                 // Record the cheapest pain per color / for colorless this ability produces.
                 for (color in effectColors) {
@@ -2252,8 +2316,12 @@ class ManaSolver private constructor(
                     .mapValues { (_, restriction) -> restriction!! }
 
                 // Only record activation costs > 0 (the default is "free to produce").
-                val colorActivationCosts = perColorActivationCost
-                    .filter { (_, cost) -> cost > 0 }
+                val colorActivationCosts = yields.costs.filterValues { it > 0 }
+                val maxManaAmount = yields.maximum
+                val colorlessAmountMax = yields.colorless
+                // A {U}{U} mode and a {U}{B} mode are different activations, even if the
+                // price and primary color match. Never append {B} to the two-blue tap.
+                extra = extra?.takeIf { yields.selectComposite(it) }
 
                 // Only record pain > 0 (the default is "pain-free").
                 val colorPainCosts = perColorPainCost
@@ -2280,17 +2348,6 @@ class ManaSolver private constructor(
                     null
                 }
 
-                // A multi-mana composite tap ability contributes its extra colored mana as a
-                // bonus alongside a colored source; if the source is otherwise colorless-only
-                // (never happens for the two real cards, but keep it sound) the extra colored
-                // leaf still needs `producesColors` non-empty so its color is spendable.
-                if (combinedColors.isEmpty()) {
-                    extraBonusByColor.keys.firstOrNull()?.let { color ->
-                        combinedColors.add(color)
-                        extraBonusByColor[color] = extraBonusByColor.getValue(color) - 1
-                    }
-                }
-
                 return@mapNotNull ManaSource(
                     entityId = entityId,
                     name = card.name,
@@ -2306,10 +2363,14 @@ class ManaSolver private constructor(
                     manaAmount = maxManaAmount,
                     // Only kinds that yield less than the best ability are recorded; the common
                     // single-amount source leaves both empty and reads maxManaAmount everywhere.
-                    colorAmounts = perColorAmount.filter { (_, amount) -> amount in 1 until maxManaAmount },
+                    largerTaps = yields.larger.orEmpty(),
+                    colorAmounts = yields.amounts.filter { (_, amount) -> amount in 1 until maxManaAmount },
                     colorlessAmount = colorlessAmountMax.takeIf { producesColorless && it in 1 until maxManaAmount },
-                    bonusManaColorlessPerTap = extraColorlessBonus,
-                    compositeBonusMana = extraBonusByColor.filterValues { it > 0 },
+                    compositeColorlessMana = extra?.colorless ?: 0,
+                    compositePrimaryColor = extra?.primary,
+                    compositeActivationCost = extra?.cost ?: 0,
+                    compositeBonusMana = extra?.colored.orEmpty(),
+                    compositeRestrictions = extra?.restrictions.orEmpty(),
                     differentColors = producesDifferentColors,
                     restriction = sourceRestriction,
                     colorRiders = perColorRiders.mapValues { (_, v) -> v.toSet() },
@@ -2372,15 +2433,14 @@ class ManaSolver private constructor(
                 painAmount = 0,
                 canAttack = false
             )
-        }.mapNotNull { withLifeTax(state, playerId, it) }.map { source -> augmentWithAuraBonusMana(state, source, playerId, manaStatics) }
-            .map { source -> augmentWithSourceTapBonusMana(state, source, playerId, manaStatics) }
-            // After the bonus augmentations, and touching only `manaAmount`: a multiplier scales the
-            // source's *own* mana ability, never the separate triggered mana abilities that supply
-            // `bonusManaPerTap` (Virtue of Strength's rulings say so explicitly).
+        }.mapNotNull { withLifeTax(state, playerId, it) }
+            // Replacements change the source's production before any separate tap bonus mirrors it.
             .map { source -> augmentWithSourceTapManaMultiplier(state, source, manaStatics) }
             .let { sources ->
                 if (hasDampLandManaProduction(state)) applyLandManaDampening(sources) else sources
             }
+            .map { source -> augmentWithAuraBonusMana(state, source, playerId, manaStatics) }
+            .map { source -> augmentWithSourceTapBonusMana(state, source, playerId, manaStatics) }
             // CR 205.4g / 107.4h: a snow permanent's mana pays {S} and counts as "{S} spent".
             .map { source -> if (projected.isSnow(source.entityId)) source.copy(isSnow = true) else source }
             .let { sources ->
@@ -2399,15 +2459,84 @@ class ManaSolver private constructor(
         return ManaSourceSearch(sources, dependsOnPayment)
     }
 
-    /**
-     * Evaluates a DynamicAmount for a mana ability, returning the actual mana count.
-     * Returns 0 when the amount evaluates to zero (e.g., no creatures of the chosen type).
-     */
-    /**
-     * Extract the [ManaRestriction] (if any) attached to the mana-producing effect of a
-     * mana ability. Used to filter abilities by spell/ability payment context before
-     * combining multiple abilities on the same source.
-     */
+    /** One tap chooses one ability. Track the cheapest yield of each color together
+     * with its price, and keep a larger paid alternative only when it matters. */
+    private class TapYields {
+        val amounts = mutableMapOf<Color, Int>()
+        val costs = mutableMapOf<Color, Int>()
+        var larger: MutableMap<Color, ManaSource.PaidTap>? = null
+        var colorless = 0
+        var maximum = 1
+
+        fun record(cost: Int, colors: Collection<Color>, colorless: Boolean, amount: Int) {
+            maximum = maxOf(maximum, amount)
+            if (colorless) this.colorless = maxOf(this.colorless, amount)
+            for (color in colors) {
+                val previous = costs[color]
+                val previousAmount = amounts[color] ?: 0
+                if (previous == null || cost < previous || (cost == previous && amount > previousAmount)) {
+                    costs[color] = cost
+                    amounts[color] = amount
+                    if ((larger?.get(color)?.amount ?: 0) <= amount) larger?.remove(color)
+                    if (previous != null && previousAmount > amount) remember(color, previous, previousAmount)
+                } else if (amount > previousAmount) {
+                    remember(color, cost, amount)
+                }
+            }
+        }
+
+        private fun remember(color: Color, cost: Int, amount: Int) {
+            val options = larger ?: mutableMapOf<Color, ManaSource.PaidTap>().also { larger = it }
+            val best = options[color]
+            if (best == null || amount > best.amount || (amount == best.amount && cost < best.activationCost)) {
+                options[color] = ManaSource.PaidTap(amount, cost)
+            }
+        }
+
+        fun selectComposite(extra: CompositeProduction): Boolean {
+            val color = extra.primary ?: return extra.amount == colorless
+            if (extra.cost != costs[color]) return false
+            val amount = amounts.getValue(color)
+            if (amount > extra.amount) {
+                // Both {U}{B} and {U}{U} must be available. Try the flexible tap first.
+                remember(color, extra.cost, amount)
+                amounts[color] = extra.amount
+            }
+            return true
+        }
+    }
+
+    private class CompositeProduction(val primary: Color?, val cost: Int, val amount: Int) {
+        val colored = mutableMapOf<Color, Int>()
+        var colorless = 0
+        val restrictions = mutableMapOf<Color?, ManaRestriction>()
+    }
+
+    /** Other fixed outputs of one tap. Each retains its own spending restriction. */
+    private fun compositeProduction(
+        effect: Effect, primary: Effect, state: GameState, source: EntityId, player: EntityId, cost: Int
+    ): CompositeProduction? {
+        if (effect !is CompositeEffect || (primary !is AddManaEffect && primary !is AddColorlessManaEffect)) return null
+        var result: CompositeProduction? = null
+        var skippedPrimary = false
+        for (leaf in effect.effects) {
+            if (!skippedPrimary && leaf === primary) {
+                skippedPrimary = true
+                continue
+            }
+            if (leaf !is AddManaEffect && leaf !is AddColorlessManaEffect) continue
+            val amount = manaAmountOf(leaf, state, source, player) ?: continue
+            if (amount <= 0) continue
+            val extra = result ?: CompositeProduction(
+                (primary as? AddManaEffect)?.color, cost, manaAmountOf(primary, state, source, player) ?: return null
+            ).also { result = it }
+            val color = (leaf as? AddManaEffect)?.color
+            if (color == null) extra.colorless += amount else extra.colored.merge(color, amount, Int::plus)
+            extractManaRestriction(leaf, state, source, player)?.let { extra.restrictions[color] = it }
+        }
+        return result
+    }
+
     /**
      * Unwrap an ability's effect down to the mana-producing leaf the solver should read.
      *
@@ -2710,16 +2839,11 @@ class ManaSolver private constructor(
      *  - Lavaleaper: filter = BasicLand, color = null (mirror produced color)
      *  - Badgermole Cub: filter = Creature.youControl(), color = GREEN
      *
-     * Filter matching uses projected state so animated creature-lands and typeshifted
-     * lands are recognised under their projected types. The static-ability source's
-     * controller is also read from projected state and used as the "you" perspective
-     * for the filter's controller predicate, so the "you tap" form transfers correctly
-     * across control-changing effects.
+     * Filter matching uses projected types and the static's projected controller. A
+     * "you tap" condition tests that controller against the actual activator [matchesTap].
      *
-     * The bonus color, when mirroring, is the source's first produced color — basic
-     * lands produce a single color so this is unambiguous for the canonical case;
-     * multi-color producers fall back to the first listed color (the auto-tap solver
-     * already preferentially picks single-color sources for colored slots).
+     * Keep mirror bonuses separate until the solver knows the type the source tapped for.
+     * A source producing two colors together permits either, a source offering a choice only one.
      */
     private fun augmentWithSourceTapBonusMana(
         state: GameState,
@@ -2732,6 +2856,7 @@ class ManaSolver private constructor(
         var totalBonus = 0
         var bonusColor: Color? = null
         var totalColorlessBonus = 0
+        var mirrors = 0
         var anyColorBonus = false
 
         for (entry in manaStatics.sourceTapBonuses) {
@@ -2749,8 +2874,8 @@ class ManaSolver private constructor(
             // COLORED only to one that produces a color.
             when (onSourceTap.whenProducing) {
                 TappedForManaType.ANY -> {}
-                TappedForManaType.COLORLESS -> if (!source.producesColorless) continue
-                TappedForManaType.COLORED -> if (source.producesColors.isEmpty()) continue
+                TappedForManaType.COLORLESS -> if (!source.producesColorless && source.compositeColorlessMana == 0) continue
+                TappedForManaType.COLORED -> if (source.producesColors.isEmpty() && source.compositeBonusMana.isEmpty()) continue
                 // Predicted only for a source producing the chosen color alone (a basic): which
                 // color a multi-color source will be tapped for isn't known at solve time, and a
                 // bonus credited for a tap of another color would be mana the card never gives.
@@ -2762,14 +2887,8 @@ class ManaSolver private constructor(
                 chosen
             } else null
 
-            // Filter from the static-ability controller's perspective — see
-            // AdditionalManaOnSourceTap kdoc.
-            val filterContext = PredicateContext(
-                controllerId = entry.sourceControllerId,
-                sourceId = entry.sourceId
-            )
-            if (!predicateEvaluator.matches(
-                    state, state.projectedState, source.entityId, onSourceTap.sourceFilter, filterContext
+            if (!onSourceTap.matchesTap(
+                    state, source.entityId, tappingPlayerId, entry.sourceId, entry.sourceControllerId, predicateEvaluator
                 )) continue
 
             val effectContext = EffectContext(
@@ -2787,23 +2906,19 @@ class ManaSolver private constructor(
                 continue
             }
 
-            // A colorless bonus arises when the ability adds {C}: either it's explicitly gated to
-            // colorless taps, or it's a mirror (color = null) over a colorless-only source.
-            val isColorlessBonus = onSourceTap.color == null &&
-                (onSourceTap.whenProducing == TappedForManaType.COLORLESS || source.producesColors.isEmpty())
-            if (isColorlessBonus) {
-                totalColorlessBonus += amount
+            val resolvedColor = onSourceTap.color ?: chosenColor
+            if (resolvedColor == null) {
+                if (onSourceTap.whenProducing == TappedForManaType.COLORLESS) totalColorlessBonus += amount
+                else mirrors += amount
                 continue
             }
-
-            // Resolve the bonus color: explicit color wins; null means mirror the source's produced color.
-            val resolvedColor = onSourceTap.color ?: chosenColor ?: source.producesColors.firstOrNull() ?: continue
             totalBonus += amount
             bonusColor = bonusColor ?: resolvedColor
         }
 
-        return if (totalBonus > 0 || totalColorlessBonus > 0) {
+        return if (totalBonus > 0 || totalColorlessBonus > 0 || mirrors > 0) {
             source.copy(
+                mirrorManaPerTap = mirrors,
                 bonusManaPerTap = source.bonusManaPerTap + totalBonus,
                 bonusManaColor = source.bonusManaColor ?: bonusColor,
                 bonusManaIsAnyColor = source.bonusManaIsAnyColor || anyColorBonus,
@@ -2872,6 +2987,7 @@ class ManaSolver private constructor(
                 exactIndependentTap = false,
                 manaAmount = source.manaAmount * multiplier,
                 colorAmounts = source.colorAmounts.mapValues { (_, amount) -> amount * multiplier },
+                largerTaps = source.largerTaps.mapValues { (_, tap) -> tap.copy(amount = tap.amount * multiplier) },
                 colorlessAmount = source.colorlessAmount?.let { it * multiplier },
             )
         } else source
@@ -2891,6 +3007,7 @@ class ManaSolver private constructor(
             IntrinsicManaAbilities.retainsIntrinsic(projected, entityId) &&
             projected.getSubtypes(entityId).any { it in basicLandSubtypeNames }
         ) return true
+        if (projected.selfGrantedManaAbilities(entityId).any { it.cost.hasTapCost() }) return true
         return cardDef?.script?.activatedAbilities?.any {
             IntrinsicManaAbilities.printedManaAbility(it, projected, entityId) && abilityCostHasTap(it.cost)
         } == true
@@ -2906,7 +3023,7 @@ class ManaSolver private constructor(
      * Get mana abilities granted to an entity by static abilities on battlefield permanents.
      * E.g., Clement, the Worrywort grants "{T}: Add {G} or {U}" to Frog creatures.
      *
-     * The grants themselves are collected once per solve into [manaStatics] — including the
+     * Apart from grants projected onto the holder itself, these are collected once into [manaStatics] — including the
      * unlocked-Room-face ones (CR 709.5), so Greenhouse's "Lands you control have '{T}: Add one
      * mana of any color'" feeds the auto-payer only while its door is unlocked. All that is left
      * here is matching [entityId] against each grant's filter, and on a board with no such grant
@@ -2917,9 +3034,10 @@ class ManaSolver private constructor(
         state: GameState,
         manaStatics: ManaStaticsIndex
     ): List<ActivatedAbility> {
-        if (manaStatics.manaAbilityGrantors.isEmpty() && manaStatics.donorGrantors.isEmpty()) return emptyList()
+        val held = state.projectedState.selfGrantedManaAbilities(entityId)
+        if (manaStatics.manaAbilityGrantors.isEmpty() && manaStatics.donorGrantors.isEmpty()) return held
 
-        val result = mutableListOf<ActivatedAbility>()
+        val result = held.toMutableList()
         for (donor in manaStatics.donorGrantors) {
             if (!donorGrantReaches(state, donor.granterId, entityId, donor.grant, predicateEvaluator)) continue
             donorCardsActivatedAbilities(
@@ -2991,17 +3109,20 @@ class ManaSolver private constructor(
     private fun applyLandManaDampening(sources: List<ManaSource>): List<ManaSource> {
         return sources.map { source ->
             // Only dampen lands; non-land mana sources (mana dorks, mana rocks) are unaffected
-            val totalMana = source.manaAmount + source.bonusManaPerTap + source.compositeBonusMana.values.sum()
+            val totalMana = source.manaAmount + source.totalBonusMana
             if (source.isLand && totalMana >= 2) {
                 source.copy(
                     exactIndependentTap = false,
-                    producesColors = emptySet(),
+                    // A distinct one-mana activation survives even when the composite is dampened.
+                    producesColors = source.producesColors.filterTo(mutableSetOf()) {
+                        source.amountFor(it) == 1 && (!source.hasComposite || it != source.compositePrimaryColor)
+                    },
                     producesColorless = true,
                     manaAmount = 1,
                     colorAmounts = emptyMap(),
+                    largerTaps = emptyMap(),
                     colorlessAmount = null,
-                    bonusManaPerTap = 0,
-                    bonusManaColor = null,
+                    compositeColorlessMana = 0,
                     compositeBonusMana = emptyMap()
                 )
             } else {
@@ -3042,7 +3163,8 @@ class ManaSolver private constructor(
     ): ManaSource? {
         return sources
             .filter { it.availableColorsFor(spellContext).contains(color) }
-            .minWithOrNull(compareBy<ManaSource> { if (preferGenericBarred && !it.paysGenericWith(color)) 0 else 1 }.thenBy {
+            .minWithOrNull(compareBy<ManaSource> { if (preferGenericBarred && !it.paysGenericWith(color)) 0 else 1 }
+                .thenByDescending { source -> source.largerTaps[color]?.amount == source.amountFor(color) }.thenBy {
                 calculateTapPriority(it, handRequirements, availableSourcesByColor) +
                     painPenalty(it, it.colorPainCost[color] ?: 0) +
                     forgoneManaPenalty(it, color)
@@ -3441,7 +3563,7 @@ class ManaSolver private constructor(
             // permanent yields the better of the two — never their sum.
             .sumOf { source ->
                 maxOf(
-                    source.manaAmount + source.bonusManaPerTap + source.compositeBonusMana.values.sum(),
+                    source.manaAmount + source.totalBonusMana,
                     sacrificeManaBySource[source.entityId]?.totalMana ?: 0
                 )
             }

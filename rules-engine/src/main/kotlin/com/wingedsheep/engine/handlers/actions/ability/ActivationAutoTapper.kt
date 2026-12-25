@@ -1,6 +1,6 @@
 package com.wingedsheep.engine.handlers.actions.ability
 
-import com.wingedsheep.engine.mechanics.mana.withReservedSnowBonus
+import com.wingedsheep.engine.mechanics.mana.withTapBonuses
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.mechanics.mana.ManaAbilitySideEffectExecutor
 import com.wingedsheep.engine.mechanics.mana.ManaPool
@@ -148,19 +148,7 @@ internal class ActivationAutoTapper(
             }
         }
 
-        // Add per-source bonus mana from AdditionalManaOnSourceTap auras/statics (e.g.,
-        // Lavaleaper: tapping a basic land adds an extra mana of its produced color).
-        // Unlike the cast flow — which uses solve's internal accounting as the payment —
-        // the activate flow funnels all produced mana through the pool and then deducts
-        // the cost via payAbilityCost, so the *total* bonus from tapping must land in the
-        // pool. solution.remainingBonusMana would drop any bonus consumed during solve.
-        // (Multi-mana excess is already included via manaProduced.amount above.)
-        // Aura bonus mana is unrestricted — the source's restriction belongs to the
-        // printed ability, not to the aura-granted extras.
-        for (source in solution.sources) {
-            for ((color, amount) in source.fixedBonusMana) currentPool = currentPool.add(color, amount)
-        }
-        currentPool = currentPool.withReservedSnowBonus(solution)
+        currentPool = currentPool.withTapBonuses(solution)
 
         // Update state with enriched pool — carry restrictedMana and mana-source provenance through
         // so the ability-payment context can spend (and the leftover can stay) restricted, and so the

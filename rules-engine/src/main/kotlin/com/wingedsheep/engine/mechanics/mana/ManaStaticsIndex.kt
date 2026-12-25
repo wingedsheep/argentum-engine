@@ -2,6 +2,9 @@ package com.wingedsheep.engine.mechanics.mana
 
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.PredicateContext
+import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
@@ -13,16 +16,57 @@ import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
 import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.AdditionalManaOnSourceTap
 import com.wingedsheep.sdk.scripting.AdditionalManaOnTap
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
+import com.wingedsheep.sdk.scripting.BonusManaRecipient
+import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 import com.wingedsheep.sdk.scripting.GrantActivatedAbility
 import com.wingedsheep.sdk.scripting.HasAllActivatedAbilitiesOfCards
 import com.wingedsheep.sdk.scripting.MultiplyManaOnSourceTap
 import com.wingedsheep.sdk.scripting.OverrideEnchantedLandManaColor
 import com.wingedsheep.sdk.scripting.ReplaceLandManaColor
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
+
+/**
+ * In a tapper's bonus, "you tap" refers to the player activating the mana ability. A player
+ * can tap someone else's land, or sacrifice their own land to pay the activation cost.
+ */
+internal fun AdditionalManaOnSourceTap.matchesTap(
+    state: GameState, sourceId: EntityId, tapper: EntityId,
+    holder: EntityId, holderController: EntityId, predicates: PredicateEvaluator,
+): Boolean {
+    val projected = state.projectedState
+    val filter = if (recipient == BonusManaRecipient.TAPPING_PLAYER &&
+        sourceFilter.controllerPredicate == ControllerPredicate.ControlledByYou
+    ) {
+        if (holderController != tapper) return false
+        if (projected.getController(sourceId) == tapper) sourceFilter else sourceFilter.copy(controllerPredicate = null)
+    } else sourceFilter
+    return predicates.matches(state, projected, sourceId, filter, PredicateContext(controllerId = holderController, sourceId = holder))
+}
+
+/** A projected grant of a mana ability to the holder itself, usable on the battlefield. */
+internal val GrantActivatedAbility.isSelfManaGrant: Boolean
+    get() = filter.scope == Scope.Self && recipientZone == Zone.BATTLEFIELD &&
+        ability.isManaAbility && ability.activateFromZone == Zone.BATTLEFIELD
+
+/**
+ * Projection already chose the recipients and applied ability loss in layer order. Read these
+ * grants directly off each holder. Adding one entry per land to [ManaStaticsIndex.manaAbilityGrantors]
+ * would make every land check every other land, even though each grant reaches only itself.
+ */
+internal fun ProjectedState.selfGrantedManaAbilities(holder: EntityId): List<ActivatedAbility> {
+    val held = getStaticAbilities(holder)
+    if (held.isEmpty()) return emptyList()
+    return held.mapNotNull { grant ->
+        if (grant is GrantActivatedAbility && grant.isSelfManaGrant && holder !in grant.filter.excludedEntities)
+            grant.ability else null
+    }
+}
 
 /**
  * The handful of battlefield statics [ManaSolver] has to consult for *every* candidate mana

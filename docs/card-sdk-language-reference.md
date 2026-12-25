@@ -15173,6 +15173,9 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   mirror). The mirror fires for both fixed-color producers (handled synchronously) and **any-color**
   producers whose color is chosen at tap time (e.g. Roxanne's Meteorite "{T}: Add one mana of any
   color" — the mirror is applied after the color choice resolves, in the color-choice continuation).
+  If a tap produces multiple types at once, each mirror bonus lets its recipient choose one of those
+  types, including colorless if produced. Auto-pay can copy either type of a fixed two-type tap.
+  A choice between two types copies only the one produced. Other bonuses never widen the choice.
   `whenProducing` (`TappedForManaType.{ANY, COLORLESS, COLORED, CHOSEN_COLOR}`, default `ANY`) restricts which
   produced-mana type fires the bonus: `COLORLESS` models "tap a land **for {C}**" (a Forest tapped for
   {G} doesn't fire it) and, paired with `color = null`, mirrors the {C} back — **Ultima, Origin of

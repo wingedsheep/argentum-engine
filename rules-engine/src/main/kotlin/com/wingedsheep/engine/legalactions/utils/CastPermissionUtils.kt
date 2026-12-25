@@ -29,6 +29,8 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.mana.anyTargetInGroup
+import com.wingedsheep.engine.mechanics.mana.isSelfManaGrant
+import com.wingedsheep.engine.mechanics.mana.selfGrantedManaAbilities
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.PendingOneSpellAnyManaType
@@ -1769,6 +1771,12 @@ class CastPermissionUtils(
 
         val result = mutableListOf<StaticGrantedAbility>()
 
+        // A projected self grant also works on a token or face-down permanent with no printed
+        // statics to scan. Use the same grants as auto-pay and land color reflection.
+        for (mana in projected.selfGrantedManaAbilities(entityId)) {
+            result.add(StaticGrantedAbility(mana, entityId))
+        }
+
         state.forEachStackStatic<GrantActivatedAbility>(cardRegistry) { spellId, controller, grant ->
             if (state.logicalZone(entityId)?.zoneType == grant.recipientZone &&
                 predicateEvaluator.matchesStaticGroup(state, projected, spellId, entityId, grant.filter, controller)
@@ -1858,11 +1866,10 @@ class CastPermissionUtils(
             // (StaticAbilityHandler reads them here, above), so nothing is counted twice. Projection
             // already applied any lose-all-abilities effect on the holder in timestamp order, so a grant
             // held here is live as it stands; one that reaches another permanent is still compared with
-            // that permanent's own ability loss. A *mana* ability granted this way would be activatable but isn't
-            // indexed for auto-pay (ManaStaticsIndex reads printed grants); no card does that yet.
+            // that permanent's own ability loss. Self-granted mana was collected directly above.
             val heldFrom = projected.getStaticAbilitySourceIds(permanentId)
             for ((index, held) in projected.getStaticAbilities(permanentId).withIndex()) {
-                if (held !is com.wingedsheep.sdk.scripting.GrantActivatedAbility) continue
+                if (held !is GrantActivatedAbility || held.isSelfManaGrant) continue
                 val gainedAt = heldFrom.getOrNull(index)?.let { LayerTimestamps.of(state, it) }
                 if (grantReaches(state, projected, permanentId, held, entityId, gainedAt)) {
                     result.add(StaticGrantedAbility(held.ability, permanentId))

@@ -1,6 +1,6 @@
 package com.wingedsheep.engine.mechanics.cost
 
-import com.wingedsheep.engine.mechanics.mana.withReservedSnowBonus
+import com.wingedsheep.engine.mechanics.mana.withTapBonuses
 import com.wingedsheep.engine.handlers.costs.CostAtomAmounts
 import com.wingedsheep.engine.state.LifePaymentPurpose
 
@@ -575,15 +575,7 @@ class CostPaymentService(private val services: EngineServices) {
             for ((_, production) in solution.manaProduced) {
                 combined = combined.addProduction(production)
             }
-            // Bonus mana from AdditionalManaOnTap / AdditionalManaOnSourceTap (e.g. Badgermole
-            // Cub's "Whenever you tap a creature for mana, add an additional {G}") and mana auras
-            // is not in `manaProduced`, so credit it here — otherwise the cost comes up short even
-            // though the solver counted the bonus toward affordability. Mirrors the activate-ability
-            // auto-tap path (ActivationAutoTapper.autoTapForManaCost).
-            for (source in solution.sources) {
-                for ((color, amount) in source.fixedBonusMana) combined = combined.add(color, amount)
-            }
-            combined = combined.withReservedSnowBonus(solution)
+            combined = combined.withTapBonuses(solution)
         }
 
         val newPool = combined.pay(manaCost) ?: return CostPaymentExecution(state, emptyList(), false)

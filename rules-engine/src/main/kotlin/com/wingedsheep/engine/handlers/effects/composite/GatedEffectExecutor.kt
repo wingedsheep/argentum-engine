@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.composite
 
+import com.wingedsheep.engine.mechanics.mana.directTapOption
 import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.mechanics.mana.isSatisfiedBy
 import com.wingedsheep.engine.state.LifePaymentPurpose
@@ -509,17 +510,7 @@ class GatedEffectExecutor(
         val paymentContext = SpellPaymentContext.forResolutionCost(manaCost)
         val sources = manaSolver.findAvailableManaSources(state, playerId, paymentContext)
             .filter { it.restriction?.isSatisfiedBy(paymentContext) != false }
-        val sourceOptions = sources.map { source ->
-            ManaSourceOption(
-                entityId = source.entityId,
-                name = source.name,
-                producesColors = source.producesColors,
-                producesColorless = source.producesColorless,
-                requiresSacrifice = source.requiresSacrifice,
-                manaAmount = source.manaAmount,
-                requiresTappingAnotherPermanent = source.tapPermanentsSubCost != null
-            )
-        }
+        val sourceOptions = sources.mapNotNull { it.directTapOption() }
         val solution = manaSolver.solve(state, playerId, manaCost, spellContext = paymentContext)
         val autoPaySuggestion = solution?.sources?.map { it.entityId } ?: emptyList()
         val waterbendOptions = waterbendPermanents.map {
