@@ -292,6 +292,25 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Sleeping enchantments', inPlay: 'Opal, Veiled and Hidden enchantments become creatures when their conditions are met.' },
     ],
   },
+  EXO: {
+    tagline: 'How much would you pay to cast that spell again?',
+    setting: 'The Weatherlight crew flees the Stronghold with the rescued captives as the portal out of Rath draws near.',
+    gameplay: 'Small shadow creatures race past blockers while Spikes move counters to win fights. Buyback can keep a spell in hand, but the price can be life, cards or even lands.',
+    tips: [
+      'Wait until blockers are declared to move counters from a Spike to an unblocked attacker.',
+      'Check life totals before buying back Slaughter. Four life can cost an entire turn in a shadow race.',
+      'Count both boards before playing an Oath. Your opponent gets the first upkeep with it in play.',
+    ],
+    tryIf: 'shadow races, graveyard tricks and repeatable spells',
+    power: 4, speed: 4, complexity: 4,
+    themes: ['aggro', 'flyers', 'bigThings'],
+    mechanics: [
+      { name: 'Buyback', inPlay: 'Pay the extra cost when casting the spell to return it to hand as it resolves.' },
+      { name: 'Shadow', inPlay: 'Creatures with shadow can block or be blocked only by other creatures with shadow.' },
+      { name: 'Oaths', inPlay: 'On each upkeep, the active player can benefit if an opponent meets the condition.' },
+      { name: 'Spikes', inPlay: 'Spend mana to move a +1/+1 counter onto a creature that needs it.' },
+    ],
+  },
   STH: {
     tagline: 'Where should the next point of damage go?',
     setting: 'The Weatherlight crew enters the Stronghold on Rath to rescue Sisay and recover the Legacy from Volrath.',

@@ -1382,11 +1382,13 @@ class ZoneTransitionService(
                 ?.get<com.wingedsheep.engine.state.components.identity.CardComponent>()?.typeLine
         }
         val lastKnownWasEquipped = lastKnownAttachedTypeLines.any { it.isEquipment }
-        val lastKnownWasEnchanted = lastKnownAttachedTypeLines.any { it.isAura }
+        val lastKnownWasEnchanted = lastKnownAttachmentIds.any {
+            com.wingedsheep.engine.handlers.predicates.isAura(state, state.projectedState, it)
+        }
         // "Modified" counts only Auras its controller controls (CR 700.9), so freeze the live answer
         // rather than rebuilding it from wasEquipped/wasEnchanted, which ignore the Aura's controller.
         val lastKnownWasModified =
-            com.wingedsheep.engine.handlers.predicates.isModified(state, entityId) { state.projectedState.getController(it) }
+            com.wingedsheep.engine.handlers.predicates.isModified(state, state.projectedState, entityId)
 
         // The host this attachment is leaving after, when that host left first.
         val departedHost = container.get<com.wingedsheep.engine.state.components.battlefield.AttachmentHostLeftComponent>()

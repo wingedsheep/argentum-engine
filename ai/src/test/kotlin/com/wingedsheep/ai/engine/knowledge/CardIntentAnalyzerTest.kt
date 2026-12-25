@@ -101,6 +101,18 @@ class CardIntentAnalyzerTest : ScenarioTestBase() {
             ) shouldBe true
         }
 
+        test("a target forced to put a card on top of their library loses a card from hand") {
+            val dungeon = cardRegistry.requireCard("Volrath's Dungeon")
+            intentOf(dungeon.name).tags shouldContain IntentTag.DISCARD
+            TargetPolarityAnalyzer.forAbility(dungeon, dungeon.activatedAbilities.last()) shouldBe
+                listOf(TargetPolarity.HARMFUL)
+        }
+
+        test("a reveal that either destroys or pumps the host can be aimed at either side") {
+            TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard("Paroxysm")) shouldBe
+                listOf(TargetPolarity.FLEXIBLE)
+        }
+
         test("sacrificing the unpaid picks from an each-player loop is removal") {
             intentOf("Tariff").tags shouldContain IntentTag.REMOVAL
         }

@@ -1074,6 +1074,30 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         boosterGenerator.getBasicLands("USG").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
     }
 
+    test("Exodus packs draw eleven commons, three uncommons and a rare from the whole set") {
+        // mtg.wtf/pack/exo has one configuration. Every card in Scryfall's EXO pool is booster eligible.
+        val exo = boosterGenerator.availableSets["EXO"].shouldNotBeNull()
+        exo.fullyImplemented shouldBe true
+        exo.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0)
+        val eligible = exo.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
+        eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 55, Rarity.UNCOMMON to 44, Rarity.RARE to 44,
+        )
+        val eligibleNames = eligible.mapTo(hashSetOf()) { it.name }
+        repeat(500) {
+            val pack = boosterGenerator.generateBooster("EXO")
+            withClue("pack ${pack.map { it.name }}") {
+                pack.size shouldBe 15
+                pack.map { it.name }.toSet().size shouldBe 15
+                pack.all { it.name in eligibleNames } shouldBe true
+                pack.count { it.metadata.rarity == Rarity.COMMON } shouldBe 11
+                pack.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
+                pack.count { it.metadata.rarity == Rarity.RARE } shouldBe 1
+            }
+        }
+        boosterGenerator.getBasicLands("EXO").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+    }
+
     test("Stronghold packs draw eleven commons, three uncommons and a rare from the whole set") {
         // mtg.wtf/pack/sth has one configuration. Every card in Scryfall's STH pool is booster eligible.
         val sth = boosterGenerator.availableSets["STH"].shouldNotBeNull()
@@ -2787,7 +2811,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
             "MKM" to 13, "OTJ" to 13, "MH3" to 13, "BLB" to 13, "DSK" to 14, "FDN" to 14, "INR" to 13,
             "DFT" to 14, "TDM" to 14, "FIN" to 14, "EOE" to 13, "SPM" to 14, "TLA" to 14, "ECL" to 13,
             "TMT" to 14, "SOS" to 13, "MSH" to 14, "HOB" to 14, "ZNR" to 14, "STX" to 15,
-            "ICE" to 15, "HML" to 8, "ALL" to 12, "MIR" to 15, "USG" to 15, "STH" to 15, "TMP" to 15, "WTH" to 15, "VIS" to 15, "PLC" to 15, "FUT" to 15, "TSP" to 15,
+            "ICE" to 15, "HML" to 8, "ALL" to 12, "MIR" to 15, "USG" to 15, "EXO" to 15, "STH" to 15, "TMP" to 15, "WTH" to 15, "VIS" to 15, "PLC" to 15, "FUT" to 15, "TSP" to 15,
         )
         for ((code, size) in expected) {
             boosterGenerator.availableSets[code].shouldNotBeNull().fullyImplemented shouldBe true

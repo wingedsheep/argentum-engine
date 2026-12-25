@@ -407,6 +407,32 @@ object SetArchetypes {
                     "Force difficult blocks with Ranger en-Vec and Talon Sliver. Buy back Elvish Fury to keep winning combat."),
             )
         ),
+        "EXO" to SetSynergies(
+            setCode = "EXO",
+            setName = "Exodus",
+            archetypes = listOf(
+                Archetype("Flying Patrol", listOf(Color.WHITE, Color.BLUE),
+                    "Keep a ground attacker tapped with Shackles. Send Welkin Hawk and Whiptongue Frog over the defenders."),
+                Archetype("Shadow and Cards", listOf(Color.BLUE, Color.BLACK),
+                    "Put Curiosity on a shadow attacker. Use spare cards to fuel Thalakos Drifters or buy back Forbid."),
+                Archetype("Discard for Damage", listOf(Color.BLACK, Color.RED),
+                    "Play the cards you need before discarding at random to Ogre Shaman. Clear blockers for Carnophage and Dauthi Jackal."),
+                Archetype("Big Attackers", listOf(Color.RED, Color.GREEN),
+                    "Use Wood Elves to reach Crashing Boars. The defender picks a blocker, so save Sonic Burst for a large one."),
+                Archetype("Counters and Fliers", listOf(Color.GREEN, Color.WHITE),
+                    "Move Spike counters onto Welkin Hawk or Soltari Visionary. Hold Kor Chant for a race."),
+                Archetype("Shadow Race", listOf(Color.WHITE, Color.BLACK),
+                    "Dauthi Warlord grows with every shadow creature. Use Soul Warden to gain time and Slaughter to clear opposing shadow blockers."),
+                Archetype("Spell Recursion", listOf(Color.BLUE, Color.RED),
+                    "Return Aether Tide with Anarchist to clear the board for a flying attack. Use Scrivener to recover Sonic Burst."),
+                Archetype("Graveyard Value", listOf(Color.BLACK, Color.GREEN),
+                    "Discard creatures to Vampire Hounds and recover them with Death’s Duet. Wood Elves supplies mana to cast both creatures again."),
+                Archetype("Fast Reinforcements", listOf(Color.RED, Color.WHITE),
+                    "Lead with Raging Goblin and cheap white attackers. Trade spare lands for flying tokens with Pegasus Stampede."),
+                Archetype("Creatures on Demand", listOf(Color.GREEN, Color.BLUE),
+                    "Use Merfolk Looter to find creatures, then turn extra cards into shadow attacks with Thalakos Drifters. Shift Spike counters onto evasive threats."),
+            )
+        ),
         "STH" to SetSynergies(
             setCode = "STH",
             setName = "Stronghold",

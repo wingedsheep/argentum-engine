@@ -81,6 +81,18 @@ class DurationTest : RulesTest({
             before = { you.resolves(aura(), it.bear) },
             holds = { advanceTo(Step.UPKEEP, opponent) },
             ends = { scene -> you.does(battlefield.single { "Aura" in it.subtypes }) { Effects.Destroy(it) } })
+        bonus("is enchanted, by a creature that became an Aura", Duration.WhileAffectedEnchanted, "611.2b",
+            before = { scene ->
+                val licid = you.controls(creature(1, 1) { activatedAbility {
+                    cost = Costs.Free
+                    val host = target(TargetFilter.Creature)
+                    effect = Effects.BecomeAura(Filter.Creature, host, endCost = ManaCost.parse("{1}"))
+                } })
+                you.activates(licid, scene.bear)
+                resolve()
+            },
+            holds = { advanceTo(Step.UPKEEP, opponent) },
+            ends = { scene -> you.does(battlefield.single { "Aura" in it.subtypes }) { Effects.Destroy(it) } })
         bonus("has a counter on it", Duration.WhileAffectedHasCounter(CounterType.CHARGE), "611.2b",
             before = { it.bear.withCounters(CounterType.CHARGE, 1) },
             holds = { advanceTo(Step.UPKEEP, opponent) },

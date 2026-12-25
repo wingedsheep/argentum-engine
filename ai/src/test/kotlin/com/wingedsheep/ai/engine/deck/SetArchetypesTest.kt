@@ -154,6 +154,37 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
 
+    "Exodus models all ten color pairs without gold signposts" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("exo"))
+
+        synergies.setName shouldBe "Exodus"
+        synergies.archetypes.map { it.name } shouldContainExactly listOf(
+            "Flying Patrol",
+            "Shadow and Cards",
+            "Discard for Damage",
+            "Big Attackers",
+            "Counters and Fliers",
+            "Shadow Race",
+            "Spell Recursion",
+            "Graveyard Value",
+            "Fast Reinforcements",
+            "Creatures on Demand",
+        )
+        synergies.archetypes.map { it.colors.toSet() } shouldContainExactly listOf(
+            setOf(Color.WHITE, Color.BLUE),
+            setOf(Color.BLUE, Color.BLACK),
+            setOf(Color.BLACK, Color.RED),
+            setOf(Color.RED, Color.GREEN),
+            setOf(Color.GREEN, Color.WHITE),
+            setOf(Color.WHITE, Color.BLACK),
+            setOf(Color.BLUE, Color.RED),
+            setOf(Color.BLACK, Color.GREEN),
+            setOf(Color.RED, Color.WHITE),
+            setOf(Color.GREEN, Color.BLUE),
+        )
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
     "Stronghold follows the five allied gold uncommons" {
         val synergies = requireNotNull(SetArchetypes.getForSet("sth"))
 

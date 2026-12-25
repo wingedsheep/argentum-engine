@@ -4,6 +4,7 @@ import com.wingedsheep.engine.event.GrantedKeywordAbility
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.mechanics.mana.CostCalculator
 import com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
@@ -66,7 +67,8 @@ object OffspringGrants {
 
     /**
      * Every optional additional cost [casterId] may declare while casting [cardId]: the card's
-     * printed ones, in printed order, then one granted offspring at the first matching grant's cost
+     * printed ones, in printed order and at the price "buyback costs cost {2} less" leaves them
+     * ([CostCalculator.effectiveOptionalCost]), then one granted offspring at the first matching grant's cost
      * (a grant applies when its `spellFilter` matches the spell). [faceIndex] is the face being cast, if any. [grants] defaults to a fresh scan;
      * an enumerator looping over many cards passes the one it computed up front.
      */
@@ -84,13 +86,17 @@ object OffspringGrants {
         // Cast as one of its faces, the spell has only that face's type and mana cost.
         val spell = faceIndex?.let { cardDef?.cardFaces?.getOrNull(it) }
             ?.let { cardDef?.copy(typeLine = it.typeLine, manaCost = it.manaCost, cardFaces = emptyList()) } ?: cardDef
+        val priced = if (spell == null || printed.isEmpty()) printed else {
+            val calculator = CostCalculator(cardRegistry, predicateEvaluator)
+            printed.map { calculator.effectiveOptionalCost(state, it, spell, casterId, cardId) }
+        }
         // A granted replicate cost may be the spell’s mana cost or a fixed generic cost.
         val replicate = spell?.let {
             GrantedKeywordResolver(cardRegistry)
                 .replicateCost(state, casterId, it, cardId)
         }
-        val available = if (replicate == null) printed
-            else printed + (KeywordAbility.replicate(replicate) as KeywordAbility.OptionalAdditionalCost)
+        val available = if (replicate == null) priced
+            else priced + (KeywordAbility.replicate(replicate) as KeywordAbility.OptionalAdditionalCost)
         // Offspring only does anything on a permanent spell; granting it to an instant would let
         // the declared slot pick kicker-only effects, which key off any declared slot.
         if (grants.isEmpty() || spell?.typeLine?.isPermanent != true) return available

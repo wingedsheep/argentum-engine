@@ -691,7 +691,33 @@ class CostCalculator(
      * cost (CR 118.9), never the mana cost or another alternative cost of the same spell.
      */
     private fun modifiesCastCost(ability: ModifySpellCost, castUsing: Keyword?): Boolean =
-        ability.castUsing == null || ability.castUsing == castUsing
+        ability.optionalCost == null && (ability.castUsing == null || ability.castUsing == castUsing)
+
+    /**
+     * [cost] as [casterId] would pay it for the spell [spellId]: its mana less every
+     * [ModifySpellCost.optionalCost] reduction naming its slot ("buyback costs cost {2} less",
+     * Memory Crystal). Only that cost's own generic mana shrinks (CR 601.2f), so an excess never
+     * reaches the rest of the spell's price. [cardDef] is the spell with the characteristics it is
+     * cast with.
+     */
+    fun effectiveOptionalCost(
+        state: GameState,
+        cost: KeywordAbility.OptionalAdditionalCost,
+        cardDef: CardDefinition,
+        casterId: EntityId,
+        spellId: EntityId,
+    ): KeywordAbility.OptionalAdditionalCost {
+        val mana = cost.manaCost ?: return cost
+        if (cost.declaredSlot !in ModifySpellCost.OPTIONAL_COST_NAMES) return cost
+        val modifiers = scanModifySpellCost(state, spellId).filter { (_, ability) -> ability.optionalCost == cost.declaredSlot }
+        if (modifiers.isEmpty()) return cost
+        val spell = spellTraitsFor(state, cardDef, casterId, spellId)
+        val reduction = modifiers.sumOf { (sourceId, ability) ->
+            val amount = (ability.modification as? CostModification.ReduceGeneric)?.amount ?: 0
+            if (targetMatchesSpell(ability.target, cardDef, casterId, sourceId, state, spell = spell, spellId = spellId)) amount else 0
+        }
+        return if (reduction == 0) cost else cost.copy(manaCost = reduceGenericCost(mana, reduction))
+    }
 
     private fun filterForGating(target: SpellCostTarget) = when (target) {
         SpellCostTarget.FaceDownYouCast -> GameObjectFilter.Creature.faceDown()

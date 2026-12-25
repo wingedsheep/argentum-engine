@@ -3228,6 +3228,10 @@ object CardIntentAnalyzer {
         return false
     }
 
+    /** A visited target forced to lose a card from hand, with no replacement draw. */
+    internal fun disruptsVisitedHand(root: Effect): Boolean =
+        IntentTag.DISCARD in handDisruptionTags(root, Player.TargetPlayer)
+
     /**
      * "Target player discards two cards" (Mind Rot), "each opponent discards a card" (Rank Rat),
      * "target opponent reveals their hand; you choose a nonland card from it; exile that card"
@@ -3344,7 +3348,8 @@ object CardIntentAnalyzer {
     private fun isAnotherPlayersHand(player: Player, eachPlayer: Player?, draws: Boolean, symmetric: Boolean): Boolean = when (player) {
         in OPPONENT_PLAYERS -> true
         Player.You -> eachPlayer != null && (!includesYou(eachPlayer) || symmetric ||
-            (eachPlayer == Player.TriggeringPlayer && !draws))
+            ((eachPlayer == Player.TriggeringPlayer || eachPlayer is Player.BoundVariable ||
+                eachPlayer is Player.ContextPlayer || eachPlayer == Player.TargetPlayer) && !draws))
         // "That player discards that many cards" off a combat-damage trigger (Dreamstealer,
         // Hypnotic Specter): the player the trigger names is the one hit, as [losesAnOpponent]
         // reads them. An any-player trigger (Necrogen Mists, Oppression) names its controller too,

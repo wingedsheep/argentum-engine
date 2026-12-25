@@ -1226,7 +1226,8 @@ class TriggerProcessor(
             TargetChooser.Controller, TargetChooser.Random -> controller
             // "… of an opponent's choice" (Mausoleum Turnkey). Pinned before the decision is
             // raised; see the note above for why it cannot be computed from the trigger alone.
-            TargetChooser.Opponent, TargetChooser.ControllingOpponent -> trigger.opponentTargetChooserId ?: controller
+            TargetChooser.Opponent, TargetChooser.ControllingOpponent,
+            TargetChooser.OpponentControllingFirstTarget -> trigger.opponentTargetChooserId ?: controller
             TargetChooser.TriggeringPlayer ->
                 trigger.triggerContext.triggeringPlayerId
                     ?: trigger.triggerContext.triggeringEntityId

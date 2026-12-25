@@ -89,6 +89,39 @@ class UnlessPaidTest : RulesTest({
         }
     }
 
+    section("Unless each controller pays") {
+        rule("101.4", "for each of their creatures, choosing in turn order before anything is sacrificed") {
+            val mine = List(2) { you.controls(creature(1, 1)) }
+            val rock = you.controls(artifact())
+            val theirs = opponent.controls(creature(1, 1))
+            opponent.addMana("{1}")
+            you.casts(sorcery("{0}") {
+                effect = Effects.Pipeline {
+                    val chosen = collectFrom(Player.ActivePlayerFirst) {
+                        val unpaid = collectFrom(Group.AllCreaturesYouControl) {
+                            runCollecting({ declined ->
+                                Effects.MayPay(ManaCost.parse("{1}"), then = Effects.Nothing, otherwise = declined, subject = EffectTarget.IterationEntity)
+                            }) { storeEntity() }
+                        }
+                        chooseExactly(unpaid.count, gather(CardSource.ControlledPermanents(Player.You, Filter.Permanent, forSacrifice = true)))
+                    }
+                    sacrifice(chosen)
+                }
+            })
+            you.addMana("{2}")
+            resolve()
+            yes()
+            no()
+            choose(rock)
+            rock.onBattlefield shouldBe true
+            seat(decision!!.playerId) shouldBe opponent
+            no()
+            resolve()
+            (mine.all { it.onBattlefield } to you.floatingMana) shouldBe (true to 1)
+            (rock.inGraveyard to theirs.inGraveyard) shouldBe (true to true)
+        }
+    }
+
     section("Unless anyone pays") {
         for (price in prices.take(2)) with(price) {
             fact("$name, asking the next player when one declines") {
