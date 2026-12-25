@@ -132,7 +132,7 @@ export function GraveyardTargetingUI({
   // None", where an optional trigger target reads "Resolve X" / "Decline Trigger".
   const isCasting = decision.context.phase === 'CASTING'
   const declineLabel = isCasting ? 'Choose None' : 'Decline Trigger'
-  const baseTitle = isOptionalTarget ? (isCasting ? `Choose targets for ${sourceName}` : `Resolve ${sourceName}`) : `Choose from ${pileNoun}`
+  const baseTitle = isOptionalTarget ? (isCasting ? `Choose ${isMultiTarget ? 'targets' : 'a target'} for ${sourceName}` : `Resolve ${sourceName}`) : `Choose from ${pileNoun}`
   const title = totalRequirements > 1
     ? `${baseTitle} (${requirementIndex + 1}/${totalRequirements})`
     : baseTitle

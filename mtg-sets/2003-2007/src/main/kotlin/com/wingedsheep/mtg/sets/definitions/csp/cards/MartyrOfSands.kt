@@ -5,9 +5,9 @@ import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.times
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 /**
  * Martyr of Sands
@@ -33,7 +33,7 @@ val MartyrOfSands = card("Martyr of Sands") {
             Costs.RevealX(GameObjectFilter.Any.withColor(Color.WHITE)),
             Costs.SacrificeSelf
         )
-        effect = Effects.GainLife(DynamicAmount.Multiply(DynamicAmounts.xValue(), 3))
+        effect = Effects.GainLife(DynamicAmounts.xValue() * 3)
     }
 
     metadata {

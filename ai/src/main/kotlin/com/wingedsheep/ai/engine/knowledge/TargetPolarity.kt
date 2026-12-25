@@ -3893,7 +3893,7 @@ object TargetPolarityAnalyzer {
             // nor hurts the bearer, so either side's permanent can carry it.
             is com.wingedsheep.sdk.scripting.GrantSupertype -> listOfNotNull(
                 TargetPolarity.FLEXIBLE.takeIf {
-                    static.filter.baseFilter.statePredicates.any { p -> p is StatePredicate.HasCounter && p.counterType == type }
+                    static.supertype.equals("SNOW", ignoreCase = true) && static.filter.baseFilter.statePredicates.any { p -> p is StatePredicate.HasCounter && p.counterType == type }
                 }
             )
             is GrantDynamicStats -> listOfNotNull(

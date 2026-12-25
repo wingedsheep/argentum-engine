@@ -95,6 +95,19 @@ class RippleTest : RulesTest({
             you.library.first() shouldBe deeper
             you.bottom(1) shouldBe listOf(first)
         }
+        rule("702.60a", "a match on top of the library is cast free, not through a permission that asks for life") {
+            val surge = rippling()
+            val (match) = you.hasOnTop(surge, land())
+            you.casts(surge)
+            you.controls(static(PlayFromTopWithAlternativeCost(
+                withoutPayingManaCost = true,
+                additionalCost = Costs.additional.PayLifeEqualToManaValueOfSpell,
+            )))
+            resolveTop()
+            yes()
+            choose(match)
+            (match.zone to you.life) shouldBe (Zone.STACK to 20)
+        }
         rule("702.60a", "casts any of several matches; those not cast go to the bottom too") {
             val surge = rippling()
             val (one, two, three, other) = you.hasOnTop(surge, surge, surge, land())

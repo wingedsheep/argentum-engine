@@ -1092,7 +1092,7 @@ class CastZoneResolver(
      * chooses which one the cast goes through, and a rider only ever helps, so a covering
      * rider-bearing permission is the one chosen — unless the engine routes the cast elsewhere: a
      * card-specific MayPlay, or a play-from-top grant that changes how the spell is paid (Bolas's
-     * Citadel, Gwenom), which the cost path always applies.
+     * Citadel, Gwenom), which the cost path applies unless the card itself may be cast free.
      */
     internal fun findTopLibraryCastRiders(
         state: GameState,

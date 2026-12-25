@@ -75,19 +75,27 @@ fun cumulativeUpkeepAbility(
             whenUnpaid(count.amount)
         })
     }
-    return grantedTriggeredAbility {
-        trigger = Triggers.you.beginningOf(Step.UPKEEP)
-        interveningIf = Conditions.SourceInZone(Zone.BATTLEFIELD)
-        effect = Effects.AddCounters(CounterType.AGE, 1, EffectTarget.Self) then
-            Effects.MayPay(
-                cost = Effects.PayDynamicMana(age, costPerUnit = cost, cumulativeUpkeep = true),
-                then = upkeepPaid,
-                otherwise = unpaid,
-                descriptionOverride = "Pay cumulative upkeep ($costText for each age counter), or sacrifice this permanent?",
-            )
-        description = "Cumulative upkeep $costText (At the beginning of your upkeep, put an age counter on " +
-            "this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)"
-    }
+    return upkeepAbility(
+        cost = Effects.PayDynamicMana(age, costPerUnit = cost, cumulativeUpkeep = true),
+        prompt = "Pay cumulative upkeep ($costText for each age counter), or sacrifice this permanent?",
+        text = "Cumulative upkeep $costText (At the beginning of your upkeep, put an age counter on " +
+            "this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)",
+        unpaid = unpaid,
+    )
+}
+
+/** CR 702.24a around one all-or-nothing [cost] for every age counter, which the player must be able to afford. */
+private fun upkeepAbility(
+    cost: Effect,
+    prompt: String,
+    text: String,
+    unpaid: Effect = Effects.SacrificeTarget(EffectTarget.Self),
+): TriggeredAbility = grantedTriggeredAbility {
+    trigger = Triggers.you.beginningOf(Step.UPKEEP)
+    interveningIf = Conditions.SourceInZone(Zone.BATTLEFIELD)
+    effect = Effects.AddCounters(CounterType.AGE, 1, EffectTarget.Self) then
+        Effects.MayPay(cost = cost, then = upkeepPaid, otherwise = unpaid, descriptionOverride = prompt)
+    description = text
 }
 
 /**
@@ -125,25 +133,22 @@ fun CardBuilder.cumulativeUpkeep(
  * gate so the player must be able to afford both parts before either one is collected.
  */
 fun CardBuilder.cumulativeUpkeepLife(life: Int, mana: ManaCost? = null) {
+    keywordSet.add(Keyword.CUMULATIVE_UPKEEP)
+    triggeredAbilities += cumulativeUpkeepLifeAbility(life, mana)
+}
+
+/** The same life-paying trigger for a permanent that is granted it (Decomposition). */
+fun cumulativeUpkeepLifeAbility(life: Int, mana: ManaCost? = null): TriggeredAbility {
     require(life > 0)
     val age = DynamicAmounts.countersOn(EffectTarget.Self, CounterType.AGE)
     val lifeCost = Effects.PayDynamicLife(age * life)
-    val total = if (mana == null) lifeCost else
-        Effects.PayDynamicMana(age, costPerUnit = mana, cumulativeUpkeep = true) then lifeCost
     val text = (mana?.let { "$it and " } ?: "") + "$life life"
-    keywordSet.add(Keyword.CUMULATIVE_UPKEEP)
-    triggeredAbility {
-        trigger = Triggers.you.beginningOf(Step.UPKEEP)
-        interveningIf = Conditions.SourceInZone(Zone.BATTLEFIELD)
-        effect = Effects.AddCounters(CounterType.AGE, 1, EffectTarget.Self) then
-            Effects.MayPay(
-                cost = total,
-                then = upkeepPaid,
-                otherwise = Effects.SacrificeTarget(EffectTarget.Self),
-                descriptionOverride = "Pay $text for each age counter, or sacrifice this permanent?"
-            )
-        description = "Cumulative upkeep—Pay $text."
-    }
+    return upkeepAbility(
+        cost = if (mana == null) lifeCost else
+            Effects.PayDynamicMana(age, costPerUnit = mana, cumulativeUpkeep = true) then lifeCost,
+        prompt = "Pay $text for each age counter, or sacrifice this permanent?",
+        text = "Cumulative upkeep—Pay $text.",
+    )
 }
 
 /**
@@ -152,16 +157,9 @@ fun CardBuilder.cumulativeUpkeepLife(life: Int, mana: ManaCost? = null) {
  */
 fun CardBuilder.cumulativeUpkeepSacrifice(filter: GameObjectFilter, costText: String) {
     keywordSet.add(Keyword.CUMULATIVE_UPKEEP)
-    triggeredAbility {
-        trigger = Triggers.you.beginningOf(Step.UPKEEP)
-        interveningIf = Conditions.SourceInZone(Zone.BATTLEFIELD)
-        effect = Effects.AddCounters(CounterType.AGE, 1, EffectTarget.Self) then
-            Effects.MayPay(
-                cost = Effects.Sacrifice(filter, DynamicAmounts.countersOnSelf(CounterType.AGE), EffectTarget.Controller),
-                then = upkeepPaid,
-                otherwise = Effects.SacrificeTarget(EffectTarget.Self),
-                descriptionOverride = "Pay cumulative upkeep ($costText for each age counter), or sacrifice this permanent?",
-            )
-        description = "Cumulative upkeep—$costText."
-    }
+    triggeredAbilities += upkeepAbility(
+        cost = Effects.Sacrifice(filter, DynamicAmounts.countersOnSelf(CounterType.AGE), EffectTarget.Controller),
+        prompt = "Pay cumulative upkeep ($costText for each age counter), or sacrifice this permanent?",
+        text = "Cumulative upkeep—$costText.",
+    )
 }

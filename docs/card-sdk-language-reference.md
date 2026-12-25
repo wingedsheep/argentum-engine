@@ -4843,7 +4843,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
 - `CastAnyNumberFromCollectionWithoutPayingCostEffect(from, payManaCost = false, maxCasts = null, maxTotalManaValue = null, playLands = false, insteadOfGraveyard = null, storeCastTo = null, fromLibrary = false)`
   lets the controller cast spells one at a time during resolution. Use **`castSpellsForFree(pool)`**
   inside a pipeline. Gather eligible cards from exile, hand, graveyard or sideboard first. A card in a
-  library is passed over unless the step says `fromLibrary = true` (ripple casts straight from the revealed cards).
+  library is passed over unless the step is `castSpellsForFreeTracked(pool, fromLibrary = true)` (ripple casts straight from the revealed cards).
   The cast step skips lands. Apply any **per-card** limit upstream, as on Kotis, the Fangkeeper and
   Villainous Wealth. The controller may stop at any point. Uncast cards stay where they are
   with no permission to cast them later. Card-type timing restrictions are ignored. Each spell
@@ -17877,8 +17877,8 @@ MacCready, Lamplight Mayor (granted).
   For a separate targeted trigger when the mana cost goes unpaid, supply
   `cumulativeUpkeep(ManaCost.parse("{2}")) { age -> … }`. The engine stores the age count before
   the sacrifice and asks for targets for the new trigger (Heart of Bogardan).
-  For nonmana payments, use `cumulativeUpkeep(cost: Effect, costText, whenUnpaid, canPay)`.
-  For a life payment per age counter use `cumulativeUpkeepLife(life = 2)` (Glacial Chasm).
+  For a life payment per age counter use `cumulativeUpkeepLife(life = 2)` (Glacial Chasm), or
+  `cumulativeUpkeepLifeAbility(1)` for the ability granted to another permanent (Decomposition).
   Supply `mana` too when the same payment includes mana.
   "Cumulative upkeep—Sacrifice a creature." is `cumulativeUpkeepSacrifice(GameObjectFilter.Creature, "Sacrifice a
   creature")`: only permanents that can be sacrificed count towards affording it (Phyrexian Soulgorger, Polar Kraken).

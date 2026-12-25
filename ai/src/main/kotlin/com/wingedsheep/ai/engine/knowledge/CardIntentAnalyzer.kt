@@ -6445,7 +6445,8 @@ object CardIntentAnalyzer {
                 // "Snow permanents don't untap during their controllers' untap steps" (Freyalise's
                 // Radiance): both sides' permanents stay tapped, a lock rather than a tapper.
                 static.keyword in LOCKED_TAPPED_FLAGS && static.filter.scope == Scope.Battlefield &&
-                    static.filter.baseFilter.controllerPredicate == null -> setOf(IntentTag.UNTAP_LOCK)
+                    static.filter.baseFilter.controllerPredicate == null &&
+                    StatePredicate.IsAttachedToBySource !in static.filter.baseFilter.statePredicates -> setOf(IntentTag.UNTAP_LOCK)
                 else -> emptySet()
             }
         }

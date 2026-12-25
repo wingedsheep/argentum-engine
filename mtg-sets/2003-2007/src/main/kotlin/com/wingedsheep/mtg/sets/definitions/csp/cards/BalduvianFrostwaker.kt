@@ -21,15 +21,15 @@ val BalduvianFrostwaker = card("Balduvian Frostwaker") {
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{U}"), Costs.Tap)
         val land = target(TargetFilter(GameObjectFilter.Land.snow()))
+        // "It's still a land": the land keeps the creature types it has (CR 205.1b), so Elemental is added.
         effect = Effects.BecomeCreature(
             target = land,
             power = 2,
             toughness = 2,
             keywords = setOf(Keyword.FLYING),
-            creatureTypes = setOf("Elemental"),
             colors = setOf(Color.BLUE.name),
             duration = Duration.Permanent,
-        )
+        ) then Effects.AddCreatureType("Elemental", land, Duration.Permanent)
     }
 
     metadata {

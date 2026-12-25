@@ -385,6 +385,9 @@ data class GrantKeywordToOwnSpells(
     /** An explicit cost including colored mana, e.g. replicate {2}{U}. */
     val keywordCost: ManaCost? = null,
 ) : StaticAbility {
+    init {
+        require(keyword != Keyword.RIPPLE || keywordParameter != null) { "Granted ripple needs a keywordParameter" }
+    }
     override val description: String = buildString {
         val noun = if (firstEachTurn) "spell" else "spells"
         val covered = if (spellFilter == GameObjectFilter.Any) noun else "${spellFilter.description} $noun"

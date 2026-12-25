@@ -711,9 +711,13 @@ class DecisionResponder(
             return CardsSelectedResponse(decision.id, ranked.take(max.coerceAtLeast(min)))
         }
 
-        // "Reveal X cards from your hand" as an activation cost (Martyr of Sands): the cards stay in
-        // hand and X only makes the ability bigger, so show every one that qualifies.
-        if (RevealForX.isAsked(state, decision)) return CardsSelectedResponse(decision.id, options)
+        // "Reveal X cards from your hand" as an activation cost: the cards stay in hand, so X is as big
+        // as serves us. Usually that is all of them (Martyr of Sands' life), but Martyr of Ashes' X
+        // damage hits our creatures too, so a smaller X that simulates better is taken.
+        if (RevealForX.isAsked(state, decision)) {
+            return (options.size downTo 0).map { x -> CardsSelectedResponse(decision.id, options.take(x)) }
+                .maxBy { evaluateChoice(state, simulator.simulateDecision(state, it), playerId) }
+        }
 
         // A `minTotalManaValue` floor (collect evidence N, CR 701.59a) is a *sum* gate, so none of
         // the count-based branches below can satisfy it — taking `min` cheap cards submits an

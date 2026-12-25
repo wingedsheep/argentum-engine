@@ -222,6 +222,38 @@ class UpkeepKeywordsTest : RulesTest({
             listOf(bear, safe, permanent).map { it.onBattlefield } shouldBe listOf(true, true, false)
             timesPaid() shouldBe (0 to 0)
         }
+        fun discardUpkeep() = enchantment {
+            val age = DynamicAmounts.countersOnSelf(CounterType.AGE)
+            cumulativeUpkeep(
+                cost = Effects.Discard(age),
+                costText = "Discard a card",
+                canPay = Conditions.CompareAmounts(DynamicAmounts.cardsInYourHand(), ComparisonOperator.GTE, age),
+            )
+            countsEach(youPay)
+        }
+        rule("702.24a", "discarding two chosen cards for two age counters is paying the upkeep once") {
+            val permanent = you.controls(discardUpkeep()).withCounters(CounterType.AGE, 1)
+            advanceTo(Step.UPKEEP, opponent)
+            you.hand.forEach { it.putInto(Zone.EXILE) }
+            val cards = List(3) { you.holds(land()) }
+            advanceTo(Step.UPKEEP, you)
+            resolve()
+            yes()
+            choose(cards[0], cards[2])
+            resolve()
+            (cards.map { it.inGraveyard } to permanent.onBattlefield) shouldBe (listOf(true, false, true) to true)
+            timesPaid() shouldBe (1 to 0)
+        }
+        rule("702.24a", "with too few cards to discard it is sacrificed, nothing is discarded and nothing was paid") {
+            val permanent = you.controls(discardUpkeep()).withCounters(CounterType.AGE, 1)
+            advanceTo(Step.UPKEEP, opponent)
+            you.hand.forEach { it.putInto(Zone.EXILE) }
+            val card = you.holds(land())
+            advanceTo(Step.UPKEEP, you)
+            resolve()
+            (permanent.inGraveyard to card.zone) shouldBe (true to Zone.HAND)
+            timesPaid() shouldBe (0 to 0)
+        }
         rule("702.24a", "declining isn't paying, whatever the cost") {
             you.controls(land("Basic Land — Forest"))
             you.controls(creature(2, 2))
