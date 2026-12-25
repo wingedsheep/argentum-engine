@@ -32,7 +32,7 @@ val VoiceOfReason = card("Voice of Reason") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "24"
         artist = "Ray Lago"
-        flavorText = "\"Next to Grace is Reason, and Reason must be retained. If the web of Reason comes unwoven, madness will escape.\"\n—Song of All, canto 167"
+        flavorText = "\"Next to Grace is Reason, and Reason must be retained. If the web of Reason comes unwoven, madness will escape.\"\n—*Song of All*, canto 167"
         imageUri = "https://cards.scryfall.io/normal/front/e/d/ed3d5a10-6d4b-4383-b400-7323f2b4670e.jpg"
     }
 }

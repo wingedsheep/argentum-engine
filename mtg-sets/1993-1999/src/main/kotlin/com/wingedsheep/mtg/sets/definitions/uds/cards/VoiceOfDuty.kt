@@ -32,7 +32,7 @@ val VoiceOfDuty = card("Voice of Duty") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "23"
         artist = "Mark Zug"
-        flavorText = "\"Next to Law is Duty, and Duty must be obeyed. If the frame of Duty is broken, none shall weave life's fabric.\"\n—Song of All, canto 167"
+        flavorText = "\"Next to Law is Duty, and Duty must be obeyed. If the frame of Duty is broken, none shall weave life's fabric.\"\n—*Song of All*, canto 167"
         imageUri = "https://cards.scryfall.io/normal/front/1/c/1c648e59-c872-4e04-b45f-2729b42410af.jpg"
     }
 }
