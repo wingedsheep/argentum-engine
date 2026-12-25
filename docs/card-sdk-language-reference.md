@@ -22545,6 +22545,14 @@ The priority groups are (CR 616.1a–f):
   DynamicAmounts.battlefield(Player.You, GameObjectFilter.Permanent.withSubtype("Cleric")).count(),
   appliesTo = DamageEvent(recipient = Recipient.AnyPlayer), optional = true)`. Combat-damage
   assignment doesn't count on an optional prevention.
+  `pooledPerSource = true` makes `amount` one total for **each source's** simultaneous damage instead of
+  one per recipient — "if a creature would deal combat damage to you **and/or** one or more creatures you
+  control, prevent X of that damage". When X doesn't cover all of a source's damage and it hits several
+  recipients, the affected player divides it, one number per recipient; otherwise nothing is asked.
+  Cover of Winter: `PreventDamage(amount = DynamicAmounts.countersOnSelf(CounterType.AGE), appliesTo =
+  DamageEvent(recipient = Recipient.AnyOf(listOf(Recipient.You, Recipient.CreatureYouControl)), source =
+  GameObjectFilter.Creature, damageType = DamageType.Combat), pooledPerSource = true)`. Requires an
+  `amount`; not combinable with `optional` or `onPrevented`.
   Combat and effect damage use the same `DamageReplacementChain`. The affected player (or the
   affected permanent's current controller) chooses the next applicable replacement or prevention
   effect. Each ability applies at most once to an instance, including its redirected descendants;

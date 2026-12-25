@@ -1452,6 +1452,11 @@ data class EntersAs(
  * a player, you may prevent X of that damage". This permanent's controller is asked per damage
  * instance, as the damage would be dealt, whether to apply it; declining leaves the damage untouched
  * (and lets any other replacement apply). A "may" that would prevent nothing isn't asked.
+ *
+ * [pooledPerSource] makes [amount] one total per damage source instead of one per recipient — Cover
+ * of Winter's "If a creature would deal combat damage to you and/or one or more creatures you
+ * control, prevent X of that damage". The affected player divides it among the recipients when it
+ * can't cover them all. It needs an [amount] and takes neither [optional] nor [onPrevented].
  */
 @SerialName("PreventDamage")
 @Serializable
@@ -1463,9 +1468,13 @@ data class PreventDamage(
     val half: Boolean = false,
     val roundUp: Boolean = true,
     val allBut: Int? = null,
-    override val optional: Boolean = false
+    override val optional: Boolean = false,
+    val pooledPerSource: Boolean = false
 ) : ReplacementEffect {
     init {
+        require(!pooledPerSource || (amount != null && !optional && onPrevented == null)) {
+            "PreventDamage: pooledPerSource divides an amount, and is neither optional nor followed by an effect"
+        }
         require(!half || amount == null) { "PreventDamage: half prevents a fraction, not a fixed amount" }
         require(allBut == null || (amount == null && !half && allBut >= 0)) {
             "PreventDamage: allBut leaves a fixed remainder; amount must be null and half false"
@@ -1487,6 +1496,7 @@ data class PreventDamage(
         } else {
             append("X of that damage, where X is ${amount.description}")
         }
+        if (pooledPerSource) append(", divided among those recipients as their controller chooses")
         onPrevented?.let { append(". ${it.description.replaceFirstChar { c -> c.uppercase() }}") }
     }
 
