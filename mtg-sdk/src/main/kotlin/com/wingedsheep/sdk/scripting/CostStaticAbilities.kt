@@ -636,7 +636,11 @@ sealed interface CostGating {
      */
     @SerialName("OnlyIf")
     @Serializable
-    data class OnlyIf(val condition: Condition) : CostGating
+    data class OnlyIf(
+        val condition: Condition,
+        /** Evaluate "your turn" for the caster even when another player controls the modifier. */
+        val conditionFromCaster: Boolean = false
+    ) : CostGating
 }
 
 /**

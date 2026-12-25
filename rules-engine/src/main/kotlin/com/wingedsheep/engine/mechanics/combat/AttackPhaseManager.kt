@@ -1443,7 +1443,7 @@ internal class AttackPhaseManager(
                 fun member(id: EntityId) = CombatStaticScan.covers(
                     state, predicateEvaluator, group.holder, group.controller, group.ability.filter, id
                 )
-                member(attackerId) && attackers.keys.any(::member)
+                member(attackerId) && (if (group.ability.ifSourceAttacks) group.holder in attackers else attackers.keys.any(::member))
             }) return null
         if (LoneAttackers.of(state, attackers.keys + attackerId, cardRegistry, projected).isNotEmpty()) return null
         return CombatDefenders.attackTargets(state, projected, attackingPlayer).firstOrNull { defender ->
@@ -1486,7 +1486,7 @@ internal class AttackPhaseManager(
     }
 
     private fun jointAttackGroups(state: GameState): List<CombatStaticScan.Entry<MustAttack>> =
-        CombatStaticScan.collect(state, cardRegistry, predicateEvaluator) { (it as? MustAttack)?.takeIf { rule -> rule.ifAnyAttack } }
+        CombatStaticScan.collect(state, cardRegistry, predicateEvaluator) { (it as? MustAttack)?.takeIf { rule -> rule.ifAnyAttack || rule.ifSourceAttacks } }
 
     /** The creatures [mandatory] attackers drag along with them ([requiredToJoinAttack]). */
     private fun joiningMandatory(

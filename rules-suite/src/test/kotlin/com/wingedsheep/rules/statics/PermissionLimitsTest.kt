@@ -254,6 +254,37 @@ class PermissionLimitsTest : RulesTest({
             illegal { opponent.activates(theirs) }
             illegal { opponent.casts(spell(gainLife())) }
         }
+        fact("a sacrifice ignores one source's land and spell restrictions until cleanup") {
+            val ahead = Conditions.PlayerHasMost(
+                Player.You, DynamicAmounts.battlefield(Player.You, Filter.Permanent).count(), includeTies = false
+            )
+            val lock = opponent.controls(artifact {
+                staticAbility { ability = PlayersCantPlayLands(
+                    condition = ahead, conditionFromCaster = true, maySacrificeToIgnore = true
+                ) }
+                staticAbility { ability = PlayersCantCastSpells(
+                    Player.Each, Filter.Creature, condition = ahead, conditionFromCaster = true
+                ) }
+            })
+            val payment = you.controls(artifact())
+            val forest = you.holds(land())
+            val cub = you.holds(creature(2, 2))
+            legal { you.plays(forest) }
+            illegal { you.takes { IgnoreStaticEffect(it, lock.id, sacrificeId = payment.id) } }
+            repeat(2) { you.controls(artifact()) }
+            illegal { you.plays(forest) }
+            illegal { you.casts(cub) }
+            you.legalActions.count { it is IgnoreStaticEffect } shouldBe 1
+            you.takes { IgnoreStaticEffect(it, lock.id, sacrificeId = payment.id) }
+            (payment.zone to stackSize) shouldBe (Zone.GRAVEYARD to 0)
+            you.legalActions.count { it is IgnoreStaticEffect } shouldBe 0
+            legal { you.plays(forest) }
+            legal { you.casts(cub) }
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            illegal { you.plays(forest) }
+            illegal { you.casts(cub) }
+        }
         rule("305.2", "or lands played, by a player with more of them") {
             opponent.controls(static(PlayersCantPlayLands(Player.EachOpponent, condition = Conditions.YouControlAtLeast(1, Filter.Land), conditionFromCaster = true)))
             opponent.controls(land())

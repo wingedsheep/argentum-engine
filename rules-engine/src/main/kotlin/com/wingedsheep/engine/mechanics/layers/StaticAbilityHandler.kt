@@ -1105,7 +1105,7 @@ class StaticAbilityHandler(
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
             }
-            is MustAttack -> if (ability.ifAnyAttack) null else when (ability.defender) {
+            is MustAttack -> if (ability.ifAnyAttack || ability.ifSourceAttacks) null else when (ability.defender) {
                 MustAttackDefender.Any -> ContinuousEffectData(
                     modification = Modification.SetMustAttack,
                     affectsFilter = convertGroupFilter(ability.filter)

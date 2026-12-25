@@ -300,6 +300,12 @@ class TriggerFormsTest : RulesTest({
             you.does(Patterns.Library.searchLibrary(creatures, count = 1))
             if (decision != null) choose()
         }
+        fires("a spell you cast is countered by an opponent", Triggers.you.hasSpellCountered()) {
+            opponent.casts(counterSpell, you.casts(spell(gainLife())))
+        }
+        fires("your own counter also counts the spell you cast", Triggers.you.hasSpellCountered()) {
+            you.casts(counterSpell, you.casts(spell(gainLife())))
+        }
         fires("you counter a spell", Triggers.you.countersASpell()) {
             you.casts(counterSpell, opponent.casts(spell(gainLife())))
         }

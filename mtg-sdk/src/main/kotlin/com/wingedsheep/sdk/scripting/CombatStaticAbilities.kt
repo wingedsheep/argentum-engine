@@ -99,7 +99,9 @@ data class MustAttack(
     val filter: GroupFilter = GroupFilter.source(),
     val defender: MustAttackDefender = MustAttackDefender.Any,
     /** A joint requirement, checked against the proposed attack declaration. */
-    val ifAnyAttack: Boolean = false
+    val ifAnyAttack: Boolean = false,
+    /** Only the source joining the attack brings the group along. */
+    val ifSourceAttacks: Boolean = false
 ) : StaticAbility {
     init {
         require(defender != MustAttackDefender.Source) {
@@ -107,7 +109,9 @@ data class MustAttack(
         }
     }
 
-    override val description: String = if (ifAnyAttack) {
+    override val description: String = if (ifSourceAttacks) {
+        "If this creature attacks, ${filter.description} attack if able"
+    } else if (ifAnyAttack) {
         "If any of ${filter.description} attack, all of them attack if able"
     } else defender.describe(filter.description)
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {

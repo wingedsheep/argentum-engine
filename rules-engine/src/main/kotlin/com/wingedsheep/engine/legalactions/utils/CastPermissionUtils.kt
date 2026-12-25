@@ -4,6 +4,7 @@ import com.wingedsheep.engine.mechanics.cost.ManaSymbolCosts
 import com.wingedsheep.engine.mechanics.forEachStackStatic
 import com.wingedsheep.engine.mechanics.matchesStaticGroup
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
+import com.wingedsheep.engine.mechanics.optout.StaticEffectOptOuts
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.engine.state.components.battlefield.liveStaticAbilities
@@ -405,6 +406,7 @@ class CastPermissionUtils(
         val projected = state.projectedState
         var applicable: MutableList<Pair<EntityId, PlayersCantCastSpells>>? = null
         fun consider(sourceId: EntityId, sa: PlayersCantCastSpells, controller: EntityId) {
+            if (StaticEffectOptOuts.ignored(state, castingPlayerId, sourceId)) return
             if (!affectedPlayerMatches(sa.affected, controller, castingPlayerId, state, sourceId)) return
             // The "where" axis (Soulless Jailer's "from graveyards or exile"): the card is read
             // in the zone it is being cast from — this check runs before it moves to the stack.

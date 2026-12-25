@@ -29,7 +29,7 @@ class IgnoreStaticEffectEnumerator : ActionEnumerator {
         // Every permanent, not only the player's own: an opponent's Leonin Arbiter binds them too.
         for (sourceId in state.getBattlefield()) {
             val name = state.getEntity(sourceId)?.get<CardComponent>()?.name ?: continue
-            val sacrifices = StaticEffectOptOuts.sacrificeOptions(state, playerId, sourceId, context.cardRegistry)
+            val sacrifices = StaticEffectOptOuts.sacrificeOptions(state, playerId, sourceId, context.cardRegistry, context.conditionEvaluator)
             if (sacrifices.isNotEmpty()) {
                 result += LegalAction(
                     actionType = "IgnoreStaticEffect",

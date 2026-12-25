@@ -1536,6 +1536,8 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
      */
     fun countersASpell(): TriggerSpec = spec(CounterSpellEvent(counterer = player))
 
+    fun hasSpellCountered(): TriggerSpec = spec(CounterSpellEvent(counterer = Player.Each, caster = player))
+
     /** "proliferates" (CR 701.34) — fires even when nothing was chosen. */
     fun proliferates(): TriggerSpec = spec(ProliferatedEvent(player))
 
