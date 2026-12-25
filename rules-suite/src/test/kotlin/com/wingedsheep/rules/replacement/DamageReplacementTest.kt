@@ -124,6 +124,20 @@ class DamageReplacementTest : RulesTest({
             listOf(hydra, spike).map { it.damage } shouldBe listOf(0, 0)
             listOf(hydra.counters(), spike.counters(CounterType.CHARGE)) shouldBe listOf(2, 0)
         }
+        fact("two blockers cost one counter, and a later unpreventable hit still costs another") {
+            val attacker = you.controls(creature(0, 0) { replacementEffect(PreventDamageByRemovingCounter()) })
+                .withCounters(CounterType.PLUS_ONE_PLUS_ONE, 2)
+            val (one, two) = List(2) { opponent.controls(creature(2, 3)) }
+            attack(attacker)
+            block(one to attacker, two to attacker)
+            combatDamage()
+            (attacker.counters() to attacker.damage) shouldBe (1 to 0)
+            you.does(attacker) { Effects.ModifyStats(2, 2, it) }
+            opponent.does(attacker) { Effects.DealDamage(1, it, cantBePrevented = true) }
+            (attacker.counters() to attacker.damage) shouldBe (0 to 1)
+            opponent.resolves(damageSpell(3), attacker)
+            (attacker.onBattlefield to attacker.damage) shouldBe (true to 1)
+        }
         fact("heals what it was dealt before") {
             val hero = you.controls(creature(3, 3) { replacementEffect(HealOtherDamage(toIt)) })
             repeat(2) { opponent.resolves(damageSpell(2), hero) }

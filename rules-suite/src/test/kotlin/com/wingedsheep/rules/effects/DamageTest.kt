@@ -383,6 +383,43 @@ class DamageTest : RulesTest({
             opponent.resolves(bolt, you)
             you.life shouldBe 17
         }
+        fact("the chosen color applies to new sources and changes of color before damage") {
+            val turnsRed = you.controls(creature(2, 2, cost = "{U}"))
+            val turnsBlue = you.controls(creature(4, 4, cost = "{R}"))
+            opponent.does(Effects.ChooseColorThen(Effects.PreventDamage(
+                direction = PreventionDirection.FromTarget,
+                sources = PreventionSourceFilter.Matching(anything.withChosenColor())
+            )))
+            chooseColor(Color.RED)
+            you.resolves(damageSpell(3, "{R}"), opponent)
+            opponent.life shouldBe 20
+            you.resolves(damageSpell(1, "{U}"), opponent)
+            opponent.life shouldBe 19
+            val newcomer = you.resolves(creature(3, 3, Keyword.HASTE, cost = "{R}"))
+            you.does(turnsRed) { Effects.ChangeColor(it, setOf(Color.RED)) }
+            you.does(turnsBlue) { Effects.ChangeColor(it, setOf(Color.BLUE)) }
+            attack(turnsRed, turnsBlue, newcomer)
+            combatDamage()
+            opponent.life shouldBe 15
+        }
+        fact("each targeted source is stopped only in combat and only this turn") {
+            val (one, two, other) = listOf(1, 2, 4).map { you.controls(creature(it, it)) }
+            attack(one, two, other)
+            opponent.resolves(instant("{X}") {
+                targets(TargetFilter.Creature, exactly = DynamicAmounts.xValue())
+                effect = Effects.ForEachTarget(
+                    Effects.PreventAllDamageDealtBy(EffectTarget.ContextTarget(0), scope = PreventionScope.CombatOnly)
+                )
+            }, one, two, x = 2)
+            you.does(one, opponent) { from, to -> Effects.DealDamage(1, to, damageSource = from) }
+            opponent.life shouldBe 19
+            combatDamage()
+            opponent.life shouldBe 15
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            attack(one, two)
+            combatDamage()
+            opponent.life shouldBe 12
+        }
         rule("615.1", "from one creature, or one source of your choice") {
             val (bear, wolf) = List(2) { opponent.controls(creature(2, 2)) }
             fun bites(from: Obj) = opponent.does(from, you) { source, to -> Effects.DealDamage(2, to, damageSource = source) }

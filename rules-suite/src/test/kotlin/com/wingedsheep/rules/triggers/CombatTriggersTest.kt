@@ -136,6 +136,24 @@ class CombatTriggersTest : RulesTest({
             attack(it)
             combatDamage()
         }
+        fact("a trampler losing its last counter triggers once for all damage it dealt before dying") {
+            val attacker = you.controls(creature(2, 0, Keyword.TRAMPLE) {
+                replacementEffect(PreventDamageByRemovingCounter())
+                triggeredAbility {
+                    trigger = Triggers.self.dealsDamage()
+                    effect = Effects.GainLife(DynamicAmounts.triggerDamageAmount())
+                }
+            }).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)
+            val blocker = opponent.controls(creature(1, 1))
+            attack(attacker)
+            block(blocker to attacker)
+            assign((attacker to blocker) to 1, (attacker to opponent) to 2)
+            listOf(attacker.zone, blocker.zone) shouldBe listOf(Zone.GRAVEYARD, Zone.GRAVEYARD)
+            (you.life to opponent.life) shouldBe (20 to 18)
+            stackSize shouldBe 1
+            resolve()
+            you.life shouldBe 23
+        }
         fires("creatures deal combat damage to a player, together", Triggers.oneOrMore(mine).dealCombatDamageToAPlayer()) {
             attack(you.controls(bear()), you.controls(bear()))
             combatDamage()
