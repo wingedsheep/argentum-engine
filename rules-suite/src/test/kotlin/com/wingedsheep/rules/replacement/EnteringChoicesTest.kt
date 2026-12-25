@@ -251,6 +251,18 @@ class EnteringChoicesTest : RulesTest({
             choose(giant)
             shifter.stats shouldBe (7 to 7)
         }
+        rule("708.8", "as it is turned face up: another creature, and nothing enters") {
+            val herald = opponent.controls(creature(1, 4) { triggeredAbility { trigger = Triggers.self.enters(); effect = gainLife(5) } })
+            val shifter = you.casts(creature(0, 1, cost = "{2}") {
+                keywordAbility(KeywordAbility.morph("{2}"))
+                replacementEffect(EntersAsCopy(optional = true, alsoAsTurnedFaceUp = true))
+            }, paying = "{3}") { copy(castFaceDown = true) }
+            resolveTop()
+            you.takes("{2}") { TurnFaceUp(it, shifter.id) }
+            choose(herald)
+            resolve()
+            (shifter.stats to you.life) shouldBe ((1 to 4) to 20)
+        }
     }
 
     section("How others, or only itself, enter") {

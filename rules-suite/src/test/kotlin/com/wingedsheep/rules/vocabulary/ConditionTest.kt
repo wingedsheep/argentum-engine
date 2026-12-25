@@ -509,6 +509,16 @@ class ConditionTest : RulesTest({
             you.resolves(lesson, paying = "{3}", with = { copy(wasWaterbendPaid = true) })
             you.life shouldBe 21
         }
+        fact("with waterbending, remembered by the permanent for good") {
+            val bender = creature(1, 1, cost = "{1}") { waterbendCost(amount = 2, optional = true); activatedAbility { cost = Costs.Free; effect = asking(WaterbendWasPaid) } }
+            for (paid in listOf(false, true)) {
+                val cast = you.resolves(bender, paying = if (paid) "{3}" else "{1}", with = { copy(wasWaterbendPaid = paid) })
+                advanceTo(Step.POSTCOMBAT_MAIN)
+                you.activates(cast); resolve()
+                you.life shouldBe (if (paid) 21 else 20)
+                advanceToNextTurn(); advanceToNextTurn()
+            }
+        }
         fact("by exiling a creature of a type") {
             val exchange = instant(text = { additionalCost(Costs.additional.ExileCards(1, creatureCard, fromZone = CostZone.BATTLEFIELD)) }) {
                 effect = asking(ExiledAsCostHadSubtype("Thrull"))

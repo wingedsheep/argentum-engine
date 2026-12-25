@@ -107,6 +107,10 @@ class CostDetailsTest : RulesTest({
         paid("another creature tapped", Costs.TapPermanents(1, excludeSelf = true)) { source ->
             costs(tapping = listOf(you.controls(bear))) to costs(tapping = listOf(source))
         }
+        paid("others tapped with enough power between them", Costs.TapPermanentsVariable(Filter.Creature, minCount = 1, excludeSelf = true, xMeasure = VariableCostMeasure.TOTAL_POWER, minMeasure = 3)) { source ->
+            val two = List(2) { you.controls(bear) }
+            costs(choosing = two) to costs(choosing = two.take(1) + source)
+        }
     }
 
     section("From elsewhere") {
@@ -218,6 +222,15 @@ class CostDetailsTest : RulesTest({
             you.activates(eater)
             resolve()
             (food.zone to other.zone) shouldBe (Zone.HAND to Zone.EXILE)
+        }
+        rule("702.167a", "materials for craft, where one that fits two of the kinds asked for counts as either") {
+            fun kind(type: String) = creature(1, 1, type = "Creature — $type")
+            val throne = you.controls(CardDefinition.doubleFacedPermanent(artifact { craft(listOf("Merfolk", "Pirate").map { Filter.Any.withSubtype(it) }, "{4}") }, artifact("")))
+            val (both, pirate) = you.controls(kind("Merfolk Pirate")) to you.controls(kind("Pirate"))
+            val second = you.controls(kind("Pirate"))
+            illegal { you.activates(throne, paying = "{4}") { copy(costPayment = costs(exiling = listOf(pirate, second))) } }
+            you.activates(throne, paying = "{4}") { copy(costPayment = costs(exiling = listOf(both, pirate))) }
+            listOf(both, pirate).map { it.zone }.toSet() shouldBe setOf(Zone.EXILE)
         }
     }
 

@@ -121,6 +121,31 @@ class TurnsToComeTest : RulesTest({
             you.does(mount, counter)
             mount.stats shouldBe (6 to 6)
         }
+        rule("502.3", "its own next untap step, whoever controls the creature when it is told so") {
+            val wizard = you.controls(creature(0, 1) { activatedAbility {
+                cost = Costs.Tap
+                effect = gainLife() then Effects.SkipUntap(EffectTarget.Controller, Filter.Any.sourceItself(), lockedAtResolution = true)
+            } })
+            you.activates(wizard)
+            opponent.casts(targeting(TargetFilter.Creature) { Effects.GainControl(it, Duration.EndOfTurn) }, wizard)
+            resolve()
+            wizard.controller shouldBe opponent
+            for (tapped in listOf(true, false)) {
+                advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+                advanceTo(Step.PRECOMBAT_MAIN, whose = you)
+                wizard.isTapped shouldBe tapped
+            }
+        }
+        rule("614.10a", "both the extra combat phase and the one of the turn itself") {
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            you.controls(enchantment { countsEach(Triggers.anyPlayer.beginningOf(Step.BEGIN_COMBAT)) })
+            opponent.does(Effects.AddCombatPhase)
+            repeat(2) { you.does(opponent) { Effects.SkipNextStepOrPhase(TurnPart.COMBAT_PHASE, it) } }
+            advanceTo(Step.END)
+            you.counters(CounterType.ENERGY) shouldBe 0
+            advanceTo(Step.END, whose = you)
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
     }
 
     section("Extra turns") {
@@ -214,6 +239,13 @@ class TurnsToComeTest : RulesTest({
             if (decision != null) chooseTargets(victim)
             resolve()
             victim.isTapped shouldBe true
+        }
+        rule("603.12", "not at all, when there was nothing to sacrifice") {
+            val victim = opponent.controls(bear)
+            you.does(Effects.ReflexiveTrigger(Effects.SacrificeOwn(Filter.Artifact), optional = false) {
+                effect = Effects.Tap(target(TargetFilter.CreatureOpponentControls))
+            })
+            (decision to victim.isTapped) shouldBe (null to false)
         }
         rule("114.3", "forever, from an emblem") {
             you.resolves(instant { effect = Effects.CreateGlobalTriggeredAbility(grantedTriggeredAbility { trigger = Triggers.anyPlayer.draws(); effect = gainLife() }, emblem = true) })

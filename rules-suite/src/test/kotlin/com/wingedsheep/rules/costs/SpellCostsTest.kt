@@ -166,6 +166,15 @@ class SpellCostsTest : RulesTest({
             you.resolves(spell, paying = "", with = { copy(additionalCostPayment = costs(blighting = listOf(bear))) })
             (you.life to bear.stats) shouldBe (21 to (2 to 2))
         }
+        rule("701.68a", "blighting X, which the creature it paid for remembers") {
+            val bear = you.controls(creature(4, 4))
+            val imp = creature(1, 1) {
+                additionalCost(Costs.additional.BlightVariable())
+                triggeredAbility { trigger = Triggers.self.enters(); effect = Effects.GainLife(DynamicAmounts.castChoice(ChoiceSlot.BLIGHT_AMOUNT)) }
+            }
+            you.resolves(imp, with = { copy(additionalCostPayment = costs(blighting = listOf(bear)).copy(blightAmount = 2)) })
+            (you.life to bear.stats) shouldBe (22 to (2 to 2))
+        }
         rule("701.68a", "blighting X, up to your greatest toughness") {
             val bear = you.controls(creature(4, 4))
             val soul = costing(Costs.additional.BlightVariable(), life = DynamicAmounts.castChoice(ChoiceSlot.BLIGHT_AMOUNT))

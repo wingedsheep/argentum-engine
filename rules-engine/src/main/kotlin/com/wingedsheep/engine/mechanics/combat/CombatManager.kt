@@ -261,6 +261,8 @@ class CombatManager(
             newState = newState.copy(activeCounterPlacementModifiers = survivingCounterModifiers)
         }
 
+        newState = endCombatAbilityGrants(newState)
+
         // Discard combat-duration mana (firebending, CR 702.189): "Any of this mana you still
         // have as combat ends will be lost." Ordinary (end-of-turn) mana is untouched. A player
         // controlling a ConvertEmptyingMana permanent (Ozai, the Phoenix King) instead has that
@@ -295,4 +297,30 @@ class CombatManager(
 
     fun hasAttackers(state: GameState): Boolean =
         state.findEntitiesWith<AttackingComponent>().isNotEmpty()
+
+    companion object {
+        /** Ends the abilities and replacement effects granted "until end of combat" (CR 511.2). */
+        fun endCombatAbilityGrants(state: GameState): GameState {
+            fun ends(duration: Duration) = duration is Duration.EndOfCombat
+            val nothingEnds = state.grantedTriggeredAbilities.none { ends(it.duration) } &&
+                state.globalGrantedTriggeredAbilities.none { ends(it.duration) } &&
+                state.grantedStateTriggeredAbilities.none { ends(it.duration) } &&
+                state.grantedActivatedAbilities.none { ends(it.duration) } &&
+                state.grantedStaticAbilities.none { ends(it.duration) } &&
+                state.grantedReplacementEffects.none { ends(it.duration) } &&
+                state.grantedKeywordAbilities.none { ends(it.duration) } &&
+                state.playerActionPermissions.none { ends(it.action.duration) }
+            if (nothingEnds) return state
+            return state.copy(
+                grantedTriggeredAbilities = state.grantedTriggeredAbilities.filterNot { ends(it.duration) },
+                globalGrantedTriggeredAbilities = state.globalGrantedTriggeredAbilities.filterNot { ends(it.duration) },
+                grantedStateTriggeredAbilities = state.grantedStateTriggeredAbilities.filterNot { ends(it.duration) },
+                grantedActivatedAbilities = state.grantedActivatedAbilities.filterNot { ends(it.duration) },
+                grantedStaticAbilities = state.grantedStaticAbilities.filterNot { ends(it.duration) },
+                grantedReplacementEffects = state.grantedReplacementEffects.filterNot { ends(it.duration) },
+                grantedKeywordAbilities = state.grantedKeywordAbilities.filterNot { ends(it.duration) },
+                playerActionPermissions = state.playerActionPermissions.filterNot { ends(it.action.duration) },
+            )
+        }
+    }
 }

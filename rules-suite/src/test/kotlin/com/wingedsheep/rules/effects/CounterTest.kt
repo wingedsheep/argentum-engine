@@ -230,6 +230,26 @@ class CounterTest : RulesTest({
             (pure.stats to you.counters(CounterType.ENERGY)) shouldBe ((2 to 2) to 0)
             spell.onBattlefield shouldBe false
         }
+        rule("101.2", "on each of several creatures but the one that can't have them, and only the others got any") {
+            val (bear, pure) = you.controls(creature(1, 1)) to you.controls(creature(1, 1) { staticAbility { ability = CantReceiveCounters(Group.source()) } })
+            you.controls(enchantment { countsEach(Triggers.a(Filter.Creature).getsCounters(CounterType.PLUS_ONE_PLUS_ONE)) })
+            you.does(Effects.Pipeline { run(Effects.AddCountersToCollection(gather(CardSource.BattlefieldMatching(Filter.Creature)), CounterType.PLUS_ONE_PLUS_ONE)) })
+            resolve()
+            (listOf(bear, pure).map { it.counters() } to you.counters(CounterType.ENERGY)) shouldBe (listOf(1, 0) to 1)
+        }
+        rule("701.46a", "adapting as though it had none works once, and then counts what it has") {
+            val frog = you.controls(creature(1, 1)).withCounters(plusOne, 1)
+            you.does(frog) { Effects.AdaptAsThoughNoCounters(it) }
+            repeat(2) { you.does(frog) { Effects.Adapt(2, it) } }
+            frog.counters(plusOne) shouldBe 3
+        }
+        rule("101.2", "none of any kind on a creature that can't have them") {
+            val bear = you.controls(creature(1, 1)).withCounters(plusOne, 1)
+            you.controls(static(CantReceiveCounters(Group(creatures))))
+            you.does(bear) { Effects.AddCountersOfChosenKind(it) }
+            if (decision != null) chooseOption(0)
+            bear.counters(plusOne) shouldBe 1
+        }
     }
 
     section("Moving and removing them") {

@@ -113,6 +113,13 @@ class PlayerStaticsTest : RulesTest({
             repeat(2) { you.plays(you.holds(land())) }
             illegal { you.plays(you.holds(land())) }
         }
+        rule("305.2", "an additional land drop only while something is true") {
+            you.controls(enchantment { staticAbility { condition = Conditions.YouControl(Filter.Artifact); ability = GrantAdditionalLandDrop() } })
+            you.plays(you.holds(land()))
+            illegal { you.plays(you.holds(land())) }
+            you.controls(artifact())
+            you.plays(you.holds(land()))
+        }
         fact("spells that can't be countered") {
             you.controls(static(GrantCantBeCountered(creatures)))
             val spell = you.casts(bear)

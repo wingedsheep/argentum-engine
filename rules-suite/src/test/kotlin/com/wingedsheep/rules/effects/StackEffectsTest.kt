@@ -210,6 +210,17 @@ class StackEffectsTest : RulesTest({
             resolve()
             (mine.onBattlefield to wrecker.onBattlefield) shouldBe (true to false)
         }
+        rule("608.2b", "a spell that targets a creature, unless that has stopped being one") {
+            val it = TargetFilter.SpellOnStack.targetsMatching(Filter.Creature)
+            for (stops in listOf(true, false)) {
+                val bear = you.controls(creature(2, 2))
+                val spell = you.casts(targeting(TargetFilter.Permanent) { t -> Effects.Tap(t) }, bear)
+                opponent.casts(targeting(it) { Effects.CounterSpell() }, spell)
+                if (stops) you.does(bear) { t -> Effects.BecomeArtifact(t) }
+                resolve()
+                bear.isTapped shouldBe stops
+            }
+        }
     }
 
     section("Copying") {
@@ -372,6 +383,15 @@ class StackEffectsTest : RulesTest({
             you.casts(shock, opponent)
             while (stackSize > 0) if (decision is ChooseTargetsDecision) chooseTargets(opponent) else resolveTop()
             opponent.life shouldBe 17
+        }
+        rule("707.10c", "one more copy may get new targets, though the first may not") {
+            you.controls(replacing(ModifyKeywordActionAmount(appliesTo = EventPattern.SpellCopiedEvent(), modifier = 1)))
+            val (one, other) = List(2) { opponent.controls(creature(0, 9)) }
+            val bolt = you.casts(damageSpell(3), one)
+            you.does(bolt) { Effects.CopyTargetSpell(it, mayChooseNewTargets = false) }
+            chooseTargets(other)
+            resolve()
+            listOf(one.damage, other.damage) shouldBe listOf(6, 3)
         }
     }
 

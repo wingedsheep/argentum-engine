@@ -178,7 +178,7 @@ class Game(
     }
 
     private fun isComplete(offer: LegalAction) = with(offer) {
-        affordable && action !is PassPriority && action !is DeclareAttackers && action !is DeclareBlockers &&
+        affordable && minX == 0 && action !is PassPriority && action !is DeclareAttackers && action !is DeclareBlockers &&
             !requiresTargets && targetRequirements.isNullOrEmpty() && additionalCostInfo == null && modalEnumeration == null &&
             !tapForPower && !hasTapForGeneric && !requiresForage && !hasConvoke && !hasDelve &&
             // Mana that costs a sacrifice is paid by hand.

@@ -94,6 +94,11 @@ class StateBasedActionsTest : RulesTest({
                 bear.inGraveyard shouldBe true
             }
         }
+        rule("704.5g", "aren't destroyed by their damage once they have stopped being creatures") {
+            val bear = opponent.controls(creature(2, 2))
+            you.does(bear) { Effects.DealDamage(2, it) then Effects.BecomeArtifact(it) }
+            (bear.zone to bear.isCreature) shouldBe (Zone.BATTLEFIELD to false)
+        }
     }
 
     section("Other permanents") {

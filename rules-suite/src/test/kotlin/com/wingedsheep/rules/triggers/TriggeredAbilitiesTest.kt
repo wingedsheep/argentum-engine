@@ -88,6 +88,9 @@ class TriggeredAbilitiesTest : RulesTest({
             you.does(herald) { Effects.Untap(it) }
             you.does(gainLife())
             you.counters(CounterType.ENERGY) shouldBe 3
+            you.does(herald) { Effects.Tap(it) }
+            you.does(gainLife())
+            you.counters(CounterType.ENERGY) shouldBe 4
         }
         rule("603.8", "again after each time it resolves, for as long as its state is still true, but one at a time") {
             you.controls(enchantment { stateTriggeredAbility { condition = Conditions.LifeAtMost(22); effect = gainLife() } })

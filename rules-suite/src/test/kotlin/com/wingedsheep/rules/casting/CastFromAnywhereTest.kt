@@ -122,6 +122,21 @@ class CastFromAnywhereTest : RulesTest({
             })
             you.hasInGraveyard(shape).also { you.activates(vault, it); resolve() }
         }
+        rule("716.3", "for its Adventure alone, when that is all it says") {
+            val knight = you.controls(creature(3, 2, cost = "{1}") {
+                triggeredAbility {
+                    trigger = Triggers.self.dies()
+                    effect = Effects.Pipeline {
+                        run(Effects.GrantMayPlayFromExile(gather(CardSource.FromZone(Zone.GRAVEYARD, Player.You, Filter.Any.sourceItself())), castFaceIndex = 0))
+                    }
+                }
+                adventure("Whispers") { manaCost = "{2}"; typeLine = "Sorcery — Adventure"; spell { effect = gainLife() } }
+            })
+            you.resolves(destroySpell, knight)
+            illegal { you.casts(knight, paying = "{1}") }
+            you.resolves(knight, paying = "{2}") { copy(faceIndex = 0) }
+            (you.life to knight.zone) shouldBe (21 to Zone.EXILE)
+        }
     }
 
     section("For free") {
@@ -137,6 +152,34 @@ class CastFromAnywhereTest : RulesTest({
             you.hasOnTopOfLibrary(it)
         }
         castFrom("the hand", with = unpaid, free = true, except = priced) { you.controls(static(MayCastWithoutPayingManaCost(controllerOnly = true))); you.holds(it) }
+        rule("118.9a", "not for the card's own other cost as well") {
+            val mastery = instant("{3}{R}", text = { selfAlternativeCost = SelfAlternativeCost(ManaCost.parse("{R}")) }) {
+                effect = Effects.If(Conditions.SelfAlternativeCostWasPaid, gainLife(5), gainLife())
+            }
+            you.controls(static(MayCastWithoutPayingManaCost()))
+            val card = you.holds(mastery)
+            illegal { you.casts(card, paying = "{R}") { via(AlternativeCostType.SELF_ALTERNATIVE)().copy(useWithoutPayingManaCost = true) } }
+            you.resolves(card, paying = "") { copy(useWithoutPayingManaCost = true) }
+            you.life shouldBe 21
+        }
+        rule("601.3", "only by the player whose next spell was made free") {
+            you.does(Effects.GrantNextSpellFreeCast())
+            val theirs = opponent.holds(instant("{5}") { effect = gainLife() })
+            opponent.canCast(theirs) shouldBe false
+            illegal { opponent.casts(theirs, paying = "") { copy(useWithoutPayingManaCost = true) } }
+            you.resolves(you.holds(instant("{5}") { effect = gainLife() }), paying = "") { copy(useWithoutPayingManaCost = true) }
+            you.life shouldBe 21
+        }
+        rule("118.9", "with a card of the right color, exiled from hand") {
+            val will = instant("{3}{U}{U}", text = {
+                selfAlternativeCost = SelfAlternativeCost(ManaCost.parse("{0}"), additionalCosts = listOf(Costs.additional.ExileCards(count = 1, filter = Filter.Any.withColor(Color.BLUE), fromZone = CostZone.HAND)))
+            }) { effect = gainLife() }
+            val card = you.holds(will)
+            val (red, blue) = you.holds(creature(1, 1, cost = "{R}")) to you.holds(creature(1, 1, cost = "{U}"))
+            illegal { you.casts(card, paying = "", with = via(AlternativeCostType.SELF_ALTERNATIVE, costs(exiling = listOf(red)))) }
+            you.resolves(card, paying = "", with = via(AlternativeCostType.SELF_ALTERNATIVE, costs(exiling = listOf(blue))))
+            (you.life to blue.zone) shouldBe (21 to Zone.EXILE)
+        }
     }
 
     section("By a keyword for the card") {

@@ -68,6 +68,22 @@ class SpellTextTest : RulesTest({
             illegal { you.casts(card, paying = "") { copy(useWithoutPayingManaCost = true, xValue = 0) } }
             you.casts(card, x = 2)
         }
+        rule("107.3a", "at least 1 isn't offered with mana for only 0") {
+            repeat(2) { you.controls(land("Basic Land — Forest")) }
+            val card = you.holds(instant("{X}{G}{G}") { xMinimum = 1; effect = Effects.GainLife(DynamicAmounts.xValue()) })
+            you.canCast(card) shouldBe false
+            you.controls(land("Basic Land — Forest"))
+            you.canCast(card) shouldBe true
+        }
+        rule("107.3a", "is how many lands were returned to hand, and no more than there are") {
+            val swamps = List(2) { you.controls(land("Basic Land — Swamp")) }
+            val forest = you.controls(land("Basic Land — Forest"))
+            val harvest = sorcery(text = { additionalCost(Costs.additional.ReturnXToHand(Filter.Land.withSubtype("Swamp"))) }) { effect = Effects.GainLife(DynamicAmounts.xValue()) }
+            illegal { you.casts(harvest, x = 1) { copy(additionalCostPayment = costs(returning = listOf(forest))) } }
+            illegal { you.casts(harvest, x = 3) { copy(additionalCostPayment = costs(returning = swamps + forest)) } }
+            you.resolves(harvest, x = 2) { copy(additionalCostPayment = costs(returning = swamps)) }
+            (you.life to swamps.map { it.zone }.toSet()) shouldBe (22 to setOf(Zone.HAND))
+        }
     }
 
     section("As it resolves") {

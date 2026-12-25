@@ -90,6 +90,18 @@ class PermissionLimitsTest : RulesTest({
                 you.does(granter) { Effects.Destroy(it) }
             }
         }
+        rule("601.3", "Insects cast and lands played, but not cast, and no other spells") {
+            you.controls(enchantment {
+                staticAbility { ability = MayPlayLandsFromGraveyard }
+                staticAbility { ability = MayCastFromGraveyard(filter = Filter.Nonland.withSubtype("Insect")) }
+            })
+            val (beetle, beast, forest) = listOf(creature(1, 1, type = "Creature — Insect"), creature(1, 1, type = "Creature — Beast"), land()).map { you.hasInGraveyard(it) }
+            illegal { you.casts(beast) }
+            illegal { you.casts(forest) }
+            you.plays(forest)
+            you.resolves(beetle)
+            listOf(beetle, beast, forest).map { it.onBattlefield } shouldBe listOf(true, false, true)
+        }
     }
 
     section("Casting for nothing") {

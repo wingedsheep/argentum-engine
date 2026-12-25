@@ -72,6 +72,15 @@ class CombatOrdersTest : RulesTest({
             illegal { attack(herald, defender = opponent) }
             attack(herald, defender = thirdPlayer)
         }
+        rule("508.1c", "not a player who won the roll against it, for this combat") {
+            val dragon = you.controls(creature(4, 4))
+            opponent.does(dragon) { Effects.GrantStaticAbility(CantAttackYou(coversPlaneswalkers = true), it, Duration.EndOfCombat, gainsAbility = false) }
+            you.does(Effects.AddCombatPhase)
+            illegal { attack(dragon) }
+            advanceTo(Step.END_COMBAT)
+            advanceTo(Step.BEGIN_COMBAT)
+            attack(dragon)
+        }
     }
 
     section("When it must attack") {
@@ -238,6 +247,14 @@ class CombatOrdersTest : RulesTest({
             advanceTo(Step.END_COMBAT); advanceTo(Step.BEGIN_COMBAT)
             illegal { attack(thirster, defender = opponent) }
             attack(thirster, defender = thirdPlayer)
+        }
+        rule("508.1h", "a tax that depends on the attacker, only for those attacking whoever asks for it", players = 3) {
+            opponent.controls(static(AttackTax(DynamicAmounts.propertyOf(EffectTarget.IterationEntity, EntityNumericProperty.Power))))
+            val (small, big) = you.controls(creature(1, 1)) to you.controls(creature(4, 4))
+            attackEach(small to opponent, big to thirdPlayer)
+            payMana("{1}")
+            combatDamage()
+            (opponent.life to thirdPlayer.life) shouldBe (19 to 16)
         }
     }
 

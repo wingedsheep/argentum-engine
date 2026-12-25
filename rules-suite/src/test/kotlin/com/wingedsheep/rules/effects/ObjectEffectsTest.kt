@@ -92,6 +92,17 @@ class ObjectEffectsTest : RulesTest({
             opponent.does(back) { Effects.Destroy(it) }
             giant.controller shouldBe opponent
         }
+        rule("611.2b", "for as long as the Aura that brought it is attached") {
+            you.controls(enchantment { triggeredAbility {
+                trigger = Triggers.a(Filter.Enchantment.withSubtype("Aura")).becomesAttached(Filter.Creature.opponentControls(), controller = Player.You)
+                effect = Effects.GainControl(EffectTarget.AttachedToTriggeringPermanent, duration = Duration.WhileSourceAttachedToAffected)
+            } })
+            val bear = opponent.controls(creature(2, 2))
+            val charm = you.resolves(aura(), bear)
+            bear.controller shouldBe you
+            you.does(charm) { Effects.Destroy(it) }
+            bear.controller shouldBe opponent
+        }
     }
 
     section("Zones") {
@@ -359,6 +370,14 @@ class ObjectEffectsTest : RulesTest({
             other.power shouldBe 2
             you.does(elf) { Effects.RemoveAllAbilities(it) }
             other.power shouldBe 1
+        }
+        rule("303.4g", "an Aura token isn't made for something it can't enchant") {
+            val (guarded, free) = List(2) { you.controls(land()) }
+            you.resolves(aura(enchants = TargetFilter.Land) { staticAbility { ability = PreventEnchantment(exceptSource = true, filter = Group.attachedCreature()) } }, guarded)
+            for ((plot, tokens) in listOf(guarded to 0, free to 1)) {
+                you.does(plot) { Effects.CreateAuraToken("Settlement", it) }
+                you.tokens.size shouldBe tokens
+            }
         }
     }
 })

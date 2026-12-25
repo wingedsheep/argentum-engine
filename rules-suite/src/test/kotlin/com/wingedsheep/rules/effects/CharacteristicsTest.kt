@@ -136,6 +136,20 @@ class CharacteristicsTest : RulesTest({
             you.resolves(creature(1, 1, type = "Creature — Rat"))
             you.life shouldBe 21
         }
+        rule("604.3", "a planeswalker that is a creature card everywhere but on the battlefield") {
+            val grist = planeswalker(3) { outsideBattlefieldCreature("Insect", 1, 1) }
+            val (held, buried) = you.holds(grist) to you.hasInGraveyard(grist)
+            val cast = you.casts(grist)
+            matching(Filter.Creature.withSubtype("Insect")) shouldBe setOf(held, buried, cast)
+            resolve()
+            cast.isCreature shouldBe false
+            matching(Filter.Creature.withSubtype("Insect")) shouldBe setOf(held, buried)
+        }
+        rule("205.3d", "no creature type for what isn't a creature, even if it becomes one later") {
+            val rock = you.controls(artifact())
+            you.does(rock) { Effects.AddCreatureType("Golem", it) }
+            rock.subtypes shouldBe emptySet()
+        }
     }
 
     section("Becoming something else") {
@@ -253,6 +267,11 @@ class CharacteristicsTest : RulesTest({
             you.activates(captain)
             resolve()
             bear.stats shouldBe (2 to 2)
+        }
+        rule("613.1f", "an artifact with a static ability of its own, given by what made it one") {
+            val (hero, bear) = List(2) { you.controls(creature(2, 2)) }
+            you.does(hero) { Effects.BecomeArtifact(it, grantedStaticAbilities = listOf(ModifyStats(1, 1, Group(Filter.Creature.youControl())))) }
+            (hero.isCreature to bear.stats) shouldBe (false to (3 to 3))
         }
     }
 

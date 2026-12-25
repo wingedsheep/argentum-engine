@@ -425,5 +425,15 @@ class PlayPermissionTest : RulesTest({
             you.activates(forest)
             (forest.isTapped to you.floatingMana) shouldBe (true to 1)
         }
+        rule("514.2", "this turn, or for good") {
+            for (duration in listOf(Duration.EndOfTurn, Duration.Permanent))
+                you.does(Effects.GrantPlayerAction(Costs.pay.PayLife(1), gainLife(3), PlayerActionTiming.Instant, "Pay 1 life", duration = duration))
+            val actions = you.legalActions.filterIsInstance<TakePlayerAction>()
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            illegal { you.takes { actions.first() } }
+            you.takes { actions.last() }
+            resolve()
+            (actions.size to you.life) shouldBe (2 to 22)
+        }
     }
 })

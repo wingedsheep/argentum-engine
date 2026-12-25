@@ -133,6 +133,12 @@ class TriggerFormsTest : RulesTest({
             you.takes { CrewVehicle(it, ship.id, listOf(you.controls(creature(1, 1)).id)) }
         }
         another("is dealt damage", { isDealtDamage() }) { bear -> you.resolves(damageSpell(1), bear) }
+        fact("transforms") {
+            fun wolf() = you.controls(CardDefinition.doubleFacedPermanent(creature(1, 1) { countsEach(Triggers.another(mine).transforms()) }, creature(2, 2, cost = "") { countsEach(Triggers.another(mine).transforms()) }))
+            val (one, _) = wolf() to wolf()
+            you.does(one) { Effects.Transform(it) }
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
     }
 
     section("Only sometimes") {
@@ -444,6 +450,19 @@ class TriggerFormsTest : RulesTest({
             you.counters(CounterType.ENERGY) shouldBe 1
             opponent.resolves(damageSpell(1), you.controls(creature(1, 5)))
             you.counters(CounterType.ENERGY) shouldBe 2
+        }
+        rule("113.6b", "nothing on the battlefield, if it works only from the graveyard") {
+            val ghoul = creature(2, 2) {
+                triggeredAbility { trigger = Triggers.you.beginningOf(Step.BEGIN_COMBAT); triggerZones = setOf(Zone.GRAVEYARD); effect = gainLife() }
+                triggeredAbility { trigger = Triggers.another(mine).leaves(); triggerZones = setOf(Zone.GRAVEYARD); effect = gainLife() }
+            }
+            val it = you.controls(ghoul)
+            you.does(you.controls(creature(1, 1))) { Effects.Destroy(it) }
+            advanceTo(Step.BEGIN_COMBAT); resolve()
+            you.life shouldBe 20
+            you.does(it) { Effects.Destroy(it) }
+            you.does(you.controls(creature(1, 1))) { Effects.Destroy(it) }
+            you.life shouldBe 21
         }
     }
 

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.core
 
+import com.wingedsheep.engine.mechanics.combat.CombatManager
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.handlers.effects.copy.expireCopyLayers
 import com.wingedsheep.engine.handlers.DecisionHandler
@@ -1080,7 +1081,8 @@ class CleanupPhaseManager(
      * 3. Resetting per-turn trackers (land drops)
      */
     fun cleanupEndOfTurn(state: GameState, events: MutableList<GameEvent> = mutableListOf()): GameState {
-        var newState = expireFloatingEffectsAtCleanup(state)
+        // Abilities granted "until end of combat" outside combat, with no combat left this turn, end here.
+        var newState = CombatManager.endCombatAbilityGrants(expireFloatingEffectsAtCleanup(state))
 
         // 1a. Expire "yield until end of turn" preferences (backlog §C). Whole-game yields and
         // auto-answers persist; only the per-turn auto-pass opt-in is cleared here at cleanup

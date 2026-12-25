@@ -268,6 +268,28 @@ class CastingPermissionStaticsTest : RulesTest({
             advanceTo(Step.PRECOMBAT_MAIN, you)
             you.casts(card, paying = "{2}")
         }
+        rule("118.9", "life equal to the spell's mana value, once each turn") {
+            you.controls(static(GrantAlternativeCastingCost("{0}", additionalCosts = listOf(Costs.additional.PayLifeEqualToManaValueOfSpell), spellFilter = Filter.Enchantment, oncePerTurn = true, duringYourTurnOnly = true)))
+            val (first, second) = List(2) { you.holds(enchantment("{4}")) }
+            val granted = via(AlternativeCostType.GRANTED)
+            you.resolves(first, paying = "", with = granted)
+            you.life shouldBe 16
+            illegal { you.casts(second, paying = "", with = granted) }
+            advanceToNextTurn(); advanceToNextTurn()
+            you.casts(second, paying = "", with = granted)
+            you.life shouldBe 12
+        }
+        rule("702.143a", "foretell, and later cast as either face for that face's cost, less {2}") {
+            you.controls(static(GrantForetellToCardsInHand(Filter.Nonland, costReduction = 2)))
+            val god = you.holds(CardDefinition.modalDoubleFacedPermanent(creature(2, 4, cost = "{4}"), artifact("{3}")))
+            you.takes("{2}") { ForetellCard(it, god.id, PaymentStrategy.FromPool) }
+            advanceToNextTurn(); advanceToNextTurn()
+            val back = via(AlternativeCostType.MODAL_BACK_FACE)
+            illegal { you.casts(god, paying = "", with = back) }
+            legal { you.casts(god, paying = "{2}") }
+            you.resolves(god, paying = "{1}", with = back)
+            (god.onBattlefield to god.isCreature) shouldBe (true to false)
+        }
     }
 
     section("With something extra") {
@@ -305,6 +327,16 @@ class CastingPermissionStaticsTest : RulesTest({
             advanceToNextTurn()
             advanceToNextTurn()
             convoke()
+        }
+        rule("702.126a", "convoke and improvise together, but no permanent for both, no plain creature for improvise and nothing tapped") {
+            val blueprint = you.holds(instant("{2}", text = { keywords(Keyword.CONVOKE, Keyword.IMPROVISE) }) { effect = gainLife() })
+            val (bear, golem) = you.controls(creature(1, 1)) to you.controls(creature(1, 1, type = "Artifact Creature — Golem"))
+            val spent = you.controls(creature(1, 1), tapped = true)
+            fun with(convoke: Obj, improvise: Obj): CastSpell.() -> CastSpell =
+                { copy(alternativePayment = AlternativePaymentChoice(convokedCreatures = mapOf(convoke.id to ConvokePayment()), tapForGenericPermanents = setOf(improvise.id))) }
+            for ((one, other) in listOf(golem to golem, golem to bear, spent to golem)) illegal { you.casts(blueprint, paying = "", with = with(one, other)) }
+            you.casts(blueprint, paying = "", with = with(bear, golem))
+            (bear.isTapped to golem.isTapped) shouldBe (true to true)
         }
     }
 

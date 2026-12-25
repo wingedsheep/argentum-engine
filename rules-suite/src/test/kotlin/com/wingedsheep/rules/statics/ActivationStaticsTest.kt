@@ -254,6 +254,25 @@ class ActivationStaticsTest : RulesTest({
             val hidden = opponent.exile.single()
             listOf(you.sees(hidden), opponent.sees(hidden)) shouldBe listOf(true, false)
         }
+        rule("406.3", "your own hand, face down for the opponent's turn and back for yours") {
+            you.controls(artifact {
+                triggeredAbility {
+                    trigger = Triggers.anOpponent.beginningOf(Step.UPKEEP)
+                    effect = Effects.Pipeline { exile(gather(Zone.HAND), faceDown = FaceDownMode.HIDDEN, linkToSource = true) }
+                }
+                triggeredAbility {
+                    trigger = Triggers.you.beginningOf(Step.UPKEEP)
+                    effect = Effects.Pipeline { toHand(gather(CardSource.FromLinkedExile())) }
+                }
+            })
+            val bolt = you.holds(spell(gainLife()))
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            (bolt.zone to opponent.sees(bolt)) shouldBe (Zone.EXILE to false)
+            advanceTo(Step.DRAW, whose = you)
+            bolt.zone shouldBe Zone.HAND
+            you.resolves(bolt)
+            you.life shouldBe 21
+        }
     }
 
     section("Chosen as it enters, or lent to others") {
@@ -289,6 +308,19 @@ class ActivationStaticsTest : RulesTest({
             opponent.activates(spark, opponent.controls(bear))
             resolve()
             illegal { attack(you.controls(bear), defender = spark) }
+        }
+        rule("601.2f", "abilities of the chosen creature cost less, and of nothing else") {
+            val (chosen, other) = List(2) { you.controls(creature(1, 1) { activatedAbility { cost = Costs.Mana("{2}"); effect = gainLife() } }) }
+            you.casts(enchantment {
+                replacementEffect(EntersWithChoice(ChoiceType.CREATURE_ON_BATTLEFIELD))
+                staticAbility { ability = ReduceActivatedAbilityCost(Group.chosenCreature(), Amount.Fixed(1)) }
+            })
+            resolve()
+            choose(chosen)
+            illegal { you.activates(other, paying = "{1}") }
+            you.activates(chosen, paying = "{1}")
+            resolve()
+            you.life shouldBe 21
         }
     }
 

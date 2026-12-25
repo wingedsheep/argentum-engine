@@ -470,6 +470,20 @@ class ChoiceEffectsTest : RulesTest({
             illegal { you.casts(artifact("{3}"), paying = "") { copy(useWithoutPayingManaCost = true) } }
             you.casts(creature(1, 1, cost = "{3}"), paying = "") { copy(useWithoutPayingManaCost = true) }
         }
+        rule("608.2d", "not something impossible: nothing is asked when only one is left") {
+            val tithe = ChooseActionEffect(listOf(
+                EffectChoice("Sacrifice two lands", Effects.SacrificeOwn(Filter.Land, 2), FeasibilityCheck.ControlsPermanentMatching(Filter.Land, 2)),
+                EffectChoice("Lose 3 life", Effects.LoseLife(3, EffectTarget.Controller)),
+            ))
+            you.controls(land())
+            you.does(tithe)
+            (decision to you.life) shouldBe (null to 17)
+            you.controls(land())
+            you.does(tithe)
+            chooseOption(0)
+            resolve()
+            you.battlefield shouldBe emptyList()
+        }
     }
 
     section("Paying as it resolves") {

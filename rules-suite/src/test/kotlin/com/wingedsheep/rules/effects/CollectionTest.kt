@@ -125,6 +125,17 @@ class CollectionTest : RulesTest({
             resolve()
             material.zone shouldBe Zone.HAND
         }
+        rule("702.66a", "cards exiled for delve, remembered by the creature they paid for") {
+            val whale = creature(3, 3, cost = "{2}") {
+                keywords(Keyword.DELVE)
+                activatedAbility { cost = Costs.Free; effect = Effects.Pipeline { toHand(gather(CardSource.FromLinkedExile())) } }
+            }
+            val (paid, other) = you.hasInGraveyard(land()) to you.hasInExile(land())
+            val cast = you.resolves(whale, paying = "{1}", with = { copy(alternativePayment = AlternativePaymentChoice(delvedCards = listOf(paid.id))) })
+            you.activates(cast)
+            resolve()
+            (paid.zone to other.zone) shouldBe (Zone.HAND to Zone.EXILE)
+        }
     }
 
     section("Where they are") {

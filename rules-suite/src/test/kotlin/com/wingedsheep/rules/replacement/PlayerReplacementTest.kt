@@ -115,6 +115,13 @@ class PlayerReplacementTest : RulesTest({
             you.does(twoTokens)
             you.tokens.map { it.power } shouldBe listOf(7, 7, 1, 1)
         }
+        rule("614.1a", "yours alone, when each player makes one") {
+            you.controls(replacing(ReplaceTokenCreationWithToken(listOf(Effects.CreateToken(5, 5, creatureTypes = setOf("Dragon"))), appliesTo = EventPattern.TokenCreationEvent(controller = Player.You), optional = true)))
+            opponent.does(Effects.ForEachPlayer(Player.Each, Effects.CreateToken(1, 1, creatureTypes = setOf("Soldier"))))
+            chooseOption(0)
+            resolve()
+            seats.map { seat -> seat.tokens.map { it.stats } } shouldBe listOf(listOf(5 to 5), listOf(1 to 1))
+        }
     }
 
     section("Life") {
@@ -178,6 +185,14 @@ class PlayerReplacementTest : RulesTest({
             you.does(opponent) { Effects.ExchangeLifeTotals(target = it) }
             listOf(you.life, opponent.life) shouldBe listOf(10, 10)
         }
+        rule("616.1", "from a lifelink spell too, in the order its controller picks") {
+            you.controls(replacing(ModifyLifeGain(multiplier = 2)))
+            you.controls(replacing(ModifyLifeGain(multiplier = 1, modifier = 1)))
+            you.resolves(instant(text = { keywords(Keyword.LIFELINK) }) { effect = Effects.DealDamage(3, EffectTarget.PlayerRef(Player.EachOpponent)) })
+            chooseOption(0)
+            resolve()
+            (opponent.life to you.life) shouldBe (17 to 27)
+        }
     }
 
     section("Drawing, discarding and searching") {
@@ -228,6 +243,13 @@ class PlayerReplacementTest : RulesTest({
             (opponent.hand.size to you.life) shouldBe (hand + 1 to 20)
             opponent.does(Effects.DrawCards(2))
             opponent.hand.size shouldBe hand + 1
+        }
+        rule("614.11", "the draw of the draw step goes to someone else") {
+            advanceTo(Step.UPKEEP, whose = opponent)
+            you.does(opponent) { Effects.ReplaceDrawsThisTurn(Effects.DrawCards(1), player = it) }
+            val (mine, theirs) = you.hand.size to opponent.hand.size
+            advanceTo(Step.PRECOMBAT_MAIN)
+            (you.hand.size - mine to opponent.hand.size - theirs) shouldBe (1 to 0)
         }
     }
 

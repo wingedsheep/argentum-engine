@@ -164,6 +164,17 @@ class CombatRulesTest : RulesTest({
             combatDamage()
             you.counters(CounterType.ENERGY) shouldBe 1
         }
+        rule("510.1c", "two tramplers blocked by one creature share its lethal damage, and it divides its own between them") {
+            val (one, other) = List(2) { you.controls(creature(8, 4, Keyword.TRAMPLE)) }
+            val wall = opponent.controls(creature(5, 6) { staticAbility { ability = CanBlockAnyNumber() } })
+            attack(one, other)
+            block(wall to one, wall to other)
+            assign((one to wall) to 6, (one to opponent) to 2, (other to wall) to 0, (other to opponent) to 8)
+            assign((wall to one) to 1, (wall to other) to 4)
+            combatDamage()
+            (opponent.life to wall.inGraveyard) shouldBe (10 to true)
+            (one.damage to other.inGraveyard) shouldBe (1 to true)
+        }
     }
 
     section("Leaving combat") {

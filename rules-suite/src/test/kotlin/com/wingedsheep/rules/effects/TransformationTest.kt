@@ -242,6 +242,34 @@ class TransformationTest : RulesTest({
             you.does(dagger) { Effects.Transform(it) }
             (dagger.onBattlefield to bear.stats) shouldBe (true to (1 to 1))
         }
+        rule("303.4b", "enchanting a creature card in a graveyard, and then the creature it brings back") {
+            val dance = aura(enchants = TargetFilter.CreatureInGraveyard) {
+                triggeredAbility {
+                    trigger = Triggers.self.enters()
+                    effect = Effects.Pipeline {
+                        val returned = gather(CardSource.FromZone(Zone.GRAVEYARD, Player.Each, Filter.Creature.attachedToBySource()))
+                        move(returned, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You))
+                        run(Effects.EnchantPutOntoBattlefield(returned))
+                    }
+                }
+                staticAbility { ability = ModifyStats(1, 1) }
+            }
+            val corpse = opponent.hasInGraveyard(creature(2, 2))
+            val spell = you.resolves(dance, corpse)
+            (corpse.controller to corpse.stats) shouldBe (you to (3 to 3))
+            you.does(corpse) { Effects.Destroy(it) }
+            spell.inGraveyard shouldBe true
+        }
+        rule("701.27a", "off the creature it equipped, as a land") {
+            val dagger = you.controls(CardDefinition.doubleFacedPermanent(equipment { staticAbility { ability = ModifyStats(2, 1) } }, land()))
+            val bear = you.controls(creature(2, 2))
+            you.activates(dagger, bear)
+            resolve()
+            bear.stats shouldBe (4 to 3)
+            you.does(dagger) { Effects.Transform(it) }
+            (bear.stats to dagger.isCreature) shouldBe ((2 to 2) to false)
+            matching(Filter.Land) shouldBe setOf(dagger)
+        }
     }
 
     section("Kept with it") {
