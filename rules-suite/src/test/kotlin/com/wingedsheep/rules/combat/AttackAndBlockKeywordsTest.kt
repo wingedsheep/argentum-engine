@@ -248,6 +248,13 @@ class AttackAndBlockKeywordsTest : RulesTest({
             opponent.life shouldBe 18
             zombie.inGraveyard shouldBe true
         }
+        rule("122.1b", "a decayed counter gives it") {
+            val zombie = you.controls(creature(2, 2)).withCounters(CounterType.DECAYED, 1)
+            (zombie has Keyword.DECAYED) shouldBe true
+            attack(zombie)
+            combatDamage()
+            zombie.inGraveyard shouldBe true
+        }
     }
 
     keyword("Enlist") {

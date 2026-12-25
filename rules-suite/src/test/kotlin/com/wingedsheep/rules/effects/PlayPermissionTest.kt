@@ -249,6 +249,14 @@ class PlayPermissionTest : RulesTest({
             listOf(opponent.life, you.life) shouldBe listOf(21, 25)
             forest.isTapped shouldBe true
         }
+        fact("for its mana cost, less an amount") {
+            val spell = you.hasInGraveyard(instant("{5}") { effect = gainLife() })
+            you.addMana("{1}")
+            withGraveyard { run(Effects.CastFromCollection(it, costReduction = 4)) }
+            if (decision is SelectManaSourcesDecision) pay()
+            resolve()
+            (you.life to you.floatingMana) shouldBe (21 to 0)
+        }
         fact("for its mana cost, with mana of any type, or lands among them") {
             val spell = you.hasInGraveyard(instant("{G}") { effect = gainLife() })
             you.addMana("{R}")

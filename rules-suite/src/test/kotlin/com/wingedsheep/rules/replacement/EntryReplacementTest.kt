@@ -85,6 +85,14 @@ class EntryReplacementTest : RulesTest({
             opponent.does(taken) { Effects.Move(it, Zone.BATTLEFIELD) }
             taken.controller shouldBe you
         }
+        fact("under another player's control, a land they play included, which still uses up their land play") {
+            you.controls(replacing(RedirectEntryController(entering(Filter.Land))))
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            val (first, second) = List(2) { opponent.holds(land()) }
+            opponent.plays(first)
+            first.controller shouldBe you
+            illegal { opponent.plays(second) }
+        }
         fact("and then its putter does something") {
             you.controls(replacing(PutOntoBattlefieldThen(gainLife(), Player.You, appliesTo = entering(creatures))))
             you.resolves(bear)

@@ -293,6 +293,15 @@ class PlayerEffectsTest : RulesTest({
             you.does(gainLife(3))
             you.life shouldBe 26
         }
+        rule("114.4", "an emblem's own activated ability, for its owner only") {
+            val ping = ActivatedAbility(AbilityId("ping"), cost = Costs.Free, effect = gainLife(), descriptionOverride = "Gain 1 life")
+            you.does(Effects.CreatePermanentEmblem(ownedActivatedAbilities = listOf(ping), emblemDescription = "An emblem"))
+            val activation = you.legalActions.filterIsInstance<ActivateAbility>().single()
+            illegal { opponent.takes { activation.copy(playerId = it) } }
+            you.takes { activation }
+            resolve()
+            you.life shouldBe 21
+        }
         fact("libraries exiled down to a total mana value") {
             val cards = listOf(4, 3, 2).map { opponent.hasOnTopOfLibrary(artifact("{$it}")) }.reversed()
             you.does(Effects.Pipeline {

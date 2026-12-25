@@ -141,6 +141,10 @@ class CombatRulesTest : RulesTest({
             combatDamage()
             walker.counters(CounterType.LOYALTY) shouldBe 3
             opponent.life shouldBe 20
+            advanceToNextTurn(); advanceTo(Step.PRECOMBAT_MAIN, whose = you)
+            attack(bear, you.controls(creature(1, 1)), defender = walker)
+            combatDamage()
+            (walker.onBattlefield to opponent.life) shouldBe (false to 20)
         }
         rule("510.1a", "an effect can make a creature assign damage equal to its toughness") {
             you.controls(static(AssignDamageEqualToToughness(GroupFilter.AllCreaturesYouControl)))

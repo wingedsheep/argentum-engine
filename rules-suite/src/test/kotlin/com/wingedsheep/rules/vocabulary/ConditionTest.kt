@@ -432,6 +432,14 @@ class ConditionTest : RulesTest({
             you.casts(titan, paying = "{1}", with = via(AlternativeCostType.ESCAPE, costs(exiling = listOf(fresh))))
             resolve()
             you.life shouldBe 23
+            val hound = you.holds(creature(1, 1, cost = "{5}") {
+                mayhem("{1}")
+                triggeredAbility { trigger = Triggers.self.enters(); effect = asking(MayhemCostWasPaid) }
+            })
+            you.does(Effects.Discard(1))
+            if (decision is SelectCardsDecision) choose(hound)
+            you.resolves(hound, paying = "{1}", with = via(AlternativeCostType.MAYHEM))
+            you.life shouldBe 24
         }
         fact("by sneaking") {
             val attacker = you.controls(creature(1, 1))

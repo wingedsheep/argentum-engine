@@ -166,6 +166,15 @@ class ObjectEffectsTest : RulesTest({
             listOf(attacker, blocker).map { listOf(it.onBattlefield, it.isTapped, it.damage == 0) } shouldBe List(2) { listOf(true, true, true) }
             opponent.life shouldBe 20
         }
+        fact("not destroyed but healed instead, the next time only") {
+            val wall = you.controls(creature(0, 5))
+            opponent.resolves(damageSpell(3), wall)
+            you.does(wall) { Effects.RemoveDamageShield(it) }
+            repeat(2) {
+                opponent.resolves(destroySpell, wall)
+                (wall.onBattlefield to wall.damage) shouldBe ((it == 0) to 0)
+            }
+        }
         rule("702.12b", "all at once, so whoever makes the rest indestructible still does as it dies") {
             val captain = you.controls(creature(2, 2) { staticAbility { ability = GrantKeyword(Keyword.INDESTRUCTIBLE, Group(Filter.Creature.youControl()).other()) } })
             val (before, after) = List(2) { you.controls(creature(1, 1)) }

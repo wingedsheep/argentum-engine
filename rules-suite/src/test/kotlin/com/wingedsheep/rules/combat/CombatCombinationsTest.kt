@@ -139,6 +139,14 @@ class CombatCombinationsTest : RulesTest({
             combatDamage()
             opponent.life shouldBe 18
         }
+        rule("702.2b", "deathtouch still kills when its damage is dealt as -1/-1 counters") {
+            for (form in listOf(Keyword.WITHER, Keyword.INFECT)) {
+                val wall = opponent.controls(creature(0, 9))
+                val snake = you.controls(creature(1, 9, form, Keyword.DEATHTOUCH))
+                you.does(snake, wall) { one, other -> Effects.Fight(one, other) }
+                wall.inGraveyard shouldBe true
+            }
+        }
         rule("702.80a", "wither shrinks the blocker before it deals regular damage") {
             val rat = you.controls(creature(2, 2, Keyword.FIRST_STRIKE, Keyword.WITHER))
             val giant = opponent.controls(creature(3, 5))
