@@ -63,6 +63,47 @@ class StackEffectsTest : RulesTest({
             taxed(Effects.CounterUnlessPays("{2}")).also { yes(); resolve() }.onBattlefield shouldBe true
             taxed(Effects.CounterUnlessDynamicPays(Amount.Fixed(2))).also { no(); resolve() }.inGraveyard shouldBe true
         }
+        rule("118.5", "unless its controller pays {0}, which they can do without mana but may decline to") {
+            fun Game.taxedNothing(amount: Amount, answer: Game.() -> Unit): Obj {
+                val bear = opponent.casts(creature(1, 1))
+                val tax = Effects.CounterUnlessDynamicPays(amount, onPaid = gainLife())
+                you.resolves(instant { target(TargetFilter.SpellOnStack); effect = tax }, bear)
+                (pending<YesNoDecision>().playerId to pending<YesNoDecision>().yesText) shouldBe (opponent.id to "Pay {0}")
+                answer()
+                return bear
+            }
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            val yourCreatures = DynamicAmounts.creaturesYouControl()
+            taxedNothing(yourCreatures) { yes(); resolve() }.onBattlefield shouldBe true
+            you.life shouldBe 21
+            taxedNothing(yourCreatures) { no(); resolve() }.inGraveyard shouldBe true
+            you.life shouldBe 21
+            opponent.addMana("{2}")
+            taxedNothing(Amount.Fixed(0)) { yes() }
+            opponent.floatingMana shouldBe 2
+        }
+        rule("107.1b", "unless its controller pays {0}, where the amount works out below zero") {
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            val bear = opponent.casts(creature(1, 1))
+            you.resolves(instant { target(TargetFilter.SpellOnStack); effect = Effects.CounterUnlessDynamicPays(Amount.Fixed(-2)) }, bear)
+            pending<YesNoDecision>().yesText shouldBe "Pay {0}"
+            yes()
+            resolve()
+            bear.onBattlefield shouldBe true
+        }
+        rule("118.5", "each spell and ability an opponent has there, unless they pay {0} for it") {
+            val spell = opponent.casts(instant { effect = gainLife(5) })
+            opponent.activates(opponent.controls(fountain()))
+            val tax = CounterEffect(CounterTarget.SpellOrAbility, CounterTargetSource.EachOnStack(), condition = CounterCondition.UnlessPaysDynamic(Amount.Fixed(0)))
+            you.casts(instant { effect = tax })
+            resolveTop()
+            pending<YesNoDecision>().yesText shouldBe "Pay {0}"
+            yes() // for the ability, on top
+            no()
+            spell.inGraveyard shouldBe true
+            resolve()
+            opponent.life shouldBe 21
+        }
         rule("701.6a", "an ability, or everything there is") {
             val fountain = opponent.controls(fountain())
             opponent.activates(fountain)

@@ -180,7 +180,8 @@ sealed interface CounterCondition {
     ) : CounterCondition
 
     /**
-     * Counter unless controller pays a dynamic generic mana cost.
+     * Counter unless controller pays a dynamic generic mana cost. An amount of 0 or less is a {0}
+     * cost: its payer is still asked, and may decline and have the spell countered (CR 118.5).
      *
      * @property onPaid See [UnlessPaysMana.onPaid].
      */

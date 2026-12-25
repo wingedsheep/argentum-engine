@@ -17,8 +17,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * "You" is Override's controller, so the tax counts *your* artifacts, not the spell controller's.
  * [Effects.CounterUnlessDynamicPays] evaluates the amount when the counter resolves — artifacts
  * that entered or left in response are counted as they stand at that moment (CR 608.2h: the
- * information is determined once, when the effect is applied), and with no artifacts the spell
- * resolves for free rather than being countered.
+ * information is determined once, when the effect is applied), and with no artifacts the tax
+ * is {0}, which the spell's controller may still decline to pay.
  */
 val Override = card("Override") {
     manaCost = "{2}{U}"
