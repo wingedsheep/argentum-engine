@@ -13378,7 +13378,7 @@ staticAbility {
   `EntityNumericProperty.ExcessMarkedDamage`, `TargetMarkedDamageExceedsToughness`). Under the rule a
   creature with 0 or less power still needs 1 damage marked; deathtouch and the 0-toughness SBA are
   unaffected.
-- `AssignCombatDamageAsUnblocked(filter = source())` — static: "you may have this creature assign its
+- `AssignCombatDamageAsUnblocked(filter = source(), optional = true)` — static: "you may have this creature assign its
   combat damage as though it weren't blocked" (Thorn Elemental, Deathcoil Wurm). A battlefield-scoped
   `filter` covers every creature it matches, evaluated with the source's controller as "you": Zilortha,
   Apex of Ikoria's "for each non-Human creature you control, you may have that creature assign its combat
@@ -13392,6 +13392,12 @@ staticAbility {
   it does not force an automatic distribution. Each damage step asks afresh. Printed and
   `GrantStaticAbility`-granted copies are both read. A face-down source carries nothing (CR 708.2a), but a
   face-down attacker is still covered by a face-up source's group — its prompt names it "face-down creature".
+  `optional = false` is the form with no choice left: the creature assigns that way in every combat damage
+  step and nobody is asked, not even the defender of a banding blocker; it beats an optional one on the same
+  creature. Use it when the choice is made on resolution: Gurzigost's "you may have this creature assign its
+  combat damage this turn as though it weren't blocked" is `Effects.May(Effects.GrantStaticAbility(
+  AssignCombatDamageAsUnblocked(optional = false), EffectTarget.Self, Duration.EndOfTurn, gainsAbility = false))`
+  (`gainsAbility = false` because it states a quality of the creature, CR 113.12).
 - `AssignUnblockedCombatDamageToDefendingCreature(filter = source())` — static: "if this creature is
   unblocked, you may have it assign its combat damage to a creature defending player controls" (Cunning
   Giant). The mirror of `AssignCombatDamageAsUnblocked` (Thorn Elemental — a *blocked* creature skipping

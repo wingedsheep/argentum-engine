@@ -10,6 +10,7 @@ import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.handlers.effects.damage.DamageReplacementChain
 import com.wingedsheep.engine.handlers.effects.damage.SimultaneousDamage
 import com.wingedsheep.engine.mechanics.battle.Battles
+import com.wingedsheep.engine.mechanics.combat.CombatDamageUtils.UnblockedAssignment
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.replacement.ReplacementRiders
@@ -82,7 +83,7 @@ internal class CombatDamageManager(
         // One that chooses its power as it's turned face up (Aquamorph Entity) chooses before any
         // damage is assigned. The step then starts over with everyone's real characteristics.
         val result = askTurnedFaceUpChoices(faceUpState, firstStrike)
-            ?: assignAndDealCombatDamage(faceUpState, firstStrike)
+            ?: assignAndDealCombatDamage(assignRequiredAsUnblocked(faceUpState, firstStrike), firstStrike)
         return if (faceUpEvents.isEmpty()) result else result.copy(events = faceUpEvents + result.events)
     }
 
@@ -116,7 +117,9 @@ internal class CombatDamageManager(
         var current = state
         val events = mutableListOf<GameEvent>()
         while (true) {
-            val assigners = proposeDamageAssignments(current, current.projectedState, firstStrike)
+            // Looked at only: the assignment is redone once everyone has their real characteristics.
+            val proposed = assignRequiredAsUnblocked(current, firstStrike)
+            val assigners = proposeDamageAssignments(proposed, proposed.projectedState, firstStrike)
                 .map { it.sourceId }
                 .filter { FaceUpInstead.applies(current, it) }
                 .distinct()
@@ -138,6 +141,45 @@ internal class CombatDamageManager(
         return if (asked.outcome is Outcome.Paused) ExecutionResult.propagatePause(asked.state, asked.events) else null
     }
 
+    /**
+     * Fix the assignment of every blocked attacker that assigns its combat damage as though it
+     * weren't blocked with no choice left to make: all of it to what it's attacking (CR 510.1b).
+     */
+    private fun assignRequiredAsUnblocked(state: GameState, firstStrike: Boolean): GameState {
+        val projected = state.projectedState
+        return state.findEntitiesWith<AttackingComponent>().fold(state) { current, (attackerId, attacking) ->
+            val damage = undecidedBlockedDamage(state, projected, attackerId, firstStrike)
+            if (damage == null || unblockedAssignment(state, projected, attackerId) != UnblockedAssignment.REQUIRED) current
+            else current.updateEntity(attackerId) {
+                it.with(DamageAssignmentComponent(mapOf(attacking.defenderId to damage)))
+            }
+        }
+    }
+
+    /**
+     * The combat damage a blocked attacker assigns this step while nothing has settled where it
+     * goes, or null when it isn't blocked, assigns none, or already has an assignment. A creature
+     * stays blocked after its last blocker leaves combat (CR 509.1h).
+     */
+    private fun undecidedBlockedDamage(
+        state: GameState,
+        projected: ProjectedState,
+        attackerId: EntityId,
+        firstStrike: Boolean,
+    ): Int? {
+        if (attackerId !in state.getBattlefield()) return null
+        val attacker = state.getEntity(attackerId) ?: return null
+        if (!attacker.has<BlockedComponent>() || attacker.has<DamageAssignmentComponent>()) return null
+        if (!dealsDamageThisStep(state, projected, attackerId, firstStrike)) return null
+        return CombatDamageUtils.getAssignedCombatDamage(state, projected, attackerId, cardRegistry, predicateEvaluator = predicateEvaluator)
+            .takeIf { it > 0 }
+    }
+
+    // A face-down attacker has no abilities of its own (CR 708.2a) but can still be covered by a
+    // face-up source's battlefield-scoped one, or by an effect; the helper handles all of them.
+    private fun unblockedAssignment(state: GameState, projected: ProjectedState, attackerId: EntityId) =
+        CombatDamageUtils.assignsAsThoughUnblocked(state, projected, attackerId, cardRegistry, predicateEvaluator)
+
     private fun assignAndDealCombatDamage(state: GameState, firstStrike: Boolean): ExecutionResult {
         val projected = state.projectedState
         val attackers = state.findEntitiesWith<AttackingComponent>()
@@ -146,25 +188,11 @@ internal class CombatDamageManager(
         // blocked (its own AssignCombatDamageAsUnblocked, or a battlefield-scoped one covering it),
         // ask the damage chooser whether to assign damage to the attacked target instead of blockers.
         for ((attackerId, attackingComponent) in attackers) {
-            if (attackerId !in state.getBattlefield()) continue
+            if (undecidedBlockedDamage(state, projected, attackerId, firstStrike) == null) continue
+            // Ones with no choice were assigned before this point (assignRequiredAsUnblocked).
+            if (unblockedAssignment(state, projected, attackerId) != UnblockedAssignment.OPTIONAL) continue
             val attackerContainer = state.getEntity(attackerId) ?: continue
             val attackerCard = attackerContainer.get<CardComponent>() ?: continue
-
-            // Only relevant when blocked
-            // A creature remains blocked after its last blocker leaves combat.
-            if (!attackerContainer.has<BlockedComponent>()) continue
-
-            // Already has a manual assignment (decision already made)
-            if (attackerContainer.get<DamageAssignmentComponent>() != null) continue
-
-            // A face-down attacker has no abilities of its own (CR 708.2a) but can still be covered
-            // by a face-up source's battlefield-scoped grant; the helper handles both.
-            if (!CombatDamageUtils.assignsAsThoughUnblocked(state, projected, attackerId, cardRegistry, predicateEvaluator)) continue
-
-            if (!dealsDamageThisStep(state, projected, attackerId, firstStrike)) continue
-
-            val attackerPower = CombatDamageUtils.getAssignedCombatDamage(state, projected, attackerId, cardRegistry, predicateEvaluator = predicateEvaluator)
-            if (attackerPower <= 0) continue
 
             val attackingPlayer = projected.getController(attackerId) ?: continue
             val chooser = CombatDamageUtils.combatDamageChooser(
