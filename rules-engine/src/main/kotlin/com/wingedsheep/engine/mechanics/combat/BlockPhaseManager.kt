@@ -1310,7 +1310,7 @@ internal class BlockPhaseManager(
                 CombatStaticScan.covers(state, predicateEvaluator, it.holder, it.controller, it.ability.filter, blockerId)
             }.map { it.ability }
             for (restriction in restrictions) {
-                val context = PredicateContext(controllerId = projected.getController(blockerId) ?: blockerId)
+                val context = PredicateContext(sourceId = blockerId, controllerId = projected.getController(blockerId) ?: blockerId)
                 val satisfied = blockerIds.count { otherId ->
                     otherId != blockerId &&
                         predicateEvaluator.matches(state, projected, otherId, restriction.coBlockerFilter, context)

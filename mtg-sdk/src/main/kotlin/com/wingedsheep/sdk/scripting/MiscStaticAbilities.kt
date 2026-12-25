@@ -632,6 +632,8 @@ data class LethalDamageDeterminedByPower(
  * battlefield order, free-choice ones last (so a land under both Pulse and the Gnomes can still make
  * any colour — the order its controller would pick, since it offers every other order's options).
  * Unlike [OverrideEnchantedLandManaColor] (a per-aura override) this is filter-based.
+ * Contamination's one fixed mana "instead of any other type and amount" is [singleMana]; for a cap that
+ * keeps a single mana unchanged and applies only to "two or more mana", see [DampLandManaProduction].
  *
  * @property filter Which lands have their produced mana replaced (matched via projected state from
  *   the static controller's perspective, so `youControl()` means "you, the controller of this
@@ -658,8 +660,13 @@ data class ReplaceLandManaColor(
     val replaces: Color? = null,
     /** Replace colored mana only, leaving {C} intact. A grant binds [produces] to the chosen color. */
     val coloredOnly: Boolean = false,
+    /** Replace the whole mana event with one mana, even when its color already matches. */
+    val singleMana: Boolean = false,
 ) : StaticAbility {
     init {
+        require(!singleMana || (replaces == null && !coloredOnly && produces != null)) {
+            "Replacing the whole amount requires one fixed output and no input color constraint"
+        }
         require(produces == null || produces is ManaSymbol.Colored || produces is ManaSymbol.Colorless) {
             "ReplaceLandManaColor.produces must be a colored or the colorless symbol, was $produces"
         }
@@ -679,6 +686,7 @@ data class ReplaceLandManaColor(
         )
         append(when {
             replaces != null -> " instead of ${replaces.name.lowercase()} mana"
+            singleMana -> " instead of any other type and amount"
             coloredOnly -> " instead of any other color"
             else -> " instead of any other type"
         })
@@ -2164,6 +2172,9 @@ data class RollAdditionalDice(
  * The engine checks for this when resolving mana abilities from lands. If the mana ability
  * would add 2+ total mana, it instead adds only one colorless mana.
  * The ManaSolver also accounts for this when calculating available mana sources.
+ *
+ * The threshold is what sets it apart from [ReplaceLandManaColor] with `singleMana`, which replaces
+ * every production, one mana included (Contamination).
  */
 @SerialName("DampLandManaProduction")
 @Serializable

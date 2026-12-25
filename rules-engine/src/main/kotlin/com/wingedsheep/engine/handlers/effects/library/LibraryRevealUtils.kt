@@ -130,7 +130,8 @@ object LibraryRevealUtils {
     fun clearLibraryReveals(state: GameState, ownerId: EntityId): GameState {
         val library = state.getZone(ZoneKey(ownerId, Zone.LIBRARY))
         if (library.isEmpty()) return state
-        var newState = state
+        // A shuffle loses track of the top object even if the same card lands on top again.
+        var newState = state.endLibraryTopGrants(ownerId)
         for (cardId in library) {
             val container = newState.getEntity(cardId) ?: continue
             if (container.get<RevealedToComponent>() != null) {

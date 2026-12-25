@@ -793,6 +793,8 @@ export const PASSIVE_COUNTER_TYPES: readonly CounterType[] = [
   CounterType.WIND,
   CounterType.NEST,
   CounterType.PAGE,
+  CounterType.PETAL,
+  CounterType.SOOT,
   CounterType.HOOFPRINT,
   CounterType.MANNEQUIN,
   CounterType.AWAKENING,

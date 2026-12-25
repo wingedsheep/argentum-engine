@@ -92,6 +92,15 @@ object CostAtomAmounts {
             !hasCommander(state, payerId) -> UNPRICEABLE
             else -> predicateEvaluator.commanderColorIdentity(state, payerId)?.size ?: UNPRICEABLE
         }
+        // "Half your life, rounded up", of the life total the payer has now.
+        is DynamicAmount.Divide -> {
+            val divisor = CostAtom.PayLife.lifeFraction(amount)
+            if (divisor == null || payerId == null) UNPRICEABLE
+            else {
+                val life = state.lifeTotal(payerId).coerceAtLeast(0)
+                if (amount.roundUp) (life + divisor - 1) / divisor else life / divisor
+            }
+        }
         // A counter-scaled price is evaluated as the ability is activated, before its own
         // effects can change the counter total. A missing source cannot make the price free.
         is DynamicAmount.EntityProperty, is DynamicAmount.Multiply -> when {

@@ -133,6 +133,30 @@ class DurationTest : RulesTest({
         bonus("remains on the battlefield", Duration.WhileSourceOnBattlefield(), "611.2b",
             holds = { givesAway(it.source); advanceTo(Step.UPKEEP, opponent) },
             ends = { scene -> you.does(scene.source) { Effects.Destroy(it) } })
+        rule("611.2b", "remains on the battlefield, and not once it has come back as a new object") {
+            val guard = creature(1, 1) { triggeredAbility {
+                trigger = Triggers.self.enters()
+                val it = target(TargetFilter.Creature)
+                effect = Effects.GrantKeyword(Keyword.FLYING, it, Duration.WhileSourceOnBattlefield())
+            } }
+            val blink = targeting(TargetFilter.Creature) { Effects.Move(it, Zone.EXILE) then Effects.Move(it, Zone.BATTLEFIELD) }
+            val (first, second) = List(2) { you.controls(creature(2, 2)) }
+            val source = you.casts(guard)
+            resolveTop()
+            chooseTargets(first)
+            // Gone and back before the first trigger resolves: that one does nothing.
+            you.casts(blink, source)
+            resolveTop()
+            chooseTargets(second)
+            resolve()
+            (first has Keyword.FLYING) to (second has Keyword.FLYING) shouldBe (false to true)
+            // Gone and back afterwards: the effect it had is over.
+            you.casts(blink, source)
+            resolveTop()
+            chooseTargets(first)
+            resolve()
+            (first has Keyword.FLYING) to (second has Keyword.FLYING) shouldBe (true to false)
+        }
         bonus("is under your control", Duration.WhileYouControlSource(), "611.2b",
             holds = { advanceTo(Step.UPKEEP, opponent) },
             ends = { givesAway(it.source) })

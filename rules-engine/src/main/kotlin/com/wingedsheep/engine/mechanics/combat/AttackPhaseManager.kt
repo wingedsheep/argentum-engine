@@ -873,7 +873,7 @@ internal class AttackPhaseManager(
         restriction: CantAttackUnlessCoAttacker,
         candidates: Collection<EntityId>
     ): Boolean {
-        val context = PredicateContext(controllerId = projected.getController(attackerId) ?: attackerId)
+        val context = PredicateContext(sourceId = attackerId, controllerId = projected.getController(attackerId) ?: attackerId)
         return candidates.count { otherId ->
             otherId != attackerId &&
                 predicateEvaluator.matches(state, projected, otherId, restriction.coAttackerFilter, context)

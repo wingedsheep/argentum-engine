@@ -184,6 +184,8 @@ class LibraryAndZoneContinuationResumer(
             }
         }
 
+        newState = newState.keepLibraryTopGrantsSince(state)
+
         // These cards bypass ZoneTransitionService, so this is where their library audience is
         // *replaced* — the same placementAudience answer every other library entry gets. Without
         // it a card known to the table in hand stays known on top of the library, and a hidden

@@ -57,8 +57,11 @@ class AddCountersExecutor(
             context.resolveTarget(effect.target, state)
         } ?: return EffectResult.error(state, "No valid target for counters")
 
-        // "Put a counter on this creature" after it was sacrificed to pay for it: its card in the graveyard isn't one.
-        if (effect.target == EffectTarget.Self && state.logicalZone(targetId)?.zoneType == Zone.GRAVEYARD) {
+        // "Put a counter on this creature" after it was sacrificed to pay for it, or after it traded with
+        // the creature it damaged (Vampiric Embrace): its card in the graveyard isn't one.
+        if ((effect.target == EffectTarget.Self || effect.target == EffectTarget.DamageSource) &&
+            state.logicalZone(targetId)?.zoneType == Zone.GRAVEYARD
+        ) {
             return EffectResult.success(state, emptyList())
         }
 

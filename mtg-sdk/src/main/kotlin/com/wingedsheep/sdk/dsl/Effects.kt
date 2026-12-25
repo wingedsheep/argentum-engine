@@ -5561,12 +5561,15 @@ object Effects {
     /**
      * The cards in [from] may be played without paying their mana costs — this turn, or until
      * [expiry]; [ownerControls] gives each card's waiver to its owner ("its owner may cast it").
+     * [fromLibraryTop] is for a card still on top of your library: it is revealed and may be played
+     * from there this turn, for as long as it stays on top (Temporal Aperture).
      */
     fun GrantPlayWithoutPayingCost(
         from: CollectionSlot,
         expiry: MayPlayExpiry = MayPlayExpiry.EndOfTurn,
-        ownerControls: Boolean = false
-    ): Effect = GrantPlayWithoutPayingCostEffect(from.key, expiry, ownerControls)
+        ownerControls: Boolean = false,
+        fromLibraryTop: Boolean = false
+    ): Effect = GrantPlayWithoutPayingCostEffect(from.key, expiry, ownerControls, fromLibraryTop)
 
     /** Casting the cards in [from] this turn requires [additionalCost]. */
     fun GrantPlayWithAdditionalCost(from: CollectionSlot, additionalCost: AdditionalCost): Effect =

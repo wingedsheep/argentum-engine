@@ -644,6 +644,7 @@ Families:
 - `Duration.Permanent` — Effect is permanent (static abilities, auras while attached).
 - `Duration.UntilAffectedOwnersNextTurn` — Effect lasts until the beginning of the affected card's **owner's** next turn — "until that player's next turn" where "that player" is the player whose hand the card went to (Firestorm Phoenix).
 - `Duration.UntilAfterAffectedControllersNextUntap(count: Int, beforeUntap: Boolean)` — Effect lasts through the affected entity's controller's next count untap steps, then expires.
+- `Duration.UntilCreatureSpellCast` — Ends as soon as any player finishes casting a creature spell (CR 601.2i), before anything that triggers on the cast and even if the spell is countered.
 - `Duration.UntilNextEndStep` — Effect lasts until the beginning of the next end step (the *next* one — never the end step it was created in).
 - `Duration.UntilSourceCastFromExile` — Effect lasts until the effect's source *card* is cast from exile — "Target land gains '{T}: Add {C}{C}' until this card is cast from exile" (Emrakul, the Exigent Doom), where the card exiled itself…
 - `Duration.UntilTurnedFaceDown` — Effect lasts until the affected permanent is turned face down — "until this creature is turned face down, it becomes a copy of that creature" (Vesuvan Shapeshifter).
@@ -978,7 +979,7 @@ Families:
 - `GrantOneSpellAnyManaTypeEffect(spellFilter: GameObjectFilter)` — "For one spell this turn, you may spend mana as though it were mana of any type to pay that spell's mana cost.
 - `GrantPlayWithAdditionalCostEffect(from: String, additionalCost: AdditionalCost)` — Grant "play with an additional cost" to all cards in a named collection.
 - `GrantPlayWithCostIncreaseEffect(from: String, amount: Int, unlessTargets: GameObjectFilter?)` — Add a generic-mana tax to every card in a named collection so that when the effect controller later casts one of them, the spell costs amount more to cast.
-- `GrantPlayWithoutPayingCostEffect(from: String, expiry: MayPlayExpiry, ownerControls: Boolean)` — Grant "play without paying mana cost" permission to all cards in a named collection.
+- `GrantPlayWithoutPayingCostEffect(from: String, expiry: MayPlayExpiry, ownerControls: Boolean, fromLibraryTop: Boolean)` — Grant "play without paying mana cost" permission to all cards in a named collection.
 - `GrantPlayerActionEffect(cost: PayCost, effect: Effect, timing: PlayerActionTiming, target: EffectTarget, duration: Duration, actionDescription: String)` — Creates a repeatable special action, retaining the granting resolution's references and values.
 - `GrantPlayerProtectionEffect(target: EffectTarget, scope: ProtectionScope, duration: Duration, fromPlayer: EffectTarget?)` — Grant a **player** protection from scope (CR 702.16) for duration.
 - `GrantProtectionFromChosenCardTypeEffect(target: EffectTarget, duration: Duration)` — Grant "protection from the card type of your choice" to a target (CR 702.16).
@@ -2133,7 +2134,7 @@ Families:
 - `ReduceEquipCost(amount: Int, targetFilter: GameObjectFilter?, onlyOwnEquip: Boolean, onlyOtherEquip: Boolean)` — The controller's equip abilities cost amount generic mana less to activate (Éowyn, Lady of Rohan: "Equip abilities you activate cost {1} less to activate").
 - `RemoveCardType(cardType: String, filter: GroupFilter)` — Removes a card type (e.g., "CREATURE") from the target permanent.
 - `RemoveKeywordStatic(keyword: String, filter: GroupFilter, cantHaveOrGain: Boolean)` — Removes a keyword from the affected permanents (continuous static ability).
-- `ReplaceLandManaColor(filter: GameObjectFilter, produces: ManaSymbol?, replaces: Color?, coloredOnly: Boolean)` — Lands matching filter produce other mana instead of their normal mana — a replacement on the land's mana ability's output (the land still taps as a mana ability).
+- `ReplaceLandManaColor(filter: GameObjectFilter, produces: ManaSymbol?, replaces: Color?, coloredOnly: Boolean, singleMana: Boolean)` — Lands matching filter produce other mana instead of their normal mana — a replacement on the land's mana ability's output (the land still taps as a mana ability).
 - `ReplaceUntapWithCounterRemoval(counterType: CounterType)` — Replaces this permanent's normal untap with removing all counters of one kind (CR 614).
 - `RestrictCardsDrawnPerTurn(affected: Player, maxPerTurn: Int)` — A per-turn cap on how many cards a player can draw (CR 121.2b): "Each opponent can't draw more than one card each turn." (Narset, Parter of Veils; Leovold, Emissary of Trest), "Each player can't dr…
 - `RestrictSpellsCastPerTurn(maxPerTurn: Int, affected: Player, spellFilter: GameObjectFilter)` — A per-turn cap on how many spells a player can cast, scoped along the affected who-axis — a Player reference read relative to the source's controller, the same axis PlayersCantCastSpells and Restri…

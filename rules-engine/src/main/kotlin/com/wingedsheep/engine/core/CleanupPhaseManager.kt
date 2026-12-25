@@ -744,9 +744,10 @@ class CleanupPhaseManager(
                 is Duration.UntilNextEndStep -> true  // Expired on entry to the next end step (performNextEndStepExpiry)
                 is Duration.UntilTurnedFaceDown -> true  // Copy-only: the copy ends in TurnFaceDownExecutor; no floating effect carries it
                 is Duration.Permanent -> true  // Never expires
-                // Event-bounded ("until this card is cast from exile"): never a turn boundary. Only
-                // the activated-ability grant store reads the ending event today (SpellCaster).
-                is Duration.UntilSourceCastFromExile -> true
+                // Event-bounded, never by a turn: SpellCaster ends both as the spell is cast. Only the
+                // activated-ability grant store records the exile object "until this card is cast
+                // from exile" names.
+                is Duration.UntilSourceCastFromExile, Duration.UntilCreatureSpellCast -> true
                 // Cipher's encoding (CR 702.99c) is never a turn boundary; only the triggered-ability
                 // grant store uses it, gated and latched by GrantDurationGate.
                 is Duration.WhileSourceEncodedOnAffected -> true

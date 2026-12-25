@@ -19,7 +19,9 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
  * Wall-clock time must never be used here — it makes Rule 613 layer ordering nondeterministic
  * and breaks replay, state verification, and MCTS simulation.
  *
- * Adds nothing when a "for as long as [player] is the monarch" duration is already over.
+ * Adds nothing when a "for as long as [player] is the monarch" duration is already over, or when a
+ * duration that follows the source has lost it: a source that left the battlefield and came back
+ * since is a new object (CR 400.7), so the duration ended before it began (CR 611.2b).
  */
 fun GameState.addFloatingEffect(
     layer: Layer,
@@ -34,6 +36,7 @@ fun GameState.addFloatingEffect(
     duringTurnOf: EntityId? = null
 ): GameState {
     if (!DesignationDurations.begins(this, duration, context)) return this
+    if (context.sourceReferenceLost && duration.isSourceKeyed()) return this
     val (effectId, stateWithId) = newEntity()
     // Built on this state rather than the copy: only the entity counter differs, and this one's
     // projection (which a keyword grant may read) is usually cached already.
@@ -51,6 +54,16 @@ fun GameState.addFloatingEffect(
         duringTurnOf = duringTurnOf
     )
     return stateWithId.copy(floatingEffects = stateWithId.floatingEffects + effect)
+}
+
+/** The "for as long as …" durations that follow the permanent the effect came from. */
+internal fun Duration.isSourceKeyed(): Boolean = when (this) {
+    is Duration.WhileSourceOnBattlefield,
+    is Duration.WhileSourceTapped,
+    is Duration.WhileSourceTappedAndAffectedPowerAtMostSource,
+    is Duration.WhileYouControlSource,
+    is Duration.WhileYouControlSourceAndSourceTapped -> true
+    else -> false
 }
 
 /**

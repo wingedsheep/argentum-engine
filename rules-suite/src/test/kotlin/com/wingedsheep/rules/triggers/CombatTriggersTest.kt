@@ -151,6 +151,55 @@ class CombatTriggersTest : RulesTest({
             combatDamage()
         }
         itself("it is dealt damage", Triggers.self.isDealtDamage(), times = 1) { opponent.resolves(damageSpell(1), it) }
+        fact("an Aura can put a counter on the creature that dealt the damage") {
+            val attacker = you.controls(creature(2, 2))
+            val blocker = opponent.controls(creature(1, 1))
+            you.resolves(aura {
+                triggeredAbility {
+                    trigger = Triggers.attached.damagedCreatureDies()
+                    effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.DamageSource)
+                }
+            }, attacker)
+            attack(attacker)
+            block(blocker to attacker)
+            combatDamage()
+            attacker.counters(CounterType.PLUS_ONE_PLUS_ONE) shouldBe 1
+        }
+        rule("400.7", "but not on that creature's card once it has died too") {
+            val attacker = you.controls(creature(2, 2))
+            val blocker = opponent.controls(creature(2, 2))
+            you.resolves(aura {
+                triggeredAbility {
+                    trigger = Triggers.attached.damagedCreatureDies()
+                    effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.DamageSource)
+                }
+            }, attacker)
+            attack(attacker)
+            block(blocker to attacker)
+            combatDamage()
+            (attacker.inGraveyard to attacker.counters()) shouldBe (true to 0)
+        }
+        itself("it deals damage to a creature or opponent, each kind of recipient",
+            Triggers.self.dealsDamage(Recipient.AnyOf(listOf(Recipient.AnyCreature, Recipient.Opponent))), times = 2) {
+            you.does(it) { by -> Effects.DealDamage(1, EffectTarget.PlayerRef(Player.EachOpponent), damageSource = by) }
+            you.does(it, opponent.controls(creature(0, 5))) { by, to -> Effects.DealDamage(1, to, damageSource = by) }
+        }
+        fact("the other creature is destroyed, never the one that hurt itself") {
+            val fangs = aura { triggeredAbility {
+                trigger = Triggers.attached.dealsDamage(Recipient.AnyCreature)
+                effect = Effects.If(
+                    Conditions.EntityMatches(EffectTarget.TriggeringEntity, creatures.otherThan(EffectTarget.DamageSource)),
+                    then = Effects.Destroy(EffectTarget.TriggeringEntity)
+                )
+            } }
+            val snake = you.controls(creature(1, 5))
+            val giant = opponent.controls(creature(5, 5))
+            you.resolves(fangs, snake)
+            you.does(snake) { Effects.DealDamage(1, it, damageSource = it) }
+            snake.onBattlefield shouldBe true
+            you.does(snake, giant) { by, to -> Effects.DealDamage(1, to, damageSource = by) }
+            (snake.onBattlefield to giant.inGraveyard) shouldBe (true to true)
+        }
         itself("a creature it damaged this turn dies", Triggers.self.damagedCreatureDies()) {
             val blocker = opponent.controls(creature(0, 5))
             attack(it)

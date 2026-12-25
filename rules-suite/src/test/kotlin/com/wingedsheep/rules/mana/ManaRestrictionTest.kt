@@ -235,6 +235,7 @@ class ManaRestrictionTest : RulesTest({
 
     section("Mana that can't be spent on something") {
         only(Only.CannotCastSpellsFromHand, *(everything - setOf(creature, redElf, legend, flyer, instant, artifact, xSpell, xCreature, kicked, faceDown)).toTypedArray())
+        only(Only.CannotCastSpellsOtherThan(emptySet()), *abilities, foretelling, unmorphing, unlocking)
         only(Only.CannotCastSpellsOtherThan(setOf(CardType.ARTIFACT)), artifact, *abilities, foretelling, unmorphing, unlocking)
         only(Only.CannotPayGenericCosts, redElf, xSpell, xCreature)
     }

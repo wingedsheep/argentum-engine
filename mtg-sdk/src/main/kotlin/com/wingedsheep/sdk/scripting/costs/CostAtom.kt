@@ -81,7 +81,9 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
      * nonnegative [DynamicAmount.Fixed], or a [DynamicAmount.CommanderColorIdentityCount] or a
      * `DynamicAmounts.count` for `Player.You` (a cost is priced for its payer alone) — Hand of
      * Vecna's "Equip—Pay 1 life for each card in your hand" is
-     * `PayLife(DynamicAmounts.cardsInYourHand())`. A price per counter on the source
+     * `PayLife(DynamicAmounts.cardsInYourHand())`. A fraction of your life total ("pay half your
+     * life, rounded up") is a [DynamicAmount.Divide] of [DynamicAmount.LifeTotal] by a positive
+     * [DynamicAmount.Fixed], rounded either way. A price per counter on the source
      * is a positive multiple of `DynamicAmounts.countersOnSelf(type)`.
      */
     @SerialName("AtomPayLife")
@@ -93,9 +95,9 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
             require(amount is DynamicAmount.Fixed && amount.amount >= 0 ||
                 amount is DynamicAmount.CommanderColorIdentityCount && amount.player == Player.You ||
                 amount is DynamicAmount.Aggregate && amount.aggregation == Aggregation.COUNT && amount.player == Player.You ||
-                sourceCounterPrice(amount) != null) {
+                lifeFraction(amount) != null || sourceCounterPrice(amount) != null) {
                 "Life costs require a nonnegative fixed amount, your commanders' color-identity count, " +
-                    "a count of your own objects, or a price per counter on the source"
+                    "a count of your own objects, a fraction of your life total, or a price per counter on the source"
             }
         }
 
@@ -107,6 +109,11 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
             // "the number of cards in your hand" -> "pay 1 life for each card in your hand"
             is DynamicAmount.Aggregate -> "pay 1 life for each " + amount.description.removePrefix("the number of ")
                 .replaceFirst(DynamicAmount.pluralize(amount.filter.description), amount.filter.description.ifEmpty { "card" })
+            is DynamicAmount.Divide -> {
+                val divisor = lifeFraction(amount)
+                val share = if (divisor == 2) "half your life" else "your life divided by $divisor"
+                "pay $share, rounded ${if (amount.roundUp) "up" else "down"}"
+            }
             else -> sourceCounterPrice(amount)?.let { (n, counter) ->
                 val type = counter.counterType?.let { "${it.printed} " }.orEmpty()
                 "pay $n life for each ${type}counter on this permanent"
@@ -114,6 +121,12 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
         }
 
         companion object {
+            /** The divisor of a price that is a fraction of the payer's own life total, else null. */
+            fun lifeFraction(amount: DynamicAmount): Int? {
+                if (amount !is DynamicAmount.Divide || amount.numerator != DynamicAmount.LifeTotal(Player.You)) return null
+                return (amount.denominator as? DynamicAmount.Fixed)?.amount?.takeIf { it > 0 }
+            }
+
             /** A price per counter on the source. Targets and resolution-only amounts cannot be priced. */
             fun sourceCounterPrice(amount: DynamicAmount): Pair<Int, EntityNumericProperty.CounterCount>? {
                 val factor = (amount as? DynamicAmount.Multiply)?.multiplier ?: 1

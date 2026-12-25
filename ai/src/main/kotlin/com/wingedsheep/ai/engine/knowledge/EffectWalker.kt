@@ -29,9 +29,11 @@ import com.wingedsheep.sdk.scripting.effects.ConniveEffect
 import com.wingedsheep.sdk.scripting.effects.CreateDelayedTriggerEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenBatchEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.effects.ExchangeControlEffect
 import com.wingedsheep.sdk.scripting.effects.FilterCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.FlipCoinEffect
 import com.wingedsheep.sdk.scripting.effects.ForEachEffect
+import com.wingedsheep.sdk.scripting.effects.Gate
 import com.wingedsheep.sdk.scripting.effects.GatedEffect
 import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
 import com.wingedsheep.sdk.scripting.effects.GrantAttackBlockTaxPerCreatureTypeEffect
@@ -453,7 +455,7 @@ object EffectWalker {
      *
      * The gate's own cost or action is left out on purpose: discarding or sacrificing to pay for
      * the payoff is the price, not what the ability is for, and reading it would call Pia's
-     * "you may discard a card" a discard spell. A gate someone else decides ([GatedEffect.decisionMaker],
+     * "you may discard a card" a discard spell. An exchange of control is the exception ([exchangeInGate]). A gate someone else decides ([GatedEffect.decisionMaker],
      * the punisher shape — "its owner may put it on top of their library") stays a leaf: which branch
      * happens is the opponent's call, so each reader opens it its own way — the intent reader as
      * either branch (`CardIntentAnalyzer.punisherBranchLeaves`), the rater at its weaker one.
@@ -496,9 +498,16 @@ object EffectWalker {
             leaf is ChooseActionEffect && choosesOwnBranch(leaf) ->
                 leaf.choices.flatMap { payoffLeaves(it.effect) }
             leaf !is GatedEffect || leaf.decisionMaker != null -> listOf(leaf)
-            else -> listOfNotNull(leaf.then, leaf.otherwise).flatMap { payoffLeaves(it) }
+            else -> exchangeInGate(leaf) + listOfNotNull(leaf.then, leaf.otherwise).flatMap { payoffLeaves(it) }
         }
     }
+
+    /**
+     * "Exchange control of … If you don't or can't make an exchange, sacrifice this creature" (Gilded
+     * Drake, Volatile Stormdrake): the one gate action that is what the card is for, not its price.
+     */
+    internal fun exchangeInGate(gated: GatedEffect): List<Effect> =
+        (gated.gate as? Gate.DoAction)?.let { gate -> leaves(gate.action).filterIsInstance<ExchangeControlEffect>() }.orEmpty()
 
     /**
      * What a do-while hands on once it stops, spelled as the pipeline steps it amounts to: each union

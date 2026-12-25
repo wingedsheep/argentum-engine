@@ -32,7 +32,7 @@ val VoiceOfLaw = card("Voice of Law") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "55"
         artist = "Mark Zug"
-        flavorText = "\"Life's balance is as a star: on one point is Law, and Law must be upheld. If the knots of order are loosened, chaos will spill through.\"\n—Song of All, canto 167"
+        flavorText = "\"Life's balance is as a star: on one point is Law, and Law must be upheld. If the knots of order are loosened, chaos will spill through.\"\n—*Song of All*, canto 167"
         imageUri = "https://cards.scryfall.io/normal/front/d/a/daec52a4-02da-4bff-aff4-5247baed1326.jpg"
     }
 }
