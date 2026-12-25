@@ -939,8 +939,11 @@ object Costs {
         )
 
         /** Discard [count] cards matching [filter] (Force of Will). */
-        fun DiscardCards(count: Int = 1, filter: GameObjectFilter = GameObjectFilter.Any): AdditionalCost =
-            AdditionalCost.Atom(CostAtom.Discard(count, filter))
+        fun DiscardCards(
+            count: Int = 1,
+            filter: GameObjectFilter = GameObjectFilter.Any,
+            random: Boolean = false
+        ): AdditionalCost = AdditionalCost.Atom(CostAtom.Discard(count, filter, random = random))
 
         /** Discard the entire remaining hand as a casting cost (Kaervek's Spite). */
         val DiscardHand: AdditionalCost = AdditionalCost.Atom(CostAtom.DiscardHand)

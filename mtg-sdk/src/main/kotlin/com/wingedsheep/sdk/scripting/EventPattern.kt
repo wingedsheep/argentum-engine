@@ -1505,7 +1505,8 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
     data class LandPlayedEvent(
         val fromZoneOtherThan: Zone? = null,
         val player: Player = Player.You,
-        val fromZone: Zone? = null
+        val fromZone: Zone? = null,
+        val excludeSelf: Boolean = false
     ) : EventPattern {
         init {
             require(fromZone == null || fromZoneOtherThan == null) {
@@ -1514,7 +1515,8 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         }
 
         override val description: String = buildString {
-            append(if (player == Player.You) "you play a land" else "a player plays a land")
+            append(if (player == Player.You) "you play " else "a player plays ")
+            append(if (excludeSelf) "another land" else "a land")
             val possessive = if (player == Player.You) "your" else "their"
             if (fromZone != null) append(" from ${if (fromZone == Zone.EXILE) "exile" else "$possessive ${fromZone.name.lowercase()}"}")
             if (fromZoneOtherThan != null) {

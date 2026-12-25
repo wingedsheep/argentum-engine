@@ -2924,6 +2924,17 @@ object Effects {
         )
 
     /**
+     * "Move all [counterType] counters from [source] onto [destination]" — the mandatory form of
+     * [MoveChosenCountersToTarget] for one kind: nothing is chosen, and a [EffectTarget.GroupRef]
+     * [source] gives up every member's counters as one move ("move all +1/+1 counters from all
+     * creatures onto it" — Spike Cannibal), so Hardened Scales adds one counter, not one per member.
+     */
+    fun MoveAllCountersOfType(counterType: CounterType, source: EffectTarget, destination: EffectTarget): Effect =
+        com.wingedsheep.sdk.scripting.effects.MoveChosenCountersToTargetEffect(
+            source, destination, minTotal = Int.MAX_VALUE, counterType = counterType
+        )
+
+    /**
      * "Move a counter from [source] onto [destination]" — the player picks *which kind* moves, but
      * not *whether* one does (Nesting Grounds). The floored form of [MoveChosenCountersToTarget]:
      * exactly [count] counters move, chosen across whatever kinds [source] carries; a source with a

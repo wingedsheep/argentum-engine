@@ -195,6 +195,9 @@ data class TriggeredAbility(
         // controller: in either place the controller would silently make the opponent's choice.
         val modeTargets = (effect as? com.wingedsheep.sdk.scripting.effects.ModalEffect)
             ?.modes?.flatMap { it.targetRequirements }.orEmpty()
+        require((allTargetRequirements + modeTargets).none { it.chooser == TargetChooser.OpponentControllingFirstTarget }) {
+            "Choosing through an earlier target's controller requires spell or activated ability announcement"
+        }
         require(modeTargets.none { it.chooser == TargetChooser.ControllingOpponent } &&
             (allTargetRequirements.none { it.chooser == TargetChooser.ControllingOpponent } || allTargetRequirements.size == 1)) {
             "A TargetChooser.ControllingOpponent target must be a triggered ability's only target, and never on a mode"
