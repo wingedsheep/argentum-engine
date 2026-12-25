@@ -189,43 +189,6 @@ class DamageCalculator(
     }
 
     /**
-     * Check if an attacker requires manual damage assignment.
-     *
-     * Manual assignment is needed when:
-     * - Attacker has trample and is blocked (player can choose split)
-     * - Attacker has enough power to kill multiple blockers with options
-     * - User preference is set to always manually assign
-     */
-    fun requiresManualAssignment(
-        state: GameState,
-        attackerId: EntityId,
-        userPreference: Boolean = false
-    ): Boolean {
-        if (userPreference) return true
-
-        val attackerContainer = state.getEntity(attackerId) ?: return false
-        attackerContainer.get<CardComponent>() ?: return false
-
-        val blockedComponent = attackerContainer.get<BlockedComponent>()
-        val blockerIds = blockedComponent?.blockerIds?.filter { it in state.getBattlefield() } ?: return false
-        if (blockerIds.isEmpty()) return false
-
-        // Use projected values for keywords and power (includes floating effects like +4/+4)
-        val projected = state.projectedState
-
-        // Single blocker without trample = no choice (all damage goes to that one blocker).
-        if (blockerIds.size <= 1 && !projected.hasKeyword(attackerId, Keyword.TRAMPLE)) {
-            return false
-        }
-
-        // Trample (choose how much spills over) or 2+ blockers always present a choice: the
-        // attacking player divides the damage as they choose (CR 510.1c), which decides *which*
-        // blockers die when power is short and where any overkill goes — not just whether there's
-        // excess to spread. So surface the board whenever there is more than one way to assign.
-        return true
-    }
-
-    /**
      * Auto-calculate damage distribution for a blocker blocking multiple attackers.
      *
      * Similar to [calculateAutoDamageDistribution] but for the reverse case: a single

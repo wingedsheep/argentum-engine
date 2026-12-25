@@ -220,7 +220,8 @@ internal class CombatDamageManager(
 
     /**
      * Ask how [attackerId] divides its combat damage freely, or null when it has no such choice:
-     * it can't, it assigns no damage this step, or there is only one thing to assign it to.
+     * it can't, it assigns no damage this step, or there is only one thing to assign it to. The
+     * defending player divides it while a blocker with banding blocks it (CR 702.22j).
      */
     private fun askFreeDivision(
         state: GameState,
@@ -236,11 +237,15 @@ internal class CombatDamageManager(
         val targets = freeDivisionTargets(state, projected, attackerId, attacking)
         if (targets.size <= 1) return null
         val attackingPlayer = projected.getController(attackerId) ?: return null
+        val chooser = CombatDamageUtils.combatDamageChooser(
+            state, projected, attackerId, CombatDamageUtils.CombatSide.ATTACKER,
+            defaultChooser = attackingPlayer, activePlayerId = state.activePlayerId ?: attackingPlayer,
+        )
         return state.suspendForDecision(
             question = { decisionId ->
                 DistributeDecision(
                     id = decisionId,
-                    playerId = attackingPlayer,
+                    playerId = chooser.playerId,
                     prompt = "Divide ${attackerCard.name}'s $attackerPower combat damage among targets",
                     context = DecisionContext(
                         sourceId = attackerId,
@@ -493,8 +498,12 @@ internal class CombatDamageManager(
         val orderConstrained: Boolean,
         val availablePower: Int,
         val liveBlockers: List<EntityId>,
-        val hasTrample: Boolean
-)
+        /** Has trample and something left to assign the excess to (CR 506.4c). */
+        val tramples: Boolean
+    ) {
+        /** Whether it has more than one thing to assign to. */
+        val divides get() = tramples || liveBlockers.size > 1
+    }
 
     /** Stable wire id for a damage edge. The resumer reads source/target off the edge, never parses this. */
     private fun edgeId(sourceId: EntityId, targetId: EntityId): String = "$sourceId->$targetId"
@@ -505,12 +514,10 @@ internal class CombatDamageManager(
      * automatically through the damage pipeline).
      *
      * An attacker is pulled onto the board when:
-     * - it genuinely has a division choice ([DamageCalculator.requiresManualAssignment] — trample,
-     *   or multiple blockers with excess power), or
-     * - it has 2+ blockers and one of them has banding, so the defending player must divide the
-     *   damage (CR 702.22j), or
+     * - it has more than one thing to assign to: it's blocked by two or more creatures, or has
+     *   trample and is still attacking something, or
      * - it assigns to a blocker that such an attacker tramples over, which counts that damage
-     *   (CR 702.19b).
+     *   (CR 702.19b). That is shown, not asked: nobody is a chooser for it alone.
      *
      * A blocker that assigns damage this step and blocks two or more attackers is on the board
      * whether or not any of them is: attackers with only it to assign to, or that assign as though
@@ -525,7 +532,6 @@ internal class CombatDamageManager(
         val battlefield = state.getBattlefield()
 
         val assigning = mutableListOf<PlanCandidate>()
-        val choosing = mutableSetOf<EntityId>()
         for ((attackerId, attackingComponent) in attackers) {
             if (attackerId !in battlefield) continue
             val attackerContainer = state.getEntity(attackerId) ?: continue
@@ -547,11 +553,6 @@ internal class CombatDamageManager(
             val liveBlockerIds = blockedBy.blockerIds.filter { it in battlefield }
             if (liveBlockerIds.isEmpty()) continue
 
-            // CR 702.22j: a banding blocker (or a "bands with other" pair of blockers) hands the
-            // division to the defender even at exact lethal (where requiresManualAssignment would
-            // normally say "no choice").
-            val bandingOverride = liveBlockerIds.size >= 2 &&
-                BandsWithOtherRules.invertsDamageAssignment(state, projected, liveBlockerIds)
             val attackerPower = CombatDamageUtils.getAssignedCombatDamage(state, projected, attackerId, cardRegistry, predicateEvaluator = predicateEvaluator)
             if (attackerPower <= 0) continue
 
@@ -566,7 +567,6 @@ internal class CombatDamageManager(
                 defaultChooser = attackingPlayer, activePlayerId = state.activePlayerId ?: attackingPlayer,
             )
 
-            if (bandingOverride || damageCalculator.requiresManualAssignment(state, attackerId)) choosing += attackerId
             assigning.add(
                 PlanCandidate(
                     attackerId = attackerId,
@@ -576,15 +576,16 @@ internal class CombatDamageManager(
                     orderConstrained = chooser.orderConstrained,
                     availablePower = attackerPower,
                     liveBlockers = liveBlockers,
-                    hasTrample = projected.hasKeyword(attackerId, Keyword.TRAMPLE)
+                    tramples = projected.hasKeyword(attackerId, Keyword.TRAMPLE) &&
+                        AttackedPermanents.hasLiveTarget(state, attackingComponent)
                 )
             )
         }
 
         // One with a single creature to assign to has no choice of its own, but what it assigns there
         // counts toward the lethal damage a trampler has to assign to the same creature (CR 702.19b).
-        val trampledOver = assigning.filter { it.attackerId in choosing && it.hasTrample }.flatMapTo(mutableSetOf()) { it.liveBlockers }
-        val candidates = assigning.filter { it.attackerId in choosing || it.liveBlockers.any(trampledOver::contains) }
+        val trampledOver = assigning.filter { it.tramples }.flatMapTo(mutableSetOf()) { it.liveBlockers }
+        val candidates = assigning.filter { it.divides || it.liveBlockers.any(trampledOver::contains) }
 
         val dividingBlockers = state.findEntitiesWith<BlockingComponent>().filter { (blockerId, blocking) ->
             blockerId in battlefield &&
@@ -681,6 +682,8 @@ internal class CombatDamageManager(
         // lethal-first default distribution; the player may re-divide freely within budget (CR 510.1c).
         for (c in candidates) {
             val auto = damageCalculator.calculateAutoDamageDistribution(state, c.attackerId).assignments
+            // With nothing left to trample over to, the last blocker takes the excess (CR 506.4c).
+            val stranded = if (c.tramples) 0 else auto[c.attackingComponent.defenderId] ?: 0
             for (blockerId in c.liveBlockers) {
                 edges.add(
                     DamageEdge(
@@ -688,7 +691,7 @@ internal class CombatDamageManager(
                         sourceId = c.attackerId,
                         targetId = blockerId,
                         direction = DamageEdgeDirection.ATTACKER_TO_BLOCKER,
-                        amount = auto[blockerId] ?: 0,
+                        amount = (auto[blockerId] ?: 0) + if (blockerId == c.liveBlockers.last()) stranded else 0,
                         maximum = c.availablePower,
                         lethal = damageCalculator.calculateLethalDamage(state, blockerId, c.attackerId)
                             .lethalAmount.coerceAtLeast(1),
@@ -698,7 +701,7 @@ internal class CombatDamageManager(
                     )
                 )
             }
-            if (c.hasTrample) {
+            if (c.tramples) {
                 val defenderId = c.attackingComponent.defenderId
                 val container = state.getEntity(defenderId)
                 val isPlayer = container?.get<LifeTotalComponent>() != null && container.get<CardComponent>() == null
@@ -768,7 +771,7 @@ internal class CombatDamageManager(
 
         // CR 510.1c sequences assignment: attacker-side choosers act first, then any blocker-side
         // editor that isn't already queued. The resumer hands off to each chooser in turn.
-        val attackerChoosers = candidates.map { it.chooser }.distinct()
+        val attackerChoosers = candidates.filter { it.divides }.map { it.chooser }.distinct()
         val blockerChoosers = edges
             .filter { it.direction == DamageEdgeDirection.BLOCKER_TO_ATTACKER }
             .map { it.editableBy }

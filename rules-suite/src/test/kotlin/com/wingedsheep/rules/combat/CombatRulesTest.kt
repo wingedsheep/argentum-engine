@@ -1,5 +1,6 @@
 package com.wingedsheep.rules.combat
 
+import com.wingedsheep.engine.core.CombatResolutionDecision
 import com.wingedsheep.engine.core.DeclareAttackers
 import com.wingedsheep.engine.core.DeclareBlockers
 import com.wingedsheep.rules.support.*
@@ -134,6 +135,68 @@ class CombatRulesTest : RulesTest({
             combatDamage()
             first.damage shouldBe 1
             second.inGraveyard shouldBe true
+        }
+        rule("510.1c", "but it assigns all of it") {
+            val giant = you.controls(creature(4, 4))
+            val (first, second) = List(2) { opponent.controls(creature(0, 3)) }
+            attack(giant)
+            block(first to giant, second to giant)
+            advanceToDecision()
+            illegal { assign((giant to first) to 1, (giant to second) to 1) }
+            illegal { assign((giant to first) to 0) }
+            assign((giant to first) to 4)
+            combatDamage()
+            listOf(first.inGraveyard, second.onBattlefield, second.damage == 0) shouldBe listOf(true, true, true)
+        }
+        rule("510.1c", "and so does one with a single blocker, beside a trampler with the same one") {
+            val (ogre, rhino) = you.controls(creature(3, 3)) to you.controls(creature(4, 4, Keyword.TRAMPLE))
+            val wall = opponent.controls(creature(0, 5) { staticAbility { ability = CanBlockAnyNumber() } })
+            attack(ogre, rhino)
+            block(wall to ogre, wall to rhino)
+            advanceToDecision()
+            illegal { assign((ogre to wall) to 0, (rhino to wall) to 4) }
+            illegal { assign((ogre to wall) to 3, (rhino to wall) to 2) }
+            assign((ogre to wall) to 3, (rhino to wall) to 2, (rhino to opponent) to 2)
+            combatDamage()
+            (wall.inGraveyard to opponent.life) shouldBe (true to 18)
+        }
+        rule("510.1d", "as does a creature blocking more than one") {
+            val (one, other) = List(2) { you.controls(creature(0, 9)) }
+            val wall = opponent.controls(creature(5, 5) { staticAbility { ability = CanBlockAnyNumber() } })
+            attack(one, other)
+            block(wall to one, wall to other)
+            advanceToDecision()
+            illegal { assign((wall to one) to 1, (wall to other) to 1) }
+            assign((wall to one) to 1, (wall to other) to 4)
+            combatDamage()
+            (one.damage to other.damage) shouldBe (1 to 4)
+        }
+        rule("510.1c", "nobody is asked about a creature with a single blocker, whoever divides the trampler's beside it") {
+            val (ogre, rhino) = you.controls(creature(3, 3)) to you.controls(creature(4, 4, Keyword.TRAMPLE))
+            val wall = opponent.controls(creature(0, 9) { staticAbility { ability = CanBlockAnyNumber() } })
+            val bander = opponent.controls(creature(0, 9, Keyword.BANDING))
+            attack(ogre, rhino)
+            block(wall to ogre, wall to rhino, bander to rhino)
+            advanceToDecision()
+            pending<CombatResolutionDecision>().playerId shouldBe opponent.id
+            assign((rhino to bander) to 4)
+            decision shouldBe null
+            combatDamage()
+            (wall.damage to bander.damage) shouldBe (3 to 4)
+        }
+        rule("506.4c", "a trampler whose planeswalker is gone assigns all of it to its blockers") {
+            val rhino = you.controls(creature(7, 7, Keyword.TRAMPLE))
+            val walker = opponent.controls(planeswalker(5))
+            val walls = List(2) { opponent.controls(creature(0, 2)) }
+            attack(rhino, defender = walker)
+            block(walls[0] to rhino, walls[1] to rhino)
+            you.resolves(destroySpell, walker)
+            advanceToDecision()
+            pending<CombatResolutionDecision>().edges.map { it.targetId to it.amount } shouldBe
+                listOf(walls[0].id to 2, walls[1].id to 5)
+            assign((rhino to walls[0]) to 6, (rhino to walls[1]) to 1)
+            combatDamage()
+            (walls.map { it.onBattlefield } to opponent.life) shouldBe (listOf(false, true) to 20)
         }
         rule("510.1c", "a blocked creature deals no damage once its blocker is gone") {
             val giant = you.controls(creature(4, 4))

@@ -95,10 +95,12 @@ object DecisionValidators {
     /**
      * Validate a [CombatResolutionResponse] against its [CombatResolutionDecision].
      *
-     * Geometric checks only (the resumer enforces per-edge ownership by filtering to the current
-     * chooser's [DamageEdge.editableBy], so this stays submitter-agnostic):
+     * Checked on what the resumer will keep: the chooser's own edges ([DamageEdge.editableBy]) as
+     * submitted, and every other edge, or one left out, at the amount already on the board.
      * - Each submitted amount lies in `[0, maximum]` for its edge.
-     * - Per source, the total assigned across its edges doesn't exceed its power.
+     * - Each source the chooser assigns for assigns all its damage (CR 510.1a, c–e): the total
+     *   across its edges is its `maximum`. Every edge leads to something it can be assigned to, and a
+     *   source with nothing left to assign to, or no damage to assign, has none.
      * - No damage-assignment order: CR 510.1c/d let a creature blocked by (or blocking) two or more
      *   creatures divide its combat damage "as its controller chooses among them" — the old
      *   lethal-in-order requirement was removed from the rules, so leaving several blockers below
@@ -124,13 +126,14 @@ object DecisionValidators {
             if (entry.amount > edge.maximum) return "Edge $edgeId: amount ${entry.amount} exceeds maximum ${edge.maximum}"
         }
 
-        fun amountOf(edge: DamageEdge): Int = submitted[edge.id]?.amount ?: edge.amount
+        fun amountOf(edge: DamageEdge): Int =
+            submitted[edge.id]?.amount?.takeIf { edge.editableBy == decision.playerId } ?: edge.amount
 
-        // Per-source budget — every edge from a source caps at that source's power (its `maximum`).
-        val edgesBySource = decision.edges.groupBy { it.sourceId }
-        for ((sourceId, sourceEdges) in edgesBySource) {
-            val total = sourceEdges.sumOf { amountOf(it) }
-            val power = sourceEdges.maxOf { it.maximum }
+        // Per-source budget — every edge from a source caps at the damage it assigns (its `maximum`).
+        val totals = decision.edges.filter { it.editableBy == decision.playerId }.groupBy { it.sourceId }
+            .mapValues { (_, sourceEdges) -> sourceEdges.sumOf { amountOf(it) } to sourceEdges.maxOf { it.maximum } }
+        for ((sourceId, budget) in totals) {
+            val (total, power) = budget
             if (total > power) return "Source $sourceId: damage total $total exceeds available power $power"
         }
 
@@ -150,6 +153,11 @@ object DecisionValidators {
                     return "Trample drain ${drain.id}: preceding blocker not at lethal"
                 }
             }
+        }
+
+        for ((sourceId, budget) in totals) {
+            val (total, power) = budget
+            if (total < power) return "Source $sourceId: assigns $total of its $power combat damage"
         }
 
         return null

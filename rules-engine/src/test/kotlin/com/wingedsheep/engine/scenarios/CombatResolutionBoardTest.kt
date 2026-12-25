@@ -209,7 +209,7 @@ class CombatResolutionBoardTest : FunSpec({
                 neToGiant.id -> neToGiantDmg
                 partnerToGiant.id -> partnerToGiantDmg
                 drain.id -> drainDmg
-                else -> 0
+                else -> edge.amount // the giant's own damage (CR 702.22k), all of it still assigned
             }
             DamageEdgeAmount(edge.id, amount)
         }
