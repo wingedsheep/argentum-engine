@@ -257,7 +257,7 @@ internal object CardAsks {
             (CardPredicate.IsNoncreature in predicates || CardPredicate.IsLand in predicates || predicates.any(::namesInertArtifacts))
     }
 
-    /** "Food", "Clue or Treasure": only artifact types that never come as a creature by themselves. */
+    /** "Food", "Clue or Treasure": usually a noncreature token. A Gingerbrute is the rare exception, as Dryad Arbor is above. */
     private fun namesInertArtifacts(predicate: CardPredicate): Boolean = when (predicate) {
         is CardPredicate.HasSubtype -> predicate.subtype.value in INERT_ARTIFACT_TYPES
         is CardPredicate.HasAnyOfSubtypes ->
