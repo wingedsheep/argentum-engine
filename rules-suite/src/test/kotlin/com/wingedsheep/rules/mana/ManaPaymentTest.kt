@@ -205,6 +205,33 @@ class ManaPaymentTest : RulesTest({
             resolve()
             you.life shouldBe 20
         }
+        fun Game.paidForYou(price: String): Boolean {
+            val life = you.life
+            you.casts(spell(Effects.MayPay(ManaCost.parse(price), gainLife(5))))
+            resolveTop()
+            if (decision is YesNoDecision) yes()
+            if (decision is SelectManaSourcesDecision) pay()
+            resolve()
+            return you.life == life + 5
+        }
+        rule("605.4a", "auto-pay taps the source with an additional {C} for {C}, and another for the color") {
+            you.controls(colorlessBonus())
+            makes(Color.GREEN, colorless = 1)
+            you.controls(creature(1, 1) { activatedAbility { this.cost = Costs.Tap; effect = Effects.AddMana(Color.GREEN); manaAbility = true } })
+            paidForYou("{G}{2}") shouldBe true
+        }
+        rule("605.4a", "auto-pay makes {C} and its additional {C} to pay a source's own {1}") {
+            you.controls(colorlessBonus())
+            makes(Color.GREEN, colorless = 1)
+            you.controls(filter())
+            paidForYou("{B}{1}") shouldBe true
+        }
+        rule("605.4a", "auto-pay makes {C} and its additional {C} beside an Aura's color") {
+            you.controls(colorlessBonus())
+            val source = makes(Color.GREEN, colorless = 1)
+            you.resolves(growth(Color.RED), source)
+            paidForYou("{R}{2}") shouldBe true
+        }
         rule("605.4a", "a source that can make {C} or a color pays {2} by making {C} and its additional {C}") {
             you.controls(colorlessBonus())
             pays("{2}", makes(Color.GREEN, colorless = 1))

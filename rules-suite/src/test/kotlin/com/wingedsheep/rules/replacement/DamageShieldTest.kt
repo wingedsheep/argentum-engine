@@ -358,7 +358,6 @@ class DamageShieldTest : RulesTest({
             val blocker = opponent.controls(creature(6, 9) { staticAbility { ability = CanBlockAnyNumber() } })
             attack(*attackers.toTypedArray())
             block(blocker to attackers[0], blocker to attackers[1])
-            assign() // your attackers, then the blocker
             assign(blocker to attackers[0] to 4, blocker to attackers[1] to 2)
             divide(4 to 2, 2 to 1)
             attackers.map { it.damage } shouldBe listOf(2, 1)
