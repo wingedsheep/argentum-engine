@@ -23,6 +23,11 @@ class ManaSacrificeOutletReadingTest : FunSpec({
         CardIntentAnalyzer.analyze(card("Thermopod")).tags shouldContain IntentTag.SACRIFICE_OUTLET
     }
 
+    test("a Food-eating mana ability is no outlet: a Food never dies") {
+        SynergyAxes.of(card("Gilded Goose")).feeds shouldNotContain SynergyAxis.DEATH
+        CardIntentAnalyzer.analyze(card("Gilded Goose")).tags shouldNotContain IntentTag.SACRIFICE_OUTLET
+    }
+
     test("a plain mana ability is neither") {
         SynergyAxes.of(card("Boreal Druid")).feeds shouldNotContain SynergyAxis.DEATH
         CardIntentAnalyzer.analyze(card("Boreal Druid")).tags shouldNotContain IntentTag.SACRIFICE_OUTLET

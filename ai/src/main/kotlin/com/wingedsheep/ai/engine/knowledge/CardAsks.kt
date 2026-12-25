@@ -245,7 +245,8 @@ internal object CardAsks {
 
     /**
      * Whether a sacrifice cost over [filter] can only take permanents that aren't creatures —
-     * "Sacrifice a land" (Hammer of Purphoros), "sacrifice a noncreature artifact". Such a cost is
+     * "Sacrifice a land" (Hammer of Purphoros), "sacrifice a noncreature artifact", "sacrifice a
+     * Food" (Gilded Goose). Such a cost is
      * no outlet for a death deck: what it eats doesn't die. (A land creature such as Dryad Arbor
      * is the rare exception; a static reading takes the printed filter at its word.)
      */
@@ -253,8 +254,19 @@ internal object CardAsks {
         if (filter.anyOf.isNotEmpty()) return false
         val predicates = filter.cardPredicates
         return CardPredicate.IsCreature !in predicates &&
-            (CardPredicate.IsNoncreature in predicates || CardPredicate.IsLand in predicates)
+            (CardPredicate.IsNoncreature in predicates || CardPredicate.IsLand in predicates || predicates.any(::namesInertArtifacts))
     }
+
+    /** "Food", "Clue or Treasure": only artifact types that never come as a creature by themselves. */
+    private fun namesInertArtifacts(predicate: CardPredicate): Boolean = when (predicate) {
+        is CardPredicate.HasSubtype -> predicate.subtype.value in INERT_ARTIFACT_TYPES
+        is CardPredicate.HasAnyOfSubtypes ->
+            predicate.subtypes.isNotEmpty() && predicate.subtypes.all { it.value in INERT_ARTIFACT_TYPES }
+        else -> false
+    }
+
+    /** Every artifact type but the ones crewing or stationing turns into creatures. */
+    private val INERT_ARTIFACT_TYPES: Set<String> = Subtype.ALL_ARTIFACT_TYPES - setOf("Vehicle", "Spacecraft")
 
     /** Whether [atom] sacrifices something that can be a creature — a cost a death deck can feed. */
     internal fun sacrificesCreatures(atom: CostAtom): Boolean =
