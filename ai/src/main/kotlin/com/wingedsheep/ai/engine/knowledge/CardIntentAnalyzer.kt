@@ -3235,6 +3235,10 @@ object CardIntentAnalyzer {
      * A symmetric "each player discards" is read by [symmetricDiscardTags], which sets [symmetric]
      * once it has ruled out a wheel.
      */
+    /** A visited target forced to lose a card from hand, with no replacement draw. */
+    internal fun disruptsVisitedHand(root: Effect): Boolean =
+        IntentTag.DISCARD in handDisruptionTags(root, Player.TargetPlayer)
+
     private fun handDisruptionTags(root: Effect, eachPlayer: Player?, symmetric: Boolean = false): Set<IntentTag> {
         val leaves = readingLeaves(root)
         // A refund ("draws a card for each card exiled from their hand this way") is the answer's
@@ -3333,7 +3337,8 @@ object CardIntentAnalyzer {
     private fun isAnotherPlayersHand(player: Player, eachPlayer: Player?, draws: Boolean, symmetric: Boolean): Boolean = when (player) {
         in OPPONENT_PLAYERS -> true
         Player.You -> eachPlayer != null && (!includesYou(eachPlayer) || symmetric ||
-            (eachPlayer == Player.TriggeringPlayer && !draws))
+            ((eachPlayer == Player.TriggeringPlayer || eachPlayer is Player.BoundVariable ||
+                eachPlayer is Player.ContextPlayer || eachPlayer == Player.TargetPlayer) && !draws))
         // "That player discards that many cards" off a combat-damage trigger (Dreamstealer,
         // Hypnotic Specter): the player the trigger names is the one hit, as [losesAnOpponent]
         // reads them. An any-player trigger (Necrogen Mists, Oppression) names its controller too,
@@ -4992,6 +4997,11 @@ object CardIntentAnalyzer {
             val inner = effectTags(effect.body)
             val space = effect.space
             when {
+                // A mana tax per creature can force several sacrifices from the same controller.
+                space is IterationSpace.Group && effect.body.let { body ->
+                    body is PayOrSufferEffect && body.player == EffectTarget.PlayerRef(Player.ControllerOfIterationEntity) &&
+                        (body.suffer as? ForceSacrificeEffect)?.target == body.player
+                } -> setOf(IntentTag.REMOVAL, IntentTag.SWEEPER)
                 chosenGroupRetype(effect) != null -> inner + IntentTag.TRIBAL_ENABLER
                 space is IterationSpace.Group && space.filter.baseFilter.controllerPredicate == ControllerPredicate.ControlledByYou &&
                     EffectWalker.payoffLeaves(effect.body).any { it is GoadEffect && it.target == EffectTarget.IterationEntity } ->
