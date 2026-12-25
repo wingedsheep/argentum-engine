@@ -345,6 +345,14 @@ class ActivationCostsTest : RulesTest({
             gained()
             spell.zone shouldBe Zone.EXILE
         }
+        fact("tapping others with enough power among them") {
+            val troll = you.controls(creature(9, 9) { gainsLifeFor(Costs.TapPermanentsVariable(filter = creatures, minCount = 1, excludeSelf = true, xMeasure = VariableCostMeasure.TOTAL_POWER, minMeasure = 5)) })
+            val (two, three) = you.controls(creature(2, 2)) to you.controls(creature(3, 3))
+            illegal { you.activates(troll) { copy(costPayment = costs(choosing = listOf(two))) } }
+            illegal { you.activates(troll) { copy(costPayment = costs(choosing = listOf(troll))) } }
+            you.activates(troll) { copy(costPayment = costs(choosing = listOf(two, three))) }
+            gained()
+        }
     }
 
     section("When, how often and by whom") {

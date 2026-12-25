@@ -109,6 +109,11 @@ class ManaProductionTest : RulesTest({
             you.activates(explorer(Costs.UntapPermanents(1, Filter.Land), ManaColorSet.UntappedLand())) { copy(costPayment = costs(tapping = listOf(island))) }
             you.pool.blue shouldBe 1
         }
+        fact("none, from two lands that copy each other's colors") {
+            val pools = List(2) { you.controls(land { activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddManaOfColorLandsCouldProduce(LandControllerScope.YOU) } }) }
+            you.activates(pools[0])
+            (decision to you.floatingMana) shouldBe (null to 0)
+        }
     }
 
     section("Mana symbols") {
@@ -195,6 +200,15 @@ class ManaProductionTest : RulesTest({
                 resolve()
                 you.life shouldBe life
             }
+        }
+        fact("nothing for a spell of another kind") {
+            you.controls(land { activatedAbility {
+                cost = Costs.Tap; manaAbility = true
+                effect = Effects.AddColorlessMana(1, riders = setOf(ManaSpellRider.MakesSpellUncounterable(Filter.InstantOrSorcery)))
+            } }).let(you::activates)
+            val bear = you.casts(creature(2, 2, cost = "{1}"), paying = "")
+            opponent.does(bear) { Effects.CounterSpell() }
+            bear.inGraveyard shouldBe true
         }
     }
 

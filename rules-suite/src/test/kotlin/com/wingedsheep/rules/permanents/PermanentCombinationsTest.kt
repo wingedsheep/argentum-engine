@@ -137,5 +137,17 @@ class PermanentCombinationsTest : RulesTest({
             attack(snake)
             block(recluse to snake)
         }
+        rule("701.14b", "a creature that has stopped being one doesn't fight, or deal damage in a fight") {
+            val beast = you.controls(artifact())
+            you.does(beast) { Effects.BecomeCreature(it, 3, 3) }
+            val bear = opponent.controls(creature(2, 2))
+            you.casts(instant {
+                val (mine, theirs) = targets(TargetFilter.Permanent, count = 2)
+                effect = Effects.Fight(mine, theirs)
+            }, beast, bear)
+            opponent.does(beast) { Effects.BecomeArtifact(it) }
+            resolve()
+            (bear.onBattlefield to bear.damage) shouldBe (true to 0)
+        }
     }
 })

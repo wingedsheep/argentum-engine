@@ -290,5 +290,14 @@ class CostDetailsTest : RulesTest({
             you.casts(culler, paying = "{1}", with = via(AlternativeCostType.WARP))
             you.life shouldBe 18
         }
+        fact("exiling the top black cards of your graveyard, not deeper ones") {
+            val dark = instant("{5}", text = { selfAlternativeCost = SelfAlternativeCost(manaCost = ManaCost.parse("{0}"),
+                additionalCosts = listOf(Costs.additional.ExileCards(count = 1, filter = Filter.Any.withColor(Color.BLACK), topOnly = true))) }) { effect = gainLife() }
+            val (deep, top) = List(2) { you.hasInGraveyard(creature(1, 1, cost = "{B}")) }
+            val white = you.hasInGraveyard(creature(1, 1, cost = "{W}"))
+            for (wrong in listOf(deep, white)) illegal { you.casts(dark, paying = "", with = via(AlternativeCostType.SELF_ALTERNATIVE, costs(exiling = listOf(wrong)))) }
+            you.resolves(dark, paying = "", with = via(AlternativeCostType.SELF_ALTERNATIVE, costs(exiling = listOf(top))))
+            you.life shouldBe 21
+        }
     }
 })

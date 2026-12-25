@@ -157,6 +157,13 @@ class CardFramesTest : RulesTest({
             attack(raider)
             illegal { block(siege to raider) }
         }
+        rule("310.11b", "without a back face is exiled when it is defeated, and stays there") {
+            val siege = you.resolves(permanent("Battle — Siege") { startingDefense = 1 })
+            you.does(siege) { Effects.DealDamage(1, it) }
+            resolve()
+            yes()
+            siege.zone shouldBe Zone.EXILE
+        }
     }
 
     section("Planeswalker") {

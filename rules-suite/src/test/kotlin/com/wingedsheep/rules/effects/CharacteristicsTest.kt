@@ -215,6 +215,19 @@ class CharacteristicsTest : RulesTest({
             you.does(Effects.MassAnimate(filter = Filter.Artifact.notCreature().youControl(), power = DynamicAmounts.fixed(2), toughness = DynamicAmounts.fixed(2), loseAllAbilities = false))
             (rock.isCreature to (rock has Keyword.INDESTRUCTIBLE)) shouldBe (true to true)
         }
+        rule("702.73a", "a creature with every creature type, for as long as it is one") {
+            val vault = you.controls(land())
+            you.does(vault) { Effects.BecomeCreature(it, 2, 2, keywords = setOf(Keyword.CHANGELING)) }
+            (vault.stats to vault.subtypes.containsAll(setOf("Elf", "Merfolk"))) shouldBe ((2 to 2) to true)
+            advanceToNextTurn()
+            vault.subtypes.contains("Elf") shouldBe false
+        }
+        rule("303.4d", "damage marked on something that is no longer a creature doesn't destroy it") {
+            val totem = you.controls(artifact())
+            you.does(totem) { Effects.BecomeCreature(it, 2, 2, addTypes = setOf("CREATURE")) }
+            opponent.does(totem) { Effects.DealDamage(1, it) }
+            totem.onBattlefield shouldBe true
+        }
     }
 
     section("Power and toughness") {

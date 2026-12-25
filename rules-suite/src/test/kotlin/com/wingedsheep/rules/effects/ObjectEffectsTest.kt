@@ -68,6 +68,30 @@ class ObjectEffectsTest : RulesTest({
             resolve()
             keeper.controller shouldBe thirdPlayer
         }
+        rule("611.2b", "for as long as you control something, which does nothing once that is over") {
+            fun thief() = creature(2, 2) { triggeredAbility {
+                trigger = Triggers.self.enters()
+                val it = target(TargetFilter.CreatureOpponentControls)
+                effect = Effects.GainControl(it, Duration.WhileYouControlSource("Thief"))
+            } }
+            val (bear, giant) = opponent.controls(creature(2, 2)) to opponent.controls(creature(5, 5))
+            val late = you.casts(thief())
+            resolveTop()
+            chooseTargets(bear)
+            opponent.does(late) { Effects.Destroy(it) }
+            resolve()
+            bear.controller shouldBe opponent
+            val back = you.casts(thief())
+            resolveTop()
+            chooseTargets(bear)
+            you.casts(targeting(TargetFilter.Creature) { Effects.Move(it, Zone.EXILE) then Effects.Move(it, Zone.BATTLEFIELD) }, back)
+            resolveTop()
+            chooseTargets(giant)
+            resolve()
+            (bear.controller to giant.controller) shouldBe (opponent to you)
+            opponent.does(back) { Effects.Destroy(it) }
+            giant.controller shouldBe opponent
+        }
     }
 
     section("Zones") {

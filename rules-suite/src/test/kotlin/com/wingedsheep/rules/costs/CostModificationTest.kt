@@ -273,5 +273,11 @@ class CostModificationTest : RulesTest({
             you.controls(land())
             you.resolves(artifact("{3}"), paying = "{1}")
         }
+        fact("cast a certain way, and no other") {
+            you.controls(static(ModifySpellCost(SpellCostTarget.YouCast(Filter.Any), CostModification.ReduceGeneric(2), castUsing = Keyword.DASH)))
+            val goblin = creature(1, 1, cost = "{2}{R}") { dash = "{2}{R}" }
+            illegal { you.casts(goblin, paying = "{R}") }
+            you.casts(goblin, paying = "{R}", with = via(AlternativeCostType.DASH))
+        }
     }
 })

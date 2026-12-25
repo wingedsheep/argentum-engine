@@ -289,5 +289,15 @@ class CounterTest : RulesTest({
             you.tokens.size shouldBe 2
             hydra.counters(plusOne) shouldBe 1
         }
+        fact("moved without asking when there is one kind and one counter, and not onto what can't have any") {
+            val from = you.controls(creature(1, 1)).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)
+            val onto = you.controls(creature(1, 1))
+            val sealed = you.controls(creature(1, 1, ) { flags(AbilityFlag.CANT_RECEIVE_COUNTERS) })
+            you.does(from, sealed) { one, other -> Effects.MoveCounters(CounterType.PLUS_ONE_PLUS_ONE, DynamicAmounts.fixed(1), one, other) }
+            (from.counters() to sealed.counters()) shouldBe (1 to 0)
+            you.does(from, onto) { one, other -> Effects.MoveCounterOfAnyKind(one, other) }
+            decision shouldBe null
+            (from.counters() to onto.counters()) shouldBe (0 to 1)
+        }
     }
 })

@@ -90,6 +90,31 @@ class StackTest : RulesTest({
         rule("601.2c", "a spell can't be cast without a legal target") {
             illegal { you.casts(destroySpell) }
         }
+        rule("608.2b", "gone illegal by the time it resolves: shroud, another zone, or a condition no longer met") {
+            val bear = you.controls(creature(2, 2))
+            val spell = opponent.casts(targeting(TargetFilter.Creature) { Effects.Destroy(it) }, bear)
+            you.does(bear) { Effects.GrantKeyword(Keyword.SHROUD, it) }
+            resolve()
+            (bear.onBattlefield to spell.inGraveyard) shouldBe (true to true)
+            val card = opponent.hasInGraveyard(creature(1, 1))
+            opponent.casts(targeting(TargetFilter.CardInGraveyard) { Effects.ReturnToHand(it) then gainLife(5) }, card)
+            you.does(card) { Effects.Move(it, Zone.EXILE) }
+            resolve()
+            (card.zone to opponent.life) shouldBe (Zone.EXILE to 20)
+            val tapped = you.controls(creature(1, 1), tapped = true)
+            opponent.casts(targeting(TargetFilter.TappedCreature) { Effects.Destroy(it) }, tapped)
+            you.does(tapped) { Effects.Untap(it) }
+            resolve()
+            tapped.onBattlefield shouldBe true
+        }
+        rule("115.1", "a spell, when an ability is all there is") {
+            val rock = you.controls(artifact { activatedAbility { cost = Costs.Free; effect = gainLife() } })
+            val counter = opponent.holds(counterSpell)
+            you.activates(rock)
+            opponent.canCast(counter) shouldBe false
+            you.casts(spell(gainLife()))
+            opponent.canCast(counter) shouldBe true
+        }
     }
 
     section("Abilities") {

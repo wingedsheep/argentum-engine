@@ -220,6 +220,12 @@ class PlayerEffectsTest : RulesTest({
             choose(cards[1])
             cards[1].zone shouldBe Zone.HAND
         }
+        rule("701.44a", "exploring with an empty library puts on a counter and reveals nothing") {
+            you.does(Patterns.Library.mill(you.library.size))
+            val scout = you.controls(creature(1, 1) { triggeredAbility { trigger = Triggers.self.explores(); effect = gainLife() } })
+            you.does(scout) { Effects.Explore(it) }
+            (scout.counters() to you.life) shouldBe (1 to 21)
+        }
     }
 
     section("Winning and losing") {

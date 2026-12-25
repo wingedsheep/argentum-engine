@@ -214,6 +214,13 @@ class PlayerReplacementTest : RulesTest({
             yes()
             (you.life to you.hand.size) shouldBe (21 to 1)
         }
+        rule("616.1", "two that draw one more while your hand is empty: only the first draw finds it empty") {
+            repeat(2) { you.controls(replacing(ReplaceDrawWith(Effects.DrawCards(2) then Effects.LoseLife(1, EffectTarget.Controller), restrictions = listOf(Conditions.EmptyHand)))) }
+            you.does(Patterns.Hand.discardHand())
+            you.does(Effects.DrawCards(1))
+            if (decision is ChooseOptionDecision) chooseOption(0)
+            (you.hand.size to you.life) shouldBe (3 to 18)
+        }
     }
 
     section("Keyword actions") {
