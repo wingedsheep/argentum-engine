@@ -1,19 +1,14 @@
 package com.wingedsheep.mtg.sets.definitions.mir.cards
 
 import com.wingedsheep.sdk.core.Color
-import com.wingedsheep.sdk.core.CounterType
-import com.wingedsheep.sdk.core.Step
-import com.wingedsheep.sdk.core.Zone
-import com.wingedsheep.sdk.dsl.Conditions
-import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Filters
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.cumulativeUpkeepLifeAbility
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
-import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetObject
@@ -32,18 +27,7 @@ val Decomposition = card("Decomposition") {
 
     staticAbility {
         ability = GrantTriggeredAbility(
-            ability = TriggeredAbility.create(
-                trigger = Triggers.you.beginningOf(Step.UPKEEP),
-                interveningIf = Conditions.SourceInZone(Zone.BATTLEFIELD),
-                effect = Effects.AddCounters(CounterType.AGE, 1, EffectTarget.Self) then
-                    Effects.MayPay(
-                        cost = Effects.PayDynamicLife(DynamicAmounts.countersOn(EffectTarget.Self, CounterType.AGE)),
-                        then = Effects.Nothing,
-                        otherwise = Effects.SacrificeTarget(EffectTarget.Self),
-                        descriptionOverride = "Pay 1 life for each age counter or sacrifice this creature?"
-                    ),
-                descriptionOverride = "Cumulative upkeep—Pay 1 life."
-            ),
+            ability = cumulativeUpkeepLifeAbility(1),
             filter = Filters.EnchantedCreature
         )
     }

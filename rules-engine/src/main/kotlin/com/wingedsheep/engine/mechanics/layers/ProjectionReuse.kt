@@ -172,6 +172,7 @@ internal object ProjectionReuse {
         is Modification.SetCreatureSubtypes, is Modification.SetBasicLandTypes, is Modification.SetCardTypes,
         is Modification.SetAllSubtypes, is Modification.AddColor,
         Modification.SetCantAttack, Modification.SetCantBlock, Modification.SetCantBeBlocked,
+        Modification.SetAssignsNoCombatDamage,
         Modification.SetMustAttack, Modification.SetMustBlock, Modification.SetAttacksWithoutTapping,
         Modification.SetLethalDamageByPower, Modification.SetSuspected, Modification.SetCantBeTurnedFaceUp,
         is Modification.CantBeBlockedExceptBy, is Modification.CanOnlyBlockCreaturesWith,

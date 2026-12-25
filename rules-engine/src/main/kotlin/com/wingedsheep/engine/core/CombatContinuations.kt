@@ -179,7 +179,8 @@ data class PreventDamageFromChosenSourceContinuation(
      * anything** for the rest of the turn, rather than shielding a single recipient. This is the
      * `PreventionDirection.FromTarget` reading of a chosen source — "prevent all damage that would
      * be dealt this turn by a source of your choice" with no recipient clause (Mourner's Shield).
-     * [targetId] is unused in that case, since the shield is keyed to the source instead.
+     * [targetId] is unused in that case, since the shield is keyed to the source instead. With
+     * [nextInstanceOnly] only the source's next damage event is prevented (Penance).
      */
     val silenceChosenSource: Boolean = false,
     /**

@@ -766,14 +766,20 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         insteadOfGraveyard: AfterResolveDestination? = null,
     ) = run(Effects.castSpellsForFree(from.key, maxCasts, maxTotalManaValue, insteadOfGraveyard))
 
-    /** Like [castSpellsForFree], returning just the spells cast this way, in cast order. */
+    /**
+     * Like [castSpellsForFree], returning just the spells cast this way, in cast order. [fromLibrary]
+     * lets cards be cast that are still in the library (revealed from the top of it, not exiled).
+     */
     fun castSpellsForFreeTracked(
         from: CollectionSlot,
         maxCasts: Int? = null,
         maxTotalManaValue: Int? = null,
         insteadOfGraveyard: AfterResolveDestination? = null,
+        fromLibrary: Boolean = false,
     ): CollectionSlot = runStoringCollection { key ->
-        Effects.castSpellsForFree(from.key, maxCasts, maxTotalManaValue, insteadOfGraveyard, storeCastTo = key)
+        Effects.castSpellsForFree(
+            from.key, maxCasts, maxTotalManaValue, insteadOfGraveyard, storeCastTo = key, fromLibrary = fromLibrary,
+        )
     }
 
     /**

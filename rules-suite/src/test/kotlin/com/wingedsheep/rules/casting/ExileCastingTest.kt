@@ -40,6 +40,20 @@ class ExileCastingTest : RulesTest({
             resolve()
             bandit.onBattlefield shouldBe true
         }
+        rule("400.7", "having been plotted doesn't make a later cast from the library free") {
+            val bandit = you.holds(creature(3, 3, cost = "{5}") { keywordAbility(KeywordAbility.plot("{1}")) })
+            you.takes("{1}") { PlotCard(it, bandit.id, PaymentStrategy.FromPool) }
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            you.resolves(bandit, paying = "{0}")
+            you.does(bandit) { Effects.PutOnTopOfLibrary(it) }
+            you.controls(static(PlayFromTopWithAlternativeCost(
+                withoutPayingManaCost = true,
+                additionalCost = Costs.additional.PayLifeEqualToManaValueOfSpell,
+            )))
+            you.casts(bandit, paying = "{0}")
+            you.life shouldBe 15
+        }
     }
 
     keyword(Keyword.SUSPEND) {

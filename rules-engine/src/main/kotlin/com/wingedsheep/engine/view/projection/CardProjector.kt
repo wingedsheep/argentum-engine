@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.view.projection
 
+import com.wingedsheep.engine.mechanics.targeting.ColorProtection
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.state.components.identity.ownCardUnderTextExchange
 import com.wingedsheep.engine.mechanics.combat.BandsWithOtherRules
@@ -368,13 +369,15 @@ internal class CardProjector(
         val abilityFlags = projectedValues?.keywords?.let(::abilityFlagsOf)
             ?: if (lostInGraveyard) emptySet() else cardComponent.baseFlags.toSet()
 
-        // Extract protection colors from projected keywords (PROTECTION_FROM_*) and card definition
-        val projectedProtections = colorsWithPrefix(projectedValues?.keywords, PROTECTION_PREFIX)
-        val staticProtections = frame.cardDef?.takeUnless { lostInGraveyard }?.keywordAbilities
-            ?.filterIsInstance<KeywordAbility.Protection>()
-            ?.mapNotNull { (it.scope as? ProtectionScope.Color)?.color }
-            ?: emptyList()
-        val protections = (projectedProtections.ifEmpty { staticProtections }).distinct()
+        // Protection colours come from the projection (PROTECTION_FROM_*). The printed ones stand in only
+        // where nothing is projected: a permanent that lost its printed protection has none.
+        val protections = when {
+            projectedValues != null -> protectionColors(projectedValues.keywords)
+            lostInGraveyard -> emptyList()
+            else -> frame.cardDef?.keywordAbilities.orEmpty()
+                .filterIsInstance<KeywordAbility.Protection>()
+                .mapNotNull { (it.scope as? ProtectionScope.Color)?.color }
+        }.distinct()
 
         // Add PROTECTION keyword when protections are present
         val keywords = if (protections.isNotEmpty()) rawKeywords + Keyword.PROTECTION else rawKeywords
@@ -473,7 +476,7 @@ internal class CardProjector(
         // Use projected keywords — granted keywords (e.g., flying from an aura) are public information
         val faceDownKeywords = keywords?.mapNotNullTo(LinkedHashSet()) { KEYWORDS_BY_NAME[it] } ?: emptySet()
         // Extract protection colors from projected keywords for face-down creatures
-        val faceDownProtections = colorsWithPrefix(keywords, PROTECTION_PREFIX)
+        val faceDownProtections = protectionColors(keywords)
         val faceDownKeywordsWithProtection =
             if (faceDownProtections.isNotEmpty()) faceDownKeywords + Keyword.PROTECTION else faceDownKeywords
         // The face-down characteristics are public: a plain 2/2 creature, or what the effect that
@@ -1097,6 +1100,11 @@ internal class CardProjector(
                 ?.filter { it.startsWith(prefix) }
                 ?.mapNotNull { COLORS_BY_NAME[it.removePrefix(prefix)] }
                 ?: emptyList()
+
+        /** The colours to draw protection icons for: every one for protection from everything (CR 702.16j). */
+        fun protectionColors(keywords: Set<String>?): List<Color> =
+            if (keywords != null && ColorProtection.PROTECTION_FROM_EVERYTHING in keywords) Color.entries
+            else colorsWithPrefix(keywords, PROTECTION_PREFIX)
 
         fun abilityFlagsOf(keywords: Set<String>): Set<AbilityFlag> =
             keywords.mapNotNullTo(LinkedHashSet()) { ABILITY_FLAGS_BY_NAME[it] }

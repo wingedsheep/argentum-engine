@@ -2344,17 +2344,14 @@ private fun executeChosenModeWithTail(
         )
     } else state
 
-    val result = services.effectExecutorRegistry.execute(stateForExecution, effect, context).toExecutionResult()
+    val result = services.effectExecutorRegistry.execute(stateForExecution, effect, context).orNothing().toExecutionResult()
     val events = accumulatedEvents + result.events
 
     if (result.outcome is Outcome.Paused) {
         return ExecutionResult.propagatePause(result.state, events)
     }
-    if (result.error != null) {
-        return result.copy(events = events)
-    }
 
-    // Success — pop the pre-pushed tail frame and drain the rest synchronously.
+    // Done, as far as it could be — pop the pre-pushed tail frame and drain the rest synchronously.
     val nextState = if (tail.isNotEmpty()) result.state.popContinuation().second else result.state
     return processChosenModeQueue(
         services, nextState, tail, controllerId, sourceId, sourceName, xValue,

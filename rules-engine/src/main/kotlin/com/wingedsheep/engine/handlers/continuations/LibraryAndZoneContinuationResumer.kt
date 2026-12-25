@@ -1361,9 +1361,16 @@ class LibraryAndZoneContinuationResumer(
             ?: return ExecutionResult.error(state, "Expected a choice of which spell to cast")
         val context = continuation.effectContext
         val faceKey = PipelineState.spellFaceKey(continuation.effect.from)
+        // A program hands on only the keys it adds, and the free-cast loop seeds the one this cast is
+        // recorded under. Left in, the record would be lost and the spell counted as not cast.
+        val castKey = continuation.effect.storeCastTo
+        val pipeline = context.pipeline
         val result = effectRunner.runBuilt(
             state, listOf(continuation.effect),
-            context.copy(pipeline = context.pipeline.copy(storedNumbers = context.pipeline.storedNumbers + (faceKey to half)))
+            context.copy(pipeline = pipeline.copy(
+                storedNumbers = pipeline.storedNumbers + (faceKey to half),
+                storedCollections = if (castKey == null) pipeline.storedCollections else pipeline.storedCollections - castKey,
+            ))
         )
         if (result.outcome is Outcome.Paused) return result.toExecutionResult()
         return checkForMore(result.stateWithOutputsHandedOn(), result.events.toList())
@@ -1599,6 +1606,7 @@ class LibraryAndZoneContinuationResumer(
             playLands = continuation.playLands,
             insteadOfGraveyard = continuation.insteadOfGraveyard,
             storeCastTo = continuation.storeCastTo,
+            fromLibrary = continuation.fromLibrary,
         )
         val playsLand = next.playLands &&
             CastAnyNumberFromCollectionWithoutPayingCostExecutor.isLand(state, chosenId)

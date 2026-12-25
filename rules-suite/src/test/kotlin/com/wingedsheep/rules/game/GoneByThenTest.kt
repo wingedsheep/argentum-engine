@@ -91,6 +91,102 @@ class GoneByThenTest : RulesTest({
         }
     }
 
+    section("Its own source, after a choice") {
+        val payoffs = listOf("a keyword", "a counter").associateWith(effects::getValue)
+        val pay = Effects.PayMana("{1}")
+
+        /** An ability with [effect] and "you gain 1 life", put on the stack by a permanent that is then destroyed. */
+        fun Game.outlives(source: Obj, vararg targets: Aim) {
+            you.controls(land("Basic Land — Forest"))
+            you.activates(source, *targets)
+            you.casts(destroySpell, source)
+            resolve()
+        }
+
+        /** Does [payoff] to the source once [answer] is given, and everything else the ability says. */
+        fun Section.after(asking: String, ability: (Effect) -> Effect, answer: Game.() -> Unit) {
+            for ((what, payoff) in payoffs) rule("609.3", "$what, after $asking") {
+                val source = you.controls(creature(2, 3) { activatedAbility { cost = Costs.Free; effect = ability(payoff) then gainLife() } })
+                outlives(source)
+                answer()
+                listOf(decision, stackSize, source.zone, you.life) shouldBe listOf(null, 0, Zone.GRAVEYARD, 21)
+            }
+        }
+        after("a yes", { Effects.May(it) }) { yes() }
+        after("a payment from lands", { Effects.MayPay(pay, it) }) { yes(); pay() }
+        after("a payment from mana already there", { Effects.MayPay(pay, it) }) { you.addMana("{1}"); yes() }
+        after("a payment declined", { Effects.MayPay(pay, gainLife(5), otherwise = it) }) { no() }
+        after("waterbending declined", { Effects.UnlessYouWaterbend(1, otherwise = it) }) { declineToPay() }
+        after("paying {X}", { Effects.MayPayX(it) }) { yes(); chooseNumber(1) }
+        after("paying {X} declined", { Effects.MayPayX(gainLife(5)).copy(otherwise = it) }) { no() }
+        after("a bid of no life won", { Effects.OpenLifeBid(it, openingBid = 0) }) { no() }
+        after("paying life", { Effects.MayPayAnyAmountOfLife(it) }) { chooseNumber(1); you.life++ } // the life paid
+        after("a mode", { ModalEffect(listOf(Mode(it, description = "Payoff"), Mode(gainLife(0), description = "Nothing")), chooseCount = 2) }) {
+            chooseOption("Payoff")
+            chooseOption("Nothing")
+        }
+        /** A process repeated until its [payoff] can't be carried out, in its third pass, which keeps what the first two collected. */
+        fun Section.repeated(words: String, goesOn: Condition, pass: PipelineBuilder.() -> CollectionSlot, answer: Game.() -> Unit = {}) {
+            for ((what, payoff) in payoffs) rule("609.3", "$what, $words") {
+                val source = you.controls(creature(2, 3) {
+                    activatedAbility {
+                        cost = Costs.Free
+                        effect = Effects.Pipeline {
+                            val (collected) = repeatCollecting(RepeatCondition.WhileCondition(Conditions.CardsInHandAtLeast(1))) {
+                                listOf(runCollecting({ Effects.If(goesOn, it, otherwise = payoff) }, pass))
+                            }
+                            run(Effects.GainLife(collected.count))
+                        } then gainLife()
+                    }
+                })
+                val cards = List(3) { you.holds(land()) }
+                outlives(source)
+                answer()
+                listOf(decision, stackSize, you.life, cards.count { it.zone == Zone.HAND }) shouldBe listOf(null, 0, 23, 1)
+            }
+        }
+        repeated("in a loop that has paused", Conditions.CardsInHandAtLeast(2), {
+            chooseExactly(1, gather(Zone.HAND)).also { exile(it) }
+        }) { repeat(2) { choose(you.hand.first()) } }
+        repeated("in a loop that hasn't", Conditions.CardsInHandAtLeast(2), {
+            chooseRandom(1, gather(Zone.HAND)).also { exile(it) }
+        })
+        for ((what, payoff) in payoffs) {
+            rule("609.3", "$what, after an action that asks: \"if you do\"") {
+                val food = List(2) { you.controls(artifact()) }
+                val source = you.controls(creature(2, 3) {
+                    activatedAbility {
+                        cost = Costs.Free
+                        effect = Effects.IfYouDo(
+                            Effects.Sacrifice(Filter.Artifact, target = EffectTarget.Controller), payoff,
+                            successCriterion = SuccessCriterion.PermanentsSacrificed
+                        ) then gainLife()
+                    }
+                })
+                outlives(source)
+                choose(food[0])
+                listOf(decision, stackSize, you.life) shouldBe listOf(null, 0, 21)
+                food.map { it.onBattlefield } shouldBe listOf(false, true)
+            }
+            rule("609.3", "$what, after an opponent pays: \"if they do\"") {
+                val source = you.controls(creature(2, 3) {
+                    activatedAbility {
+                        cost = Costs.Free
+                        target(TargetFilter.SpellOnStack)
+                        effect = Effects.CounterUnlessPays("{1}", onPaid = payoff) then gainLife()
+                    }
+                })
+                val spell = opponent.casts(spell(gainLife()))
+                opponent.controls(land("Basic Land — Forest"))
+                outlives(source, spell)
+                yes()
+                pay()
+                resolve()
+                listOf(decision, stackSize, you.life, opponent.life) shouldBe listOf(null, 0, 21, 21)
+            }
+        }
+    }
+
     section("One of its two targets") {
         val pairs: Map<String, (EffectTarget, EffectTarget) -> Effect> = mapOf(
             "a fight" to { a, b -> Effects.Fight(a, b) },

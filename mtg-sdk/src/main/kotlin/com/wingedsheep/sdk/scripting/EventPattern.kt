@@ -1505,7 +1505,8 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
     data class LandPlayedEvent(
         val fromZoneOtherThan: Zone? = null,
         val player: Player = Player.You,
-        val fromZone: Zone? = null
+        val fromZone: Zone? = null,
+        val excludeSelf: Boolean = false
     ) : EventPattern {
         init {
             require(fromZone == null || fromZoneOtherThan == null) {
@@ -1514,7 +1515,8 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         }
 
         override val description: String = buildString {
-            append(if (player == Player.You) "you play a land" else "a player plays a land")
+            append(if (player == Player.You) "you play " else "a player plays ")
+            append(if (excludeSelf) "another land" else "a land")
             val possessive = if (player == Player.You) "your" else "their"
             if (fromZone != null) append(" from ${if (fromZone == Zone.EXILE) "exile" else "$possessive ${fromZone.name.lowercase()}"}")
             if (fromZoneOtherThan != null) {
@@ -2308,18 +2310,22 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
      * counts and a declined or unaffordable one never does.
      *
      * Binding SELF = "this creature's [keyword] cost"; ANY with a [filter] = any matching
-     * permanent's. Only keywords whose builder marks its payment with
-     * [com.wingedsheep.sdk.scripting.effects.PayOrSufferEffect.keyword] ever fire it (the engine
-     * then announces the payment); today that is [Keyword.ECHO].
+     * permanent's. [paidBy] narrows it to a payment that player made ("whenever **you** pay this
+     * enchantment's cumulative upkeep", Hibernation's End), which matters once the permanent has
+     * changed controllers with its upkeep trigger on the stack. Only keywords whose builder announces
+     * its payment ever fire it: [Keyword.ECHO] (through
+     * [com.wingedsheep.sdk.scripting.effects.PayOrSufferEffect.keyword]) and [Keyword.CUMULATIVE_UPKEEP].
      */
     @SerialName("KeywordCostPaidEvent")
     @Serializable
     data class KeywordCostPaidEvent(
         val keyword: Keyword,
-        val filter: GameObjectFilter = GameObjectFilter.Any
+        val filter: GameObjectFilter = GameObjectFilter.Any,
+        val paidBy: Player? = null
     ) : EventPattern {
         override val description: String =
-            describeObjectForEvent(filter) + "'s ${keyword.displayName.lowercase()} cost is paid"
+            describeObjectForEvent(filter) + "'s ${keyword.displayName.lowercase()} cost is paid" +
+                (paidBy?.let { " by ${it.description}" } ?: "")
 
         override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
             val newFilter = filter.applyTextReplacement(replacer)

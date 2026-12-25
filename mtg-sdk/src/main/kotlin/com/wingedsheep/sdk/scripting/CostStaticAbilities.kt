@@ -29,6 +29,10 @@ import kotlinx.serialization.Serializable
  *   [Keyword.BLITZ] and [Keyword.FLASHBACK]; it's an axis rather than a [CostGating] because a
  *   gate decides *whether* a matching spell is discounted from game state, while this names which
  *   of the spell's costs the text modifies — so it composes with any gate.
+ * @property optionalCost Scopes the modifier to the mana of the optional additional cost declared
+ *   under this slot (CR 601.2f): "Buyback costs cost {2} less" is `optionalCost =
+ *   ChoiceSlot.BOUGHT_BACK` (Memory Crystal). The rest of the spell's cost is never touched, however
+ *   much of the reduction the optional cost can't absorb.
  *
  * A [ProjectedStaticAbility], so a [GrantStaticAbility] can hand it to other permanents — Jubilant
  * Skybonder's "creatures you control with flying have 'Spells your opponents cast that target this
@@ -44,6 +48,7 @@ data class ModifySpellCost(
     /** Optional additional life payment elected once per instance while announcing the spell. */
     val optionalLifePayment: Int? = null,
     val castUsing: com.wingedsheep.sdk.core.Keyword? = null,
+    val optionalCost: ChoiceSlot? = null,
 ) : ProjectedStaticAbility {
     init {
         require(optionalLifePayment == null || optionalLifePayment > 0)
@@ -56,6 +61,14 @@ data class ModifySpellCost(
         require(castUsing == null || optionalLifePayment == null && modification !is CostModification.IncreaseLife) {
             "castUsing scopes the mana of an alternative cost; life payments aren't priced per cast mode"
         }
+        require(optionalCost == null || optionalCost in OPTIONAL_COST_NAMES) {
+            "optionalCost must be one of ${OPTIONAL_COST_NAMES.keys}, was $optionalCost"
+        }
+        require(optionalCost == null || modification is CostModification.ReduceGeneric && gating == CostGating.None &&
+            castUsing == null && optionalLifePayment == null &&
+            (target is SpellCostTarget.AnyCaster || target is SpellCostTarget.YouCast || target is SpellCostTarget.OpponentsCast)) {
+            "optionalCost takes an ungated ReduceGeneric over spells you, your opponents or any player casts"
+        }
     }
 
     companion object {
@@ -65,12 +78,16 @@ data class ModifySpellCost(
             com.wingedsheep.sdk.core.Keyword.BLITZ,
             com.wingedsheep.sdk.core.Keyword.FLASHBACK,
         )
+
+        /** The optional additional costs an [optionalCost] modifier can name, as Oracle text spells them. */
+        val OPTIONAL_COST_NAMES: Map<ChoiceSlot, String> = mapOf(ChoiceSlot.BOUGHT_BACK to "Buyback")
     }
 
     override val description: String = buildDescription()
 
     private fun buildDescription(): String {
         castUsing?.let { return describeCastUsing(it) }
+        optionalCost?.let { return describeOptionalCost(it) }
         // Only the Nth-of-type gate rephrases the subject as a single spell ("The second spell ...").
         // A conditional (OnlyIf) gate leaves the subject plural and tacks the condition on at the end.
         val nthGating = gating as? CostGating.NthOfTypePerTurn
@@ -149,6 +166,17 @@ data class ModifySpellCost(
                     .replace("your ", "its controller's ")
             else -> sourceDescription
         }
+
+    // "Buyback costs cost {2} less", "Buyback costs you pay cost {2} less".
+    private fun describeOptionalCost(slot: ChoiceSlot): String {
+        val payer = when (target) {
+            is SpellCostTarget.YouCast -> " you pay"
+            is SpellCostTarget.OpponentsCast -> " your opponents pay"
+            else -> ""
+        }
+        val amount = (modification as? CostModification.ReduceGeneric)?.amount
+        return "${OPTIONAL_COST_NAMES[slot]} costs$payer cost {$amount} less"
+    }
 
     // "Dash costs you pay cost {2} less" — the alternative cost is the subject, paid by the caster.
     private fun describeCastUsing(keyword: com.wingedsheep.sdk.core.Keyword): String {

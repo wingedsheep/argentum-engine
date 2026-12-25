@@ -647,7 +647,8 @@ object CardLinter {
         for (script in scripts) {
             val requirements = script.targetRequirements
             val theirs = requirements.filter {
-                it.chooser == TargetChooser.Opponent || it.chooser == TargetChooser.ControllingOpponent
+                it.chooser == TargetChooser.Opponent || it.chooser == TargetChooser.ControllingOpponent ||
+                    it.chooser == TargetChooser.OpponentControllingFirstTarget
             }
             if (theirs.isEmpty()) continue
             val problem = when {
@@ -708,6 +709,7 @@ object CardLinter {
                     val misplaced = when (chooser) {
                         "Opponent", "ControllingOpponent" ->
                             !withinActivatedAbility && !withinTriggeredAbility && !withinSpellTargets
+                        "OpponentControllingFirstTarget" -> !withinActivatedAbility && !withinSpellTargets
                         "Random" -> !withinActivatedAbility && !withinTriggeredAbility
                         "TriggeringPlayer", "ControllerOfTriggeringEntity" -> !withinTriggeredAbility
                         else -> false
@@ -715,6 +717,7 @@ object CardLinter {
                     if (misplaced) {
                         val expected = when (chooser) {
                             "Opponent", "ControllingOpponent" -> "a non-modal spell's own targets or an activated or triggered ability"
+                            "OpponentControllingFirstTarget" -> "a non-modal spell or an activated ability"
                             "Random" -> "an activated or triggered ability"
                             else -> "a triggered ability"
                         }
@@ -723,6 +726,7 @@ object CardLinter {
                         val wording = when (chooser) {
                             "Opponent" -> "… of an opponent's choice"
                             "ControllingOpponent" -> "… of an opponent's choice they control"
+                            "OpponentControllingFirstTarget" -> "that opponent chooses target …"
                             "TriggeringPlayer" -> "that player … of their choice"
                             "Random" -> "target … chosen at random"
                             else -> "its controller chooses target …"

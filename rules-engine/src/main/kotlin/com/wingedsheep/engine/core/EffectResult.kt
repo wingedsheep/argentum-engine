@@ -67,6 +67,15 @@ data class EffectResult(
         })
     }
 
+    /**
+     * What a resolution carries on from once this instruction is over: one that couldn't be carried
+     * out ("put a counter on this creature", with that creature gone) does nothing (CR 609.3), and
+     * the rest still happens. An effect program skips such a step itself. A resumer that runs an
+     * effect on the way back from a player's answer has to say so, because a rejection there refuses
+     * the answer and leaves the game stuck on the question. Not for paying a cost, which can fail.
+     */
+    fun orNothing(): EffectResult = if (outcome is Outcome.Rejected) copy(outcome = Outcome.Done) else this
+
     fun toExecutionResult() =
         ExecutionResult(state, events, outcome)
 

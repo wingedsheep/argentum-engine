@@ -652,6 +652,10 @@ internal class EffectApplicator(
                     // A rules effect, not a gained ability: no "can't gain" prohibition applies to it.
                     values.keywords.add(com.wingedsheep.sdk.core.AbilityFlag.CANT_BE_BLOCKED.name)
                 }
+                is Modification.SetAssignsNoCombatDamage -> {
+                    // Likewise a rules effect.
+                    values.keywords.add(com.wingedsheep.sdk.core.AbilityFlag.ASSIGNS_NO_COMBAT_DAMAGE.name)
+                }
                 is Modification.SetCantBeTurnedFaceUp -> {
                     values.cantBeTurnedFaceUp = true
                 }

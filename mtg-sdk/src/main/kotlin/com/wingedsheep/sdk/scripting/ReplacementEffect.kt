@@ -1770,23 +1770,33 @@ data class ModifyDamageAmount(
 }
 
 /**
- * Cap damage at a maximum amount. If a matching source would deal more than
- * [maxAmount] damage, it deals exactly [maxAmount] instead (smaller amounts are
- * unchanged). Distinct from [PreventDamage] (which subtracts) and [ModifyDamageAmount]
- * (which adds): capping clamps to an upper bound.
+ * Set damage to an exact amount. Matching damage is dealt as exactly [amount] instead, whether it
+ * would have been more, less or already equal. It is one replacement effect with one opportunity
+ * (CR 614.5), and it applies even when the amount doesn't change, so the affected player can place it
+ * in the order they choose (CR 616.1e).
  *
- * Example: Divine Presence ("If a source would deal 4 or more damage to a permanent
- * or player, that source deals 3 damage to that permanent or player instead.") →
- * `CapDamage(maxAmount = 3, appliesTo = DamageEvent(recipient = AnyPermanentOrPlayer))`.
+ * A threshold belongs in the pattern, as [EventPattern.DamageEvent.amount]. Damage of 0 is no event
+ * (CR 120.8), so it is never raised.
+ *
+ * The closest types: [SetMinimumDamage] only raises, and to a floor that may be dynamic;
+ * [ModifyDamageAmount] adds to the amount.
+ *
+ * Examples:
+ * - Equal Treatment ("If any source would deal 1 or more damage to a permanent or player this turn,
+ *   it deals 2 damage to that permanent or player instead.") →
+ *   `SetDamageAmount(2, DamageEvent())`, granted for the turn.
+ * - Divine Presence ("If a source would deal 4 or more damage to a permanent or player, that source
+ *   deals 3 damage to that permanent or player instead.") →
+ *   `SetDamageAmount(3, DamageEvent(amount = AmountFilter.AtLeast(4)))`.
  */
-@SerialName("CapDamage")
+@SerialName("SetDamageAmount")
 @Serializable
-data class CapDamage(
-    val maxAmount: Int,
+data class SetDamageAmount(
+    val amount: Int,
     override val appliesTo: EventPattern
 ) : ReplacementEffect {
     override val description: String =
-        "If ${appliesTo.description}, it deals $maxAmount damage instead"
+        "If ${appliesTo.description}, it deals $amount damage instead"
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
@@ -1795,7 +1805,7 @@ data class CapDamage(
 }
 
 /**
- * Raise damage to a minimum amount — the floor mirror of [CapDamage]. If a matching source
+ * Raise damage to a minimum amount. If a matching source
  * would deal **less than** the minimum, it deals exactly the minimum instead (larger amounts
  * are unchanged, and a zero would-be amount is not raised — the source only "deals damage" once
  * it deals a positive amount). Distinct from [ModifyDamageAmount] (which adds unconditionally):
@@ -1843,7 +1853,7 @@ data class SetMinimumDamage(
  *
  * Unlike every other member of this family the *amount* is untouched — this is the one damage
  * replacement whose whole job is a side effect on the recipient's already-marked damage, which is
- * why it can't be expressed as [PreventDamage] (which subtracts), [CapDamage] (which clamps), or
+ * why it can't be expressed as [PreventDamage] (which subtracts), [SetDamageAmount] (which sets the amount), or
  * [ReplaceDamageWith] (which swaps the damage for something else). The observable result is
  * that marked damage never accumulates across separate damage events: the recipient effectively
  * only ever has the most recent event's damage on it.

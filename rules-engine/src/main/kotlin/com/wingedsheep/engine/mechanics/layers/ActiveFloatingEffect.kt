@@ -585,6 +585,16 @@ sealed interface SerializableModification {
     data object SetCantBeBlocked : SerializableModification
 
     /**
+     * Combat damage rule: the creature assigns no combat damage (Farrel's Zealot, Ophidian).
+     * Stated of the creature by a resolved spell or ability, this is a quality and not an ability
+     * it gained (CR 113.12), so — as with [SetCantBeBlocked] — a "loses all abilities" effect
+     * doesn't remove it. It projects onto the `ASSIGNS_NO_COMBAT_DAMAGE` flag combat damage
+     * assignment reads, applied with the other rules effects once Layer 6 has settled.
+     */
+    @Serializable
+    data object SetAssignsNoCombatDamage : SerializableModification
+
+    /**
      * Attacking doesn't cause the creature to tap (AttacksWithoutTappingGroupEffect, Johan).
      * A rule modification, not vigilance: read beside the vigilance check when attackers are declared.
      */
@@ -1101,6 +1111,7 @@ fun SerializableModification.toModification(): Modification = when (this) {
     // SetCantBlock maps to the layer modification for "can't block" projection
     is SerializableModification.SetCantBlock -> Modification.SetCantBlock
     is SerializableModification.SetCantBeBlocked -> Modification.SetCantBeBlocked
+    is SerializableModification.SetAssignsNoCombatDamage -> Modification.SetAssignsNoCombatDamage
     is SerializableModification.SetAttacksWithoutTapping -> Modification.SetAttacksWithoutTapping
     // SetMustBlock maps to the layer modification for the "must block" requirement projection
     is SerializableModification.SetMustBlock -> Modification.SetMustBlock

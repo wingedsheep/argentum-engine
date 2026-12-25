@@ -1,18 +1,11 @@
 package com.wingedsheep.mtg.sets.definitions.ice.cards
 
-import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.dsl.Conditions
-import com.wingedsheep.sdk.dsl.DynamicAmounts
-import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
-import com.wingedsheep.sdk.dsl.cumulativeUpkeep
+import com.wingedsheep.sdk.dsl.cumulativeUpkeepSacrifice
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.EntersTapped
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
-import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val PolarKraken = card("Polar Kraken") {
     manaCost = "{8}{U}{U}{U}"
@@ -28,16 +21,7 @@ val PolarKraken = card("Polar Kraken") {
     keywords(Keyword.TRAMPLE)
     replacementEffect(EntersTapped())
 
-    val age = DynamicAmounts.countersOnSelf(CounterType.AGE)
-    cumulativeUpkeep(
-        cost = Effects.Sacrifice(GameObjectFilter.Land, age, EffectTarget.Controller),
-        costText = "Sacrifice a land",
-        canPay = Conditions.CompareAmounts(
-            DynamicAmounts.battlefield(Player.You, GameObjectFilter.Land).count(),
-            ComparisonOperator.GTE,
-            age
-        )
-    )
+    cumulativeUpkeepSacrifice(GameObjectFilter.Land, "Sacrifice a land")
 
     metadata {
         rarity = Rarity.RARE

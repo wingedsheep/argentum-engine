@@ -13,7 +13,8 @@ fun com.wingedsheep.engine.core.TargetRequirementInfo.withTargetConstraints(
         .withDifferentValues(state, requirement, candidates).withNoSharedCreatureType(state, requirement, candidates)
     val property = DynamicTargetCount.objectOf(requirement)?.sameNumericProperty
     val groups = NumericTargetEquality.compatibleGroups(state, candidates, requirement, distributed.minTargets) ?: return distributed
-    return distributed.copy(sameNumericProperty = property, selectionGroups = groups,
+    return distributed.copy(sameNumericProperty = property, sameOwner = DynamicTargetCount.objectOf(requirement)?.sameOwner == true,
+        selectionGroups = groups,
         maxTargets = minOf(distributed.maxTargets, groups.maxOfOrNull { group ->
             if (distributed.exclusiveGroups != null) OwnerTargetDistribution.groups(state, requirement, group).size else group.size
         } ?: 0))

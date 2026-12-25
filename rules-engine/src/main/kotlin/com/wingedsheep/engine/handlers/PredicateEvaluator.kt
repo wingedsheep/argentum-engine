@@ -2680,7 +2680,7 @@ class PredicateEvaluator(
 
             // Aura state — "enchanted". Mirrors IsEquipped over the Aura subtype instead of
             // Equipment, so a permanent carrying only Equipment (or only counters) is not enchanted.
-            StatePredicate.IsEnchanted -> matchesIsEnchanted(state, container)
+            StatePredicate.IsEnchanted -> matchesIsEnchanted(state, container, projected)
 
             // Aura state scoped by who controls the Aura — "enchanted by Auras you control"
             // (Archon of the Wild Rose). "You" is this evaluation's controller.
@@ -2700,7 +2700,7 @@ class PredicateEvaluator(
             // (CR 608.2h) answers, as for IsAttacking — Ian the Reckless's "if it's modified" is
             // rechecked on resolution against the creature as it last existed (ruling 2024-03-08).
             StatePredicate.IsModified ->
-                com.wingedsheep.engine.handlers.predicates.isModified(state, entityId) { projected.getController(it) } ||
+                com.wingedsheep.engine.handlers.predicates.isModified(state, projected, entityId) ||
                     container.get<LastKnownPermanentComponent>()?.snapshot?.wasModified == true
 
             // Attached-to-type — entity has an AttachedToComponent and the referenced
@@ -3180,11 +3180,12 @@ class PredicateEvaluator(
     private fun matchesIsEnchanted(
         state: GameState,
         container: ComponentContainer,
+        projected: ProjectedState,
     ): Boolean {
         val attachments = container.get<AttachmentsComponent>()
         if (attachments == null || attachments.attachedIds.isEmpty()) return false
         return attachments.attachedIds.any { attachId ->
-            state.getEntity(attachId)?.get<CardComponent>()?.typeLine?.isAura == true
+            com.wingedsheep.engine.handlers.predicates.isAura(state, projected, attachId)
         }
     }
 
@@ -3201,8 +3202,7 @@ class PredicateEvaluator(
         // and matching every Aura would silently widen the filter.
         val you = context?.controllerId ?: return false
         return attachments.attachedIds.any { attachId ->
-            val aura = state.getEntity(attachId) ?: return@any false
-            if (aura.get<CardComponent>()?.typeLine?.isAura != true) return@any false
+            if (!com.wingedsheep.engine.handlers.predicates.isAura(state, projected, attachId)) return@any false
             val auraController = projected.getController(attachId) ?: return@any false
             auraControllerMatches(state, auraController, predicate, you, context)
         }

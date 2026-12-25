@@ -2553,6 +2553,7 @@ const passiveCounterPalette: Record<string, CounterBadgePalette> = {
   ENLIGHTENED: { bg: 'rgba(44, 38, 16, 0.95)', border: 'rgba(230, 205, 120, 0.7)', color: '#f4e4a8' },
   PHYRESIS: { bg: 'rgba(24, 28, 30, 0.95)', border: 'rgba(150, 170, 160, 0.7)', color: '#c8d6cf' },
   MUSTER: { bg: 'rgba(52, 22, 18, 0.95)', border: 'rgba(210, 120, 90, 0.7)', color: '#eab49c' },
+  SHRED: { bg: 'rgba(16, 32, 44, 0.95)', border: 'rgba(110, 170, 200, 0.7)', color: '#b0d8ea' },
   BRAIN: { bg: 'rgba(44, 20, 48, 0.95)', border: 'rgba(200, 120, 210, 0.7)', color: '#ecb8f2' },
   HATCHING: { bg: 'rgba(22, 44, 26, 0.95)', border: 'rgba(130, 200, 120, 0.7)', color: '#b8e6ae' },
   INTERVENTION: { bg: 'rgba(50, 46, 30, 0.95)', border: 'rgba(240, 220, 150, 0.75)', color: '#f6ecc4', glow: 'rgba(240, 220, 150, 0.55)' },

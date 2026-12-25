@@ -42,7 +42,7 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 /**
  * Named MTG keyword-mechanic recipes (Blight, Bloodthirst, Bolster, Empower Jace, Explore, Forage, Gift, Incubate,
- * Learn, Recruit, Tempting offer).
+ * Learn, Recruit, Ripple, Tempting offer).
  *
  * Reached through the [Patterns] index — `Patterns.Mechanic.blight(...)`. Each composes existing
  * atomic effects into the printed keyword behaviour; they live here (rather than a zone-based
@@ -66,6 +66,36 @@ object MechanicPatterns {
             count = n,
             selfOnly = true,
             condition = Conditions.OpponentWasDealtDamageThisTurn,
+        )
+    }
+
+    /**
+     * Ripple N (CR 702.60a) — what the "when you cast this spell" trigger does: "you may reveal the top
+     * N cards of your library, or, if there are fewer than N cards in your library, you may reveal all
+     * the cards in your library. If you reveal cards from your library this way, you may cast any of
+     * those cards with the same name as this spell without paying their mana costs, then put all revealed
+     * cards not cast this way on the bottom of your library in any order."
+     *
+     * "This spell" is the triggering spell, by the name it was cast with: countering it changes nothing.
+     * The cards are cast straight from the library, so a match that can't be cast (no legal target) goes
+     * to the bottom with the rest. Cards wire it with the `ripple(n)` builder; the engine runs it for
+     * ripple granted by [com.wingedsheep.sdk.scripting.GrantKeywordToOwnSpells].
+     */
+    fun ripple(n: Int): Effect {
+        require(n > 0) { "Ripple needs a positive N, got $n" }
+        val cards = if (n == 1) "card" else "$n cards"
+        return Effects.May(
+            namedPattern("Ripple $n") {
+                val revealed = gather(CardSource.TopOfLibrary(DynamicAmount.Fixed(n)), revealed = true, name = "ripple_revealed")
+                val sameName = filter(
+                    revealed, GameObjectFilter.Any.sharingNameWith(EffectTarget.TriggeringEntity), name = "ripple_matches"
+                )
+                val cast = castSpellsForFreeTracked(sameName, fromLibrary = true)
+                toLibraryBottom(exclude(revealed, minus = cast, name = "ripple_rest"))
+            },
+            descriptionOverride = "You may reveal the top $cards of your library. You may cast spells with the " +
+                "same name as this spell from among those cards without paying their mana costs. Put the rest on " +
+                "the bottom of your library.",
         )
     }
 

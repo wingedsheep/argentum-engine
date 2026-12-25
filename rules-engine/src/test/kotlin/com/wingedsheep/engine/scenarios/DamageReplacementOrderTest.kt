@@ -38,7 +38,7 @@ class DamageReplacementOrderTest : FunSpec({
     }
     val double = host("Order Doubler", DoubleDamage(appliesTo = EventPattern.DamageEvent()))
     val half = host("Order Halver", HalveDamage(appliesTo = EventPattern.DamageEvent()))
-    val cap = host("Order Cap", CapDamage(2, EventPattern.DamageEvent()))
+    val cap = host("Order Cap", SetDamageAmount(2, EventPattern.DamageEvent(amount = AmountFilter.AtLeast(3))))
     val threshold = host("Order Threshold", PreventDamage(appliesTo = EventPattern.DamageEvent(
         amount = AmountFilter.AtLeast(4)
     )))

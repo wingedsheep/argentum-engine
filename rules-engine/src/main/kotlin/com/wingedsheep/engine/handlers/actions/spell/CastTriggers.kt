@@ -11,6 +11,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.FlashTypeGrants
+import com.wingedsheep.engine.mechanics.ObjectNames
 import com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver
 import com.wingedsheep.engine.mechanics.stack.StackResolver
 import com.wingedsheep.engine.state.GameState
@@ -58,6 +59,7 @@ internal class CastSpellOnStack(
  * The abilities that trigger on, and the one-shot riders consumed by, the casting of a spell — the
  * things the cast itself sets off rather than an event the settle boundary detects:
  *
+ * - cascade (CR 702.85) and ripple (CR 702.60) granted to the spell;
  * - copy triggers: storm (CR 702.40), conspire (CR 702.78), casualty (CR 702.153),
  *   replicate (CR 702.56);
  * - riders carried by the mana that paid (Cavern of Souls, Path of Ancestry, Pyromancer's Goggles, Scaled Nurturer,
@@ -99,7 +101,12 @@ internal class CastTriggers(
             objectReferences = ObjectReferenceEnvironment(captured = true, origin = self, source = self, triggering = self),
             sourceName = spell.cardComponent.name,
             controllerId = action.playerId,
-            triggerContext = TriggerContext(triggeringEntityId = action.cardId, triggeringPlayerId = action.playerId)
+            triggerContext = TriggerContext(
+                triggeringEntityId = action.cardId,
+                triggeringPlayerId = action.playerId,
+                // Kept for when the spell leaves the stack first; blank for a nameless (face-down) spell.
+                triggeringSpellName = state.getEntity(action.cardId)?.let { ObjectNames.of(it) }.orEmpty(),
+            )
         )
     }
 
@@ -162,14 +169,18 @@ internal class CastTriggers(
         val action = spell.action
         val cardDef = spell.cardDef ?: return emptyList()
         val spellEffect = cardDef.script.spellEffect
-        // A printed cascade is a self-cast trigger in the card definition. Add one separate
-        // trigger for each grant, including on a face-down spell cast from a covered zone.
+        // A printed cascade or ripple is a self-cast trigger in the card definition. Add one separate
+        // trigger for each grant (CR 702.60b, 702.85c), including on a face-down spell cast from a covered zone.
         val grantedCascade = List(grantedKeywordResolver.countGrants(
             state, action.playerId, cardDef, Keyword.CASCADE, action.cardId,
         )) {
             selfTrigger(state, spell, "cascade", com.wingedsheep.sdk.scripting.effects.CascadeEffect, "Cascade")
         }
-        if (action.castFaceDown) return grantedCascade
+        val grantedRipple = grantedKeywordResolver.grantParameters(
+            state, action.playerId, cardDef, Keyword.RIPPLE, action.cardId,
+        ).filterNotNull().map { n -> selfTrigger(state, spell, "ripple", Patterns.Mechanic.ripple(n), "Ripple $n") }
+        val granted = grantedCascade + grantedRipple
+        if (action.castFaceDown) return granted
         val name = spell.cardComponent.name
 
         val conspire = if (action.conspiredCreatures.isNotEmpty()) {
@@ -188,7 +199,7 @@ internal class CastTriggers(
         val storm = List(stormInstances(state, action, cardDef)) {
             selfTrigger(state, spell, "storm", copyEffect(spell, spellEffect, stormCount), "Storm — copy $name $stormCount time(s)")
         }
-        return conspire + casualty + replicate + storm + grantedCascade
+        return conspire + casualty + replicate + storm + granted
     }
 
     private fun stormInstances(state: GameState, action: CastSpell, cardDef: CardDefinition): Int {

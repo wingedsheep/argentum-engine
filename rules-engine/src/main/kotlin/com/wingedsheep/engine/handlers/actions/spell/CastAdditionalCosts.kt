@@ -189,9 +189,12 @@ class CastAdditionalCosts(
         // owed only when that grant is the permission the cast goes through.
         zoneResolver.graveyardGrantAdditionalCost(state, action)?.let { add(it) }
 
-        // Gwenom: pay-life additional cost for a spell cast from the top of the library.
-        zoneResolver.topOfLibraryAlternativeGrant(state, action.playerId, action.cardId)
-            ?.additionalCost?.let { add(it) }
+        // Gwenom: pay-life additional cost for a spell cast from the top of the library. A card that may
+        // itself be cast free (a ripple match on top of the library) goes through that permission instead.
+        if (!zoneResolver.hasOwnFreeCastPermission(state, action.playerId, action.cardId)) {
+            zoneResolver.topOfLibraryAlternativeGrant(state, action.playerId, action.cardId)
+                ?.additionalCost?.let { add(it) }
+        }
 
         // Falco Spara: a costed cast-from-top permission's additional cost ("by removing a counter
         // from a creature you control"), owed only when it is the permission the cast goes through.
