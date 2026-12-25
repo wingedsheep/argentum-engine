@@ -61,6 +61,53 @@ class UnlessPaidTest : RulesTest({
                 (gone(paid) to you.life) shouldBe (true to 15)
             }
         }
+        fact("a token's controller can still discard for its trigger after the token dies") {
+            val card = you.holds(land())
+            you.resolves(instant {
+                val upkeep = grantedTriggeredAbility {
+                    trigger = Triggers.you.beginningOf(Step.UPKEEP)
+                    effect = Effects.PayOrSuffer(Costs.pay.Discard(), suffer = Effects.LoseLife(5, EffectTarget.Controller))
+                }
+                effect = Effects.CreateToken(1, 1, creatureTypes = setOf("Elf"), triggeredAbilities = listOf(upkeep))
+            })
+            val token = you.tokens.single()
+            advanceTo(Step.UPKEEP, you)
+            you.does(token) { Effects.Destroy(it) }
+            state.getEntity(token.id) shouldBe null
+            decision!!.playerId shouldBe you.id
+            choose(card)
+            resolve()
+            card.inGraveyard shouldBe true
+            you.life shouldBe 20
+        }
+        for (pay in listOf(true, false)) {
+            fact("an opponent can ${if (pay) "pay" else "decline"} a token's exile cost after it disappears") {
+                val card = opponent.hasInGraveyard(land())
+                you.resolves(instant {
+                    val combat = grantedTriggeredAbility {
+                        trigger = Triggers.anOpponent.beginningOf(Step.BEGIN_COMBAT)
+                        effect = Effects.PayOrSuffer(
+                            cost = Costs.pay.Exile(zone = Zone.GRAVEYARD),
+                            player = EffectTarget.PlayerRef(Player.TriggeringPlayer),
+                            suffer = gainLife(2),
+                        )
+                    }
+                    effect = Effects.CreateToken(1, 1, creatureTypes = setOf("Elf"), triggeredAbilities = listOf(combat))
+                })
+                val token = you.tokens.single()
+                advanceTo(Step.BEGIN_COMBAT, opponent)
+                you.does(token) { Effects.Destroy(it) }
+                state.getEntity(token.id) shouldBe null
+                decision!!.playerId shouldBe opponent.id
+                if (pay) choose(card) else choose()
+                resolve()
+                card.zone shouldBe if (pay) Zone.EXILE else Zone.GRAVEYARD
+                holds(Conditions.CardsLeftGraveyardThisTurn(1), by = opponent) shouldBe pay
+                holds(Conditions.CardsPutIntoExileThisTurn()) shouldBe pay
+                you.life shouldBe if (pay) 20 else 22
+                opponent.life shouldBe 20
+            }
+        }
         rule("119.4", "life, unless there is too little to pay") {
             val source = you.controls(artifact { activatedAbility { cost = Costs.Free; effect = Effects.PayOrSuffer(Costs.pay.PayLife(12), suffer = Effects.LoseLife(5, EffectTarget.Controller)) } })
             fun again() { you.activates(source); resolve() }
