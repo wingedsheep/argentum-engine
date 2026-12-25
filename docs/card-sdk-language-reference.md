@@ -4840,9 +4840,10 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   has a caster but no `ControllerComponent`). Pair it with the same `Chooser` on the upstream
   `SelectFromCollection`, or the opponent would be handed the picker too. The default
   `Chooser.Controller` is every non-iterated card.
-- `CastAnyNumberFromCollectionWithoutPayingCostEffect(from, payManaCost = false, maxCasts = null, maxTotalManaValue = null, playLands = false, insteadOfGraveyard = null, storeCastTo = null)`
+- `CastAnyNumberFromCollectionWithoutPayingCostEffect(from, payManaCost = false, maxCasts = null, maxTotalManaValue = null, playLands = false, insteadOfGraveyard = null, storeCastTo = null, fromLibrary = false)`
   lets the controller cast spells one at a time during resolution. Use **`castSpellsForFree(pool)`**
-  inside a pipeline. Gather eligible cards from exile, hand, graveyard or sideboard first.
+  inside a pipeline. Gather eligible cards from exile, hand, graveyard or sideboard first. A card in a
+  library is passed over unless the step says `fromLibrary = true` (ripple casts straight from the revealed cards).
   The cast step skips lands. Apply any **per-card** limit upstream, as on Kotis, the Fangkeeper and
   Villainous Wealth. The controller may stop at any point. Uncast cards stay where they are
   with no permission to cast them later. Card-type timing restrictions are ignored. Each spell
@@ -6644,7 +6645,7 @@ with cards):
 | `run(effect)` | any other `Effect`, verbatim |
 | `castOneForFree(from, filter?, caster?, required?, showAllCards?, prompt?, selectedLabel?, remainderLabel?)` | Choose one castable face and cast it without paying its mana cost. The caster makes the choice. Optional by default. Set `required = true` to cast if able. |
 | `castSpellsForFree(from, maxCasts?, maxTotalManaValue?, insteadOfGraveyard?)` | Offer eligible spells one at a time. Combine a positive count, a nonnegative total mana value and a graveyard replacement independently. |
-| `castSpellsForFreeTracked(…)` | Same options, returning a fresh collection of spells cast in order, empty if none. |
+| `castSpellsForFreeTracked(…, fromLibrary = false)` | Same options, returning a fresh collection of spells cast in order, empty if none. `fromLibrary = true` casts cards still in the library. |
 | `runStoringCollection { key -> effect }` / `runStoringNumber { … }` / `runStoringChoice { … }` | a non-step effect that *writes* a slot under the key it is handed (`Effects.DestroyAll(filter, storeDestroyedAs = it)`, `Patterns.Exile.impulse(…, storeAs = it)`, `Effects.FlipCoins(…, storeHeadsAs = it)`), returning the typed handle |
 
 **`triggerCaptured`** — the collection a **batch trigger** already seeded for this resolution: the
@@ -15913,9 +15914,12 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
     grant. Storm (like conspire, casualty and replicate) also works on a **permanent spell**: its `StormCopyEffect`
     carries `spellEffect = null`, each copy resolves into a token permanent (CR 707.10f), and an Aura's enchant
     target is one of the spell's targets, so each copy may choose a new host — **Amphibian Downpour** is just
-    `keywords(FLASH, STORM)` + `auraTarget` + its statics. (Cascade-style granted keywords are instead modelled as a `youCastSpell(...)`-triggered `Effects.Cascade`
+    `keywords(FLASH, STORM)` + `auraTarget` + its statics. (Cascade can also be modelled as a `youCastSpell(...)`-triggered `Effects.Cascade`
     on the granter — see **Quandrix, the Proof** / Wildsear, Scouring Maw — since cascade is a cast trigger, not a
     cost keyword.)
+  - **RIPPLE** adds one ripple trigger for each matching grant, with that grant's `keywordParameter` as its N
+    (`GrantedKeywordResolver.grantParameters`), next to any the spell prints — **Thrumming Stone** =
+    `GrantKeywordToOwnSpells(RIPPLE, GameObjectFilter.Any, keywordParameter = 4)`.
   - **REBOUND** is read as the spell resolves (`NonPermanentSpellResolver.spellHasRebound`) — **Cast Through Time** =
     `GrantKeywordToOwnSpells(REBOUND, InstantOrSorcery)`; see the Rebound entry.
   - **Damage keywords on the spell object** (LIFELINK, DEATHTOUCH) — the noncombat-damage path
@@ -18093,6 +18097,14 @@ MacCready, Lamplight Mayor (granted).
   `fromZone = GRAVEYARD`; an unaffordable cost skips straight to the exile. Any "whenever … dies" ability that works
   from the graveyard needs its card there *before* the creature dies: it misses a creature dying alongside it, and one
   destroyed by the resolving spell that is only then put into the graveyard.
+- `Ripple` — "Ripple N (When you cast this spell, you may reveal the top N cards of your library. You may cast spells
+  with the same name as this spell from among those cards without paying their mana costs. Put the rest on the bottom
+  of your library.)" (CR 702.60, Coldsnap; Surging Flame). Display-only numeric keyword; wire it with `card { ripple(n) }`,
+  which adds `KeywordAbility.Numeric(RIPPLE, n)` plus a `Triggers.self.isCast()` trigger running
+  `Patterns.Mechanic.ripple(n)`: `May` → reveal the top N → `sharingNameWith(TriggeringEntity)` →
+  `castSpellsForFreeTracked(fromLibrary = true)` → the rest to the bottom in an order you choose. Each call is a separate
+  trigger (CR 702.60b). The name is the one the spell was cast with, so countering the spell first changes nothing, and
+  either half of a matching split card may be cast. To give it to other spells, see `GrantKeywordToOwnSpells`.
 - `Job select` — "Job select (When this Equipment enters, create a 1/1 colorless Hero creature token, then attach
   this to it.)" (Final Fantasy). Equipment keyword; display-only. Wire it with the `card { jobSelect() }` builder
   helper, which adds the keyword plus an `EntersBattlefield` triggered ability composing two existing primitives

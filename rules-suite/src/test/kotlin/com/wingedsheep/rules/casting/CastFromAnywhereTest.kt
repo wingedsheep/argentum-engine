@@ -253,6 +253,16 @@ class CastFromAnywhereTest : RulesTest({
             resolve()
             (aim.onBattlefield to you.creatures.size) shouldBe (true to 2)
         }
+        fact("half of a split card counts as one of up to N spells") {
+            opponent.controls(creature(0, 9))
+            val cards = List(2) { you.hasInGraveyard(split) }
+            you.does(Effects.Pipeline { castSpellsForFree(gather(Zone.GRAVEYARD, filter = Filter.Instant), maxCasts = 1) })
+            choose(cards[0])
+            chooseOption("Left")
+            decision shouldBe null
+            resolve()
+            you.life shouldBe 21
+        }
         castBy("a card found in a zone") {
             you.does(Effects.Pipeline { run(Effects.CastFromCollectionWithoutPayingCost(gather(CardSource.TopOfLibrary(Amount.Fixed(1))))) })
         }
