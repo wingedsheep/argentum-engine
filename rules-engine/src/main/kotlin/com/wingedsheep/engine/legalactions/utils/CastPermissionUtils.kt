@@ -1376,6 +1376,9 @@ class CastPermissionUtils(
      * is enforced by `EndedDurationExpiryCheck`, which physically removes the grant the moment
      * its condition fails.
      *
+     * An Aura's opt-out belongs to [activatingPlayerId]. Someone else may be allowed to
+     * activate the same ability, even without controlling [sourceId].
+     *
      * Callers should skip both mana and non-mana activated abilities of [sourceId] when this
      * returns true. Loyalty abilities of planeswalkers are not blocked (Cursed Totem's filter
      * is `Creature`); abilities of noncreature permanents that animate them into creatures
@@ -1390,6 +1393,7 @@ class CastPermissionUtils(
     fun isActivationPrevented(
         state: GameState,
         sourceId: EntityId,
+        activatingPlayerId: EntityId,
         abilityIsManaAbility: Boolean = false,
         abilityIsLoyaltyAbility: Boolean = false,
         hasTapSymbol: Boolean = false
@@ -1401,8 +1405,8 @@ class CastPermissionUtils(
             var context: PredicateContext? = null
             for (ability in cardDef.liveStaticAbilities(state, entityId)) {
                 val prevent = ability as? PreventActivatedAbilities ?: continue
-                if (prevent.maySacrificeToIgnore && com.wingedsheep.engine.mechanics.optout.StaticEffectOptOuts.ignored(
-                        state, projected.getController(sourceId), entityId
+                if (prevent.canIgnore && com.wingedsheep.engine.mechanics.optout.StaticEffectOptOuts.ignored(
+                        state, activatingPlayerId, entityId
                     )) continue
                 // "… can't be activated unless they're mana abilities" — exempt mana abilities.
                 if ((prevent.tapSymbolOnly && !hasTapSymbol) ||
@@ -1455,7 +1459,7 @@ class CastPermissionUtils(
 
     /**
      * True when either kind of activation prohibition forbids [activatingPlayerId] from activating
-     * an ability of [sourceId]: a who-blind [PreventActivatedAbilities] lock
+     * an ability of [sourceId]: a source-based [PreventActivatedAbilities] lock
      * ([isActivationPrevented] — Pithing Needle, Cursed Totem) or a who/when-scoped
      * [PlayersCantActivateAbilities] one ([isActivationPreventedForPlayer] — Grand Abolisher,
      * Yuriko). The single check for the activation paths that report one reason for both: cycling
@@ -1469,7 +1473,7 @@ class CastPermissionUtils(
         abilityIsManaAbility: Boolean = false,
         hasTapSymbol: Boolean = false
     ): Boolean =
-        isActivationPrevented(state, sourceId, abilityIsManaAbility, hasTapSymbol = hasTapSymbol) ||
+        isActivationPrevented(state, sourceId, activatingPlayerId, abilityIsManaAbility, hasTapSymbol = hasTapSymbol) ||
             isActivationPreventedForPlayer(state, sourceId, activatingPlayerId, abilityIsManaAbility)
 
     /**
@@ -1483,7 +1487,7 @@ class CastPermissionUtils(
      *
      * Grand Abolisher's activate clause flows through here: "During your turn, your opponents
      * can't activate abilities of artifacts, creatures, or enchantments." Mirrors
-     * [isActivationPrevented] (Cursed Totem's who/when-blind block), but additionally scopes by
+     * [isActivationPrevented] (Cursed Totem's source filter), but additionally scopes by
      * who is activating and when. Face-down permanents (no abilities) are skipped as granters.
      *
      * [abilityIsManaAbility] and [abilityIsLoyaltyAbility] say which kind of ability is being

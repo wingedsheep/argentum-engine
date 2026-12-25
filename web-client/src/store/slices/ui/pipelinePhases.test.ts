@@ -996,6 +996,35 @@ it('returns exactly the announced number of Swamps for Infernal Harvest', () => 
   })
 })
 
+describe('exiling cards to ignore a static effect', () => {
+  it('lets the payer replace the default three graveyard cards with their own selection', () => {
+    const info = castAction({
+      actionType: 'IgnoreStaticEffect',
+      action: { type: 'IgnoreStaticEffect', playerId: 'p1', sourceId: 'aura', exiledCards: ['a', 'b', 'c'] },
+      additionalCostInfo: {
+        costType: 'ExileFromGraveyard',
+        description: 'Exile 3 cards from your graveyard',
+        validExileTargets: ['a', 'b', 'c', 'd'],
+        exileMinCount: 3,
+        exileMaxCount: 3,
+      },
+    })
+    expect(computePhases(info)).toEqual([{ type: 'costPayment' }])
+    let captured: Record<string, unknown> | null = null
+    const store = {
+      startTargeting: (arg: Record<string, unknown>) => { captured = arg },
+    } as unknown as Parameters<typeof enterPhase>[3]
+    enterPhase({ type: 'costPayment' }, info, info.action, store)
+    expect(captured).toMatchObject({
+      validTargets: ['a', 'b', 'c', 'd'], minTargets: 3, maxTargets: 3, targetZone: 'Graveyard',
+    })
+    const picked = mergeResult(info.action, info, {
+      type: 'costPayment', costType: 'ExileFromGraveyard', selectedTargets: ['b' as never, 'c' as never, 'd' as never],
+    }, {} as never)
+    expect(picked).toEqual({ type: 'IgnoreStaticEffect', playerId: 'p1', sourceId: 'aura', exiledCards: ['b', 'c', 'd'] })
+  })
+})
+
 describe("sacrificing to ignore a static effect (Volrath's Curse)", () => {
   it('submits the picked permanent instead of the default one', () => {
     const info = castAction({

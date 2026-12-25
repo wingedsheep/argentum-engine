@@ -688,7 +688,9 @@ export function mergeResult(
         return { ...action, costTargetIds: selectedTargets }
       }
       if (action.type === 'IgnoreStaticEffect') {
-        return { ...action, sacrificeId: selectedTargets[0] ?? null }
+        return costType === 'ExileFromGraveyard'
+          ? { ...action, exiledCards: selectedTargets }
+          : { ...action, sacrificeId: selectedTargets[0] ?? null }
       }
       return action
     }

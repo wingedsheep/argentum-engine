@@ -14614,7 +14614,7 @@ staticAbility {
 - `PreventCycling` — "Players can't cycle cards." (Stabilizer)
 - Use `PreventActivatedAbilities(filter, tapSymbolOnly = true)` for Katabatic Winds. It restricts
   costs containing {T}, including mana abilities, while leaving other costs available.
-- `PreventActivatedAbilities(filter, abilities = ActivatedAbilityScope.ALL, anyZone = false, maySacrificeToIgnore = false)` — activated abilities of
+- `PreventActivatedAbilities(filter, abilities = ActivatedAbilityScope.ALL, anyZone = false, maySacrificeToIgnore = false, exileFromGraveyardToIgnore = 0)` — activated abilities of
   matching permanents can't be activated; loyalty abilities and animation costs that haven't yet
   produced a creature are unaffected. By default both mana and non-mana abilities are blocked
   (Cursed Totem → `GameObjectFilter.Creature`). `abilities` is the same `ActivatedAbilityScope` axis
@@ -14629,8 +14629,11 @@ staticAbility {
   `maySacrificeToIgnore = true`, on an Aura, is "That creature's controller may sacrifice a permanent of their choice
   for that player to ignore this effect until end of turn" (**Volrath's Curse**): an `IgnoreStaticEffect` special action
   (CR 116.2d) with `sacrificeId`, which also lifts the Aura's `CantAttack` / `CantBlock` for the turn.
-  Leave it off for a permanent-scoped filter — Cursed Totem's "activated abilities of creatures"
-  doesn't stop a creature card cycling from hand.
+  Alternatively, `exileFromGraveyardToIgnore = 3` (**Lost in Thought**) offers the enchanted permanent's
+  controller the same special action with three distinct cards from their own graveyard in `exiledCards`.
+  Only one payment method may be set. The player can pay whenever they have priority, even with a spell
+  waiting on the stack. They keep priority and only that player ignores this source until cleanup.
+  Leave `anyZone` off for a permanent-scoped filter. Cursed Totem doesn't stop a creature card cycling from hand.
   A lock that covers mana abilities holds on **every** path: the mana-ability enumerator drops the
   source, `ActivateAbilityHandler` refuses it, and auto-pay (`ManaSolver`, through
   `ManaAbilityActivationGate`) won't tap it — so a spell payable only through a locked mana creature

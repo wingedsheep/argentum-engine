@@ -8,6 +8,8 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.MayCastSelfFromZones
+import com.wingedsheep.sdk.scripting.ZoneScopedStaticAbility
 import com.wingedsheep.sdk.scripting.CostZone
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.EventPattern
@@ -82,6 +84,16 @@ object GraveyardSynergy {
     private val OWN_ZONE_FIELDS = setOf("zone", "zones")
 
     private val cache = ConcurrentHashMap<String, Boolean>()
+
+    /** A reason to keep this card in the graveyard itself, when choosing what to exile as a cost. */
+    internal fun worksFromGraveyard(card: CardDefinition): Boolean =
+        card.staticAbilities.any {
+            it is ZoneScopedStaticAbility && Zone.GRAVEYARD in it.activeZones ||
+                it is MayCastSelfFromZones && Zone.GRAVEYARD in it.zones
+        } || card.activatedAbilities.any { it.activateFromZone == Zone.GRAVEYARD } ||
+            card.triggeredAbilities.any { Zone.GRAVEYARD in it.activeZones } ||
+            card.keywordAbilities.any { it.keyword != Keyword.DELVE && it.keyword in GRAVEYARD_KEYWORDS } ||
+            card.keywords.any { it != Keyword.DELVE && it in GRAVEYARD_KEYWORDS }
 
     /** Whether [card] gets value from cards in its owner's graveyard. */
     fun isPayoff(card: CardDefinition): Boolean = cache.getOrPut(card.name) { Walk().visit(card) }

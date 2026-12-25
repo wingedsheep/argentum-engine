@@ -111,10 +111,10 @@ class ActivatedAbilityEnumerator(
             // abilities by kind (The Immortal Sun forbids only loyalty abilities, Overwhelming
             // Splendor all but them), so both are asked once per kind, below.
             val nonLoyaltyPrevented =
-                context.castPermissionUtils.isActivationPrevented(state, entityId) ||
+                context.castPermissionUtils.isActivationPrevented(state, entityId, playerId) ||
                     context.castPermissionUtils.isActivationPreventedForPlayer(state, entityId, playerId)
             val loyaltyPrevented by lazy {
-                context.castPermissionUtils.isActivationPrevented(state, entityId, abilityIsLoyaltyAbility = true) ||
+                context.castPermissionUtils.isActivationPrevented(state, entityId, playerId, abilityIsLoyaltyAbility = true) ||
                     context.castPermissionUtils.isActivationPreventedForPlayer(
                         state, entityId, playerId, abilityIsLoyaltyAbility = true
                     )
@@ -171,7 +171,7 @@ class ActivatedAbilityEnumerator(
             // "Activated abilities with {T} in their costs can't be activated" (Katabatic Winds). A
             // loyalty ability's cost is its loyalty symbol, so the ordinary kind is the only one to ask.
             val tapAbilitiesPrevented by lazy(LazyThreadSafetyMode.NONE) {
-                context.castPermissionUtils.isActivationPrevented(state, entityId, hasTapSymbol = true)
+                context.castPermissionUtils.isActivationPrevented(state, entityId, playerId, hasTapSymbol = true)
             }
             for (ability in nonManaAbilities) for (payPrintedCost in
                 if (context.castPermissionUtils.mayPayZeroForFirst(state, playerId, ability.onceOnlyKind))
@@ -1564,7 +1564,7 @@ class ActivatedAbilityEnumerator(
             val cardComponent = container.get<CardComponent>() ?: continue
             if (container.has<FaceDownComponent>()) continue
             if (projected.hasLostAllAbilities(entityId)) continue
-            if (context.castPermissionUtils.isActivationPrevented(state, entityId)) continue
+            if (context.castPermissionUtils.isActivationPrevented(state, entityId, playerId)) continue
             if (context.castPermissionUtils.isActivationPreventedForPlayer(state, entityId, playerId)) continue
 
             // By definition id, not name — see enumerateOwnPermanents. An opponent's renamed copy
@@ -1580,7 +1580,7 @@ class ActivatedAbilityEnumerator(
             val textReplacement = TextChanges.merge(context.globalTextChanges, container.get<TextReplacementComponent>())
 
             val tapAbilitiesPrevented by lazy(LazyThreadSafetyMode.NONE) {
-                context.castPermissionUtils.isActivationPrevented(state, entityId, hasTapSymbol = true)
+                context.castPermissionUtils.isActivationPrevented(state, entityId, playerId, hasTapSymbol = true)
             }
             for (ability in anyPlayerAbilities) {
                 if (ability.cost.hasTapCost() && tapAbilitiesPrevented) continue

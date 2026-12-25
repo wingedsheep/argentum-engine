@@ -1624,8 +1624,8 @@ class Strategist(
 
     /**
      * The affordable offers to pay a static ability's opt-out cost (CR 116.2d — Leonin Arbiter's
-     * {2}). Never "meaningful" on their own, so [candidatesFrom] drops them; they are candidates
-     * only so [optOutFollowUps] can price the play the payment lets through.
+     * {2}). [candidatesFrom] already keeps Aura payments that can free a blocker. Include the
+     * mana-only offers too so [optOutFollowUps] can price the play the payment lets through.
      */
     private fun optOutOffers(legalActions: List<LegalAction>): List<LegalAction> =
         legalActions.filter { it.action is IgnoreStaticEffect && it.affordable }
@@ -2794,6 +2794,9 @@ class Strategist(
      * projected controller/type/counter legality.
      */
     private fun withAutomaticPayments(state: GameState, action: LegalAction): GameAction {
+        if (action.action is IgnoreStaticEffect) {
+            return SelectionCostPayment.withPlainCosts(state, action, action.action, intents)
+        }
         // Crew N / Saddle N: the enumerator offers the activation with no creatures named, and the
         // handler refuses an empty crew, so these were "illegal once materialized" and silently
         // dropped — the AI never crewed a Vehicle or saddled a Mount (2026-10-31 review, game
@@ -2819,7 +2822,6 @@ class Strategist(
             is CastSpell -> gameAction.playerId
             is ActivateAbility -> gameAction.playerId
             is CycleCard -> gameAction.playerId
-            is IgnoreStaticEffect -> gameAction.playerId
             else -> null
         }
         val cheapestFirst = SelectionCostPayment.CandidateOrder(
@@ -2874,7 +2876,6 @@ class Strategist(
             is CastSpell -> gameAction.copy(additionalCostPayment = payment)
             is ActivateAbility -> gameAction.copy(costPayment = payment)
             is CycleCard -> gameAction.copy(costPayment = payment)
-            is IgnoreStaticEffect -> gameAction.copy(sacrificeId = payment.sacrificedPermanents.firstOrNull())
             else -> gameAction
         }
     }

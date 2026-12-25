@@ -699,7 +699,9 @@ data class IgnoreStaticEffect(
     override val playerId: EntityId,
     val sourceId: EntityId,
     val paymentStrategy: PaymentStrategy = PaymentStrategy.AutoPay,
-    val sacrificeId: EntityId? = null
+    val sacrificeId: EntityId? = null,
+    /** The cards the payer chose from their graveyard instead of sacrificing a permanent. */
+    val exiledCards: List<EntityId> = emptyList(),
 ) : GameAction
 
 /**

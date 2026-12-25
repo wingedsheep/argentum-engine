@@ -4,15 +4,14 @@ import com.wingedsheep.engine.core.IgnoreStaticEffect
 import com.wingedsheep.engine.event.canTakePlayerActionAtPriority
 import com.wingedsheep.engine.mechanics.optout.StaticEffectOptOuts
 import com.wingedsheep.engine.legalactions.ActionEnumerator
-import com.wingedsheep.engine.legalactions.AdditionalCostData
 import com.wingedsheep.engine.legalactions.EnumerationContext
 import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.state.components.identity.CardComponent
 
 /**
  * Enumerates the CR 116.2d special action: pay a static ability's opt-out cost to ignore that
- * permanent's effect until end of turn (Leonin Arbiter's {2}). A sacrifice (Volrath's Curse) is one
- * offer whose permanent the player picks as the cost; the action names a legal one by default.
+ * permanent's effect until end of turn (Leonin Arbiter's {2}). For an Aura the player
+ * chooses the payment from one offer. The action names a legal selection by default.
  *
  * One offer per battlefield permanent whose prohibition binds the player and that they haven't
  * paid for yet this turn ([StaticEffectOptOuts.ignoreCost] answers both), any time they have
@@ -29,17 +28,17 @@ class IgnoreStaticEffectEnumerator : ActionEnumerator {
         // Every permanent, not only the player's own: an opponent's Leonin Arbiter binds them too.
         for (sourceId in state.getBattlefield()) {
             val name = state.getEntity(sourceId)?.get<CardComponent>()?.name ?: continue
-            val sacrifices = StaticEffectOptOuts.sacrificeOptions(state, playerId, sourceId, context.cardRegistry)
-            if (sacrifices.isNotEmpty()) {
+            val payment = StaticEffectOptOuts.cardPayment(state, playerId, sourceId, context.cardRegistry)
+            if (payment != null) {
                 result += LegalAction(
                     actionType = "IgnoreStaticEffect",
-                    description = "Sacrifice a permanent: ignore $name's effect this turn",
-                    action = IgnoreStaticEffect(playerId, sourceId, sacrificeId = sacrifices.first()),
-                    additionalCostInfo = AdditionalCostData(
-                        description = "Sacrifice a permanent",
-                        costType = "SacrificePermanent",
-                        validSacrificeTargets = sacrifices,
-                    )
+                    description = "${payment.description}: ignore $name's effect this turn",
+                    action = IgnoreStaticEffect(
+                        playerId, sourceId,
+                        sacrificeId = payment.validSacrificeTargets.firstOrNull(),
+                        exiledCards = payment.validExileTargets.take(payment.exileMinCount),
+                    ),
+                    additionalCostInfo = payment,
                 )
             }
             val cost = StaticEffectOptOuts.ignoreCost(state, playerId, sourceId) ?: continue

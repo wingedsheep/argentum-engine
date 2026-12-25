@@ -1436,8 +1436,20 @@ data class PreventActivatedAbilities(
     /** Only activations with the source's own {T} symbol in their costs. */
     val tapSymbolOnly: Boolean = false,
     /** The enchanted permanent's controller can ignore this source's restrictions for this turn. */
-    val maySacrificeToIgnore: Boolean = false
+    val maySacrificeToIgnore: Boolean = false,
+    /** Alternatively, the enchanted permanent's controller may exile this many cards from their graveyard. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val exileFromGraveyardToIgnore: Int = 0,
 ) : StaticAbility {
+    init {
+        require(exileFromGraveyardToIgnore >= 0 && (!maySacrificeToIgnore || exileFromGraveyardToIgnore == 0)) {
+            "An Aura can offer one cost to ignore its restrictions: sacrifice a permanent or exile a positive number of cards"
+        }
+    }
+
+    val canIgnore: Boolean get() = maySacrificeToIgnore || exileFromGraveyardToIgnore > 0
+
     override val description: String = if (tapSymbolOnly) {
         "${abilities.phrase.replaceFirstChar { it.uppercase() }} of ${filter.description} with {T} in their costs can't be activated"
     } else when (abilities) {

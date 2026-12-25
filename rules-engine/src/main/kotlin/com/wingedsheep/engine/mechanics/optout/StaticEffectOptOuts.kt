@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.mechanics.optout
 
 import com.wingedsheep.engine.handlers.effects.library.LibrarySearchRestrictions
+import com.wingedsheep.engine.legalactions.AdditionalCostData
 import com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
@@ -15,7 +16,7 @@ import com.wingedsheep.sdk.scripting.PreventActivatedAbilities
 /**
  * Costs and eligibility for special actions that end a continuous effect (CR 116.2c)
  * or let a player ignore one for the turn (CR 116.2d). The enumerator and handler
- * use the same checks for mana payments and permanent sacrifices.
+ * use the same eligibility checks and payment choices.
  */
 object StaticEffectOptOuts {
 
@@ -37,17 +38,40 @@ object StaticEffectOptOuts {
         return state.objectRef(sourceId) in ignored.sources
     }
 
-    fun sacrificeOptions(
+    /** A single cost picker on the Aura, only for the current controller of its host. */
+    fun cardPayment(
         state: GameState, playerId: EntityId, sourceId: EntityId, registry: CardRegistry
-    ): List<EntityId> {
-        val source = state.getEntity(sourceId) ?: return emptyList()
-        val host = source.get<AttachedToComponent>()?.targetId ?: return emptyList()
-        if (sourceId !in state.getBattlefield() || state.projectedState.getController(host) != playerId ||
-            state.projectedState.hasLostAllAbilities(sourceId) || ignored(state, playerId, sourceId)) return emptyList()
-        val abilities = source.faceUpCardDefinition(registry)?.staticAbilities ?: return emptyList()
-        if (abilities.none { it is PreventActivatedAbilities && it.maySacrificeToIgnore }) return emptyList()
-        return state.projectedState.getBattlefieldControlledBy(playerId).filter {
-            SacrificeCostLegality.canSacrificeForCost(state, it)
+    ): AdditionalCostData? {
+        val source = state.getEntity(sourceId) ?: return null
+        val host = source.get<AttachedToComponent>()?.targetId ?: return null
+        val projected = state.projectedState
+        if (sourceId !in state.getBattlefield() || projected.getController(host) != playerId ||
+            projected.hasLostAllAbilities(sourceId) || ignored(state, playerId, sourceId)) return null
+        val lock = source.faceUpCardDefinition(registry)?.staticAbilities?.firstOrNull {
+            it is PreventActivatedAbilities && it.canIgnore
+        } as? PreventActivatedAbilities ?: return null
+
+        if (lock.maySacrificeToIgnore) {
+            val sacrifices = projected.getBattlefieldControlledBy(playerId).filter {
+                SacrificeCostLegality.canSacrificeForCost(state, it)
+            }
+            if (sacrifices.isEmpty()) return null
+            return AdditionalCostData(
+                description = "Sacrifice a permanent",
+                costType = "SacrificePermanent",
+                validSacrificeTargets = sacrifices,
+            )
         }
+
+        val count = lock.exileFromGraveyardToIgnore
+        val cards = state.getGraveyard(playerId)
+        if (cards.size < count) return null
+        return AdditionalCostData(
+            description = if (count == 1) "Exile a card from your graveyard" else "Exile $count cards from your graveyard",
+            costType = "ExileFromGraveyard",
+            validExileTargets = cards,
+            exileMinCount = count,
+            exileMaxCount = count,
+        )
     }
 }
