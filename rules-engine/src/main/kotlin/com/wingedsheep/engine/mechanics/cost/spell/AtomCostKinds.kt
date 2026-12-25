@@ -67,7 +67,7 @@ internal fun handCandidates(
 ): List<EntityId> {
     val handCards = state.getZone(ZoneKey(playerId, Zone.HAND)).filter { it != castCardId }
     if (filter == GameObjectFilter.Any) return handCards
-    val predicateContext = PredicateContext(controllerId = playerId)
+    val predicateContext = PredicateContext(controllerId = playerId, sourceId = castCardId)
     return handCards.filter {
         predicateEvaluator.matches(state, state.projectedState, it, filter, predicateContext)
     }
@@ -254,7 +254,7 @@ internal object DiscardCostKind : SpellCostKind<CostAtom.Discard> {
             return "You must discard ${cost.count} card(s) to cast this spell"
         }
         val handCards = state.getZone(ZoneKey(check.playerId, Zone.HAND))
-        val context = PredicateContext(controllerId = check.playerId)
+        val context = PredicateContext(controllerId = check.playerId, sourceId = check.action.cardId)
         for (cardId in discarded) {
             if (cardId !in handCards) {
                 return "Card to discard is not in your hand"

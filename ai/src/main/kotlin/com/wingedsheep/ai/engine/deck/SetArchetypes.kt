@@ -407,6 +407,22 @@ object SetArchetypes {
                     "Force difficult blocks with Ranger en-Vec and Talon Sliver. Buy back Elvish Fury to keep winning combat."),
             )
         ),
+        "STH" to SetSynergies(
+            setCode = "STH",
+            setName = "Stronghold",
+            archetypes = listOf(
+                Archetype("Protected Flyers", listOf(Color.WHITE, Color.BLUE),
+                    "Hold the ground with Wall of Tears and attack with Cloud Spirit. Use Crystalline Sliver to protect Slivers once your targeted tricks have resolved."),
+                Archetype("Evasion and Escape", listOf(Color.BLUE, Color.BLACK),
+                    "Use Dauthi Trapper to sneak past blockers. Keep life in reserve to return a Sliver in response to removal."),
+                Archetype("Sacrifice and Burn", listOf(Color.BLACK, Color.RED),
+                    "Make tokens with Lab Rats to feed Stronghold Assassin. Sacrifice blocked Slivers to Acidic Sliver to deal the final points."),
+                Archetype("Pressure and Pump", listOf(Color.RED, Color.GREEN),
+                    "Attack with Spined Sliver and Spike Worker. Move counters after blocks and keep Shock ready for a larger blocker."),
+                Archetype("Damage Control", listOf(Color.GREEN, Color.WHITE),
+                    "Redirect damage from Warrior en-Kor to Wall of Blossoms. Grow your attackers with Spike counters and cash in a doomed Sliver for life."),
+            )
+        ),
         "FUT" to SetSynergies(
             setCode = "FUT",
             setName = "Future Sight",

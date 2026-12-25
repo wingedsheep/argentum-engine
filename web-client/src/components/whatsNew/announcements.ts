@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-sth',
+    date: '2026-12-24',
+    kind: 'set',
+    setCode: 'STH',
+    title: 'Stronghold is complete',
+    body:
+      "Redirect damage with the en-Kor, pass counters between creatures with Spikes or draft a pair of Slivers. All 143 cards are available.",
+    tryIf: 'combat tricks and creature synergies',
+  },
+  {
     id: 'set-tmp',
     date: '2026-12-24',
     kind: 'set',

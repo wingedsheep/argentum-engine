@@ -37,7 +37,8 @@ class StateBasedActionChecker(
      * destruction replaced by "instead sacrifice this Aura and that land gains indestructible"
      * (Crackling Emergence). It is part of the same event, so it runs before the next pass looks.
      */
-    private val effectExecutor: ((GameState, Effect, EffectContext) -> EffectResult)? = null
+    private val effectExecutor: ((GameState, Effect, EffectContext) -> EffectResult)? = null,
+    private val cards: com.wingedsheep.engine.registry.CardRegistry? = null
 ) {
     /**
      * Backward-compatible constructor used by existing call sites.
@@ -53,7 +54,10 @@ class StateBasedActionChecker(
          */
         finishAbandonedResolution: (GameState) -> ExecutionResult,
         effectExecutor: ((GameState, Effect, EffectContext) -> EffectResult)? = null
-    ) : this(buildDefaultRegistry(zones, decisionHandler, cardRegistry, finishAbandonedResolution), effectExecutor)
+    ) : this(buildDefaultRegistry(zones, decisionHandler, cardRegistry, finishAbandonedResolution), effectExecutor, cardRegistry)
+
+    fun refreshText(state: GameState): GameState =
+        cards?.let { GraveyardText.refresh(state, it) } ?: state
 
     /**
      * Check and apply all state-based actions until none apply.
@@ -100,6 +104,7 @@ class StateBasedActionChecker(
                 return ExecutionResult.success(drawnState, allEvents + drawEvent)
             }
 
+            currentState = refreshText(currentState)
             val result = checkOnce(currentState, pendingTriggerSources)
 
             // If an SBA needs player input (e.g., legend rule choice), return paused; if one was

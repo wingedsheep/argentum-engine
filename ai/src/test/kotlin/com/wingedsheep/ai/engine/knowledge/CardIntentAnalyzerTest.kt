@@ -41,6 +41,19 @@ class CardIntentAnalyzerTest : ScenarioTestBase() {
     )
 
     init {
+        test("Cannibalize removes one creature but can profitably target either side") {
+            intentOf("Cannibalize").tags shouldContain IntentTag.REMOVAL
+            TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard("Cannibalize")) shouldBe
+                listOf(TargetPolarity.FLEXIBLE)
+        }
+
+        test("untapping before forcing a block leaves Provoke a combat window") {
+            ExpiringGrantWindow.readsCantripLever(cardRegistry.requireCard("Provoke").spellEffect!!) shouldBe true
+            ExpiringGrantWindow.hasExpiringReading(
+                cardRegistry.requireCard("Change of Heart").spellEffect!!, creatureGrants = false
+            ) shouldBe true
+        }
+
         test("sacrificing the unpaid picks from an each-player loop is removal") {
             intentOf("Tariff").tags shouldContain IntentTag.REMOVAL
         }

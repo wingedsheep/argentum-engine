@@ -240,6 +240,14 @@ internal class CardActiveEffectsProjector(
     private fun textBoxExchangeBadges(state: GameState, entityId: EntityId): List<ClientCardEffect> {
         val exchange = state.getEntity(entityId)?.get<TextBoxExchangeComponent>() ?: return emptyList()
         val text = exchange.textOf.oracleText.ifBlank { "no rules text" }
+        if (exchange.fromGraveyard) return listOf(
+            ClientCardEffect(
+                effectId = "graveyard_full_text",
+                name = exchange.textOf.name,
+                description = "${exchange.ownCard.name} has the full text of ${exchange.textOf.name}: $text",
+                icon = "text-change"
+            )
+        )
         return listOf(
             ClientCardEffect(
                 effectId = "text_box_exchanged",

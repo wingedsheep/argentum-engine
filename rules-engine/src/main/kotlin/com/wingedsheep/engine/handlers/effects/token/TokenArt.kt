@@ -129,6 +129,7 @@ object TokenArt {
             // Scryfall token typed plain Spawn (Warhammer 40,000 Commander).
             "Spawn" to "https://cards.scryfall.io/art_crop/front/b/c/bc938f2e-2d6e-4afd-9a88-34eeaf0b51e3.jpg?1783920661",
             "Spider" to "https://cards.scryfall.io/art_crop/front/7/d/7df0de51-8d05-475a-832e-de8a0f60849e.jpg?1562279134",
+            "Spike" to "https://cards.scryfall.io/art_crop/front/2/7/2713de6c-b754-435c-8d11-5215fd602a40.jpg?1783946546", // Spike Worker (STH)
             "Spirit" to "https://cards.scryfall.io/art_crop/front/1/4/14ef4815-3dfe-47b3-ad81-1506925280d3.jpg?1561756700",
             "Squirrel" to "https://cards.scryfall.io/art_crop/front/5/a/5a6ec62e-0e9b-4312-bfe8-cc85d76fd9e0.jpg?1721425294",
             "Thopter" to "https://cards.scryfall.io/art_crop/front/7/8/78e52380-13a1-44fe-b762-e71261cac3d0.jpg?1738355254",

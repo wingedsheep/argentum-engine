@@ -76,6 +76,7 @@ class ChangeTargetExecutor(
         effect.newTarget?.let { fixed ->
             val newTargetId = context.resolveTarget(fixed, state) ?: return EffectResult.success(state)
             if (effect.newTargetMustBePlayer && newTargetId !in state.turnOrder) return EffectResult.success(state)
+            if (!passesNewTargetFilter(state, effect, newTargetId, context)) return EffectResult.success(state)
             if (effect.changes == ChangedTargets.ALL) {
                 if (newTargetId !in judge.legalForEveryTarget()) return EffectResult.success(state)
                 return replaceTargetSlots(state, spellEntityId, spellTargets.indices.toList(), newTargetId)
@@ -105,6 +106,7 @@ class ChangeTargetExecutor(
         if (effect.newTargetMustBePlayer) {
             legalNewTargets = legalNewTargets.filter { it in state.turnOrder }
         }
+        legalNewTargets = legalNewTargets.filter { passesNewTargetFilter(state, effect, it, context) }
 
         if (legalNewTargets.isEmpty()) {
             // No other legal targets to redirect to
@@ -135,6 +137,16 @@ class ChangeTargetExecutor(
         return EffectResult.propagatePause(
             decisionResult.state,
             decisionResult.events
+        )
+    }
+
+    /** "The new target must be a creature" (Silver Wyvern): a permanent on the battlefield (CR 109.2). */
+    private fun passesNewTargetFilter(
+        state: GameState, effect: ChangeTargetEffect, candidate: EntityId, context: EffectContext
+    ): Boolean {
+        val filter = effect.newTargetFilter ?: return true
+        return candidate in state.getBattlefield() && targetFinder.predicateEvaluator.matches(
+            state, state.projectedState, candidate, filter, PredicateContext.fromEffectContext(context)
         )
     }
 

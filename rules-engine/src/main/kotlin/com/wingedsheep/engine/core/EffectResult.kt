@@ -58,6 +58,15 @@ data class EffectResult(
     val pendingDecision: PendingDecision? get() = (outcome as? Outcome.Paused)?.decision
     val newState: GameState get() = state
 
+    /** The innermost resolving effect owns the move, including after a choice resumes. */
+    internal fun withDepartureController(controllerId: EntityId): EffectResult {
+        fun GameEvent.unattributed() = this is ZoneChangeEvent && isBattlefieldDeparture && movedByEffectController == null
+        if (events.none { it.unattributed() }) return this
+        return copy(events = events.map {
+            if (it is ZoneChangeEvent && it.unattributed()) it.copy(movedByEffectController = controllerId) else it
+        })
+    }
+
     fun toExecutionResult() =
         ExecutionResult(state, events, outcome)
 

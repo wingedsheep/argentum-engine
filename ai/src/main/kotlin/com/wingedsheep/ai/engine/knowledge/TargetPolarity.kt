@@ -635,6 +635,14 @@ object TargetPolarityAnalyzer {
         if (requirements.isEmpty()) return emptyList()
         if (effect == null) return requirements.map { TargetPolarity.UNKNOWN }
         val perSlot = List(requirements.size) { mutableListOf<TargetPolarity>() }
+        // A tutor for a namesake uses the target as a reference, without changing it.
+        for (gather in EffectWalker.leaves(effect).filterIsInstance<GatherCardsEffect>()) {
+            val library = gather.source as? CardSource.FromZone ?: continue
+            if (library.zone != Zone.LIBRARY) continue
+            for (same in library.filter.cardPredicates.filterIsInstance<CardPredicate.SharesNameWith>()) {
+                slotOf(same.entity, requirements)?.let { perSlot[it] += TargetPolarity.FLEXIBLE }
+            }
+        }
         // The normal leaf walk opens optional branches and loses who was offered
         // the choice. Soul Echo names an opponent only to choose a replacement.
         if (effect is GatedEffect) {
@@ -1088,7 +1096,10 @@ object TargetPolarityAnalyzer {
             // them to a graveyard or exile itself, to track what left: the single-target destroy or
             // exile it is, on every permanent slot. A blink that brings them back is not this.
             if (leaf is MoveCollectionEffect && removesChosenTargets(leaf, effect)) {
-                for (slot in permanentSlots(requirements)) perSlot[slot] += TargetPolarity.HARMFUL
+                val polarity = if (remainderCounters(leaf, effect) == TargetPolarity.BENEFICIAL) {
+                    TargetPolarity.FLEXIBLE
+                } else TargetPolarity.HARMFUL
+                for (slot in permanentSlots(requirements)) perSlot[slot] += polarity
             }
             // "Destroy target nonland permanent and all other permanents with the same name" (Maelstrom
             // Pulse, Sever the Bloodline) gathers the target and its namesakes in one board sweep.
@@ -2702,17 +2713,18 @@ object TargetPolarityAnalyzer {
      */
     internal fun removesChosenTargets(move: MoveCollectionEffect, effect: Effect): Boolean =
         (move.from in allChosenTargets(effect) || move.from in randomPicksOfChosenTargets(effect) ||
-            harmsBothParts(move, effect)) && removesForGood(move, effect)
+            remainderCounters(move, effect) != null) && removesForGood(move, effect)
 
-    // Retribution splits the chosen creatures. The selected creature is sacrificed and
-    // the remainder gets negative counters, so every legal choice hurts the target side.
-    private fun harmsBothParts(move: MoveCollectionEffect, effect: Effect): Boolean {
+    // Retribution hurts both piles. Cannibalize grows the survivor, so either side can be worth targeting.
+    private fun remainderCounters(move: MoveCollectionEffect, effect: Effect): TargetPolarity? {
         val leaves = EffectWalker.leaves(effect)
         val split = leaves.filterIsInstance<SelectFromCollectionEffect>().firstOrNull {
             it.storeSelected == move.from && it.storeRemainder != null && it.from in allChosenTargets(effect)
-        } ?: return false
-        return leaves.any { it is AddCountersToCollectionEffect && it.collectionName == split.storeRemainder &&
-            counterPolarity(it.counterType) == TargetPolarity.HARMFUL }
+        } ?: return null
+        return leaves.filterIsInstance<AddCountersToCollectionEffect>()
+            .firstOrNull { it.collectionName == split.storeRemainder }
+            ?.let { counterPolarity(it.counterType) }
+            ?.takeIf { it == TargetPolarity.BENEFICIAL || it == TargetPolarity.HARMFUL }
     }
 
     /**
@@ -4346,7 +4358,16 @@ object TargetPolarityAnalyzer {
         // creature dies, this Aura deals 3 damage to that creature's controller").
         for (ability in card.script.triggeredAbilities) prices += hostDeathCurseReadings(ability)
         for (ability in card.script.triggeredAbilities) readings += hostTapTriggerReadings(ability)
-        for (ability in card.script.triggeredAbilities) readings += hostAttackCopyReadings(ability)
+        for (ability in card.script.triggeredAbilities) {
+            readings += hostAttackCopyReadings(ability)
+            // Contempt taxes the enchanted attacker by bouncing it at end of combat.
+            if (ability.binding == TriggerBinding.ATTACHED && ability.trigger is EventPattern.AttackEvent &&
+                EffectWalker.leaves(ability.effect).any { delay ->
+                    delay is CreateDelayedTriggerEffect && delay.watchedTarget == EffectTarget.TriggeringEntity &&
+                        MoveToZoneEffect(EffectTarget.TriggeringEntity, Zone.HAND) in EffectWalker.leaves(delay.effect)
+                }
+            ) readings += TargetPolarity.HARMFUL
+        }
         for (ability in card.script.triggeredAbilities) readings += hostCopySourceReadings(ability)
         for (ability in card.script.triggeredAbilities) readings += hostTypeReferenceReadings(ability)
         for (ability in card.script.triggeredAbilities) readings += hostBlockPayoffReadings(ability)

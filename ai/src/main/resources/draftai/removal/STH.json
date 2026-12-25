@@ -1,0 +1,94 @@
+{
+  "Acidic Sliver": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Bullwhip": [
+    "removal",
+    "creature-removal"
+  ],
+  "Calming Licid": [
+    "removal",
+    "creature-removal"
+  ],
+  "Cannibalize": [
+    "removal",
+    "creature-removal"
+  ],
+  "Contempt": [
+    "removal",
+    "creature-removal"
+  ],
+  "Death Stroke": [
+    "removal",
+    "creature-removal"
+  ],
+  "Evacuation": [
+    "removal",
+    "creature-removal"
+  ],
+  "Fanning the Flames": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Flame Wave": [
+    "removal",
+    "creature-removal"
+  ],
+  "Fling": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Flowstone Blade": [
+    "removal",
+    "creature-removal"
+  ],
+  "Grave Pact": [
+    "removal",
+    "creature-removal"
+  ],
+  "Mogg Infestation": [
+    "removal",
+    "creature-removal"
+  ],
+  "Shard Phoenix": [
+    "removal",
+    "creature-removal"
+  ],
+  "Shock": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Skyshroud Archer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Smite": [
+    "removal",
+    "creature-removal"
+  ],
+  "Spitting Hydra": [
+    "removal",
+    "creature-removal"
+  ],
+  "Stronghold Assassin": [
+    "removal",
+    "creature-removal"
+  ],
+  "Thalakos Deceiver": [
+    "removal",
+    "creature-removal"
+  ],
+  "Torment": [
+    "removal",
+    "creature-removal"
+  ],
+  "Wall of Tears": [
+    "removal",
+    "creature-removal"
+  ]
+}

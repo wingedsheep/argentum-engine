@@ -1781,6 +1781,10 @@ Atomic effect factories. For library/zone manipulation, prefer the pipelines in 
   while the source controller still determines targeting permissions (Oath of Druids).
 - `Triggers.a(filter).leaves(destroyedByOpponent = true)` binds the triggering player to the controller of the
   spell or ability that destroyed the permanent. A sacrifice or lethal damage does not qualify.
+- `Triggers.a(filter).dies(movedByOpponentEffect = true)`: "whenever a spell or ability an opponent controls
+  causes a land to be put into your graveyard from the battlefield" (Sacred Ground). Wider than
+  `destroyedByOpponent`: any resolving instruction of an opponent's counts, a forced sacrifice included. A
+  cost and a state-based action (lethal damage) don't. It reads `ZoneChangeEvent.movedByEffectController`.
   `dies(recordedAs = key)` compares the departing battlefield object with a previous
   `Effects.RecordSourceObjects` record. A card that left and returned has a different identity.
 - `DynamicAmounts.opponentsAttackedThisCombat()` counts distinct opposing players attacked by the
@@ -13389,6 +13393,15 @@ staticAbility {
   `ActivateAbilityHandler`'s authoritative re-check. Combat's `AttackRestrictionRules` keeps its own plain
   haste check and never consults it; `SummoningSicknessGateEnforcementTest` fails the build if a new
   open-coded `has<SummoningSicknessComponent>()` gate appears outside the allowlisted files.
+- `flags(AbilityFlag.ATTACKER_CHOOSES_BLOCKERS)`: "the attacking player chooses how each creature blocks each
+  combat" (Invasion Plans). While a permanent with it is on the battlefield, the active player makes every
+  block declaration, still validated as the defending player's own. A turn-scoped grant such as Master
+  Warcraft's takes precedence. Pair with `MustBlock(GroupFilter.AllCreatures)` for the printed first line.
+- `flags(AbilityFlag.FULL_TEXT_OF_TOP_CREATURE)`: "as long as the top card of your graveyard is a creature
+  card, this creature has the full text of that card" (Volrath's Shapeshifter). It takes on the name, cost,
+  colors, types, abilities and power/toughness of that card and keeps its own printed activated abilities. A
+  text change, not a copy: copies of it copy the printed card. It enters with that card's "enters with"
+  replacements (CR 614.12), and a later change of text is not an entry. Engine: `GraveyardText`.
 - **Untap restriction flags** — granted via `GrantKeyword(AbilityFlag.X.name)` and read off projected keywords,
   so they vanish when the granting source leaves play. The two "can't untap" flags differ in *scope*:
   - `AbilityFlag.CANT_BECOME_UNTAPPED` — "can't become untapped" (Blossombind). The **stronger**
@@ -13909,6 +13922,11 @@ in the declare-blockers step, even before the turn-based block action has comple
   `ConditionalStaticAbility` wrappers. `staticAbility { ability = OpponentsMustAttackYou() }`.
   Use `OpponentsMustAttackYou(anyDefender = true)` for Seeker of Slaanesh. The opponent satisfies
   this requirement by attacking any legal player, planeswalker or battle with at least one creature.
+- `Effects.ChangeTarget(newTargetFilter = GameObjectFilter.Creature)`: "the new target must be a creature"
+  (Silver Wyvern). Limits the choice to permanents on the battlefield matching the filter, on top of the
+  spell's own legal targets. The player half is `newTargetMustBePlayer`. For "that targets only this creature"
+  or "only a player" (Rebound), pair `targetsOnly(…)` with `changes = ChangedTargets.ALL`, so a spell that
+  names its one object several times qualifies and moves as a whole.
 - `ChangeTargetEffect(newTargetMustBePlayer = false, onlyIfCurrentTargetIsController = false)` —
   "change the target of target spell or ability with a single target" (Willbender). The two knobs
   are Reflecting Mirror's printed restrictions: fire only when the spell's single target is *you*,

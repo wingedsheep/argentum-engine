@@ -445,7 +445,7 @@ internal object ExpiringGrantWindow {
         // sweep is the removal's question, so the leaf keeps it.
         if (payoffs.any {
                 it.kind in SHRINK_KINDS && it.kind != PayoffKind.STRIP && it.kind != PayoffKind.LURE &&
-                    it.kind != PayoffKind.FORCED_ATTACK &&
+                    it.kind != PayoffKind.FORCED_ATTACK && it.kind != PayoffKind.PREVENT_ATTACK &&
                     it.target == EffectTarget.IterationEntity
             }
         ) return false
@@ -484,7 +484,13 @@ internal object ExpiringGrantWindow {
             if (payoff.kind == PayoffKind.LURE) {
                 val lured = affectedBy(state, projected, playerId, payoff.target, sourceId, targets) ?: return false
                 return@none state.isActiveTurnFor(playerId) &&
-                    lured.any { projected.getController(it) != playerId && opposingCanStillBeBlockedOut(state, it) }
+                    lured.any { projected.getController(it) != playerId && opposingCanStillBeBlockedOut(state, it, payoff.untaps) }
+            }
+            if (payoff.kind == PayoffKind.PREVENT_ATTACK) {
+                val active = state.activePlayerId ?: return false
+                val affected = affectedBy(state, projected, playerId, payoff.target, sourceId, targets) ?: return false
+                return@none active != playerId && state.step in UNTIL_ATTACKERS_DECLARED &&
+                    CombatMath.getCreaturesThatCanAttack(state, projected, active).any { it in affected }
             }
             if (payoff.kind == PayoffKind.FORCED_ATTACK) {
                 val forced = affectedBy(state, projected, playerId, payoff.target, sourceId, targets) ?: return false
@@ -558,7 +564,7 @@ internal object ExpiringGrantWindow {
                 }
                 PayoffKind.LAND -> affected.any { canStillMatter(state, projected, playerId, it) }
                 PayoffKind.SHIELD, PayoffKind.SILENCE, PayoffKind.CONNECT, PayoffKind.STRIP, PayoffKind.ACTIVATION,
-                PayoffKind.LURE, PayoffKind.FORCED_ATTACK, PayoffKind.ENTRY, PayoffKind.GRAVEYARD_DRAIN,
+                PayoffKind.LURE, PayoffKind.FORCED_ATTACK, PayoffKind.PREVENT_ATTACK, PayoffKind.ENTRY, PayoffKind.GRAVEYARD_DRAIN,
                 PayoffKind.LIFE_GAIN_DRAIN -> true // answered above
                 PayoffKind.BORROW -> affected.any { projected.isCreature(it) } &&
                     (state.step in UNTIL_ATTACKERS_DECLARED || state.step in FIGHT_STILL_AHEAD ||
@@ -1187,9 +1193,9 @@ internal object ExpiringGrantWindow {
             (leaf.ability as? PreventActivatedAbilities)?.filter?.statePredicates?.contains(StatePredicate.IsSource) == true
 
     /** Whether a can't-block on an opposing [creature] still keeps it out of a block this turn. */
-    private fun opposingCanStillBeBlockedOut(state: GameState, creature: EntityId): Boolean {
+    private fun opposingCanStillBeBlockedOut(state: GameState, creature: EntityId, untaps: Boolean = false): Boolean {
         val entity = state.getEntity(creature) ?: return false
-        if (entity.has<TappedComponent>()) return false
+        if (!untaps && entity.has<TappedComponent>()) return false
         return when (state.step) {
             in UNTIL_ATTACKERS_DECLARED -> true
             Step.DECLARE_ATTACKERS -> state.getBattlefield().any { state.getEntity(it)?.has<AttackingComponent>() == true }
@@ -1832,6 +1838,9 @@ internal object ExpiringGrantWindow {
          */
         FORCED_ATTACK,
 
+        /** Stop an upcoming attack, even one the creature was required to make. */
+        PREVENT_ATTACK,
+
         /**
          * Control of a creature until end of turn — "gain control of target creature until end of
          * turn" (Threaten, Involuntary Employment, Sibling Rivalry). It goes home at cleanup, so it
@@ -1945,7 +1954,7 @@ internal object ExpiringGrantWindow {
 
     /** The opponent-side debuffs [nothingCanSpend] reads under `readShrinks` alone, without the grants. */
     private val SHRINK_KINDS = setOf(
-        PayoffKind.SHRINK, PayoffKind.SET_BASE, PayoffKind.RETYPE, PayoffKind.STRIP, PayoffKind.LURE, PayoffKind.FORCED_ATTACK,
+        PayoffKind.SHRINK, PayoffKind.SET_BASE, PayoffKind.RETYPE, PayoffKind.STRIP, PayoffKind.LURE, PayoffKind.FORCED_ATTACK, PayoffKind.PREVENT_ATTACK,
     )
 
     /** The payoffs [holds]' deferral holds for a later window this turn. */
@@ -2062,7 +2071,10 @@ internal object ExpiringGrantWindow {
                 // Checked against the payoffs' targets once the loop is done, and the grant is then
                 // judged as landing on an untapped creature ([Payoff.untaps]).
                 leaf is TapUntapEffect && !leaf.tap && leaf.target != EffectTarget.Self &&
-                    leaves.any { it is GrantKeywordEffect && it.duration == Duration.EndOfTurn && it.target == leaf.target } -> {
+                    leaves.any {
+                        (it is GrantKeywordEffect && it.duration == Duration.EndOfTurn && it.target == leaf.target) ||
+                            (it is MarkMustBlockEffect && it.target == leaf.target)
+                    } -> {
                     watchRiders += leaf.target
                     untapped += leaf.target
                 }
@@ -2344,6 +2356,10 @@ internal object ExpiringGrantWindow {
                 readShrinks && leaf is MarkMustBlockEffect && leaf.target != EffectTarget.Self &&
                     (leaf.duration == Duration.EndOfTurn || leaf.duration == Duration.EndOfCombat) ->
                     payoffs += Payoff(PayoffKind.LURE, leaf.target)
+                // Preventing an attack (Change of Heart) has the same deadline as forcing one.
+                readShrinks && leaf is CantAttackEffect && leaf.target != EffectTarget.Self &&
+                    leaf.duration == Duration.EndOfTurn ->
+                    payoffs += Payoff(PayoffKind.PREVENT_ATTACK, leaf.target)
                 // "Target creature attacks this turn if able" (Hustle): the lure's attacking twin,
                 // spent on their turn before attacks — see [PayoffKind.FORCED_ATTACK].
                 readShrinks && leaf is MarkMustAttackEffect && leaf.target != EffectTarget.Self &&
@@ -2366,7 +2382,7 @@ internal object ExpiringGrantWindow {
         if (borrowRiders > 0 && payoffs.none { it.kind == PayoffKind.BORROW }) return null
         if (watchRiders.any { watched -> payoffs.none { it.target == watched } }) return null
         return payoffs
-            .map { if (it.kind == PayoffKind.CREATURE && it.target in untapped) it.copy(untaps = true) else it }
+            .map { if ((it.kind == PayoffKind.CREATURE || it.kind == PayoffKind.LURE) && it.target in untapped) it.copy(untaps = true) else it }
             .ifEmpty { null }
     }
 

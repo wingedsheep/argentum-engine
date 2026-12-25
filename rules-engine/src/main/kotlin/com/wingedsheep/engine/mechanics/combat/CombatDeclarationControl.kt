@@ -5,6 +5,7 @@ import com.wingedsheep.engine.state.components.combat.AttackersDeclaredThisComba
 import com.wingedsheep.engine.state.components.combat.BlockersDeclaredThisCombatComponent
 import com.wingedsheep.engine.state.components.player.CombatDeclarationControlComponent
 import com.wingedsheep.engine.state.components.player.CombatDeclarationGrant
+import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.scripting.effects.CombatDeclaration
 import com.wingedsheep.sdk.model.EntityId
@@ -65,6 +66,11 @@ object CombatDeclarationControl {
             }
             .maxByOrNull { it.second }
             ?.first
+            ?: state.activePlayerId?.takeIf {
+                declaration == CombatDeclaration.BLOCKERS && state.getBattlefield().any { id ->
+                    state.projectedState.hasKeyword(id, AbilityFlag.ATTACKER_CHOOSES_BLOCKERS)
+                }
+            }
 
     /**
      * The player who takes over the declaration [playerId] owes right now, or null when [playerId]
