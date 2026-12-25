@@ -172,7 +172,7 @@ internal fun leftOver(before: GameState, after: GameState): String? {
     return marker ?: granted?.toString()
 }
 
-private val ONE_TURN = Regex("ThisTurn|^InAdditional|^AdditionalEndSteps|^IgnoresStatic|^SkippedTurnParts|^GraveyardPlayPermissionUsed")
+private val ONE_TURN = Regex("ThisTurn|^InAdditional|^AdditionalEndSteps|^IgnoresStatic|^SkippedTurnParts|^GraveyardPlayPermissionUsed|^Saddled|^CrewSaddle")
 
 /** A count that starts again at nothing. One that records its turn number can stay: it no longer counts. */
 private val RESET = Regex("""\w+\((\w+=(0|\[]|\{}|false|null)(, )?)+\)""")

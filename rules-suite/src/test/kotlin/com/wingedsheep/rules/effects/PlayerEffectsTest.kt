@@ -226,6 +226,12 @@ class PlayerEffectsTest : RulesTest({
             you.does(scout) { Effects.Explore(it) }
             (scout.counters() to you.life) shouldBe (1 to 21)
         }
+        fact("no cards, or no dice: nothing is asked and nothing happens") {
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.you.rollsDice(); effect = gainLife() } })
+            you.holds(land())
+            you.does(Effects.Discard(Amount.Fixed(0)) then Effects.RollDice(Amount.Fixed(0)))
+            (decision to you.life) shouldBe (null to 20)
+        }
     }
 
     section("Winning and losing") {

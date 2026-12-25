@@ -125,6 +125,17 @@ class TurnAndPermissionTest : RulesTest({
             bolt.zone shouldBe Zone.EXILE
             (you.life to opponent.life) shouldBe (20 to 20)
         }
+        rule("614.10a", "the next combat phase, then the one after that") {
+            repeat(2) { you.does(you) { Effects.SkipNextStepOrPhase(TurnPart.COMBAT_PHASE, it) } }
+            repeat(2) { you.does(Effects.AddCombatPhase) }
+            val bear = you.controls(creature(2, 2))
+            advanceTo(Step.DECLARE_ATTACKERS)
+            attack(bear)
+            combatDamage()
+            opponent.life shouldBe 18
+            advanceToNextTurn()
+            activePlayer shouldBe opponent
+        }
     }
 
     section("What a player can't do") {

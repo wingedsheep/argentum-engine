@@ -95,6 +95,13 @@ class CharacteristicStaticsTest : RulesTest({
             bear.subtypes shouldBe setOf("Elf")
             matching(Filter.Any.withSubtype("Elf")) shouldContain buried
         }
+        rule("105.3", "a new color replaces the old ones, for a land that becomes a creature") {
+            val grove = you.controls(land())
+            you.does(grove) { Effects.ChangeColor(it, setOf(Color.BLACK), Duration.Permanent) }
+            you.does(Effects.Nothing)
+            you.controls(static(AnimateLandGroup(filter = Group(Filter.Land.youControl()), power = 1, toughness = 1, colors = setOf(Color.GREEN))))
+            (grove.colors to grove.stats) shouldBe (setOf("GREEN") to (1 to 1))
+        }
     }
 
     section("Lands") {
@@ -193,6 +200,14 @@ class CharacteristicStaticsTest : RulesTest({
             resolveTop()
             choose(chosen)
             ((chosen has Keyword.FLYING) to (other has Keyword.FLYING)) shouldBe (true to false)
+        }
+        rule("113.12", "\"can't have\" beats a grant that came first, until it is over") {
+            val bird = you.controls(creature(1, 1))
+            you.does(bird) { Effects.GrantKeyword(Keyword.FLYING, it, Duration.Permanent) }
+            val web = opponent.controls(static(RemoveKeywordStatic(Keyword.FLYING, Group(Filter.Creature), cantHaveOrGain = true)))
+            (bird has Keyword.FLYING) shouldBe false
+            you.does(web) { Effects.Destroy(it) }
+            (bird has Keyword.FLYING) shouldBe true
         }
     }
 

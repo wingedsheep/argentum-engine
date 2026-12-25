@@ -213,6 +213,14 @@ class CounterTest : RulesTest({
             for (it in listOf(mowu, bear)) you.does(it) { target -> Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, target) }
             (mowu.counters() - entered to bear.counters()) shouldBe (2 to 1)
         }
+        fact("adapting for {1} at least, when the ability costs {2} less") {
+            you.controls(static(ReduceActivatedAbilityCost(filter = Group(Filter.Creature.youControl()), amount = Amount.Fixed(2), manaFloor = 1)))
+            val (cheap, dear) = listOf("{2}", "{4}").map { price -> you.controls(creature(1, 1) { activatedAbility { cost = Costs.Mana(price); effect = Effects.Adapt(1) } }) }
+            illegal { you.activates(cheap) }
+            you.activates(cheap, paying = "{1}")
+            illegal { you.activates(dear, paying = "{1}") }
+            you.activates(dear, paying = "{2}")
+        }
     }
 
     section("Moving and removing them") {

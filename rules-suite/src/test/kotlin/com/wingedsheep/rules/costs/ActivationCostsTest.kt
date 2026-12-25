@@ -135,6 +135,14 @@ class ActivationCostsTest : RulesTest({
             you.activates(bear)
             gained(2)
         }
+        rule("702.26d", "nothing on its battlefield side once it has phased out, not even being sacrificed") {
+            val efreet = you.controls(creature(2, 1) { activatedAbility { cost = Costs.Free; effect = Effects.SacrificeTarget(EffectTarget.Self) } })
+            you.activates(efreet)
+            opponent.does(efreet) { Effects.PhaseOut(it) }
+            resolve()
+            advanceToNextTurn(); advanceToNextTurn()
+            efreet.onBattlefield shouldBe true
+        }
     }
 
     section("Life, mana and the library") {
@@ -352,6 +360,15 @@ class ActivationCostsTest : RulesTest({
             illegal { you.activates(troll) { copy(costPayment = costs(choosing = listOf(troll))) } }
             you.activates(troll) { copy(costPayment = costs(choosing = listOf(two, three))) }
             gained()
+        }
+        fact("a counter of one of two kinds, and no other") {
+            val storm = you.controls(engine(Costs.RemoveCounters(allowedTypes = setOf(CounterType.PLUS_ONE_PLUS_ONE, CounterType.CHARGE))))
+            fun paying(from: Obj, type: CounterType): ActivateAbility.() -> ActivateAbility = { copy(costPayment = AdditionalCostPayment(distributedCounterRemovals = listOf(DistributedCounterRemoval(from.id, type.name, 1)))) }
+            val holder = you.controls(artifact()).withCounters(CounterType.CHARGE, 1).withCounters(CounterType.TIME, 1)
+            illegal { you.activates(storm, with = paying(holder, CounterType.TIME)) }
+            you.activates(storm, with = paying(holder, CounterType.CHARGE))
+            gained()
+            holder.counters(CounterType.CHARGE) shouldBe 0
         }
     }
 

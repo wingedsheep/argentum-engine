@@ -299,6 +299,12 @@ class SpellCostsTest : RulesTest({
             resolve()
             other.inGraveyard shouldBe true
         }
+        fact("what the player has no way to pay isn't asked for") {
+            val witch = you.controls(creature(3, 3) { keywordAbility(KeywordAbility.Ward(WardCost.Blight(2))) })
+            opponent.casts(targeting(TargetFilter.Creature) { Effects.Destroy(it) }, witch)
+            resolve()
+            (decision to witch.onBattlefield) shouldBe (null to true)
+        }
     }
 
     section("Unless you pay") {

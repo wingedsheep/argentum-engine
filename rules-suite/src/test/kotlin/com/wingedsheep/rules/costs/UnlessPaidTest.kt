@@ -77,6 +77,16 @@ class UnlessPaidTest : RulesTest({
             decision shouldBe null
             you.life shouldBe 15
         }
+        fact("one price or another, or neither") {
+            val curse = Effects.PayOrSuffer(cost = Costs.pay.Choice(listOf(Costs.pay.PayLife(1), Costs.pay.PayLife(3))), suffer = Effects.LoseLife(9, EffectTarget.Controller))
+            you.does(curse)
+            chooseOption(1)
+            yes()
+            you.life shouldBe 17
+            you.does(curse)
+            chooseOption(2)
+            you.life shouldBe 8
+        }
     }
 
     section("Unless anyone pays") {

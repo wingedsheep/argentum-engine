@@ -228,6 +228,20 @@ class TransformationTest : RulesTest({
             if (decision != null) choose(host)
             listOf(host.stats, troll.isCreature, troll has Keyword.TRAMPLE) shouldBe listOf(4 to 4, false, true)
         }
+        rule("704.5m", "an Aura that enchants nothing goes to the graveyard, and so does one that came in with nobody to enchant") {
+            val host = you.controls(creature(2, 2))
+            val leash = you.resolves(aura { }, host)
+            you.does(host) { Effects.Move(it, Zone.HAND) }
+            leash.inGraveyard shouldBe true
+        }
+        rule("704.5n", "an Equipment that is no longer one comes off") {
+            val dagger = you.controls(CardDefinition.doubleFacedPermanent(equipment { staticAbility { ability = ModifyStats(2, 1) } }, land()))
+            val bear = you.controls(creature(1, 1))
+            you.does(dagger, bear) { equipment, on -> Effects.AttachTargetEquipmentToCreature(equipment, on) }
+            bear.stats shouldBe (3 to 2)
+            you.does(dagger) { Effects.Transform(it) }
+            (dagger.onBattlefield to bear.stats) shouldBe (true to (1 to 1))
+        }
     }
 
     section("Kept with it") {

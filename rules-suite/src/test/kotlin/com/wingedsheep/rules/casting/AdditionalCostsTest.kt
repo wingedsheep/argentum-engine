@@ -253,5 +253,13 @@ class AdditionalCostsTest : RulesTest({
             illegal { you.casts(card, paying = "{1}") { copy(useWithoutPayingManaCost = true, useAlternativeCost = true, alternativeCostType = AlternativeCostType.SELF_ALTERNATIVE) } }
             you.casts(card, paying = "") { copy(useWithoutPayingManaCost = true) }
         }
+        fact("removing counters, each of which makes it cheaper") {
+            val titan = you.holds(creature(6, 6, cost = "{5}{G}") { additionalCost(Costs.additional.RemoveXCounters(counterType = CounterType.PLUS_ONE_PLUS_ONE, filter = GameObjectFilter.Creature, reductionPerCounter = 2)) })
+            val bear = you.controls(creature(1, 1)).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 3)
+            fun removing(count: Int): CastSpell.() -> CastSpell = { copy(xValue = count, additionalCostPayment = AdditionalCostPayment(distributedCounterRemovals = listOf(DistributedCounterRemoval(bear.id, CounterType.PLUS_ONE_PLUS_ONE.name, count)))) }
+            illegal { you.casts(titan, paying = "{1}{G}", with = removing(1)) }
+            you.casts(titan, paying = "{1}{G}", with = removing(2))
+            bear.counters() shouldBe 1
+        }
     }
 })
