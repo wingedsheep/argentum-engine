@@ -1,6 +1,7 @@
 package com.wingedsheep.rules.permanents
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.mechanics.combat.CombatDeclarationControl
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
@@ -25,6 +26,25 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 class PermanentFlagsTest : RulesTest({
     val bear = creature(2, 2)
     fun flagged(flag: AbilityFlag, power: Int = 2, toughness: Int = 2, vararg keywords: Keyword) = creature(power, toughness, *keywords) { flags(flag) }
+
+    section("The full text of the top card of its controller's graveyard") {
+        val mimic = creature(0, 1) { flags(AbilityFlag.FULL_TEXT_OF_TOP_CREATURE) }
+        rule("613.1c", "it has while that is a creature card") {
+            you.hasInGraveyard(creature(4, 4, Keyword.FLYING))
+            val shape = you.resolves(mimic)
+            shape.stats shouldBe (4 to 4)
+            shape has Keyword.FLYING shouldBe true
+            you.resolves(spell(gainLife()))
+            shape.stats shouldBe (0 to 1)
+            shape has Keyword.FLYING shouldBe false
+        }
+        rule("614.12", "it enters with, counters included") {
+            you.hasInGraveyard(creature(0, 0) {
+                replacementEffect(EntersWithCounters(CounterType.PLUS_ONE_PLUS_ONE, 2, selfOnly = true))
+            })
+            you.resolves(mimic).stats shouldBe (2 to 2)
+        }
+    }
 
     section("In combat") {
         rule("509.1b", "can't be blocked") {
@@ -58,6 +78,13 @@ class PermanentFlagsTest : RulesTest({
             )
             combatDamage()
             opponent.life shouldBe 13
+        }
+        rule("509.1a", "the attacking player chooses the blocks") {
+            you.controls(flagged(AbilityFlag.ATTACKER_CHOOSES_BLOCKERS))
+            opponent.controls(bear)
+            attack(you.controls(bear))
+            advanceTo(Step.DECLARE_BLOCKERS)
+            CombatDeclarationControl.inputActorFor(state, opponent.id) shouldBe you.id
         }
         rule("704.5g", "is destroyed only by enough damage from one source") {
             val ogre = opponent.controls(flagged(AbilityFlag.LETHAL_DAMAGE_FROM_SINGLE_SOURCE, 4, 4))

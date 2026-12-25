@@ -58,6 +58,14 @@ class ObjectTriggersTest : RulesTest({
             opponent.does(other) { Effects.Destroy(it) }
             you.counters(CounterType.ENERGY) shouldBe 1
         }
+        fact("put into a graveyard by an opponent's effect, and not by yours") {
+            you.controls(enchantment { countsEach(Triggers.a(Filter.Land.youControl()).dies(movedByOpponentEffect = true)) })
+            val (one, other) = List(2) { you.controls(land()) }
+            you.does(one) { Effects.Destroy(it) }
+            you.counters(CounterType.ENERGY) shouldBe 0
+            opponent.does(other) { Effects.Destroy(it) }
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
         itself("exiled to craft something", Triggers.self.leaves(to = Zone.EXILE, asCraftMaterial = true)) { gnome ->
             val wheel = you.controls(CardDefinition.doubleFacedPermanent(artifact { craft(Filter.Creature, "{1}", count = 1) }, artifact()))
             you.activates(wheel, paying = "{1}") { copy(costPayment = costs(exiling = listOf(gnome))) }
