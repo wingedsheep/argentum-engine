@@ -20,7 +20,6 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.MadnessComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.engine.state.components.identity.PlayWithAdditionalCostComponent
-import com.wingedsheep.engine.state.components.identity.PlayWithoutPayingCostComponent
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.scripting.AdditionalCost
 import com.wingedsheep.sdk.scripting.KeywordAbility
@@ -192,7 +191,7 @@ class CastAdditionalCosts(
 
         // Gwenom: pay-life additional cost for a spell cast from the top of the library. A card that may
         // itself be cast free (a ripple match on top of the library) goes through that permission instead.
-        if (state.getEntity(action.cardId)?.get<PlayWithoutPayingCostComponent>()?.controllerId != action.playerId) {
+        if (!zoneResolver.hasOwnFreeCastPermission(state, action.playerId, action.cardId)) {
             zoneResolver.topOfLibraryAlternativeGrant(state, action.playerId, action.cardId)
                 ?.additionalCost?.let { add(it) }
         }

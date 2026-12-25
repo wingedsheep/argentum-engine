@@ -69,6 +69,62 @@
     ]
 }
 
+// Adarkar Windform
+{
+    "name": "Adarkar Windform",
+    "manaCost": "{4}{U}",
+    "typeLine": "Snow Creature — Illusion",
+    "oracleText": "Flying\n{1}{S}: Target creature loses flying until end of turn. ({S} can be paid with one mana from a snow source.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Adarkar Windform:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}{S}"
+                    }
+                },
+                "effect": {
+                    "type": "RemoveKeyword",
+                    "keyword": "FLYING",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "26",
+        "rarity": "UNCOMMON",
+        "artist": "Randy Gallegos",
+        "flavorText": "Terisiare has only two kinds of weather: cold and weird.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/1/c18bce4a-9afb-4b91-bc9a-d62634b0f8dd.jpg?1783943364"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Arctic Flats
 {
     "name": "Arctic Flats",
@@ -112,6 +168,220 @@
     "colorIdentityOverride": [
         "WHITE",
         "GREEN"
+    ]
+}
+
+// Arctic Nishoba
+{
+    "name": "Arctic Nishoba",
+    "manaCost": "{5}{G}",
+    "typeLine": "Creature — Cat Warrior",
+    "oracleText": "Trample\nCumulative upkeep {G} or {W} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)\nWhen this creature dies, you gain 2 life for each age counter on it.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "keywords": [
+        "TRAMPLE",
+        "CUMULATIVE_UPKEEP"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Arctic Nishoba:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "AGE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.MayPay",
+                                "cost": {
+                                    "type": "PayDynamicManaCost",
+                                    "amount": {
+                                        "type": "EntityProperty",
+                                        "entity": "Self",
+                                        "numericProperty": {
+                                            "type": "CounterCount",
+                                            "counterType": "AGE"
+                                        }
+                                    },
+                                    "costPerUnit": "{G/W}",
+                                    "cumulativeUpkeep": true
+                                }
+                            },
+                            "then": {
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            },
+                            "descriptionOverride": "Pay cumulative upkeep ({G} or {W} for each age counter), or sacrifice this permanent?"
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield"
+                    ]
+                },
+                "descriptionOverride": "Cumulative upkeep {G} or {W} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)"
+            },
+            {
+                "id": "Arctic Nishoba:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Multiply",
+                        "amount": {
+                            "type": "LastKnownSourceCounters",
+                            "counterType": "AGE"
+                        },
+                        "multiplier": 2
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "102",
+        "rarity": "UNCOMMON",
+        "artist": "Dave Kendall",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/d/8da62ada-b7cd-4110-a213-281f00fca3e7.jpg?1783943333",
+        "rulings": [
+            {
+                "date": "2008-10-01",
+                "text": "Paying cumulative upkeep is always optional. If it’s not paid, the permanent with cumulative upkeep is sacrificed. Partial payments of the total cumulative upkeep cost can’t be made. For example, if a permanent with “cumulative upkeep {1}” has three age counters on it when its cumulative upkeep ability triggers, it gets another age counter and then its controller chooses to either pay {4} or sacrifice the permanent."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "WHITE"
+    ]
+}
+
+// Balduvian Frostwaker
+{
+    "name": "Balduvian Frostwaker",
+    "manaCost": "{2}{U}",
+    "typeLine": "Creature — Human Wizard",
+    "oracleText": "{U}, {T}: Target snow land becomes a 2/2 blue Elemental creature with flying. It's still a land.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Balduvian Frostwaker:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{U}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "BecomeCreature",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "power": {
+                                "type": "Fixed",
+                                "amount": 2
+                            },
+                            "toughness": {
+                                "type": "Fixed",
+                                "amount": 2
+                            },
+                            "keywords": [
+                                "FLYING"
+                            ],
+                            "colors": [
+                                "BLUE"
+                            ],
+                            "duration": "Permanent"
+                        },
+                        {
+                            "type": "AddCreatureType",
+                            "subtype": "Elemental",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsLand",
+                                    "IsSnow"
+                                ]
+                            }
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "28",
+        "rarity": "UNCOMMON",
+        "artist": "Stephen Tappin",
+        "flavorText": "\"Whether frozen or fertile, the land is our ally. It awaits the call to battle.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/8/18096cdb-0ba9-41e0-b597-c5ed819e7497.jpg?1783943362",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "A noncreature permanent that turns into a creature can attack, and its {T} abilities can be activated, only if its controller has continuously controlled that permanent since the beginning of their most recent turn. It doesn’t matter how long the permanent has been a creature."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "Balduvian Frostwaker’s effect has no duration. The snow land is a creature as long as it’s on the battlefield."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "If an affected land later loses the supertype snow, Balduvian Frostwaker’s effect doesn’t end. The land will remain a creature."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -292,6 +562,99 @@
     ]
 }
 
+// Braid of Fire
+{
+    "name": "Braid of Fire",
+    "manaCost": "{1}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "Cumulative upkeep—Add {R}. (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)",
+    "keywords": [
+        "CUMULATIVE_UPKEEP"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Braid of Fire:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "AGE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.MayDecide",
+                                "prompt": "Pay cumulative upkeep (Add {R} for each age counter), or sacrifice this permanent?"
+                            },
+                            "then": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "AddMana",
+                                        "color": "RED",
+                                        "amount": {
+                                            "type": "EntityProperty",
+                                            "entity": "Self",
+                                            "numericProperty": {
+                                                "type": "CounterCount",
+                                                "counterType": "AGE"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "type": "EmitKeywordCostPaidEvent",
+                                        "keyword": "CUMULATIVE_UPKEEP"
+                                    }
+                                ]
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            }
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield"
+                    ]
+                },
+                "descriptionOverride": "Cumulative upkeep—Add {R}."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "78",
+        "rarity": "RARE",
+        "artist": "Cyril Van Der Haegen",
+        "flavorText": "\"To a trained mind, the cold is but a momentary distraction.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/1/41bab8de-6e0f-4ccd-a303-01e9c8c82d3f.jpg?1783943342",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "Braid of Fire is a very unusual card. \"Add {R}\" is a cost. This enchantment does nothing but add increasing amounts of mana during your upkeep."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Any of this mana that isn't spent during your upkeep step will be removed before your draw step begins. You cannot save it to be spent on the card you will draw this turn."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Brooding Saurian
 {
     "name": "Brooding Saurian",
@@ -351,6 +714,51 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Chill to the Bone
+{
+    "name": "Chill to the Bone",
+    "manaCost": "{3}{B}",
+    "typeLine": "Instant",
+    "oracleText": "Destroy target nonsnow creature.",
+    "script": {
+        "spellEffect": {
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Graveyard",
+            "byDestruction": true
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "Not",
+                                "predicate": "IsSnow"
+                            }
+                        ]
+                    }
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "52",
+        "artist": "Jim Murray",
+        "flavorText": "\"Thick hides and layered armor won't help when I freeze you from the inside out.\"\n—Heidar, Rimewind master",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/1/312505d7-362e-43cf-bd23-28c248a8b7e1.jpg?1783943354"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -531,6 +939,78 @@
                 "text": "You may pay the alternative cost rather than the card's mana cost. Any additional costs are paid as normal."
             }
         ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Controvert
+{
+    "name": "Controvert",
+    "manaCost": "{2}{U}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Counter target spell.\nRecover {2}{U}{U} (When a creature is put into your graveyard from the battlefield, you may pay {2}{U}{U}. If you do, return this card from your graveyard to your hand. Otherwise, exile this card.)",
+    "keywords": [
+        "RECOVER"
+    ],
+    "script": {
+        "spellEffect": "Counter",
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {},
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ],
+        "triggeredAbilities": [
+            {
+                "id": "Controvert:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature own:you",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{2}{U}{U}"
+                        }
+                    },
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": "Self",
+                        "destination": "Hand",
+                        "fromZone": "Graveyard"
+                    },
+                    "otherwise": {
+                        "type": "MoveToZone",
+                        "target": "Self",
+                        "destination": "Exile",
+                        "fromZone": "Graveyard"
+                    },
+                    "descriptionOverride": "You may pay {2}{U}{U}. If you do, return this card from your graveyard to your hand. Otherwise, exile this card."
+                },
+                "activeZones": [
+                    "Graveyard"
+                ],
+                "descriptionOverride": "Recover {2}{U}{U} (When a creature is put into your graveyard from the battlefield, you may pay {2}{U}{U}. If you do, return this card from your graveyard to your hand. Otherwise, exile this card.)"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "30",
+        "rarity": "UNCOMMON",
+        "artist": "Joel Thomas",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/e/0e670f6b-d16e-47fc-a5b7-7ca0d8763644.jpg?1783943362"
     },
     "colorIdentityOverride": [
         "BLUE"
@@ -1109,6 +1589,121 @@
     ]
 }
 
+// Earthen Goo
+{
+    "name": "Earthen Goo",
+    "manaCost": "{2}{R}",
+    "typeLine": "Creature — Ooze",
+    "oracleText": "Trample\nCumulative upkeep {R} or {G} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)\nThis creature gets +1/+1 for each age counter on it.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "TRAMPLE",
+        "CUMULATIVE_UPKEEP"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Earthen Goo:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "AGE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.MayPay",
+                                "cost": {
+                                    "type": "PayDynamicManaCost",
+                                    "amount": {
+                                        "type": "EntityProperty",
+                                        "entity": "Self",
+                                        "numericProperty": {
+                                            "type": "CounterCount",
+                                            "counterType": "AGE"
+                                        }
+                                    },
+                                    "costPerUnit": "{R/G}",
+                                    "cumulativeUpkeep": true
+                                }
+                            },
+                            "then": {
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            },
+                            "descriptionOverride": "Pay cumulative upkeep ({R} or {G} for each age counter), or sacrifice this permanent?"
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield"
+                    ]
+                },
+                "descriptionOverride": "Cumulative upkeep {R} or {G} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)"
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantDynamicStats",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "Self"
+                },
+                "powerBonus": {
+                    "type": "EntityProperty",
+                    "entity": "Self",
+                    "numericProperty": {
+                        "type": "CounterCount",
+                        "counterType": "AGE"
+                    }
+                },
+                "toughnessBonus": {
+                    "type": "EntityProperty",
+                    "entity": "Self",
+                    "numericProperty": {
+                        "type": "CounterCount",
+                        "counterType": "AGE"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "80",
+        "rarity": "UNCOMMON",
+        "artist": "Nick Percival",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/3/b347f1bf-6167-4c59-bfa6-3e921874ab9a.jpg?1783943341",
+        "rulings": [
+            {
+                "date": "2008-10-01",
+                "text": "Paying cumulative upkeep is always optional. If it's not paid, the permanent with cumulative upkeep is sacrificed. Partial payments of the total cumulative upkeep cost can't be made. For example, if a permanent with \"cumulative upkeep {1}\" has three age counters on it when its cumulative upkeep ability triggers, it gets another age counter and then its controller chooses to either pay {4} or sacrifice the permanent."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "RED"
+    ]
+}
+
 // Field Marshal
 {
     "name": "Field Marshal",
@@ -1180,6 +1775,98 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Freyalise's Radiance
+{
+    "name": "Freyalise's Radiance",
+    "manaCost": "{1}{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "Cumulative upkeep {2} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)\nSnow permanents don't untap during their controllers' untap steps.",
+    "keywords": [
+        "CUMULATIVE_UPKEEP"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Freyalise's Radiance:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "AGE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.MayPay",
+                                "cost": {
+                                    "type": "PayDynamicManaCost",
+                                    "amount": {
+                                        "type": "EntityProperty",
+                                        "entity": "Self",
+                                        "numericProperty": {
+                                            "type": "CounterCount",
+                                            "counterType": "AGE"
+                                        }
+                                    },
+                                    "costPerUnit": "{2}",
+                                    "cumulativeUpkeep": true
+                                }
+                            },
+                            "then": {
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            },
+                            "descriptionOverride": "Pay cumulative upkeep ({2} for each age counter), or sacrifice this permanent?"
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield"
+                    ]
+                },
+                "descriptionOverride": "Cumulative upkeep {2} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)"
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "DOESNT_UNTAP",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsPermanent",
+                            "IsSnow"
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "108",
+        "rarity": "UNCOMMON",
+        "artist": "Thomas M. Baxa",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/b/4bafb0b4-9f01-4c67-add4-a0ffe0a3a691.jpg?1783943331"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -1272,6 +1959,297 @@
     ]
 }
 
+// Garza's Assassin
+{
+    "name": "Garza's Assassin",
+    "manaCost": "{B}{B}{B}",
+    "typeLine": "Creature — Human Assassin",
+    "oracleText": "Sacrifice this creature: Destroy target nonblack creature.\nRecover—Pay half your life, rounded up. (When another creature is put into your graveyard from the battlefield, you may pay half your life, rounded up. If you do, return this card from your graveyard to your hand. Otherwise, exile this card.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "RECOVER"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Garza's Assassin:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature own:you",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayDynamicLife",
+                            "amount": {
+                                "type": "Divide",
+                                "numerator": {
+                                    "type": "LifeTotal",
+                                    "player": "You"
+                                },
+                                "denominator": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                }
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": "Self",
+                        "destination": "Hand",
+                        "fromZone": "Graveyard"
+                    },
+                    "otherwise": {
+                        "type": "MoveToZone",
+                        "target": "Self",
+                        "destination": "Exile",
+                        "fromZone": "Graveyard"
+                    },
+                    "descriptionOverride": "You may pay half your life, rounded up. If you do, return this card from your graveyard to your hand. Otherwise, exile this card."
+                },
+                "activeZones": [
+                    "Graveyard"
+                ],
+                "descriptionOverride": "Recover—Pay half your life, rounded up. (When a creature is put into your graveyard from the battlefield, you may pay half your life, rounded up. If you do, return this card from your graveyard to your hand. Otherwise, exile this card.)"
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Garza's Assassin:1",
+                "cost": "CostSacrificeSelf",
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    {
+                                        "type": "NotColor",
+                                        "color": "BLACK"
+                                    }
+                                ]
+                            }
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "57",
+        "rarity": "RARE",
+        "artist": "Paolo Parente",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/4/3407ccbd-788d-4fe3-a039-0497724a94b5.jpg?1783943351"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Gelid Shackles
+{
+    "name": "Gelid Shackles",
+    "manaCost": "{W}",
+    "typeLine": "Snow Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature can't block, and its activated abilities can't be activated.\n{S}: Enchanted creature gains defender until end of turn. ({S} can be paid with one mana from a snow source.)",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Gelid Shackles:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{S}"
+                    }
+                },
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "DEFENDER",
+                    "target": "EnchantedCreature"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "CantBlock",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "AttachedTo"
+                }
+            },
+            {
+                "type": "PreventActivatedAbilities",
+                "filter": {
+                    "cardPredicates": [
+                        "IsPermanent"
+                    ],
+                    "statePredicates": [
+                        "IsAttachedToBySource"
+                    ]
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "6",
+        "artist": "Alex Horley-Orlandelli",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/3/d372bb70-2d2a-4c44-8f69-4abff8ba7c2a.jpg?1783943371",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "Gelid Shackles doesn’t stop static abilities or triggered abilities from working. It also won’t prevent the creature from attacking unless the enchanted creature is given defender before attackers are declared."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Glacial Plating
+{
+    "name": "Glacial Plating",
+    "manaCost": "{2}{W}{W}",
+    "typeLine": "Snow Enchantment — Aura",
+    "oracleText": "Enchant creature\nCumulative upkeep {S} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it. {S} can be paid with one mana from a snow source.)\nEnchanted creature gets +3/+3 for each age counter on this Aura.",
+    "keywords": [
+        "CUMULATIVE_UPKEEP"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Glacial Plating:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "AGE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.MayPay",
+                                "cost": {
+                                    "type": "PayDynamicManaCost",
+                                    "amount": {
+                                        "type": "EntityProperty",
+                                        "entity": "Self",
+                                        "numericProperty": {
+                                            "type": "CounterCount",
+                                            "counterType": "AGE"
+                                        }
+                                    },
+                                    "costPerUnit": "{S}",
+                                    "cumulativeUpkeep": true
+                                }
+                            },
+                            "then": {
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            },
+                            "descriptionOverride": "Pay cumulative upkeep ({S} for each age counter), or sacrifice this permanent?"
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield"
+                    ]
+                },
+                "descriptionOverride": "Cumulative upkeep {S} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)"
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantDynamicStats",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "AttachedTo"
+                },
+                "powerBonus": {
+                    "type": "Multiply",
+                    "amount": {
+                        "type": "EntityProperty",
+                        "entity": "Self",
+                        "numericProperty": {
+                            "type": "CounterCount",
+                            "counterType": "AGE"
+                        }
+                    },
+                    "multiplier": 3
+                },
+                "toughnessBonus": {
+                    "type": "Multiply",
+                    "amount": {
+                        "type": "EntityProperty",
+                        "entity": "Self",
+                        "numericProperty": {
+                            "type": "CounterCount",
+                            "counterType": "AGE"
+                        }
+                    },
+                    "multiplier": 3
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "7",
+        "rarity": "UNCOMMON",
+        "artist": "Brian Despain",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/5/55742f0f-a894-48c3-82b1-dfc3d8390dc3.jpg?1783943371"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Goblin Rimerunner
 {
     "name": "Goblin Rimerunner",
@@ -1329,6 +2307,84 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Grim Harvest
+{
+    "name": "Grim Harvest",
+    "manaCost": "{1}{B}",
+    "typeLine": "Instant",
+    "oracleText": "Return target creature card from your graveyard to your hand.\nRecover {2}{B} (When a creature is put into your graveyard from the battlefield, you may pay {2}{B}. If you do, return this card from your graveyard to your hand. Otherwise, exile this card.)",
+    "keywords": [
+        "RECOVER"
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Hand"
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature own:you",
+                    "zone": "Graveyard"
+                },
+                "id": "t0"
+            }
+        ],
+        "triggeredAbilities": [
+            {
+                "id": "Grim Harvest:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature own:you",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{2}{B}"
+                        }
+                    },
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": "Self",
+                        "destination": "Hand",
+                        "fromZone": "Graveyard"
+                    },
+                    "otherwise": {
+                        "type": "MoveToZone",
+                        "target": "Self",
+                        "destination": "Exile",
+                        "fromZone": "Graveyard"
+                    },
+                    "descriptionOverride": "You may pay {2}{B}. If you do, return this card from your graveyard to your hand. Otherwise, exile this card."
+                },
+                "activeZones": [
+                    "Graveyard"
+                ],
+                "descriptionOverride": "Recover {2}{B} (When a creature is put into your graveyard from the battlefield, you may pay {2}{B}. If you do, return this card from your graveyard to your hand. Otherwise, exile this card.)"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "58",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/d/bdb1972f-2ef7-4fe2-8c8e-ab07f48a3176.jpg?1783943350"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -1508,6 +2564,501 @@
     ]
 }
 
+// Heidar, Rimewind Master
+{
+    "name": "Heidar, Rimewind Master",
+    "manaCost": "{4}{U}",
+    "typeLine": "Legendary Creature — Human Wizard",
+    "oracleText": "{2}, {T}: Return target permanent to its owner's hand. Activate only if you control four or more snow permanents.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Heidar, Rimewind Master:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Hand"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "permanent"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "restrictions": [
+                    {
+                        "type": "ActivationOnlyIfCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "AggregateBattlefield",
+                                "player": "You",
+                                "filter": {
+                                    "cardPredicates": [
+                                        "IsPermanent",
+                                        "IsSnow"
+                                    ]
+                                }
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 4
+                            }
+                        }
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "36",
+        "rarity": "RARE",
+        "artist": "Ron Spears",
+        "flavorText": "\"The umber stain of the Thaw will be bleached away. Once again the world will be sharp, white, perfect!\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/9/39916d65-60a6-4da6-8675-8a8ef9505772.jpg?1783943359"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Herald of Leshrac
+{
+    "name": "Herald of Leshrac",
+    "manaCost": "{6}{B}",
+    "typeLine": "Creature — Avatar",
+    "oracleText": "Flying\nCumulative upkeep—Gain control of a land you don't control. (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)\nThis creature gets +1/+1 for each land you control but don't own.\nWhen this creature leaves the battlefield, each player gains control of each land they own that you control.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING",
+        "CUMULATIVE_UPKEEP"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Herald of Leshrac:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "AGE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Compare",
+                                    "left": {
+                                        "type": "AggregateBattlefield",
+                                        "player": "Each",
+                                        "filter": {
+                                            "cardPredicates": [
+                                                "IsLand"
+                                            ],
+                                            "controllerPredicate": {
+                                                "type": "ControllerNot",
+                                                "predicate": "ControlledByYou"
+                                            }
+                                        }
+                                    },
+                                    "operator": "GTE",
+                                    "right": {
+                                        "type": "EntityProperty",
+                                        "entity": "Self",
+                                        "numericProperty": {
+                                            "type": "CounterCount",
+                                            "counterType": "AGE"
+                                        }
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.MayDecide",
+                                    "prompt": "Pay cumulative upkeep (Gain control of a land you don't control for each age counter), or sacrifice this permanent?"
+                                },
+                                "then": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "GatherCards",
+                                            "source": {
+                                                "type": "BattlefieldMatching",
+                                                "group": {
+                                                    "baseFilter": {
+                                                        "cardPredicates": [
+                                                            "IsLand"
+                                                        ],
+                                                        "controllerPredicate": {
+                                                            "type": "ControllerNot",
+                                                            "predicate": "ControlledByYou"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "storeAs": "gathered0"
+                                        },
+                                        {
+                                            "type": "SelectFromCollection",
+                                            "from": "gathered0",
+                                            "selection": {
+                                                "type": "ChooseExactly",
+                                                "count": {
+                                                    "type": "EntityProperty",
+                                                    "entity": "Self",
+                                                    "numericProperty": {
+                                                        "type": "CounterCount",
+                                                        "counterType": "AGE"
+                                                    }
+                                                }
+                                            },
+                                            "storeSelected": "selected1",
+                                            "prompt": "Choose a land you don't control for each age counter to gain control of",
+                                            "useTargetingUI": true
+                                        },
+                                        {
+                                            "type": "ForEach",
+                                            "space": {
+                                                "type": "IterationSpace.Collection",
+                                                "collection": "selected1"
+                                            },
+                                            "body": {
+                                                "type": "GainControl",
+                                                "target": "IterationEntity"
+                                            }
+                                        },
+                                        {
+                                            "type": "EmitKeywordCostPaidEvent",
+                                            "keyword": "CUMULATIVE_UPKEEP"
+                                        }
+                                    ]
+                                },
+                                "otherwise": {
+                                    "type": "SacrificeTarget",
+                                    "target": "Self"
+                                }
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            }
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield"
+                    ]
+                },
+                "descriptionOverride": "Cumulative upkeep—Gain control of a land you don't control."
+            },
+            {
+                "id": "Herald of Leshrac:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsLand"
+                                ],
+                                "controllerPredicate": {
+                                    "type": "ControllerAnd",
+                                    "predicates": [
+                                        "ControlledByYou",
+                                        {
+                                            "type": "ControllerNot",
+                                            "predicate": "OwnedByYou"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "body": {
+                        "type": "GiveControlToTargetPlayer",
+                        "permanent": "IterationEntity",
+                        "newController": {
+                            "type": "PlayerRef",
+                            "player": {
+                                "type": "OwnerOf",
+                                "targetDescription": "it",
+                                "entity": "IterationEntity"
+                            }
+                        }
+                    }
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantDynamicStats",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "Self"
+                },
+                "powerBonus": {
+                    "type": "AggregateBattlefield",
+                    "player": "You",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsLand"
+                        ],
+                        "controllerPredicate": {
+                            "type": "ControllerAnd",
+                            "predicates": [
+                                "ControlledByYou",
+                                {
+                                    "type": "ControllerNot",
+                                    "predicate": "OwnedByYou"
+                                }
+                            ]
+                        }
+                    }
+                },
+                "toughnessBonus": {
+                    "type": "AggregateBattlefield",
+                    "player": "You",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsLand"
+                        ],
+                        "controllerPredicate": {
+                            "type": "ControllerAnd",
+                            "predicates": [
+                                "ControlledByYou",
+                                {
+                                    "type": "ControllerNot",
+                                    "predicate": "OwnedByYou"
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "62",
+        "rarity": "RARE",
+        "artist": "Alex Horley-Orlandelli",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/d/ad6080b1-b032-4172-8594-4d894a60a80d.jpg?1783943348",
+        "rulings": [
+            {
+                "date": "2013-04-15",
+                "text": "The cumulative upkeep trigger doesn't target what you gain control of, and you don't choose lands until the ability resolves. Your opponents can not tap lands in response to the choice, but they could respond to the ability by tapping any number of lands before you've made any choices."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "When Herald of Leshrac's cumulative upkeep ability resolves, if its age counters outnumber the number of lands on the battlefield that you don't control, you can't pay its cumulative upkeep cost and must sacrifice it."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "You must choose a different land you don't control for each age counter on Herald of Leshrac. Otherwise, you'd try to gain control of a land you *do* control midway through paying the cost and need to back up."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "Herald of Leshrac's leaves-the-battlefield ability affects all lands you control but don't own, not just the ones you gained control of with Herald of Leshrac. For example, if you had gained control of an opponent's land with Annex, its owner will regain control of that land. Annex will remain attached to it, but its effect will be overridden."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Hibernation's End
+{
+    "name": "Hibernation's End",
+    "manaCost": "{4}{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "Cumulative upkeep {1} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)\nWhenever you pay this enchantment's cumulative upkeep, you may search your library for a creature card with mana value equal to the number of age counters on this enchantment, put it onto the battlefield, then shuffle.",
+    "keywords": [
+        "CUMULATIVE_UPKEEP"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Hibernation's End:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "AGE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.MayPay",
+                                "cost": {
+                                    "type": "PayDynamicManaCost",
+                                    "amount": {
+                                        "type": "EntityProperty",
+                                        "entity": "Self",
+                                        "numericProperty": {
+                                            "type": "CounterCount",
+                                            "counterType": "AGE"
+                                        }
+                                    },
+                                    "cumulativeUpkeep": true
+                                }
+                            },
+                            "then": {
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            },
+                            "descriptionOverride": "Pay cumulative upkeep ({1} for each age counter), or sacrifice this permanent?"
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield"
+                    ]
+                },
+                "descriptionOverride": "Cumulative upkeep {1} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)"
+            },
+            {
+                "id": "Hibernation's End:2",
+                "trigger": {
+                    "type": "KeywordCostPaidEvent",
+                    "keyword": "CUMULATIVE_UPKEEP",
+                    "paidBy": "You"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Library",
+                                    "filter": {
+                                        "cardPredicates": [
+                                            "IsCreature",
+                                            {
+                                                "type": "ManaValueEqualsDynamic",
+                                                "amount": {
+                                                    "type": "EntityProperty",
+                                                    "entity": "Self",
+                                                    "numericProperty": {
+                                                        "type": "CounterCount",
+                                                        "counterType": "AGE"
+                                                    }
+                                                }
+                                            }
+                                        ]
+                                    }
+                                },
+                                "storeAs": "searchable",
+                                "search": true
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "searchable",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeSelected": "found",
+                                "prompt": "Search your library for a creature card with mana value equal to this creature's the number of age counters to put onto the battlefield",
+                                "selectedLabel": "Put onto the battlefield"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "found",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Battlefield"
+                                }
+                            },
+                            "ShuffleLibrary",
+                            "EmitLibrarySearchedEvent"
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "110",
+        "rarity": "RARE",
+        "artist": "Steven Belledin",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/9/093ab03a-99e3-4596-a19a-033845f77a93.jpg?1783943329",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "The mana value of the creature you find must be exactly equal to the number of age counters on Hibernation's End."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Highland Weald
 {
     "name": "Highland Weald",
@@ -1551,6 +3102,85 @@
     "colorIdentityOverride": [
         "RED",
         "GREEN"
+    ]
+}
+
+// Icefall
+{
+    "name": "Icefall",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Destroy target artifact or land.\nRecover {R}{R} (When a creature is put into your graveyard from the battlefield, you may pay {R}{R}. If you do, return this card from your graveyard to your hand. Otherwise, exile this card.)",
+    "keywords": [
+        "RECOVER"
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Graveyard",
+            "byDestruction": true
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "artifact|land"
+                },
+                "id": "t0"
+            }
+        ],
+        "triggeredAbilities": [
+            {
+                "id": "Icefall:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature own:you",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{R}{R}"
+                        }
+                    },
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": "Self",
+                        "destination": "Hand",
+                        "fromZone": "Graveyard"
+                    },
+                    "otherwise": {
+                        "type": "MoveToZone",
+                        "target": "Self",
+                        "destination": "Exile",
+                        "fromZone": "Graveyard"
+                    },
+                    "descriptionOverride": "You may pay {R}{R}. If you do, return this card from your graveyard to your hand. Otherwise, exile this card."
+                },
+                "activeZones": [
+                    "Graveyard"
+                ],
+                "descriptionOverride": "Recover {R}{R} (When a creature is put into your graveyard from the battlefield, you may pay {R}{R}. If you do, return this card from your graveyard to your hand. Otherwise, exile this card.)"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "85",
+        "artist": "Warren Mahy",
+        "flavorText": "As the Thaw met Terisiare, mountains shed their icy skins, crushing homes and hopes alike.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/c/6cf90fc3-b08b-4261-a194-d6b06fdd59d8.jpg?1783943339"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -1697,80 +3327,89 @@
                                     "prompt": "Pay cumulative upkeep (Put two cards from a single graveyard on the bottom of their owner's library for each age counter), or sacrifice this permanent?"
                                 },
                                 "then": {
-                                    "type": "RepeatDynamicTimes",
-                                    "amount": {
-                                        "type": "EntityProperty",
-                                        "entity": "Self",
-                                        "numericProperty": {
-                                            "type": "CounterCount",
-                                            "counterType": "AGE"
-                                        }
-                                    },
-                                    "body": {
-                                        "type": "Composite",
-                                        "effects": [
-                                            {
-                                                "type": "SelectTarget",
-                                                "requirement": {
-                                                    "type": "TargetPlayer",
-                                                    "restriction": {
-                                                        "type": "Compare",
-                                                        "left": {
-                                                            "type": "AggregateZone",
-                                                            "player": "Candidate",
-                                                            "zone": "Graveyard"
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "RepeatDynamicTimes",
+                                            "amount": {
+                                                "type": "EntityProperty",
+                                                "entity": "Self",
+                                                "numericProperty": {
+                                                    "type": "CounterCount",
+                                                    "counterType": "AGE"
+                                                }
+                                            },
+                                            "body": {
+                                                "type": "Composite",
+                                                "effects": [
+                                                    {
+                                                        "type": "SelectTarget",
+                                                        "requirement": {
+                                                            "type": "TargetPlayer",
+                                                            "restriction": {
+                                                                "type": "Compare",
+                                                                "left": {
+                                                                    "type": "AggregateZone",
+                                                                    "player": "Candidate",
+                                                                    "zone": "Graveyard"
+                                                                },
+                                                                "operator": "GTE",
+                                                                "right": {
+                                                                    "type": "Fixed",
+                                                                    "amount": 2
+                                                                }
+                                                            }
                                                         },
-                                                        "operator": "GTE",
-                                                        "right": {
-                                                            "type": "Fixed",
-                                                            "amount": 2
-                                                        }
-                                                    }
-                                                },
-                                                "storeAs": "target0",
-                                                "nonTargeting": true,
-                                                "prompt": "Choose a graveyard with at least two cards"
-                                            },
-                                            {
-                                                "type": "GatherCards",
-                                                "source": {
-                                                    "type": "FromZone",
-                                                    "zone": "Graveyard",
-                                                    "player": {
-                                                        "type": "InCollection",
-                                                        "collection": "target0"
-                                                    }
-                                                },
-                                                "storeAs": "gathered1"
-                                            },
-                                            {
-                                                "type": "SelectFromCollection",
-                                                "from": "gathered1",
-                                                "selection": {
-                                                    "type": "ChooseExactly",
-                                                    "count": {
-                                                        "type": "Fixed",
-                                                        "amount": 2
-                                                    }
-                                                },
-                                                "storeSelected": "selected2"
-                                            },
-                                            {
-                                                "type": "MoveCollection",
-                                                "from": "selected2",
-                                                "destination": {
-                                                    "type": "ToZone",
-                                                    "zone": "Library",
-                                                    "player": {
-                                                        "type": "InCollection",
-                                                        "collection": "target0"
+                                                        "storeAs": "target0",
+                                                        "nonTargeting": true,
+                                                        "prompt": "Choose a graveyard with at least two cards"
                                                     },
-                                                    "placement": "Bottom"
-                                                },
-                                                "order": "ControllerChooses"
+                                                    {
+                                                        "type": "GatherCards",
+                                                        "source": {
+                                                            "type": "FromZone",
+                                                            "zone": "Graveyard",
+                                                            "player": {
+                                                                "type": "InCollection",
+                                                                "collection": "target0"
+                                                            }
+                                                        },
+                                                        "storeAs": "gathered1"
+                                                    },
+                                                    {
+                                                        "type": "SelectFromCollection",
+                                                        "from": "gathered1",
+                                                        "selection": {
+                                                            "type": "ChooseExactly",
+                                                            "count": {
+                                                                "type": "Fixed",
+                                                                "amount": 2
+                                                            }
+                                                        },
+                                                        "storeSelected": "selected2"
+                                                    },
+                                                    {
+                                                        "type": "MoveCollection",
+                                                        "from": "selected2",
+                                                        "destination": {
+                                                            "type": "ToZone",
+                                                            "zone": "Library",
+                                                            "player": {
+                                                                "type": "InCollection",
+                                                                "collection": "target0"
+                                                            },
+                                                            "placement": "Bottom"
+                                                        },
+                                                        "order": "ControllerChooses"
+                                                    }
+                                                ]
                                             }
-                                        ]
-                                    }
+                                        },
+                                        {
+                                            "type": "EmitKeywordCostPaidEvent",
+                                            "keyword": "CUMULATIVE_UPKEEP"
+                                        }
+                                    ]
                                 },
                                 "otherwise": {
                                     "type": "SacrificeTarget",
@@ -1807,6 +3446,116 @@
         ]
     },
     "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Jötun Owl Keeper
+{
+    "name": "Jötun Owl Keeper",
+    "manaCost": "{2}{W}",
+    "typeLine": "Creature — Giant",
+    "oracleText": "Cumulative upkeep {W} or {U} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)\nWhen this creature dies, create a 1/1 white Bird creature token with flying for each age counter on it.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "CUMULATIVE_UPKEEP"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Jötun Owl Keeper:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "AGE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.MayPay",
+                                "cost": {
+                                    "type": "PayDynamicManaCost",
+                                    "amount": {
+                                        "type": "EntityProperty",
+                                        "entity": "Self",
+                                        "numericProperty": {
+                                            "type": "CounterCount",
+                                            "counterType": "AGE"
+                                        }
+                                    },
+                                    "costPerUnit": "{W/U}",
+                                    "cumulativeUpkeep": true
+                                }
+                            },
+                            "then": {
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            },
+                            "descriptionOverride": "Pay cumulative upkeep ({W} or {U} for each age counter), or sacrifice this permanent?"
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield"
+                    ]
+                },
+                "descriptionOverride": "Cumulative upkeep {W} or {U} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)"
+            },
+            {
+                "id": "Jötun Owl Keeper:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "count": {
+                        "type": "LastKnownSourceCounters",
+                        "counterType": "AGE"
+                    },
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "WHITE"
+                    ],
+                    "creatureTypes": [
+                        "Bird"
+                    ],
+                    "keywords": [
+                        "FLYING"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/6/1/6105623a-ff2c-46bf-8881-e8b899d47d54.jpg?1783906788"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "9",
+        "rarity": "UNCOMMON",
+        "artist": "Dave Dorman",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/5/1566c8a2-aaca-4ce0-a36b-620ea6f135cb.jpg?1783943371"
+    },
+    "colorIdentityOverride": [
+        "BLUE",
         "WHITE"
     ]
 }
@@ -1906,6 +3655,136 @@
     ]
 }
 
+// Kjeldoran Javelineer
+{
+    "name": "Kjeldoran Javelineer",
+    "manaCost": "{W}",
+    "typeLine": "Creature — Human Soldier",
+    "oracleText": "Cumulative upkeep {1} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)\n{T}: This creature deals damage equal to the number of age counters on it to target attacking or blocking creature.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 2
+    },
+    "keywords": [
+        "CUMULATIVE_UPKEEP"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Kjeldoran Javelineer:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "AGE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.MayPay",
+                                "cost": {
+                                    "type": "PayDynamicManaCost",
+                                    "amount": {
+                                        "type": "EntityProperty",
+                                        "entity": "Self",
+                                        "numericProperty": {
+                                            "type": "CounterCount",
+                                            "counterType": "AGE"
+                                        }
+                                    },
+                                    "cumulativeUpkeep": true
+                                }
+                            },
+                            "then": {
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            },
+                            "descriptionOverride": "Pay cumulative upkeep ({1} for each age counter), or sacrifice this permanent?"
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield"
+                    ]
+                },
+                "descriptionOverride": "Cumulative upkeep {1} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)"
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Kjeldoran Javelineer:2",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "EntityProperty",
+                        "entity": "Self",
+                        "numericProperty": {
+                            "type": "CounterCount",
+                            "counterType": "AGE"
+                        }
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    {
+                                        "type": "StateOr",
+                                        "predicates": [
+                                            "IsAttacking",
+                                            "IsBlocking"
+                                        ]
+                                    }
+                                ]
+                            }
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{T}: This creature deals damage equal to the number of age counters on it to target attacking or blocking creature."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "11",
+        "artist": "Dave Dorman",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/8/48b0776b-d1ed-4b0d-9684-99978e3e3b46.jpg?1783943370",
+        "rulings": [
+            {
+                "date": "2008-10-01",
+                "text": "Paying cumulative upkeep is always optional. If it's not paid, the permanent with cumulative upkeep is sacrificed. Partial payments of the total cumulative upkeep cost can't be made. For example, if a permanent with \"cumulative upkeep {1}\" has three age counters on it when its cumulative upkeep ability triggers, it gets another age counter and then its controller chooses to either pay {4} or sacrifice the permanent."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Kjeldoran Outrider
 {
     "name": "Kjeldoran Outrider",
@@ -1991,6 +3870,85 @@
     ]
 }
 
+// Krovikan Rot
+{
+    "name": "Krovikan Rot",
+    "manaCost": "{2}{B}",
+    "typeLine": "Instant",
+    "oracleText": "Destroy target creature with power 2 or less.\nRecover {1}{B}{B} (When a creature is put into your graveyard from the battlefield, you may pay {1}{B}{B}. If you do, return this card from your graveyard to your hand. Otherwise, exile this card.)",
+    "keywords": [
+        "RECOVER"
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Graveyard",
+            "byDestruction": true
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature pow<=2"
+                },
+                "id": "t0"
+            }
+        ],
+        "triggeredAbilities": [
+            {
+                "id": "Krovikan Rot:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature own:you",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{1}{B}{B}"
+                        }
+                    },
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": "Self",
+                        "destination": "Hand",
+                        "fromZone": "Graveyard"
+                    },
+                    "otherwise": {
+                        "type": "MoveToZone",
+                        "target": "Self",
+                        "destination": "Exile",
+                        "fromZone": "Graveyard"
+                    },
+                    "descriptionOverride": "You may pay {1}{B}{B}. If you do, return this card from your graveyard to your hand. Otherwise, exile this card."
+                },
+                "activeZones": [
+                    "Graveyard"
+                ],
+                "descriptionOverride": "Recover {1}{B}{B} (When a creature is put into your graveyard from the battlefield, you may pay {1}{B}{B}. If you do, return this card from your graveyard to your hand. Otherwise, exile this card.)"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "63",
+        "rarity": "UNCOMMON",
+        "artist": "Michael Sutfin",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/7/17597c66-0d9f-41af-9160-0d92be88f450.jpg?1783943348"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Krovikan Scoundrel
 {
     "name": "Krovikan Scoundrel",
@@ -2007,6 +3965,114 @@
         "imageUri": "https://cards.scryfall.io/normal/front/b/d/bd9f046c-b416-4d80-8998-047b98361352.jpg?1783943348"
     },
     "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Krovikan Whispers
+{
+    "name": "Krovikan Whispers",
+    "manaCost": "{3}{U}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nCumulative upkeep {U} or {B} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)\nYou control enchanted creature.\nWhen this Aura is put into a graveyard from the battlefield, you lose 2 life for each age counter on it.",
+    "keywords": [
+        "CUMULATIVE_UPKEEP"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Krovikan Whispers:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "AGE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.MayPay",
+                                "cost": {
+                                    "type": "PayDynamicManaCost",
+                                    "amount": {
+                                        "type": "EntityProperty",
+                                        "entity": "Self",
+                                        "numericProperty": {
+                                            "type": "CounterCount",
+                                            "counterType": "AGE"
+                                        }
+                                    },
+                                    "costPerUnit": "{U/B}",
+                                    "cumulativeUpkeep": true
+                                }
+                            },
+                            "then": {
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            },
+                            "descriptionOverride": "Pay cumulative upkeep ({U} or {B} for each age counter), or sacrifice this permanent?"
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield"
+                    ]
+                },
+                "descriptionOverride": "Cumulative upkeep {U} or {B} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)"
+            },
+            {
+                "id": "Krovikan Whispers:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "Multiply",
+                        "amount": {
+                            "type": "LastKnownSourceCounters",
+                            "counterType": "AGE"
+                        },
+                        "multiplier": 2
+                    },
+                    "target": "Controller"
+                }
+            }
+        ],
+        "staticAbilities": [
+            "ControlEnchantedPermanent"
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "39",
+        "rarity": "UNCOMMON",
+        "artist": "Nick Percival",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/9/e9ac2469-db92-44e4-8930-96f2c40c60f1.jpg?1783943359"
+    },
+    "colorIdentityOverride": [
+        "BLUE",
         "BLACK"
     ]
 }
@@ -2083,6 +4149,352 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Martyr of Ashes
+{
+    "name": "Martyr of Ashes",
+    "manaCost": "{R}",
+    "typeLine": "Creature — Human Shaman",
+    "oracleText": "{2}, Reveal X red cards from your hand, Sacrifice this creature: This creature deals X damage to each creature without flying.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Martyr of Ashes:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}"
+                            }
+                        },
+                        {
+                            "type": "CostRevealX",
+                            "filter": "red"
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    {
+                                        "type": "NotKeyword",
+                                        "keyword": "FLYING"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": "XValue",
+                        "target": "IterationEntity"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "92",
+        "artist": "Ralph Horsley",
+        "flavorText": "She turns ash into flame and burns enemies to ash.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/0/600a2cd2-166a-4fd8-838d-e513534b7cb0.jpg?1783943337",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "If one of the cards that's revealed to pay the cost leaves its owner's hand before the ability resolves, it stops being revealed, but the value of X is not affected."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Martyr of Bones
+{
+    "name": "Martyr of Bones",
+    "manaCost": "{B}",
+    "typeLine": "Creature — Human Wizard",
+    "oracleText": "{1}, Reveal X black cards from your hand, Sacrifice this creature: Exile up to X target cards from a single graveyard.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Martyr of Bones:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}"
+                            }
+                        },
+                        {
+                            "type": "CostRevealX",
+                            "filter": "black"
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": "IterationSpace.Targets",
+                    "body": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "ContextTarget",
+                            "index": 0
+                        },
+                        "destination": "Exile"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "optional": true,
+                        "filter": {
+                            "baseFilter": {},
+                            "zone": "Graveyard"
+                        },
+                        "id": "t0",
+                        "dynamicMaxCount": "XValue",
+                        "sameOwner": true
+                    }
+                ],
+                "descriptionOverride": "{1}, Reveal X black cards from your hand, Sacrifice this creature: Exile up to X target cards from a single graveyard."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "65",
+        "artist": "E. M. Gist",
+        "flavorText": "Puppeteered by Heidar's icy hand, they were sacrificed to the Frost Marsh to raise Haakon's army.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/b/8bba602e-5a81-4da2-99c0-6082f8a981e1.jpg?1783943347",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "If one of the cards that's revealed to pay the cost leaves its owner's hand before the ability resolves, it stops being revealed, but the value of X is not affected."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Martyr of Frost
+{
+    "name": "Martyr of Frost",
+    "manaCost": "{U}",
+    "typeLine": "Creature — Human Wizard",
+    "oracleText": "{2}, Reveal X blue cards from your hand, Sacrifice this creature: Counter target spell unless its controller pays {X}.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Martyr of Frost:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}"
+                            }
+                        },
+                        {
+                            "type": "CostRevealX",
+                            "filter": "blue"
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "Counter",
+                    "condition": {
+                        "type": "CounterCondition.UnlessPaysDynamic",
+                        "amount": "XValue"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {},
+                            "zone": "Stack"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "40",
+        "artist": "Wayne England",
+        "flavorText": "\"Do not call the Balduvians barbaric. Their magic is as potent as it is primal.\"\n—Zur the Enchanter",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/2/b249136c-94d4-4f65-95a4-d45b4f20429b.jpg?1783943358",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "If one of the cards that’s revealed to pay the cost leaves its owner’s hand before the ability resolves, it stops being revealed, but the value of X is not affected."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Martyr of Sands
+{
+    "name": "Martyr of Sands",
+    "manaCost": "{W}",
+    "typeLine": "Creature — Human Cleric",
+    "oracleText": "{1}, Reveal X white cards from your hand, Sacrifice this creature: You gain three times X life.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Martyr of Sands:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}"
+                            }
+                        },
+                        {
+                            "type": "CostRevealX",
+                            "filter": "white"
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Multiply",
+                        "amount": "XValue",
+                        "multiplier": 3
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "15",
+        "artist": "Randy Gallegos",
+        "flavorText": "\"Only in our vulnerability is there true power, and that power is life itself.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/9/59c55105-bffc-43dc-b5f3-2e6bb9323230.jpg?1783943368",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "If one of the cards that's revealed to pay the cost leaves its owner's hand before the ability resolves, it stops being revealed, but the value of X is not affected."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Martyr of Spores
+{
+    "name": "Martyr of Spores",
+    "manaCost": "{G}",
+    "typeLine": "Creature — Human Shaman",
+    "oracleText": "{1}, Reveal X green cards from your hand, Sacrifice this creature: Target creature gets +X/+X until end of turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Martyr of Spores:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}"
+                            }
+                        },
+                        {
+                            "type": "CostRevealX",
+                            "filter": "green"
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": "XValue",
+                    "toughnessModifier": "XValue",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "113",
+        "artist": "Dan Murayama Scott",
+        "flavorText": "\"Weep not for me. I will rise with the spring's new growth.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/7/375fc47b-9a1b-4540-9c07-09e4e92ab974.jpg?1783943330",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "If one of the cards that’s revealed to pay the cost leaves its owner’s hand before the ability resolves, it stops being revealed, but the value of X is not affected."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -2387,6 +4799,213 @@
     ]
 }
 
+// Phobian Phantasm
+{
+    "name": "Phobian Phantasm",
+    "manaCost": "{1}{B}{B}",
+    "typeLine": "Creature — Illusion",
+    "oracleText": "Flying; fear (This creature can't be blocked except by artifact creatures and/or black creatures.)\nCumulative upkeep {B} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING",
+        "FEAR",
+        "CUMULATIVE_UPKEEP"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Phobian Phantasm:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "AGE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.MayPay",
+                                "cost": {
+                                    "type": "PayDynamicManaCost",
+                                    "amount": {
+                                        "type": "EntityProperty",
+                                        "entity": "Self",
+                                        "numericProperty": {
+                                            "type": "CounterCount",
+                                            "counterType": "AGE"
+                                        }
+                                    },
+                                    "costPerUnit": "{B}",
+                                    "cumulativeUpkeep": true
+                                }
+                            },
+                            "then": {
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            },
+                            "descriptionOverride": "Pay cumulative upkeep ({B} for each age counter), or sacrifice this permanent?"
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield"
+                    ]
+                },
+                "descriptionOverride": "Cumulative upkeep {B} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "66",
+        "rarity": "UNCOMMON",
+        "artist": "Steven Belledin",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/1/a14802be-f9d4-4984-86e0-537467f37fd7.jpg?1783943347",
+        "rulings": [
+            {
+                "date": "2008-10-01",
+                "text": "Paying cumulative upkeep is always optional. If it’s not paid, the permanent with cumulative upkeep is sacrificed. Partial payments of the total cumulative upkeep cost can’t be made. For example, if a permanent with “cumulative upkeep {1}” has three age counters on it when its cumulative upkeep ability triggers, it gets another age counter and then its controller chooses to either pay {4} or sacrifice the permanent."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Phyrexian Etchings
+{
+    "name": "Phyrexian Etchings",
+    "manaCost": "{B}{B}{B}",
+    "typeLine": "Enchantment",
+    "oracleText": "Cumulative upkeep {B} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)\nAt the beginning of your end step, draw a card for each age counter on this enchantment.\nWhen this enchantment is put into a graveyard from the battlefield, you lose 2 life for each age counter on it.",
+    "keywords": [
+        "CUMULATIVE_UPKEEP"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Phyrexian Etchings:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "AGE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.MayPay",
+                                "cost": {
+                                    "type": "PayDynamicManaCost",
+                                    "amount": {
+                                        "type": "EntityProperty",
+                                        "entity": "Self",
+                                        "numericProperty": {
+                                            "type": "CounterCount",
+                                            "counterType": "AGE"
+                                        }
+                                    },
+                                    "costPerUnit": "{B}",
+                                    "cumulativeUpkeep": true
+                                }
+                            },
+                            "then": {
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            },
+                            "descriptionOverride": "Pay cumulative upkeep ({B} for each age counter), or sacrifice this permanent?"
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield"
+                    ]
+                },
+                "descriptionOverride": "Cumulative upkeep {B} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)"
+            },
+            {
+                "id": "Phyrexian Etchings:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "EntityProperty",
+                        "entity": "Self",
+                        "numericProperty": {
+                            "type": "CounterCount",
+                            "counterType": "AGE"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "Phyrexian Etchings:3",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "Multiply",
+                        "amount": {
+                            "type": "LastKnownSourceCounters",
+                            "counterType": "AGE"
+                        },
+                        "multiplier": 2
+                    },
+                    "target": "Controller"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "67",
+        "rarity": "RARE",
+        "artist": "Ron Spears",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/7/978dbf63-0842-4abd-9950-a33aa080971c.jpg?1783943346"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Phyrexian Ironfoot
 {
     "name": "Phyrexian Ironfoot",
@@ -2479,6 +5098,234 @@
     "colorIdentityOverride": []
 }
 
+// Phyrexian Soulgorger
+{
+    "name": "Phyrexian Soulgorger",
+    "manaCost": "{3}",
+    "typeLine": "Snow Artifact Creature — Phyrexian Construct",
+    "oracleText": "Cumulative upkeep—Sacrifice a creature. (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)",
+    "creatureStats": {
+        "power": 8,
+        "toughness": 8
+    },
+    "keywords": [
+        "CUMULATIVE_UPKEEP"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Phyrexian Soulgorger:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "AGE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.MayPay",
+                                "cost": {
+                                    "type": "ForceSacrifice",
+                                    "filter": "creature",
+                                    "target": "Controller",
+                                    "dynamicCount": {
+                                        "type": "EntityProperty",
+                                        "entity": "Self",
+                                        "numericProperty": {
+                                            "type": "CounterCount",
+                                            "counterType": "AGE"
+                                        }
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            },
+                            "descriptionOverride": "Pay cumulative upkeep (Sacrifice a creature for each age counter), or sacrifice this permanent?"
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield"
+                    ]
+                },
+                "descriptionOverride": "Cumulative upkeep—Sacrifice a creature."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "141",
+        "rarity": "RARE",
+        "artist": "Brian Snõddy",
+        "flavorText": "The Phyrexian minds that constructed it did not live past its awakening.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/d/9d4325ea-2e84-4871-a8d6-a42b1d3d6765.jpg?1783943318",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "When Phyrexian Soulgorger’s cumulative upkeep ability resolves, you must either sacrifice a different creature for each age counter on Phyrexian Soulgorger or sacrifice it. You may also sacrifice it as part of its own upkeep payment."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
+}
+
+// Resize
+{
+    "name": "Resize",
+    "manaCost": "{1}{G}",
+    "typeLine": "Instant",
+    "oracleText": "Target creature gets +3/+3 until end of turn.\nRecover {1}{G} (When a creature is put into your graveyard from the battlefield, you may pay {1}{G}. If you do, return this card from your graveyard to your hand. Otherwise, exile this card.)",
+    "keywords": [
+        "RECOVER"
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "ModifyStats",
+            "powerModifier": {
+                "type": "Fixed",
+                "amount": 3
+            },
+            "toughnessModifier": {
+                "type": "Fixed",
+                "amount": 3
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ],
+        "triggeredAbilities": [
+            {
+                "id": "Resize:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature own:you",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{1}{G}"
+                        }
+                    },
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": "Self",
+                        "destination": "Hand",
+                        "fromZone": "Graveyard"
+                    },
+                    "otherwise": {
+                        "type": "MoveToZone",
+                        "target": "Self",
+                        "destination": "Exile",
+                        "fromZone": "Graveyard"
+                    },
+                    "descriptionOverride": "You may pay {1}{G}. If you do, return this card from your graveyard to your hand. Otherwise, exile this card."
+                },
+                "activeZones": [
+                    "Graveyard"
+                ],
+                "descriptionOverride": "Recover {1}{G} (When a creature is put into your graveyard from the battlefield, you may pay {1}{G}. If you do, return this card from your graveyard to your hand. Otherwise, exile this card.)"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "117",
+        "rarity": "UNCOMMON",
+        "artist": "Daren Bader",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/5/c5dded16-e516-430e-a528-c49a483f03b4.jpg?1783943327"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Rime Transfusion
+{
+    "name": "Rime Transfusion",
+    "manaCost": "{1}{B}",
+    "typeLine": "Snow Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature gets +2/+1 and has \"{S}: This creature can't be blocked this turn except by snow creatures.\" ({S} can be paid with one mana from a snow source.)",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 2,
+                "toughnessBonus": 1
+            },
+            {
+                "type": "GrantActivatedAbility",
+                "ability": {
+                    "id": "Rime Transfusion:1",
+                    "cost": {
+                        "type": "CostAtomWrapper",
+                        "atom": {
+                            "type": "AtomMana",
+                            "cost": "{S}"
+                        }
+                    },
+                    "effect": {
+                        "type": "GrantCantBeBlockedExceptBy",
+                        "target": "Self",
+                        "blockerFilter": {
+                            "cardPredicates": [
+                                "IsCreature",
+                                "IsSnow"
+                            ]
+                        }
+                    }
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "68",
+        "rarity": "UNCOMMON",
+        "artist": "Jeff Nentrup",
+        "flavorText": "The unfortunates so transformed hungered not for flesh, but for warmth.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/1/e18318fe-b429-459f-9b70-d444b48b8dc7.jpg?1783943345"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Rimebound Dead
 {
     "name": "Rimebound Dead",
@@ -2515,6 +5362,304 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Rimefeather Owl
+{
+    "name": "Rimefeather Owl",
+    "manaCost": "{5}{U}{U}",
+    "typeLine": "Snow Creature — Bird",
+    "oracleText": "Flying\nRimefeather Owl's power and toughness are each equal to the number of snow permanents on the battlefield.\n{1}{S}: Put an ice counter on target permanent.\nPermanents with ice counters on them are snow.",
+    "creatureStats": {
+        "power": {
+            "type": "Dynamic",
+            "source": {
+                "type": "AggregateBattlefield",
+                "player": "Each",
+                "filter": {
+                    "cardPredicates": [
+                        "IsPermanent",
+                        "IsSnow"
+                    ]
+                }
+            }
+        },
+        "toughness": {
+            "type": "Dynamic",
+            "source": {
+                "type": "AggregateBattlefield",
+                "player": "Each",
+                "filter": {
+                    "cardPredicates": [
+                        "IsPermanent",
+                        "IsSnow"
+                    ]
+                }
+            }
+        }
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Rimefeather Owl:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}{S}"
+                    }
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "ICE",
+                    "count": 1,
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "permanent"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantSupertype",
+                "supertype": "SNOW",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsPermanent"
+                        ],
+                        "statePredicates": [
+                            {
+                                "type": "HasCounter",
+                                "counterType": "ICE"
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "42",
+        "rarity": "RARE",
+        "artist": "Kensuke Okabayashi",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/e/7e8e3552-a251-4a80-b0bb-a96a9f8a4c56.jpg?1783943357",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "Rimefeather Owl’s last ability affects all permanents with ice counters on them, whether or not it put the ice counters on them."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Rimewind Cryomancer
+{
+    "name": "Rimewind Cryomancer",
+    "manaCost": "{3}{U}",
+    "typeLine": "Creature — Human Wizard",
+    "oracleText": "{1}, {T}: Counter target activated ability. Activate only if you control four or more snow permanents. (Mana abilities can't be targeted.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Rimewind Cryomancer:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Counter",
+                    "target": "CounterTarget.Ability"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsActivatedAbility"
+                                ]
+                            },
+                            "zone": "Stack"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "restrictions": [
+                    {
+                        "type": "ActivationOnlyIfCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "AggregateBattlefield",
+                                "player": "You",
+                                "filter": {
+                                    "cardPredicates": [
+                                        "IsPermanent",
+                                        "IsSnow"
+                                    ]
+                                }
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 4
+                            }
+                        }
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "43",
+        "rarity": "UNCOMMON",
+        "artist": "Dan Murayama Scott",
+        "flavorText": "\"The Thaw brings flooding, disease, and death. We will do all in our power to bring frigid peace back to the world.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/4/4433653d-5ba9-4cdb-8a0b-69026301bc6f.jpg?1783943357",
+        "rulings": [
+            {
+                "date": "2016-06-08",
+                "text": "Activated abilities contain a colon. They’re generally written “[Cost]: [Effect].” Some keywords are activated abilities and will have colons in their reminder text."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Rimewind Taskmage
+{
+    "name": "Rimewind Taskmage",
+    "manaCost": "{1}{U}",
+    "typeLine": "Creature — Human Wizard",
+    "oracleText": "{1}, {T}: You may tap or untap target permanent. Activate only if you control four or more snow permanents.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Rimewind Taskmage:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "ChooseAction",
+                        "choices": [
+                            {
+                                "label": "Tap it",
+                                "effect": {
+                                    "type": "TapUntap",
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    }
+                                }
+                            },
+                            {
+                                "label": "Untap it",
+                                "effect": {
+                                    "type": "TapUntap",
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    },
+                                    "tap": false
+                                }
+                            }
+                        ]
+                    },
+                    "descriptionOverride": "You may tap or untap that permanent"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "permanent"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "restrictions": [
+                    {
+                        "type": "ActivationOnlyIfCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "AggregateBattlefield",
+                                "player": "You",
+                                "filter": {
+                                    "cardPredicates": [
+                                        "IsPermanent",
+                                        "IsSnow"
+                                    ]
+                                }
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 4
+                            }
+                        }
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "44",
+        "artist": "Ron Spears",
+        "flavorText": "\"Find solace in the sun? Burning, blinding, laying secrets bare? No, solace is found under the blanket of cold.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/9/e9cdc06e-1458-4b19-a272-28a3d0453643.jpg?1783943356"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -2558,6 +5703,162 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Ronom Hulk
+{
+    "name": "Ronom Hulk",
+    "manaCost": "{4}{G}",
+    "typeLine": "Creature — Beast",
+    "oracleText": "Protection from snow\nCumulative upkeep {1} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 6
+    },
+    "keywords": [
+        "CUMULATIVE_UPKEEP"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Protection",
+            "scope": {
+                "type": "ProtectionScope.Supertype",
+                "supertype": "Snow"
+            }
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ronom Hulk:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "AGE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.MayPay",
+                                "cost": {
+                                    "type": "PayDynamicManaCost",
+                                    "amount": {
+                                        "type": "EntityProperty",
+                                        "entity": "Self",
+                                        "numericProperty": {
+                                            "type": "CounterCount",
+                                            "counterType": "AGE"
+                                        }
+                                    },
+                                    "cumulativeUpkeep": true
+                                }
+                            },
+                            "then": {
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            },
+                            "descriptionOverride": "Pay cumulative upkeep ({1} for each age counter), or sacrifice this permanent?"
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield"
+                    ]
+                },
+                "descriptionOverride": "Cumulative upkeep {1} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "119",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/5/e5b4b14c-e6fa-4cd2-9be7-fa2a2df05de1.jpg?1783943326",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "Ronom Hulk can’t be targeted by snow spells (though there are no snow instants or sorceries) or abilities of snow sources, it can’t be enchanted by snow Auras, it can’t be equipped by snow Equipment (though there are none), it can’t be blocked by snow creatures, and all damage that would be dealt to it by snow sources is prevented."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Ronom Serpent
+{
+    "name": "Ronom Serpent",
+    "manaCost": "{5}{U}",
+    "typeLine": "Snow Creature — Serpent",
+    "oracleText": "This creature can't attack unless defending player controls a snow land.\nWhen you control no snow lands, sacrifice this creature.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 6
+    },
+    "script": {
+        "stateTriggeredAbilities": [
+            {
+                "id": "Ronom Serpent:1",
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Battlefield",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsLand",
+                            "IsSnow"
+                        ]
+                    },
+                    "negate": true
+                },
+                "effect": {
+                    "type": "SacrificeTarget",
+                    "target": "Self"
+                },
+                "descriptionOverride": "When you control no snow lands, sacrifice this creature"
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "CantAttackUnless",
+                "condition": {
+                    "type": "Exists",
+                    "player": "DefendingPlayer",
+                    "zone": "Battlefield",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsLand",
+                            "IsSnow"
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "45",
+        "artist": "Ron Spencer",
+        "flavorText": "With the spread of Rimewind's sorcerous winter, snow dwellers reclaimed their places atop the food chain.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/b/3bf81a39-0a6e-4253-81eb-a24f48253343.jpg?1783943356"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -2707,6 +6008,51 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Skred
+{
+    "name": "Skred",
+    "manaCost": "{R}",
+    "typeLine": "Instant",
+    "oracleText": "Skred deals damage to target creature equal to the number of snow permanents you control.",
+    "script": {
+        "spellEffect": {
+            "type": "DealDamage",
+            "amount": {
+                "type": "AggregateBattlefield",
+                "player": "You",
+                "filter": {
+                    "cardPredicates": [
+                        "IsPermanent",
+                        "IsSnow"
+                    ]
+                }
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "97",
+        "artist": "Christopher Moeller",
+        "flavorText": "\"This close to Rimewind Keep, no avalanche is nature's doing.\"\n—Ukoten, centaur chieftain",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/3/b3d6d42a-7607-4361-acc4-7f3cb956bfc9.jpg?1783943335"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -2894,6 +6240,917 @@
     ]
 }
 
+// Sun's Bounty
+{
+    "name": "Sun's Bounty",
+    "manaCost": "{1}{W}",
+    "typeLine": "Instant",
+    "oracleText": "You gain 4 life.\nRecover {1}{W} (When a creature is put into your graveyard from the battlefield, you may pay {1}{W}. If you do, return this card from your graveyard to your hand. Otherwise, exile this card.)",
+    "keywords": [
+        "RECOVER"
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "GainLife",
+            "amount": {
+                "type": "Fixed",
+                "amount": 4
+            }
+        },
+        "triggeredAbilities": [
+            {
+                "id": "Sun's Bounty:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature own:you",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{1}{W}"
+                        }
+                    },
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": "Self",
+                        "destination": "Hand",
+                        "fromZone": "Graveyard"
+                    },
+                    "otherwise": {
+                        "type": "MoveToZone",
+                        "target": "Self",
+                        "destination": "Exile",
+                        "fromZone": "Graveyard"
+                    },
+                    "descriptionOverride": "You may pay {1}{W}. If you do, return this card from your graveyard to your hand. Otherwise, exile this card."
+                },
+                "activeZones": [
+                    "Graveyard"
+                ],
+                "descriptionOverride": "Recover {1}{W} (When a creature is put into your graveyard from the battlefield, you may pay {1}{W}. If you do, return this card from your graveyard to your hand. Otherwise, exile this card.)"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "18",
+        "artist": "Michael Sutfin",
+        "flavorText": "\"Heidar has forced the sun into hiding, but it has not forgotten us.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/d/bde59b0e-c75e-455b-b375-e0dac430a6d1.jpg?1783943367"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Surging Aether
+{
+    "name": "Surging Aether",
+    "manaCost": "{3}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Ripple 4 (When you cast this spell, you may reveal the top four cards of your library. You may cast spells with the same name as this spell from among those cards without paying their mana costs. Put the rest on the bottom of your library.)\nReturn target permanent to its owner's hand.",
+    "keywords": [
+        "RIPPLE"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Numeric",
+            "keyword": "RIPPLE",
+            "n": 4
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Hand"
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "permanent"
+                },
+                "id": "t0"
+            }
+        ],
+        "triggeredAbilities": [
+            {
+                "id": "Surging Aether:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "TopOfLibrary",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 4
+                                    }
+                                },
+                                "storeAs": "ripple_revealed",
+                                "revealed": true
+                            },
+                            {
+                                "type": "FilterCollection",
+                                "from": "ripple_revealed",
+                                "filter": {
+                                    "cardPredicates": [
+                                        {
+                                            "type": "SharesNameWith",
+                                            "entity": "TriggeringEntity"
+                                        }
+                                    ]
+                                },
+                                "storeMatching": "ripple_matches"
+                            },
+                            {
+                                "type": "CastAnyNumberFromCollectionWithoutPayingCost",
+                                "from": "ripple_matches",
+                                "storeCastTo": "stored2",
+                                "fromLibrary": true
+                            },
+                            {
+                                "type": "FilterCollection",
+                                "from": "ripple_revealed",
+                                "collectionFilter": {
+                                    "type": "ExcludeOtherCollection",
+                                    "otherCollectionName": "stored2"
+                                },
+                                "storeMatching": "ripple_rest"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "ripple_rest",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Library",
+                                    "placement": "Bottom"
+                                },
+                                "order": "ControllerChooses"
+                            }
+                        ],
+                        "descriptionOverride": "Ripple 4"
+                    },
+                    "descriptionOverride": "You may reveal the top 4 cards of your library. You may cast spells with the same name as this spell from among those cards without paying their mana costs. Put the rest on the bottom of your library."
+                },
+                "descriptionOverride": "Ripple 4"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "47",
+        "artist": "Anthony S. Waters",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/f/bfba9fc2-8746-4693-bb75-01b5d78f7fee.jpg?1783943354"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Surging Dementia
+{
+    "name": "Surging Dementia",
+    "manaCost": "{1}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Ripple 4 (When you cast this spell, you may reveal the top four cards of your library. You may cast spells with the same name as this spell from among those cards without paying their mana costs. Put the rest on the bottom of your library.)\nTarget player discards a card.",
+    "keywords": [
+        "RIPPLE"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Numeric",
+            "keyword": "RIPPLE",
+            "n": 4
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Hand",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "storeAs": "hand"
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "hand",
+                    "selection": {
+                        "type": "ChooseExactly",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "chooser": "TargetPlayer",
+                    "storeSelected": "discarded",
+                    "prompt": "Choose 1 card to discard"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "discarded",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "moveType": "Discard"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ],
+        "triggeredAbilities": [
+            {
+                "id": "Surging Dementia:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "TopOfLibrary",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 4
+                                    }
+                                },
+                                "storeAs": "ripple_revealed",
+                                "revealed": true
+                            },
+                            {
+                                "type": "FilterCollection",
+                                "from": "ripple_revealed",
+                                "filter": {
+                                    "cardPredicates": [
+                                        {
+                                            "type": "SharesNameWith",
+                                            "entity": "TriggeringEntity"
+                                        }
+                                    ]
+                                },
+                                "storeMatching": "ripple_matches"
+                            },
+                            {
+                                "type": "CastAnyNumberFromCollectionWithoutPayingCost",
+                                "from": "ripple_matches",
+                                "storeCastTo": "stored2",
+                                "fromLibrary": true
+                            },
+                            {
+                                "type": "FilterCollection",
+                                "from": "ripple_revealed",
+                                "collectionFilter": {
+                                    "type": "ExcludeOtherCollection",
+                                    "otherCollectionName": "stored2"
+                                },
+                                "storeMatching": "ripple_rest"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "ripple_rest",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Library",
+                                    "placement": "Bottom"
+                                },
+                                "order": "ControllerChooses"
+                            }
+                        ],
+                        "descriptionOverride": "Ripple 4"
+                    },
+                    "descriptionOverride": "You may reveal the top 4 cards of your library. You may cast spells with the same name as this spell from among those cards without paying their mana costs. Put the rest on the bottom of your library."
+                },
+                "descriptionOverride": "Ripple 4"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "72",
+        "artist": "Hideaki Takamura",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/e/1eb7cb72-24f7-433b-9858-26009189daaa.jpg?1783943345"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Surging Flame
+{
+    "name": "Surging Flame",
+    "manaCost": "{1}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Ripple 4 (When you cast this spell, you may reveal the top four cards of your library. You may cast spells with the same name as this spell from among those cards without paying their mana costs. Put the rest on the bottom of your library.)\nSurging Flame deals 2 damage to any target.",
+    "keywords": [
+        "RIPPLE"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Numeric",
+            "keyword": "RIPPLE",
+            "n": 4
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "DealDamage",
+            "amount": {
+                "type": "Fixed",
+                "amount": 2
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            }
+        ],
+        "triggeredAbilities": [
+            {
+                "id": "Surging Flame:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "TopOfLibrary",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 4
+                                    }
+                                },
+                                "storeAs": "ripple_revealed",
+                                "revealed": true
+                            },
+                            {
+                                "type": "FilterCollection",
+                                "from": "ripple_revealed",
+                                "filter": {
+                                    "cardPredicates": [
+                                        {
+                                            "type": "SharesNameWith",
+                                            "entity": "TriggeringEntity"
+                                        }
+                                    ]
+                                },
+                                "storeMatching": "ripple_matches"
+                            },
+                            {
+                                "type": "CastAnyNumberFromCollectionWithoutPayingCost",
+                                "from": "ripple_matches",
+                                "storeCastTo": "stored2",
+                                "fromLibrary": true
+                            },
+                            {
+                                "type": "FilterCollection",
+                                "from": "ripple_revealed",
+                                "collectionFilter": {
+                                    "type": "ExcludeOtherCollection",
+                                    "otherCollectionName": "stored2"
+                                },
+                                "storeMatching": "ripple_rest"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "ripple_rest",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Library",
+                                    "placement": "Bottom"
+                                },
+                                "order": "ControllerChooses"
+                            }
+                        ],
+                        "descriptionOverride": "Ripple 4"
+                    },
+                    "descriptionOverride": "You may reveal the top 4 cards of your library. You may cast spells with the same name as this spell from among those cards without paying their mana costs. Put the rest on the bottom of your library."
+                },
+                "descriptionOverride": "Ripple 4"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "99",
+        "artist": "Ron Spencer",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/9/9974a543-7429-458b-a24f-c84cbffbb54d.jpg?1783943335"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Surging Might
+{
+    "name": "Surging Might",
+    "manaCost": "{2}{G}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature gets +2/+2.\nRipple 4 (When you cast this spell, you may reveal the top four cards of your library. You may cast spells with the same name as this spell from among those cards without paying their mana costs. Put the rest on the bottom of your library.)",
+    "keywords": [
+        "RIPPLE"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Numeric",
+            "keyword": "RIPPLE",
+            "n": 4
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Surging Might:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "TopOfLibrary",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 4
+                                    }
+                                },
+                                "storeAs": "ripple_revealed",
+                                "revealed": true
+                            },
+                            {
+                                "type": "FilterCollection",
+                                "from": "ripple_revealed",
+                                "filter": {
+                                    "cardPredicates": [
+                                        {
+                                            "type": "SharesNameWith",
+                                            "entity": "TriggeringEntity"
+                                        }
+                                    ]
+                                },
+                                "storeMatching": "ripple_matches"
+                            },
+                            {
+                                "type": "CastAnyNumberFromCollectionWithoutPayingCost",
+                                "from": "ripple_matches",
+                                "storeCastTo": "stored2",
+                                "fromLibrary": true
+                            },
+                            {
+                                "type": "FilterCollection",
+                                "from": "ripple_revealed",
+                                "collectionFilter": {
+                                    "type": "ExcludeOtherCollection",
+                                    "otherCollectionName": "stored2"
+                                },
+                                "storeMatching": "ripple_rest"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "ripple_rest",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Library",
+                                    "placement": "Bottom"
+                                },
+                                "order": "ControllerChooses"
+                            }
+                        ],
+                        "descriptionOverride": "Ripple 4"
+                    },
+                    "descriptionOverride": "You may reveal the top 4 cards of your library. You may cast spells with the same name as this spell from among those cards without paying their mana costs. Put the rest on the bottom of your library."
+                },
+                "descriptionOverride": "Ripple 4"
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 2,
+                "toughnessBonus": 2
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "125",
+        "artist": "Luca Zontini",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/a/aa51adee-b343-4a03-8fa0-0d86244db5b7.jpg?1783943324"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Surging Sentinels
+{
+    "name": "Surging Sentinels",
+    "manaCost": "{2}{W}",
+    "typeLine": "Creature — Human Soldier",
+    "oracleText": "First strike\nRipple 4 (When you cast this spell, you may reveal the top four cards of your library. You may cast spells with the same name as this spell from among those cards without paying their mana costs. Put the rest on the bottom of your library.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "FIRST_STRIKE",
+        "RIPPLE"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Numeric",
+            "keyword": "RIPPLE",
+            "n": 4
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Surging Sentinels:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "TopOfLibrary",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 4
+                                    }
+                                },
+                                "storeAs": "ripple_revealed",
+                                "revealed": true
+                            },
+                            {
+                                "type": "FilterCollection",
+                                "from": "ripple_revealed",
+                                "filter": {
+                                    "cardPredicates": [
+                                        {
+                                            "type": "SharesNameWith",
+                                            "entity": "TriggeringEntity"
+                                        }
+                                    ]
+                                },
+                                "storeMatching": "ripple_matches"
+                            },
+                            {
+                                "type": "CastAnyNumberFromCollectionWithoutPayingCost",
+                                "from": "ripple_matches",
+                                "storeCastTo": "stored2",
+                                "fromLibrary": true
+                            },
+                            {
+                                "type": "FilterCollection",
+                                "from": "ripple_revealed",
+                                "collectionFilter": {
+                                    "type": "ExcludeOtherCollection",
+                                    "otherCollectionName": "stored2"
+                                },
+                                "storeMatching": "ripple_rest"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "ripple_rest",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Library",
+                                    "placement": "Bottom"
+                                },
+                                "order": "ControllerChooses"
+                            }
+                        ],
+                        "descriptionOverride": "Ripple 4"
+                    },
+                    "descriptionOverride": "You may reveal the top 4 cards of your library. You may cast spells with the same name as this spell from among those cards without paying their mana costs. Put the rest on the bottom of your library."
+                },
+                "descriptionOverride": "Ripple 4"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "20",
+        "artist": "Christopher Moeller",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/6/264d120a-d7e2-4b9e-ac85-c66e976c577b.jpg?1783943366"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Survivor of the Unseen
+{
+    "name": "Survivor of the Unseen",
+    "manaCost": "{2}{U}",
+    "typeLine": "Creature — Human Wizard",
+    "oracleText": "Cumulative upkeep {2} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)\n{T}: Draw two cards, then put a card from your hand on top of your library.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "CUMULATIVE_UPKEEP"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Survivor of the Unseen:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "AGE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.MayPay",
+                                "cost": {
+                                    "type": "PayDynamicManaCost",
+                                    "amount": {
+                                        "type": "EntityProperty",
+                                        "entity": "Self",
+                                        "numericProperty": {
+                                            "type": "CounterCount",
+                                            "counterType": "AGE"
+                                        }
+                                    },
+                                    "costPerUnit": "{2}",
+                                    "cumulativeUpkeep": true
+                                }
+                            },
+                            "then": {
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            },
+                            "descriptionOverride": "Pay cumulative upkeep ({2} for each age counter), or sacrifice this permanent?"
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield"
+                    ]
+                },
+                "descriptionOverride": "Cumulative upkeep {2} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)"
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Survivor of the Unseen:2",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 2
+                            }
+                        },
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand"
+                            },
+                            "storeAs": "gathered1"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered1",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected2",
+                            "selectedLabel": "Put on top of your library"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected2",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Library",
+                                "placement": "Top"
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "{T}: Draw two cards, then put a card from your hand on top of your library."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "48",
+        "artist": "Alan Pollack",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/a/8a28c9cb-ae41-4f9c-b3f6-151ef95c81b3.jpg?1783943354",
+        "rulings": [
+            {
+                "date": "2008-10-01",
+                "text": "Paying cumulative upkeep is always optional. If it’s not paid, the permanent with cumulative upkeep is sacrificed. Partial payments of the total cumulative upkeep cost can’t be made. For example, if a permanent with “cumulative upkeep {1}” has three age counters on it when its cumulative upkeep ability triggers, it gets another age counter and then its controller chooses to either pay {4} or sacrifice the permanent."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "If you don’t draw a card because all the draws were replaced (with dredge, for example), you still have to put a card from your hand on top of your library."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Thermal Flux
+{
+    "name": "Thermal Flux",
+    "manaCost": "{U}",
+    "typeLine": "Instant",
+    "oracleText": "Choose one —\n• Target nonsnow permanent becomes snow until end of turn.\n• Target snow permanent isn't snow until end of turn.\nDraw a card at the beginning of the next turn's upkeep.",
+    "script": {
+        "spellEffect": {
+            "type": "Modal",
+            "modes": [
+                {
+                    "effect": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "AddCardType",
+                                "cardType": "SNOW",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "duration": "EndOfTurn"
+                            },
+                            {
+                                "type": "CreateDelayedTrigger",
+                                "step": "UPKEEP",
+                                "effect": {
+                                    "type": "DrawCards",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "timing": "NextTurn"
+                            }
+                        ]
+                    },
+                    "targetRequirements": [
+                        {
+                            "type": "TargetObject",
+                            "filter": {
+                                "baseFilter": {
+                                    "cardPredicates": [
+                                        "IsPermanent",
+                                        {
+                                            "type": "Not",
+                                            "predicate": "IsSnow"
+                                        }
+                                    ]
+                                }
+                            },
+                            "id": "t0"
+                        }
+                    ],
+                    "description": "Target nonsnow permanent becomes snow until end of turn"
+                },
+                {
+                    "effect": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GrantStaticAbility",
+                                "ability": {
+                                    "type": "RemoveCardType",
+                                    "cardType": "SNOW"
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                },
+                                "gainsAbility": false
+                            },
+                            {
+                                "type": "CreateDelayedTrigger",
+                                "step": "UPKEEP",
+                                "effect": {
+                                    "type": "DrawCards",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "timing": "NextTurn"
+                            }
+                        ]
+                    },
+                    "targetRequirements": [
+                        {
+                            "type": "TargetObject",
+                            "filter": {
+                                "baseFilter": {
+                                    "cardPredicates": [
+                                        "IsPermanent",
+                                        "IsSnow"
+                                    ]
+                                }
+                            },
+                            "id": "t1"
+                        }
+                    ],
+                    "description": "Target snow permanent isn't snow until end of turn"
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "49",
+        "artist": "Jeff Miracola",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/2/523ab8a0-906a-43b3-a554-db0d3dcd62d3.jpg?1783943354",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "Thermal Flux adds or removes the supertype snow from a permanent. Adding or removing a supertype doesn’t affect any other types, supertypes, or subtypes that permanent has."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Thermopod
 {
     "name": "Thermopod",
@@ -2948,6 +7205,31 @@
     "colorIdentityOverride": [
         "RED"
     ]
+}
+
+// Thrumming Stone
+{
+    "name": "Thrumming Stone",
+    "manaCost": "{5}",
+    "typeLine": "Legendary Artifact",
+    "oracleText": "Spells you cast have ripple 4. (Whenever you cast a spell, you may reveal the top four cards of your library. You may cast spells with the same name as that spell from among the revealed cards without paying their mana costs. Put the rest on the bottom of your library.)",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantKeywordToOwnSpells",
+                "keyword": "RIPPLE",
+                "spellFilter": {},
+                "keywordParameter": 4
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "142",
+        "rarity": "RARE",
+        "artist": "Rob Alexander",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/1/31412335-110c-449a-9c2f-bff8763a6504.jpg?1783943318"
+    },
+    "colorIdentityOverride": []
 }
 
 // Tresserhorn Sinks
@@ -3158,6 +7440,163 @@
     ]
 }
 
+// Vexing Sphinx
+{
+    "name": "Vexing Sphinx",
+    "manaCost": "{1}{U}{U}",
+    "typeLine": "Creature — Sphinx",
+    "oracleText": "Flying\nCumulative upkeep—Discard a card. (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)\nWhen this creature dies, draw a card for each age counter on it.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING",
+        "CUMULATIVE_UPKEEP"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Vexing Sphinx:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "AGE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Compare",
+                                    "left": {
+                                        "type": "AggregateZone",
+                                        "player": "You",
+                                        "zone": "Hand"
+                                    },
+                                    "operator": "GTE",
+                                    "right": {
+                                        "type": "EntityProperty",
+                                        "entity": "Self",
+                                        "numericProperty": {
+                                            "type": "CounterCount",
+                                            "counterType": "AGE"
+                                        }
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.MayDecide",
+                                    "prompt": "Pay cumulative upkeep (Discard a card for each age counter), or sacrifice this permanent?"
+                                },
+                                "then": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "GatherCards",
+                                            "source": {
+                                                "type": "FromZone",
+                                                "zone": "Hand"
+                                            },
+                                            "storeAs": "hand"
+                                        },
+                                        {
+                                            "type": "SelectFromCollection",
+                                            "from": "hand",
+                                            "selection": {
+                                                "type": "ChooseExactly",
+                                                "count": {
+                                                    "type": "EntityProperty",
+                                                    "entity": "Self",
+                                                    "numericProperty": {
+                                                        "type": "CounterCount",
+                                                        "counterType": "AGE"
+                                                    }
+                                                }
+                                            },
+                                            "storeSelected": "discarded",
+                                            "prompt": "Choose cards to discard"
+                                        },
+                                        {
+                                            "type": "MoveCollection",
+                                            "from": "discarded",
+                                            "destination": {
+                                                "type": "ToZone",
+                                                "zone": "Graveyard"
+                                            },
+                                            "moveType": "Discard"
+                                        },
+                                        {
+                                            "type": "EmitKeywordCostPaidEvent",
+                                            "keyword": "CUMULATIVE_UPKEEP"
+                                        }
+                                    ]
+                                },
+                                "otherwise": {
+                                    "type": "SacrificeTarget",
+                                    "target": "Self"
+                                }
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            }
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield"
+                    ]
+                },
+                "descriptionOverride": "Cumulative upkeep—Discard a card."
+            },
+            {
+                "id": "Vexing Sphinx:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "LastKnownSourceCounters",
+                        "counterType": "AGE"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "50",
+        "rarity": "RARE",
+        "artist": "Lars Grant-West",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/1/81cc1248-85c8-428f-ba08-96d188167eaa.jpg?1783943353",
+        "rulings": [
+            {
+                "date": "2022-12-08",
+                "text": "Paying cumulative upkeep is always optional. If it’s not paid, the permanent with cumulative upkeep is sacrificed. Partial payments of the total cumulative upkeep cost can’t be made. For example, if Vexing Sphinx has three age counters on it when its cumulative upkeep ability triggers, it gets another age counter and then its controller chooses to either discard four cards or sacrifice it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // White Shield Crusader
 {
     "name": "White Shield Crusader",
@@ -3268,6 +7707,57 @@
     "colorIdentityOverride": [
         "RED",
         "GREEN"
+    ]
+}
+
+// Zombie Musher
+{
+    "name": "Zombie Musher",
+    "manaCost": "{3}{B}",
+    "typeLine": "Snow Creature — Zombie",
+    "oracleText": "Snow landwalk (This creature can't be blocked as long as defending player controls a snow land.)\n{S}: Regenerate this creature. ({S} can be paid with one mana from a snow source.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Zombie Musher:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{S}"
+                    }
+                },
+                "effect": {
+                    "type": "Regenerate",
+                    "target": "Self"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "CantBeBlockedIfDefenderControls",
+                "permanentFilter": {
+                    "cardPredicates": [
+                        "IsLand",
+                        "IsSnow"
+                    ]
+                },
+                "landwalk": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "75",
+        "artist": "Kev Walker",
+        "flavorText": "The World Spell thawed their icy graves, promising rest in soft, quiet earth at last. But Heidar called them to duty for a twisted cause.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/1/51cf9ade-1c3d-4104-98fa-3c6a8cccc088.jpg?1783943344"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 

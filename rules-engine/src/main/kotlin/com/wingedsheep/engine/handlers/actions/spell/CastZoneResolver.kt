@@ -1197,6 +1197,14 @@ class CastZoneResolver(
         return if (predicateEvaluator.matches(state, state.projectedState, cardId, filter, PredicateContext(controllerId = playerId))) grant else null
     }
 
+    /**
+     * Whether [cardId] itself may be cast free by [playerId]: a may-play permission plus the waiver
+     * of its mana cost. The waiver alone isn't enough, since it can outlast the permission it came with.
+     */
+    internal fun hasOwnFreeCastPermission(state: GameState, playerId: EntityId, cardId: EntityId): Boolean =
+        state.getEntity(cardId)?.get<PlayWithoutPayingCostComponent>()?.controllerId == playerId &&
+            state.hasMayPlayFor(cardId, playerId, conditionEvaluator, cardRegistry)
+
     private fun hasLinkedExileCastPermission(
         state: GameState,
         playerId: EntityId,
