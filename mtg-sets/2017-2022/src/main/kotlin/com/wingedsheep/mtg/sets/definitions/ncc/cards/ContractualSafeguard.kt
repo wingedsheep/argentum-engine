@@ -21,11 +21,11 @@ val ContractualSafeguard = card("Contractual Safeguard") {
         effect = Effects.Pipeline {
             ifThen(Conditions.CapturedAtCast("main")) {
                 val creatures = gather(GameObjectFilter.Creature.youControl())
-                val shielded = chooseExactly(1, creatures, prompt = "Choose a creature to receive a shield counter")
+                val shielded = chooseExactly(1, creatures, prompt = "Choose a creature to receive a shield counter", useTargetingUI = true)
                 run(Effects.AddCounters(CounterType.SHIELD, 1, shielded.asTarget))
             }
             val eligible = gather(GameObjectFilter.Creature.youControl().withAnyCounter())
-            val chosen = chooseExactly(1, eligible, prompt = "Choose a creature with a counter")
+            val chosen = chooseExactly(1, eligible, prompt = "Choose a creature with a counter", useTargetingUI = true)
             ifNotEmpty(chosen) {
                 run(Effects.AddCountersOfChosenKind(
                     target = chosen.asTarget, chooseFrom = chosen.asTarget,

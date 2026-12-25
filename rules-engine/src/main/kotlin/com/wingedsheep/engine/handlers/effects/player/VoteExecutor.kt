@@ -6,13 +6,16 @@ import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.nameVisibleToAll
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.VoteEffect
 import kotlin.reflect.KClass
 
 /**
  * Executor for [VoteEffect] (CR 701.38): starting with the controller and proceeding in turn order,
  * each player still in the game votes for one of the choices. Every vote pauses for a
- * [ChooseOptionDecision] whose prompt shows the votes cast so far, and is announced with a
+ * [ChooseOptionDecision] — or, for objects on the battlefield or in a graveyard, a
+ * [SelectCardsDecision] over the objects — whose prompt shows the votes cast so far, and is announced with a
  * [VoteCastEvent]; [com.wingedsheep.engine.handlers.continuations.VoteContinuationResumer] asks the
  * next voter and, after the last vote, publishes each tally under its pipeline number name.
  */
@@ -36,9 +39,16 @@ class VoteExecutor : EffectExecutor<VoteEffect> {
                     ?: state.getEntity(it)?.get<com.wingedsheep.engine.state.components.identity.PlayerComponent>()?.name
                     ?: "Card"
             }
-            val counts = names.groupingBy { it }.eachCount()
+            // Copies of a card are told apart by whose they are, and by number only when that isn't enough.
+            val duplicated = names.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+            val owned = names.mapIndexed { index, name ->
+                val controller = if (name in duplicated) state.projectedState.getController(candidates[index]) else null
+                controller?.let { state.getEntity(it)?.get<com.wingedsheep.engine.state.components.identity.PlayerComponent>()?.name }
+                    ?.let { "$name ($it)" } ?: name
+            }
+            val counts = owned.groupingBy { it }.eachCount()
             val seen = mutableMapOf<String, Int>()
-            names.map { name -> if (counts[name] == 1) name else "$name (#${seen.merge(name, 1, Int::plus)})" }
+            owned.map { name -> if (counts[name] == 1) name else "$name (#${seen.merge(name, 1, Int::plus)})" }
         }
         val voters = state.turnOrderStartingWith(context.controllerId)
         val first = voters.firstOrNull()
@@ -66,6 +76,39 @@ class VoteExecutor : EffectExecutor<VoteEffect> {
         fun optionsFor(continuation: VoteContinuation): List<String> =
             offered(continuation).map { continuation.choices[it] }
 
+        /** The option a click on [candidate] stands for, or null if it isn't on the ballot. */
+        fun optionOf(continuation: VoteContinuation, candidate: EntityId): Int? =
+            offered(continuation).indexOfFirst { continuation.candidates.getOrNull(it) == candidate }.takeIf { it >= 0 }
+
+        /**
+         * [state] with its pending vote [decisionId] made the only one: whatever is voted for next is
+         * what the vote comes to. Lets the AI see what a ballot does without guessing the others'.
+         * Null when another question is pending.
+         */
+        fun asOnlyVote(state: GameState, decisionId: String): GameState? {
+            val pending = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decisionId } ?: return null
+            val vote = pending.answer as? VoteContinuation ?: return null
+            val only = vote.copy(
+                remainingVoters = emptyList(), ballots = emptyList(), tallies = vote.tallies.mapValues { 0 },
+                optionalVotesRemaining = 1, // nobody is asked again after it
+            )
+            return state.copy(continuationStack = state.continuationStack.dropLast(1) + pending.copy(answer = only))
+        }
+
+        /**
+         * The zone every candidate lies in, when voters can see and click the candidates themselves
+         * instead of reading a list: the battlefield, or graveyards.
+         */
+        private fun visibleZone(state: GameState, continuation: VoteContinuation): Zone? {
+            val candidates = continuation.candidates
+            return when {
+                candidates.isEmpty() -> null
+                candidates.all { it in state.getBattlefield() } -> Zone.BATTLEFIELD
+                candidates.all { id -> state.turnOrder.any { id in state.getGraveyard(it) } } -> Zone.GRAVEYARD
+                else -> null
+            }
+        }
+
         private fun offered(continuation: VoteContinuation): List<Int> = continuation.choices.indices.filter {
             !continuation.excludeVoter || continuation.candidates[it] != continuation.currentPlayerId
         }
@@ -85,7 +128,23 @@ class VoteExecutor : EffectExecutor<VoteEffect> {
             events: List<GameEvent> = emptyList(),
         ): ExecutionResult = state.suspendForDecision(
             question = { decisionId ->
-                ChooseOptionDecision(
+                val zone = visibleZone(state, continuation)
+                if (zone != null) SelectCardsDecision(
+                    id = decisionId,
+                    playerId = continuation.currentPlayerId,
+                    prompt = objectVotePrompt(continuation, if (zone == Zone.BATTLEFIELD) "a permanent" else "a card"),
+                    context = DecisionContext(
+                        sourceId = continuation.sourceId,
+                        sourceName = continuation.sourceName,
+                        phase = DecisionPhase.RESOLUTION
+                    ),
+                    options = offered(continuation).map { continuation.candidates[it] },
+                    minSelections = if (continuation.optionalVotesRemaining > 0) 0 else 1,
+                    maxSelections = 1,
+                    useTargetingUI = zone == Zone.BATTLEFIELD,
+                    previouslyChosenPermanents = if (continuation.secret || zone != Zone.BATTLEFIELD) emptyList()
+                        else continuation.ballots.map { continuation.candidates[continuation.choices.indexOf(it.choice)] }.distinct(),
+                ) else ChooseOptionDecision(
                     id = decisionId,
                     playerId = continuation.currentPlayerId,
                     prompt = votePrompt(continuation),
@@ -102,6 +161,17 @@ class VoteExecutor : EffectExecutor<VoteEffect> {
             answer = continuation,
             events = events,
         )
+
+        private fun objectVotePrompt(continuation: VoteContinuation, what: String): String {
+            val ask = when {
+                continuation.optionalVotesRemaining > 0 -> "You may vote for $what again"
+                continuation.secret -> "Vote secretly for $what"
+                else -> "Vote for $what"
+            }
+            val votes = continuation.tallies.filterValues { it > 0 }
+            return if (votes.isEmpty() || continuation.secret) ask
+            else "$ask (votes so far: ${votes.entries.joinToString(", ") { "${it.key} ${it.value}" }})"
+        }
 
         private fun votePrompt(continuation: VoteContinuation): String {
             val choices = optionsFor(continuation)

@@ -1,7 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
-import com.wingedsheep.engine.core.ChooseOptionDecision
-import com.wingedsheep.engine.core.OptionChosenResponse
+import com.wingedsheep.engine.core.CardsSelectedResponse
+import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.support.ScenarioTestBase
 import io.kotest.matchers.shouldBe
 
@@ -20,9 +20,10 @@ class CustodiSquireScenarioTest : ScenarioTestBase() {
             game.castSpell(1, "Custodi Squire").error shouldBe null
             game.resolveStack()
             for (choice in listOf("Grizzly Bears", "Pacifism")) {
-                val vote = game.getPendingDecision() as ChooseOptionDecision
-                vote.options.toSet() shouldBe setOf("Grizzly Bears", "Pacifism")
-                game.submitDecision(OptionChosenResponse(vote.id, vote.options.indexOf(choice))).error shouldBe null
+                val vote = game.getPendingDecision() as SelectCardsDecision
+                vote.options.toSet() shouldBe
+                    (game.findCardsInGraveyard(1, "Grizzly Bears") + game.findCardsInGraveyard(1, "Pacifism")).toSet()
+                game.submitDecision(CardsSelectedResponse(vote.id, game.findCardsInGraveyard(1, choice))).error shouldBe null
             }
 
             game.isInHand(1, "Grizzly Bears") shouldBe true
@@ -42,9 +43,9 @@ class CustodiSquireScenarioTest : ScenarioTestBase() {
             game.castSpell(1, "Custodi Squire").error shouldBe null
             game.resolveStack()
             repeat(2) {
-                val vote = game.getPendingDecision() as ChooseOptionDecision
+                val vote = game.getPendingDecision() as SelectCardsDecision
                 vote.options.distinct().size shouldBe 2
-                game.submitDecision(OptionChosenResponse(vote.id, 0)).error shouldBe null
+                game.submitDecision(CardsSelectedResponse(vote.id, vote.options.take(1))).error shouldBe null
             }
 
             game.findCardsInHand(1, "Grizzly Bears").size shouldBe 1

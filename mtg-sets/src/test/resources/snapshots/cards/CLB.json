@@ -13865,7 +13865,7 @@
                     "space": {
                         "type": "IterationSpace.Group",
                         "filter": {
-                            "baseFilter": "creature Horror ctrl:you"
+                            "baseFilter": "permanent Horror ctrl:you"
                         }
                     },
                     "body": {
@@ -26978,9 +26978,10 @@
     ],
     "script": {
         "spellEffect": {
-            "type": "Composite",
-            "effects": [
-                {
+            "type": "Gated",
+            "gate": {
+                "type": "Gate.DoAction",
+                "action": {
                     "type": "AddCounters",
                     "counterType": "DOUBLE_STRIKE",
                     "count": 1,
@@ -26989,14 +26990,15 @@
                         "name": "t0"
                     }
                 },
-                {
-                    "type": "Goad",
-                    "target": {
-                        "type": "BoundVariable",
-                        "name": "t0"
-                    }
+                "successCriterion": "SuccessCriterion.CountersAdded"
+            },
+            "then": {
+                "type": "Goad",
+                "target": {
+                    "type": "BoundVariable",
+                    "name": "t0"
                 }
-            ]
+            }
         },
         "targetRequirements": [
             {

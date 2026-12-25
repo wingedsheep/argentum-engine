@@ -26,7 +26,7 @@ val UltimateMagicMeteor = card("Ultimate Magic: Meteor") {
             Effects.If(Conditions.WasCastFromZone(Zone.EXILE), Effects.Pipeline {
             val choices = collectFrom(Player.EachOpponent) {
                 val options = gather(GameObjectFilter.Artifact or GameObjectFilter.Land, Player.You)
-                chooseExactly(1, options, chooser = Chooser.SourceController, prompt = "Choose an artifact or land")
+                chooseExactly(1, options, chooser = Chooser.SourceController, prompt = "Choose an artifact or land", useTargetingUI = true)
             }
             destroy(choices)
         })

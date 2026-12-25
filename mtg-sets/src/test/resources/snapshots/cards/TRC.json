@@ -12346,7 +12346,8 @@
                         }
                     },
                     "storeSelected": "selected1",
-                    "prompt": "You may sacrifice a Klingon or Warrior"
+                    "prompt": "You may sacrifice a Klingon or Warrior",
+                    "useTargetingUI": true
                 },
                 {
                     "type": "ConditionalOnCollection",

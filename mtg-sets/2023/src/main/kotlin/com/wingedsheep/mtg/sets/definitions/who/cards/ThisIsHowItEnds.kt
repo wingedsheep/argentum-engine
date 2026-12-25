@@ -23,7 +23,7 @@ val ThisIsHowItEnds = card("This Is How It Ends") {
             EffectChoice("Shuffle another creature into your library", Effects.ForEachPlayer(
                 Player.OwnerOf("target creature", t),
                 Effects.Pipeline {
-                    val other = chooseExactly(1, gather(GameObjectFilter.Creature.ownedByYou()))
+                    val other = chooseExactly(1, gather(GameObjectFilter.Creature.ownedByYou()), useTargetingUI = true)
                     ifNotEmpty(other) { run(Effects.ShuffleIntoLibrary(other.asTarget)) }
                 }
             ))

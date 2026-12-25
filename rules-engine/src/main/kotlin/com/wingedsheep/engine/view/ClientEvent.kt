@@ -1848,7 +1848,15 @@ is PermanentsSacrificedEvent -> {
             // The ballot's own decision line ("Opponent: (Selvala's Stampede) Chose Free") already
             // logs each vote as it is cast; a second entry would only repeat it.
             is com.wingedsheep.engine.core.VotingFinishedEvent -> null
-            is VoteCastEvent -> null
+            // Emitted once the vote is public: as it is cast, or when secret votes are revealed.
+            is VoteCastEvent -> {
+                val isYours = event.playerId == viewingPlayerId
+                ClientEvent.DecisionMade(
+                    playerId = event.playerId,
+                    isYours = isYours,
+                    description = "${if (isYours) "You" else "Opponent"}: Voted for ${event.choice}"
+                )
+            }
 
             is CreatureTypeChosenEvent -> ClientEvent.CreatureTypeChosen(
                 playerId = event.playerId,

@@ -24,7 +24,7 @@ val FellBeastsShriek = card("Fell Beast's Shriek") {
         effect = Effects.Pipeline {
             val chosen = collectFrom(Player.EachOpponent) {
                 val creatures = gather(GameObjectFilter.Creature.youControl())
-                chooseExactly(1, from = creatures, prompt = "Choose a creature to tap and goad")
+                chooseExactly(1, from = creatures, prompt = "Choose a creature to tap and goad", useTargetingUI = true)
             }
             run(Effects.TapCollection(chosen))
             run(Effects.ForEachInCollection(chosen, Effects.Goad(EffectTarget.IterationEntity)))

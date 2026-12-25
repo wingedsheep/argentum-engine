@@ -11,6 +11,8 @@ import com.wingedsheep.sdk.scripting.AdditionalDamageTriggers
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.targets.TargetObject
+import com.wingedsheep.sdk.scripting.targets.TargetOther
 
 val WaytaTrainerProdigy = card("Wayta, Trainer Prodigy") {
     manaCost = "{R}{G}{W}"
@@ -29,7 +31,7 @@ val WaytaTrainerProdigy = card("Wayta, Trainer Prodigy") {
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{2}{G}"), Costs.Tap)
         val first = target(TargetFilter.CreatureYouControl)
-        val second = target(TargetFilter.Creature)
+        val second = target(TargetOther(TargetObject(filter = TargetFilter.Creature)))
         genericCostReduction = DynamicAmounts.conditional(
             Conditions.TargetMatchesFilter(GameObjectFilter.Creature.youControl(), targetIndex = 1), 2, 0
         )

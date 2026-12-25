@@ -17,7 +17,7 @@ val ThePromiseOfKahless = card("The Promise of Kahless") {
     spell {
         effect = Effects.Pipeline {
             val choices = gather(GameObjectFilter.Permanent.youControl().withAnySubtype("Klingon", "Warrior"))
-            val offered = chooseUpTo(1, choices, prompt = "You may sacrifice a Klingon or Warrior")
+            val offered = chooseUpTo(1, choices, prompt = "You may sacrifice a Klingon or Warrior", useTargetingUI = true)
             ifNotEmpty(offered) {
                 sacrifice(offered)
                 val fallen = gather(Zone.GRAVEYARD, filter = GameObjectFilter.Creature.withAnySubtype("Klingon", "Warrior"))

@@ -40,7 +40,7 @@ val TeveshSzatDoomOfFools = card("Tevesh Szat, Doom of Fools") {
     loyaltyAbility(1) {
         effect = Effects.Pipeline {
             val options = gather(GameObjectFilter.CreatureOrPlaneswalker, Player.You, excludeSelf = true)
-            val chosen = chooseUpTo(1, from = options, prompt = "Sacrifice a creature or planeswalker?")
+            val chosen = chooseUpTo(1, from = options, prompt = "Sacrifice a creature or planeswalker?", useTargetingUI = true)
             val commander = filter(chosen, GameObjectFilter.Permanent.commander())
             ifNotEmpty(chosen) {
                 sacrifice(chosen)

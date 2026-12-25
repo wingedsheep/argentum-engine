@@ -43,9 +43,9 @@ val FugitiveOfTheJudoon = card("Fugitive of the Judoon") {
 
     sagaChapter(3) {
         effect = Effects.Pipeline {
-            val human = chooseUpTo(1, gather(GameObjectFilter.Creature.youControl().withSubtype("Human")))
+            val human = chooseUpTo(1, gather(GameObjectFilter.Creature.youControl().withSubtype("Human")), useTargetingUI = true)
             ifNotEmpty(human) {
-                val artifact = chooseExactly(1, exclude(gather(GameObjectFilter.Artifact.youControl()), human))
+                val artifact = chooseExactly(1, exclude(gather(GameObjectFilter.Artifact.youControl()), human), useTargetingUI = true)
                 ifNotEmpty(artifact) {
                     exile(human)
                     exile(artifact)

@@ -20,10 +20,13 @@ object Assist {
 
     /** The most generic mana any one other player could pay toward a spell of [caster]; 0 without assist. */
     fun reach(state: GameState, caster: EntityId, registry: CardRegistry, solver: ManaSolver): Int =
-        if (grant(state, caster, registry) == null) 0
+        if (grants(state, caster, registry).isEmpty()) 0
         else state.getOtherPlayers(caster).maxOfOrNull { solver.getAvailableManaCount(state, it) } ?: 0
 
-    fun grant(state: GameState, caster: EntityId, registry: CardRegistry): GrantAssist? {
+    /** A permanent giving the spell assist. Each one's "when you cast that spell" ability triggers separately. */
+    data class Grant(val sourceId: EntityId, val sourceName: String, val ability: GrantAssist)
+
+    fun grants(state: GameState, caster: EntityId, registry: CardRegistry): List<Grant> = buildList {
         val projected = state.projectedState
         for (id in projected.staticAbilityHolders(state, registry)) {
             if (projected.getController(id) != caster || projected.hasLostAllAbilities(id)) continue
@@ -32,9 +35,8 @@ object Assist {
                 if (ability !is GrantAssist) continue
                 if (ability.duringYourTurnOnly && state.activePlayerId != caster) continue
                 if (ability.firstSpellOnly && !state.spellsCastThisTurnByPlayer[caster].isNullOrEmpty()) continue
-                return ability
+                add(Grant(id, card.name, ability))
             }
         }
-        return null
     }
 }

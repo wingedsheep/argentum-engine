@@ -28,7 +28,7 @@ val ShadowMysteriousAssassin = card("Shadow, Mysterious Assassin") {
         trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)
         effect = Effects.Pipeline {
             val options = gather(GameObjectFilter.NonlandPermanent.youControl(), excludeSelf = true)
-            val chosen = chooseUpTo(1, options, prompt = "You may sacrifice another nonland permanent")
+            val chosen = chooseUpTo(1, options, prompt = "You may sacrifice another nonland permanent", useTargetingUI = true)
             ifNotEmpty(chosen) {
                 sacrifice(chosen)
                 run(Effects.DrawCards(2))

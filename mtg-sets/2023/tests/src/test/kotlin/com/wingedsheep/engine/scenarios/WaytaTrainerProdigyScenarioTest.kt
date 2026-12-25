@@ -32,6 +32,8 @@ class WaytaTrainerProdigyScenarioTest : ScenarioTestBase() {
                 targets = listOf("Grizzly Bears", other).map { ChosenTarget.Permanent(game.findPermanent(it)!!) }
             ))
             (fight("Hill Giant").error != null) shouldBe true
+            // "Another target creature": the same creature can't be both.
+            (fight("Grizzly Bears").error != null) shouldBe true
             fight("Ripjaw Raptor").error shouldBe null
             if (game.getPendingDecision() is SelectManaSourcesDecision) game.submitManaSourcesAutoPay().error shouldBe null
             game.resolveStack()

@@ -2275,17 +2275,81 @@
                 },
                 "binding": "ANY",
                 "effect": {
-                    "type": "ForEach",
-                    "space": {
-                        "type": "IterationSpace.Group",
-                        "filter": {
-                            "baseFilter": "creature Merfolk ctrl:you"
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "RepeatWhile",
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "BattlefieldMatching",
+                                            "group": {
+                                                "baseFilter": "creature Merfolk ctrl:you"
+                                            }
+                                        },
+                                        "storeAs": "gathered2"
+                                    },
+                                    {
+                                        "type": "FilterCollection",
+                                        "from": "gathered2",
+                                        "collectionFilter": {
+                                            "type": "ExcludeOtherCollection",
+                                            "otherCollectionName": "collected1"
+                                        },
+                                        "storeMatching": "matching3"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "matching3",
+                                        "selection": {
+                                            "type": "ChooseExactly",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeSelected": "selected4",
+                                        "prompt": "Choose which Merfolk explores next",
+                                        "useTargetingUI": true
+                                    },
+                                    {
+                                        "type": "ConditionalOnCollection",
+                                        "collection": "selected4",
+                                        "ifNotEmpty": {
+                                            "type": "Explore",
+                                            "target": {
+                                                "type": "PipelineTarget",
+                                                "collectionName": "selected4"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "type": "FilterCollection",
+                                        "from": "matching3",
+                                        "collectionFilter": {
+                                            "type": "ExcludeOtherCollection",
+                                            "otherCollectionName": "selected4"
+                                        },
+                                        "storeMatching": "matching7"
+                                    }
+                                ]
+                            },
+                            "repeatCondition": {
+                                "type": "WhileCondition",
+                                "condition": {
+                                    "type": "CollectionContainsMatch",
+                                    "collection": "matching7"
+                                }
+                            },
+                            "collectCollections": {
+                                "selected4": "collected1"
+                            }
                         }
-                    },
-                    "body": {
-                        "type": "Explore",
-                        "target": "IterationEntity"
-                    }
+                    ],
+                    "descriptionOverride": "Each Merfolk creature you control explores"
                 }
             },
             {
@@ -5070,9 +5134,12 @@
                         "id": "t0"
                     },
                     {
-                        "type": "TargetObject",
-                        "filter": {
-                            "baseFilter": "creature"
+                        "type": "TargetOther",
+                        "baseRequirement": {
+                            "type": "TargetObject",
+                            "filter": {
+                                "baseFilter": "creature"
+                            }
                         },
                         "id": "t1"
                     }

@@ -22,7 +22,7 @@ val TheMasterFormedAnew = card("The Master, Formed Anew") {
     triggeredAbility {
         trigger = Triggers.self.isCast()
         effect = Effects.Pipeline {
-            val choice = chooseUpTo(1, gather(GameObjectFilter.Creature.youControl()))
+            val choice = chooseUpTo(1, gather(GameObjectFilter.Creature.youControl()), useTargetingUI = true)
             ifNotEmpty(choice) { run(Effects.Exile(choice.asTarget, addCounterType = CounterType.TAKEOVER)) }
         }
     }

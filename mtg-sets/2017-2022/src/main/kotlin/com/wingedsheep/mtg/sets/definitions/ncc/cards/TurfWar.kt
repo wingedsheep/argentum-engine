@@ -45,7 +45,7 @@ val TurfWar = card("Turf War") {
             val lands = gather(GameObjectFilter.Land.controlledByTriggeringPlayer().withCounter(contested))
             val land = chooseExactly(
                 1, lands, chooser = Chooser.ControllerOfTriggeringEntity,
-                prompt = "Choose a contested land to gain control of"
+                prompt = "Choose a contested land to gain control of", useTargetingUI = true
             )
             run(Effects.GiveControl(land.asTarget, EffectTarget.ControllerOfTriggeringEntity))
             run(Effects.Untap(land.asTarget))

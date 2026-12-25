@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 val SpectacularShowdown = card("Spectacular Showdown") {
@@ -21,7 +22,11 @@ val SpectacularShowdown = card("Spectacular Showdown") {
 
     spell {
         val t = target(TargetFilter.Creature)
-        effect = Effects.AddCounters(CounterType.DOUBLE_STRIKE, 1, t) then Effects.Goad(t)
+        effect = Effects.IfYouDo(
+            action = Effects.AddCounters(CounterType.DOUBLE_STRIKE, 1, t),
+            then = Effects.Goad(t),
+            successCriterion = SuccessCriterion.CountersAdded
+        )
     }
 
     metadata {

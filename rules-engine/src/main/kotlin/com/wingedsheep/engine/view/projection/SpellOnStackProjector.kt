@@ -64,7 +64,9 @@ internal class SpellOnStackProjector(
         } else emptyList()
         fun renderedText(): String? = when {
             chosenModeDescriptions.isNotEmpty() -> chosenModeDescriptions.joinToString("\n")
-            effect != null && cardDef != null -> stackText.runtimeStackText(state, entityId, spellOnStack, cardDef, effect)
+            effect != null && cardDef != null -> stackText.runtimeStackText(
+                state, entityId, spellOnStack, cardDef, effect, printedText = castFace?.oracleText ?: cardDef.oracleText
+            )
             else -> null
         }
 

@@ -513,7 +513,8 @@
                                 }
                             },
                             "storeSelected": "selected1",
-                            "prompt": "Choose a permanent with a counter"
+                            "prompt": "Choose a permanent with a counter",
+                            "useTargetingUI": true
                         },
                         {
                             "type": "ConditionalOnCollection",
@@ -1688,7 +1689,8 @@
                                     }
                                 },
                                 "storeSelected": "selected2",
-                                "prompt": "Choose a creature to receive a shield counter"
+                                "prompt": "Choose a creature to receive a shield counter",
+                                "useTargetingUI": true
                             },
                             {
                                 "type": "AddCounters",
@@ -1731,7 +1733,8 @@
                         }
                     },
                     "storeSelected": "selected5",
-                    "prompt": "Choose a creature with a counter"
+                    "prompt": "Choose a creature with a counter",
+                    "useTargetingUI": true
                 },
                 {
                     "type": "ConditionalOnCollection",
@@ -2397,7 +2400,8 @@
                                 }
                             },
                             "storeSelected": "selected1",
-                            "prompt": "Choose a creature token to populate"
+                            "prompt": "Choose a creature token to populate",
+                            "useTargetingUI": true
                         },
                         {
                             "type": "CreateTokenCopyOfTarget",
@@ -2906,7 +2910,8 @@
                                 }
                             },
                             "storeSelected": "selected1",
-                            "prompt": "You may return another creature to its owner’s hand"
+                            "prompt": "You may return another creature to its owner’s hand",
+                            "useTargetingUI": true
                         },
                         {
                             "type": "ConditionalOnCollection",
@@ -3702,7 +3707,8 @@
                                 }
                             },
                             "storeSelected": "selected1",
-                            "prompt": "You may sacrifice a creature"
+                            "prompt": "You may sacrifice a creature",
+                            "useTargetingUI": true
                         },
                         {
                             "type": "ConditionalOnCollection",
@@ -4068,7 +4074,8 @@
                                         }
                                     },
                                     "storeSelected": "selected1",
-                                    "prompt": "Choose an attacker with lesser power"
+                                    "prompt": "Choose an attacker with lesser power",
+                                    "useTargetingUI": true
                                 },
                                 {
                                     "type": "GrantKeyword",
@@ -4300,7 +4307,8 @@
                                                     }
                                                 },
                                                 "storeSelected": "selected2",
-                                                "prompt": "Tap two untapped creatures"
+                                                "prompt": "Tap two untapped creatures",
+                                                "useTargetingUI": true
                                             },
                                             {
                                                 "type": "TapUntapCollection",
@@ -7308,7 +7316,8 @@
                                 },
                                 "chooser": "SourceController",
                                 "storeSelected": "selected6",
-                                "prompt": "Choose a creature to gain control of"
+                                "prompt": "Choose a creature to gain control of",
+                                "useTargetingUI": true
                             },
                             {
                                 "type": "ConditionalOnCollection",
@@ -8986,7 +8995,8 @@
                             },
                             "chooser": "ControllerOfTriggeringEntity",
                             "storeSelected": "selected1",
-                            "prompt": "Choose a contested land to gain control of"
+                            "prompt": "Choose a contested land to gain control of",
+                            "useTargetingUI": true
                         },
                         {
                             "type": "GiveControlToTargetPlayer",

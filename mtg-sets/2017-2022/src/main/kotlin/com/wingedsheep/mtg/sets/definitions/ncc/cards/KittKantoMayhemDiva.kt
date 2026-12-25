@@ -38,7 +38,7 @@ val KittKantoMayhemDiva = card("Kitt Kanto, Mayhem Diva") {
             action = Effects.Pipeline {
             val untapped = gather(GameObjectFilter.Creature.untapped().youControl())
             ifNotEmpty(untapped, minSize = 2) {
-                val chosen = chooseExactly(2, untapped, prompt = "Tap two untapped creatures")
+                val chosen = chooseExactly(2, untapped, prompt = "Tap two untapped creatures", useTargetingUI = true)
                 run(Effects.TapCollection(chosen))
             }
         },

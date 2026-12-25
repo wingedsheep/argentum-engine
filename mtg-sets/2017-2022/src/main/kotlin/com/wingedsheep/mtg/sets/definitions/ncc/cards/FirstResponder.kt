@@ -28,7 +28,7 @@ val FirstResponder = card("First Responder") {
         trigger = Triggers.you.beginningOf(Step.END)
         effect = Effects.Pipeline {
             val candidates = gather(GameObjectFilter.Creature.youControl(), excludeSelf = true)
-            val chosen = chooseUpTo(1, candidates, prompt = "You may return another creature to its owner’s hand")
+            val chosen = chooseUpTo(1, candidates, prompt = "You may return another creature to its owner’s hand", useTargetingUI = true)
             ifNotEmpty(chosen) {
                 val power = storeNumber(DynamicAmounts.powerOf(chosen.asTarget))
                 run(Effects.IfYouDo(

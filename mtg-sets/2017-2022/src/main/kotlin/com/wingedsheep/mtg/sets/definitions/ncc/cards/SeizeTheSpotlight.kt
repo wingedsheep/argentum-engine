@@ -32,7 +32,7 @@ val SeizeTheSpotlight = card("Seize the Spotlight") {
             forEachPlayer(fame.asPlayers) {
                 val pool = gather(GameObjectFilter.Creature.youControl())
                 val chosen = chooseExactly(1, pool, chooser = Chooser.SourceController,
-                    prompt = "Choose a creature to gain control of")
+                    prompt = "Choose a creature to gain control of", useTargetingUI = true)
                 ifNotEmpty(chosen) {
                     run(Effects.GiveControl(chosen.asTarget, EffectTarget.PlayerRef(Player.ControllerOfSource), Duration.EndOfTurn))
                     run(Effects.Untap(chosen.asTarget))

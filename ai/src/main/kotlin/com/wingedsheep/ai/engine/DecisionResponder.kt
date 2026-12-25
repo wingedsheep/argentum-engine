@@ -20,6 +20,7 @@ import com.wingedsheep.engine.handlers.effects.composite.asConditional
 import com.wingedsheep.engine.mechanics.layers.ActiveFloatingEffect
 import com.wingedsheep.engine.mechanics.targeting.NumericTargetEquality
 import com.wingedsheep.sdk.scripting.values.CardNumericProperty
+import com.wingedsheep.engine.handlers.effects.player.VoteExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
@@ -198,6 +199,7 @@ class DecisionResponder(
         }
 
         // Fall through to generic logic
+        respondVote(state, decision, playerId)?.let { return it }
         return when (decision) {
             is PlayCardDecision -> PlayCardResponse(decision.id,
                 forcedPlayPicker(state, decision.playerId))
@@ -226,6 +228,21 @@ class DecisionResponder(
             is ReorderLibraryDecision -> respondReorderLibrary(state, decision, playerId)
             is SelectManaSourcesDecision -> respondManaSelection(decision)
         }
+    }
+
+    /**
+     * A vote (CR 701.38) is worth what it would do if it carried: the plain simulation stops at the
+     * next voter's ballot, where every choice still looks the same.
+     */
+    private fun respondVote(state: GameState, decision: PendingDecision, playerId: EntityId): DecisionResponse? {
+        val answers: List<DecisionResponse> = when (decision) {
+            is ChooseOptionDecision -> decision.options.indices.map { OptionChosenResponse(decision.id, it) }
+            is SelectCardsDecision -> decision.options.map { CardsSelectedResponse(decision.id, listOf(it)) } +
+                if (decision.minSelections == 0) listOf(CardsSelectedResponse(decision.id, emptyList())) else emptyList()
+            else -> return null
+        }
+        val onlyVote = VoteExecutor.asOnlyVote(state, decision.id) ?: return null
+        return answers.maxByOrNull { evaluateResult(state, simulator.simulateDecision(onlyVote, it), playerId) }
     }
 
     /** Ballot desirability uses only the visible board, never earlier private votes. */

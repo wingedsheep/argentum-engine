@@ -28,13 +28,13 @@ val ZndrspltsJudgment = card("Zndrsplt's Judgment") {
             }
             val foes = exclude(collectFrom(Player.Each) { storePlayer() }, friends)
             val copied = collectFrom(friends.asPlayers) {
-                chooseExactly(1, gather(GameObjectFilter.Creature.youControl()), prompt = "Choose a creature to copy")
+                chooseExactly(1, gather(GameObjectFilter.Creature.youControl()), prompt = "Choose a creature to copy", useTargetingUI = true)
             }
             run(Effects.ForEachInCollection(copied, Effects.CreateTokenCopyOfTarget(
                 EffectTarget.IterationEntity, controller = EffectTarget.PlayerRef(Player.ControllerOfIterationEntity)
             )))
             toHand(collectFrom(foes.asPlayers) {
-                chooseExactly(1, gather(GameObjectFilter.Creature.youControl()), prompt = "Choose a creature to return to hand")
+                chooseExactly(1, gather(GameObjectFilter.Creature.youControl()), prompt = "Choose a creature to return to hand", useTargetingUI = true)
             })
         }
     }

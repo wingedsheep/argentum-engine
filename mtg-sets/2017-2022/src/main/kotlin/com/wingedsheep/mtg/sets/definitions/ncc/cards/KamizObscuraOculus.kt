@@ -27,7 +27,7 @@ val KamizObscuraOculus = card("Kamiz, Obscura Oculus") {
             Effects.Connive(t) then
             Effects.Pipeline {
             val others = gather(GameObjectFilter.Creature.attacking().powerLessThanEntity(t))
-            val chosen = chooseExactly(1, others, prompt = "Choose an attacker with lesser power")
+            val chosen = chooseExactly(1, others, prompt = "Choose an attacker with lesser power", useTargetingUI = true)
             run(Effects.GrantKeyword(Keyword.DOUBLE_STRIKE, chosen.asTarget))
         }
     }

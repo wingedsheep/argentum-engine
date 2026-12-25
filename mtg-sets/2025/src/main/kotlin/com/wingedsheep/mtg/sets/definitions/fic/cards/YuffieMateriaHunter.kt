@@ -30,7 +30,7 @@ val YuffieMateriaHunter = card("Yuffie, Materia Hunter") {
             Effects.Pipeline {
             val equipment = chooseUpTo(
                 1, gather(GameObjectFilter.Artifact.youControl().withSubtype("Equipment").couldAttachTo(EffectTarget.Self)),
-                prompt = "Attach an Equipment to Yuffie"
+                prompt = "Attach an Equipment to Yuffie", useTargetingUI = true
             )
             ifNotEmpty(equipment) {
                 run(Effects.AttachTargetEquipmentToCreature(equipment.asTarget, EffectTarget.Self))

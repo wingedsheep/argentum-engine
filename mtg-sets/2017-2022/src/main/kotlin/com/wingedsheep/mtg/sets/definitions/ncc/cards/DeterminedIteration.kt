@@ -20,7 +20,7 @@ val DeterminedIteration = card("Determined Iteration") {
         trigger = Triggers.you.beginningOf(Step.BEGIN_COMBAT)
         effect = Effects.Pipeline {
             val tokens = gather(GameObjectFilter.Creature.token().youControl())
-            val chosen = chooseExactly(1, tokens, prompt = "Choose a creature token to populate")
+            val chosen = chooseExactly(1, tokens, prompt = "Choose a creature token to populate", useTargetingUI = true)
             run(Effects.CreateTokenCopyOfTarget(
                 chosen.asTarget, addedKeywords = setOf(Keyword.HASTE), sacrificeAtStep = Step.END
             ))

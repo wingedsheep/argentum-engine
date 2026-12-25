@@ -24,7 +24,7 @@ val IndustrialAdvancement = card("Industrial Advancement") {
         trigger = Triggers.you.beginningOf(Step.END)
         effect = Effects.Pipeline {
             val pool = gather(GameObjectFilter.Creature.youControl())
-            val offered = chooseUpTo(1, pool, prompt = "You may sacrifice a creature")
+            val offered = chooseUpTo(1, pool, prompt = "You may sacrifice a creature", useTargetingUI = true)
             ifNotEmpty(offered) {
                 val value = storeNumber(DynamicAmounts.manaValueOf(offered))
                 sacrifice(offered)

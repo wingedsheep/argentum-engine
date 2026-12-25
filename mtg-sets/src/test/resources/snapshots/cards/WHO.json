@@ -6474,7 +6474,8 @@
                                     "amount": 1
                                 }
                             },
-                            "storeSelected": "selected1"
+                            "storeSelected": "selected1",
+                            "useTargetingUI": true
                         },
                         {
                             "type": "ConditionalOnCollection",
@@ -6511,7 +6512,8 @@
                                                 "amount": 1
                                             }
                                         },
-                                        "storeSelected": "selected5"
+                                        "storeSelected": "selected5",
+                                        "useTargetingUI": true
                                     },
                                     {
                                         "type": "ConditionalOnCollection",
@@ -7718,7 +7720,8 @@
                                     "amount": 1
                                 }
                             },
-                            "storeSelected": "selected1"
+                            "storeSelected": "selected1",
+                            "useTargetingUI": true
                         },
                         {
                             "type": "ConditionalOnCollection",
@@ -14867,7 +14870,8 @@
                                 }
                             },
                             "filter": "creature Doctor",
-                            "storeSelected": "selected1"
+                            "storeSelected": "selected1",
+                            "useTargetingUI": true
                         },
                         {
                             "type": "Gated",
@@ -17018,7 +17022,8 @@
                                     "amount": 1
                                 }
                             },
-                            "storeSelected": "selected1"
+                            "storeSelected": "selected1",
+                            "useTargetingUI": true
                         },
                         {
                             "type": "ConditionalOnCollection",
@@ -20242,7 +20247,8 @@
                                     "amount": 1
                                 }
                             },
-                            "storeSelected": "selected1"
+                            "storeSelected": "selected1",
+                            "useTargetingUI": true
                         },
                         {
                             "type": "ConditionalOnCollection",
@@ -20824,7 +20830,8 @@
                                                     "amount": 1
                                                 }
                                             },
-                                            "storeSelected": "selected1"
+                                            "storeSelected": "selected1",
+                                            "useTargetingUI": true
                                         },
                                         {
                                             "type": "ConditionalOnCollection",

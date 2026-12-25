@@ -43,7 +43,7 @@ val TheWarGames = card("The War Games") {
 
     sagaChapter(4) {
         effect = Effects.Pipeline {
-            val cost = chooseUpTo(1, gather(GameObjectFilter.Creature.youControl().nontoken()))
+            val cost = chooseUpTo(1, gather(GameObjectFilter.Creature.youControl().nontoken()), useTargetingUI = true)
             ifNotEmpty(cost) {
                 exile(cost)
                 run(Effects.ReflexiveTrigger(action = Effects.Nothing, optional = false) {

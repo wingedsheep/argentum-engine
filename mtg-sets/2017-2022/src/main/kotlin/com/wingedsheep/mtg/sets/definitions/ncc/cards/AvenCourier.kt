@@ -25,7 +25,7 @@ val AvenCourier = card("Aven Courier") {
         val t = target(TargetFilter.PermanentYouControl)
         effect = Effects.Pipeline {
             val eligible = gather(GameObjectFilter.Permanent.youControl().withAnyCounter())
-            val chosen = chooseExactly(1, eligible, prompt = "Choose a permanent with a counter")
+            val chosen = chooseExactly(1, eligible, prompt = "Choose a permanent with a counter", useTargetingUI = true)
             ifNotEmpty(chosen) {
                 run(Effects.AddCountersOfChosenKind(target = t, chooseFrom = chosen.asTarget, onlyIfMissing = true))
             }

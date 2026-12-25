@@ -1,8 +1,8 @@
 package com.wingedsheep.engine.scenarios
 
-import com.wingedsheep.engine.core.ChooseOptionDecision
+import com.wingedsheep.engine.core.CardsSelectedResponse
 import com.wingedsheep.engine.core.DecisionSubmittedEvent
-import com.wingedsheep.engine.core.OptionChosenResponse
+import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.core.VoteCastEvent
 import com.wingedsheep.engine.core.VotingFinishedEvent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
@@ -29,16 +29,18 @@ class TrapTheTrespassersScenarioTest : ScenarioTestBase() {
             game.castSpell(1, "Trap the Trespassers").error shouldBe null
             game.resolveStack()
 
-            val vote = game.getPendingDecision() as ChooseOptionDecision
-            vote.options.toSet() shouldBe setOf("Hill Giant", "Walking Corpse")
-            val first = game.submitDecision(OptionChosenResponse(vote.id, vote.options.indexOf("Hill Giant")))
+            val vote = game.getPendingDecision() as SelectCardsDecision
+            val giantId = game.findPermanent("Hill Giant")!!
+            vote.options.toSet() shouldBe setOf(giantId, game.findPermanent("Walking Corpse")!!)
+            val first = game.submitDecision(CardsSelectedResponse(vote.id, listOf(giantId)))
             first.error shouldBe null
             first.events.filterIsInstance<VoteCastEvent>().size shouldBe 0
             first.events.filterIsInstance<DecisionSubmittedEvent>().all { it.description == null } shouldBe true
 
-            val second = game.getPendingDecision() as ChooseOptionDecision
+            val second = game.getPendingDecision() as SelectCardsDecision
+            second.previouslyChosenPermanents shouldBe emptyList()
             second.prompt shouldBe vote.prompt
-            val result = game.submitDecision(OptionChosenResponse(second.id, second.options.indexOf("Hill Giant")))
+            val result = game.submitDecision(CardsSelectedResponse(second.id, listOf(giantId)))
             result.events.filterIsInstance<VoteCastEvent>().size shouldBe 2
             result.events.filterIsInstance<VotingFinishedEvent>().size shouldBe 1
             val giant = game.state.getEntity(game.findPermanent("Hill Giant")!!)!!

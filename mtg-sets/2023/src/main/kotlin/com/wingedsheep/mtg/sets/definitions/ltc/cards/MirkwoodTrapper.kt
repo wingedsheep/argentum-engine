@@ -30,7 +30,7 @@ val MirkwoodTrapper = card("Mirkwood Trapper") {
         interveningIf = Conditions.Not(Conditions.TriggeringAttackersAttackedPlayer())
         effect = Effects.ForEachPlayer(Player.TriggeringPlayer, Effects.Pipeline {
             val attackers = gather(GameObjectFilter.Creature.attacking())
-            val chosen = chooseExactly(1, from = attackers, prompt = "Choose an attacking creature")
+            val chosen = chooseExactly(1, from = attackers, prompt = "Choose an attacking creature", useTargetingUI = true)
             run(Effects.ModifyStats(2, 0, chosen.asTarget))
         })
     }

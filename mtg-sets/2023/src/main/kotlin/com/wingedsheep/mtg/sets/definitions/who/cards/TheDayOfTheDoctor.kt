@@ -49,7 +49,7 @@ val TheDayOfTheDoctor = card("The Day of the Doctor") {
     sagaChapter(4) {
         effect = Effects.Pipeline {
             val creatures = gather(GameObjectFilter.Creature)
-            val doctors = chooseUpTo(3, creatures, filter = GameObjectFilter.Creature.withSubtype("Doctor"))
+            val doctors = chooseUpTo(3, creatures, filter = GameObjectFilter.Creature.withSubtype("Doctor"), useTargetingUI = true)
             run(Effects.May(Effects.Pipeline {
                 exile(exclude(creatures, doctors))
                 run(Effects.DealDamage(13, EffectTarget.Controller))

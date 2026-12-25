@@ -29,7 +29,7 @@ val ElrondOfTheWhiteCouncil = card("Elrond of the White Council") {
             val (fellowship, aid) = secretVote("fellowship", "aid")
             val chosen = collectFrom(fellowship.asPlayers) {
                 val candidates = gather(GameObjectFilter.Creature.youControl())
-                chooseExactly(1, from = candidates, prompt = "Choose a creature to give to Elrond's controller")
+                chooseExactly(1, from = candidates, prompt = "Choose a creature to give to Elrond's controller", useTargetingUI = true)
             }
             run(Effects.ForEachInCollection(chosen,
                 Effects.GainControl(EffectTarget.IterationEntity) then Effects.GrantStaticAbility(

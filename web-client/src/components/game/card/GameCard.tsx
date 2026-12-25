@@ -930,6 +930,9 @@ function GameCardImpl({
     // Block all other interactions during crew mode
     if (isInTapForPowerMode) return
 
+    // While counters are being picked only the +/- buttons act: a card must not open its action menu over them.
+    if (store.counterDistributionState) return
+
     // Handle inline distribute mode - click to add damage
     if (isDistributeTarget && distributeRemaining > 0 && !distributeAtMax) {
       store.incrementDistribute(card.id)

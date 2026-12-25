@@ -29,7 +29,7 @@ val SakashimasWill = card("Sakashima's Will") {
                 Mode.withTarget(
                     effect = Effects.Pipeline {
                         val creatures = gather(GameObjectFilter.Creature, Player.TargetOpponent)
-                        val chosen = chooseExactly(1, from = creatures, chooser = Chooser.TargetPlayer)
+                        val chosen = chooseExactly(1, from = creatures, chooser = Chooser.TargetPlayer, useTargetingUI = true)
                         run(Effects.GainControl(chosen.asTarget(0)))
                     },
                     target = Targets.Opponent,

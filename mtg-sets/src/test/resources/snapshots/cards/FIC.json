@@ -8175,7 +8175,8 @@
                                             }
                                         },
                                         "storeSelected": "selected1",
-                                        "prompt": "Choose up to two Soldiers"
+                                        "prompt": "Choose up to two Soldiers",
+                                        "useTargetingUI": true
                                     },
                                     {
                                         "type": "AddCountersToCollection",
@@ -8790,7 +8791,8 @@
                                 }
                             },
                             "storeSelected": "selected1",
-                            "prompt": "You may sacrifice another nonland permanent"
+                            "prompt": "You may sacrifice another nonland permanent",
+                            "useTargetingUI": true
                         },
                         {
                             "type": "ConditionalOnCollection",
@@ -12863,7 +12865,8 @@
                                             },
                                             "chooser": "SourceController",
                                             "storeSelected": "selected2",
-                                            "prompt": "Choose an artifact or land"
+                                            "prompt": "Choose an artifact or land",
+                                            "useTargetingUI": true
                                         }
                                     ]
                                 },
@@ -13969,7 +13972,8 @@
                                         }
                                     },
                                     "storeSelected": "selected1",
-                                    "prompt": "Attach an Equipment to Yuffie"
+                                    "prompt": "Attach an Equipment to Yuffie",
+                                    "useTargetingUI": true
                                 },
                                 {
                                     "type": "ConditionalOnCollection",

@@ -35,7 +35,7 @@ val CanoptekWraith = card("Canoptek Wraith") {
                 Effects.SacrificeTarget(EffectTarget.Self),
                 Effects.Pipeline {
                     val lands = gather(GameObjectFilter.Land.youControl())
-                    val land = chooseExactly(1, lands, prompt = "Choose a land you control")
+                    val land = chooseExactly(1, lands, prompt = "Choose a land you control", useTargetingUI = true)
                     val name = storeCardName(land)
                     run(Patterns.Library.searchLibrary(
                         filter = GameObjectFilter.BasicLand.namedFromVariable(name), count = 2,

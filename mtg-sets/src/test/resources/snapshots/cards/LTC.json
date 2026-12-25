@@ -2181,7 +2181,8 @@
                                             }
                                         },
                                         "storeSelected": "selected4",
-                                        "prompt": "Choose a creature to give to Elrond's controller"
+                                        "prompt": "Choose a creature to give to Elrond's controller",
+                                        "useTargetingUI": true
                                     }
                                 ]
                             },
@@ -2907,7 +2908,8 @@
                                     }
                                 },
                                 "storeSelected": "selected2",
-                                "prompt": "Choose a creature to tap and goad"
+                                "prompt": "Choose a creature to tap and goad",
+                                "useTargetingUI": true
                             }
                         ]
                     },
@@ -6575,7 +6577,8 @@
                                     }
                                 },
                                 "storeSelected": "selected1",
-                                "prompt": "Choose an attacking creature"
+                                "prompt": "Choose an attacking creature",
+                                "useTargetingUI": true
                             },
                             {
                                 "type": "ModifyStats",

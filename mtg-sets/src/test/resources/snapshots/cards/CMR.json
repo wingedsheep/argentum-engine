@@ -13736,7 +13736,8 @@
                                     }
                                 },
                                 "chooser": "TargetPlayer",
-                                "storeSelected": "selected1"
+                                "storeSelected": "selected1",
+                                "useTargetingUI": true
                             },
                             {
                                 "type": "GainControl",
@@ -15209,7 +15210,8 @@
                                 }
                             },
                             "storeSelected": "selected1",
-                            "prompt": "Sacrifice a creature or planeswalker?"
+                            "prompt": "Sacrifice a creature or planeswalker?",
+                            "useTargetingUI": true
                         },
                         {
                             "type": "FilterCollection",

@@ -6617,7 +6617,7 @@ with cards):
 | `runStoringNumber { Effects.ChooseSpellCastThisTurn(caster, spellFilter, it) }` → the damage dealt by the spell the controller picks among `caster`'s matching spells cast this turn (its cast record's total over every recipient while it was a spell; no prompt when they all dealt the same, 0 with none). Backdraft: `selectTarget(TargetPlayer(restriction = Conditions.candidateCastSpellsThisTurn(Sorcery)), nonTargeting = true)`, then this, then `DealDamage(damage.amount / 2, player.asTarget)` | `ChooseSpellCastThisTurnEffect` |
 | `storePlayer(player = You, onlyIf?, times?)` → the players recorded (a `CollectionSlot`; with `onlyIf`, only when the condition holds then). Inside `forEachPlayerCollecting` it records the iterated player, so the aggregate is "each player who …" snapshotted before anyone acts — Plaguecrafter: `filter(ActivePlayerFirst, YouControl(CreatureOrPlaneswalker, negate = true))` then sacrifice, then `ForEachPlayer(cant.asPlayers, discard)`. With `times`, the player is recorded that many times — a tally each player reads back with `DynamicAmounts.tallyIn(slot)` inside `forEachPlayer { }` (a bare `ForEachPlayer` wipes the collections it would read). Plague of Vermin ("starting with you, each player may pay any amount of life. Repeat this process until no one pays life. Each player creates a 1/1 black Rat … for each 1 life they paid this way"): `repeatCollecting(repeatWhile = { (paid) -> WhileCondition(CollectionContainsMatch(paid)) }) { listOf(collectFrom(EachStartingWithYou) { MayPayAnyAmountOfLife(Pipeline { storePlayer(times = xValue) }) … }) }` then `forEachPlayer(EachStartingWithYou) { run(CreateToken(count = tallyIn(lifePaid))) }` | `StorePlayerEffect` (wrapped in `Effects.If` for `onlyIf`) |
 | `storeEntity(entity = IterationEntity, onlyIf?)` → the object recorded (a `CollectionSlot`; with `onlyIf`, only when the condition holds then) — `storePlayer`'s object twin. Inside `collectFrom(group)` it records the visited member, so the aggregate is "each creature whose …" (Rakdos, the Showstopper's tails) | `GatherCardsEffect(CardSource.Entity)` (wrapped in `Effects.If` for `onlyIf`) |
-| `chooseOption(optionType, …, recordOnSource?)` / `chooseCardName(prompt?, excludeBasicLandNames?, pool?, chooser?, recordOnSource?)` / `noteCreatureType(…)` | `ChooseOptionEffect` / `NoteCreatureTypeEffect` |
+| `chooseOption(optionType, …, recordOnSource?)` / `chooseCardName(prompt?, excludeBasicLandNames?, pool?, chooser?, recordOnSource?, sourceSlot?)` / `noteCreatureType(…)` | `ChooseOptionEffect` / `NoteCreatureTypeEffect` |
 | `choosePile(a, b, chooser?, …, additionalPiles?, additionalPileLabels?, atRandom?, faceDown?)` → `(chosen, other)` — a player picks one pile. For face-down piles only the sizes appear in the prompt (Phyrexian Portal). `additionalPiles` extends the choice past two (one option per pile; `other` is every unpicked pile merged), and `atRandom` has the engine draw one pile uniformly with the seeded RNG, no decision and nothing announced (an empty pile is as likely as any other). Whims of the Fates: `collectFrom(EachStartingWithYou) { gather(ControlledPermanents(You)); chooseAnyNumberSplit → (pile1, rest); chooseAnyNumberSplit(rest) → (pile2, pile3); choosePile(pile1, pile2, additionalPiles = listOf(pile3), atRandom = true).chosen }` then one `sacrifice(doomed)` — every split happens before anything leaves, and all piles are sacrificed at once | `ChoosePileEffect` |
 | `selectTarget(requirement, nonTargeting?, prompt?, excluding?, atRandom?)` (resolution-time choice — never printed "target"; `excluding` drops earlier picks; `atRandom` lets the engine draw one candidate with no decision — Vial Smasher the Fierce's "choose an opponent at random") | `SelectTargetEffect` |
 | `ifNotEmpty(slot, filter?, minSize?) { … } orElse { … }` | `ConditionalOnCollectionEffect` |
@@ -25159,8 +25159,9 @@ tallies; every key is written once everyone has voted, 0 for a choice nobody pic
 `val (wild, free) = vote("wild", "free")` returns one fresh `NumberSlot` per choice in input order.
 
 For a vote about public objects, use `val winners = vote(candidates)` with a gathered
-`CollectionSlot`. Each object gets a separate ballot option. Duplicate names receive an index
-so every voter can distinguish the objects. All objects tied for the highest tally are included
+`CollectionSlot`. Voters pick the card itself, on the battlefield or from the graveyard, with
+earlier public votes marked. In prompts and the log, objects that share a name are told apart by
+their controller, then by an index. All objects tied for the highest tally are included
 in the result. An empty collection skips the ballot. **Custodi Squire** uses
 `toHand(vote(candidates))` to return each winning card.
 
@@ -25576,7 +25577,8 @@ the player started with, before drawing the opening hand.
 
 - `GrantAssist(firstSpellOnly = true, duringYourTurnOnly = true, whenAssisted = payoff)`
   lets another player pay generic mana. Refer to the contributor inside `payoff` with
-  `Player.TriggeringPlayer`. The payoff triggers only after a positive contribution.
+  `Player.TriggeringPlayer`. The payoff triggers only after a positive contribution, once for each
+  permanent that granted assist, and that permanent is its source.
 - `Effects.SetSpellX(5)` changes the X of the triggering spell or activated ability on the
   stack and leaves the recorded payment unchanged.
 - `Effects.SecretNumbers(storeHighestPlayers = slot, then = followUp)` records all players

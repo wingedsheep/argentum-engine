@@ -2500,7 +2500,8 @@
                                     }
                                 },
                                 "storeSelected": "selected9",
-                                "prompt": "Choose a creature to copy"
+                                "prompt": "Choose a creature to copy",
+                                "useTargetingUI": true
                             }
                         ]
                     },
@@ -2556,7 +2557,8 @@
                                     }
                                 },
                                 "storeSelected": "selected14",
-                                "prompt": "Choose a creature to return to hand"
+                                "prompt": "Choose a creature to return to hand",
+                                "useTargetingUI": true
                             }
                         ]
                     },

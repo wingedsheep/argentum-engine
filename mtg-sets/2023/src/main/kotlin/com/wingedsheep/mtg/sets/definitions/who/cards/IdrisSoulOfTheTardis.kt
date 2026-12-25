@@ -30,7 +30,7 @@ val IdrisSoulOfTheTardis = card("Idris, Soul of the TARDIS") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         effect = Effects.Pipeline {
-            val artifact = chooseExactly(1, gather(GameObjectFilter.Artifact.youControl(), excludeSelf = true))
+            val artifact = chooseExactly(1, gather(GameObjectFilter.Artifact.youControl(), excludeSelf = true), useTargetingUI = true)
             ifNotEmpty(artifact) {
                 run(Effects.MoveUntilSourceLeaves(artifact.asTarget, Zone.EXILE))
                 run(Effects.RecordChosenLinkedExile(gather(CardSource.FromLinkedExile(1))))

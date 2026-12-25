@@ -104,9 +104,18 @@ internal class CastTriggers(
         )
     }
 
-    fun assisted(state: GameState, spell: CastSpellOnStack, helper: EntityId, effect: Effect): PendingTrigger {
-        val trigger = selfTrigger(state, spell, "assist", effect, "When another player helps pay, ${effect.description}")
-        return trigger.copy(triggerContext = trigger.triggerContext.copy(triggeringPlayerId = helper))
+    /** The ability belongs to the permanent that gave the spell assist, not to the spell. */
+    fun assisted(
+        state: GameState, spell: CastSpellOnStack, helper: EntityId, grant: Assist.Grant, effect: Effect
+    ): PendingTrigger {
+        val trigger = selfTrigger(state, spell, "assist", effect, "Another player helped pay for the spell: ${effect.description}")
+        val source = state.objectRef(grant.sourceId)
+        return trigger.copy(
+            sourceId = grant.sourceId,
+            sourceName = grant.sourceName,
+            objectReferences = trigger.objectReferences.copy(origin = source, source = source),
+            triggerContext = trigger.triggerContext.copy(triggeringPlayerId = helper)
+        )
     }
 
     private fun copyEffect(spell: CastSpellOnStack, spellEffect: Effect?, copyCount: Int) = StormCopyEffect(

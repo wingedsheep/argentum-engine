@@ -23,7 +23,7 @@ val GrellPhilosopher = card("Grell Philosopher") {
     triggeredAbility {
         trigger = Triggers.or(Triggers.self.enters(), Triggers.you.beginningOf(Step.UPKEEP))
         val t = target(TargetFilter(GameObjectFilter.Artifact.opponentControls()))
-        effect = Effects.ForEachInGroup(GroupFilter(GameObjectFilter.Creature.youControl().withSubtype("Horror"))) { horror ->
+        effect = Effects.ForEachInGroup(GroupFilter(GameObjectFilter.Permanent.youControl().withSubtype("Horror"))) { horror ->
             Effects.GainAllActivatedAbilitiesOf(t, horror, substituteColor = Color.BLUE)
         }
     }

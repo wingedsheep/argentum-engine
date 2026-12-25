@@ -31,7 +31,10 @@ data class DrawCardsEffect(
             is DynamicAmount.Fixed -> "Draw ${if (c.amount == 1) "a card" else "${c.amount} cards"}"
             else -> "Draw cards equal to ${c.description}"
         }
-        else -> "${target.description.replaceFirstChar { it.uppercase() }} draws cards equal to ${count.description}"
+        else -> "${target.description.replaceFirstChar { it.uppercase() }} draws " + when (val c = count) {
+            is DynamicAmount.Fixed -> if (c.amount == 1) "a card" else "${c.amount} cards"
+            else -> "cards equal to ${c.description}"
+        }
     }
 
     override fun runtimeDescription(resolver: (DynamicAmount) -> Int?): String {

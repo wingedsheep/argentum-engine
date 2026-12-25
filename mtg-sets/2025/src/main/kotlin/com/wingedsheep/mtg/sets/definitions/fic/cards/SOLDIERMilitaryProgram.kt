@@ -36,7 +36,7 @@ val SOLDIERMilitaryProgram = card("SOLDIER Military Program") {
                 mode("Put a +1/+1 counter on each of up to two Soldiers") {
                     effect = Effects.Pipeline {
                         val soldiers = gather(GameObjectFilter.Permanent.youControl().withSubtype("Soldier"))
-                        val chosen = chooseUpTo(2, soldiers, prompt = "Choose up to two Soldiers")
+                        val chosen = chooseUpTo(2, soldiers, prompt = "Choose up to two Soldiers", useTargetingUI = true)
                         run(Effects.AddCountersToCollection(chosen, CounterType.PLUS_ONE_PLUS_ONE))
                     }
                 }

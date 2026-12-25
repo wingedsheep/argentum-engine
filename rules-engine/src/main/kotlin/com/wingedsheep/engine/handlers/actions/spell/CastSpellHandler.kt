@@ -712,9 +712,9 @@ class CastSpellHandler(
             }
         }
 
-        val assistGrant = if (totalCost.genericAmount > 0 || assist != null)
-            Assist.grant(announcedState, action.playerId, cardRegistry) else null
-        if (lockedCost == null && assistGrant != null) {
+        val assistGrants = if (totalCost.genericAmount > 0 || assist != null)
+            Assist.grants(announcedState, action.playerId, cardRegistry) else emptyList()
+        if (lockedCost == null && assistGrants.isNotEmpty()) {
             // A spell cast face down has no name to give away (CR 708.4).
             val spellName = if (action.castFaceDown) com.wingedsheep.engine.state.FACE_DOWN_DISPLAY_NAME else cardComponent.name
             val candidates = announcedState.getOtherPlayers(action.playerId)
@@ -901,9 +901,9 @@ class CastSpellHandler(
         // the cast events (including additional-cost events like a sacrifice). Within a player's own
         // triggers that order is kept, so Storm goes on the stack just above the spell that caused it
         // (CR 702.40a), and APNAP order puts non-active players' triggers above.
-        val assistTriggers = if (assist == null) emptyList() else listOfNotNull(
-            assistGrant?.whenAssisted?.let { castTriggers.assisted(currentState, spell, assist.share.helper, it) }
-        )
+        val assistTriggers = if (assist == null) emptyList() else assistGrants.mapNotNull { grant ->
+            grant.ability.whenAssisted?.let { castTriggers.assisted(currentState, spell, assist.share.helper, grant, it) }
+        }
         val synthesizedTriggers = permissionTriggers + riderTriggers + copyTriggers + assistTriggers
         if (synthesizedTriggers.isNotEmpty()) {
             currentState = currentState.copy(pendingTriggers = currentState.pendingTriggers + synthesizedTriggers)

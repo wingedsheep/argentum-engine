@@ -22,14 +22,18 @@ class VoteContinuationResumer : ContinuationResumerModule {
         response: DecisionResponse,
         checkForMore: CheckForMore
     ): ExecutionResult {
-        if (response !is OptionChosenResponse) {
-            return ExecutionResult.error(state, "Expected option choice response for a vote")
-        }
         val choices = VoteExecutor.optionsFor(continuation)
-        val choice = choices.getOrNull(response.optionIndex)
+        val index = when (response) {
+            is OptionChosenResponse -> response.optionIndex
+            // Choosing nothing passes an additional vote.
+            is CardsSelectedResponse -> response.selectedCards.singleOrNull()
+                ?.let { VoteExecutor.optionOf(continuation, it) ?: -1 } ?: choices.size
+            else -> return ExecutionResult.error(state, "Expected an option or an object for a vote")
+        }
+        val choice = choices.getOrNull(index)
         val voter = continuation.currentPlayerId
-        val pass = continuation.optionalVotesRemaining > 0 && response.optionIndex == choices.size
-        if (choice == null && !pass) return ExecutionResult.error(state, "Invalid vote index: ${response.optionIndex}")
+        val pass = continuation.optionalVotesRemaining > 0 && index == choices.size
+        if (choice == null && !pass) return ExecutionResult.error(state, "Invalid vote index: $index")
         val tallies = if (choice == null) continuation.tallies
             else continuation.tallies + (choice to (continuation.tallies[choice] ?: 0) + 1)
         val cast = listOfNotNull(choice?.let { VoteCastEvent(voter, it, continuation.sourceId, continuation.sourceName) })
@@ -68,9 +72,6 @@ class VoteContinuationResumer : ContinuationResumerModule {
             })
         val newState = exposeOutputsToNextFrame(state, PipelineOutputs(numbers = numbers, collections = collections))
         val reveal = if (continuation.secret) ballots else events
-        val announcements = if (continuation.secret) ballots.mapIndexed { index, ballot ->
-            DecisionSubmittedEvent("vote-$index", ballot.playerId, "Revealed vote: ${ballot.choice}")
-        } else emptyList()
-        return checkForMore(newState, reveal + announcements + VotingFinishedEvent(ballots))
+        return checkForMore(newState, reveal + VotingFinishedEvent(ballots))
     }
 }

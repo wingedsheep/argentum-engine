@@ -28,7 +28,7 @@ val ChaosDefiler = card("Chaos Defiler") {
                 val candidates = gather(GameObjectFilter.NonlandPermanent.youControl())
                 chooseExactly(
                     1, candidates, chooser = Chooser.SourceController,
-                    prompt = "Choose a nonland permanent this opponent controls"
+                    prompt = "Choose a nonland permanent this opponent controls", useTargetingUI = true
                 )
             }
             destroy(chooseRandom(1, filter(chosen, GameObjectFilter.Permanent.withoutKeyword(Keyword.INDESTRUCTIBLE))))

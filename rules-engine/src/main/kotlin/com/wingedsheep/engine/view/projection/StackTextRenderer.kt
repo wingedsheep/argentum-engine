@@ -25,7 +25,10 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.ModalEffect
+import com.wingedsheep.sdk.scripting.effects.FilterCollectionEffect
+import com.wingedsheep.sdk.scripting.effects.ForEachEffect
 import com.wingedsheep.sdk.scripting.effects.SelfReferentialDescription
+import com.wingedsheep.sdk.scripting.effects.VoteEffect
 import com.wingedsheep.sdk.scripting.targets.DEFAULT_SELF_NOUN
 import com.wingedsheep.sdk.scripting.targets.resolveSelfNoun
 
@@ -48,8 +51,10 @@ internal class StackTextRenderer(
         spellEntityId: EntityId,
         spellOnStack: SpellOnStackComponent,
         cardDef: CardDefinition,
-        effect: Effect
+        effect: Effect,
+        printedText: String = cardDef.oracleText
     ): String {
+        if (readsBetterAsPrinted(effect) && printedText.isNotBlank()) return printedText
         return try {
             val evaluator = conditionEvaluator.amounts
             val chosenTargets = state.getEntity(spellEntityId)
@@ -72,6 +77,18 @@ internal class StackTextRenderer(
         } catch (_: Exception) {
             effect.description
         }
+    }
+
+    /**
+     * Whether [effect] works through steps the printed text doesn't mention — noting players, splitting
+     * or filtering collections, tallying votes. Spelled out step by step those read as plumbing ("filter
+     * those cards"), and amounts that depend on a later choice could only be stated wrongly ("deal 0 damage").
+     */
+    private fun readsBetterAsPrinted(effect: Effect): Boolean = when (effect) {
+        is VoteEffect, is FilterCollectionEffect -> true
+        is ForEachEffect -> effect.collectCollections.isNotEmpty() || readsBetterAsPrinted(effect.body)
+        is CompositeEffect -> effect.effects.any(::readsBetterAsPrinted)
+        else -> false
     }
 
     /**

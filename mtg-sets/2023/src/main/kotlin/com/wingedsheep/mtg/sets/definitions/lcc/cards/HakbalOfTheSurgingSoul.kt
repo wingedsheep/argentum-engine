@@ -8,8 +8,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.effects.RepeatCondition
 
 val HakbalOfTheSurgingSoul = card("Hakbal of the Surging Soul") {
     manaCost = "{2}{G}{U}"
@@ -25,7 +24,15 @@ val HakbalOfTheSurgingSoul = card("Hakbal of the Surging Soul") {
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.BEGIN_COMBAT)
-        effect = Effects.ForEachInGroup(GroupFilter(GameObjectFilter.Creature.youControl().withSubtype("Merfolk")), Effects.Explore(EffectTarget.IterationEntity))
+        effect = Effects.Pipeline(descriptionOverride = "Each Merfolk creature you control explores") {
+            // One at a time, in the order you choose: each next pick is made knowing what the last one revealed.
+            repeatAccumulating { explored ->
+                val waiting = exclude(gather(GameObjectFilter.Creature.youControl().withSubtype("Merfolk")), explored)
+                val next = chooseExactly(1, waiting, prompt = "Choose which Merfolk explores next", useTargetingUI = true)
+                ifNotEmpty(next) { run(Effects.Explore(next.asTarget)) }
+                next to RepeatCondition.WhileCondition(whenMatches(exclude(waiting, next)))
+            }
+        }
     }
 
     triggeredAbility {
