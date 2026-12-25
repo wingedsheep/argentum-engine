@@ -647,7 +647,8 @@ object CardIntentAnalyzer {
         val activated = scripts.flatMap { it.activatedAbilities }
         if (activated.any { it.isManaAbility }) tags += IntentTag.RAMP
         if (card.typeLine.isCreature && activated.any(::untapsItself)) tags += IntentTag.COMBAT_ENHANCEMENT
-        if (activated.any { !it.isManaAbility && sacrificesOthers(it.cost) }) {
+        // "Sacrifice a creature: Add {R}" (Thermopod, Ashnod's Altar) is as much an outlet as one that isn't mana.
+        if (activated.any { sacrificesOthers(it.cost) }) {
             tags += IntentTag.SACRIFICE_OUTLET
         }
         // An Aura/Equipment whose whole point is the creature it sits on is a pump, not an anthem —

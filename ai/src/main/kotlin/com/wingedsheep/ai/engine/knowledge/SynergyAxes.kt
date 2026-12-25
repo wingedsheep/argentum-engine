@@ -799,8 +799,10 @@ object SynergyAxes {
         // does once what an enters trigger would.
         script.replacementEffects.filterIsInstance<OnEnterRun>().forEach { addAll(effectFeeds(it.effect, creatureSource)) }
         script.sagaChapters.forEach { addAll(effectFeeds(it.effect, creatureSource, EffectWalker.chapterTargets(it))) }
-        for (ability in script.activatedAbilities.filterNot { it.isManaAbility }) {
-            addAll(effectFeeds(ability.effect, creatureSource, ability.targetRequirements))
+        for (ability in script.activatedAbilities) {
+            // A mana ability's effect is only mana, but its cost still feeds: "Sacrifice a creature:
+            // Add {R}" (Thermopod) kills our creatures as any other outlet does.
+            if (!ability.isManaAbility) addAll(effectFeeds(ability.effect, creatureSource, ability.targetRequirements))
             if (sacrifices(ability.cost, creatureSource)) add(SynergyAxis.DEATH)
             // "{T}, Discard a card: …" bins our cards as a discard effect does (Murmuring Volume).
             if (discards(ability.cost)) add(SynergyAxis.GRAVEYARD)

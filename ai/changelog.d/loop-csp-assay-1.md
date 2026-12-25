@@ -1,0 +1,1 @@
+- #5392 The AI now counts "Sacrifice a creature: Add mana" (Thermopod, Ashnod's Altar) as a sacrifice outlet that feeds dies-payoffs, and drafts creatures that sacrifice themselves at the end step (Lightning Serpent, Ball Lightning) below ones that stay
