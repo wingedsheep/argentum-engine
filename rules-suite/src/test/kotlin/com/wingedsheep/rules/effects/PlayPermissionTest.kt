@@ -353,6 +353,13 @@ class PlayPermissionTest : RulesTest({
             illegal { you.casts(card, paying = "{R}") }
             you.casts(card, paying = "") { copy(paymentStrategy = PaymentStrategy.AutoPay) }
         }
+        fact("a land played this way enters tapped, a spell doesn't") {
+            val cards = listOf(land(), artifact("{0}")).map { you.hasOnTopOfLibrary(it) }
+            you.does(Effects.Pipeline { val top = gather(CardSource.TopOfLibrary(2)); exile(top); run(Effects.GrantMayPlayFromExile(top, entersTapped = Filter.Land)) })
+            you.plays(cards[0])
+            you.resolves(cards[1])
+            cards.map { it.isTapped } shouldBe listOf(true, false)
+        }
     }
 
     section("Where the spell goes afterwards") {
