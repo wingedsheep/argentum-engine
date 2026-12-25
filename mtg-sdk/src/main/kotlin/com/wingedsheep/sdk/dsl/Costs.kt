@@ -405,7 +405,8 @@ object Costs {
      * "Put a card an opponent owns from exile into that player's graveyard" — the BFZ *processor*
      * activation cost (Cryptic Cruiser, Oracle of Dust, Void Attendant). Every player's exile is in
      * the pool and [filter] (an opponent's card, by default) narrows it; each chosen card goes to
-     * its owner's graveyard. A [CostAtom.ExileFrom] with `destination = GRAVEYARD`.
+     * its owner's graveyard. A [CostAtom.ExileFrom] with `destination = GRAVEYARD`. The resolving
+     * effect names the card with `EffectTarget.PutIntoGraveyardAsCost`.
      */
     fun PutFromExileIntoGraveyard(
         count: Int = 1,

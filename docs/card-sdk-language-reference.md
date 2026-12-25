@@ -793,7 +793,7 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
   Each card goes to its **owner's** graveyard through the ordinary zone transition, so a graveyard
   replacement (Leyline of the Void, Rest in Peace) leaves it in exile and the cost is still paid; cards
   from several opponents each go home. Nothing is "exiled as a cost", so `CardSource.ExiledAsCost`
-  doesn't name the card. With the default filter the payer's own exiled cards are never offered; with more candidates than
+  doesn't name the card; `EffectTarget.PutIntoGraveyardAsCost()` does. With the default filter the payer's own exiled cards are never offered; with more candidates than
   `count` the activation pauses for a `SelectCardsDecision`, and the cast picker opens on the Exile
   pile. Wired for activation and spell additional costs only — the `PayOrSuffer` / "unless you pay"
   rails report a non-exile destination unpayable.
@@ -7157,6 +7157,13 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
   Resolution-only and spell-only (an activated ability's `Costs.pay.RevealCard` records nothing). Used
   by Titan's Presence: `Effects.If(CompareAmounts(powerOf(creature), LTE, powerOf(RevealedAsCost())),
   Effects.Exile(creature))`.
+- `EffectTarget.PutIntoGraveyardAsCost(index = 0)` — a card **put from exile into its owner's
+  graveyard to pay this spell's or ability's cost** (`Costs.PutFromExileIntoGraveyard(...)` /
+  `Costs.additional.PutFromExileIntoGraveyard(...)`) — "that card". A value, name or type read always uses what was
+  captured as the cost was paid, so it holds when the card has left the graveyard since, or a
+  replacement effect sent it somewhere else. Resolution-only; not an `EntityMatches` role. Used by
+  Jester's Scepter ("counter target spell if it has the same name as that card" =
+  `Effects.If(Conditions.TargetMatchesFilter(GameObjectFilter.Any.sharingNameWith(PutIntoGraveyardAsCost())), Effects.CounterSpell())`).
 - `EffectTarget.SacrificedAsCost(index = 0)` — a permanent **sacrificed to pay this spell's or
   ability's cost** ("the sacrificed creature"). Read as a value it uses the snapshot taken as the cost
   was paid — `EntityProperty(SacrificedAsCost(), ManaValue)` for "the sacrificed creature's mana

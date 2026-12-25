@@ -200,6 +200,11 @@ data class EffectContext(
      */
     val revealedAsCostSnapshots: List<EntitySnapshot> = emptyList(),
     /**
+     * Cards put from exile into a graveyard to pay this spell's or ability's cost, captured once
+     * the cost had moved them — what [EffectTarget.PutIntoGraveyardAsCost] reads.
+     */
+    val putIntoGraveyardAsCostSnapshots: List<EntitySnapshot> = emptyList(),
+    /**
      * How many counters the resolving activated ability's costs removed — read by
      * [com.wingedsheep.sdk.scripting.values.DynamicAmount.CountersRemovedAsCost] ("the number of
      * aim counters removed this way", Hankyu). Zero for spells and triggered abilities.
@@ -792,6 +797,7 @@ data class EffectContext(
             sacrificedPermanents = spell.sacrificedPermanents,
             discardedAsCostCards = spell.discardedAsCostCards,
             revealedAsCostSnapshots = spell.revealedAsCostSnapshots,
+            putIntoGraveyardAsCostSnapshots = spell.putIntoGraveyardAsCostSnapshots,
             exiledAsCostCards = spell.exiledAsCostCards,
             exiledAsCostSnapshots = spell.exiledAsCostSnapshots,
             tappedPermanents = spell.tappedPermanents,

@@ -38,6 +38,7 @@ class ObjectReferenceTest : RulesTest({
                 val card = when (from) {
                     Zone.HAND -> you.holds(three)
                     Zone.GRAVEYARD -> you.hasInGraveyard(three)
+                    Zone.EXILE -> you.hasInExile(three)
                     else -> you.controls(three)
                 }
                 you.activates(you.controls(artifact { activatedAbility { this.cost = cost; effect = worth(it) } })) {
@@ -49,6 +50,14 @@ class ObjectReferenceTest : RulesTest({
         paid("the sacrificed creature", Costs.Sacrifice(Filter.Creature), EffectTarget.SacrificedAsCost(), Zone.BATTLEFIELD) { costs(sacrificing = listOf(it)) }
         paid("the discarded card", Costs.Discard(), EffectTarget.DiscardedAsCost(), Zone.HAND) { costs(discarding = listOf(it)) }
         paid("the exiled card", Costs.ExileFromGraveyard(1), EffectTarget.ExiledAsCost(), Zone.GRAVEYARD) { costs(exiling = listOf(it)) }
+        paid("the card put from exile into a graveyard", Costs.PutFromExileIntoGraveyard(filter = Filter.Any.ownedByYou()), EffectTarget.PutIntoGraveyardAsCost(), Zone.EXILE) { costs(exiling = listOf(it)) }
+        fact("the card put from exile into a graveyard to cast a spell") {
+            val card = opponent.hasInExile(creature(1, 1, cost = "{3}"))
+            you.resolves(sorcery(text = { additionalCost(Costs.additional.PutFromExileIntoGraveyard()) }) { effect = worth(EffectTarget.PutIntoGraveyardAsCost()) }) {
+                copy(additionalCostPayment = costs(exiling = listOf(card)))
+            }
+            you.life shouldBe 23
+        }
         paid("the tapped creature", Costs.TapPermanents(1), EffectTarget.TappedAsCost(), Zone.BATTLEFIELD) { costs(tapping = listOf(it)) }
         fact("the revealed card") {
             val card = you.holds(creature(1, 1, cost = "{3}"))

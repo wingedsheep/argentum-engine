@@ -63,6 +63,8 @@ fun lkiPolicyFor(reference: EffectTarget.SingleEntity): LkiPolicy = when (refere
     // Never on the battlefield either, but its read is the in-hand capture — its live object may
     // since have been cast or discarded (Titan's Presence's ruling: "as it last existed in your hand").
     is EffectTarget.RevealedAsCost,
+    // Likewise: "that card" is the card the cost moved, wherever it has gone since.
+    is EffectTarget.PutIntoGraveyardAsCost,
     -> LkiPolicy.LIVE_THEN_LKI
 
     // A loop's current object is read live — unless this very resolution moved it off the
@@ -120,6 +122,7 @@ fun EffectContext.lkiSnapshotFor(reference: EffectTarget.SingleEntity, entityId:
         is EffectTarget.TappedAsCost -> tappedEntitySnapshots.snapshotFor(entityId)
         is EffectTarget.ExiledAsCost -> exiledAsCostSnapshots.snapshotFor(entityId)
         is EffectTarget.RevealedAsCost -> revealedAsCostSnapshots.snapshotFor(entityId)
+        is EffectTarget.PutIntoGraveyardAsCost -> putIntoGraveyardAsCostSnapshots.snapshotFor(entityId)
         is EffectTarget.PipelineTarget -> chosenEntitySnapshots.snapshotFor(entityId)
         EffectTarget.TriggeringEntity -> triggerContext?.triggeringLastKnownSnapshot?.takeIf { it.entityId == entityId }
         EffectTarget.Self -> lastKnownSourceSnapshot?.takeIf { it.entityId == entityId }

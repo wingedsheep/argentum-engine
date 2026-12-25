@@ -1304,6 +1304,7 @@ class CastSpellHandler(
             delvedCards = ledger.delvedCards,
             discardedAsCostCards = ledger.discardedAsCostCards,
             revealedAsCostSnapshots = ledger.revealedAsCostSnapshots,
+            putIntoGraveyardAsCostSnapshots = ledger.putIntoGraveyardAsCostSnapshots,
             exiledAsCostCards = ledger.exiledAsCostCards,
             exiledAsCostSnapshots = ledger.exiledAsCostSnapshots,
             tappedPermanents = ledger.tappedAsCostPermanents,

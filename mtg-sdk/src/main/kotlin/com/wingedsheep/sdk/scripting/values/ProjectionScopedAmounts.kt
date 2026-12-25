@@ -45,7 +45,7 @@ private val CONTEXT_SCOPED_SERIAL_NAMES: Set<String> = setOf(
     "LastKnownSourceCounters", "LastKnownDamageDealtToSource",
     // EffectTarget
     "ContextTarget", "BoundVariable", "TriggeringEntity", "AttachedToTriggeringPermanent", "AttackedBy", "SourceOfAbility",
-    "SacrificedAsCost", "TappedAsCost", "ExiledAsCost", "DiscardedAsCost", "RevealedAsCost", "PipelineTarget", "AmassedArmy",
+    "SacrificedAsCost", "TappedAsCost", "ExiledAsCost", "DiscardedAsCost", "RevealedAsCost", "PutIntoGraveyardAsCost", "PipelineTarget", "AmassedArmy",
     "IterationEntity", "GrantingSource",
     // Player
     "TargetPlayer", "TargetOpponent", "ContextPlayer", "TriggeringPlayer", "ControllerOf", "OwnerOf",

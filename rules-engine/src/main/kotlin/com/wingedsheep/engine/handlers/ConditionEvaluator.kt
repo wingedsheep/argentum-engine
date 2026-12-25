@@ -1352,6 +1352,7 @@ class ConditionEvaluator(
         is EffectTarget.SacrificedAsCost,
         is EffectTarget.TappedAsCost,
         is EffectTarget.ExiledAsCost,
+        is EffectTarget.PutIntoGraveyardAsCost,
         EffectTarget.TargetController,
         EffectTarget.TargetingSource -> false
     }
