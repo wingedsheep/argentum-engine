@@ -1,0 +1,1 @@
+- #5395 The AI recognizes grouped returns, targets permanents whose controllers can take damage to save them, and considers both friendly and opposing creatures for defensive Auras such as Cagemail.
