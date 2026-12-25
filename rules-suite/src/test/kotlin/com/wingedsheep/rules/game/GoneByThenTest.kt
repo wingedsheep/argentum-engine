@@ -1,0 +1,101 @@
+package com.wingedsheep.rules.game
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.rules.support.Target as Aim
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.core.Format
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+
+/**
+ * An ability resolves after its source has left (CR 113.7a). Whatever it would do to that source, it can't reach the
+ * new object the card has become (CR 400.7), and the rest of the ability still happens.
+ */
+class GoneByThenTest : RulesTest({
+
+    val self = EffectTarget.Self
+    val forever = Duration.Permanent
+    val one = Amount.Fixed(1)
+    val plusOne = CounterType.PLUS_ONE_PLUS_ONE
+
+    val effects: Map<String, Effect> = mapOf(
+        "+1/+1" to Effects.ModifyStats(1, 1, self, forever),
+        "a base size" to Effects.SetBasePowerAndToughness(4, 4, self, forever),
+        "switched size" to Effects.SwitchPowerToughness(self, forever),
+        "a keyword" to Effects.GrantKeyword(Keyword.FLYING, self, forever),
+        "a static ability" to Effects.GrantStaticAbility(CantBlock(Group.source()), self, forever),
+        "a card type" to Effects.AddCardType("ARTIFACT", self),
+        "a creature type" to Effects.AddCreatureType("Elf"),
+        "a color" to Effects.ChangeColor(self, setOf(Color.RED), forever),
+        "no abilities" to Effects.RemoveAllAbilities(self, forever),
+        "becoming a creature" to Effects.BecomeCreature(self, one, one),
+        "becoming an artifact" to Effects.BecomeArtifact(self),
+        "becoming a land creature" to Effects.AnimateLand(self, duration = forever),
+        "saddled" to Effects.BecomeSaddled(),
+        "solved" to Effects.BecomeSolved(),
+        "renowned" to Effects.BecomeRenowned(),
+        "monstrous" to Effects.BecomeMonstrous(),
+        "suspected" to Effects.Suspect(self),
+        "transformed" to Effects.Transform(),
+        "phased out" to Effects.PhaseOut(),
+        "tapped" to Effects.Tap(self),
+        "untapped" to Effects.Untap(self),
+        "sacrificed" to Effects.SacrificeTarget(self),
+        "destroyed" to Effects.Destroy(self),
+        "regenerated" to Effects.Regenerate(self),
+        "more loyalty activations" to Effects.AllowLoyaltyActivationsThisTurn(),
+        "a counter" to Effects.AddCounters(plusOne, 1, self),
+        "twice the counters" to Effects.DoubleCounters(target = self),
+        "adapt" to Effects.Adapt(1),
+        "adapt as though without counters" to Effects.AdaptAsThoughNoCounters(self),
+        "endure" to Effects.Endure(0),
+        "another player's control" to Effects.GainControl(self),
+    )
+
+    section("Its own source") {
+        for ((what, effect) in effects) rule("400.7", what) {
+            val martyr = you.controls(creature(2, 3) { activatedAbility { cost = Costs.SacrificeSelf; this.effect = effect then gainLife() } })
+            val before = battlefield - martyr
+            you.activates(martyr)
+            resolve()
+            (you.life to martyr.zone) shouldBe (21 to Zone.GRAVEYARD)
+            battlefield shouldBe before
+            you.does(martyr) { Effects.Move(it, Zone.BATTLEFIELD) }
+            martyr.stats shouldBe (2 to 3)
+            listOf(martyr.isTapped, martyr has Keyword.FLYING, martyr.counters() > 0, "ARTIFACT" in martyr.types) shouldBe List(4) { false }
+        }
+    }
+
+    section("One of its two targets") {
+        val pairs: Map<String, (EffectTarget, EffectTarget) -> Effect> = mapOf(
+            "a fight" to { a, b -> Effects.Fight(a, b) },
+            "counters moved" to { a, b -> Effects.MoveCounters(plusOne, one, a, b) },
+            "all counters moved" to { a, b -> Effects.MoveAllCounters(a, b) },
+            "chosen counters moved" to { a, b -> Effects.MoveChosenCountersToTarget(a, b) },
+        )
+        for ((what, effect) in pairs) for (gone in 0..1) rule("608.2b", "$what, with the ${listOf("first", "second")[gone]} gone") {
+            val both = List(2) { you.controls(creature(3, 3)).withCounters(plusOne, 1) }
+            you.casts(instant { this.effect = effect(target(TargetFilter.Creature), target(TargetFilter.Creature)) then gainLife() }, *both.toTypedArray())
+            you.casts(destroySpell, both[gone])
+            resolve()
+            val left = both[1 - gone]
+            listOf(you.life, left.damage, left.counters()) shouldBe listOf(21, 0, 1)
+        }
+    }
+})
