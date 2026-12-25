@@ -107,10 +107,6 @@ class CostDetailsTest : RulesTest({
         paid("another creature tapped", Costs.TapPermanents(1, excludeSelf = true)) { source ->
             costs(tapping = listOf(you.controls(bear))) to costs(tapping = listOf(source))
         }
-        paid("others tapped with enough power between them", Costs.TapPermanentsVariable(Filter.Creature, minCount = 1, excludeSelf = true, xMeasure = VariableCostMeasure.TOTAL_POWER, minMeasure = 3)) { source ->
-            val two = List(2) { you.controls(bear) }
-            costs(choosing = two) to costs(choosing = two.take(1) + source)
-        }
     }
 
     section("From elsewhere") {

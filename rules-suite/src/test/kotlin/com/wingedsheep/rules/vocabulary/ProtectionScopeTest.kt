@@ -77,6 +77,13 @@ class ProtectionScopeTest : RulesTest({
             illegal { you.activates(bearer, nazgul) }
             you.activates(you.controls(mage()), nazgul)
         }
+        rule("708.2", "mana values, of which a face-down creature has none, whatever its card costs") {
+            val hidden = you.casts(creature(3, 3, cost = "{5}", text = { keywordAbility(KeywordAbility.morph("{5}")) }), paying = "{3}") { copy(castFaceDown = true) }
+            resolve()
+            val knight = opponent.controls(creature(1, 9) { keywordAbility(KeywordAbility.Protection(ProtectionScope.ManaValue(ComparisonOperator.GTE, 3))) })
+            you.does(hidden, knight) { from, to -> Effects.DealDamage(Amount.Fixed(2), to, damageSource = from) }
+            knight.damage shouldBe 2
+        }
     }
 
     section("Protection from what was chosen as it entered") {

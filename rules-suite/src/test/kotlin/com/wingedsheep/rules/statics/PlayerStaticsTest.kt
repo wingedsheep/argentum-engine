@@ -329,8 +329,9 @@ class PlayerStaticsTest : RulesTest({
         fact("kept from step to step, one color or all, or turned into another") {
             val omnath = you.controls(static(RetainUnspentColoredMana(Color.GREEN)))
             you.addMana("{G}{R}")
+            opponent.addMana("{G}")
             advanceTo(Step.BEGIN_COMBAT)
-            listOf(you.pool.green, you.pool.red) shouldBe listOf(1, 0)
+            listOf(you.pool.green, you.pool.red, opponent.pool.green) shouldBe listOf(1, 0, 0)
             you.does(omnath) { Effects.Destroy(it) }
             val ozai = you.controls(static(ConvertEmptyingMana(Color.RED)))
             advanceTo(Step.POSTCOMBAT_MAIN)

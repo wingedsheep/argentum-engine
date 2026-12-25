@@ -205,6 +205,8 @@ class CardFilterTest : RulesTest({
             val elf = you.controls(creature(1, 1, cost = "{G}", type = "Creature — Elf"))
             val vase = you.controls(permanent("Artifact", "{R}"))
             matching(Is.SharesColorWith(EffectTarget.Self), goblin) shouldBe setOf(goblin, twin, vase)
+            // Colorless is no color to share (CR 105.2c).
+            matching(Is.SharesColorWith(EffectTarget.Self), List(2) { you.controls(artifact()) }.first()) shouldBe emptySet()
             matching(Is.SharesCardTypeWith(EffectTarget.Self, setOf(CardType.CREATURE)), goblin) shouldBe setOf(goblin, twin, elf)
             matching(Is.SharesCreatureTypeWith(EffectTarget.Self), goblin) shouldBe setOf(goblin, twin)
             matching(Is.SharesCreatureTypeWithSource, goblin) shouldBe setOf(goblin, twin)

@@ -104,6 +104,15 @@ class CombatRulesTest : RulesTest({
             combatDamage()
             opponent.life shouldBe 19
         }
+        rule("509.1a", "only the player under attack blocks", players = 3) {
+            val bear = you.controls(creature(2, 2))
+            val (guard, bystander) = opponent.controls(creature(2, 2)) to thirdPlayer.controls(creature(2, 2))
+            attack(bear, defender = opponent)
+            advanceTo(Step.DECLARE_BLOCKERS)
+            illegal { submit(DeclareBlockers(thirdPlayer.id, mapOf(bystander.id to listOf(bear.id)))) }
+            illegal { submit(DeclareBlockers(opponent.id, mapOf(bystander.id to listOf(bear.id)))) }
+            block(guard to bear)
+        }
     }
 
     section("Combat damage") {
@@ -216,6 +225,15 @@ class CombatRulesTest : RulesTest({
             attack(guard)
             combatDamage()
             opponent.life shouldBe 16
+        }
+        rule("500.8", "one added too late in the turn doesn't wait for the next") {
+            you.controls(enchantment { countsEach(Triggers.anyPlayer.beginningOf(Step.BEGIN_COMBAT)) })
+            advanceTo(Step.END, whose = you)
+            you.does(Effects.AddCombatPhase)
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            val before = you.counters(CounterType.ENERGY)
+            advanceTo(Step.END, whose = opponent)
+            you.counters(CounterType.ENERGY) - before shouldBe 1
         }
     }
 })

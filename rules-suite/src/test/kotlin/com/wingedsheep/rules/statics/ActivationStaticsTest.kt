@@ -125,6 +125,9 @@ class ActivationStaticsTest : RulesTest({
             you.activates(banner, commoner)
             resolve()
             matching(StatePredicate.IsEquipped) shouldBe setOf(lord)
+            // The restriction is an ability of the Equipment, and goes with it.
+            you.does(banner) { Effects.RemoveAllAbilities(it) then Effects.AttachTargetEquipmentToCreature(it, EffectTarget.SpecificEntity(commoner.id)) }
+            matching(StatePredicate.IsEquipped) shouldBe setOf(commoner)
         }
     }
 
