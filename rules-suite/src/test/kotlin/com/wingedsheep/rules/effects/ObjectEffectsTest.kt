@@ -192,6 +192,29 @@ class ObjectEffectsTest : RulesTest({
             val new = you.resolves(creature(1, 1))
             listOf(bears[0], new).map { it.onBattlefield } shouldBe listOf(false, true)
         }
+        rule("610.3c", "exiled until something leaves, which has already left: not at all") {
+            val bear = opponent.controls(creature(2, 2))
+            val jailer = you.casts(creature(1, 1) { triggeredAbility { trigger = Triggers.self.enters(); val it = target(TargetFilter.CreatureOpponentControls); effect = Effects.ExileUntilLeaves(it) } })
+            resolveTop()
+            chooseTargets(bear)
+            opponent.does(jailer) { Effects.Destroy(it) }
+            resolve()
+            bear.onBattlefield shouldBe true
+        }
+        rule("111.8", "destroyed together and returned, except the token") {
+            val bear = opponent.controls(creature(2, 2))
+            opponent.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Elf")))
+            val token = opponent.tokens.single()
+            you.casts(instant {
+                targets(TargetFilter.Creature, count = 2)
+                effect = Effects.Pipeline {
+                    val dead = moveTracked(gather(CardSource.ChosenTargets), CardDestination.ToZone(Zone.GRAVEYARD), moveType = MoveType.Destroy)
+                    move(dead, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You))
+                }
+            }, bear, token)
+            resolve()
+            you.battlefield shouldBe listOf(bear)
+        }
     }
 
     section("Status") {

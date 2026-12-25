@@ -342,6 +342,11 @@ class CollectionTest : RulesTest({
             resolve()
             kept.zone shouldBe Zone.HAND
         }
+        rule("701.21a", "all sacrificed together, except what can't be") {
+            val (bear, rooted) = you.controls(creature(1, 1)) to you.controls(creature(1, 1) { staticAbility { ability = CantBeSacrificed(Group.source()) } })
+            you.does(Effects.SacrificeAll(Filter.Creature))
+            (bear.inGraveyard to rooted.onBattlefield) shouldBe (true to true)
+        }
     }
 
     section("Choosing") {

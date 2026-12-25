@@ -247,5 +247,11 @@ class AdditionalCostsTest : RulesTest({
             resolve()
             goyf.onBattlefield shouldBe true
         }
+        rule("118.9a", "its own alternative cost, or for nothing, but not both") {
+            val card = you.holds(instant("{5}", text = { selfAlternativeCost = SelfAlternativeCost(manaCost = ManaCost.parse("{1}")) }) { effect = gainLife() })
+            you.controls(static(MayCastWithoutPayingManaCost()))
+            illegal { you.casts(card, paying = "{1}") { copy(useWithoutPayingManaCost = true, useAlternativeCost = true, alternativeCostType = AlternativeCostType.SELF_ALTERNATIVE) } }
+            you.casts(card, paying = "") { copy(useWithoutPayingManaCost = true) }
+        }
     }
 })

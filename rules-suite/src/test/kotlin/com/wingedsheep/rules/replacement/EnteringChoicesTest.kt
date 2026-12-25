@@ -178,6 +178,23 @@ class EnteringChoicesTest : RulesTest({
             red.power shouldBe 1
             herald.onBattlefield shouldBe true
         }
+        rule("702.136a", "riot: a counter or haste, printed or given, however it enters, and haste if it can't have the counter") {
+            you.controls(static(GrantKeyword(Keyword.RIOT, Group(Filter.Creature.youControl()))))
+            val bear = you.hasInGraveyard(creature(2, 2))
+            you.does(bear) { Effects.PutOntoBattlefield(it) }
+            decision shouldNotBe null
+            chooseOption(0)
+            (bear.counters() to (bear has Keyword.HASTE)) shouldBe (1 to false)
+            fun riots(text: CardBuilder.() -> Unit = {}) = you.casts(creature(2, 2) { riot(); text() }).also { resolveTop() }
+            val twice = riots()
+            chooseOption(0)
+            chooseOption(1)
+            (twice.counters() to (twice has Keyword.HASTE)) shouldBe (1 to true)
+            you.does(Effects.DestroyAll(Filter.Enchantment))
+            val sealed = riots { flags(AbilityFlag.CANT_RECEIVE_COUNTERS) }
+            if (decision != null) chooseOption(0)
+            (sealed.counters() to (sealed has Keyword.HASTE)) shouldBe (0 to true)
+        }
     }
 
     section("What it copies") {

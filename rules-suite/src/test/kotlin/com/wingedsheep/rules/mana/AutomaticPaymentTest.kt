@@ -139,5 +139,11 @@ class AutomaticPaymentTest : RulesTest({
             if (works) you.resolves(spell, paying = "", with = auto)
             you.life shouldBe if (works) 21 else 20
         }
+        rule("106.4", "what is left over stays in the pool") {
+            val grove = you.controls(land("Basic Land — Forest"))
+            you.resolves(aura(enchants = TargetFilter.Land) { staticAbility { ability = AdditionalManaOnTap(color = Color.GREEN, amount = Amount.Fixed(3)) } }, grove)
+            submit(CastSpell(you.id, you.holds(bear("{G}")).id, paymentStrategy = PaymentStrategy.AutoPay))
+            you.floatingMana shouldBe 3
+        }
     }
 })

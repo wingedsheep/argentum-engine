@@ -203,6 +203,16 @@ class CounterTest : RulesTest({
             (bear.counters() to sealed.counters()) shouldBe (1 to 0)
             you.life shouldBe 21
         }
+        rule("614.12", "one more on this creature, but not on others, or as it enters itself") {
+            val mowu = you.resolves(creature(1, 1) {
+                replacementEffect(EntersWithCounters(count = 1, selfOnly = true))
+                replacementEffect(ModifyCounterPlacement(modifier = 1, appliesTo = EventPattern.CounterPlacementEvent(counterType = CounterType.PLUS_ONE_PLUS_ONE, recipient = Recipient.Self)))
+            })
+            val entered = mowu.counters()
+            val bear = you.controls(creature(1, 1))
+            for (it in listOf(mowu, bear)) you.does(it) { target -> Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, target) }
+            (mowu.counters() - entered to bear.counters()) shouldBe (2 to 1)
+        }
     }
 
     section("Moving and removing them") {
