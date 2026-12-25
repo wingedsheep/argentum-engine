@@ -347,6 +347,19 @@ class CollectionTest : RulesTest({
             you.does(Effects.SacrificeAll(Filter.Creature))
             (bear.inGraveyard to rooted.onBattlefield) shouldBe (true to true)
         }
+        fact("one for each player, without asking a player who has just one") {
+            val (mine, theirs) = you.controls(creature(1, 1)) to opponent.controls(creature(1, 1))
+            val extra = opponent.controls(creature(2, 2))
+            you.casts(instant { effect = Effects.Pipeline {
+                val pool = gather(Filter.Creature)
+                val kept = chooseOnePerCategory(pool, listOf(Filter.Creature))
+                toHand(exclude(pool, kept))
+            } })
+            resolve()
+            pending<SelectCardsDecision>().playerId shouldBe opponent.id
+            choose(theirs)
+            listOf(mine, theirs, extra).map { it.zone } shouldBe listOf(Zone.BATTLEFIELD, Zone.BATTLEFIELD, Zone.HAND)
+        }
     }
 
     section("Choosing") {

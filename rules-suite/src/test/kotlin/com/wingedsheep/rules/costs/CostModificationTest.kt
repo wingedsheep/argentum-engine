@@ -222,6 +222,15 @@ class CostModificationTest : RulesTest({
             you.resolves(removal(CostModification.IncreaseGenericIfAnyTargetMatches(2, dragons)), bear, paying = "{1}{B}")
             you.resolves(removal(CostModification.ReduceColoredIfAnyTargetMatches("{B}", dragons)), dragon, paying = "{1}")
         }
+        rule("702.35a", "madness for mana and life, however the card is discarded") {
+            val fiend = you.holds(creature(9, 4, cost = "{7}") { madness("{1}", payLife = 8) })
+            you.does(Effects.Discard(1))
+            resolve()
+            you.addMana("{1}")
+            yes()
+            resolve()
+            (fiend.onBattlefield to you.life) shouldBe (true to 12)
+        }
     }
 
     section("Whose spells") {

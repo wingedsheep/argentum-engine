@@ -209,6 +209,19 @@ class CharacteristicStaticsTest : RulesTest({
             you.does(web) { Effects.Destroy(it) }
             (bird has Keyword.FLYING) shouldBe true
         }
+        rule("113.6b", "from the graveyard, while something is true") {
+            you.hasInGraveyard(creature(2, 2) { staticAbility {
+                activeZones = setOf(Zone.GRAVEYARD)
+                condition = Conditions.YouControl(Filter.Land.withSubtype("Mountain"))
+                ability = GrantKeyword(Keyword.HASTE, Group(Filter.Creature.youControl()))
+            } })
+            val bear = you.controls(creature(2, 2))
+            (bear has Keyword.HASTE) shouldBe false
+            val mountain = you.controls(land("Basic Land — Mountain"))
+            (bear has Keyword.HASTE) shouldBe true
+            you.does(mountain) { Effects.Destroy(it) }
+            (bear has Keyword.HASTE) shouldBe false
+        }
     }
 
     section("Protection and targeting") {

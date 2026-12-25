@@ -404,5 +404,22 @@ class DamageTest : RulesTest({
             opponent.does(Effects.ForEachInGroup(Group(creatures)) { Effects.DealDamage(1, it) })
             bear.damage shouldBe 1
         }
+        rule("609.7", "by a source chosen as the ability resolves, after the Aura that did it is gone") {
+            val bear = you.controls(creature(2, 2))
+            val armor = you.resolves(aura { activatedAbility {
+                cost = Costs.SacrificeSelf
+                effect = Effects.Pipeline {
+                    val source = chooseDamageSource()
+                    run(Effects.PreventDamage(target = EffectTarget.EnchantedCreature, sources = PreventionSourceFilter.Specific(source.asTarget), nextInstanceOnly = true))
+                }
+            } }, bear)
+            val archer = opponent.controls(creature(3, 3))
+            you.activates(armor)
+            resolve()
+            chooseOption(archer.name!!)
+            opponent.does(bear, archer) { it, by -> Effects.DealDamage(2, it, damageSource = by) }
+            bear.damage shouldBe 0
+            bear.onBattlefield shouldBe true
+        }
     }
 })

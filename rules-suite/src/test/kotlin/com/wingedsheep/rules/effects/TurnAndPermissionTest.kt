@@ -172,6 +172,13 @@ class TurnAndPermissionTest : RulesTest({
             you.does(Effects.ProhibitTargeting(*TargetingKind.entries.toTypedArray()))
             illegal { opponent.casts(damageSpell(1), you) }
         }
+        fact("play this card, land or spell, until their next turn") {
+            for (card in listOf(land(), creature(1, 1))) {
+                val held = you.hasInGraveyard(card)
+                you.does(held) { Effects.ReturnToHand(it) then Effects.CantPlayCardsFromHand(it, Duration.UntilAffectedOwnersNextTurn) }
+                illegal { if (card.typeLine.isLand) you.plays(held) else you.casts(held) }
+            }
+        }
     }
 
     section("Loyalty abilities") {

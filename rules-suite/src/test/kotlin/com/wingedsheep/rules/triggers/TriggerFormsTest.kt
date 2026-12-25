@@ -410,6 +410,16 @@ class TriggerFormsTest : RulesTest({
             advanceTo(Step.PRECOMBAT_MAIN, whose = you)
             you.life shouldBe 21
         }
+        fact("cards are exiled from one of two zones, not from another") {
+            you.controls(enchantment { countsEach(Triggers.oneOrMore(creatures.youControl()).putIntoExile(setOf(Zone.BATTLEFIELD, Zone.GRAVEYARD), includeTokens = true)) })
+            for (card in listOf(you.holds(bear), you.hasInGraveyard(bear), you.controls(bear))) you.does(Effects.Move(EffectTarget.SpecificEntity(card.id), Zone.EXILE))
+            you.counters(CounterType.ENERGY) shouldBe 2
+        }
+        fact("a library is shuffled, once for each time it is told to be") {
+            opponent.controls(enchantment { triggeredAbility { trigger = Triggers.anOpponent.shufflesLibrary(); effect = gainLife() } })
+            you.resolves(instant { effect = Effects.ShuffleLibrary() then Effects.ShuffleIntoLibrary(EffectTarget.Self) })
+            opponent.life shouldBe 22
+        }
     }
 
     section("How much") {
