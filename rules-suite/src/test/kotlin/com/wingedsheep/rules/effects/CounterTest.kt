@@ -28,6 +28,32 @@ class CounterTest : RulesTest({
     val charge = CounterType.CHARGE
     val creatures = Filter.Creature
 
+    section("A kind with no rules of its own, and a card milled for each") {
+        val shred = CounterType.SHRED
+        val shredder = creature(1, 1) {
+            triggeredAbility {
+                trigger = Triggers.you.beginningOf(Step.UPKEEP)
+                effect = Effects.AddCounters(shred, 1, EffectTarget.Self) then Patterns.Library.mill(DynamicAmounts.countersOnSelf(shred))
+            }
+        }
+        rule("608.2c", "counting the one just put on it, and no other kind") {
+            val vandal = you.controls(shredder).withCounters(shred, 1).withCounters(charge, 3)
+            advanceTo(Step.UPKEEP, you)
+            val before = you.library.size
+            resolve()
+            (vandal.counters(shred) to before - you.library.size) shouldBe (2 to 2)
+            vandal.stats shouldBe (1 to 1)
+        }
+        rule("608.2h", "or the ones it last had, if it left first") {
+            val vandal = you.controls(shredder).withCounters(shred, 2)
+            advanceTo(Step.UPKEEP, you)
+            val before = you.library.size
+            you.does(vandal) { Effects.Destroy(it) }
+            resolve()
+            (vandal.zone to before - you.library.size) shouldBe (Zone.GRAVEYARD to 2)
+        }
+    }
+
     section("Putting them on") {
         rule("701.46a", "adapt does nothing to a creature that already has a +1/+1 counter") {
             val frog = you.controls(creature(1, 1))
