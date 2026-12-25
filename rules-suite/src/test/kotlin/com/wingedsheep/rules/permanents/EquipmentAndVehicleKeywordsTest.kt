@@ -65,6 +65,13 @@ class EquipmentAndVehicleKeywordsTest : RulesTest({
             advanceToNextTurn()
             vehicle.isCreature shouldBe false
         }
+        rule("602.2", "only by its controller, as a Mount is saddled") {
+            val vehicle = opponent.controls(creature(4, 4, type = "Artifact — Vehicle") { keywordAbility(KeywordAbility.crew(1)) })
+            val mount = opponent.controls(creature(2, 2, type = "Creature — Mount") { keywordAbility(KeywordAbility.saddle(1)) })
+            val pilot = you.controls(creature(2, 2))
+            illegal { you.takes { CrewVehicle(it, vehicle.id, listOf(pilot.id)) } }
+            illegal { you.takes { SaddleMount(it, mount.id, listOf(pilot.id)) } }
+        }
     }
 
     keyword(Keyword.SADDLE) {

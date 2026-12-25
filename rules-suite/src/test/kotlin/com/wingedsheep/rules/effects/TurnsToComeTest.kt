@@ -46,6 +46,15 @@ class TurnsToComeTest : RulesTest({
             advanceTo(Step.POSTCOMBAT_MAIN, whose = opponent)
             you.life shouldBe 20
         }
+        rule("614.10", "the next combat phase, when that is an additional one") {
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            val combats = you.controls(enchantment { countsEach(Triggers.anyPlayer.beginningOf(Step.BEGIN_COMBAT)) })
+            opponent.does(Effects.AddCombatPhase)
+            you.does(opponent) { Effects.SkipNextStepOrPhase(TurnPart.COMBAT_PHASE, it) }
+            advanceTo(Step.END)
+            combats.onBattlefield shouldBe true
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
         rule("614.10", "both main phases of this turn") {
             advanceTo(Step.UPKEEP, whose = opponent)
             you.controls(enchantment { countsEach(Triggers.anyPlayer.beginningOf(Step.PRECOMBAT_MAIN)); countsEach(Triggers.anyPlayer.beginningOf(Step.POSTCOMBAT_MAIN)) })

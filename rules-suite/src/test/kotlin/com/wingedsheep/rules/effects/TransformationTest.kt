@@ -82,6 +82,23 @@ class TransformationTest : RulesTest({
             you.does(Effects.GainLife(unlocked))
             you.life shouldBe 23
         }
+        rule("709.5e", "a door is unlocked by its controller, at sorcery speed, and only while locked") {
+            val room = card("Hall // Vault") {
+                layout = CardLayout.SPLIT
+                face("Hall") { manaCost = "{1}"; typeLine = "Enchantment — Room" }
+                face("Vault") { manaCost = "{2}"; typeLine = "Enchantment — Room" }
+            }
+            val (mine, theirs) = listOf(you, opponent).map { seat ->
+                if (seat == opponent) advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+                seat.resolves(room, paying = "{1}") { copy(faceIndex = 0) }
+            }
+            fun Seat.unlocks(room: Obj, face: String, paying: String = "{2}") = takes(paying) { UnlockRoomDoor(it, room.id, RoomFaceId(face), PaymentStrategy.FromPool) }
+            illegal { you.unlocks(mine, "Vault") }
+            illegal { opponent.unlocks(mine, "Vault") }
+            illegal { opponent.unlocks(theirs, "Hall", "{1}") }
+            opponent.unlocks(theirs, "Vault")
+            illegal { opponent.unlocks(theirs, "Vault") }
+        }
         rule("723.3b", "a creature becomes unprepared") {
             val scholar = you.resolves(creature(1, 1) {
                 prepare("Quick Study") { manaCost = "{1}"; typeLine = "Instant"; spell { effect = gainLife() } }

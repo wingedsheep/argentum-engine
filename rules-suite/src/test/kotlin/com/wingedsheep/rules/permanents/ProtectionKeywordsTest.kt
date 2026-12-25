@@ -60,6 +60,12 @@ class ProtectionKeywordsTest : RulesTest({
             you.resolves(damageSpell(1), you)
             you.life shouldBe 19
         }
+        rule("702.11c", "nor as \"target opponent\", or \"target opponent or planeswalker\"") {
+            you.does(Effects.GrantHexproof())
+            for (kind in listOf(Targets.Opponent, TargetOpponentOrPlaneswalker())) {
+                illegal { opponent.casts(instant { effect = Effects.LoseLife(1, target(kind)) }, you) }
+            }
+        }
     }
 
     keyword(Keyword.SHROUD) {
@@ -72,6 +78,9 @@ class ProtectionKeywordsTest : RulesTest({
             you.does(Effects.GrantShroud())
             illegal { opponent.casts(damageSpell(1), you) }
             illegal { you.casts(damageSpell(1), you) }
+            for (kind in listOf(Targets.Opponent, TargetOpponentOrPlaneswalker())) {
+                illegal { opponent.casts(instant { effect = Effects.LoseLife(1, target(kind)) }, you) }
+            }
         }
     }
 

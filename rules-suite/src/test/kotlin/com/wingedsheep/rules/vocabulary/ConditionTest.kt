@@ -380,6 +380,11 @@ class ConditionTest : RulesTest({
             }
             gains(ManaSpentToCastIncludes(requiredWhite = 2), "{W}{W}") shouldBe 1
             gains(ManaSpentToCastIncludes(requiredWhite = 2), "{W}{U}") shouldBe 0
+            val each = mapOf(
+                "{U}" to ManaSpentToCastIncludes(requiredBlue = 1), "{B}" to ManaSpentToCastIncludes(requiredBlack = 1),
+                "{R}" to ManaSpentToCastIncludes(requiredRed = 1), "{G}" to ManaSpentToCastIncludes(requiredGreen = 1),
+            )
+            for ((color, condition) in each) (gains(condition, "{W}$color") to gains(condition, "{W}{W}")) shouldBe (1 to 0)
         }
         fact("without paying mana") {
             fun beast(cost: String) = creature(1, 1, cost = cost) {

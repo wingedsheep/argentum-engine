@@ -155,6 +155,10 @@ class ManaProductionTest : RulesTest({
             val bear = spendingItOn(creature(1, 1, cost = "{1}"))
             opponent.resolves(counterSpell, bear)
             bear.onBattlefield shouldBe true
+            you.does(bear) { Effects.ReturnToHand(it) }
+            you.casts(bear, paying = "{1}")
+            opponent.resolves(counterSpell, bear)
+            bear.inGraveyard shouldBe true
         }
         fact("it enters with counters") {
             making(ManaSpellRider.EntersWithCountersWhenSpent(creatures, count = DynamicAmounts.fixed(2)))

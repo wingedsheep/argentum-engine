@@ -70,6 +70,14 @@ class GraveyardKeywordsTest : RulesTest({
             you.resolves(spell(Effects.Discard(1)))
             you.casts(fresh, paying = "{1}", with = via(MAYHEM))
         }
+        rule("702.187c", "a land is played, only the turn it was discarded") {
+            val tower = land { mayhem("") }
+            illegal { you.plays(you.hasInGraveyard(tower)) }
+            val fresh = you.holds(tower)
+            you.does(Effects.Discard(1))
+            you.plays(fresh)
+            fresh.onBattlefield shouldBe true
+        }
     }
 
     keyword(Keyword.DISTURB) {

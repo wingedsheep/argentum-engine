@@ -76,6 +76,37 @@ class TriggerFormsTest : RulesTest({
         fires("dice are rolled", Triggers.you.rollsDice()) { you.does(Effects.RollDice(Amount.Fixed(2))) }
     }
 
+    section("Another one, not itself") {
+        fun Section.another(words: String, trigger: ObjectTriggerSubject.() -> TriggerSpec, text: CardBuilder.() -> Unit = {}, event: Game.(Obj) -> Unit) = fact(words) {
+            val watcher = you.controls(creature(2, 2) { countsEach(Triggers.another(mine).trigger()); text() })
+            event(watcher)
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 0
+            event(you.controls(creature(2, 2, text = text)))
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
+        another("fights", { fights() }) { fighter -> you.does(fighter, opponent.controls(creature(0, 9))) { a, b -> Effects.Fight(a, b) } }
+        another("loses counters", { losesCounters() }) { bear ->
+            bear.withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)
+            you.does(bear) { Effects.RemoveAllCounters(it) }
+        }
+        another("becomes tapped", { becomesTapped() }) { bear -> you.does(bear) { Effects.Tap(it) } }
+        another("becomes untapped", { becomesUntapped() }) { bear -> you.does(bear) { Effects.Tap(it) then Effects.Untap(it) } }
+        another("becomes a target", { becomesTarget() }) { bear -> you.does(bear) { Effects.Tap(it) } }
+        another("explores", { explores() }) { bear -> you.does(bear) { Effects.Explore(it) } }
+        another("connives", { connives() }) { bear -> you.does(bear) { Effects.Connive(it) } }
+        another("deals damage", { dealsDamage() }) { bear -> you.does(bear) { Effects.DealDamage(Amount.Fixed(1), EffectTarget.PlayerRef(Player.EachOpponent), damageSource = it) } }
+        another("deals damage to you", { dealsDamage(to = Recipient.You) }) { bear -> you.does(bear) { Effects.DealDamage(Amount.Fixed(1), EffectTarget.Controller, damageSource = it) } }
+        another("becomes saddled", { becomesSaddled() }) { bear -> you.does(bear) { Effects.BecomeSaddled(it) } }
+        another("becomes renowned", { becomesRenowned() }) { bear -> you.does(bear) { Effects.BecomeRenowned(it) } }
+        another("becomes monstrous", { becomesMonstrous() }) { bear -> you.does(bear) { Effects.BecomeMonstrous(it) } }
+        another("becomes crewed", { becomesCrewed() }, text = { keywordAbility(KeywordAbility.crew(1)) }) { ship ->
+            you.takes { CrewVehicle(it, ship.id, listOf(you.controls(creature(1, 1)).id)) }
+        }
+        another("is dealt damage", { isDealtDamage() }) { bear -> you.resolves(damageSpell(1), bear) }
+    }
+
     section("Only sometimes") {
         fires("the first time each turn you gain life", Triggers.you.gainsLife(firstTimeEachTurn = true)) {
             repeat(2) { you.does(gainLife()) }

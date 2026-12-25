@@ -62,6 +62,26 @@ class TriggerMatcher(
     private val targetFinder = com.wingedsheep.engine.handlers.TargetFinder(predicateEvaluator)
 
     /**
+     * The one permanent [event] happened to, for events every trigger reads as "[subject] …": "this creature …" is
+     * only about the ability's own source, and "another creature …" never is. Null for the events whose subject
+     * depends on the trigger, which their own matchers settle.
+     */
+    private fun onlySubjectOf(event: EngineGameEvent): EntityId? = when (event) {
+        is TappedEvent -> event.entityId
+        is UntappedEvent -> event.entityId
+        is com.wingedsheep.engine.core.PermanentExploredEvent -> event.exploringPermanentId
+        is com.wingedsheep.engine.core.PermanentConnivedEvent -> event.connivingPermanentId
+        is com.wingedsheep.engine.core.BecameSaddledEvent -> event.entityId
+        is com.wingedsheep.engine.core.BecameCrewedEvent -> event.entityId
+        is com.wingedsheep.engine.core.BecameRenownedEvent -> event.entityId
+        is com.wingedsheep.engine.core.BecameMonstrousEvent -> event.entityId
+        is com.wingedsheep.engine.core.PermanentAttachedEvent -> event.attachmentId
+        is com.wingedsheep.engine.core.PermanentUnattachedEvent -> event.attachmentId
+        is TurnFaceUpEvent -> event.entityId
+        else -> null
+    }
+
+    /**
      * The activation-kind axes of [EventPattern.AbilityActivatedEvent] shared by the main loop and
      * the ATTACHED path: keyword, loyalty, once-only keyword (exhaust / power-up / boast), {T}-in-cost, and the mana-ability gate.
      */
@@ -111,6 +131,9 @@ class TriggerMatcher(
             trigger !is EventPattern.BlocksOrBecomesBlockedByEvent &&
             trigger !is EventPattern.BecomesUnblockedEvent
         ) return false
+        val subject = onlySubjectOf(event)
+        if (binding == TriggerBinding.OTHER && subject == sourceId) return false
+        if (binding == TriggerBinding.SELF && subject != null && subject != sourceId) return false
 
         return when (trigger) {
             is EventPattern.AnyOf -> trigger.events.any {

@@ -49,6 +49,19 @@ class ProtectionScopeTest : RulesTest({
         from("mana values of a size", ProtectionScope.ManaValue(ComparisonOperator.GTE, 3), kill("{3}"), kill("{2}"))
         from("mana values of a parity", ProtectionScope.ManaValueParity(Parity.ODD), kill("{3}"), kill("{2}"))
         from("mana values of the other parity", ProtectionScope.ManaValueParity(Parity.EVEN), kill("{2}"), kill("{3}"))
+        rule("702.16c", "Auras of that quality, which fall off") {
+            val auras = listOf(
+                ProtectionScope.Multicolored to ("{U}{G}" to "{U}"),
+                ProtectionScope.ManaValue(ComparisonOperator.GTE, 3) to ("{3}" to "{2}"),
+                ProtectionScope.ManaValueParity(Parity.ODD) to ("{3}" to "{2}"),
+            )
+            for ((scope, costs) in auras) {
+                val bear = opponent.controls(creature(1, 1))
+                val worn = costs.toList().map { you.resolves(aura(it), bear, paying = it) }
+                you.does(bear) { Effects.GrantStaticAbility(GrantProtectionFromToGroup(scope, Group.source()), it) }
+                worn.map { it.onBattlefield } shouldBe listOf(false, true)
+            }
+        }
         rule("702.16b", "permanents cast this turn") {
             val old = you.controls(mage())
             val new = you.resolves(mage())

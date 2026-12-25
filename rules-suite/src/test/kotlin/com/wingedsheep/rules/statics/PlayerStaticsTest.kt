@@ -81,8 +81,11 @@ class PlayerStaticsTest : RulesTest({
             val rock = opponent.controls(artifact { activatedAbility { cost = Costs.Free; effect = gainLife() } })
             illegal { opponent.activates(rock) }
             you.controls(static(PlayersCantSearchLibraries()))
+            val watcher = you.controls(enchantment { countsEach(Triggers.anyPlayer.searchesLibrary()) })
             opponent.does(Patterns.Library.searchLibrary(Filter.Land))
             decision shouldBe null
+            watcher.onBattlefield shouldBe true
+            you.counters(CounterType.ENERGY) shouldBe 0
         }
         fact("abilities of some permanents can't be activated") {
             val rock = you.controls(artifact { activatedAbility { cost = Costs.Free; effect = gainLife() } })

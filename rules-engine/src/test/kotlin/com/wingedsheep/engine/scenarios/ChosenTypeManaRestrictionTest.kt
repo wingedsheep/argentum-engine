@@ -8,7 +8,7 @@ import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.mechanics.mana.isSatisfiedBy
 import com.wingedsheep.engine.state.components.battlefield.CastChoicesComponent
 import com.wingedsheep.engine.state.components.battlefield.ChoiceValue
-import com.wingedsheep.engine.state.components.identity.CantBeCounteredComponent
+import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
@@ -146,14 +146,14 @@ class ChosenTypeManaRestrictionTest : ScenarioTestBase() {
                 game.cast(testGoblin.name, PaymentStrategy.FromPool).error shouldNotBe null
                 game.cast(testElf.name, PaymentStrategy.FromPool).error shouldBe null
                 val elfOnStack = game.state.stack.single()
-                game.state.getEntity(elfOnStack)!!.has<CantBeCounteredComponent>() shouldBe true
+                game.state.getEntity(elfOnStack)!!.get<SpellOnStackComponent>()!!.grantedCantBeCountered shouldBe true
             }
 
             test("auto-pay taps it for a creature of the chosen type, but not for another creature") {
                 val (game, _) = cavernGame("Elf")
                 game.cast(testGoblin.name, PaymentStrategy.AutoPay).error shouldNotBe null
                 game.cast(testElf.name, PaymentStrategy.AutoPay).error shouldBe null
-                game.state.getEntity(game.state.stack.single())!!.has<CantBeCounteredComponent>() shouldBe true
+                game.state.getEntity(game.state.stack.single())!!.get<SpellOnStackComponent>()!!.grantedCantBeCountered shouldBe true
             }
 
             test("with no type chosen its mana pays for nothing") {

@@ -15,7 +15,6 @@ import com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver
 import com.wingedsheep.engine.mechanics.stack.StackResolver
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.AfterResolveDestinationComponent
-import com.wingedsheep.engine.state.components.identity.CantBeCounteredComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.CommanderRegistryComponent
 import com.wingedsheep.engine.state.components.player.GrantedSpellKeywordsComponent
@@ -257,7 +256,10 @@ internal class CastTriggers(
      */
     private fun makeUncounterableWhenSpent(state: GameState, spell: CastSpellOnStack, spellFilter: GameObjectFilter): GameState {
         if (!spellMatches(state, spell.action, spellFilter)) return state
-        return state.updateEntity(spell.action.cardId) { c -> c.with(CantBeCounteredComponent) }
+        // On the spell, not the card: the card may be cast again later, with other mana.
+        return state.updateEntity(spell.action.cardId) { c ->
+            c.get<SpellOnStackComponent>()?.let { c.with(it.copy(grantedCantBeCountered = true)) } ?: c
+        }
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.stack
 
+import com.wingedsheep.engine.state.components.stack.isFaceDownObject
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownModeComponent
@@ -767,7 +768,7 @@ class SpellCounterer(
     ): EntitySnapshot? {
         val card = container.get<CardComponent>() ?: return null
         val objectRef = state.objectRef(spellId)
-        if (container.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>()) {
+        if (container.isFaceDownObject) {
             return EntitySnapshot(
                 entityId = spellId,
                 objectRef = objectRef,
@@ -844,9 +845,9 @@ class SpellCounterer(
         container: ComponentContainer,
         counteringSourceId: EntityId?
     ): Boolean =
-        container.has<CantBeCounteredComponent>() ||
+        !container.isFaceDownObject &&
+            (container.has<CantBeCounteredComponent>() || ownConditionMakesUncounterable(state, spellId, container)) ||
             container.get<SpellOnStackComponent>()?.grantedCantBeCountered == true ||
-            ownConditionMakesUncounterable(state, spellId, container) ||
             isGrantedCantBeCountered(state, spellId, counteringSourceId)
 
     /**
