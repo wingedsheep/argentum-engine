@@ -64,6 +64,7 @@ import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.MayCastFromGraveyard
 import com.wingedsheep.engine.state.components.identity.emblemStaticAbilitiesOf
 import com.wingedsheep.sdk.scripting.MayCastSelfFromZones
+import com.wingedsheep.engine.handlers.actions.spell.CastSourceRoute
 import com.wingedsheep.engine.handlers.actions.spell.CastZoneResolver
 import com.wingedsheep.engine.mechanics.DisturbCasts
 import com.wingedsheep.engine.mechanics.FlashTypeGrants
@@ -180,7 +181,7 @@ class CastFromZoneEnumerator(
         enumerateWarp(context, result)
         enumerateBlitz(context, result)
         enumerateCommandZone(context, result)
-        enumerateKickerForZoneCasts(context, result)
+        enumerateKickerForZoneCasts(context, result, zones)
 
         offerTopLibraryRiderChoice(context, zones, result)
 
@@ -3466,7 +3467,8 @@ class CastFromZoneEnumerator(
      */
     private fun enumerateKickerForZoneCasts(
         context: EnumerationContext,
-        result: MutableList<LegalAction>
+        result: MutableList<LegalAction>,
+        zones: CastZoneResolver,
     ) {
         val state = context.state
         val playerId = context.playerId
@@ -3508,6 +3510,23 @@ class CastFromZoneEnumerator(
                 else -> cardDef.manaCost
             }
             val harmonizeCreatures = originalAction.harmonizeCreatures
+            // The chosen route pays for kicker too. In particular a per-type play cannot
+            // borrow another grant's permission to spend colorless mana as any color.
+            val fromGraveyard = sourceZone == "GRAVEYARD"
+            val route = if (fromGraveyard) zones.graveyardCastRoute(state, originalCast, cardComponent) else null
+            val permissions = if (!fromGraveyard || route == CastSourceRoute.EXILE_PERMISSION) {
+                state.activeMayPlayFor(cardId, playerId, context.conditionEvaluator, context.cardRegistry)
+            } else emptyList()
+            val spendAsAnyColor = permissions.firstNotNullOfOrNull { it.spendAsAnyColor }
+            val anyType = fromGraveyard && permissions.any { it.withAnyManaType }
+            val anyColor = fromGraveyard && (permissions.any { it.withAnyManaColor } ||
+                (route == CastSourceRoute.GRAVEYARD_PERMISSION &&
+                    zones.selectedGraveyardGrant(state, originalCast, cardComponent)?.withAnyManaColor == true))
+            fun payable(cost: ManaCost) = when {
+                anyType -> cost.relaxColors()
+                anyColor -> cost.relaxColoredRequirements()
+                else -> cost
+            }
 
             // One variant per mechanic on the optional-additional-cost rail (kicker → KICKED,
             // bargain → BARGAINED, CR 702.166b), and one per combination of a two-kicker card's
@@ -3542,18 +3561,15 @@ class CastFromZoneEnumerator(
                     // picked while casting comes off the kicked price.
                     val castReduction = owedCosts(context, cardId, cardDef, kickedPricing.cost).maxReduction
                     val castCostInfo = originalAction.additionalCostInfo?.countingFrom(kickedPricing.cost)
-                    val kickedCost = kickedPricing.cost.reduceGeneric(castReduction)
-                    val kickedCostByTargetCount = if (castReduction == 0) kickedPricing.costByTargetCount
-                        else kickedPricing.costByTargetCount?.mapValues { ManaCost.parse(it.value).reduceGeneric(castReduction).toString() }
+                    val kickedCost = payable(kickedPricing.cost.reduceGeneric(castReduction))
+                    val kickedCostByTargetCount = if (castReduction == 0 && !anyType && !anyColor) kickedPricing.costByTargetCount
+                        else kickedPricing.costByTargetCount?.mapValues { payable(ManaCost.parse(it.value).reduceGeneric(castReduction)).toString() }
                     // This enumerator only enumerates non-hand-zone casts (command, library, exile,
                     // graveyard, …) — `sourceZone` is never "HAND" here. Mark accordingly so
                     // [ManaRestriction.CastFromNonHandOnly] mana is eligible for the kicked variant.
                     val kickedSpellContext = context.paymentFor(
                         cardId, isKicked = declaredSlot == ChoiceSlot.KICKED, isFlashbackCast = flashback != null,
-                    )?.copy(
-                        spendAsAnyColor = state.activeMayPlayFor(cardId, playerId, context.conditionEvaluator, context.cardRegistry)
-                            .firstNotNullOfOrNull { it.spendAsAnyColor }
-                    )
+                    )?.copy(spendAsAnyColor = spendAsAnyColor)
                     val canAffordKickedMana = if (harmonizeCreatures != null) context.costUtils.canAffordWithHarmonize(
                         state, playerId, kickedCost, harmonizeCreatures, context.availableManaSources, kickedSpellContext,
                     ) else context.manaSolver.canPay(

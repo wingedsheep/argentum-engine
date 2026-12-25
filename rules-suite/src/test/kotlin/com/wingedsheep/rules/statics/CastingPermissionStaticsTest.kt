@@ -718,6 +718,26 @@ class CastingPermissionStaticsTest : RulesTest({
             }
         }
 
+        fact("only the chosen permission can pay green kicker with colorless mana") {
+            you.controls(static(MayPlayPermanentsFromGraveyard))
+            val source = you.controls(static(MayPlayCardsFromExile(
+                creatures, oncePerTurn = true, zones = setOf(Zone.GRAVEYARD),
+                spendAsAnyColor = ManaSpentAsAnyColor.COLORLESS,
+            )))
+            you.does(borrow)
+            val card = opponent.hasInGraveyard(creature(1, 1) { keywordAbility(KeywordAbility.kicker("{G}")) })
+            you.addMana("{C}")
+            val offers = driver.legalActions(you.id).mapNotNull { offer ->
+                val cast = offer.action as? CastSpell ?: return@mapNotNull null
+                if (cast.cardId != card.id || cast.declaredCostSlot != ChoiceSlot.KICKED) return@mapNotNull null
+                cast.graveyardCastRider to offer.affordable
+            }
+            offers shouldContainExactlyInAnyOrder listOf(
+                GraveyardCastRiderSelection(oncePerTurnPlaySource = source.id) to true,
+                GraveyardCastRiderSelection(permanentType = CardType.CREATURE) to false,
+            )
+        }
+
         fact("a prohibition beats separate permissions, spares other zones and expires at cleanup") {
             opponent.does(prohibit)
             you.controls(static(MayCastFromGraveyard(Filter.Nonland, fromAnyGraveyard = true)))
