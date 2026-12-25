@@ -185,6 +185,7 @@ Adarkar Sentinel
 Adarkar Unicorn
 Adarkar Valkyrie
 Adarkar Wastes
+Adarkar Windform
 Adder-Staff Boggart
 Additive Evolution
 Addle
@@ -1136,6 +1137,7 @@ Arco-Flagellant
 Arctic Aven
 Arctic Flats
 Arctic Foxes
+Arctic Nishoba
 Arctic Treeline
 Arctic Wolves
 Arcum's Sleigh
@@ -1767,6 +1769,7 @@ Balduvian Bears
 Balduvian Berserker
 Balduvian Conjurer
 Balduvian Dead
+Balduvian Frostwaker
 Balduvian Horde
 Balduvian Hydra
 Balduvian Shaman
@@ -3005,6 +3008,7 @@ Brackish Trudge
 Brackwater Elemental
 Brad Boimler, Eager Ensign	intent: GrantCounterPlacementModifierEffect
 Brago, King Eternal
+Braid of Fire
 Braided Net
 Braids's Frightful Return
 Braids, Arisen Nightmare
@@ -4157,6 +4161,7 @@ Chill
 Chill Haunting
 Chill of Foreboding
 Chill of the Grave
+Chill to the Bone
 Chillbringer
 Chillerpillar
 Chilling Grasp
@@ -4846,6 +4851,7 @@ Contradict
 Control Magic
 Control of the Court
 Controlled Instincts
+Controvert
 Conundrum Sphinx
 Convalescent Care
 Convenient Target	intent: SuspectEffect
@@ -7225,6 +7231,7 @@ Earthbrawn
 Earthcraft
 Earthen Ally
 Earthen Arms
+Earthen Goo
 Earthlink
 Earthlore
 Earthquake
@@ -9386,6 +9393,7 @@ Fretwork Colony
 Freya Crescent
 Freyalise Supplicant
 Freyalise's Charm
+Freyalise's Radiance
 Freyalise's Winds
 Freyalise, Llanowar's Fury
 Friendly Fire
@@ -9700,6 +9708,7 @@ Garruk, Savage Herald
 Garruk, Unleashed
 Garruk, Veiled Butcher
 Gary Clone
+Garza's Assassin
 Gas Guzzler
 Gaseous Anomaly
 Gaseous Form
@@ -9778,6 +9787,7 @@ Geistwave
 Gelatinous Cube
 Gelatinous Genesis
 Gelectrode
+Gelid Shackles
 Gem of Becoming
 Gemcutter Buccaneer
 Gemhide Sliver
@@ -10115,6 +10125,7 @@ Glacial Dragonhunt
 Glacial Floodplain
 Glacial Fortress
 Glacial Grasp
+Glacial Plating
 Glacial Ray
 Glacial Stalker
 Glacial Wall
@@ -10869,6 +10880,7 @@ Grim Flayer
 Grim Flowering
 Grim Guardian
 Grim Haruspex
+Grim Harvest
 Grim Hireling
 Grim Initiate
 Grim Javelineer
@@ -11532,6 +11544,7 @@ Hedron-Field Purists
 Heedless One
 Hei Bai, Forest Guardian
 Hei Bai, Spirit of Balance
+Heidar, Rimewind Master
 Heidegger, Shinra Executive
 Heightened Reflexes
 Heiko Yamazaki, the General
@@ -11619,6 +11632,7 @@ Herald of Faith
 Herald of Hadar
 Herald of Hoofbeats
 Herald of Kozilek
+Herald of Leshrac
 Herald of Secret Streams
 Herald of Slaanesh
 Herald of Torment
@@ -11707,6 +11721,7 @@ Hexplate Golem
 Hexplate Wallbreaker
 Hezrou
 Hibernation Sliver
+Hibernation's End
 Hidden Cataract
 Hidden Courtyard
 Hidden Dragonslayer
@@ -12231,6 +12246,7 @@ Iceberg
 Icebind Pillar
 Icebreaker Kraken
 Icecave Crasher
+Icefall
 Icefall Regent
 Icefeather Aven
 Icehide Troll
@@ -13323,6 +13339,7 @@ Jwari Scuttler
 Jwari Shapeshifter
 Jyoti, Moag Ancient	intent: ForEach>ModifyStatsEffect; intent: StoreNumberEffect
 Jötun Grunt
+Jötun Owl Keeper
 K'Vort-Class Raider
 K'rrik, Son of Yawgmoth
 K't'inga-Class Battle Cruiser
@@ -13797,6 +13814,7 @@ Kjeldoran Frostbeast
 Kjeldoran Gargoyle
 Kjeldoran Guard
 Kjeldoran Home Guard
+Kjeldoran Javelineer
 Kjeldoran Knight
 Kjeldoran Outpost
 Kjeldoran Outrider
@@ -14043,9 +14061,11 @@ Krovikan Fetish
 Krovikan Horror
 Krovikan Mist
 Krovikan Plague
+Krovikan Rot
 Krovikan Scoundrel
 Krovikan Sorcerer
 Krovikan Vampire
+Krovikan Whispers
 Krovod Haunch
 Kroxa and Kunoros
 Kroxa, Titan of Death's Hunger
@@ -15449,7 +15469,12 @@ Martial Impetus
 Martial Law
 Martok, Hero of the Empire
 Martyr for the Cause
+Martyr of Ashes
+Martyr of Bones
 Martyr of Dusk
+Martyr of Frost
+Martyr of Sands
+Martyr of Spores
 Martyr's Bond
 Martyr's Cry
 Martyr's Soul
@@ -18401,6 +18426,7 @@ Pheres-Band Warchief
 Phial of Galadriel
 Phlage, Titan of Fire's Fury
 Phlox, Unorthodox Doctor
+Phobian Phantasm
 Phoenix Chick
 Phoenix Down
 Phoenix Fleet Airship
@@ -18436,6 +18462,7 @@ Phyrexian Dragon Engine
 Phyrexian Dreadnought
 Phyrexian Driver
 Phyrexian Espionage
+Phyrexian Etchings
 Phyrexian Fleshgorger
 Phyrexian Furnace
 Phyrexian Gargantua
@@ -18467,6 +18494,7 @@ Phyrexian Revoker
 Phyrexian Scriptures	intent: ExileOpponentsGraveyardsEffect
 Phyrexian Slayer
 Phyrexian Snowcrusher
+Phyrexian Soulgorger
 Phyrexian Splicer
 Phyrexian Swarmlord
 Phyrexian Totem
@@ -20214,6 +20242,7 @@ Resistance Is Futile
 Resistance Reunited
 Resistance Skywarden
 Resistance Squad
+Resize
 Resolute Archangel
 Resolute Blademaster
 Resolute Reinforcements
@@ -20457,11 +20486,15 @@ Riling Dawnbreaker
 Rilsa Rael, Kingpin
 Rime Chill
 Rime Dryad
+Rime Transfusion
 Rimebound Dead
+Rimefeather Owl
 Rimefire Torque
 Rimefur Reindeer
 Rimekin Recluse
 Rimeshield Frost Giant
+Rimewind Cryomancer
+Rimewind Taskmage
 Rimewood Falls
 Rimrock Knight	timing: ModifyStatsEffect
 Rin and Seri, Inseparable
@@ -20731,6 +20764,8 @@ Rona, Herald of Invasion
 Rona, Sheoldred's Faithful
 Ronin Houndmaster
 Ronin, Shadow Stalker
+Ronom Hulk
+Ronom Serpent
 Ronom Unicorn
 Roofstalker Wight
 Rooftop Assassin
@@ -22802,6 +22837,7 @@ Skophos Maze-Warden
 Skophos Warleader
 Skorpekh Destroyer
 Skorpekh Lord
+Skred
 Skrelv's Hive
 Skrelv, Defector Mite	combat: GrantCantBeBlockedByChosenColorEffect
 Skulduggery
@@ -24526,6 +24562,7 @@ Sun Quan, Lord of Wu
 Sun Sentinel
 Sun Titan
 Sun Warriors
+Sun's Bounty
 Sun-Blessed Guardian
 Sun-Blessed Healer
 Sun-Blessed Mount
@@ -24673,6 +24710,11 @@ Surgical Extraction
 Surgical Precision
 Surgical Skullbomb
 Surgical Suite // Hospital Room
+Surging Aether
+Surging Dementia
+Surging Flame
+Surging Might
+Surging Sentinels
 Surly Badgersaur
 Surly Farrier
 Surrak Dragonclaw
@@ -24697,6 +24739,7 @@ Surveyor's Scope
 Survival Cache
 Survive the Night
 Survivor of Korlis
+Survivor of the Unseen
 Survivor's Med Kit	polarity: RemoveAllCountersOfTypeEffect
 Survivors' Bond
 Survivors' Encampment
@@ -25835,6 +25878,7 @@ Theorix Charm
 Theorix Metamage
 There and Back Again
 There's Coffee in that Nebula
+Thermal Flux
 Thermal Glider
 Thermal Navigator
 Thermo-Alchemist
@@ -26069,6 +26113,7 @@ Thrull Retainer
 Thrull Surgeon
 Thrull Wizard
 Thrumming Hivepool
+Thrumming Stone
 Thrummingbird
 Thrun, Breaker of Silence
 Thrun, the Last Troll
@@ -27753,6 +27798,7 @@ Vexing Puzzlebox
 Vexing Radgull
 Vexing Scuttler
 Vexing Shusher
+Vexing Sphinx
 Veyran, Voice of Duality
 Vhal, Candlekeep Researcher
 Vhati il-Dal
@@ -29556,6 +29602,7 @@ Zombie Goliath
 Zombie Infestation
 Zombie Master
 Zombie Mob
+Zombie Musher
 Zombie Ogre
 Zombie Outlander
 Zombie Scavengers

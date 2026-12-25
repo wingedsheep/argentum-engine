@@ -4722,6 +4722,9 @@ object CardIntentAnalyzer {
             // reach is a blocker's keyword, not a gift to an attacker, so it isn't a combat
             // enhancement — it opens fliers to the creature as blockers, the one-shot form of the
             // standing grant [GrantKeyword] reads as more blocks.
+            // "Enchanted creature gains defender until end of turn" (Gelid Shackles): "can't attack
+            // this turn" by another name, read as [CantAttackEffect] is.
+            else if (effect.keyword == Keyword.DEFENDER.name && hitsAnotherPermanent(effect.target)) setOf(IntentTag.TAPPER)
             else keywordTags(effect.keyword).ifEmpty {
                 if (effect.keyword == Keyword.REACH.name) setOf(IntentTag.EXTRA_BLOCKING) else emptySet()
             }
@@ -6442,7 +6445,15 @@ object CardIntentAnalyzer {
             // that isn't on the battlefield yet.
             if (static.keyword == Keyword.FLASH.name) setOf(IntentTag.OFF_TURN_PLAY) else emptySet()
         } else keywordTags(static.keyword).ifEmpty {
-            if (static.keyword == Keyword.REACH.name && static.filter.scope != Scope.Self) setOf(IntentTag.EXTRA_BLOCKING) else emptySet()
+            when {
+                static.keyword == Keyword.REACH.name && static.filter.scope != Scope.Self -> setOf(IntentTag.EXTRA_BLOCKING)
+                // "Snow permanents don't untap during their controllers' untap steps" (Freyalise's
+                // Radiance): both sides' permanents stay tapped, a lock rather than a tapper.
+                static.keyword in LOCKED_TAPPED_FLAGS && static.filter.scope == Scope.Battlefield &&
+                    static.filter.baseFilter.controllerPredicate == null &&
+                    StatePredicate.IsAttachedToBySource !in static.filter.baseFilter.statePredicates -> setOf(IntentTag.UNTAP_LOCK)
+                else -> emptySet()
+            }
         }
         // "Dragons you control have ward {1}" (Dragon's Disciple), "enchanted creature has ward {2}":
         // the keyword grant above, in the form that carries its cost — a shield like granted hexproof.
@@ -7029,13 +7040,14 @@ object CardIntentAnalyzer {
      * - convoke, improvise and delve pay for the spell with something other than mana — a discount;
      * - storm, casualty and conspire copy the spell, and rebound casts it again — a second helping of it;
      * - split second stops the opponent answering it — protection for the spell on the stack;
+     * - cascade and ripple cast more spells for free;
      * - lifelink gains life off the spell's damage.
-     * Anything else (a spell's deathtouch, cascade) is left unread.
+     * Anything else (a spell's deathtouch) is left unread.
      */
     private fun ownSpellKeywordTags(keyword: Keyword): Set<IntentTag> = when (keyword) {
         Keyword.CONVOKE, Keyword.IMPROVISE, Keyword.DELVE -> setOf(IntentTag.COST_REDUCER)
         Keyword.STORM, Keyword.CASUALTY, Keyword.CONSPIRE, Keyword.REBOUND -> setOf(IntentTag.SPELL_COPY)
-        Keyword.CASCADE -> setOf(IntentTag.FREE_SPELL)
+        Keyword.CASCADE, Keyword.RIPPLE -> setOf(IntentTag.FREE_SPELL)
         Keyword.SUNBURST -> setOf(IntentTag.PUMP)
         Keyword.SPLIT_SECOND -> setOf(IntentTag.PROTECTION)
         Keyword.LIFELINK -> setOf(IntentTag.LIFEGAIN)

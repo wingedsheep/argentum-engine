@@ -7,7 +7,9 @@ import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
 import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.matchers.shouldBe
 
@@ -203,7 +205,7 @@ class GraveyardKeywordsTest : RulesTest({
             val ghoul = you.hasInGraveyard(creature(3, 3))
             you.controls(static(GrantActivatedAbility(
                 scavengeAbility(ManaCost.parse("{1}")),
-                GroupFilter(GameObjectFilter.Creature.ownedByYou()),
+                GroupFilter(Filter.Creature.ownedByYou()),
                 recipientZone = Zone.GRAVEYARD,
             )))
             you.activates(ghoul, bear, paying = "{1}")
@@ -224,6 +226,165 @@ class GraveyardKeywordsTest : RulesTest({
             resolve()
             bear.counters() shouldBe 2
             agent.zone shouldBe Zone.EXILE
+        }
+    }
+
+    keyword(Keyword.RECOVER) {
+        fun recovering(cost: String = "{0}") = sorcery(text = { recover(ManaCost.parse(cost)) }) { effect = gainLife() }
+        fun Game.dies(creature: Obj) = you.does(creature) { Effects.Destroy(it) }
+
+        rule("702.59a", "a creature is put into your graveyard: pay to return the card to your hand") {
+            val card = you.hasInGraveyard(recovering("{1}{B}"))
+            val bear = you.controls(creature(2, 2))
+            you.addMana("{1}{B}")
+            dies(bear)
+            yes()
+            card.zone shouldBe Zone.HAND
+            you.floatingMana shouldBe 0
+        }
+        rule("702.59a", "exiles the card if you don't pay") {
+            val card = you.hasInGraveyard(recovering("{1}{B}"))
+            you.addMana("{1}{B}")
+            dies(you.controls(creature(2, 2)))
+            no()
+            card.zone shouldBe Zone.EXILE
+            you.floatingMana shouldBe 2
+        }
+        rule("702.59a", "exiles the card without asking if you can't pay") {
+            val card = you.hasInGraveyard(recovering("{1}{B}"))
+            you.addMana("{B}")
+            dies(you.controls(creature(2, 2)))
+            decision shouldBe null
+            card.zone shouldBe Zone.EXILE
+        }
+        rule("702.59a", "two creatures die at once: the second trigger can't exile the returned card") {
+            val card = you.hasInGraveyard(recovering("{1}{B}"))
+            repeat(2) { you.controls(creature(2, 2)) }
+            you.addMana("{2}{B}{B}")
+            you.does(Effects.DestroyAll(Filter.Creature))
+            yes()
+            resolve()
+            no()
+            card.zone shouldBe Zone.HAND
+        }
+        rule("702.59a", "two creatures die at once: the second trigger can't return the exiled card") {
+            val card = you.hasInGraveyard(recovering("{1}{B}"))
+            repeat(2) { you.controls(creature(2, 2)) }
+            you.addMana("{2}{B}{B}")
+            you.does(Effects.DestroyAll(Filter.Creature))
+            no()
+            resolve()
+            yes()
+            card.zone shouldBe Zone.EXILE
+        }
+        rule("400.7", "a second trigger doesn't exile the card if it was returned, then discarded") {
+            val card = you.hasInGraveyard(recovering("{1}{B}"))
+            repeat(2) { you.controls(creature(2, 2)) }
+            you.addMana("{1}{B}")
+            you.does(Effects.DestroyAll(Filter.Creature))
+            yes()
+            card.zone shouldBe Zone.HAND
+            you.casts(you.holds(spell(Patterns.Hand.discardHand())))
+            resolve()
+            decision shouldBe null
+            card.zone shouldBe Zone.GRAVEYARD
+        }
+        rule("702.59a", "your graveyard is where the creatures you own go, whoever controls them") {
+            val mine = you.hasInGraveyard(recovering())
+            val theirs = opponent.hasInGraveyard(recovering())
+            val stolen = you.controls(creature(2, 2))
+            opponent.does(stolen) { Effects.GainControl(it) }
+            stolen.controller shouldBe opponent
+            dies(stolen)
+            yes()
+            resolve()
+            (mine.zone to theirs.zone) shouldBe (Zone.HAND to Zone.GRAVEYARD)
+        }
+        rule("702.59a", "a creature put into an opponent's graveyard doesn't count") {
+            val card = you.hasInGraveyard(recovering())
+            dies(opponent.controls(creature(2, 2)))
+            decision shouldBe null
+            card.zone shouldBe Zone.GRAVEYARD
+        }
+        rule("702.59a", "a creature that leaves for another zone doesn't count") {
+            val card = you.hasInGraveyard(recovering())
+            you.does(you.controls(creature(2, 2))) { Effects.Exile(it) }
+            decision shouldBe null
+            card.zone shouldBe Zone.GRAVEYARD
+        }
+        rule("111.7", "a creature token is put into the graveyard too") {
+            val card = you.hasInGraveyard(recovering())
+            you.does(Effects.CreateToken(1, 1, setOf(Color.BLACK), setOf("Zombie")))
+            dies(you.tokens.single())
+            yes()
+            card.zone shouldBe Zone.HAND
+        }
+        rule("702.59a", "a cost other than mana") {
+            val card = you.hasInGraveyard(creature(2, 2) {
+                recover(Effects.PayDynamicLife(DynamicAmounts.lifeTotal(Player.You) divRoundedUp 2), "Pay half your life, rounded up")
+            })
+            you.does(Effects.LoseLife(5, EffectTarget.Controller))
+            dies(you.controls(creature(2, 2)))
+            yes()
+            (you.life to card.zone) shouldBe (7 to Zone.HAND)
+        }
+
+        // The card has to be in the graveyard already when the creature dies.
+        val freeRecover: CardBuilder.() -> Unit = { recover(ManaCost.parse("{0}")) }
+        rule("603.10a", "doesn't see its own death, or one at the same time") {
+            val beast = you.controls(creature(2, 2, text = freeRecover))
+            you.controls(creature(2, 2))
+            you.does(Effects.DestroyAll(Filter.Creature))
+            decision shouldBe null
+            beast.zone shouldBe Zone.GRAVEYARD
+        }
+        rule("608.2n", "doesn't see the creature its own spell destroyed") {
+            val rot = you.resolves(instant(text = freeRecover) { effect = Effects.Destroy(target(TargetFilter.Creature)) }, you.controls(creature(2, 2)))
+            decision shouldBe null
+            rot.zone shouldBe Zone.GRAVEYARD
+        }
+        rule("608.2n", "nor when that spell stops for a choice after destroying it") {
+            val rot = you.resolves(instant(text = freeRecover) {
+                val creature = target(TargetFilter.Creature)
+                effect = Effects.Destroy(creature) then Effects.May(gainLife())
+            }, you.controls(creature(2, 2)))
+            yes()
+            resolve()
+            decision shouldBe null
+            (you.life to rot.zone) shouldBe (21 to Zone.GRAVEYARD)
+        }
+        rule("704.3", "sees a creature its own spell dealt lethal damage, which dies after the spell is put away") {
+            val bolt = you.resolves(instant(text = freeRecover) {
+                effect = Effects.DealDamage(2, target(TargetFilter.Creature))
+            }, you.controls(creature(2, 2)))
+            yes()
+            bolt.zone shouldBe Zone.HAND
+        }
+        rule("603.10a", "sees a creature that dies after it was milled or discarded by the same spell") {
+            val milled = you.hasOnTopOfLibrary(recovering())
+            val discarded = you.holds(recovering())
+            you.does(you.controls(creature(2, 2))) { Patterns.Library.mill(1) then Patterns.Hand.discardHand() then Effects.Destroy(it) }
+            yes()
+            resolve()
+            yes()
+            listOf(milled.zone, discarded.zone) shouldBe listOf(Zone.HAND, Zone.HAND)
+        }
+        rule("603.10a", "doesn't see a creature that died before it was milled or discarded by the same spell") {
+            val milled = you.hasOnTopOfLibrary(recovering())
+            val discarded = you.holds(recovering())
+            you.does(you.controls(creature(2, 2))) { Effects.Destroy(it) then Patterns.Library.mill(1) then Patterns.Hand.discardHand() }
+            decision shouldBe null
+            listOf(milled.zone, discarded.zone) shouldBe listOf(Zone.GRAVEYARD, Zone.GRAVEYARD)
+        }
+        rule("603.10a", "a card sacrificed to pay for an ability sees the creature that ability destroys") {
+            val assassin = you.controls(creature(2, 2) {
+                activatedAbility { cost = Costs.SacrificeSelf; effect = Effects.Destroy(target(TargetFilter.Creature)) }
+                freeRecover()
+            })
+            you.activates(assassin, you.controls(creature(2, 2)))
+            resolve()
+            yes()
+            assassin.zone shouldBe Zone.HAND
         }
     }
 

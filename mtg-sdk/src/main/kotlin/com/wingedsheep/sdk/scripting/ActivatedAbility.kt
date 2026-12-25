@@ -722,6 +722,35 @@ sealed interface AbilityCost : TextReplaceable<AbilityCost> {
     }
 
     /**
+     * Reveal X cards from your hand, where X is the ability's X value — "{1}, Reveal X white cards
+     * from your hand, Sacrifice this creature: You gain three times X life." (Martyr of Sands).
+     *
+     * The stay-in-hand sibling of [DiscardX]: X *is* the size of the selection, bound as the ability
+     * is activated and unaffected by a revealed card leaving the hand afterwards. Revealing none is
+     * legal and makes X = 0. Without `{X}` mana, targets are chosen after the reveal, so a target
+     * count or bound may read X ("up to X target cards", Martyr of Bones); with `{X}` mana the mana
+     * fixes the count.
+     *
+     * Paying it is a [CostAtom.RevealFromHand] of X cards. It is not that atom with an X count
+     * because the atom is shared with spell and "unless you pay" costs, which have no X to bind.
+     *
+     * @property filter Which cards in hand may be revealed.
+     */
+    @SerialName("CostRevealX")
+    @Serializable
+    data class RevealX(val filter: GameObjectFilter = GameObjectFilter.Any) : AbilityCost {
+        /** What is revealed, one of it: "card", "white card". */
+        val cardNoun: String get() = filter.description.let { if (it.endsWith("card")) it else "$it card" }
+
+        override val description: String = "Reveal X ${cardNoun}s from your hand"
+
+        override fun applyTextReplacement(replacer: TextReplacer): AbilityCost {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter !== filter) copy(filter = newFilter) else this
+        }
+    }
+
+    /**
      * Discard the specific card the controller drew most recently this turn (CR 121
      * "draws"). The engine tracks the per-player most-recently-drawn card on
      * `GameState.lastCardDrawnThisTurnByPlayer`, updated whenever a `CardsDrawnEvent`

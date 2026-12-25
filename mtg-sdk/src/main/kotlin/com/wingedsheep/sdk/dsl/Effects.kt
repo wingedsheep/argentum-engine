@@ -5992,6 +5992,7 @@ object Effects {
         maxTotalManaValue: Int? = null,
         insteadOfGraveyard: AfterResolveDestination? = null,
         storeCastTo: String? = null,
+        fromLibrary: Boolean = false,
     ): Effect {
         require(maxCasts == null || maxCasts > 0) {
             "maxCasts must be positive (was $maxCasts)"
@@ -6005,6 +6006,7 @@ object Effects {
             maxTotalManaValue = maxTotalManaValue,
             storeCastTo = storeCastTo,
             insteadOfGraveyard = insteadOfGraveyard,
+            fromLibrary = fromLibrary,
         )
     }
 

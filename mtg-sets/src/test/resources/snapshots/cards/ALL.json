@@ -1561,19 +1561,34 @@
                             "target": "Self"
                         },
                         {
-                            "type": "PayOrSuffer",
-                            "cost": {
-                                "type": "PayDynamicLife",
-                                "amount": {
-                                    "type": "EntityProperty",
-                                    "entity": "Self",
-                                    "numericProperty": {
-                                        "type": "CounterCount",
-                                        "counterType": "AGE"
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.MayPay",
+                                "cost": {
+                                    "type": "PayDynamicLife",
+                                    "amount": {
+                                        "type": "Multiply",
+                                        "amount": {
+                                            "type": "EntityProperty",
+                                            "entity": "Self",
+                                            "numericProperty": {
+                                                "type": "CounterCount",
+                                                "counterType": "AGE"
+                                            }
+                                        },
+                                        "multiplier": 1
                                     }
                                 }
                             },
-                            "suffer": "SacrificeSelf"
+                            "then": {
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            },
+                            "descriptionOverride": "Pay 1 life for each age counter, or sacrifice this permanent?"
                         }
                     ]
                 },
@@ -7326,8 +7341,8 @@
                                 }
                             },
                             "then": {
-                                "type": "Composite",
-                                "effects": []
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
                             },
                             "otherwise": {
                                 "type": "SacrificeTarget",
@@ -8672,8 +8687,8 @@
                                                     }
                                                 },
                                                 "then": {
-                                                    "type": "Composite",
-                                                    "effects": []
+                                                    "type": "EmitKeywordCostPaidEvent",
+                                                    "keyword": "CUMULATIVE_UPKEEP"
                                                 },
                                                 "otherwise": {
                                                     "type": "SacrificeTarget",
@@ -9322,8 +9337,8 @@
                                 }
                             },
                             "then": {
-                                "type": "Composite",
-                                "effects": []
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
                             },
                             "otherwise": {
                                 "type": "SacrificeTarget",
@@ -9753,6 +9768,10 @@
                                                 "type": "ToZone",
                                                 "zone": "Exile"
                                             }
+                                        },
+                                        {
+                                            "type": "EmitKeywordCostPaidEvent",
+                                            "keyword": "CUMULATIVE_UPKEEP"
                                         }
                                     ]
                                 },
@@ -9914,8 +9933,8 @@
                                 }
                             },
                             "then": {
-                                "type": "Composite",
-                                "effects": []
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
                             },
                             "otherwise": {
                                 "type": "SacrificeTarget",
@@ -10045,8 +10064,8 @@
                                 }
                             },
                             "then": {
-                                "type": "Composite",
-                                "effects": []
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
                             },
                             "otherwise": {
                                 "type": "SacrificeTarget",
@@ -10485,39 +10504,48 @@
                                 "prompt": "Pay cumulative upkeep (Have an opponent create a 1/1 red Survivor creature token for each age counter), or sacrifice this permanent?"
                             },
                             "then": {
-                                "type": "RepeatDynamicTimes",
-                                "amount": {
-                                    "type": "EntityProperty",
-                                    "entity": "Self",
-                                    "numericProperty": {
-                                        "type": "CounterCount",
-                                        "counterType": "AGE"
-                                    }
-                                },
-                                "body": {
-                                    "type": "Composite",
-                                    "effects": [
-                                        {
-                                            "type": "ChooseOpponentForSource",
-                                            "prompt": "Choose an opponent to create a Survivor"
-                                        },
-                                        {
-                                            "type": "CreateToken",
-                                            "power": 1,
-                                            "toughness": 1,
-                                            "colors": [
-                                                "RED"
-                                            ],
-                                            "creatureTypes": [
-                                                "Survivor"
-                                            ],
-                                            "controller": {
-                                                "type": "PlayerRef",
-                                                "player": "ChosenOpponent"
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "RepeatDynamicTimes",
+                                        "amount": {
+                                            "type": "EntityProperty",
+                                            "entity": "Self",
+                                            "numericProperty": {
+                                                "type": "CounterCount",
+                                                "counterType": "AGE"
                                             }
+                                        },
+                                        "body": {
+                                            "type": "Composite",
+                                            "effects": [
+                                                {
+                                                    "type": "ChooseOpponentForSource",
+                                                    "prompt": "Choose an opponent to create a Survivor"
+                                                },
+                                                {
+                                                    "type": "CreateToken",
+                                                    "power": 1,
+                                                    "toughness": 1,
+                                                    "colors": [
+                                                        "RED"
+                                                    ],
+                                                    "creatureTypes": [
+                                                        "Survivor"
+                                                    ],
+                                                    "controller": {
+                                                        "type": "PlayerRef",
+                                                        "player": "ChosenOpponent"
+                                                    }
+                                                }
+                                            ]
                                         }
-                                    ]
-                                }
+                                    },
+                                    {
+                                        "type": "EmitKeywordCostPaidEvent",
+                                        "keyword": "CUMULATIVE_UPKEEP"
+                                    }
+                                ]
                             },
                             "otherwise": {
                                 "type": "SacrificeTarget",
@@ -11341,8 +11369,8 @@
                                 }
                             },
                             "then": {
-                                "type": "Composite",
-                                "effects": []
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
                             },
                             "otherwise": {
                                 "type": "SacrificeTarget",

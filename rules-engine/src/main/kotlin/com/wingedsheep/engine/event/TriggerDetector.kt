@@ -2553,6 +2553,17 @@ class TriggerDetector(
         }
     }
 
+    /**
+     * Whether the card [sourceId], now outside the battlefield, was already the object it is before
+     * [departure] happened (CR 603.10a). Every zone change numbers the new object from one counter,
+     * and a departure knows where that counter stood when its simultaneous event began.
+     */
+    private fun wasHereBefore(state: GameState, sourceId: EntityId, departure: ZoneChangeEvent): Boolean {
+        val eventStart = departure.lastKnown?.lookBackGrants?.event ?: departure.newObject?.generation ?: return true
+        val arrival = state.objectIdentities[sourceId]?.generation ?: return true
+        return arrival < eventStart
+    }
+
     private fun detectTriggersForEvent(
         state: GameState,
         event: EngineGameEvent,
@@ -2608,12 +2619,12 @@ class TriggerDetector(
                     event.entityId == entityId &&
                     matcher.battlefieldExitAtoms(ability.trigger).isNotEmpty()
                 ) continue
-                // Nor does one see a permanent that left with its own source, or before it: the card
-                // wasn't in this zone yet (Boneyard Scourge dying alongside another Dragon, ruling 2017-08-25).
-                val sourceDeparture = battlefieldDepartures[entityId]
-                if (sourceDeparture != null && event is ZoneChangeEvent && event.isBattlefieldDeparture &&
+                // Nor does one see a permanent that left before its own source got here, or with it:
+                // Boneyard Scourge dying alongside another Dragon (ruling 2017-08-25), or Krovikan Rot,
+                // put into the graveyard only after it destroyed the creature.
+                if (event is ZoneChangeEvent && event.isBattlefieldDeparture &&
                     matcher.battlefieldExitAtoms(ability.trigger).isNotEmpty() &&
-                    deathAndLeaveDetector.leftNoLaterThan(event, sourceDeparture)
+                    !wasHereBefore(state, entityId, event)
                 ) continue
                 // One watching *another* permanent leave (Nether Traitor) looks back too: it doesn't
                 // trigger if a Yixlid Jailer leaving alongside had already taken the ability.

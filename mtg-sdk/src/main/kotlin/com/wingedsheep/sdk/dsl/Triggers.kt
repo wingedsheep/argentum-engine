@@ -682,10 +682,12 @@ class ObjectTriggerSubject internal constructor(
 
     /**
      * "'s [keyword] cost is paid" — `Triggers.self.keywordCostPaid(Keyword.ECHO)` is "when this
-     * creature's echo cost is paid" (Shah of Naar Isle).
+     * creature's echo cost is paid" (Shah of Naar Isle). [by] is the player who must have paid:
+     * `Triggers.self.keywordCostPaid(Keyword.CUMULATIVE_UPKEEP, by = Player.You)` is "whenever you
+     * pay this enchantment's cumulative upkeep" (Hibernation's End).
      */
-    fun keywordCostPaid(keyword: Keyword): TriggerSpec =
-        spec(KeywordCostPaidEvent(keyword = keyword, filter = filterOrAny))
+    fun keywordCostPaid(keyword: Keyword, by: Player? = null): TriggerSpec =
+        spec(KeywordCostPaidEvent(keyword = keyword, filter = filterOrAny, paidBy = by))
 
     /** "becomes monstrous" (CR 701.37b). */
     fun becomesMonstrous(): TriggerSpec = spec(BecameMonstrousEvent(filter = filterOrAny))

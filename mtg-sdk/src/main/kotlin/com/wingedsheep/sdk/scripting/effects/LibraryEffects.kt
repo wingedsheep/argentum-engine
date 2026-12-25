@@ -659,6 +659,11 @@ data class PlayFromCollectionWithoutPayingCostEffect(
  * that has left those zones since it was gathered (cast, put onto the battlefield, back into a
  * library) is dropped from the pool.
  *
+ * [fromLibrary] also offers cards sitting in their owner's library, for the wordings that cast
+ * straight from there: ripple's "reveal the top N cards of your library … you may cast any of those
+ * cards". Leave it off when the cards were moved out of the library first, so that one which has gone
+ * back there is no longer castable.
+ *
  * **Where the spells go.** [insteadOfGraveyard] is the cast-this-way rider "If those spells would
  * be put into your graveyard, exile them instead" (Invoke Calamity): each spell cast by this loop
  * goes there instead of its owner's graveyard — on resolution, when countered, or when it fizzles.
@@ -679,6 +684,7 @@ data class PlayFromCollectionWithoutPayingCostEffect(
  * @property insteadOfGraveyard Where each spell cast by this loop goes instead of its owner's
  *   graveyard, or `null` for the normal destination.
  * @property storeCastTo Pipeline collection the loop publishes every cast card to, or `null`.
+ * @property fromLibrary When true, cards still in their owner's library may be cast from there.
  */
 @SerialName("CastAnyNumberFromCollectionWithoutPayingCost")
 @Serializable
@@ -692,6 +698,7 @@ data class CastAnyNumberFromCollectionWithoutPayingCostEffect(
     val storeCastTo: String? = null,
     /** Evaluated once, before the first choice. Each continuation carries the remaining fixed budget. */
     val dynamicManaValueBudget: DynamicAmount? = null,
+    val fromLibrary: Boolean = false,
 ) : Effect {
     override val description: String = buildString {
         append(if (playLands) "Play lands and cast spells from among " else "Cast ")

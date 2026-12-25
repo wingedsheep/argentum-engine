@@ -2310,18 +2310,22 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
      * counts and a declined or unaffordable one never does.
      *
      * Binding SELF = "this creature's [keyword] cost"; ANY with a [filter] = any matching
-     * permanent's. Only keywords whose builder marks its payment with
-     * [com.wingedsheep.sdk.scripting.effects.PayOrSufferEffect.keyword] ever fire it (the engine
-     * then announces the payment); today that is [Keyword.ECHO].
+     * permanent's. [paidBy] narrows it to a payment that player made ("whenever **you** pay this
+     * enchantment's cumulative upkeep", Hibernation's End), which matters once the permanent has
+     * changed controllers with its upkeep trigger on the stack. Only keywords whose builder announces
+     * its payment ever fire it: [Keyword.ECHO] (through
+     * [com.wingedsheep.sdk.scripting.effects.PayOrSufferEffect.keyword]) and [Keyword.CUMULATIVE_UPKEEP].
      */
     @SerialName("KeywordCostPaidEvent")
     @Serializable
     data class KeywordCostPaidEvent(
         val keyword: Keyword,
-        val filter: GameObjectFilter = GameObjectFilter.Any
+        val filter: GameObjectFilter = GameObjectFilter.Any,
+        val paidBy: Player? = null
     ) : EventPattern {
         override val description: String =
-            describeObjectForEvent(filter) + "'s ${keyword.displayName.lowercase()} cost is paid"
+            describeObjectForEvent(filter) + "'s ${keyword.displayName.lowercase()} cost is paid" +
+                (paidBy?.let { " by ${it.description}" } ?: "")
 
         override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
             val newFilter = filter.applyTextReplacement(replacer)

@@ -175,6 +175,8 @@ class CostHandler(
                 val printedCount = cost.count
                 printedCount == null || discardXCandidates(state, controllerId, sourceId, cost).size >= printedCount
             }
+            // X can be 0 (reveal nothing); the hand caps X in the selection pause.
+            is AbilityCost.RevealX -> true
             is AbilityCost.ExileXFromGraveyard -> {
                 // X can be 0, so this is always payable as long as graveyard exists
                 // maxAffordableX is capped by graveyard size in LegalActionsCalculator
@@ -475,6 +477,17 @@ class CostHandler(
                 CostPaymentResult.success(
                     state, manaPool,
                     listOf(CardsRevealedEvent(ownerId, listOf(sourceId), listOf(name), listOf(card?.imageUri), source = name))
+                )
+            }
+            is AbilityCost.RevealX -> {
+                if (choices.xValue == 0) {
+                    // An empty selection reveals nothing, so there is nothing to announce.
+                    return if (choices.revealChoices.isEmpty()) CostPaymentResult.success(state, manaPool)
+                    else CostPaymentResult.failure("X must equal the number of cards revealed")
+                }
+                payAtom(
+                    state, CostAtom.RevealFromHand(cost.filter, choices.xValue), sourceId, controllerId,
+                    manaPool, choices, abilityContext
                 )
             }
             is AbilityCost.DiscardLastDrawnThisTurn -> {

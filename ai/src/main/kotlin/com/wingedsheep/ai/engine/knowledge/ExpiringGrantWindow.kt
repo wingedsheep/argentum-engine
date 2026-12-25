@@ -1092,6 +1092,10 @@ internal object ExpiringGrantWindow {
      */
     fun readsRestriction(effect: Effect): Boolean = restrictionShape(effect) != null
 
+    /** Defender handed to another creature until end of turn: it can't attack this turn. */
+    private fun bansAttackWithDefender(leaf: Effect): Boolean = leaf is GrantKeywordEffect &&
+        leaf.keyword == Keyword.DEFENDER.name && leaf.duration == Duration.EndOfTurn && leaf.target != EffectTarget.Self
+
     /**
      * The restrictions of [effect] and their targets, and whether it also puts a counter on its
      * source; null when anything else rides along, or when there is no restriction. A tap of a
@@ -1107,6 +1111,8 @@ internal object ExpiringGrantWindow {
         for (leaf in EffectWalker.leaves(effect)) {
             when {
                 leaf is CantAttackEffect && leaf.duration == Duration.EndOfTurn -> restrictions += Restriction.CANT_ATTACK to leaf.target
+                // "Enchanted creature gains defender until end of turn" (Gelid Shackles): the same ban.
+                bansAttackWithDefender(leaf) -> restrictions += Restriction.CANT_ATTACK to (leaf as GrantKeywordEffect).target
                 leaf is CantBlockEffect && leaf.duration == Duration.EndOfTurn -> restrictions += Restriction.CANT_BLOCK to leaf.target
                 // "Target creature blocks this turn / this combat if able" (Peema Aether-Seer): a lure
                 // drags an opposing creature into a block only in can't-block's own window, our turn
@@ -2228,7 +2234,7 @@ internal object ExpiringGrantWindow {
                 readShrinks && leaf is GrantKeywordEffect && leaf.duration == Duration.EndOfTurn &&
                     leaf.keyword == Keyword.REACH.name && leaves.any { it is MarkMustBlockEffect && it.target == leaf.target } ->
                     watchRiders += leaf.target
-                leaf is GrantKeywordEffect && leaf.duration == Duration.EndOfTurn ->
+                leaf is GrantKeywordEffect && leaf.duration == Duration.EndOfTurn && !bansAttackWithDefender(leaf) ->
                     payoffs += Payoff(PayoffKind.CREATURE, leaf.target, leaf.keyword)
                 // "This creature can block an additional creature this turn" (Coastline Chimera):
                 // more blocks for this turn's fight — spent only in a block, see [Payoff.blocks].
