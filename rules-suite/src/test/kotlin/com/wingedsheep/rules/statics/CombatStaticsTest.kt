@@ -289,17 +289,171 @@ class CombatStaticsTest : RulesTest({
             combatDamage()
             opponent.life shouldBe 17
         }
-        fact("a mandatory assignment as unblocked overrides the attacker's choice") {
+        val past = AssignCombatDamageAsUnblocked(optional = false)
+        /** "You may have it assign its combat damage this turn as though it weren't blocked." */
+        fun Game.sendsPast(it: Obj) = you.does(it) { t ->
+            Effects.May(Effects.GrantStaticAbility(past, t, Duration.EndOfTurn, gainsAbility = false))
+        }
+        rule("510.1b", "as though it weren't blocked, with nothing left to choose") {
+            val attacker = you.controls(having(past))
+            val walls = List(2) { opponent.controls(creature(1, 2)) }
+            attack(attacker)
+            block(*walls.map { it to attacker }.toTypedArray())
+            combatDamage()
+            listOf(opponent.life, attacker.damage) + walls.map { it.damage } shouldBe listOf(17, 2, 0, 0)
+        }
+        rule("608.2d", "a choice made as an ability resolves isn't asked again at combat damage") {
+            val (sent, kept) = List(2) { you.controls(creature(3, 3)) }
+            val (first, second) = List(2) { opponent.controls(creature(0, 5)) }
+            attack(sent, kept)
+            block(first to sent, second to kept)
+            sendsPast(sent)
+            yes()
+            sendsPast(kept)
+            no()
+            combatDamage()
+            listOf(opponent.life, first.damage, second.damage) shouldBe listOf(17, 0, 3)
+        }
+        rule("510.4", "as though it weren't blocked in both combat damage steps") {
+            val attacker = you.controls(creature(3, 3, Keyword.DOUBLE_STRIKE) { staticAbility { ability = past } })
+            val wall = opponent.controls(creature(0, 2))
+            attack(attacker)
+            block(wall to attacker)
+            combatDamage()
+            (opponent.life to wall.damage) shouldBe (14 to 0)
+        }
+        rule("509.1h", "still as though it weren't blocked once every blocker is gone") {
+            val attacker = you.controls(having(past))
+            val wall = opponent.controls(creature(0, 5))
+            attack(attacker)
+            block(wall to attacker)
+            you.resolves(destroySpell, wall)
+            combatDamage()
+            opponent.life shouldBe 17
+        }
+        rule("510.1b", "to the planeswalker it's attacking, or to nothing once that is gone") {
+            val (one, other) = List(2) { you.controls(having(past)) }
+            val (walker, doomed) = List(2) { opponent.controls(planeswalker(5)) }
+            val walls = List(2) { opponent.controls(creature(0, 5)) }
+            attackEach(one to walker, other to doomed)
+            block(walls[0] to one, walls[1] to other)
+            you.resolves(destroySpell, doomed)
+            combatDamage()
+            walker.counters(CounterType.LOYALTY) shouldBe 2
+            listOf(opponent.life) + walls.map { it.damage } shouldBe listOf(20, 0, 0)
+        }
+        rule("702.22j", "a blocker with banding has no choice to take over") {
+            val attacker = you.controls(having(past))
+            val bander = opponent.controls(creature(0, 5, Keyword.BANDING))
+            attack(attacker)
+            block(bander to attacker)
+            combatDamage()
+            (opponent.life to bander.damage) shouldBe (17 to 0)
+        }
+        fact("one with no choice beats one with a choice, whoever has it") {
+            you.controls(static(AssignCombatDamageAsUnblocked(yours, optional = false)))
             val attacker = you.controls(having(AssignCombatDamageAsUnblocked()))
             val wall = opponent.controls(creature(0, 5))
             attack(attacker)
             block(wall to attacker)
-            you.does(attacker) {
-                Effects.GrantStaticAbility(AssignCombatDamageAsUnblocked(optional = false), it, gainsAbility = false)
-            }
             combatDamage()
             opponent.life shouldBe 17
-            wall.damage shouldBe 0
+        }
+        rule("510.1a", "a creature with no power still assigns none") {
+            val attacker = you.controls(having(past, power = 0))
+            val wall = opponent.controls(creature(0, 5))
+            attack(attacker)
+            block(wall to attacker)
+            combatDamage()
+            opponent.life shouldBe 20
+        }
+        rule("510.1d", "a blocker still assigns to what it blocks") {
+            val attacker = opponent.controls(creature(1, 5))
+            val blocker = you.controls(having(past))
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            attack(attacker)
+            block(blocker to attacker)
+            combatDamage()
+            listOf(attacker.damage, opponent.life, you.life) shouldBe listOf(3, 20, 20)
+        }
+        /** A creature blocking two attackers, neither of which leaves anything to choose about its own damage. */
+        fun Section.dividesItsOwn(words: String, attacker: CardDefinition, given: Game.() -> Unit = {}) = rule("510.1d", words) {
+            val (one, other) = List(2) { you.controls(attacker) }
+            val blocker = opponent.controls(having(CanBlockAnyNumber(), power = 5, toughness = 9))
+            attack(one, other)
+            block(blocker to one, blocker to other)
+            advanceToDecision()
+            given()
+            val asked = pending<CombatResolutionDecision>()
+            (asked.playerId to asked.attackers.map { it.toughness }) shouldBe (opponent.id to listOf(9, 9))
+            asked.edges.map { it.sourceId }.distinct() shouldBe listOf(blocker.id)
+            assign(blocker to one to 1, blocker to other to 4)
+            combatDamage()
+            (one.damage to other.damage) shouldBe (1 to 4)
+        }
+        dividesItsOwn("a blocker still divides its own among attackers that go past it", having(past, toughness = 9))
+        dividesItsOwn("or that may, and do", having(AssignCombatDamageAsUnblocked(), toughness = 9)) { repeat(2) { yes() } }
+        dividesItsOwn("or that have only it to assign to", creature(3, 9))
+        dividesItsOwn("or that have no power", creature(0, 9))
+        dividesItsOwn("or that assign no combat damage", creature(3, 9) { flags(AbilityFlag.ASSIGNS_NO_COMBAT_DAMAGE) })
+        dividesItsOwn("or that divide theirs freely", having(DivideCombatDamageFreely(), toughness = 9)) { repeat(2) { distribute(opponent to 3) } }
+        rule("510.4", "or that have already dealt theirs, in the first combat damage step") {
+            val (one, other) = List(2) { you.controls(creature(2, 9, Keyword.FIRST_STRIKE)) }
+            val blocker = opponent.controls(having(CanBlockAnyNumber(), power = 5, toughness = 9))
+            attack(one, other)
+            block(blocker to one, blocker to other)
+            advanceTo(Step.COMBAT_DAMAGE)
+            assign(blocker to one to 1, blocker to other to 4)
+            combatDamage()
+            listOf(one, other, blocker).map { it.damage } shouldBe listOf(1, 4, 4)
+        }
+        rule("510.4", "but not in a combat damage step it deals none in, whatever the attackers divide then") {
+            val (one, other) = List(2) { you.controls(creature(2, 9, Keyword.FIRST_STRIKE, Keyword.TRAMPLE)) }
+            val blocker = opponent.controls(having(CanBlockAnyNumber(), power = 5, toughness = 9))
+            attack(one, other)
+            block(blocker to one, blocker to other)
+            advanceToDecision()
+            pending<CombatResolutionDecision>().edges.map { it.sourceId }.toSet() shouldBe setOf(one.id, other.id)
+            assign(one to blocker to 2, other to blocker to 2)
+            advanceTo(Step.COMBAT_DAMAGE)
+            pending<CombatResolutionDecision>().edges.map { it.sourceId }.toSet() shouldBe setOf(blocker.id)
+            assign(blocker to one to 1, blocker to other to 4)
+            combatDamage()
+            listOf(one, other, blocker).map { it.damage } shouldBe listOf(1, 4, 4)
+        }
+        rule("113.12", "that a creature assigns this way isn't an ability it can lose, and ends with the turn") {
+            val attacker = you.controls(creature(3, 9))
+            val wall = opponent.controls(creature(0, 9))
+            sendsPast(attacker)
+            yes()
+            you.does(attacker) { Effects.RemoveAllAbilities(it) }
+            attack(attacker)
+            block(wall to attacker)
+            combatDamage()
+            (opponent.life to wall.damage) shouldBe (17 to 0)
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            attack(attacker)
+            block(wall to attacker)
+            combatDamage()
+            (opponent.life to wall.damage) shouldBe (17 to 3)
+        }
+        rule("510.1", "one that turns face up as it would assign damage does so with no blocker left") {
+            val masked = you.holds(creature(5, 5, cost = "{5}"))
+            val wall = opponent.controls(creature(0, 9))
+            you.does(Effects.Pipeline {
+                run(Effects.CastFaceDownFromCollection(gather(Zone.HAND, filter = creatures), turnsFaceUpInstead = true))
+            })
+            resolve()
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            sendsPast(masked)
+            yes()
+            attack(masked)
+            block(wall to masked)
+            you.resolves(destroySpell, wall)
+            combatDamage()
+            (masked.stats to opponent.life) shouldBe ((5 to 5) to 15)
         }
         fact("divided as you choose among anything it fights") {
             val attacker = you.controls(having(DivideCombatDamageFreely(), power = 4))
@@ -310,6 +464,76 @@ class CombatStaticsTest : RulesTest({
             distribute(blocker to 1, bystander to 1, opponent to 2)
             combatDamage()
             listOf(blocker.damage, bystander.damage, 20 - opponent.life) shouldBe listOf(1, 1, 2)
+        }
+        rule("510.1b", "divided as you choose by one that also assigns as though it weren't blocked, with its blocker gone or not") {
+            for (gone in listOf(false, true)) {
+                val attacker = you.controls(having(DivideCombatDamageFreely(), power = 4, toughness = 9))
+                val (blocker, bystander) = List(2) { opponent.controls(creature(0, 9)) }
+                val before = opponent.life
+                sendsPast(attacker)
+                yes()
+                attack(attacker)
+                block(blocker to attacker)
+                if (gone) you.resolves(destroySpell, blocker)
+                advanceToDecision()
+                distribute(bystander to 1, opponent to 3)
+                combatDamage()
+                listOf(blocker.damage, bystander.damage, before - opponent.life) shouldBe listOf(0, 1, 3)
+                advanceTo(Step.PRECOMBAT_MAIN, opponent)
+                advanceTo(Step.PRECOMBAT_MAIN, you)
+            }
+        }
+        /** An attacker that divides its 4 damage freely and may assign it as though it weren't blocked. */
+        fun Section.dividesOrPasses(words: String, gone: Boolean, dealt: List<Int>, answer: Game.() -> Unit = {}) = rule("510.1b", words) {
+            val attacker = you.controls(creature(4, 9) {
+                staticAbility { ability = DivideCombatDamageFreely() }
+                staticAbility { ability = AssignCombatDamageAsUnblocked() }
+            })
+            val (blocker, bystander) = List(2) { opponent.controls(creature(0, 9)) }
+            attack(attacker)
+            block(blocker to attacker)
+            if (gone) you.resolves(destroySpell, blocker)
+            advanceToDecision()
+            answer()
+            if (decision != null) distribute(bystander to 1, opponent to 3)
+            combatDamage()
+            listOf(blocker.damage, bystander.damage, 20 - opponent.life) shouldBe dealt
+        }
+        dividesOrPasses("or by one that may assign that way, which its division already lets it do", gone = false, listOf(0, 1, 3))
+        dividesOrPasses("and with its blocker gone, once it does", gone = true, listOf(0, 1, 3)) { yes() }
+        dividesOrPasses("but nothing if it doesn't", gone = true, listOf(0, 0, 0)) { no() }
+        /** An attacker that divides its 4 damage freely, with [alsoHas], blocked by a creature with banding. */
+        fun Section.bandingDivides(words: String, alsoHas: StaticAbility? = null) = rule("702.22j", words) {
+            val attacker = you.controls(creature(4, 9) {
+                staticAbility { ability = DivideCombatDamageFreely() }
+                alsoHas?.let { staticAbility { ability = it } }
+            })
+            val (bander, bystander) = opponent.controls(creature(0, 9, Keyword.BANDING)) to opponent.controls(creature(0, 9))
+            attack(attacker)
+            block(bander to attacker)
+            advanceToDecision()
+            pending<DistributeDecision>().playerId shouldBe opponent.id
+            distribute(bander to 4)
+            combatDamage()
+            listOf(bander.damage, bystander.damage, opponent.life) shouldBe listOf(4, 0, 20)
+        }
+        bandingDivides("divided as the defending player chooses once a creature with banding blocks it")
+        bandingDivides("even if it may assign as though it weren't blocked", AssignCombatDamageAsUnblocked())
+        bandingDivides("or has to", AssignCombatDamageAsUnblocked(optional = false))
+        rule("702.22j", "but as its controller chooses again once the creature with banding is gone") {
+            val attacker = you.controls(creature(4, 9) {
+                staticAbility { ability = DivideCombatDamageFreely() }
+                staticAbility { ability = AssignCombatDamageAsUnblocked(optional = false) }
+            })
+            val (bander, bystander) = opponent.controls(creature(0, 9, Keyword.BANDING)) to opponent.controls(creature(0, 9))
+            attack(attacker)
+            block(bander to attacker)
+            you.resolves(destroySpell, bander)
+            advanceToDecision()
+            pending<DistributeDecision>().playerId shouldBe you.id
+            distribute(bystander to 1, opponent to 3)
+            combatDamage()
+            (bystander.damage to opponent.life) shouldBe (1 to 17)
         }
         fact("dealt to a creature by an unblocked attacker") {
             val attacker = you.controls(having(AssignUnblockedCombatDamageToDefendingCreature()))

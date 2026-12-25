@@ -905,6 +905,12 @@ value class CounterType(val name: String) {
         val MUSTER = CounterType("MUSTER")
 
         /**
+         * Shred counter (TOR — Cephalid Vandal). A passive tally with no inherent rule: the card's
+         * upkeep trigger adds one, then mills a card for each shred counter.
+         */
+        val SHRED = CounterType("SHRED")
+
+        /**
          * Brain counter (PIP — Rex, Cyber-Hound). A pure marker on a card in exile: it grants nothing
          * on its own; Rex's `HasAllActivatedAbilitiesOfCards(DonorCards.ALL_EXILE)` filters exile by it.
          */
@@ -1328,6 +1334,7 @@ value class CounterType(val name: String) {
             ENLIGHTENED,
             PHYRESIS,
             MUSTER,
+            SHRED,
             BRAIN,
             HATCHING,
             INTERVENTION,

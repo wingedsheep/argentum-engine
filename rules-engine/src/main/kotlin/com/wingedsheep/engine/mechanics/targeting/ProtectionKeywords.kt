@@ -43,10 +43,7 @@ object ProtectionKeywords {
         is ProtectionScope.ChosenSubtype,
         is ProtectionScope.ChosenCardName,
         ProtectionScope.Monocolored -> emptySet()
-        // Every source has at least one color or is colorless. Reuse all four protection checks.
-        ProtectionScope.Everything -> com.wingedsheep.sdk.core.Color.entries.mapTo(
-            linkedSetOf(ColorProtection.PROTECTION_FROM_COLORLESS)
-        ) { "PROTECTION_FROM_${it.name}" }
+        ProtectionScope.Everything -> setOf(ColorProtection.PROTECTION_FROM_EVERYTHING)
     }
 
     /**

@@ -4024,9 +4024,15 @@
     "script": {
         "replacementEffects": [
             {
-                "type": "CapDamage",
-                "maxAmount": 3,
-                "appliesTo": "DamageEvent"
+                "type": "SetDamageAmount",
+                "amount": 3,
+                "appliesTo": {
+                    "type": "DamageEvent",
+                    "amount": {
+                        "type": "AmountAtLeast",
+                        "value": 4
+                    }
+                }
             }
         ]
     },

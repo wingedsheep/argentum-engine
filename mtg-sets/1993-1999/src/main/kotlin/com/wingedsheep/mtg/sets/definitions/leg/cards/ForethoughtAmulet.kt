@@ -6,10 +6,11 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.CapDamage
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.SetDamageAmount
 import com.wingedsheep.sdk.scripting.effects.SacrificeSelfEffect
+import com.wingedsheep.sdk.scripting.events.AmountFilter
 import com.wingedsheep.sdk.scripting.events.Recipient
 
 /**
@@ -20,9 +21,8 @@ import com.wingedsheep.sdk.scripting.events.Recipient
  * If an instant or sorcery source would deal 3 or more damage to you, it deals 2 damage to you instead.
  *
  * The upkeep tax is the Sunken City shape ([Effects.PayOrSuffer] + [SacrificeSelfEffect]). The
- * damage clause is the Divine Presence [CapDamage] replacement narrowed to damage dealt to you by an
- * instant or sorcery source (the Harsh Judgment source filter): `maxAmount = 2` turns "3 or more → 2"
- * exactly, and damage of 2 or less is below the cap and left alone.
+ * damage clause is the Divine Presence [SetDamageAmount] replacement narrowed to damage dealt to you by
+ * an instant or sorcery source (the Harsh Judgment source filter).
  */
 val ForethoughtAmulet = card("Forethought Amulet") {
     manaCost = "{5}"
@@ -39,11 +39,12 @@ val ForethoughtAmulet = card("Forethought Amulet") {
     }
 
     replacementEffect(
-        CapDamage(
-            maxAmount = 2,
+        SetDamageAmount(
+            amount = 2,
             appliesTo = EventPattern.DamageEvent(
                 recipient = Recipient.You,
                 source = GameObjectFilter.InstantOrSorcery,
+                amount = AmountFilter.AtLeast(3),
             )
         )
     )

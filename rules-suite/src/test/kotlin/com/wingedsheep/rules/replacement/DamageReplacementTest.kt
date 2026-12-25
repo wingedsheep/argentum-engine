@@ -52,7 +52,10 @@ class DamageReplacementTest : RulesTest({
         shotFor3("halved, rounded down", HalveDamage(appliesTo = any), life = 19)
         shotFor3("more", ModifyDamageAmount(2, appliesTo = any), life = 15)
         shotFor3("less", ModifyDamageAmount(-1, appliesTo = any), life = 18)
-        shotFor3("at most", CapDamage(1, appliesTo = toYou), life = 19)
+        shotFor3("exactly an amount, when that is less", SetDamageAmount(1, appliesTo = toYou), life = 19)
+        shotFor3("exactly an amount, when that is more", SetDamageAmount(5, appliesTo = toYou), life = 15)
+        shotFor3("exactly an amount, from that much up", SetDamageAmount(2, appliesTo = DamageEvent(amount = AmountFilter.AtLeast(3))), life = 18)
+        shotFor3("exactly an amount, but only from more", SetDamageAmount(3, appliesTo = DamageEvent(amount = AmountFilter.AtLeast(4))), life = 17)
         shotFor3("at least", SetMinimumDamage(5, appliesTo = any), life = 15)
         shotFor3("prevented", PreventDamage(appliesTo = toYou), life = 20)
         shotFor3("all but 1 prevented", PreventDamage(allBut = 1, appliesTo = toYou), life = 19)
@@ -103,6 +106,72 @@ class DamageReplacementTest : RulesTest({
             attackEach(one to you, other to thirdPlayer)
             combatDamage()
             (you.life to thirdPlayer.life) shouldBe (18 to 14)
+        }
+    }
+
+    section("An exact amount, among other changes") {
+        /** [amount] damage dealt to you under [effects], applied in the order of [choices], deals [dealt]. */
+        fun Game.deals(dealt: Int, amount: Int, effects: List<ReplacementEffect>, vararg choices: String) {
+            effects.forEach { you.controls(replacing(it)) }
+            opponent.casts(damageSpell(amount), you)
+            resolve()
+            for (choice in choices) {
+                decision!!.playerId shouldBe you.id
+                chooseOption(choice)
+            }
+            (decision to you.life) shouldBe (null to 20 - dealt)
+        }
+        val setTo2 = SetDamageAmount(2, appliesTo = any)
+        val double = DoubleDamage(appliesTo = any)
+        val triple = DoubleDamage(appliesTo = any, multiplier = 3)
+
+        rule("616.1e", "is set before it is halved") { deals(1, 5, listOf(setTo2, HalveDamage(appliesTo = any)), "deal 2 damage") }
+        rule("616.1e", "is set after it is halved") { deals(2, 5, listOf(setTo2, HalveDamage(appliesTo = any)), "halve") }
+        rule("616.1e", "is set although it already is that much, and then reduced") {
+            deals(1, 2, listOf(setTo2, ModifyDamageAmount(-1, appliesTo = any)), "deal 2 damage")
+        }
+        rule("616.1e", "is reduced, and then set back") {
+            deals(2, 2, listOf(setTo2, ModifyDamageAmount(-1, appliesTo = any)), "modify")
+        }
+        rule("614.5", "is set only once by each effect") { deals(2, 1, listOf(setTo2, setTo2), "deal 2 damage") }
+        rule("616.1f", "is set between two multiplications") { deals(6, 1, listOf(double, setTo2, triple), "double", "deal 2 damage") }
+        rule("616.1f", "is set between two multiplications the other way around") {
+            deals(4, 1, listOf(double, setTo2, triple), "multiply", "deal 2 damage")
+        }
+        rule("616.1f", "is set first, and then the order of the multiplications makes no difference") {
+            deals(12, 1, listOf(double, setTo2, triple), "deal 2 damage")
+        }
+        val fourOrMoreTo3 = SetDamageAmount(3, appliesTo = DamageEvent(amount = AmountFilter.AtLeast(4)))
+        rule("616.1f", "is set once a multiplication makes it enough") {
+            deals(9, 2, listOf(double, fourOrMoreTo3, triple), "double", "deal 3 damage")
+        }
+        rule("616.1f", "is set once the other multiplication makes it enough") {
+            deals(6, 2, listOf(double, fourOrMoreTo3, triple), "multiply", "deal 3 damage")
+        }
+        rule("120.8", "isn't set when there was none to deal") { deals(0, 0, listOf(setTo2)) }
+        rule("120.8", "isn't set after all of it is prevented") {
+            deals(0, 3, listOf(setTo2, PreventDamage(appliesTo = any)), "prevent 3 damage")
+        }
+        rule("615.12", "is set even if it can't be prevented") { deals(2, 3, listOf(setTo2, DamageCantBePrevented())) }
+        rule("510.2", "is set for each creature in combat") {
+            you.controls(replacing(setTo2))
+            val attackers = listOf(opponent.controls(creature(3, 3)), opponent.controls(creature(1, 1)))
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            attack(*attackers.toTypedArray())
+            combatDamage()
+            (decision to you.life) shouldBe (null to 16)
+        }
+        rule("514.2", "is set by a spell for one turn, for every source and every recipient") {
+            val wall = opponent.controls(creature(0, 9))
+            you.casts(sorcery { effect = Effects.GrantReplacementEffect(setTo2) })
+            resolve()
+            opponent.resolves(damageSpell(1), you)
+            you.resolves(damageSpell(5), opponent)
+            you.resolves(damageSpell(4), wall)
+            listOf(you.life, opponent.life, wall.damage) shouldBe listOf(18, 18, 2)
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            opponent.resolves(damageSpell(1), you)
+            you.life shouldBe 17
         }
     }
 

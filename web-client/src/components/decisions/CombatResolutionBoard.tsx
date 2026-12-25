@@ -17,7 +17,8 @@ import { ResponsiveContext } from '@/components/game/board'
  * attacker assigns its creatures' damage and the defender assigns its blockers' damage as separate
  * steps, so the opponent's half isn't rendered (it's chosen on their own board). Each owned edge is
  * pre-filled with the engine's lethal-first default and adjusted with +/- steppers. The server is
- * authoritative — the board only clamps to `[0, maximum]` and the per-source power budget;
+ * authoritative — the board only clamps to `[0, maximum]` and the per-source power budget, and holds
+ * Confirm back until every source has assigned all its damage (CR 510.1c/d); the rest of
  * CR 510.1c / 702.19b legality is enforced on submit by the engine.
  */
 export function CombatResolutionBoard({ decision }: { decision: CombatResolutionDecision }) {
@@ -98,6 +99,9 @@ export function CombatResolutionBoard({ decision }: { decision: CombatResolution
   }
 
   const [amounts, setAmounts] = useState<Record<string, number>>(defaultAmounts)
+
+  const unassigned = (sourceId: EntityId) => sourcePower(sourceId) - sourceTotal(sourceId)
+  const allAssigned = sourceIds.every((id) => unassigned(id) === 0)
 
   const adjust = (edge: DamageEdge, delta: number) => {
     setAmounts((prev) => {
@@ -220,7 +224,9 @@ export function CombatResolutionBoard({ decision }: { decision: CombatResolution
     </span>
   )
 
-  const edgeRow = (edge: DamageEdge) => {
+  const edgeRow = (edge: DamageEdge, _index: number, sourceEdges: DamageEdge[]) => {
+    // With a single thing to assign to there is nothing to choose: show the amount, not steppers.
+    const forced = sourceEdges.length === 1
     const amount = amounts[edge.id] ?? 0
     const isDrain = edge.isTrampleDrain
     const atLethal = !isDrain && edge.lethal > 0 && amount >= edge.lethal
@@ -258,11 +264,11 @@ export function CombatResolutionBoard({ decision }: { decision: CombatResolution
           )}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto' }}>
-          {stepBtn('-', () => adjust(edge, -1), amount > 0, '#dc2626')}
+          {!forced && stepBtn('-', () => adjust(edge, -1), amount > 0, '#dc2626')}
           <span style={{ color: 'white', fontSize: responsive.fontSize.large, fontWeight: 700, minWidth: 28, textAlign: 'center' }}>
             {amount}
           </span>
-          {stepBtn('+', () => adjust(edge, +1), amount < edge.maximum && sourceTotal(edge.sourceId) < sourcePower(edge.sourceId), '#16a34a')}
+          {!forced && stepBtn('+', () => adjust(edge, +1), amount < edge.maximum && sourceTotal(edge.sourceId) < sourcePower(edge.sourceId), '#16a34a')}
         </div>
       </div>
     )
@@ -309,6 +315,11 @@ export function CombatResolutionBoard({ decision }: { decision: CombatResolution
                 {sourceLabel(sourceId)}
               </span>
               {hasBanding(sourceId) && bandingPill(sourceId)}
+              {unassigned(sourceId) > 0 && (
+                <span style={{ color: '#f59e0b', fontSize: responsive.fontSize.small, fontWeight: 600 }}>
+                  {unassigned(sourceId)} left to assign
+                </span>
+              )}
               {sourceBandingInverted(sourceId) && (
                 <span style={{ color: '#c084fc', fontSize: responsive.fontSize.small, maxWidth: cardW + 30, textAlign: 'center', lineHeight: 1.2 }}>
                   Banding: you assign this creature's damage
@@ -337,10 +348,11 @@ export function CombatResolutionBoard({ decision }: { decision: CombatResolution
         )}
         <button
           onClick={handleConfirm}
+          disabled={!allAssigned}
           style={{
             padding: responsive.isMobile ? '10px 32px' : '14px 44px', fontSize: responsive.fontSize.large,
-            backgroundColor: '#16a34a', color: 'white', border: 'none', borderRadius: 8,
-            cursor: 'pointer', fontWeight: 600,
+            backgroundColor: allAssigned ? '#16a34a' : '#333', color: allAssigned ? 'white' : '#666',
+            border: 'none', borderRadius: 8, cursor: allAssigned ? 'pointer' : 'not-allowed', fontWeight: 600,
           }}
         >
           Confirm Damage

@@ -5975,6 +5975,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
 - `GrantBushido(amount, target, duration = EndOfTurn)` — "[target] gains bushido N"; a thin recipe over `GrantKeyword("BUSHIDO_<n>")`, the same `<KEYWORD>_<n>` form as `GrantToxic`. The engine derives the bushido trigger from it and `KeywordValue(BUSHIDO)` counts it. Sensei Golden-Tail: `AddCounters(TRAINING, 1, t) then GrantBushido(1, t, Duration.Permanent) then AddCreatureType("Samurai", t)`.
 - `GrantRampage(amount, target, duration = EndOfTurn)` — "[target] gains rampage N"; `GrantKeyword("RAMPAGE_<n>")`, the `GrantBushido` shape. The engine derives the rampage trigger from it (see `Rampage(n)`). Rapid Fire: `GrantKeyword(FIRST_STRIKE, t) then If(Not(EntityMatches(t, Any.withKeyword(RAMPAGE))), GrantRampage(2, t))`.
 - `GrantProtectionFromColor(color, target, duration)` — grant protection from a **fixed** color to a target (no player choice); a thin recipe over `GrantKeyword("PROTECTION_FROM_<COLOR>")`. "{W}: Target creature gains protection from red until end of turn." (Crimson Acolyte).
+- `RemoveProtectionFromColor(color, target, duration = EndOfTurn)` — the inverse: "Target creature loses protection from black until end of turn." (Cephalid Snitch). A thin recipe over `RemoveKeywordEffect("PROTECTION_FROM_<COLOR>")`. Every instance of protection from that color goes, printed or granted, but one granted *later* applies (CR 613.7). Protection from other qualities is separate (CR 702.16g) and stays, protection from everything included. For a target that never had it, the effect does nothing.
 - `GrantProtectionFromCardType(cardType, target, duration, controller = null)` — the card-type sibling: grant protection from a **fixed** `CardType` (no player choice), a thin recipe over `GrantKeyword("PROTECTION_FROM_CARDTYPE_<TYPE>")` — the same projected keyword the printed `Protection(ProtectionScope.CardType(...))` static and the player-chosen `GrantProtectionFromChosenCardType` produce, so targeting, blocking, and combat damage all read one keyword. Reach for it when the card names the type outright rather than letting the player pick ("gains protection from artifacts" — Razor Barrier). Its optional `controller = ControllerPredicate.ControlledByOpponent` narrows it to "protection from creatures your opponents control" (Crypsis — `PROTECTION_FROM_OPPONENTS_CARDTYPE_<TYPE>`, see `ProtectionScope.CardType`).
 - `GrantProtectionFromSubtype(subtype, target, duration, cardType = null, negated = false)` — the subtype sibling: grant protection from a **fixed** subtype, a thin recipe over `GrantKeyword(ProtectionScope.Subtype(...).protectionKeyword())` (`PROTECTION_FROM_SUBTYPE_<X>[@<CARDTYPE>]`, the keyword a printed `Protection(ProtectionScope.Subtype(...))` projects). `negated = true` is the complement — "creatures you control gain protection from non-Human creatures until end of turn" (Spare from Evil) = `ForEachInGroup(GroupFilter(Creature.youControl()), GrantProtectionFromSubtype("Human", IterationEntity, cardType = "Creature", negated = true))`.
 - `GrantPlayerProtection(scope = ProtectionScope.Everything, duration = Duration.UntilYourNextTurn, target = Controller)` — grant a **player** protection from a `ProtectionScope` (CR 702.16); the player-level counterpart of the creature protection statics. For a player only the **D**amage and **T**argeting parts of DEBT apply: a protected player can't be the target of, nor be dealt damage by, a source matching the scope. Adds/merges a `PlayerProtectionComponent` (multiple grants stack their scopes); the targeting validator, target enumerator, and `DamageUtils` all consult the shared `PlayerProtectionRules`. `Duration.UntilYourNextTurn` clears it after the untap step of the player's next turn. "You gain protection from everything until your next turn." (The One Ring).
@@ -12941,7 +12942,8 @@ staticAbility {
   protection leg — targeting, damage, enchanting/equipping, blocking — honours it with no extra wiring.
   Accepts `Colors`, `Multicolored`, `Subtype`, `Supertype`, `EachOpponent`, `ChosenCardType`, and the source kinds
   (`Spells`, `PermanentsCastThisTurn`, `RingBearers`, `ActivatedAbilities`, `TriggeredAbilities`) and
-  `ManaValueParity`, `ManaValue`; `NonColor`, `Monocolored` and `Everything` (no keyword) and `Color` / `CardType` (one spelling per
+  `ManaValueParity`, `ManaValue`, and `Everything` (its own keyword `PROTECTION_FROM_EVERYTHING`, CR 702.16j,
+  not one per color); `NonColor`, `Monocolored` (no keyword) and `Color` / `CardType` (one spelling per
   concept) are rejected at construction. Lord of
   the Nazgûl: `GrantProtectionFromToGroup(ProtectionScope.RingBearers,
   GroupFilter(GameObjectFilter.Permanent.withSubtype("Wraith").youControl()))`. A single color or card type
@@ -13398,17 +13400,24 @@ staticAbility {
   `filter` covers every creature it matches, evaluated with the source's controller as "you": Zilortha,
   Apex of Ikoria's "for each non-Human creature you control, you may have that creature assign its combat
   damage as though it weren't blocked" is `AssignCombatDamageAsUnblocked(GroupFilter(Creature.youControl()
-  .notSubtype(Subtype.HUMAN)))`. `CombatDamageManager` (via `CombatDamageUtils.unblockedAssignmentRule`)
+  .notSubtype(Subtype.HUMAN)))`. `CombatDamageManager` (via `CombatDamageUtils.assignsAsThoughUnblocked`)
   asks a yes/no per blocked, covered attacker at each combat damage step it deals damage in; yes assigns its
   whole assigned damage (Doran-style toughness riders included) to what it's attacking. The choice
   remains available after all blockers leave combat, since the attacker remains blocked. The normal
   combat-damage chooser makes it: a remaining banding blocker gives the defending player this choice.
   Declining preserves normal blocker damage allocation, including the defender's banding division;
-  it does not force an automatic distribution. Each damage step asks afresh. For Outmaneuver, grant
-  `AssignCombatDamageAsUnblocked(optional = false)` with `gainsAbility = false`. The mandatory assignment
-  skips the choice even if the attacker also has the optional ability. Printed and
+  it does not force an automatic distribution. A creature that also has `DivideCombatDamageFreely` isn't asked
+  while a blocker is left, since its division already reaches what it's attacking; with every blocker gone, yes
+  goes on to that division and no assigns nothing. The defending player makes that division while a banding
+  blocker is left (CR 702.22j), whichever form of this ability is beside it. Each damage step asks afresh. Printed and
   `GrantStaticAbility`-granted copies are both read. A face-down source carries nothing (CR 708.2a), but a
   face-down attacker is still covered by a face-up source's group — its prompt names it "face-down creature".
+  `optional = false` is the form with no choice left: the creature assigns that way in every combat damage
+  step and nobody is asked, not even the defender of a banding blocker; it beats an optional one on the same
+  creature. Use it when the text gives no choice (Outmaneuver) or the choice is made on resolution: Gurzigost's "you may have this creature assign its
+  combat damage this turn as though it weren't blocked" is `Effects.May(Effects.GrantStaticAbility(
+  AssignCombatDamageAsUnblocked(optional = false), EffectTarget.Self, Duration.EndOfTurn, gainsAbility = false))`
+  (`gainsAbility = false` because it states a quality of the creature, CR 113.12).
 - `AssignUnblockedCombatDamageToDefendingCreature(filter = source())` — static: "if this creature is
   unblocked, you may have it assign its combat damage to a creature defending player controls" (Cunning
   Giant). The mirror of `AssignCombatDamageAsUnblocked` (Thorn Elemental — a *blocked* creature skipping
@@ -13425,7 +13434,11 @@ staticAbility {
   Read at the same chokepoint as the flag above, `CombatDamageUtils.getAssignedCombatDamage`, so it covers
   first strike, trample and ordered-blocker assignment alike, and an attacker reduced to 0 this way is
   dropped from the manual damage-assignment decision entirely rather than being asked to divide nothing.
-  Always granted with a duration — every card that prints it says "this turn".
+  Always granted with a duration — every card that prints it says "this turn". Like the durational
+  `GrantKeyword(CANT_BE_BLOCKED)`, the engine lowers it to a **rules effect** (`SetAssignsNoCombatDamage`),
+  since it states a quality of the creature instead of granting an ability (CR 113.12): the creature still
+  assigns none if it loses all abilities, before or after, and no "can't have or gain" prohibition stops it.
+  A flag the creature carries itself is an ability and goes with the rest.
 - `flags(AbilityFlag.ASSIGNS_COMBAT_DAMAGE_AS_ABSOLUTE_POWER)` — "if this creature's power is negative, it
   assigns combat damage as though its power were positive" (Loot, the Anomaly). CR 510.1a has a creature
   with 0 or less power assign no combat damage; with the flag a negative power is read as its absolute value
@@ -13665,8 +13678,8 @@ in the declare-blockers step, even before the turn-based block action has comple
   - a **conditional** "…can't be blocked if/as long as X" is this static inside a
     `ConditionalStaticAbility` (Nimble Brigand, Cephalid Inkmage) — a flag cannot be gated;
   - the **durational** "target creature can't be blocked this turn" is
-    `Effects.GrantKeyword(AbilityFlag.CANT_BE_BLOCKED, target, duration)`. Unlike every other
-    one-shot keyword grant, the engine lowers this one to a `SetCantBeBlocked` **rules effect**
+    `Effects.GrantKeyword(AbilityFlag.CANT_BE_BLOCKED, target, duration)`. Unlike other
+    one-shot keyword grants (bar `ASSIGNS_NO_COMBAT_DAMAGE`), the engine lowers this one to a `SetCantBeBlocked` **rules effect**
     rather than a gained ability: it is applied after Layer 6 settles, so the creature stays
     unblockable even if it loses all abilities, whichever effect is newer (Distortion Strike's
     ruling), and no "can't have or gain" prohibition stops it. A creature's *own* printed flag is
@@ -22599,13 +22612,18 @@ The priority groups are (CR 616.1a–f):
   prevention shield first to preserve counters, or choose the counter prevention first. Distinct from `PreventDamageByRemovingCounter` because its removal and
   prevention are both bounded per point; Magma Pummeler prevents the whole event even when counters
   run out. New Assay grammar coverage belongs to a measured grammar band.
-- `CapDamage(maxAmount, appliesTo)` — clamp matching damage to `maxAmount` (a *replacement* distinct
-  from prevent/modify; ordered by the affected player). Divine Presence: `CapDamage(3, DamageEvent(recipient = Any))`.
-- `SetMinimumDamage(minAmount = 0, dynamicMinimum?, appliesTo)` — the **floor** mirror of `CapDamage`:
+- `SetDamageAmount(amount, appliesTo)` — matching damage is dealt as exactly `amount` instead, whether it
+  would have been more, less or already equal (a *replacement*, not prevention; ordered by the affected
+  player, who may use it up while it changes nothing). Damage of 0 is never raised (CR 120.8). A threshold
+  goes in the pattern — Divine Presence, "4 or more → 3": `SetDamageAmount(3, DamageEvent(recipient = Any,
+  amount = AmountFilter.AtLeast(4)))`. For "this turn", grant it: Equal Treatment is
+  `Effects.GrantReplacementEffect(SetDamageAmount(2, DamageEvent(recipient = Any)))`. Replaces the former
+  `CapDamage(max, …)`, now `AtLeast(max + 1)` in the pattern.
+- `SetMinimumDamage(minAmount = 0, dynamicMinimum?, appliesTo)` — a **floor**:
   raise matching damage *up to* a minimum (larger amounts unchanged; a zero would-be amount is not
   raised — a source only "deals damage" once it deals a positive amount). `dynamicMinimum` (a
   `DynamicAmount`, else the flat `minAmount`) is evaluated against the **replacement's source**
-  permanent, like `ModifyDamageAmount.dynamicModifier`. Ordered with amplification and capping. Ojer
+  permanent, like `ModifyDamageAmount.dynamicModifier`. Ordered with amplification and set amounts. Ojer
   Axonil, Deepest Might: `SetMinimumDamage(dynamicMinimum = DynamicAmounts.sourcePower(), appliesTo =
   DamageEvent(recipient = Opponent, source = GameObjectFilter.Any.withColor(RED).youControl(),
   damageType = NonCombat))`.
@@ -22703,7 +22721,7 @@ The priority groups are (CR 616.1a–f):
   permanent's controller removes all marked damage from that permanent"). **Wolverine, Fierce
   Fighter**: "If damage would be dealt to Wolverine, instead that damage is dealt, but all other
   damage already dealt to him is healed." The only member of the damage family that leaves the
-  *amount* alone — it can't be expressed as `PreventDamage` (subtracts), `CapDamage` (clamps) or
+  *amount* alone — it can't be expressed as `PreventDamage` (subtracts), `SetDamageAmount` (sets it) or
   `ReplaceDamageWith` (swaps the damage for something else), because its whole job is the
   side effect on already-marked damage. Observable result: marked damage never accumulates across
   separate damage *events*, so the recipient only ever carries the most recent event's damage.
@@ -23828,6 +23846,7 @@ are their printed spellings (`CounterType.printed`). Text converts back only thr
 - `pressure` (`CounterType.PRESSURE`): M13 — Hellion Crucible. Passive tally with no inherent rule: `{1}{R}, {T}` adds one with `Effects.AddCounters(PRESSURE, 1, EffectTarget.Self)`, and the token ability pays `Costs.Composite(Costs.Mana("{1}{R}"), Costs.Tap, Costs.RemoveCounterFromSelf(PRESSURE, 2), Costs.SacrificeSelf)`. The passive-counter badge displays its count.
 - `phyresis` (`CounterType.PHYRESIS`): DMU — Weatherlight Compleated. Passive tally with no inherent rule; `Conditions.SourceCounterCountAtLeast(PHYRESIS, 4)` gates its conditional Phyrexian-creature type change and `…AtLeast(PHYRESIS, 7)` its draw-or-scry branch. The passive-counter badge displays its count.
 - `muster` (`CounterType.MUSTER`): GTC — Assemble the Legion. Passive tally with no inherent rule: its upkeep trigger adds one, then creates a Soldier token for each (`DynamicAmounts.countersOnSelf(MUSTER)`). The passive-counter badge displays its count.
+- `shred` (`CounterType.SHRED`): TOR — Cephalid Vandal. Passive tally with no inherent rule: its upkeep trigger adds one, then mills a card for each (`DynamicAmounts.countersOnSelf(SHRED)`). The passive-counter badge displays its count.
 - `hatching` (`CounterType.HATCHING`): NEO — The Dragon-Kami Reborn. A pure marker on a face-down card in exile: chapters I–II exile one of the top three with `move(..., faceDown = FaceDownMode.HIDDEN, lookableInExile = true, addCounterType = CounterType.HATCHING)`, and Dragon-Kami's Egg gathers `CardSource.FromZone(Zone.EXILE, Player.You, GameObjectFilter.Creature.withCounter(CounterType.HATCHING))` to cast one for free. The exile browser badges its count.
 - `bounty` (`CounterType.BOUNTY`): J22 — Termination Facilitator. Passive marker with no inherent rule: the card's own observer trigger (`Triggers.a(CreatureOrPlaneswalker.opponentControls().withCounter(BOUNTY)).isDealtDamage()`) destroys a marked permanent when it is dealt damage. The passive-counter badge displays its count.
 - `hit` (`CounterType.HIT`): GRN — Etrata, the Silencer. A mark on **cards in exile** with no inherent rule: placed by `Effects.Exile(creature, addCounterType = HIT)`, then counted per owner with `DynamicAmounts.zone(Player.TriggeringPlayer, Zone.EXILE, GameObjectFilter.Any.nontoken().withCounter(HIT)).count()` to gate `Effects.LoseGame`. The passive-counter badge displays its count.

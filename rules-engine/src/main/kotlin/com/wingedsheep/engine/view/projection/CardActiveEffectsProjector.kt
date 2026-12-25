@@ -453,6 +453,7 @@ internal class CardActiveEffectsProjector(
         is SerializableModification.GrantKeyword -> keywordName(state, modification.keyword)
         is SerializableModification.RemoveKeyword -> "loses ${keywordName(state, modification.keyword)}"
         is SerializableModification.SetCantBeBlocked -> "can't be blocked"
+        is SerializableModification.SetAssignsNoCombatDamage -> "assigns no combat damage"
         // A prevent-all shield's temporary badge says what it shields against (Indestructible
         // Aura, Fleeting Flight, Silhouette's targeted-cause form).
         is SerializableModification.PreventAllDamageTo -> when {

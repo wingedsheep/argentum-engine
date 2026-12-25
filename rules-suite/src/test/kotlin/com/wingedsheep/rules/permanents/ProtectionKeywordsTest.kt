@@ -135,6 +135,83 @@ class ProtectionKeywordsTest : RulesTest({
             illegal { block(goblin to knight) }
             block(bear to knight)
         }
+        rule("702.16g", "losing protection from one color leaves protection from another") {
+            val knight = you.controls(creature(2, 2) {
+                keywordAbility(KeywordAbility.protectionFrom(Color.BLACK))
+                keywordAbility(KeywordAbility.protectionFrom(Color.RED))
+            })
+            you.does(knight) { Effects.RemoveProtectionFromColor(Color.BLACK, it) }
+            illegal { opponent.casts(damageSpell(1, "{R}"), knight) }
+            opponent.resolves(damageSpell(1, "{B}"), knight)
+            knight.damage shouldBe 1
+        }
+        val everything = mapOf<String, CardBuilder.() -> Unit>(
+            "printed" to { keywordAbility(KeywordAbility.Protection(ProtectionScope.Everything)) },
+            "granted" to { staticAbility { ability = GrantProtectionFromToGroup(ProtectionScope.Everything, GroupFilter.source()) } },
+        )
+        for ((how, protection) in everything) {
+            rule("702.16j", "protection from everything, $how, stops targeting, damage, attaching and blocking") {
+                val avatar = you.controls(creature(2, 2, text = protection))
+                for (cost in listOf("{0}", "{B}", "{R}{G}")) {
+                    illegal { opponent.casts(damageSpell(1, cost), avatar) }
+                    illegal { you.casts(aura(cost), avatar) }
+                    opponent.resolves(spell(Patterns.Group.dealDamageToAll(5, GroupFilter.AllCreatures), cost))
+                }
+                avatar.damage shouldBe 0
+                val colorless = opponent.controls(creature(1, 1))
+                val black = opponent.controls(creature(1, 1, cost = "{B}"))
+                attack(avatar)
+                illegal { block(colorless to avatar) }
+                illegal { block(black to avatar) }
+            }
+            rule("702.16j", "losing protection from a color leaves protection from everything, $how") {
+                val avatar = you.controls(creature(2, 2, text = protection))
+                // Nothing can target it, so the effect reaches it as part of a group.
+                you.does(Effects.ForEachInGroup(GroupFilter.AllCreatures) { Effects.RemoveProtectionFromColor(Color.BLACK, it) })
+                illegal { opponent.casts(damageSpell(1, "{B}"), avatar) }
+                opponent.resolves(spell(Patterns.Group.dealDamageToAll(5, GroupFilter.AllCreatures), "{B}"))
+                avatar.damage shouldBe 0
+            }
+        }
+        rule("704.5n", "protection from everything drops what is already attached") {
+            val bear = you.controls(creature(2, 2))
+            val aura = you.resolves(aura(), bear)
+            val sword = you.controls(equipment { staticAbility { ability = ModifyStats(1, 1, GroupFilter.attachedCreature()) } })
+            you.activates(sword, bear)
+            resolve()
+            bear.stats shouldBe (3 to 3)
+            you.does(bear) { Effects.GrantStaticAbility(GrantProtectionFromToGroup(ProtectionScope.Everything, GroupFilter.source()), it) }
+            aura.inGraveyard shouldBe true
+            sword.onBattlefield shouldBe true
+            bear.stats shouldBe (2 to 2)
+        }
+        rule("702.16m", "every instance of protection from the color is lost, printed or granted") {
+            val knight = you.controls(knight())
+            you.does(knight) { Effects.GrantProtectionFromColor(Color.RED, it) }
+            you.resolves(aura { staticAbility { ability = GrantProtection(Color.RED) } }, knight)
+            you.does(knight) { Effects.RemoveProtectionFromColor(Color.RED, it) }
+            opponent.resolves(damageSpell(1, "{R}"), knight)
+            knight.damage shouldBe 1
+        }
+        rule("613.7", "protection granted after it was lost applies") {
+            val knight = you.controls(knight())
+            you.does(knight) { Effects.RemoveProtectionFromColor(Color.RED, it) }
+            opponent.casts(damageSpell(1, "{R}"), knight)
+            you.does(knight) { Effects.GrantProtectionFromColor(Color.RED, it) }
+            illegal { opponent.casts(damageSpell(1, "{R}"), knight) }
+            resolve()
+            knight.damage shouldBe 0
+        }
+        rule("702.16c", "an Aura put on while protection was lost falls off when it returns at end of turn") {
+            val knight = you.controls(knight())
+            you.does(knight) { Effects.RemoveProtectionFromColor(Color.RED, it) }
+            val aura = you.resolves(aura("{R}"), knight)
+            advanceTo(Step.END)
+            aura.onBattlefield shouldBe true
+            advanceToNextTurn()
+            aura.inGraveyard shouldBe true
+            illegal { opponent.casts(damageSpell(1, "{R}"), knight) }
+        }
     }
 
     keyword(Keyword.PROTECTION_FROM_EACH_OPPONENT) {

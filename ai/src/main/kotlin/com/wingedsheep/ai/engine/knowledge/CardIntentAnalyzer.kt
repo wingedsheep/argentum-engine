@@ -2176,6 +2176,24 @@ object CardIntentAnalyzer {
             TargetPolarityAnalyzer.grantedTriggerPolarity(ability.copy(effect = harm)) == TargetPolarity.HARMFUL
     }
 
+    /**
+     * "Sacrifice this unless you …": a cost its holder's controller meets or loses it to, written as a
+     * pay-or-suffer (Coral Net's grant) or as an optional action with the sacrifice for declining
+     * (Gurzigost's upkeep).
+     */
+    internal fun sacrificesUnlessPaid(effect: Effect): Boolean {
+        fun ours(player: EffectTarget?) = player == EffectTarget.Controller || player == EffectTarget.PlayerRef(Player.You)
+        val unpaid = when (effect) {
+            is PayOrSufferEffect -> effect.suffer.takeIf { ours(effect.player) }
+            is GatedEffect -> effect.otherwise.takeIf {
+                (effect.gate is Gate.MayPay || effect.gate is Gate.MayDecide) &&
+                    (effect.decisionMaker == null || ours(effect.decisionMaker))
+            }
+            else -> null
+        } ?: return false
+        return unpaid is SacrificeSelfEffect || sacrificesItsHolder(unpaid)
+    }
+
     private fun linkedPile(leaves: List<Effect>, includeCopies: Boolean = false): Set<String> =
         closedCollections(leaves, includeCopies) { it is CardSource.FromLinkedExile }
 
@@ -5207,7 +5225,7 @@ object CardIntentAnalyzer {
                             unpaid.destination == Zone.GRAVEYARD)
                     } == true
                 }) add(IntentTag.UPKEEP_TAX)
-            if (sacrificeUnlessPaid(effect.ability)) add(IntentTag.UPKEEP_TAX)
+            if (sacrificesUnlessPaid(effect.ability.effect)) add(IntentTag.UPKEEP_TAX)
             if (returnsItselfWhenItLeaves(effect.ability)) add(IntentTag.PROTECTION)
             val ability = effect.ability
             val granted = analyzeEffect(ability.effect, ability.allTargetRequirements).tags
@@ -6568,7 +6586,7 @@ object CardIntentAnalyzer {
         // "LEVEL 6+ … whenever this creature attacks, it deals 6 damage to each creature defending
         // player controls" is the sweeper the same trigger printed on Swathcutter Giant reads as.
         is GrantTriggeredAbility ->
-            if (static.filter.scope == Scope.AttachedTo && sacrificeUnlessPaid(static.ability))
+            if (static.filter.scope == Scope.AttachedTo && sacrificesUnlessPaid(static.ability.effect))
                 setOf(IntentTag.NEUTRALIZE, IntentTag.UPKEEP_TAX)
             else if (static.filter.scope == Scope.AttachedTo && taxesItsHolder(static.ability) &&
                 EffectWalker.leaves(static.ability.effect).any { it is GatedEffect && it.gate is Gate.MayPay }
@@ -7347,11 +7365,6 @@ object CardIntentAnalyzer {
         override fun composite(parts: List<Boolean>): Boolean = parts.any { it }
         override fun conditional(thenValue: Boolean, elseValue: Boolean?): Boolean = false
         override fun may(thenValue: Boolean): Boolean = thenValue
-    }
-
-    internal fun sacrificeUnlessPaid(ability: TriggeredAbility): Boolean {
-        val tax = ability.effect as? PayOrSufferEffect ?: return false
-        return tax.player == EffectTarget.Controller && isSelfSacrifice(tax.suffer)
     }
 
     private fun isSelfSacrifice(leaf: Effect): Boolean =

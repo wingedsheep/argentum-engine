@@ -396,26 +396,26 @@ data class DivideCombatDamageFreely(
 /**
  * A creature may assign its combat damage as though it weren't blocked. When it is
  * blocked, its controller chooses, at each combat damage step it deals damage in, whether to
- * assign to its blockers or to the player, planeswalker or battle it is attacking. With [optional]
- * false there is no choice: the damage always goes past the blockers (Outmaneuver — "assign their
- * combat damage as though they weren't blocked").
+ * assign to its blockers or to the player, planeswalker or battle it is attacking.
  *
  * [filter] picks which creatures: the default [GroupFilter.source] is "this creature" (Thorn
  * Elemental); a battlefield-scoped group covers every creature it matches, evaluated against the
  * source's controller (Zilortha, Apex of Ikoria — "for each non-Human creature you control, you may
  * have that creature assign its combat damage as though it weren't blocked").
+ *
+ * [optional] false means the creature simply does so, and nobody is asked at combat damage: it is what
+ * the printed text says (Outmaneuver), or the choice was already made: "you may have this creature assign its combat damage this turn
+ * as though it weren't blocked" (Gurzigost) is decided as the ability resolves.
  */
 @SerialName("AssignCombatDamageAsUnblocked")
 @Serializable
 data class AssignCombatDamageAsUnblocked(
     val filter: GroupFilter = GroupFilter.source(),
-    /** False when the assignment is mandatory, even if another effect also offers the choice. */
-    val optional: Boolean = true
+    val optional: Boolean = true,
 ) : StaticAbility {
     override val description: String = when {
-        !optional && filter.scope is Scope.Battlefield ->
-            "Each ${filter.baseFilter.description} assigns its combat damage as though it weren't blocked"
-        !optional -> "${filter.description} assigns its combat damage as though it weren't blocked"
+        !optional ->
+            "${filter.eachDescription.replaceFirstChar(Char::uppercaseChar)} assigns its combat damage as though it weren't blocked"
         filter.scope is Scope.Battlefield ->
             "For each ${filter.baseFilter.description}, you may have that creature assign its combat damage as though it weren't blocked"
         else -> "You may have ${filter.description} assign its combat damage as though it weren't blocked"

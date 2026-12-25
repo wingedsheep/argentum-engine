@@ -208,9 +208,21 @@ internal object CombatDamageUtils {
         return null
     }
 
+    /** Whether a creature assigns its combat damage as though it weren't blocked. */
+    enum class UnblockedAssignment {
+        /** It assigns to its blockers, as usual. */
+        NONE,
+
+        /** Whoever assigns its combat damage chooses, in each combat damage step. */
+        OPTIONAL,
+
+        /** It does, and nobody is asked. */
+        REQUIRED,
+    }
+
     /**
-     * A rule letting or requiring [creatureId] to assign combat damage as though it weren't
-     * blocked. A mandatory assignment takes precedence over any optional ones.
+     * Whether [creatureId] assigns its combat damage as though it weren't blocked, or may
+     * ([AssignCombatDamageAsUnblocked]). One that leaves no choice beats any that do.
      *
      * Two shapes carry it: the creature's own ability (Thorn Elemental, `filter = source()`), and a
      * battlefield-scoped one on any permanent that covers the creature (Zilortha, Apex of Ikoria:
@@ -220,22 +232,22 @@ internal object CombatDamageUtils {
      * (CR 708.2a), so it never *carries* the ability — but it can still be *covered* by a face-up
      * source's battlefield-scoped one.
      */
-    fun unblockedAssignmentRule(
+    fun assignsAsThoughUnblocked(
         state: GameState,
         projected: ProjectedState,
         creatureId: EntityId,
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator
-    ): AssignCombatDamageAsUnblocked? {
-        val rules = CombatStaticScan.collect(state, cardRegistry, predicateEvaluator) {
+    ): UnblockedAssignment {
+        val covering = CombatStaticScan.collect(state, cardRegistry, predicateEvaluator) {
             it as? AssignCombatDamageAsUnblocked
+        }.filter { (holder, controller, ability) ->
+            predicateEvaluator.matchesStaticGroup(state, projected, holder, creatureId, ability.filter, controller)
         }
-        var choice: AssignCombatDamageAsUnblocked? = null
-        for ((holder, controller, ability) in rules) {
-            if (!predicateEvaluator.matchesStaticGroup(state, projected, holder, creatureId, ability.filter, controller)) continue
-            if (!ability.optional) return ability
-            choice = ability
+        return when {
+            covering.isEmpty() -> UnblockedAssignment.NONE
+            covering.any { (_, _, ability) -> !ability.optional } -> UnblockedAssignment.REQUIRED
+            else -> UnblockedAssignment.OPTIONAL
         }
-        return choice
     }
 }

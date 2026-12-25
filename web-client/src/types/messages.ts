@@ -902,6 +902,8 @@ export interface CombatResolutionDecision extends PendingDecisionBase {
   readonly edges: readonly DamageEdge[]
   /** For the two-actor banding case: the other player who owns the inverted edges. */
   readonly coChooserId?: EntityId | null
+  /** Sources a later chooser has yet to divide; their amounts are defaults, not assigned yet. */
+  readonly undecidedSourceIds?: readonly EntityId[]
 }
 
 /**

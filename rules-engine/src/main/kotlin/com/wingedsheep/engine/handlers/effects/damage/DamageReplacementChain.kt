@@ -382,7 +382,7 @@ object DamageReplacementChain {
         if (damage.sourceSnapshot != null) damage.sourceSnapshot.name.takeUnless { damage.sourceSnapshot.wasFaceDown } ?: "A source"
         else damage.sourceId?.let { name(state, it) } ?: "A source"
 
-    /** Only a prevention effect emits this event. A reduction, cap or redirection does not. */
+    /** Only a prevention effect emits this event. A reduction, set amount or redirection does not. */
     private fun preventionEvents(state: GameState, d: Instance, amount: Int): List<GameEvent> =
         if (amount <= 0 || d.targetId !in state.turnOrder) emptyList() else listOf(
             DamagePreventedEvent(
@@ -483,7 +483,8 @@ object DamageReplacementChain {
                         val bonus = effect.dynamicModifier?.let { evaluator.amounts.evaluate(viewState, it, context, projected) } ?: effect.modifier
                         amount(key, "$hostName — modify damage (${(d.amount + bonus).coerceAtLeast(0)})", host, d.amount + bonus, if (bonus >= 0 && pattern.amount == com.wingedsheep.sdk.scripting.events.AmountFilter.Any) "add" else null)
                     }
-                    is CapDamage -> if (d.amount > effect.maxAmount) amount(key, "$hostName — limit damage to ${effect.maxAmount}", host, effect.maxAmount)
+                    // Offered at an equal amount too: applying it uses it up before the effects still to come.
+                    is SetDamageAmount -> amount(key, "$hostName — deal ${effect.amount} damage instead", host, effect.amount)
                     is SetMinimumDamage -> {
                         val minimum = effect.dynamicMinimum?.let { evaluator.amounts.evaluate(viewState, it, context, projected) } ?: effect.minAmount
                         if (d.amount < minimum) amount(key, "$hostName — raise damage to $minimum", host, minimum)

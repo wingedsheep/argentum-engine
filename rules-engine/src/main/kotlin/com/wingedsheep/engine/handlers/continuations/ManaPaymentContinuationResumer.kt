@@ -1008,7 +1008,7 @@ class ManaPaymentContinuationResumer(
      * The rider executes with [riderController] as `controllerId` (the controller of the
      * counter effect, i.e. "you" in "you create a Lander token"). If the rider pauses
      * for a sub-decision we surface that
-     * pause directly; on error we also propagate it. Otherwise events from the prior
+     * pause directly. Otherwise events from the prior
      * payment phase are concatenated with the rider's events.
      */
     private fun runOnPaidThenCheckForMore(
@@ -1029,8 +1029,8 @@ class ManaPaymentContinuationResumer(
         )
         val riderResult = services.effectExecutorRegistry
             .execute(state, onPaid, riderContext)
+            .orNothing()
             .toExecutionResult()
-        if (riderResult.error != null) return riderResult
         if (riderResult.outcome is Outcome.Paused) {
             return ExecutionResult.propagatePause(
                 riderResult.state,
@@ -1139,9 +1139,9 @@ class ManaPaymentContinuationResumer(
                 )
             }
 
-            val branchResult = services.effectExecutorRegistry.execute(currentState, continuation.effect, continuation.effectContext)
+            val branchResult = services.effectExecutorRegistry
+                .execute(currentState, continuation.effect, continuation.effectContext).orNothing()
             val effectResult = branchResult.toExecutionResult()
-            if (effectResult.error != null) return effectResult
             if (effectResult.outcome is Outcome.Paused) return effectResult
             return checkForMore(
                 exposeOutputsToNextFrame(effectResult.state, branchResult.outputsFoldedInto(continuation.effectContext)),
@@ -1223,9 +1223,9 @@ class ManaPaymentContinuationResumer(
             val otherwise = continuation.otherwise
                 ?: return checkForMore(state, emptyList())
             val branchResult = services.effectExecutorRegistry
-                .execute(state, otherwise, continuation.effectContext)
+                .execute(state, otherwise, continuation.effectContext).orNothing()
             val otherwiseResult = branchResult.toExecutionResult()
-            if (otherwiseResult.error != null || otherwiseResult.outcome is Outcome.Paused) return otherwiseResult
+            if (otherwiseResult.outcome is Outcome.Paused) return otherwiseResult
             return checkForMore(
                 exposeOutputsToNextFrame(otherwiseResult.state, branchResult.outputsFoldedInto(continuation.effectContext)),
                 otherwiseResult.events
@@ -1326,9 +1326,9 @@ class ManaPaymentContinuationResumer(
         }
 
         // Execute the inner effect; what it stores belongs to the frame beneath.
-        val branchResult = services.effectExecutorRegistry.execute(currentState, continuation.effect, continuation.effectContext)
+        val branchResult = services.effectExecutorRegistry
+            .execute(currentState, continuation.effect, continuation.effectContext).orNothing()
         val effectResult = branchResult.toExecutionResult()
-        if (effectResult.error != null) return effectResult
         if (effectResult.outcome is Outcome.Paused) return effectResult
 
         val allEvents = events + effectResult.events
@@ -1356,9 +1356,9 @@ class ManaPaymentContinuationResumer(
             if (!response.choice) {
                 val otherwise = continuation.otherwise ?: return checkForMore(state, emptyList())
                 val branchResult = services.effectExecutorRegistry
-                    .execute(state, otherwise, continuation.effectContext)
+                    .execute(state, otherwise, continuation.effectContext).orNothing()
                 val result = branchResult.toExecutionResult()
-                if (result.error != null || result.outcome is Outcome.Paused) return result
+                if (result.outcome is Outcome.Paused) return result
                 val handedOn = exposeOutputsToNextFrame(result.state, branchResult.outputsFoldedInto(continuation.effectContext))
                 return checkForMore(handedOn, result.events.toList())
             }
@@ -1462,12 +1462,9 @@ class ManaPaymentContinuationResumer(
             )), paymentEvents)
         }
         val context = continuation.effectContext.copy(xValue = paidX)
-        val branchResult = services.effectExecutorRegistry.execute(state, continuation.effect, context)
+        val branchResult = services.effectExecutorRegistry.execute(state, continuation.effect, context).orNothing()
         val effectResult = branchResult.toExecutionResult()
 
-        if (effectResult.error != null) {
-            return effectResult
-        }
         // A pause (the reflexive "when you do" picking its target) still carries the payment's taps.
         if (effectResult.outcome is Outcome.Paused) {
             return ExecutionResult.propagatePause(effectResult.state, paymentEvents + effectResult.events)

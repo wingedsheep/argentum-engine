@@ -52,6 +52,7 @@ class CounterTypeTest : DescribeSpec({
             CounterType.HARMONY.printed shouldBe "harmony"
             CounterType.ENLIGHTENED.printed shouldBe "enlightened"
             CounterType.MUSTER.printed shouldBe "muster"
+            CounterType.SHRED.printed shouldBe "shred"
             CounterType.AGE.printed shouldBe "age"
             CounterType.DEATH.printed shouldBe "death"
             CounterType.RUST.printed shouldBe "rust"
@@ -185,6 +186,7 @@ class CounterTypeTest : DescribeSpec({
             CounterType.VITALITY, CounterType.VOID, CounterType.HARMONY, CounterType.ENLIGHTENED, CounterType.AGE, CounterType.EXPERIENCE, CounterType.VOW,
             CounterType.ACORN, CounterType.INGREDIENT, CounterType.RAD, CounterType.PHYRESIS,
             CounterType.MUSTER, CounterType.GLYPH, CounterType.MATRIX, CounterType.HATCHLING,
+            CounterType.SHRED,
             CounterType.SCREAM, CounterType.SLEEP, CounterType.PIN, CounterType.CARRION,
             CounterType.PUPA, CounterType.PHYLACTERY, CounterType.PEACE,
             CounterType.PROMOTION, CounterType.PREY, CounterType.UNITY,
