@@ -21,7 +21,8 @@ import kotlinx.serialization.Serializable
  * [com.wingedsheep.sdk.scripting.FlipAdditionalCoins] (each coin becomes several, all but one
  * ignored — Krark's Thumb).
  *
- * "Heads" is a won flip throughout the coin plumbing, so a forced win is a forced heads.
+ * "Heads" is a won flip throughout the coin plumbing, so a forced win is a forced heads. A flip that
+ * only cares about heads or tails has no winner (CR 705.2) unless such a replacement gives it one.
  *
  * ### Why this is a two-phase API
  *
@@ -60,7 +61,8 @@ object CoinFlipService {
         val decided: List<Boolean> = emptyList(),
         val flipperId: EntityId,
         val sourceId: EntityId? = null,
-        val sourceName: String = "Unknown"
+        val sourceName: String = "Unknown",
+        val hasWinner: Boolean = true
     )
 
     /** Either a finished batch of flips, or a question the flipper still owes an answer to. */
@@ -95,6 +97,10 @@ object CoinFlipService {
      *
      * [count] is the number of coins the *game* asked for; a replacement may turn each into several
      * real flips. A [count] of zero is a no-op and does not even mark the player as having flipped.
+     *
+     * [hasWinner] is false when the effect cares only about heads or tails, so nobody wins or loses
+     * the flip (CR 705.2). A forced win still counts: it "can cause a player to win a flip that
+     * couldn't otherwise be won" (CR 705.3).
      */
     fun flip(
         state: GameState,
@@ -102,6 +108,7 @@ object CoinFlipService {
         count: Int,
         sourceId: EntityId?,
         cardRegistry: CardRegistry,
+        hasWinner: Boolean,
     ): Resolution {
         val sourceName = sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name } ?: "Unknown"
         val wanted = count.coerceAtLeast(0)
@@ -129,7 +136,7 @@ object CoinFlipService {
 
         return advance(
             current,
-            PendingCoinFlipChoice(batches, emptyList(), flipperId, sourceId, sourceName),
+            PendingCoinFlipChoice(batches, emptyList(), flipperId, sourceId, sourceName, hasWinner || forced),
             emptyList(),
         )
     }
@@ -213,10 +220,11 @@ object CoinFlipService {
         return batch.mapIndexed { position, coin ->
             CoinFlipEvent(
                 playerId = pending.flipperId,
-                won = coin,
+                heads = coin,
                 sourceId = pending.sourceId ?: pending.flipperId,
                 sourceName = pending.sourceName,
-                ignored = position != keptPosition
+                ignored = position != keptPosition,
+                hasWinner = pending.hasWinner
             )
         }
     }

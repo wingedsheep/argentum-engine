@@ -639,7 +639,8 @@ function processStateUpdate(
   const coinFlipEvents = msg.events.filter((e) => e.type === 'coinFlipped') as {
     type: 'coinFlipped'
     playerId: EntityId
-    won: boolean
+    heads: boolean
+    won: boolean | null
     sourceId: EntityId
     sourceName: string
     ignored?: boolean
@@ -653,7 +654,8 @@ function processStateUpdate(
     newCoinFlipAnimations.push({
       id: `coin-${event.sourceId}-${Date.now()}-${index}`,
       sourceName: event.sourceName,
-      won: isOpponent ? !event.won : event.won,
+      heads: event.heads,
+      won: event.won === null ? null : isOpponent ? !event.won : event.won,
       isOpponent,
       startTime: Date.now() + index * 200,
       ignored: event.ignored ?? false,

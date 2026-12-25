@@ -5396,7 +5396,15 @@ object Effects {
         wonEffect: Effect? = null, lostEffect: Effect? = null, flipper: EffectTarget = EffectTarget.Controller
     ): Effect = com.wingedsheep.sdk.scripting.effects.FlipCoinEffect(wonEffect, lostEffect, flipper)
 
-    /** Flip two coins: [bothHeadsEffect], [bothTailsEffect], or [mixedEffect] (Two-Headed Giant). */
+    /**
+     * Flip a coin and look only at the side: "if the coin comes up heads/tails" (Molten Sentry). Nobody
+     * wins or loses this flip (CR 705.2), so use [FlipCoin] whenever the card says "win" or "lose".
+     */
+    fun FlipCoinHeadsOrTails(
+        headsEffect: Effect? = null, tailsEffect: Effect? = null, flipper: EffectTarget = EffectTarget.Controller
+    ): Effect = com.wingedsheep.sdk.scripting.effects.FlipCoinEffect(headsEffect, tailsEffect, flipper, hasWinner = false)
+
+    /** Flip two coins: [bothHeadsEffect], [bothTailsEffect], or [mixedEffect] (Two-Headed Giant). Nobody wins or loses them. */
     fun FlipTwoCoins(
         bothHeadsEffect: Effect? = null,
         bothTailsEffect: Effect? = null,
@@ -7440,7 +7448,7 @@ object Effects {
      * Flip [count] coins and store the number that came up heads under [storeHeadsAs] in the
      * pipeline, so a later sub-effect in the same composite can scale off it via
      * [DynamicAmount.VariableReference]. The general "flip N coins, count heads" primitive
-     * (Ral Zarek, Guest Lecturer's ultimate).
+     * (Ral Zarek, Guest Lecturer's ultimate). Nobody wins or loses these flips (CR 705.2).
      */
     fun FlipCoins(count: Int, storeHeadsAs: String = "heads"): Effect =
         com.wingedsheep.sdk.scripting.effects.FlipCoinsEffect(count, storeHeadsAs)

@@ -70,20 +70,26 @@ function CoinFlipAnimationCard({
   // must not read as a win or a loss the player actually got.
   const glowColor = ignored
     ? 'rgba(148, 163, 184, 0.35)'
-    : won
-      ? 'rgba(34, 197, 94, 0.5)'
-      : 'rgba(239, 68, 68, 0.5)'
-  const borderColor = ignored ? '#64748b' : won ? '#22c55e' : '#ef4444'
+    : won === null
+      ? 'rgba(234, 179, 8, 0.5)'
+      : won
+        ? 'rgba(34, 197, 94, 0.5)'
+        : 'rgba(239, 68, 68, 0.5)'
+  const borderColor = ignored ? '#64748b' : won === null ? '#ca8a04' : won ? '#22c55e' : '#ef4444'
   const bgColor = ignored
     ? 'rgba(100, 116, 139, 0.12)'
-    : won
-      ? 'rgba(34, 197, 94, 0.15)'
-      : 'rgba(239, 68, 68, 0.15)'
-  const textColor = ignored ? '#94a3b8' : won ? '#4ade80' : '#f87171'
-  const resultText = ignored ? (won ? 'HEADS' : 'TAILS') : won ? 'WON' : 'LOST'
+    : won === null
+      ? 'rgba(234, 179, 8, 0.15)'
+      : won
+        ? 'rgba(34, 197, 94, 0.15)'
+        : 'rgba(239, 68, 68, 0.15)'
+  const textColor = ignored ? '#94a3b8' : won === null ? '#facc15' : won ? '#4ade80' : '#f87171'
+  const resultText = ignored || won === null ? (animation.heads ? 'HEADS' : 'TAILS') : won ? 'WON' : 'LOST'
   const label = ignored
     ? `${animation.sourceName} — Ignored`
-    : `${animation.sourceName} — Coin flip ${won ? 'won' : 'lost'}`
+    : won === null
+      ? `${animation.sourceName} — Coin flip`
+      : `${animation.sourceName} — Coin flip ${won ? 'won' : 'lost'}`
 
   // Fan a simultaneous batch out horizontally so two coins from one Krark's Thumb flip do not land
   // on top of each other. A lone coin keeps the centred position it has always had.
@@ -136,7 +142,7 @@ function CoinFlipAnimationCard({
         <span
           style={{
             color: textColor,
-            fontSize: ignored ? 22 : 28,
+            fontSize: ignored || won === null ? 22 : 28,
             fontWeight: 800,
             fontFamily: 'Impact, sans-serif',
             letterSpacing: 2,

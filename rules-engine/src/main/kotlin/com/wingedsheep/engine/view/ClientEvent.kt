@@ -811,7 +811,9 @@ sealed interface ClientEvent {
     @SerialName("coinFlipped")
     data class CoinFlipped(
         val playerId: EntityId,
-        val won: Boolean,
+        val heads: Boolean,
+        /** Whether the flipper won; null when nobody wins or loses this flip (heads/tails only, or [ignored]). */
+        val won: Boolean?,
         val sourceId: EntityId,
         val sourceName: String,
         val isYours: Boolean? = null,
@@ -820,9 +822,7 @@ sealed interface ClientEvent {
          *  used — the log says so rather than reporting a win the player never got. */
         val ignored: Boolean = false,
         override val description: String = when {
-            ignored && isYours == true -> "You flipped a coin ($sourceName) — ${if (won) "heads" else "tails"}, ignored"
-            ignored && isYours == false -> "Opponent flipped a coin ($sourceName) — ${if (won) "heads" else "tails"}, ignored"
-            ignored -> "Flipped a coin ($sourceName) — ${if (won) "heads" else "tails"}, ignored"
+            won == null -> "${if (isYours == true) "You flipped" else if (isYours == false) "Opponent flipped" else "Flipped"} a coin ($sourceName) — ${if (heads) "heads" else "tails"}${if (ignored) ", ignored" else ""}"
             isYours == true -> "You flipped a coin ($sourceName) — ${if (won) "you won" else "you lost"}"
             isYours == false -> "Opponent flipped a coin ($sourceName) — ${if (won) "they won" else "they lost"}"
             else -> "Flipped a coin ($sourceName) — ${if (won) "won" else "lost"}"
@@ -1729,7 +1729,8 @@ object ClientEventTransformer {
 
             is CoinFlipEvent -> ClientEvent.CoinFlipped(
                 playerId = event.playerId,
-                won = event.won,
+                heads = event.heads,
+                won = event.won.takeIf { event.hasWinner && !event.ignored },
                 sourceId = event.sourceId,
                 sourceName = event.sourceName,
                 isYours = event.playerId == viewingPlayerId,

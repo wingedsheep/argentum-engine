@@ -945,7 +945,9 @@ export interface FlipShow {
 export interface CoinFlipAnimation {
   id: string
   sourceName: string
-  won: boolean
+  heads: boolean
+  /** Null when nobody wins or loses this flip: show the side instead. */
+  won: boolean | null
   isOpponent: boolean
   startTime: number
   /** This coin was flipped but ignored by a Krark's Thumb-style replacement. */
