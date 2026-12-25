@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.layers
 
+import com.wingedsheep.engine.handlers.predicates.isAttachedEquipment
 import com.wingedsheep.engine.handlers.predicates.isUnprojectedAura
 import com.wingedsheep.engine.handlers.predicates.matchesFilterTree
 import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
@@ -815,7 +816,7 @@ internal class AffectsFilterResolver(
         StatePredicate.IsEquipped -> {
             val attachments = container.get<AttachmentsComponent>()
             attachments != null && attachments.attachedIds.any { attachId ->
-                state.getEntity(attachId)?.get<CardComponent>()?.typeLine?.isEquipment == true
+                isAttachedEquipment(state, attachId)
             }
         }
         // "Enchanted creatures you control get +2/+2" (A Tale for the Ages) is a layer-7c group

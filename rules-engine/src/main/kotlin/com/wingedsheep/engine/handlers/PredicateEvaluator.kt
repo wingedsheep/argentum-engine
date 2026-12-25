@@ -2,6 +2,7 @@ package com.wingedsheep.engine.handlers
 
 import com.wingedsheep.engine.mechanics.mana.IntrinsicManaAbilities
 import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
+import com.wingedsheep.engine.handlers.predicates.isAttachedEquipment
 import com.wingedsheep.engine.handlers.predicates.matchesFilterTree
 import com.wingedsheep.engine.event.entityId
 import com.wingedsheep.engine.mechanics.ManaValues
@@ -3185,13 +3186,8 @@ class PredicateEvaluator(
         state: GameState,
         container: ComponentContainer,
     ): Boolean {
-        val attachments = container.get<AttachmentsComponent>()
-        if (attachments == null || attachments.attachedIds.isEmpty()) return false
-        return attachments.attachedIds.any { attachId ->
-            val attachContainer = state.getEntity(attachId)
-            val card = attachContainer?.get<CardComponent>()
-            card?.typeLine?.isEquipment == true
-        }
+        val attachments = container.get<AttachmentsComponent>() ?: return false
+        return attachments.attachedIds.any { isAttachedEquipment(state, it) }
     }
 
     private fun matchesIsEnchanted(
