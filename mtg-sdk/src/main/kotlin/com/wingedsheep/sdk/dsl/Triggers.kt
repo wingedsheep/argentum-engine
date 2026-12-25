@@ -1385,8 +1385,8 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
      * "plays a land [from anywhere other than [fromZoneOtherThan]]" (CR 305.1) — the land-play action,
      * not a land an effect puts onto the battlefield.
      */
-    fun playsLand(fromZoneOtherThan: Zone? = null): TriggerSpec =
-        spec(LandPlayedEvent(fromZoneOtherThan = fromZoneOtherThan, player = player))
+    fun playsLand(fromZoneOtherThan: Zone? = null, excludeSelf: Boolean = false): TriggerSpec =
+        spec(LandPlayedEvent(fromZoneOtherThan = fromZoneOtherThan, player = player, excludeSelf = excludeSelf))
 
     /** "plays a land from [zone]" — e.g. `playsLandFrom(Zone.EXILE)` for "plays a land from exile". */
     fun playsLandFrom(zone: Zone): TriggerSpec =

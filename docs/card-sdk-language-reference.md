@@ -11138,6 +11138,8 @@ caster with `EffectTarget.PlayerRef(Player.TriggeringPlayer)`.
   `FilterCollectionEffect(from = TRIGGER_CAPTURED_COLLECTION, …)` if it must act on fewer objects
   than the gate matched.
 
+- `Triggers.you.playsLand(excludeSelf = true)` watches for another land being played (City of
+  Traitors). Playing the source land itself does not trigger the ability.
 - `Triggers.you.playsLand(fromZoneOtherThan)` — "whenever you play a land" (CR 305.1, the special
   land-play action). Pass `fromZoneOtherThan = Zone.HAND` for "whenever you play a land … from anywhere
   other than your hand" (Shadow of the Goblin). Backed by the engine's `LandPlayedEvent`, emitted **only**

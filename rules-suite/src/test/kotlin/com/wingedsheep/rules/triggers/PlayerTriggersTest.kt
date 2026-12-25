@@ -52,6 +52,13 @@ class PlayerTriggersTest : RulesTest({
         }
         fires("you shuffle", Triggers.you.shufflesLibrary()) { you.does(Effects.ShuffleLibrary()) }
         fires("you play a land", Triggers.you.playsLand()) { you.plays(you.holds(land())) }
+        fact("a land that watches for another land being played ignores itself") {
+            val watcher = land { countsEach(Triggers.you.playsLand(excludeSelf = true)) }
+            you.controls(watcher)
+            you.plays(you.holds(watcher))
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
         fires("you foretell a card", Triggers.you.foretells()) {
             val card = you.holds(creature(1, 1) { keywordAbility(KeywordAbility.foretell("{0}")) })
             you.takes("{2}") { ForetellCard(it, card.id, PaymentStrategy.FromPool) }

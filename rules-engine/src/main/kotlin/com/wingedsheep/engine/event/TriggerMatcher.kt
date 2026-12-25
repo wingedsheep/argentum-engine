@@ -198,6 +198,7 @@ class TriggerMatcher(
                 // under an AnyOf. `fromZone` requires lands played from that zone (Pia Nalaar: from
                 // exile); `fromZoneOtherThan` excludes lands played from that zone (Shadow: not from hand).
                 if (event !is com.wingedsheep.engine.core.LandPlayedEvent) return false
+                if (trigger.excludeSelf && event.cardId == sourceId) return false
                 if (!matchesPlayer(state, trigger.player, event.controllerId, controllerId, sourceId)) return false
                 (trigger.fromZone == null || event.fromZone == trigger.fromZone) &&
                     (trigger.fromZoneOtherThan == null || event.fromZone != trigger.fromZoneOtherThan)
