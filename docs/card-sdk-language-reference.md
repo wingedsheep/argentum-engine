@@ -8039,6 +8039,10 @@ Every `TargetRequirement` carries count semantics (defaults shown):
   carries `chooser` too, for opponent-chosen *permanent* targets — Diaochan, Artful Beauty's "target
   creature of an opponent's choice" is `target(TargetFilter.Creature, chooser = TargetChooser.Opponent)`.
 
+  `TargetChooser.OpponentControllingFirstTarget` routes a later choice to the opponent who
+  controls the first target of a spell or activated ability (Mogg Assassin). That opponent
+  may choose any creature allowed by the second filter, including the first creature.
+
   `TargetChooser.ControllingOpponent` is "**… of an opponent's choice they control**" (Magus of the
   Arena, Preacher): `target(TargetFilter.CreatureOpponentControls, chooser =
   TargetChooser.ControllingOpponent)`. The chosen opponent picks among *their own* permanents, which

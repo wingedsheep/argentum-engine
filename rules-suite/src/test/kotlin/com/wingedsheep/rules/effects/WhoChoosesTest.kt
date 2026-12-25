@@ -122,6 +122,22 @@ class WhoChoosesTest : RulesTest({
             resolve()
             theirs[1].onBattlefield shouldBe false
         }
+        rule("602.3b", "the opponent who controls the first target chooses the second", players = 3) {
+            val first = thirdPlayer.controls(bear)
+            val second = opponent.controls(bear)
+            val source = you.controls(artifact { activatedAbility {
+                cost = Costs.Free
+                target(TargetFilter.CreatureOpponentControls)
+                val chosen = target(TargetFilter.Creature, chooser = TargetChooser.OpponentControllingFirstTarget)
+                effect = Effects.Destroy(chosen)
+            } })
+            you.activates(source, first)
+            asked() shouldBe thirdPlayer
+            chooseTargets(second)
+            resolve()
+            second.onBattlefield shouldBe false
+            first.onBattlefield shouldBe true
+        }
         fact("chance") {
             val gun = you.controls(artifact { activatedAbility { cost = Costs.Free; effect = Effects.DealDamage(2, target(AnyTarget(chooser = TargetChooser.Random))) } })
             you.controls(creature(1, 9)); opponent.controls(creature(1, 9))
