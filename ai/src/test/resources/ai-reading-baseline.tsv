@@ -1263,6 +1263,7 @@ Arrogant Bloodlord
 Arrogant Outlaw
 Arrogant Poet
 Arrogant Vampire
+Arrogant Wurm
 Arrow Storm
 Arrow Volley Trap
 Arrows of Justice
@@ -1800,6 +1801,7 @@ Balshan Collaborator
 Balshan Griffin
 Balthier and Fran
 Balthor the Defiled
+Balthor the Stout
 Balustrade Spy
 Balustrade Wurm
 Bamboo Grove Archer
@@ -1858,6 +1860,7 @@ Barbarian General
 Barbarian Guides
 Barbarian Horde
 Barbarian Lunatic
+Barbarian Outcast
 Barbarian Riftcutter
 Barbarian Ring
 Barbary Apes
@@ -1954,6 +1957,7 @@ Basilisk Collar
 Basilisk Gate
 Basking Broodscale
 Basking Capybara
+Basking Rootwalla
 Basri Ket
 Basri's Acolyte
 Basri's Aegis
@@ -3404,6 +3408,8 @@ Cabal Patriarch
 Cabal Ritual
 Cabal Slaver
 Cabal Stronghold
+Cabal Surgeon
+Cabal Torturer
 Cabal Trainee
 Cabaretti Ascendancy
 Cabaretti Charm
@@ -5021,6 +5027,7 @@ Crackdown Construct
 Cracked Skull
 Crackle with Power
 Crackleburr
+Crackling Club
 Crackling Cyclops
 Crackling Doom
 Crackling Drake
@@ -5689,6 +5696,7 @@ Dawn Evangel
 Dawn Gryff
 Dawn of Hope
 Dawn of a New Age
+Dawn of the Dead
 Dawn to Dusk
 Dawn's Light Archer
 Dawn's Reflection
@@ -7128,6 +7136,7 @@ Dwarven Trader
 Dwarven Vigilantes
 Dwarven Warriors
 Dwarven Weaponsmith
+Dwell on the Past
 Dwindle
 Dwynen's Elite
 Dwynen, Gilt-Leaf Daen
@@ -9298,6 +9307,7 @@ Frankenstein's Monster
 Franklin Richards, Ascendant
 Frantic Firebolt
 Frantic Inventory
+Frantic Purification
 Frantic Salvage
 Frantic Scapegoat	intent: ForEach>SuspectEffect; intent: Pipeline(?→?); intent: RemoveSuspectedEffect; intent: SuspectEffect
 Frantic Search
@@ -12743,6 +12753,7 @@ Investigator's Journal
 Invigorate
 Invigorated Rampage
 Invigorating Boon
+Invigorating Falls
 Invigorating Hot Spring
 Invigorating Surge
 Invincible Hymn
@@ -13968,6 +13979,7 @@ Krosan Drover
 Krosan Druid
 Krosan Grip
 Krosan Groundshaker
+Krosan Restorer
 Krosan Tusker
 Krosan Verge
 Krosan Vorine	intent: ProvokeEffect; polarity: ProvokeEffect
@@ -15106,6 +15118,7 @@ Majestic Genesis
 Majestic Heliopterus
 Majestic Metamorphosis	timing: BecomeCreatureEffect
 Majestic Myriarch
+Major Teroh
 Make Disappear
 Make It So
 Make Mischief
@@ -16711,6 +16724,7 @@ Namor, Scourge of the Seas
 Namora, the Sea Queen
 Nanoform Sentinel
 Nanogene Conversion
+Nantuko Calmer
 Nantuko Cultivator
 Nantuko Disciple
 Nantuko Elder
@@ -17397,6 +17411,7 @@ Observant Alseid
 Observed Stasis
 Obsessive Astronomer
 Obsessive Pursuit
+Obsessive Search
 Obsessive Skinner
 Obsessive Stitcher
 Obsianus Golem
@@ -17729,6 +17744,7 @@ Oreplate Pangolin
 Oreskos Explorer
 Oreskos Sun Guide
 Oreskos Swiftclaw
+Organ Grinder
 Organ Hoarder
 Organic Avulsion Unit
 Organic Extinction
@@ -19064,6 +19080,7 @@ Psychogenic Probe
 Psychomancer
 Psychosis Crawler
 Psychotic Episode
+Psychotic Haze
 Psychotrope Thallid
 Pterafractyl
 Pteramander
@@ -21957,6 +21974,7 @@ Setessan Starbreaker
 Setessan Tactics
 Setessan Training
 Sethron, Hurloon General
+Seton's Scout
 Settle Beyond Reality
 Settle the Score
 Settle the Wreckage
@@ -28375,6 +28393,7 @@ Wasitora, Nekoru Queen
 Wasp Lancer
 Wasp of the Bitter End
 Wasp, Shrinking Savior
+Waste Away
 Waste Management
 Waste Not
 Wasteful Harvest
