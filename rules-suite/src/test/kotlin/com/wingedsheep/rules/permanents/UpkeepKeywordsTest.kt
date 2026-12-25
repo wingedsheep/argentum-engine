@@ -200,14 +200,7 @@ class UpkeepKeywordsTest : RulesTest({
         }
         /** "Cumulative upkeep—Sacrifice a creature." The payer chooses which, so paying takes a second decision. */
         fun sacrificeUpkeep() = enchantment {
-            val age = DynamicAmounts.countersOnSelf(CounterType.AGE)
-            cumulativeUpkeep(
-                cost = Effects.Sacrifice(GameObjectFilter.Creature, age, EffectTarget.Controller),
-                costText = "Sacrifice a creature",
-                canPay = Conditions.CompareAmounts(
-                    DynamicAmounts.battlefield(Player.You, GameObjectFilter.Creature).count(), ComparisonOperator.GTE, age
-                ),
-            )
+            cumulativeUpkeepSacrifice(GameObjectFilter.Creature, "Sacrifice a creature")
             countsEach(youPay)
         }
         rule("702.24a", "sacrificing two creatures for two age counters is paying the upkeep once") {
@@ -219,6 +212,15 @@ class UpkeepKeywordsTest : RulesTest({
             choose(bears[0], bears[1])
             resolve()
             (bears.count { it.onBattlefield } to timesPaid()) shouldBe (1 to (1 to 0))
+        }
+        rule("702.24a", "a creature that can't be sacrificed doesn't count towards affording two sacrifices") {
+            val bear = you.controls(creature(2, 2))
+            val safe = you.controls(creature(2, 2) { flags(AbilityFlag.CANT_BE_SACRIFICED) })
+            val permanent = you.controls(sacrificeUpkeep()).withCounters(CounterType.AGE, 1)
+            myNextUpkeep()
+            resolve()
+            listOf(bear, safe, permanent).map { it.onBattlefield } shouldBe listOf(true, true, false)
+            timesPaid() shouldBe (0 to 0)
         }
         rule("702.24a", "declining isn't paying, whatever the cost") {
             you.controls(land("Basic Land — Forest"))

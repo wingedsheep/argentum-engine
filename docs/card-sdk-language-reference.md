@@ -17880,6 +17880,8 @@ MacCready, Lamplight Mayor (granted).
   For nonmana payments, use `cumulativeUpkeep(cost: Effect, costText, whenUnpaid, canPay)`.
   For a life payment per age counter use `cumulativeUpkeepLife(life = 2)` (Glacial Chasm).
   Supply `mana` too when the same payment includes mana.
+  "Cumulative upkeep—Sacrifice a creature." is `cumulativeUpkeepSacrifice(GameObjectFilter.Creature, "Sacrifice a
+  creature")`: only permanents that can be sacrificed count towards affording it (Phyrexian Soulgorger, Polar Kraken).
   For other nonmana payments, use `cumulativeUpkeep(cost: Effect, costText, whenUnpaid, canPay)`.
   Build `cost` for the whole payment from `DynamicAmounts.countersOnSelf(CounterType.AGE)`.
   Optional `canPay` checks whether the entire cost can be paid after the age counter is added.

@@ -46,6 +46,7 @@ import com.wingedsheep.sdk.scripting.effects.GatedEffect
 import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
 import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.RemoveCountersEffect
+import com.wingedsheep.sdk.scripting.effects.ForceSacrificeEffect
 import com.wingedsheep.sdk.scripting.effects.SacrificeEffect
 import com.wingedsheep.sdk.scripting.effects.SacrificeSelfEffect
 import com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect
@@ -427,12 +428,20 @@ class GatedEffectExecutor(
         playerId: EntityId,
         cost: SacrificeEffect,
         context: EffectContext
+    ): List<EntityId> = sacrificeFodder(state, playerId, cost.filter, context, cost.excludeSource)
+
+    private fun sacrificeFodder(
+        state: GameState,
+        playerId: EntityId,
+        filter: GameObjectFilter,
+        context: EffectContext,
+        excludeSource: Boolean = false
     ): List<EntityId> =
         BattlefieldFilterUtils.findMatchingOnBattlefield(
-            state, cost.filter.youControl(), context.copy(controllerId = playerId),
+            state, filter.youControl(), context.copy(controllerId = playerId),
             predicateEvaluator = predicateEvaluator
         ).filterNot {
-            (cost.excludeSource && it == context.sourceId) ||
+            (excludeSource && it == context.sourceId) ||
                 !com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeSacrificed(state, it, context)
         }
 
@@ -884,6 +893,10 @@ class GatedEffectExecutor(
             // Without this the gate fails open and offers an impossible "yes": Pippin's Bravery with
             // no Food still lets you choose "Sacrifice a Food" and wrongly take the +4/+4 branch.
             is SacrificeEffect -> cost.any || sacrificeFodder(state, playerId, cost, context).size >= cost.count
+            // The counted form, "sacrifice a creature for each age counter on it".
+            is ForceSacrificeEffect -> cost.target != EffectTarget.Controller ||
+                sacrificeFodder(state, playerId, cost.filter, context).size >=
+                (cost.dynamicCount?.let { dynamicAmountEvaluator.evaluate(state, it, context) } ?: cost.count)
             // "You may sacrifice this [permanent]. If you do, …" — payable only while the ability's
             // controller can still sacrifice the source (the same test SacrificeSelfExecutor applies). Without this the gate fails open once the source has left: Angelic Renewal's second
             // trigger, when two creatures die at once, was still offered the "yes" and returned a second

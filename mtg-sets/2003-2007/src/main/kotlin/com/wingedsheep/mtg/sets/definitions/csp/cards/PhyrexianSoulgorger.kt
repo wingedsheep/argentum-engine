@@ -1,16 +1,9 @@
 package com.wingedsheep.mtg.sets.definitions.csp.cards
 
-import com.wingedsheep.sdk.core.CounterType
-import com.wingedsheep.sdk.dsl.Conditions
-import com.wingedsheep.sdk.dsl.DynamicAmounts
-import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
-import com.wingedsheep.sdk.dsl.cumulativeUpkeep
+import com.wingedsheep.sdk.dsl.cumulativeUpkeepSacrifice
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
-import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val PhyrexianSoulgorger = card("Phyrexian Soulgorger") {
     manaCost = "{3}"
@@ -20,17 +13,7 @@ val PhyrexianSoulgorger = card("Phyrexian Soulgorger") {
     power = 8
     toughness = 8
 
-    val age = DynamicAmounts.countersOnSelf(CounterType.AGE)
-    cumulativeUpkeep(
-        cost = Effects.Sacrifice(GameObjectFilter.Creature, age, EffectTarget.Controller),
-        costText = "Sacrifice a creature",
-        // Counts itself: it may be sacrificed as part of its own upkeep payment.
-        canPay = Conditions.CompareAmounts(
-            DynamicAmounts.battlefield(Player.You, GameObjectFilter.Creature).count(),
-            ComparisonOperator.GTE,
-            age
-        )
-    )
+    cumulativeUpkeepSacrifice(GameObjectFilter.Creature, "Sacrifice a creature")
 
     metadata {
         rarity = Rarity.RARE

@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.ManaSymbol
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
@@ -142,5 +143,25 @@ fun CardBuilder.cumulativeUpkeepLife(life: Int, mana: ManaCost? = null) {
                 descriptionOverride = "Pay $text for each age counter, or sacrifice this permanent?"
             )
         description = "Cumulative upkeep—Pay $text."
+    }
+}
+
+/**
+ * "Cumulative upkeep—Sacrifice a creature." ([filter]): that many different permanents at once, chosen
+ * on payment. Only permanents that can be sacrificed count towards affording it; the source may be one.
+ */
+fun CardBuilder.cumulativeUpkeepSacrifice(filter: GameObjectFilter, costText: String) {
+    keywordSet.add(Keyword.CUMULATIVE_UPKEEP)
+    triggeredAbility {
+        trigger = Triggers.you.beginningOf(Step.UPKEEP)
+        interveningIf = Conditions.SourceInZone(Zone.BATTLEFIELD)
+        effect = Effects.AddCounters(CounterType.AGE, 1, EffectTarget.Self) then
+            Effects.MayPay(
+                cost = Effects.Sacrifice(filter, DynamicAmounts.countersOnSelf(CounterType.AGE), EffectTarget.Controller),
+                then = upkeepPaid,
+                otherwise = Effects.SacrificeTarget(EffectTarget.Self),
+                descriptionOverride = "Pay cumulative upkeep ($costText for each age counter), or sacrifice this permanent?",
+            )
+        description = "Cumulative upkeep—$costText."
     }
 }
