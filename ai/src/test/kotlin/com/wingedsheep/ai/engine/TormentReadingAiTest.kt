@@ -11,6 +11,7 @@ import com.wingedsheep.ai.puzzles.advanceToPriority
 import com.wingedsheep.ai.puzzles.advanceToStackResponse
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.CastSpell
+import com.wingedsheep.engine.core.DeclareAttackers
 import com.wingedsheep.engine.core.DeclareBlockers
 import com.wingedsheep.engine.core.GameAction
 import com.wingedsheep.engine.core.PassPriority
@@ -18,10 +19,12 @@ import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.core.YesNoResponse
 import com.wingedsheep.engine.state.components.battlefield.CastChoicesComponent
 import com.wingedsheep.engine.state.components.battlefield.ChoiceValue
+import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
@@ -145,6 +148,52 @@ class TormentReadingAiTest : ScenarioTestBase() {
                 .build().attack(2, "Craw Wurm")
                 .advanceToDeclaration(1, Step.DECLARE_BLOCKERS)
             game.choice().shouldBeInstanceOf<DeclareBlockers>().blockers.size shouldBe 1
+        }
+
+        test("Transcendence at 17 life: either of two hits reaches 20, so both are blocked") {
+            val game = scenario().withPlayers().withActivePlayer(2).withLifeTotal(1, 17)
+                .withCardOnBattlefield(1, "Transcendence")
+                .withCardOnBattlefield(1, "Grizzly Bears")
+                .withCardOnBattlefield(1, "Raging Goblin")
+                .withCardOnBattlefield(2, "Hill Giant")
+                .withCardOnBattlefield(2, "Centaur Courser")
+                .build().advanceToDeclaration(2, Step.DECLARE_ATTACKERS)
+            game.declareAttackers(mapOf("Hill Giant" to 1, "Centaur Courser" to 1)).error shouldBe null
+            game.advanceToDeclaration(1, Step.DECLARE_BLOCKERS)
+            game.choice().shouldBeInstanceOf<DeclareBlockers>().blockers.values.flatten().toSet().size shouldBe 2
+        }
+
+        test("Phyrexian Unlife at 0 life: two chumps are made against lethal poison") {
+            for (name in listOf("Unlife Brute", "Unlife Ogre")) {
+                cardRegistry.register(card(name) { manaCost = "{4}{R}"; typeLine = "Creature — Ogre"; power = 5; toughness = 5 })
+            }
+            val game = scenario().withPlayers().withActivePlayer(2).withLifeTotal(1, 0)
+                .withCardOnBattlefield(1, "Phyrexian Unlife")
+                .withCardOnBattlefield(1, "Raging Goblin")
+                .withCardOnBattlefield(1, "Mons's Goblin Raiders")
+                .withCardOnBattlefield(2, "Unlife Brute")
+                .withCardOnBattlefield(2, "Unlife Ogre")
+                .build()
+            game.state = game.state.updateEntity(game.player1Id) {
+                it.with(CountersComponent().withAdded(CounterType.POISON, 5))
+            }
+            game.advanceToDeclaration(2, Step.DECLARE_ATTACKERS)
+            game.declareAttackers(mapOf("Unlife Brute" to 1, "Unlife Ogre" to 1)).error shouldBe null
+            game.advanceToDeclaration(1, Step.DECLARE_BLOCKERS)
+            game.choice().shouldBeInstanceOf<DeclareBlockers>().blockers.values.flatten().toSet().size shouldBe 2
+        }
+
+        test("an opponent's Transcendence at 3 life: 0 isn't a kill, so nothing swings into a bad block") {
+            fun swings(shield: Boolean) = scenario().withPlayers().withLifeTotal(2, 3)
+                .withCardOnBattlefield(1, "Grizzly Bears")
+                .withCardOnBattlefield(1, "Balduvian Bears")
+                .withCardOnBattlefield(1, "Hill Giant")
+                .withCardOnBattlefield(2, "Craw Wurm")
+                .let { if (shield) it.withCardOnBattlefield(2, "Transcendence") else it }
+                .build().advanceToDeclaration(1, Step.DECLARE_ATTACKERS)
+                .choice().let { (it as? DeclareAttackers)?.attackers.orEmpty().size }
+            swings(shield = false) shouldBe 3
+            swings(shield = true) shouldBe 0
         }
 
         test("Floating Shield waits for a threat, then saves the creature that is targeted") {

@@ -1,5 +1,6 @@
 package com.wingedsheep.ai.engine
 
+import com.wingedsheep.ai.engine.evaluation.LifeDifferential
 import com.wingedsheep.engine.core.DeclareBlockers
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.player.ControlCombatDeclarationsExecutor
@@ -14,6 +15,7 @@ import com.wingedsheep.engine.legalactions.LegalActionEnumerator
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.ori.cards.ArchangelOfTithes
+import com.wingedsheep.mtg.sets.definitions.tor.cards.Transcendence
 import com.wingedsheep.mtg.sets.definitions.xln.cards.BondedHorncrest
 import com.wingedsheep.sdk.core.Format
 import com.wingedsheep.sdk.core.Step
@@ -46,6 +48,32 @@ class SharedTeamBlockingAiTest : FunSpec({
         val chosen = AIPlayer.create(game.cardRegistry, b).chooseFrom(game.state, listOf(legal)).action as DeclareBlockers
         chosen.blockers.filterValues { it.isNotEmpty() }.keys shouldBe setOf(horncrest, ally)
         game.submit(chosen).error shouldBe null
+    }
+
+    test("a teammate's permanent that keeps them in at 0 life covers us only where the team loses together") {
+        fun board(format: Format) = GameTestDriver().apply {
+            registerCards(TestCards.all + Transcendence)
+            initMultiplayer(List(4) { Deck.of("Plains" to 40) }, format = format, teams = listOf(listOf(0, 1), listOf(2, 3)))
+            passPriorityUntil(Step.PRECOMBAT_MAIN)
+            putPermanentOnBattlefield(state.turnOrder[3], "Transcendence")
+            setLifeTotal(state.turnOrder[2], 3)
+        }
+        val together = board(Format.TwoHeadedGiant())
+        LifeDifferential.expendableLife(together.state, together.state.turnOrder[2]) shouldBe LifeDifferential.LIFE_BEYOND_DAMAGE
+
+        val game = board(Format.TeamVsTeam())
+        val (a, _, b, _) = game.state.turnOrder
+        LifeDifferential.expendableLife(game.state, b) shouldBe 3
+        val attacker = game.putCreatureOnBattlefield(a, "Centaur Courser")
+        game.removeSummoningSickness(attacker)
+        val chump = game.putCreatureOnBattlefield(b, "Grizzly Bears")
+        game.passPriorityUntil(Step.DECLARE_ATTACKERS)
+        game.declareAttackers(a, listOf(attacker), b).error shouldBe null
+        game.passPriorityUntil(Step.DECLARE_BLOCKERS)
+        val legal = LegalActionEnumerator.create(game.cardRegistry).enumerate(game.state, b)
+            .single { it.actionType == "DeclareBlockers" }
+        val chosen = AIPlayer.create(game.cardRegistry, b).chooseFrom(game.state, listOf(legal)).action as DeclareBlockers
+        chosen.blockers[chump] shouldBe listOf(attacker)
     }
 
     test("tax budget retains a teammate's paid block and drops only the unpaid controller's block") {
