@@ -3,6 +3,7 @@ package com.wingedsheep.engine.predicates
 import com.wingedsheep.engine.event.TriggerContext
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.mechanics.mana.SpentMana
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.CastRecordComponent
@@ -11,6 +12,7 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.div
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.values.ManaPayment
 import com.wingedsheep.sdk.scripting.values.contextScopedReferenceIn
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
@@ -79,6 +81,27 @@ class ManaOfColorSpentTest : FunSpec({
             triggerContext = TriggerContext(triggeringEntityId = id, selfCastManaSpent = CastRecordComponent(blueSpent = 4))
         )
         state.spent(id, Color.BLUE, context) shouldBe 4
+    }
+
+    test("each payment is read on its own: cast, activation, and the keyword cost a trigger watched") {
+        val id = EntityId.generate()
+        val state = stateWith(id, ComponentContainer().with(CastRecordComponent(redSpent = 1)))
+        val context = EffectContext(
+            sourceId = id,
+            controllerId = player,
+            manaSpent = SpentMana(red = 2),
+            triggerContext = TriggerContext(triggeringEntityId = id, keywordCostManaSpent = SpentMana(red = 3, colorless = 5))
+        )
+        fun red(payment: ManaPayment, context: EffectContext) =
+            amounts.evaluate(state, DynamicAmounts.manaOfColorSpent(Color.RED, payment), context)
+        ManaPayment.entries.map { red(it, context) } shouldBe listOf(1, 2, 3)
+        withClue("no recorded payment") {
+            red(ManaPayment.KEYWORD_COST, EffectContext(sourceId = id, controllerId = player)) shouldBe 0
+        }
+    }
+
+    test("a keyword cost's payment is known only to its trigger, so it is context-scoped") {
+        contextScopedReferenceIn(DynamicAmounts.manaOfColorSpent(Color.RED, ManaPayment.KEYWORD_COST)) shouldBe "KEYWORD_COST"
     }
 
     test("it reads the source entity, so the projector need not treat it as context-scoped") {

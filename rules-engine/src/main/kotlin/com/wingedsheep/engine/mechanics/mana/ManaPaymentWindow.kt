@@ -109,6 +109,8 @@ object ManaPaymentWindow {
         manaSolver: ManaSolver,
         excludeSources: Set<EntityId> = emptySet(),
         spellContext: SpellPaymentContext? = null,
+        /** Colors the suggestion pays generic mana with first ([rewardingVariants]). */
+        rewardedColors: Set<Color> = emptySet(),
     ): SelectManaSourcesDecision {
         val solver = manaSolver
         val options = solver.findAvailableManaSources(state, playerId, spellContext)
@@ -126,7 +128,7 @@ object ManaPaymentWindow {
             }
         val remaining = remainingAfterFloating(state, playerId, cost, spellContext)
         val suggestion = if (remaining.isEmpty()) emptyList()
-            else solver.solve(state, playerId, remaining, excludeSources = excludeSources, spellContext = spellContext)?.sources?.map { it.entityId }.orEmpty()
+            else solver.solveRewarding(state, playerId, remaining, spellContext, rewardedColors, excludeSources)?.sources?.map { it.entityId }.orEmpty()
 
         return SelectManaSourcesDecision(
             id = decisionId,

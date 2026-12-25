@@ -87,6 +87,8 @@ data class TriggerContext(
     val selfCastTimeValues: Map<String, Int>? = null,
     /** Actual payment of this trigger's own source spell; zero payment is distinct from no snapshot. */
     val selfCastManaSpent: com.wingedsheep.engine.state.components.battlefield.CastRecordComponent? = null,
+    /** The payment a `keywordCostPaid` trigger watched, for `ManaPayment.KEYWORD_COST`. */
+    val keywordCostManaSpent: com.wingedsheep.engine.mechanics.mana.SpentMana? = null,
     /** Last known +1/+1 counter count when the source left the battlefield */
     val counterCount: Int? = null,
     /** Last known total counter count (all types) when the source left the battlefield */
@@ -575,7 +577,8 @@ data class TriggerContext(
                 // for the payment the triggering player.
                 is com.wingedsheep.engine.core.KeywordCostPaidEvent -> TriggerContext(
                     triggeringEntityId = event.permanentId,
-                    triggeringPlayerId = event.controllerId
+                    triggeringPlayerId = event.controllerId,
+                    keywordCostManaSpent = event.manaSpent
                 )
                 // Fight (CR 701.14): the fighter is "it" and its controller the triggering player.
                 is com.wingedsheep.engine.core.CreatureFoughtEvent -> TriggerContext(

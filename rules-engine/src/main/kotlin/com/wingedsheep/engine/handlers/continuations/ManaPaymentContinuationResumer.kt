@@ -1219,7 +1219,7 @@ class ManaPaymentContinuationResumer(
         // Declined — no mana sources, no auto-pay, (for a waterbend gate) no taps to help, and no
         // floating mana that already covers it. Run the "unless" branch (e.g. "discard a card") if
         // one is attached, otherwise nothing happens.
-        if (response.isDecline(floatingCovers(state, playerId, continuation.manaCost, SpellPaymentContext.forResolutionCost(continuation.manaCost)))) {
+        if (response.isDecline(floatingCovers(state, playerId, continuation.manaCost, SpellPaymentContext.forResolutionCost(continuation.manaCost, continuation.cumulativeUpkeep)))) {
             val otherwise = continuation.otherwise
                 ?: return checkForMore(state, emptyList())
             val branchResult = services.effectExecutorRegistry
@@ -1230,6 +1230,9 @@ class ManaPaymentContinuationResumer(
                 exposeOutputsToNextFrame(otherwiseResult.state, branchResult.outputsFoldedInto(continuation.effectContext)),
                 otherwiseResult.events
             )
+        }
+        if (continuation.rewardedColors.isNotEmpty()) {
+            return payRewardedMana(services, state, continuation, response, checkForMore)
         }
 
         var currentState = state

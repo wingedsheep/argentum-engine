@@ -705,7 +705,7 @@ Families:
 - `DynamicAmount.LastKnownSourceCounters(counterType: CounterType?)` — The number of counters matching counterType the *source* of the current ability had as it last existed on the battlefield (CR 113.7a / 608.2h last-known information).
 - `DynamicAmount.LeastAmongPlayers(players: Player, inner: DynamicAmount)` — The smallest value inner takes when measured **once per player** in players — Oracle's "the number of lands controlled by the player who controls the fewest" (Balance).
 - `DynamicAmount.LifeTotal(player: Player)` — Life total of a specific player.
-- `DynamicAmount.ManaOfColorSpent(color: Color)` — The amount of mana of color spent to cast the current spell — across the *whole* cost, generic and `{X}` included (the mana solver folds those into the same per-color buckets).
+- `DynamicAmount.ManaOfColorSpent(color: Color, payment: ManaPayment)` — The amount of mana of color spent to cast the current spell — across the *whole* cost, generic and `{X}` included (the mana solver folds those into the same per-color buckets).
 - `DynamicAmount.ManaSpentFromSubtype(subtype: Subtype, payment: ManaPayment)` — The number of mana units produced by a source with subtype that were spent to cast the current spell — e.g. Bat Colony's "create a 1/1 black Bat with flying for each mana from a Cave spent to cast…
 - `DynamicAmount.ManaSpentOnX(color: Color)` — The amount of mana of a specific color that was spent on the `{X}` portion of the current spell or activated ability.
 - `DynamicAmount.Max(left: DynamicAmount, right: DynamicAmount)` — Maximum of two amounts.
@@ -1046,7 +1046,7 @@ Families:
 - `PayAnyAmountOfLifeAsEntersEffect(maxAmount: DynamicAmount)` — "Pay any amount of life" up to maxAmount, as a permanent enters — Nameless Race.
 - `PayCountersEffect(counterType: CounterType, player: Player, storeAmountAs: String)` — A player pays any amount of counterType counters they currently have (0..their current total) — CR 107.14's "pay {E}" generalized to a player-chosen amount rather than a fixed one, and to any playe…
 - `PayDynamicLifeEffect(amount: DynamicAmount, payer: Player)` — Pay life equal to a DynamicAmount, evaluated at payment/resolution time (e.g. "pay life equal to its power").
-- `PayDynamicManaCostEffect(amount: DynamicAmount, payer: Player, costPerUnit: ManaCost, cumulativeUpkeep: Boolean)` — Non-optional payment of costPerUnit a *dynamically computed* number of times during resolution — the dynamic, payer-parametric twin of PayManaCostEffect.
+- `PayDynamicManaCostEffect(amount: DynamicAmount, payer: Player, costPerUnit: ManaCost, cumulativeUpkeep: Boolean, rewardedColors: Set<Color>)` — Non-optional payment of costPerUnit a *dynamically computed* number of times during resolution — the dynamic, payer-parametric twin of PayManaCostEffect.
 - `PayExactCountersEffect(counterType: CounterType, amount: DynamicAmount, player: Player)` — Pay an exact number of player counters, evaluated from the resolving effect's context.
 - `PayLifeEffect(amount: Int)` — Pay life cost effect.
 - `PayManaCostEffect(cost: ManaCost, waterbend: Boolean, manaCostOf: EffectTarget?, genericReduction: Int)` — Non-optional mana payment during resolution.

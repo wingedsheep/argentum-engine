@@ -33,7 +33,7 @@ import kotlinx.serialization.json.encodeToJsonElement
  *    copy of.
  * And four that look unsafe but are not, so they are deliberately absent: `DistinctColorsManaSpent`,
  * `ManaOfColorSpent`, `ManaSpentFromSubtype` and `SnowManaSpent` read components stamped on the source entity, not the
- * context, as do the `CraftedMaterials*` amounts.
+ * context (except under `ManaPayment.KEYWORD_COST`, which the scan catches by its value), as do the `CraftedMaterials*` amounts.
  */
 private val CONTEXT_SCOPED_SERIAL_NAMES: Set<String> = setOf(
     // DynamicAmount
@@ -69,6 +69,7 @@ private fun findContextScoped(element: JsonElement): String? = when (element) {
     is JsonObject -> element.entries.firstNotNullOfOrNull { (key, value) ->
         val discriminator = (value as? JsonPrimitive)?.takeIf { it.isString }?.content
         if (key == "type" && discriminator in CONTEXT_SCOPED_SERIAL_NAMES) discriminator
+        else if (key == "payment" && discriminator == ManaPayment.KEYWORD_COST.name) discriminator
         else findContextScoped(value)
     }
     is JsonArray -> element.firstNotNullOfOrNull { findContextScoped(it) }

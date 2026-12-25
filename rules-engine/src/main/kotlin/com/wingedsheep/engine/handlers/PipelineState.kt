@@ -42,6 +42,10 @@ data class PipelineState(
      * gathered. Consumed by `CardPredicate.HasSubtypeInEachStoredGroup`.
      */
     val storedSubtypeGroups: Map<String, List<Set<String>>> = emptyMap(),
+    /** The mana spent on the latest mana cost paid during this resolution, for "spent this way". */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val manaPaid: com.wingedsheep.engine.mechanics.mana.SpentMana? = null,
 ) {
     companion object {
         val EMPTY = PipelineState()

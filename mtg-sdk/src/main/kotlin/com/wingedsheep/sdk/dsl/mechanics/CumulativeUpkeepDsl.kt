@@ -3,6 +3,7 @@ package com.wingedsheep.sdk.dsl
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.EmitKeywordCostPaidEventEffect
 import com.wingedsheep.sdk.scripting.conditions.Condition
+import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
@@ -44,13 +45,17 @@ private val upkeepPaid = EmitKeywordCostPaidEventEffect(Keyword.CUMULATIVE_UPKEE
  * The full mana cost is paid at once, including mixed costs such as {U}{R}. A choice of colors
  * ("cumulative upkeep {W} or {U}") is one hybrid pip, so the choice is made separately for each age
  * counter (CR 702.24a); pass the printed wording as [costText].
+ *
+ * [rewardedColors] are colors another ability counts among the mana spent ("for each {B} or {R} spent
+ * this way", Balduvian Fallen), read with `ManaPayment.KEYWORD_COST`: the payer then picks the sources.
  */
 fun CardBuilder.cumulativeUpkeep(
     cost: ManaCost,
     costText: String = cost.toString(),
+    rewardedColors: Set<Color> = emptySet(),
     whenUnpaid: (TargetedEffectBuilder.(ageCounters: DynamicAmount) -> Unit)? = null
 ) {
-    triggeredAbilities += cumulativeUpkeepAbility(cost, costText, whenUnpaid)
+    triggeredAbilities += cumulativeUpkeepAbility(cost, costText, rewardedColors, whenUnpaid)
     keywordSet.add(Keyword.CUMULATIVE_UPKEEP)
 }
 
@@ -58,6 +63,7 @@ fun CardBuilder.cumulativeUpkeep(
 fun cumulativeUpkeepAbility(
     cost: ManaCost,
     costText: String = cost.toString(),
+    rewardedColors: Set<Color> = emptySet(),
     whenUnpaid: (TargetedEffectBuilder.(ageCounters: DynamicAmount) -> Unit)? = null
 ): TriggeredAbility {
     require(cost.cmc > 0 && cost.symbols.all {
@@ -76,7 +82,7 @@ fun cumulativeUpkeepAbility(
         })
     }
     return upkeepAbility(
-        cost = Effects.PayDynamicMana(age, costPerUnit = cost, cumulativeUpkeep = true),
+        cost = Effects.PayDynamicMana(age, costPerUnit = cost, cumulativeUpkeep = true, rewardedColors = rewardedColors),
         prompt = "Pay cumulative upkeep ($costText for each age counter), or sacrifice this permanent?",
         text = "Cumulative upkeep $costText (At the beginning of your upkeep, put an age counter on " +
             "this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)",

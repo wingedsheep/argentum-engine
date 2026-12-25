@@ -3549,6 +3549,9 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   controller (`Player.You`). `costPerUnit` is the mana paid for each unit of `amount`, all in one payment: `{1}`
   by default (generic mana), `{G}` for "pay {G} for each wind counter" (Cyclone), or a mixed cost such as `{U}{R}`
   (Firestorm Hellkite). Affordability and the prompt label honor it.
+  `rewardedColors` (at most two) are colors a payoff counts: after "yes" to the `MayPay`, the payer picks which sources
+  to tap, and floating mana, auto-pay and any-color sources pay generic mana with those colors first. A `MayPay`
+  whose cost combines this with another effect keeps the preference but auto-taps.
   This is the building block for **"pay {N} for each X"** templating — pair it with a
   pipeline selection and read the selection size via `DynamicAmount.Multiply(DynamicAmount.VariableReference("<collection>_count"), N)`
   — and for **"that player pays"** on each-player triggers (`payer = Player.TriggeringPlayer`, the only effect that
@@ -17921,6 +17924,9 @@ MacCready, Lamplight Mayor (granted).
   For a printed choice such as "Cumulative upkeep {G} or {W}", pass one hybrid pip and the printed wording:
   `cumulativeUpkeep(ManaCost.parse("{G/W}"), costText = "{G} or {W}")`. The color is chosen separately for each
   age counter (Arctic Nishoba).
+  When another ability counts the colors spent, name one or two of them:
+  `cumulativeUpkeep(ManaCost.parse("{1}"), rewardedColors = setOf(Color.BLACK, Color.RED))` (Balduvian Fallen). The
+  payer then picks which sources to tap, and the trigger reads `manaOfColorSpent(color, ManaPayment.KEYWORD_COST)`.
   For a token, pair `Keyword.CUMULATIVE_UPKEEP` with
   `triggeredAbilities = listOf(cumulativeUpkeepAbility(ManaCost.parse("{G}")))` (Splintering Wind).
   For a separate targeted trigger when the mana cost goes unpaid, supply
@@ -20332,13 +20338,18 @@ forbids `DynamicAmount.X` in card definitions.
   spent to activate the *resolving ability* instead, read off its own saved payment and never the
   source's cast record — Paragon of Modernity's "if exactly three colors of mana were spent to
   activate this ability" is `Compare(colorsOfManaSpent(ACTIVATION) == 3)`. 0 for a triggered ability.
-- `ManaOfColorSpent(color)` — how much mana of one `color` was spent to cast the current spell, across
+- `ManaOfColorSpent(color, payment = ManaPayment.CAST)` — how much mana of one `color` was spent to cast the current spell, across
   the whole cost (generic and `{X}` included, unlike `ManaSpentOnX`). "**For each {U}{U} spent to cast
   it**" (The Brothers' War — Bladecoil Serpent, Clay Champion) is this halved, rounded down:
   `DynamicAmounts.manaOfColorSpent(Color.BLUE) / 2`. Same source-entity read as `SnowManaSpent` (a cast
   trigger's own payment snapshot first), so it resolves on the stack, as the permanent enters
   (`EntersWithDynamicCounters`) and in its enters trigger; 0 for a permanent that wasn't cast. For a
   yes/no "if {W}{W} was spent" use the `ManaSpentToCastIncludes` condition instead.
+  `payment = ManaPayment.ACTIVATION` reads the resolving ability's own payment, and
+  `payment = ManaPayment.KEYWORD_COST` the payment a `keywordCostPaid` trigger watched: "for each {B} or {R} spent
+  this way" is `manaOfColorSpent(BLACK, KEYWORD_COST) + manaOfColorSpent(RED, KEYWORD_COST)` (Balduvian Fallen).
+  Only a cumulative upkeep paid in mana records one (not echo); 0 everywhere else, so `KEYWORD_COST` can't be used in
+  a continuously re-evaluated amount. The two siblings with a `payment` axis accept it too.
 - `ManaSpentFromSubtype(subtype, payment = ManaPayment.CAST)` — how many mana units produced by a source with `subtype` were spent
   to cast the current spell. Bat Colony's "create a 1/1 black Bat with flying **for each mana from a
   Cave spent to cast it**" is `ManaSpentFromSubtype(Subtype.CAVE)`. Like `DistinctColorsManaSpent`, it

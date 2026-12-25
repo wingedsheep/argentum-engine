@@ -3353,14 +3353,16 @@ object Effects {
      * resolution, in one payment, optionally from a player other than the controller. The dynamic twin of a flat [PayManaCostEffect]; the building block
      * for "pay {N} for each X" templating (e.g. `PayDynamicMana(DynamicAmount.Multiply(
      * DynamicAmount.VariableReference("chosen_count"), 4), Player.TriggeringPlayer)`).
+     * [rewardedColors] are the colors a payoff counts, so the payer picks the mana.
      */
     fun PayDynamicMana(
         amount: DynamicAmount,
         payer: Player = Player.You,
         costPerUnit: ManaCost = com.wingedsheep.sdk.scripting.effects.PayDynamicManaCostEffect.GENERIC_UNIT,
-        cumulativeUpkeep: Boolean = false
-    ): Effect =
-        com.wingedsheep.sdk.scripting.effects.PayDynamicManaCostEffect(amount, payer, costPerUnit, cumulativeUpkeep)
+        cumulativeUpkeep: Boolean = false,
+        rewardedColors: Set<Color> = emptySet()
+    ): Effect = com.wingedsheep.sdk.scripting.effects.PayDynamicManaCostEffect(
+        amount, payer, costPerUnit, cumulativeUpkeep, rewardedColors)
 
     /**
      * "Pay [cost] up to [upTo] times" (or "any number of times" when [upTo] is null) — a

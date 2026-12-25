@@ -2251,13 +2251,15 @@ data class TrainedEvent(
  * @property permanentId The permanent whose keyword cost was paid (the trigger's subject).
  * @property keyword The keyword whose cost it was.
  * @property controllerId The player whose ability asked for the payment, and who paid it.
+ * @property manaSpent The mana that paid it, for "spent this way"; null when no mana payment was recorded.
  */
 @Serializable
 @SerialName("KeywordCostPaidEvent")
 data class KeywordCostPaidEvent(
     val permanentId: EntityId,
     val keyword: com.wingedsheep.sdk.core.Keyword,
-    val controllerId: EntityId
+    val controllerId: EntityId,
+    val manaSpent: com.wingedsheep.engine.mechanics.mana.SpentMana? = null
 ) : GameEvent
 
 /**
