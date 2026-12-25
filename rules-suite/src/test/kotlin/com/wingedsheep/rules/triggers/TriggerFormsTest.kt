@@ -301,6 +301,11 @@ class TriggerFormsTest : RulesTest({
         fires("a permanent entering triggers an ability of yours", Triggers.you.permanentEnteringTriggersAbility()) {
             you.resolves(creature(1, 1) { triggeredAbility { trigger = Triggers.self.enters(); effect = Effects.Nothing } })
         }
+        itself("it leaves, exiled to pay for a spell", Triggers.self.leaves()) {
+            you.resolves(instant(text = { additionalCost(Costs.additional.ExileCards(1, creatures, fromZone = CostZone.BATTLEFIELD)) }) { effect = gainLife() }) {
+                copy(additionalCostPayment = costs(exiling = listOf(you.creatures.single())))
+            }
+        }
         itself("it is sacrificed", Triggers.self.isSacrificed()) { you.does(Effects.SacrificeOwn(creatures)) }
         fact("this card is cycled") {
             you.takes { CycleCard(it, you.holds(land {

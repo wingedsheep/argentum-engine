@@ -39,6 +39,7 @@ class ConjureTest : RulesTest({
             you.does(Effects.Conjure("Conjured Pilgrim", Zone.BATTLEFIELD, count = 2))
             you.creatures.map { it.isToken } shouldBe listOf(false, false)
             you.life shouldBe 22
+            illegal { attack(you.creatures.first()) }
         }
     }
 })

@@ -341,6 +341,9 @@ class Game(
      */
     private fun checkNotOffered(action: GameAction, offers: List<LegalAction>, why: String) {
         if ("mana" in why || "Cannot pay" in why) return
+        // Whatever else is chosen, a spell can't be cast at the wrong time, or while its condition isn't met.
+        if ("only be cast" in why || "ondition" in why) offers.firstOrNull { it.action is CastSpell && sameWay(it.action, action) && it.allowsTargetsOf(action) }
+            ?.let { throw AssertionError("The engine offers a way to cast that it refuses ($why): $it") }
         val targets = when (action) {
             is CastSpell -> action.targets.takeIf { action == CastSpell(action.playerId, action.cardId, action.targets, paymentStrategy = action.paymentStrategy) }
             is ActivateAbility -> action.targets.takeIf { action == ActivateAbility(action.playerId, action.sourceId, action.abilityId, action.targets, paymentStrategy = action.paymentStrategy) }

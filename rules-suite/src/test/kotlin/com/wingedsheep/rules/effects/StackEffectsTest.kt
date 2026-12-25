@@ -103,6 +103,15 @@ class StackEffectsTest : RulesTest({
             you.does(other) { Effects.ReturnSpellOrPermanentToOwnersHand(it) }
             other.zone shouldBe Zone.HAND
         }
+        fact("returned to a hand where everyone knows it, until it is played face down") {
+            val spy = opponent.controls(creature(5, 5, cost = "{6}") { keywordAbility(KeywordAbility.morph("{1}")) })
+            you.does(spy) { Effects.ReturnToHand(it) }
+            you.sees(spy) shouldBe true
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            opponent.casts(spy, paying = "{3}") { copy(castFaceDown = true) }
+            resolve()
+            you.sees(spy) shouldBe false
+        }
         fact("each spell and ability an opponent has there, unless they pay") {
             val spell = opponent.casts(instant { effect = gainLife() })
             opponent.activates(opponent.controls(artifact { activatedAbility { cost = Costs.Free; effect = gainLife() } }))

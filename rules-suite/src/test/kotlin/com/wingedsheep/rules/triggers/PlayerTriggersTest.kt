@@ -127,6 +127,12 @@ class PlayerTriggersTest : RulesTest({
             if (helped) you.activates(leaper) { copy(alternativePayment = AlternativePaymentChoice(tapForGenericPermanents = setOf(rock.id))) }
             else you.activates(leaper, paying = "{1}")
         }
+        fires("you waterbend, to cast a card from exile", Triggers.you.bends(setOf(BendType.WATER))) {
+            val card = you.hasInExile(instant("{U}") { effect = gainLife() })
+            you.does(card) { Effects.Pipeline { run(Effects.WaterbendCastFromExile(gather(CardSource.ChosenTargets))) } }
+            val helper = you.controls(artifact())
+            you.casts(card, paying = "") { copy(alternativePayment = AlternativePaymentChoice(tapForGenericPermanents = setOf(helper.id))) }
+        }
         fires("you bend", Triggers.you.bends()) { you.does(you.controls(land())) { Effects.Earthbend(1, it) } }
         val (air, earth) = BendType.AIR to BendType.EARTH
         for ((bend, times) in listOf(air to 1, earth to 0)) fires("you ${bend.name.lowercase()}bend, having airbent", Triggers.you.bends(setOf(bend)), times) {
