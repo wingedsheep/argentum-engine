@@ -1148,15 +1148,7 @@ class ZoneTransitionService(
             }
         }
 
-        if (leavingBattlefield) {
-            val (phasedIn, phaseEvents) = phaseInHeldBy(newState, listOf(entityId))
-            newState = phasedIn
-            events.addAll(phaseEvents)
-        }
-        val immediateReturns = ZoneReturnService.returnDepartedSources(this, newState)
-        newState = immediateReturns.state
-        events.addAll(immediateReturns.events)
-        transitions.addAll(immediateReturns.transitions)
+        newState = releaseWhatDepartedSourcesHeld(newState, entityId.takeIf { leavingBattlefield }, events, transitions)
 
         // 9. Apply redirect additional effects if any
         if (redirectResult.additionalEffect != null) {
@@ -1248,6 +1240,21 @@ class ZoneTransitionService(
             val existing = player.get<CreatureDeathsThisTurnComponent>() ?: CreatureDeathsThisTurnComponent()
             player.with(CreatureDeathsThisTurnComponent(existing.deaths + death))
         }
+
+    /** Phases in and returns what was held "until [departed] leaves the battlefield", adding to [events] and [transitions]. */
+    private fun releaseWhatDepartedSourcesHeld(
+        state: GameState,
+        departed: EntityId?,
+        events: MutableList<EngineGameEvent>,
+        transitions: MutableList<ZoneTransitionOutcome>,
+    ): GameState {
+        val (phasedIn, phaseEvents) = phaseInHeldBy(state, listOfNotNull(departed))
+        events.addAll(phaseEvents)
+        val returns = ZoneReturnService.returnDepartedSources(this, phasedIn)
+        events.addAll(returns.events)
+        transitions.addAll(returns.transitions)
+        return returns.state
+    }
 
     /** The card types this departure adds to the turn's record, under its controller and its owner. */
     private fun recordDepartedCardTypes(
