@@ -517,7 +517,7 @@ Families:
 - `CostAtom.PayPlayerCounters(counterType: CounterType, amount: DynamicAmount)` — Pay counters from the paying player, before the spell or ability resolves.
 - `CostAtom.PutCountersOnPermanent(counterType: CounterType, count: Int, filter: GameObjectFilter)` — Put count counters of counterType on a permanent matching filter that the *payer* controls — the selected-permanent sibling of PutCountersOnSelf.
 - `CostAtom.PutCountersOnSelf(counterType: CounterType, count: Int)` — Put count counters of counterType on the permanent the cost belongs to — "Put a page counter on this artifact" (Mazemind Tome), the *accruing* mirror of RemoveCounters with `self = true`.
-- `CostAtom.PutFromHandOnTopOfLibrary(count: Int, filter: GameObjectFilter)` — Put count cards matching filter from your hand on top of your library — "Put a card from your hand on top of your library: Return this creature to its owner's hand." (Leashling).
+- `CostAtom.PutOnLibrary(count: Int, filter: GameObjectFilter, zone: Zone, placement: ZonePlacement)` — Put count cards matching filter from your zone on the top or bottom of your library.
 - `CostAtom.RemoveCounters(counterType: CounterType?, count: DynamicAmount, filter: GameObjectFilter, self: Boolean, exileFilter: GameObjectFilter?, reductionPerCounter: Int, allowedTypes: Set<CounterType>, singleObject: Boolean)` — Remove count counter(s) from among permanents matching filter you control, or from this permanent when self is true.
 - `CostAtom.ReturnToHand(filter: GameObjectFilter, count: Int, youControl: Boolean, exactly: DynamicAmount?)` — Return count permanents matching filter to their owner's hand.
 - `CostAtom.RevealChosenOpponent` — Publish the source's private opponent choice and bind it to the activation.

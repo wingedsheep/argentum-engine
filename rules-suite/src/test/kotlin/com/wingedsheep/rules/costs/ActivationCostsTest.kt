@@ -235,6 +235,85 @@ class ActivationCostsTest : RulesTest({
             you.activates(you.controls(engine(Costs.PutFromHandOnTopOfLibrary()))) { copy(costPayment = costs(puttingOnLibrary = listOf(card))) }
             you.library.first() shouldBe card
         }
+        fact("threshold is checked before paying, and the payer privately orders the cards before the ability resolves") {
+            val source = you.controls(creature(1, 1) {
+                activatedAbility {
+                    cost = Costs.PutFromGraveyardOnBottomOfLibrary(3)
+                    restrictions = listOf(
+                        ActivationRestriction.OncePerTurn,
+                        ActivationRestriction.OnlyIfCondition(Conditions.CardsInGraveyardAtLeast(7))
+                    )
+                    effect = Effects.ModifyStats(1, 1, EffectTarget.Self)
+                }
+            })
+            val (a, b, c) = List(3) { you.hasInGraveyard(creature(it + 1, 1)) }
+            repeat(3) { you.hasInGraveyard(land()) }
+            val theirs = opponent.hasInGraveyard(land())
+            illegal { you.activates(source) }
+            val extra = you.hasInGraveyard(land())
+            val before = you.library
+            you.activates(source)
+            pending<SelectCardsDecision>().options.toSet() shouldBe you.graveyard.map { it.id }.toSet()
+            illegal { choose(a, b, theirs) }
+            choose(a, b, c)
+            pending<OrderObjectsDecision>().objects shouldContainExactlyInAnyOrder listOf(a.id, b.id, c.id)
+            illegal { choose(a, b, extra) }
+            you.graveyard.size shouldBe 7
+            choose(c, a, b)
+            you.library shouldBe before + listOf(c, a, b)
+            you.graveyard.size shouldBe 4
+            you.sees(c) shouldBe true
+            opponent.sees(c) shouldBe false
+            source.stats shouldBe (1 to 1)
+            resolve()
+            source.stats shouldBe (2 to 2)
+            repeat(3) { you.hasInGraveyard(land()) }
+            illegal { you.activates(source) }
+            advanceToNextTurn()
+            source.stats shouldBe (1 to 1)
+            you.activates(source) { copy(costPayment = costs(puttingOnLibrary = you.graveyard.take(3))) }
+            you.graveyard.size shouldBe 4
+        }
+        fact("a filtered library cost needs enough matching cards and still asks for order when all must move") {
+            val source = you.controls(engine(Costs.PutFromGraveyardOnBottomOfLibrary(2, creatures)))
+            val other = you.hasInGraveyard(land())
+            val a = you.hasInGraveyard(creature(1, 1))
+            illegal { you.activates(source) }
+            val b = you.hasInGraveyard(creature(2, 2))
+            illegal { you.activates(source) { copy(costPayment = costs(puttingOnLibrary = listOf(a, other))) } }
+            illegal { you.activates(source) { copy(costPayment = costs(puttingOnLibrary = listOf(a, a))) } }
+            you.activates(source)
+            pending<OrderObjectsDecision>().objects shouldContainExactlyInAnyOrder listOf(a.id, b.id)
+            choose(b, a)
+            you.library.takeLast(2) shouldBe listOf(b, a)
+            you.graveyard shouldBe listOf(other)
+            gained()
+        }
+        fact("the first card in draw order goes on top when paying from hand") {
+            val a = you.holds(land())
+            val b = you.holds(creature(1, 1))
+            you.activates(you.controls(engine(Costs.PutFromHandOnTopOfLibrary(2))))
+            choose(b, a)
+            you.library.take(2) shouldBe listOf(b, a)
+            gained()
+        }
+        fact("an optional library payment can be declined or paid in the chosen order") {
+            val cost = Costs.pay.Atom(CostAtom.PutOnLibrary(2, zone = Zone.GRAVEYARD, placement = ZonePlacement.Bottom))
+            val spy = you.casts(creature(4, 4, cost = "{6}") {
+                keywordAbility(KeywordAbility.Morph(cost))
+            }, paying = "{3}") { copy(castFaceDown = true) }
+            resolve()
+            val a = you.hasInGraveyard(land())
+            val b = you.hasInGraveyard(creature(1, 1))
+            you.takes { TurnFaceUp(it, spy.id) }
+            choose()
+            spy.stats shouldBe (2 to 2)
+            you.takes { TurnFaceUp(it, spy.id) }
+            choose(a, b)
+            choose(b, a)
+            you.library.takeLast(2) shouldBe listOf(b, a)
+            spy.stats shouldBe (4 to 4)
+        }
         fact("exiling X cards from your graveyard") {
             val cards = List(3) { you.hasInGraveyard(creature(1, 1)) }
             you.activates(you.controls(engine(Costs.ExileXFromGraveyard())), x = 2) { copy(costPayment = costs(exiling = cards.take(2))) }

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.legalactions.enumerators
 
+import com.wingedsheep.engine.mechanics.cost.PutOnLibraryCost
 import com.wingedsheep.engine.handlers.actions.ability.hasTapCost
 import com.wingedsheep.engine.state.components.battlefield.GainedEnchantRestrictionComponent
 import com.wingedsheep.sdk.scripting.ActivatedAbility
@@ -935,10 +936,9 @@ class ActivatedAbilityEnumerator(
                     )
                     if (tapTargets.size < atom.count) return null
                 }
-                // CR 118.3 — unpayable with too few matching cards in hand. The choice of
-                // card is raised by ActivateAbilityHandler as a pause, so nothing to surface.
-                is CostAtom.PutFromHandOnTopOfLibrary -> {
-                    if (context.costUtils.findDiscardTargets(state, playerId, atom.filter).size < atom.count) return null
+                // The activation handler asks for the cards and their order.
+                is CostAtom.PutOnLibrary -> {
+                    if (PutOnLibraryCost.candidates(state, playerId, entityId, atom, context.predicateEvaluator).size < atom.count) return null
                 }
                 is CostAtom.Discard -> {
                     val targets = SameNameDiscardCost.eligible(
@@ -1254,9 +1254,8 @@ class ActivatedAbilityEnumerator(
                                 exileCost = atom
                                 exileTargets = targets
                             }
-                            // See the top-level branch: a hand-size gate, choice via pause.
-                            is CostAtom.PutFromHandOnTopOfLibrary -> {
-                                if (context.costUtils.findDiscardTargets(state, playerId, atom.filter).size < atom.count) {
+                            is CostAtom.PutOnLibrary -> {
+                                if (PutOnLibraryCost.candidates(state, playerId, entityId, atom, context.predicateEvaluator).size < atom.count) {
                                     costCanBePaid = false
                                     break
                                 }

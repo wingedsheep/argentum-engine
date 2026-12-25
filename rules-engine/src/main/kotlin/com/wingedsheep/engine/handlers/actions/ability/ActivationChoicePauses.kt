@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.handlers.actions.ability
 
+import com.wingedsheep.engine.core.ActivateAbilityPutOnLibraryContinuation
+import com.wingedsheep.engine.mechanics.cost.PutOnLibraryCost
 import com.wingedsheep.engine.mechanics.targeting.withTargetConstraints
 
 import com.wingedsheep.engine.handlers.TargetingSourceType
@@ -612,48 +614,30 @@ internal class ActivationChoicePauses(
         return activation.copy(action = action.copy(costPayment = payment))
     }
 
-    // -------------------------------------------------------------------
-    // Put-from-hand-on-library cost-choice pause (Leashling). Which card goes back is always the
-    // player's choice — it decides their next draw — so pause whenever the choice isn't pre-filled
-    // and there is more than one way to pay. An exactly-sized hand is forced and CostHandler pays it
-    // without a prompt.
-    // -------------------------------------------------------------------
+    /** Pick which cards to move, then their draw order, before spending any of the cost. */
     private fun putOnLibraryChoice(state: GameState, activation: Activation): ExecutionResult? {
         val action = activation.action
-        val putOnLibraryCost = activation.effectiveCost.extractPutOnLibraryCost() ?: return null
-        if (!action.costPayment?.cardsPutOnLibrary.isNullOrEmpty()) return null
-        val hand = state.getZone(com.wingedsheep.engine.state.ZoneKey(action.playerId, Zone.HAND))
-        val candidates = costHandler.findMatchingCardsUnified(
-            state,
-            hand,
-            putOnLibraryCost.filter,
-            action.playerId
-        )
-        if (candidates.size < putOnLibraryCost.count) {
-            return ExecutionResult.error(state, "Not enough cards in hand to pay ${putOnLibraryCost.description}")
+        val cost = activation.effectiveCost.extractPutOnLibraryCost() ?: return null
+        if (cost.count == 0 || !action.costPayment?.cardsPutOnLibrary.isNullOrEmpty()) return null
+        val cards = PutOnLibraryCost.candidates(state, action.playerId, action.sourceId, cost, costHandler.predicateEvaluator)
+        if (cards.size < cost.count) {
+            return ExecutionResult.error(state, "Not enough cards to ${cost.description}")
         }
-        // Forced only when the hand's size says so; a filter that leaves exactly enough matches is
-        // still asked, so the skip doesn't reveal the rest of the hand (#3340).
-        if (hand.size == putOnLibraryCost.count) return null
-        val n = putOnLibraryCost.count
-        val prompt = "Choose ${if (n == 1) "a card" else "$n cards"} to put on top of your library for ${activation.sourceName}"
+        val context = castingContext(action, activation.sourceName)
+        val answer = ActivateAbilityPutOnLibraryContinuation(action, cards, cost.count, cost.placement)
+        // Only a public fact may skip a question. The hand size is public, the number
+        // of cards that pass a filter on the hand is private.
+        val poolSize = if (cost.zone.isHidden) state.getZone(action.playerId, cost.zone).size else cards.size
+        if (poolSize == cost.count) {
+            if (cost.count == 1) return null
+            return PutOnLibraryCost.order(state, action.playerId, context, cards, cost.placement, answer)
+        }
         return state.suspendForDecision(
-            question = { decisionId ->
-                SelectCardsDecision(
-                    id = decisionId,
-                    playerId = action.playerId,
-                    prompt = prompt,
-                    context = castingContext(action, activation.sourceName),
-                    options = candidates,
-                    minSelections = n,
-                    maxSelections = n
-                )
-            },
-            answer = com.wingedsheep.engine.core.ActivateAbilityPutOnLibraryContinuation(
-                action = action,
-                candidates = candidates,
-                count = n
-            )
+            question = { id -> SelectCardsDecision(
+                id, action.playerId, cost.description.replaceFirstChar { it.uppercase() },
+                context, cards, minSelections = cost.count, maxSelections = cost.count
+            ) },
+            answer = answer
         )
     }
 

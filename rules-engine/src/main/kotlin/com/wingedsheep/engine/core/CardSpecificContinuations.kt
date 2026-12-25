@@ -4,6 +4,7 @@ import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import kotlinx.serialization.Serializable
 
@@ -864,8 +865,8 @@ data class OpponentTargetChooserContinuation(
  *   ("sacrifice three artifact tokens with different names" — Transmutation Font).
  */
 /**
- * Resume after the player picks which hand card(s) pay a
- * [com.wingedsheep.sdk.scripting.costs.CostAtom.PutFromHandOnTopOfLibrary] cost (Leashling). The
+ * Resume after the player picks or orders cards for a
+ * [com.wingedsheep.sdk.scripting.costs.CostAtom.PutOnLibrary] cost. The
  * resumer re-enters the handler with the choice in `costPayment.cardsPutOnLibrary`; the pause
  * happens before any cost is paid, so nothing needs undoing on the way back in.
  */
@@ -873,7 +874,8 @@ data class OpponentTargetChooserContinuation(
 data class ActivateAbilityPutOnLibraryContinuation(
     val action: ActivateAbility,
     val candidates: List<EntityId>,
-    val count: Int
+    val count: Int,
+    val placement: ZonePlacement = ZonePlacement.Top
 ) : AnswerContinuation
 
 /**

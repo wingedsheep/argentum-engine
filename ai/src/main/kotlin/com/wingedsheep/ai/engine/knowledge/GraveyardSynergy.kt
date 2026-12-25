@@ -55,7 +55,7 @@ import java.util.concurrent.ConcurrentHashMap
  *    distinct-type aggregation behind delirium, a gather from your graveyard). A "search your
  *    library and/or graveyard" choice is a tutor, not a payoff;
  *  - puts the cards of **every** graveyard, yours included, onto the battlefield (Living End);
- *  - exiles cards from **your** graveyard as a cost (`CostAtom.ExileFrom(GRAVEYARD)`, or the
+ *  - spends cards from **your** graveyard as a cost (`CostAtom.ExileFrom(GRAVEYARD)`, or the
  *    variable-count `AbilityCost.ExileXFromGraveyard`);
  *  - targets a card only **your** graveyard holds (a `TargetFilter` in the graveyard owned or
  *    controlled by you), however the effect then moves it.
@@ -147,6 +147,7 @@ object GraveyardSynergy {
             // Caller, Scarred Vinebreeder): the atom's `zone` is the payer's own, with no `player` beside it.
             // A cost that may take any player's graveyard (Night Soil) is graveyard hate, not a payoff.
             if (node is CostAtom.ExileFrom) return node.zone == Zone.GRAVEYARD && !node.anyPlayersZone
+            if (node is CostAtom.PutOnLibrary) return node.zone == Zone.GRAVEYARD
             // "Exile X / one or more creature cards from your graveyard" (Corpseweft, Winter, Cursed
             // Rider, Necropolis Fiend): the variable-count twin, always the payer's own graveyard.
             if (node is com.wingedsheep.sdk.scripting.AbilityCost.ExileXFromGraveyard) return true

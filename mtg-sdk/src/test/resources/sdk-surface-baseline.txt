@@ -352,7 +352,7 @@ CostAtom.PayLife — CostAtom
 CostAtom.PayPlayerCounters — CostAtom
 CostAtom.PutCountersOnPermanent — CostAtom
 CostAtom.PutCountersOnSelf — CostAtom
-CostAtom.PutFromHandOnTopOfLibrary — CostAtom
+CostAtom.PutOnLibrary — CostAtom
 CostAtom.RemoveCounters — CostAtom
 CostAtom.ReturnToHand — CostAtom
 CostAtom.RevealFromHand — CostAtom

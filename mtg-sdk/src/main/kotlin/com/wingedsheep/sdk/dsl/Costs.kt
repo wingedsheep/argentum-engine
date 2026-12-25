@@ -184,7 +184,13 @@ object Costs {
     fun PutFromHandOnTopOfLibrary(
         count: Int = 1,
         filter: GameObjectFilter = GameObjectFilter.Any
-    ): AbilityCost = AbilityCost.Atom(CostAtom.PutFromHandOnTopOfLibrary(count, filter))
+    ): AbilityCost = AbilityCost.Atom(CostAtom.PutOnLibrary(count, filter))
+
+    /** Put matching cards from your graveyard on the bottom of your library in any order. */
+    fun PutFromGraveyardOnBottomOfLibrary(
+        count: Int = 1,
+        filter: GameObjectFilter = GameObjectFilter.Any
+    ): AbilityCost = AbilityCost.Atom(CostAtom.PutOnLibrary(count, filter, Zone.GRAVEYARD, ZonePlacement.Bottom))
 
     /**
      * Reveal [count] cards matching [filter] from your hand as an activation cost; the cards stay

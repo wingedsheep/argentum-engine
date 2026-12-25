@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.costs.CardMeasure
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.costs.PayCost
+import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -51,7 +52,8 @@ class CostAtomSerializationTest : FunSpec({
         CostAtom.TapPermanents(count = 1, filter = GameObjectFilter.Creature),
         CostAtom.ReturnToHand(GameObjectFilter.Any, count = 1),
         CostAtom.RevealFromHand(GameObjectFilter.Any, count = 1),
-        CostAtom.PutFromHandOnTopOfLibrary(count = 1, filter = GameObjectFilter.Any),
+        CostAtom.PutOnLibrary(),
+        CostAtom.PutOnLibrary(count = 3, zone = Zone.GRAVEYARD, placement = ZonePlacement.Bottom),
         CostAtom.RemoveCounters(CounterType.PLUS_ONE_PLUS_ONE, filter = GameObjectFilter.Creature),
         CostAtom.RemoveCounters(CounterType.CHARGE, self = true),
         CostAtom.RemoveCounters(counterType = null, filter = GameObjectFilter.Creature),

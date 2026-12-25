@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers
 
+import com.wingedsheep.engine.mechanics.cost.PutOnLibraryCost
 import com.wingedsheep.engine.state.components.battlefield.NotedOpponentComponent
 
 import com.wingedsheep.engine.mechanics.stack.SpellCounterer
@@ -930,11 +931,8 @@ class CostHandler(
                 state, atom, findMatchingCardsUnified(state, state.getZone(handZone), atom.filter, controllerId)
             ).size >= atom.count
         }
-        // CR 118.3 — too few matching cards in hand and the cost can't be paid at all.
-        is CostAtom.PutFromHandOnTopOfLibrary -> {
-            val handZone = ZoneKey(controllerId, Zone.HAND)
-            findMatchingCardsUnified(state, state.getZone(handZone), atom.filter, controllerId).size >= atom.count
-        }
+        is CostAtom.PutOnLibrary ->
+            PutOnLibraryCost.candidates(state, controllerId, sourceId, atom, predicateEvaluator).size >= atom.count
         // You can only reveal a choice you made. A player who gained control of the permanent
         // never saw it, so the cost is unpayable for them and the ability is never offered
         // (A Killer Among Us's ruling); so is a permanent with nothing secretly noted on it.
@@ -1139,28 +1137,17 @@ class CostHandler(
         }
         is CostAtom.TapPermanents -> payTapPermanents(state, atom, sourceId, controllerId, manaPool, choices)
         is CostAtom.ReturnToHand -> payReturnToHand(state, atom, controllerId, manaPool, choices)
-        is CostAtom.PutFromHandOnTopOfLibrary -> {
-            val eligible = findMatchingCardsUnified(
-                state, state.getZone(ZoneKey(controllerId, Zone.HAND)), atom.filter, controllerId
-            )
-            // A pre-chosen selection must be exactly `count` distinct eligible hand cards; with no
-            // selection the payment is forced only when the hand holds exactly `count` candidates
-            // (ActivateAbilityHandler pauses for the choice otherwise).
-            val chosen = when {
-                choices.putOnLibraryChoices.isNotEmpty() -> choices.putOnLibraryChoices
-                eligible.size == atom.count -> eligible
-                else -> return CostPaymentResult.failure("Must choose ${atom.count} card(s) to put on top of your library")
+        is CostAtom.PutOnLibrary -> {
+            val eligible = PutOnLibraryCost.candidates(state, controllerId, sourceId, atom, predicateEvaluator)
+            // Even when every card must move, two or more still need a chosen order.
+            val chosen = choices.putOnLibraryChoices.ifEmpty {
+                if (atom.count == 1 && eligible.size == 1) eligible else emptyList()
             }
-            if (chosen.size != atom.count || chosen.toSet().size != chosen.size || chosen.any { it !in eligible }) {
-                return CostPaymentResult.failure("Invalid choice of cards to put on top of your library")
+            if (chosen.size != atom.count || chosen.any { it !in eligible }) {
+                return CostPaymentResult.failure("Invalid choice of cards to put into your library")
             }
-            // Each card goes on top in turn, so the last chosen ends up on top.
-            val result = zones.moveToZoneBatch(
-                state, chosen, Zone.LIBRARY,
-                com.wingedsheep.engine.handlers.effects.ZoneEntryOptions(
-                    libraryPlacement = com.wingedsheep.engine.handlers.effects.LibraryPlacement.Top
-                )
-            )
+            val result = PutOnLibraryCost.pay(state, zones, controllerId, atom, chosen)
+            if (!result.success) return CostPaymentResult.failure("Choose distinct cards to put into your library")
             CostPaymentResult.success(result.state, manaPool, result.events)
         }
         is CostAtom.RevealFromHand -> {
@@ -2258,7 +2245,7 @@ data class CostPaymentChoices(
     val targets: List<ChosenTarget> = emptyList(),
     val sacrificeChoices: List<EntityId> = emptyList(),
     val discardChoices: List<EntityId> = emptyList(),
-    /** Hand cards chosen for a [CostAtom.PutFromHandOnTopOfLibrary] cost, in placement order. */
+    /** Cards chosen for a [CostAtom.PutOnLibrary] cost, in placement order. */
     val putOnLibraryChoices: List<EntityId> = emptyList(),
     /** Hand cards chosen for a [CostAtom.RevealFromHand] cost. Mirrors `AdditionalCostPayment.revealedCards`. */
     val revealChoices: List<EntityId> = emptyList(),

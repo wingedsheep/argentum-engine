@@ -17,7 +17,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
  * Leashling (RAV #265) — "Put a card from your hand on top of your library: Return this creature to
  * its owner's hand."
  *
- * The cost is `CostAtom.PutFromHandOnTopOfLibrary`: the player picks the card (it decides their next
+ * The cost is `CostAtom.PutOnLibrary`: the player picks the card (it decides their next
  * draw), the card goes on top of the library — not the graveyard, it isn't a discard — before the
  * ability is on the stack, and an empty hand can't pay it at all.
  */

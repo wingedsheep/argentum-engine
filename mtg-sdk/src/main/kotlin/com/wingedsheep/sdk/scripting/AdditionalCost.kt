@@ -632,10 +632,8 @@ data class AdditionalCostPayment(
     val revealedCards: List<EntityId> = emptyList(),
 
     /**
-     * Cards put from hand on top of the library for a
-     * [com.wingedsheep.sdk.scripting.costs.CostAtom.PutFromHandOnTopOfLibrary] cost (Leashling),
-     * in the order chosen — the last one ends up on top. Its own channel rather than
-     * [discardedCards] because the move is not a discard (no discard trigger, no madness).
+     * Cards chosen for [com.wingedsheep.sdk.scripting.costs.CostAtom.PutOnLibrary], in placement
+     * order. The last card goes on the indicated end of the library.
      */
     val cardsPutOnLibrary: List<EntityId> = emptyList(),
 

@@ -707,12 +707,15 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
   from your hand: …"), with `activateFromZone = Zone.HAND`. Payable only while the card is in its
   owner's hand; no selection; emits a `CardsRevealedEvent`. The card stays in hand, so the ability can
   be activated again. (`Costs.additional.RevealFromHand` is the spell-cost choose-N-from-hand reveal.)
-- `Costs.PutFromHandOnTopOfLibrary(count = 1, filter = Any)` — "put a card from your hand on top of
-  your library" (Leashling). `Atom(CostAtom.PutFromHandOnTopOfLibrary)`. Not a discard — no discard
-  trigger or madness. Unpayable with fewer than `count` matching hand cards; `ActivateAbilityHandler`
-  pauses with a `SelectCardsDecision` for the choice (auto-paid when the hand holds exactly `count`),
-  carried in `AdditionalCostPayment.cardsPutOnLibrary`. Also payable as a `PayCost` through
-  `CostPaymentService`; not offered as a spell additional cost or a `PayOrSuffer` cost.
+- `Costs.PutFromHandOnTopOfLibrary(count = 1, filter = Any)` (Leashling) and
+  `Costs.PutFromGraveyardOnBottomOfLibrary(count = 1, filter = Any)` (Battlefield Scrounger)
+  use `CostAtom.PutOnLibrary(count, filter, zone, placement)`. The payer needs at least `count`
+  matching cards in their own hand or graveyard. They choose the cards and, for multiple cards,
+  arrange them in draw order before paying. An exact set still needs an order. A prefilled
+  `AdditionalCostPayment.cardsPutOnLibrary` lists the cards in placement order, last card
+  nearest the indicated end. The move is a cost and leaves the chosen order private.
+  Moving hand cards this way does not trigger discard or madness. Both forms also work through
+  `CostPaymentService` for `PayCost`. Spell additional costs and `PayOrSuffer` exclude this atom.
 - `Costs.RevealFromHand(count = 1, filter = Any, sharedColor = false)` — "reveal [count] [filter]
   cards from your hand" as an activation cost; `sharedColor = true` for "… that share a color"
   (Illuminated Folio: "{1}, {T}, Reveal two cards from your hand that share a color: Draw a card").

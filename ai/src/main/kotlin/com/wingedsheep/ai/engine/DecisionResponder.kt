@@ -41,6 +41,8 @@ import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.costs.CostAtom
+import com.wingedsheep.sdk.scripting.costs.PayCost
 import com.wingedsheep.sdk.scripting.effects.SecretChoice
 import kotlin.random.Random
 
@@ -1531,6 +1533,15 @@ class DecisionResponder(
         decision: OrderObjectsDecision,
         playerId: EntityId
     ): DecisionResponse {
+        // The payer is ordering future draws. A card still in a graveyard or in hand
+        // has no battlefield combat stats by which to rank it.
+        val answer = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }?.answer
+        if (answer is ActivateAbilityPutOnLibraryContinuation ||
+            answer is CostPaymentContinuation && (answer.cost as? PayCost.Atom)?.atom is CostAtom.PutOnLibrary
+        ) {
+            val ranked = rankCardsContextual(state, decision.objects, playerId, wantToKeep = true, drawnLater = true)
+            return OrderedResponse(decision.id, ranked)
+        }
         // For blocker ordering: kill the most threatening blocker first
         val projected = state.projectedState
         val ordered = decision.objects.sortedByDescending { entityId ->
