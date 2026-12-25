@@ -163,6 +163,12 @@ class ObjectReferenceTest : RulesTest({
             you.does(opponent.controls(creature(1, 1))) { Effects.Destroy(it) }
             opponent.life shouldBe 17
         }
+        rule("608.2h", "the last controller of a target that is gone, not its owner") {
+            val stolen = you.controls(creature(2, 2))
+            opponent.does(stolen) { Effects.GainControl(it) }
+            you.does(stolen) { Effects.Destroy(it) then Effects.DealDamage(4, EffectTarget.TargetController) }
+            listOf(you.life, opponent.life) shouldBe listOf(20, 16)
+        }
     }
 
     section("Something remembered") {

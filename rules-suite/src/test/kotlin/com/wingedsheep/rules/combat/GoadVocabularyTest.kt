@@ -55,6 +55,21 @@ class GoadVocabularyTest : RulesTest({
             resolve()
             you.counters(CounterType.ENERGY) shouldBe 1
         }
+        for ((joins, times) in listOf(JoinAttackOf.Source to 1, JoinAttackOf.AnyMember to 2)) {
+            fact("combat damage by a creature that had to join another attacker: $joins") {
+                val leader = you.controls(creature(2, 2) {
+                    staticAbility { ability = MustAttack(Group.AllCreaturesYouControl, joins = joins) }
+                })
+                val follower = you.controls(creature(2, 2))
+                you.controls(enchantment {
+                    countsEach(Triggers.a(Filter.Creature).dealsCombatDamage(Recipient.AnyPlayer, requires = setOf(DamagePredicate.SourceHadToAttackThisCombat)))
+                })
+                attack(leader, follower)
+                combatDamage()
+                resolve()
+                you.counters(CounterType.ENERGY) shouldBe times
+            }
+        }
         rule("701.15a", "by two players, until each of their next turns", players = 3) {
             val bear = opponent.controls(creature(2, 2))
             you.does(bear) { Effects.Goad(it) }

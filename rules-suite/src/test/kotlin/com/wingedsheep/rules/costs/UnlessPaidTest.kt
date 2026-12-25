@@ -89,6 +89,28 @@ class UnlessPaidTest : RulesTest({
         }
     }
 
+    section("Unless the player whose upkeep it is pays") {
+        for (pays in listOf(true, false)) fact(if (pays) "and they do" else "and they lose the enchanted creature") {
+            val bear = opponent.controls(creature(2, 2))
+            you.resolves(aura {
+                triggeredAbility {
+                    trigger = Triggers.attached.beginningOf(Step.UPKEEP)
+                    effect = Effects.PayOrSuffer(
+                        Costs.pay.PayLife(2), player = EffectTarget.PlayerRef(Player.TriggeringPlayer),
+                        suffer = Effects.SacrificeTarget(EffectTarget.TriggeringEntity, sacrificedByItsController = true)
+                    )
+                }
+            }, bear)
+            advanceTo(Step.UPKEEP, whose = opponent)
+            resolve()
+            decision!!.playerId shouldBe opponent.id
+            if (pays) yes() else no()
+            resolve()
+            listOf(you.life, opponent.life) shouldBe listOf(20, if (pays) 18 else 20)
+            bear.inGraveyard shouldBe !pays
+        }
+    }
+
     section("Unless each controller pays") {
         rule("101.4", "for each of their creatures, choosing in turn order before anything is sacrificed") {
             val mine = List(2) { you.controls(creature(1, 1)) }
