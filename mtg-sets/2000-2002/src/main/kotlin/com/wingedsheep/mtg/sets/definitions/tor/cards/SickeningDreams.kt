@@ -33,7 +33,7 @@ val SickeningDreams = card("Sickening Dreams") {
             GroupFilter.AllCreatures,
             Effects.DealDamage(DynamicAmounts.xValue(), EffectTarget.IterationEntity),
         ) then
-            Effects.ForEachPlayer(Player.Each, Effects.DealDamage(DynamicAmounts.xValue(), EffectTarget.Controller))
+            Effects.DealDamage(DynamicAmounts.xValue(), EffectTarget.PlayerRef(Player.Each))
     }
 
     metadata {

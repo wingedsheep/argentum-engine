@@ -32,7 +32,11 @@ val FlamingGambit = card("Flaming Gambit") {
 
     spell {
         val victim = target(Targets.PlayerOrPlaneswalker)
-        effect = Effects.Pipeline {
+        effect = Effects.Pipeline(
+            descriptionOverride = "Deal {0} damage to target player or planeswalker. That player or that " +
+                "planeswalker's controller may choose a creature they control to be dealt that damage instead",
+            descriptionAmounts = listOf(DynamicAmounts.xValue()),
+        ) {
             val creatures = gather(GameObjectFilter.Creature, player = Player.ControllerOf("the target", victim))
             // Every gathered creature is controlled by the damaged player or the planeswalker's controller.
             val chosen = chooseUpTo(

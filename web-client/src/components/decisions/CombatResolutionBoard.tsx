@@ -248,7 +248,9 @@ export function CombatResolutionBoard({ decision }: { decision: CombatResolution
           )}
           {sharedTarget && (
             <span style={{ color: combined.lethal ? '#4ade80' : '#f59e0b', fontSize: responsive.fontSize.small, fontWeight: 600 }}>
-              combined: {combined.amount}{combined.lethalAt > 0 ? ` / ${combined.lethalAt}` : ''}{combined.lethal ? ' ✓' : ''}
+              combined: {combined.amount}{combined.lethal && combined.amount < combined.lethalAt
+                ? ' with deathtouch'
+                : combined.lethalAt > 0 ? ` / ${combined.lethalAt}` : ''}{combined.lethal ? ' ✓' : ''}
             </span>
           )}
           {isDrain && (

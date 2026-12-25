@@ -28,6 +28,11 @@ export function XCostSelector() {
   const cancelXSelection = useGameStore((state) => state.cancelXSelection)
   const confirmXSelection = useGameStore((state) => state.confirmXSelection)
 
+  const oracleText = useGameStore((state) => {
+    const action = xSelectionState?.actionInfo.action
+    return action?.type === 'CastSpell' ? state.gameState?.cards[action.cardId]?.oracleText : undefined
+  })
+
   if (!xSelectionState) return null
 
   const { cardName, minX, maxX, selectedX, isRepeatCount, isAdditionalManaForCounters } = xSelectionState
@@ -43,6 +48,10 @@ export function XCostSelector() {
     : isRepeatCount
       ? 'Maximum activations'
       : 'Maximum X'
+
+  // "As an additional cost to cast this spell, discard X cards at random.": what X costs beyond mana,
+  // shown before confirming because nothing asks again when the engine picks the cards.
+  const additionalCostText = oracleText?.split('\n').find((line) => /^As an additional cost\b.*\bX\b/.test(line))
 
   const handleSliderChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     updateXValue(parseInt(e.target.value, 10))
@@ -65,6 +74,8 @@ export function XCostSelector() {
       <div style={styles.container}>
         <h2 style={styles.title}>{title}</h2>
         <p style={styles.cardName}>{cardName}</p>
+
+        {additionalCostText && <p style={styles.costText}>{additionalCostText}</p>}
 
         <div style={styles.valueDisplay}>
           <span style={styles.xLabel}>{valueLabel}</span>
@@ -163,6 +174,13 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 16,
     textAlign: 'center',
     fontStyle: 'italic',
+  },
+  costText: {
+    margin: '-12px 0 20px 0',
+    color: '#ccc',
+    fontSize: 14,
+    lineHeight: 1.4,
+    textAlign: 'center',
   },
   valueDisplay: {
     display: 'flex',

@@ -169,7 +169,7 @@ class CopyForOtherPossibleTargetsExecutor(
                     PossibleTargetCopies.EACH -> OrderObjectsDecision(
                         id = decisionId,
                         playerId = copierId,
-                        prompt = "Order the copies of $copiedName by target (first to resolve first)",
+                        prompt = "Order the copies of $copiedName, shown by their targets.",
                         context = decisionContext,
                         objects = candidates.asReversed(),
                         cardInfo = candidates.associateWith { copyTargetInfo(state, it) },

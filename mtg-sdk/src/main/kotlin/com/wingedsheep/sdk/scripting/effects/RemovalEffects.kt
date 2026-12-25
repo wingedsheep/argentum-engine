@@ -267,26 +267,31 @@ data class ForceSacrificeEffect(
      */
     val countPerPlayer: Boolean = false
 ) : Effect {
-    override val description: String = buildString {
+    override val description: String = describe(fixedCount = null)
+
+    // A per-player count has no single value to show.
+    override fun runtimeDescription(resolver: (DynamicAmount) -> Int?): String =
+        describe(fixedCount = dynamicCount?.takeUnless { countPerPlayer }?.let(resolver))
+
+    /** [fixedCount] stands in for [dynamicCount] once its value is known. */
+    private fun describe(fixedCount: Int?): String = buildString {
         append(target.description)
         // "you sacrifice", not "you sacrifices" — the controller form reads as second person.
         append(if (target.description.equals("you", ignoreCase = true)) " sacrifice " else " sacrifices ")
-        if (dynamicCount != null) {
+        if (dynamicCount != null && fixedCount == null) {
             // A per-player count reads the sacrificing player's own permanents: "they control".
             append(if (countPerPlayer) dynamicCount.description.replace("you control", "they control") else dynamicCount.description)
             append(" ")
             append(filter.description)
             append("s")
         } else {
-            if (count == 1) {
-                append("a ")
-            } else {
-                append("$count ")
-            }
+            val number = fixedCount ?: count
+            append(if (number == 1) "a " else "$number ")
             append(filter.description)
-            if (count != 1) append("s")
+            if (number != 1) append("s")
         }
     }
+
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newFilter = filter.applyTextReplacement(replacer)
         val newDynamicCount = dynamicCount?.applyTextReplacement(replacer)

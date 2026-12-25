@@ -32,7 +32,10 @@ val InsidiousDreams = card("Insidious Dreams") {
     additionalCost(Costs.additional.DiscardVariableCards())
 
     spell {
-        effect = Effects.Pipeline {
+        effect = Effects.Pipeline(
+            descriptionOverride = "Search your library for {0} cards, then shuffle and put those cards on top in any order",
+            descriptionAmounts = listOf(DynamicAmounts.xValue()),
+        ) {
             val library = gather(CardSource.FromZone(Zone.LIBRARY), search = true)
             // An exact choice of zero cards asks nothing, so show the library on its own.
             ifThen(Conditions.CompareAmounts(DynamicAmounts.xValue(), ComparisonOperator.EQ, 0)) {
@@ -46,6 +49,7 @@ val InsidiousDreams = card("Insidious Dreams") {
             val found = chooseExactly(
                 DynamicAmounts.xValue(),
                 from = library,
+                prompt = "Search your library for cards to put on top",
                 selectedLabel = "Put on top of your library",
             )
             run(Effects.ShuffleLibrary())
