@@ -148,6 +148,10 @@ class PayOrSufferExecutor(
             // cost (a land, most tokens, a face-down creature) can't be paid for (CR 118.6), so the
             // consequence is suffered without a question; a printed {0} is payable.
             is PayCost.OwnManaCost -> {
+                // A missing source leaves the cost unknown. Only a known object can have no mana cost.
+                if (state.getEntity(sourceId)?.has<CardComponent>() != true) {
+                    return EffectResult.error(state, "Missing source mana cost")
+                }
                 val own = permanentManaCostOrNull(state, sourceId)
                     ?: return executeSufferEffect(state, effect.suffer, context)
                 handleManaCost(state, effect, context, CostAtom.Mana(own), sourceId, sourceName, payingPlayerId)
