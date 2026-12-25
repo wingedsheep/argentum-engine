@@ -135,6 +135,6 @@ object OpenLifeBidLogic {
             auction.highBid == 0 -> auction.onWin
             else -> loss then auction.onWin
         }
-        return executeEffect(state, effect, winner).toExecutionResult()
+        return executeEffect(state, effect, winner).orNothing().toExecutionResult()
     }
 }

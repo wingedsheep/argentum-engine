@@ -31,11 +31,7 @@ private val anyPlayerMayExileToStopWurm = Effects.ForEachPlayer(
                 val toExile = chooseExactly(3, from = graveyard, selectedLabel = "Exile", name = "toExile")
                 exile(toExile)
             },
-            // A sequence of one, so that with this creature already gone the step is skipped and the
-            // remaining players are still asked.
-            then = Effects.Pipeline {
-                run(Effects.GrantKeyword(AbilityFlag.ASSIGNS_NO_COMBAT_DAMAGE, EffectTarget.Self))
-            },
+            then = Effects.GrantKeyword(AbilityFlag.ASSIGNS_NO_COMBAT_DAMAGE, EffectTarget.Self),
             successCriterion = SuccessCriterion.CollectionNonEmpty("toExile", min = 3)
         ),
         prompt = "Exile three cards from your graveyard? If you do, Carrion Wurm assigns no combat damage this turn."
