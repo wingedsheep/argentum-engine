@@ -4,7 +4,7 @@ import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.Outcome
 import com.wingedsheep.engine.core.PaymentStrategy
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
-import com.wingedsheep.engine.state.components.identity.CantBeCounteredComponent
+import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.m14.cards.SavageSummoning
@@ -67,7 +67,7 @@ class SavageSummoningScenarioTest : FunSpec({
 
         d.giveMana(p1, Color.GREEN, 6)
         d.submit(CastSpell(p1, courser, paymentStrategy = PaymentStrategy.FromPool)).outcome shouldBe Outcome.Done
-        d.state.getEntity(courser)?.has<CantBeCounteredComponent>() shouldBe true
+        d.state.getEntity(courser)?.get<SpellOnStackComponent>()?.grantedCantBeCountered shouldBe true
         d.state.pendingNextSpellRiders shouldBe emptyList()
         d.bothPass()
         d.plusOnes(courser) shouldBe 1
@@ -91,7 +91,7 @@ class SavageSummoningScenarioTest : FunSpec({
         d.submitSuccess(CastSpell(p1, courser, paymentStrategy = PaymentStrategy.FromPool))
         d.bothPass()
         d.submitSuccess(CastSpell(p1, second, paymentStrategy = PaymentStrategy.FromPool))
-        d.state.getEntity(second)?.has<CantBeCounteredComponent>() shouldBe false
+        d.state.getEntity(second)?.get<SpellOnStackComponent>()?.grantedCantBeCountered shouldBe false
         d.bothPass()
 
         d.plusOnes(courser) shouldBe 1

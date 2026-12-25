@@ -43,7 +43,7 @@ sealed interface ManaSpellRider {
      * (Boseiju, Who Shelters All, with `spellFilter = GameObjectFilter.InstantOrSorcery`.)
      *
      * On consumption the cast pipeline matches the spell against [spellFilter] using its cast
-     * characteristics and, on a match, stamps `CantBeCounteredComponent` on it. A non-matching
+     * characteristics and, on a match, marks that spell uncounterable while it is on the stack. A non-matching
      * spell (Boseiju's {C} spent on a creature spell) is left counterable — the rider is a no-op.
      *
      * @property spellFilter Which cast spells the rider makes uncounterable. [GameObjectFilter.Any]
