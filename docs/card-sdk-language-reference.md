@@ -13391,7 +13391,9 @@ staticAbility {
   remains available after all blockers leave combat, since the attacker remains blocked. The normal
   combat-damage chooser makes it: a remaining banding blocker gives the defending player this choice.
   Declining preserves normal blocker damage allocation, including the defender's banding division;
-  it does not force an automatic distribution. Each damage step asks afresh. Printed and
+  it does not force an automatic distribution. A creature that also has `DivideCombatDamageFreely` isn't asked
+  while a blocker is left, since its division already reaches what it's attacking; with every blocker gone, yes
+  goes on to that division and no assigns nothing. Each damage step asks afresh. Printed and
   `GrantStaticAbility`-granted copies are both read. A face-down source carries nothing (CR 708.2a), but a
   face-down attacker is still covered by a face-up source's group — its prompt names it "face-down creature".
   `optional = false` is the form with no choice left: the creature assigns that way in every combat damage

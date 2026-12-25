@@ -104,32 +104,9 @@ class CombatContinuationResumer(
             return ExecutionResult.error(state, "Expected yes/no response for assign-as-unblocked decision")
         }
 
-        val newState = if (response.choice) {
-            // Player chose to assign damage to the defending player — store a manual assignment
-            // The amount it assigns, not its raw power: Doran-style "assigns equal to toughness"
-            // and "assigns no combat damage" riders still apply to the redirected assignment.
-            val power = com.wingedsheep.engine.mechanics.combat.CombatDamageUtils.getAssignedCombatDamage(
-                state, state.projectedState, continuation.attackerId, services.cardRegistry,
-                predicateEvaluator = services.predicateEvaluator
-            )
-            state.updateEntity(continuation.attackerId) { container ->
-                container.with(
-                    com.wingedsheep.engine.state.components.combat.DamageAssignmentComponent(
-                        mapOf(continuation.defendingPlayerId to power)
-                    )
-                )
-            }
-        } else {
-            // Declining suppresses the bypass question, but leaves normal assignment open:
-            // the combat board still asks when blockers allow a choice, otherwise it auto-distributes.
-            state.updateEntity(continuation.attackerId) { container ->
-                container.with(
-                    com.wingedsheep.engine.state.components.combat.DamageAssignmentComponent(emptyMap())
-                )
-            }
-        }
-
-        return services.combatManager.applyCombatDamage(newState, firstStrike = continuation.firstStrike)
+        return services.combatManager.resumeAssignAsUnblocked(
+            state, continuation.attackerId, asUnblocked = response.choice, firstStrike = continuation.firstStrike,
+        )
     }
 
     /**

@@ -360,12 +360,14 @@ class CombatStaticsTest : RulesTest({
             given()
             val asked = pending<CombatResolutionDecision>()
             (asked.playerId to asked.attackers.map { it.toughness }) shouldBe (opponent.id to listOf(9, 9))
+            asked.edges.map { it.sourceId }.distinct() shouldBe listOf(blocker.id)
             assign(blocker to one to 1, blocker to other to 4)
             combatDamage()
             (one.damage to other.damage) shouldBe (1 to 4)
         }
         dividesItsOwn("a blocker still divides its own among attackers that go past it", having(past, toughness = 9))
         dividesItsOwn("or that may, and do", having(AssignCombatDamageAsUnblocked(), toughness = 9)) { repeat(2) { yes() } }
+        dividesItsOwn("or that have only it to assign to", creature(3, 9))
         dividesItsOwn("or that have no power", creature(0, 9))
         dividesItsOwn("or that assign no combat damage", creature(3, 9) { flags(AbilityFlag.ASSIGNS_NO_COMBAT_DAMAGE) })
         dividesItsOwn("or that divide theirs freely", having(DivideCombatDamageFreely(), toughness = 9)) { repeat(2) { distribute(opponent to 3) } }
@@ -375,6 +377,20 @@ class CombatStaticsTest : RulesTest({
             attack(one, other)
             block(blocker to one, blocker to other)
             advanceTo(Step.COMBAT_DAMAGE)
+            assign(blocker to one to 1, blocker to other to 4)
+            combatDamage()
+            listOf(one, other, blocker).map { it.damage } shouldBe listOf(1, 4, 4)
+        }
+        rule("510.4", "but not in a combat damage step it deals none in, whatever the attackers divide then") {
+            val (one, other) = List(2) { you.controls(creature(2, 9, Keyword.FIRST_STRIKE, Keyword.TRAMPLE)) }
+            val blocker = opponent.controls(having(CanBlockAnyNumber(), power = 5, toughness = 9))
+            attack(one, other)
+            block(blocker to one, blocker to other)
+            advanceToDecision()
+            pending<CombatResolutionDecision>().edges.map { it.sourceId }.toSet() shouldBe setOf(one.id, other.id)
+            assign(one to blocker to 2, other to blocker to 2)
+            advanceTo(Step.COMBAT_DAMAGE)
+            pending<CombatResolutionDecision>().edges.map { it.sourceId }.toSet() shouldBe setOf(blocker.id)
             assign(blocker to one to 1, blocker to other to 4)
             combatDamage()
             listOf(one, other, blocker).map { it.damage } shouldBe listOf(1, 4, 4)
@@ -441,6 +457,25 @@ class CombatStaticsTest : RulesTest({
                 advanceTo(Step.PRECOMBAT_MAIN, you)
             }
         }
+        /** An attacker that divides its 4 damage freely and may assign it as though it weren't blocked. */
+        fun Section.dividesOrPasses(words: String, gone: Boolean, dealt: List<Int>, answer: Game.() -> Unit = {}) = rule("510.1b", words) {
+            val attacker = you.controls(creature(4, 9) {
+                staticAbility { ability = DivideCombatDamageFreely() }
+                staticAbility { ability = AssignCombatDamageAsUnblocked() }
+            })
+            val (blocker, bystander) = List(2) { opponent.controls(creature(0, 9)) }
+            attack(attacker)
+            block(blocker to attacker)
+            if (gone) you.resolves(destroySpell, blocker)
+            advanceToDecision()
+            answer()
+            if (decision != null) distribute(bystander to 1, opponent to 3)
+            combatDamage()
+            listOf(blocker.damage, bystander.damage, 20 - opponent.life) shouldBe dealt
+        }
+        dividesOrPasses("or by one that may assign that way, which its division already lets it do", gone = false, listOf(0, 1, 3))
+        dividesOrPasses("and with its blocker gone, once it does", gone = true, listOf(0, 1, 3)) { yes() }
+        dividesOrPasses("but nothing if it doesn't", gone = true, listOf(0, 0, 0)) { no() }
         fact("dealt to a creature by an unblocked attacker") {
             val attacker = you.controls(having(AssignUnblockedCombatDamageToDefendingCreature()))
             val idle = opponent.controls(creature(0, 9))

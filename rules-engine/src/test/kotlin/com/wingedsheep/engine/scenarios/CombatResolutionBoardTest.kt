@@ -348,8 +348,7 @@ class CombatResolutionBoardTest : FunSpec({
      * Pure bipartite — one Ironfist-style crusher blocks both attackers, neither
      * attacker has trample/banding, and neither requires manual assignment on
      * its own. The blocker still needs to divide its 2 damage between the two
-     * attackers, so the board must emit a decision (engine gap fixed in
-     * `CombatDamageManager.attackersWithBipartiteBlocker`).
+     * attackers, so the board must emit a decision.
      */
     test("pure bipartite (no trample, no banding) still emits a CombatResolutionDecision") {
         val driver = createDriver()

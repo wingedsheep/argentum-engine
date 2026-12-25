@@ -155,6 +155,10 @@ class CombatManager(
         state, previous, remainingChoosers, latestAmounts, firstStrike,
     )
 
+    /** Carry on with the damage step once it is chosen whether [attackerId] assigns as though unblocked. */
+    fun resumeAssignAsUnblocked(state: GameState, attackerId: EntityId, asUnblocked: Boolean, firstStrike: Boolean): ExecutionResult =
+        damagePhase.resumeAssignAsUnblocked(state, attackerId, asUnblocked, firstStrike)
+
     // =========================================================================
     // End Combat
     // =========================================================================
