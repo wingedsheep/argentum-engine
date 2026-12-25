@@ -4929,9 +4929,8 @@ object Effects {
      */
     fun ExchangeControl(
         target1: EffectTarget,
-        target2: EffectTarget,
-        sacrificeSourceOnFailure: Boolean = false
-    ): Effect = ExchangeControlEffect(target1, target2, sacrificeSourceOnFailure)
+        target2: EffectTarget
+    ): Effect = ExchangeControlEffect(target1, target2)
 
     /**
      * Exchange the text boxes of two permanents (CR 701.12h) — each one's rules text becomes the
@@ -5547,6 +5546,8 @@ object Effects {
     /**
      * The cards in [from] may be played without paying their mana costs — this turn, or until
      * [expiry]; [ownerControls] gives each card's waiver to its owner ("its owner may cast it").
+     * [fromLibraryTop] is for a card still on top of your library: it is revealed and may be played
+     * from there this turn, for as long as it stays on top (Temporal Aperture).
      */
     fun GrantPlayWithoutPayingCost(
         from: CollectionSlot,

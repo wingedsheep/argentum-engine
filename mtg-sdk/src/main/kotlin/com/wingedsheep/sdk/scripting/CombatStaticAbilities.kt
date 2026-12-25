@@ -396,7 +396,9 @@ data class DivideCombatDamageFreely(
 /**
  * A creature may assign its combat damage as though it weren't blocked. When it is
  * blocked, its controller chooses, at each combat damage step it deals damage in, whether to
- * assign to its blockers or to the player, planeswalker or battle it is attacking.
+ * assign to its blockers or to the player, planeswalker or battle it is attacking. With [optional]
+ * false there is no choice: the damage always goes past the blockers (Outmaneuver — "assign their
+ * combat damage as though they weren't blocked").
  *
  * [filter] picks which creatures: the default [GroupFilter.source] is "this creature" (Thorn
  * Elemental); a battlefield-scoped group covers every creature it matches, evaluated against the
@@ -411,6 +413,8 @@ data class AssignCombatDamageAsUnblocked(
     val optional: Boolean = true
 ) : StaticAbility {
     override val description: String = when {
+        !optional && filter.scope is Scope.Battlefield ->
+            "Each ${filter.baseFilter.description} assigns its combat damage as though it weren't blocked"
         !optional -> "${filter.description} assigns its combat damage as though it weren't blocked"
         filter.scope is Scope.Battlefield ->
             "For each ${filter.baseFilter.description}, you may have that creature assign its combat damage as though it weren't blocked"

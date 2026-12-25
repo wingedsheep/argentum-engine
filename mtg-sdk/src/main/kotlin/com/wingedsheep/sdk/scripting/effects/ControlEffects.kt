@@ -195,9 +195,7 @@ data class GiveControlToTargetPlayerEffect(
 @Serializable
 data class ExchangeControlEffect(
     val target1: EffectTarget = EffectTarget.ContextTarget(0),
-    val target2: EffectTarget = EffectTarget.ContextTarget(1),
-    /** Resolve even with an illegal target and sacrifice the source if no exchange is possible. */
-    val sacrificeSourceOnFailure: Boolean = false
+    val target2: EffectTarget = EffectTarget.ContextTarget(1)
 ) : Effect {
     override val description: String =
         "Exchange control of ${target1.description} and ${target2.description}"

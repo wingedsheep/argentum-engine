@@ -2161,60 +2161,82 @@
     "oracleText": "Destroy all lands or all creatures. Creatures destroyed this way can't be regenerated.",
     "script": {
         "spellEffect": {
-            "type": "Gated",
-            "gate": {
-                "type": "Gate.MayDecide",
-                "prompt": "Destroy all lands? Choose No to destroy all creatures instead."
-            },
-            "then": {
-                "type": "Composite",
-                "effects": [
-                    {
-                        "type": "GatherCards",
-                        "source": {
-                            "type": "BattlefieldMatching",
-                            "group": {
-                                "baseFilter": "land"
+            "type": "ChooseAction",
+            "choices": [
+                {
+                    "label": "Destroy all lands",
+                    "effect": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "creature land"
+                                    }
+                                },
+                                "body": {
+                                    "type": "CantBeRegenerated",
+                                    "target": "IterationEntity"
+                                }
+                            },
+                            {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "BattlefieldMatching",
+                                            "group": {
+                                                "baseFilter": "land"
+                                            }
+                                        },
+                                        "storeAs": "destroyAll_gathered"
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "destroyAll_gathered",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Graveyard"
+                                        },
+                                        "moveType": "Destroy"
+                                    }
+                                ]
                             }
-                        },
-                        "storeAs": "destroyAll_gathered"
-                    },
-                    {
-                        "type": "MoveCollection",
-                        "from": "destroyAll_gathered",
-                        "destination": {
-                            "type": "ToZone",
-                            "zone": "Graveyard"
-                        },
-                        "moveType": "Destroy"
+                        ]
                     }
-                ]
-            },
-            "otherwise": {
-                "type": "Composite",
-                "effects": [
-                    {
-                        "type": "GatherCards",
-                        "source": {
-                            "type": "BattlefieldMatching",
-                            "group": {
-                                "baseFilter": "creature"
+                },
+                {
+                    "label": "Destroy all creatures",
+                    "effect": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "BattlefieldMatching",
+                                    "group": {
+                                        "baseFilter": "creature"
+                                    }
+                                },
+                                "storeAs": "destroyAll_gathered"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "destroyAll_gathered",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Graveyard"
+                                },
+                                "moveType": "Destroy",
+                                "noRegenerate": true
                             }
-                        },
-                        "storeAs": "destroyAll_gathered"
-                    },
-                    {
-                        "type": "MoveCollection",
-                        "from": "destroyAll_gathered",
-                        "destination": {
-                            "type": "ToZone",
-                            "zone": "Graveyard"
-                        },
-                        "moveType": "Destroy",
-                        "noRegenerate": true
+                        ]
                     }
-                ]
-            }
+                }
+            ]
         }
     },
     "metadata": {
@@ -5371,23 +5393,20 @@
             {
                 "id": "Flesh Reaver:1",
                 "trigger": {
-                    "type": "AnyOfEvents",
-                    "events": [
-                        {
-                            "type": "DealsDamageEvent",
-                            "recipient": {
+                    "type": "DealsDamageEvent",
+                    "recipient": {
+                        "type": "RecipientAnyOf",
+                        "options": [
+                            {
                                 "type": "RecipientObject",
                                 "filter": "creature"
-                            }
-                        },
-                        {
-                            "type": "DealsDamageEvent",
-                            "recipient": {
+                            },
+                            {
                                 "type": "RecipientPlayer",
                                 "player": "EachOpponent"
                             }
-                        }
-                    ]
+                        ]
+                    }
                 },
                 "effect": {
                     "type": "DealDamage",
@@ -5796,13 +5815,27 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "ExchangeControl",
-                    "target1": "Self",
-                    "target2": {
-                        "type": "BoundVariable",
-                        "name": "t0"
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.DoAction",
+                        "action": {
+                            "type": "ExchangeControl",
+                            "target1": "Self",
+                            "target2": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        "successCriterion": "SuccessCriterion.ControlChanged"
                     },
-                    "sacrificeSourceOnFailure": true
+                    "then": {
+                        "type": "Composite",
+                        "effects": []
+                    },
+                    "otherwise": {
+                        "type": "SacrificeTarget",
+                        "target": "Self"
+                    }
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -5811,7 +5844,8 @@
                         "baseFilter": "creature ctrl:opponent"
                     },
                     "id": "t0"
-                }
+                },
+                "resolvesWithIllegalTargets": true
             }
         ]
     },
@@ -10531,10 +10565,10 @@
                     "from": "gathered0",
                     "destination": {
                         "type": "ToZone",
-                        "zone": "Battlefield"
+                        "zone": "Battlefield",
+                        "placement": "Tapped"
                     },
-                    "underOwnersControl": true,
-                    "tappedIf": {}
+                    "underOwnersControl": true
                 }
             ]
         }
@@ -11632,7 +11666,7 @@
                     },
                     "target": {
                         "type": "PlayerRef",
-                        "player": "TriggeringPlayer"
+                        "player": "ControllerOfCause"
                     }
                 }
             }
@@ -14001,8 +14035,14 @@
                         {
                             "type": "GrantStaticAbility",
                             "ability": {
-                                "type": "RemoveCardType",
-                                "cardType": "CREATURE"
+                                "type": "TransformPermanent",
+                                "setCardTypes": [
+                                    "ENCHANTMENT"
+                                ],
+                                "filter": {
+                                    "baseFilter": "permanent",
+                                    "scope": "Self"
+                                }
                             },
                             "target": {
                                 "type": "BoundVariable",
@@ -14010,75 +14050,6 @@
                             },
                             "duration": "UntilCreatureSpellCast",
                             "gainsAbility": false
-                        },
-                        {
-                            "type": "GrantStaticAbility",
-                            "ability": {
-                                "type": "RemoveCardType",
-                                "cardType": "ARTIFACT"
-                            },
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
-                            },
-                            "duration": "UntilCreatureSpellCast",
-                            "gainsAbility": false
-                        },
-                        {
-                            "type": "GrantStaticAbility",
-                            "ability": {
-                                "type": "RemoveCardType",
-                                "cardType": "LAND"
-                            },
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
-                            },
-                            "duration": "UntilCreatureSpellCast",
-                            "gainsAbility": false
-                        },
-                        {
-                            "type": "GrantStaticAbility",
-                            "ability": {
-                                "type": "RemoveCardType",
-                                "cardType": "PLANESWALKER"
-                            },
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
-                            },
-                            "duration": "UntilCreatureSpellCast",
-                            "gainsAbility": false
-                        },
-                        {
-                            "type": "GrantStaticAbility",
-                            "ability": {
-                                "type": "RemoveCardType",
-                                "cardType": "BATTLE"
-                            },
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
-                            },
-                            "duration": "UntilCreatureSpellCast",
-                            "gainsAbility": false
-                        },
-                        {
-                            "type": "LoseAllCreatureTypes",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
-                            },
-                            "duration": "UntilCreatureSpellCast"
-                        },
-                        {
-                            "type": "AddCardType",
-                            "cardType": "ENCHANTMENT",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
-                            },
-                            "duration": "UntilCreatureSpellCast"
                         },
                         {
                             "type": "RemoveAllAbilities",
@@ -14730,10 +14701,7 @@
                 "effect": {
                     "type": "ForceSacrifice",
                     "filter": "creature|land",
-                    "target": {
-                        "type": "PlayerRef",
-                        "player": "TriggeringPlayer"
-                    }
+                    "target": "ControllerOfTriggeringEntity"
                 }
             }
         ]
@@ -15077,7 +15045,8 @@
                                     "amount": 6
                                 }
                             },
-                            "storeSelected": "selected1"
+                            "storeSelected": "selected1",
+                            "prompt": "Choose up to six lands to untap"
                         },
                         {
                             "type": "TapUntapCollection",
@@ -15654,7 +15623,8 @@
                                             "amount": 1
                                         }
                                     },
-                                    "storeSelected": "selected1"
+                                    "storeSelected": "selected1",
+                                    "prompt": "Choose a permanent to return to its owner's hand"
                                 },
                                 {
                                     "type": "MoveCollection",
@@ -15666,7 +15636,8 @@
                                     "underOwnersControl": true
                                 }
                             ]
-                        }
+                        },
+                        "consequenceDescription": "return a permanent you control to its owner's hand"
                     }
                 }
             }
@@ -16434,10 +16405,34 @@
                 },
                 "binding": "ATTACHED",
                 "effect": {
-                    "type": "MoveToZone",
-                    "target": "TriggeringEntity",
-                    "destination": "Graveyard",
-                    "byDestruction": true
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "EntityMatches",
+                            "entity": "TriggeringEntity",
+                            "filter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    {
+                                        "type": "StateNot",
+                                        "predicate": {
+                                            "type": "IsEntity",
+                                            "reference": "DamageSource"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": "TriggeringEntity",
+                        "destination": "Graveyard",
+                        "byDestruction": true
+                    }
                 }
             }
         ],

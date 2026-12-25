@@ -5,7 +5,6 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val TaintedAether = card("Tainted Aether") {
@@ -16,7 +15,7 @@ val TaintedAether = card("Tainted Aether") {
 
     triggeredAbility {
         trigger = Triggers.a(GameObjectFilter.Creature).enters()
-        effect = Effects.Sacrifice(GameObjectFilter.Creature or GameObjectFilter.Land, 1, EffectTarget.PlayerRef(Player.TriggeringPlayer))
+        effect = Effects.Sacrifice(GameObjectFilter.Creature or GameObjectFilter.Land, 1, EffectTarget.ControllerOfTriggeringEntity)
     }
 
     metadata {

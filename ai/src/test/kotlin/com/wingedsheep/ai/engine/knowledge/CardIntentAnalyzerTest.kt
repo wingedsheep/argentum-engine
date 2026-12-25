@@ -51,6 +51,32 @@ class CardIntentAnalyzerTest : ScenarioTestBase() {
                 listOf(TargetPolarity.HARMFUL)
         }
 
+        test("tapping or untapping everything of one kind a player has reads its direction") {
+            TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard("Mana Short")) shouldBe
+                listOf(TargetPolarity.HARMFUL)
+            TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard("Early Harvest")) shouldBe
+                listOf(TargetPolarity.BENEFICIAL)
+        }
+
+        test("getting damage past the blockers is for our own creatures") {
+            TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard("Outmaneuver")) shouldBe
+                listOf(TargetPolarity.BENEFICIAL)
+        }
+
+        test("read a rule or a tax every player lives under") {
+            intentOf("Argothian Wurm").tags shouldContain IntentTag.SYMMETRIC_RULE
+            intentOf("Umbilicus").tags shouldContain IntentTag.UPKEEP_TAX
+            intentOf("Bedlam").tags.let {
+                it shouldContain IntentTag.SYMMETRIC_RULE
+                it shouldContain IntentTag.EVASION_GRANT
+            }
+            intentOf("Pendrell Flux").tags shouldContain IntentTag.NEUTRALIZE
+        }
+
+        test("an exchange of control still takes their creature when failing costs us ours") {
+            intentOf("Gilded Drake").tags shouldContain IntentTag.REMOVAL
+        }
+
         test("a counter that pays us on death can mark either side") {
             intentOf("Sporogenesis").tags shouldContain IntentTag.TOKEN_MAKER
             val source = cardRegistry.requireCard("Sporogenesis")

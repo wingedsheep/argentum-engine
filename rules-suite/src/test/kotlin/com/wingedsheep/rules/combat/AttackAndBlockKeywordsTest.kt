@@ -25,6 +25,28 @@ class AttackAndBlockKeywordsTest : RulesTest({
             first.onBattlefield shouldBe true
             second.onBattlefield shouldBe true
         }
+        rule("702.19b", "the defending player also divides a trampler's damage from its only blocker") {
+            opponent.controls(enchantment { flags(AbilityFlag.DEFENDER_ASSIGNS_ATTACKER_DAMAGE) })
+            val attacker = you.controls(creature(4, 6, Keyword.TRAMPLE))
+            val blocker = opponent.controls(creature(1, 1))
+            attack(attacker)
+            block(blocker to attacker)
+            advanceToDecision()
+            decision!!.playerId shouldBe opponent.id
+            assign((attacker to blocker) to 4, (attacker to opponent) to 0)
+            combatDamage()
+            opponent.life shouldBe 20
+        }
+        rule("510.1c", "its controller still assigns the damage of a creature attacking a planeswalker") {
+            opponent.controls(enchantment { flags(AbilityFlag.DEFENDER_ASSIGNS_ATTACKER_DAMAGE) })
+            val walker = opponent.controls(planeswalker(3))
+            val attacker = you.controls(creature(4, 6))
+            val (first, second) = List(2) { opponent.controls(creature(1, 3)) }
+            attack(attacker, defender = walker)
+            block(first to attacker, second to attacker)
+            advanceToDecision()
+            decision!!.playerId shouldBe you.id
+        }
     }
 
     keyword(Keyword.EXALTED) {

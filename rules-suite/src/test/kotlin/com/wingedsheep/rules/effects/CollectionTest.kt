@@ -723,6 +723,19 @@ class CollectionTest : RulesTest({
             you.does(gold) { Effects.ForEachColorOf(it as EffectTarget.SingleEntity, gainLife()) }
             you.life shouldBe 22
         }
+        rule("708.2", "color of a spell, which has none while it is face down") {
+            you.controls(enchantment { triggeredAbility {
+                trigger = Triggers.you.casts(Filter.Creature)
+                effect = Effects.ForEachColorOf(EffectTarget.TriggeringEntity, gainLife())
+            } })
+            fun gold() = creature(1, 1, cost = "{G}{W}") { keywordAbility(KeywordAbility.morph("{1}")) }
+            you.casts(gold(), paying = "{3}") { copy(castFaceDown = true) }
+            resolve()
+            you.life shouldBe 20
+            you.casts(gold(), paying = "{G}{W}")
+            resolve()
+            you.life shouldBe 22
+        }
         fact("kind of counter among some permanents") {
             you.controls(creature(1, 1)).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 2)
             you.controls(creature(1, 1)).withCounters(CounterType.CHARGE, 1).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)

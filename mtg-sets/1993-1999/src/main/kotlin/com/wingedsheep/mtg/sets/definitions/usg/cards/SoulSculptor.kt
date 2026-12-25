@@ -5,7 +5,8 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.Duration
-import com.wingedsheep.sdk.scripting.RemoveCardType
+import com.wingedsheep.sdk.scripting.TransformPermanent
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 val SoulSculptor = card("Soul Sculptor") {
@@ -21,13 +22,8 @@ val SoulSculptor = card("Soul Sculptor") {
         cost = Costs.Composite(Costs.Mana("{1}{W}"), Costs.Tap)
         val t = target(TargetFilter.Creature)
         val untilCast = Duration.UntilCreatureSpellCast
-        effect = Effects.GrantStaticAbility(RemoveCardType("CREATURE"), t, untilCast, gainsAbility = false) then
-            Effects.GrantStaticAbility(RemoveCardType("ARTIFACT"), t, untilCast, gainsAbility = false) then
-            Effects.GrantStaticAbility(RemoveCardType("LAND"), t, untilCast, gainsAbility = false) then
-            Effects.GrantStaticAbility(RemoveCardType("PLANESWALKER"), t, untilCast, gainsAbility = false) then
-            Effects.GrantStaticAbility(RemoveCardType("BATTLE"), t, untilCast, gainsAbility = false) then
-            Effects.LoseAllCreatureTypes(t, untilCast) then
-            Effects.AddCardType("ENCHANTMENT", t, untilCast) then
+        val becomesEnchantment = TransformPermanent(setCardTypes = setOf("ENCHANTMENT"), filter = GroupFilter.source())
+        effect = Effects.GrantStaticAbility(becomesEnchantment, t, untilCast, gainsAbility = false) then
             Effects.RemoveAllAbilities(t, untilCast)
     }
 

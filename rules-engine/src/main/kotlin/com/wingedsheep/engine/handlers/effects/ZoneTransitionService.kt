@@ -1504,6 +1504,7 @@ class ZoneTransitionService(
                         ownerId, causeControllerId = redirectResult.effectControllerId ?: options.shuffleControllerId
                     ))
             } else {
+                retained = retained.keepLibraryTopGrantsSince(state)
                 retainedEvents.add(com.wingedsheep.engine.core.LibraryReorderedEvent(ownerId, 1))
             }
             retained = com.wingedsheep.engine.handlers.effects.library.LibraryRevealUtils

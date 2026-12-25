@@ -339,14 +339,8 @@ internal class SpellCaster(
         val objectOnStack = newState.objectRef(cardId)
 
         // CR 601.2i. The duration ends on casting, before cast triggers or priority.
-        if ((newState.floatingEffects.any { it.duration == Duration.UntilCreatureSpellCast } ||
-                newState.grantedStaticAbilities.any { it.duration == Duration.UntilCreatureSpellCast }) &&
-            (castFaceDown || newState.getEntity(cardId)?.get<CardComponent>()?.typeLine?.isCreature == true)
-        ) {
-            newState = newState.copy(
-                floatingEffects = newState.floatingEffects.filterNot { it.duration == Duration.UntilCreatureSpellCast },
-                grantedStaticAbilities = newState.grantedStaticAbilities.filterNot { it.duration == Duration.UntilCreatureSpellCast }
-            )
+        if (castFaceDown || newState.getEntity(cardId)?.get<CardComponent>()?.typeLine?.isCreature == true) {
+            newState = endEffectsUntilCreatureSpellCast(newState)
         }
         newState = consumeCastPermissions(newState, cardId, casterId, castFaceDown, freeCast)
         // The spell is a new object (CR 400.7): it is no longer the card its owner discarded this turn
@@ -601,6 +595,22 @@ internal class SpellCaster(
             }
         )
         return newState
+    }
+
+    /** End everything lasting [Duration.UntilCreatureSpellCast], whichever store holds it. */
+    private fun endEffectsUntilCreatureSpellCast(state: GameState): GameState {
+        fun <T> List<T>.ending(duration: (T) -> Duration): List<T> =
+            if (none { duration(it) == Duration.UntilCreatureSpellCast }) this
+            else filterNot { duration(it) == Duration.UntilCreatureSpellCast }
+        return state.copy(
+            floatingEffects = state.floatingEffects.ending { it.duration },
+            grantedTriggeredAbilities = state.grantedTriggeredAbilities.ending { it.duration },
+            grantedStateTriggeredAbilities = state.grantedStateTriggeredAbilities.ending { it.duration },
+            grantedActivatedAbilities = state.grantedActivatedAbilities.ending { it.duration },
+            grantedStaticAbilities = state.grantedStaticAbilities.ending { it.duration },
+            grantedReplacementEffects = state.grantedReplacementEffects.ending { it.duration },
+            grantedKeywordAbilities = state.grantedKeywordAbilities.ending { it.duration },
+        )
     }
 
     /**

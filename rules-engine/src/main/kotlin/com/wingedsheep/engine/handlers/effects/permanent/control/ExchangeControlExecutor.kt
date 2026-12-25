@@ -1,9 +1,5 @@
 package com.wingedsheep.engine.handlers.effects.permanent.control
 
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
-import com.wingedsheep.sdk.scripting.effects.SacrificeTargetEffect
-import com.wingedsheep.engine.handlers.effects.zones.SacrificeTargetExecutor
-import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.core.ControlChangedEvent
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.EffectContext
@@ -29,7 +25,7 @@ import kotlin.reflect.KClass
  * applying CR 701.12b's permanent rule to a spell side as well. A permanent changes hands through a Layer.CONTROL floating effect; a spell through a
  * rewrite of its stack object's controller.
  */
-class ExchangeControlExecutor(private val zones: ZoneTransitionService) : EffectExecutor<ExchangeControlEffect> {
+class ExchangeControlExecutor : EffectExecutor<ExchangeControlEffect> {
 
     override val effectType: KClass<ExchangeControlEffect> = ExchangeControlEffect::class
 
@@ -38,34 +34,23 @@ class ExchangeControlExecutor(private val zones: ZoneTransitionService) : Effect
         effect: ExchangeControlEffect,
         context: EffectContext
     ): EffectResult {
-        fun failed(error: String? = null): EffectResult {
-            if (!effect.sacrificeSourceOnFailure) {
-                return if (error == null) EffectResult.success(state) else EffectResult.error(state, error)
-            }
-            val source = context.sourceId ?: return EffectResult.success(state)
-            if (source !in state.getBattlefield() || state.projectedState.getController(source) != context.controllerId) {
-                return EffectResult.success(state)
-            }
-            return SacrificeTargetExecutor(zones).execute(state, SacrificeTargetEffect(EffectTarget.Self), context)
-        }
-
         val target1Id = context.resolveTarget(effect.target1)
-            ?: return failed("No valid first target for exchange")
+            ?: return EffectResult.error(state, "No valid first target for exchange")
 
         val target2Id = context.resolveTarget(effect.target2)
-            ?: return failed("No valid second target for exchange")
+            ?: return EffectResult.error(state, "No valid second target for exchange")
 
         val container1 = state.getEntity(target1Id)
-            ?: return failed("First target no longer exists")
+            ?: return EffectResult.error(state, "First target no longer exists")
 
         val container2 = state.getEntity(target2Id)
-            ?: return failed("Second target no longer exists")
+            ?: return EffectResult.error(state, "Second target no longer exists")
 
         val card1 = container1.get<CardComponent>()
-            ?: return failed("First target is not a card")
+            ?: return EffectResult.error(state, "First target is not a card")
 
         val card2 = container2.get<CardComponent>()
-            ?: return failed("Second target is not a card")
+            ?: return EffectResult.error(state, "Second target is not a card")
 
         // CR 701.12a: if the entire exchange can't be completed, none of it happens. Each side is a
         // permanent on the battlefield or a spell on the stack (Perplexing Chimera: "exchange control
@@ -75,7 +60,7 @@ class ExchangeControlExecutor(private val zones: ZoneTransitionService) : Effect
         val spell2 = stackSpell(state, target2Id)
         val battlefield = state.getBattlefield()
         if ((spell1 == null && target1Id !in battlefield) || (spell2 == null && target2Id !in battlefield)) {
-            return failed()
+            return EffectResult.success(state)
         }
 
         // A spell's controller is its stack object's casterId; a permanent's is projected (so
@@ -83,15 +68,15 @@ class ExchangeControlExecutor(private val zones: ZoneTransitionService) : Effect
         val controller1 = spell1?.casterId
             ?: state.projectedState.getController(target1Id)
             ?: container1.get<ControllerComponent>()?.playerId
-            ?: return failed("First target has no controller")
+            ?: return EffectResult.error(state, "First target has no controller")
 
         val controller2 = spell2?.casterId
             ?: state.projectedState.getController(target2Id)
             ?: container2.get<ControllerComponent>()?.playerId
-            ?: return failed("Second target has no controller")
+            ?: return EffectResult.error(state, "Second target has no controller")
 
         // If both sides already have the same controller, no-op (CR 701.12b)
-        if (controller1 == controller2) return failed()
+        if (controller1 == controller2) return EffectResult.success(state)
 
         // "Other players can't gain control of it" (Guardian Beast): an exchange would hand each
         // permanent to a different player, so if either side can't be gained control of, the whole
@@ -99,7 +84,7 @@ class ExchangeControlExecutor(private val zones: ZoneTransitionService) : Effect
         if (state.projectedState.hasKeyword(target1Id, AbilityFlag.CANT_GAIN_CONTROL) ||
             state.projectedState.hasKeyword(target2Id, AbilityFlag.CANT_GAIN_CONTROL)
         ) {
-            return failed()
+            return EffectResult.success(state)
         }
 
         // Capture the base timestamp before threading state so that +1 is stable

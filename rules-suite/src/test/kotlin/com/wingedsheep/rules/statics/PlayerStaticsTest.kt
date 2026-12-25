@@ -334,6 +334,20 @@ class PlayerStaticsTest : RulesTest({
             you.pool.black shouldBe 2
             you.floatingMana shouldBe 2
         }
+        fact("a single replacement mana caps an amount that reads the chosen color") {
+            opponent.controls(static(ReplaceLandManaColor(Filter.Land, ManaSymbol.B, singleMana = true)))
+            you.controls(creature(1, 1, cost = "{G}{G}{G}"))
+            val shrine = you.controls(land { activatedAbility {
+                cost = Costs.Tap
+                manaAbility = true
+                effect = Effects.AddManaOfChoice(ManaColorSet.AnyColor, Amount.DevotionTo(emptyList(), ofChosenColor = true))
+            } })
+            you.canCast(you.holds(creature(1, 1, cost = "{B}"))) shouldBe true
+            you.canCast(you.holds(creature(1, 1, cost = "{B}{B}"))) shouldBe false
+            you.activates(shrine)
+            if (decision != null) chooseColor(Color.GREEN)
+            listOf(you.pool.black, you.floatingMana) shouldBe listOf(1, 1)
+        }
         fact("of another color, or less of it") {
             val tower = you.controls(land { activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddColorlessMana(3) } })
             val damping = opponent.controls(static(DampLandManaProduction))

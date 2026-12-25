@@ -3941,7 +3941,10 @@ class ManaSolver private constructor(
                 // CompositeEffect (e.g. Irrigation Ditch's "{T}, Sacrifice: Add {G}{U}",
                 // `AddMana(GREEN) then AddMana(BLUE)`) are counted in full
                 // rather than dropping to the unhandled `else` branch and contributing zero.
-                val produced = manaProducedByEffect(ability.effect)
+                val x = ability.xDefinedAs?.let {
+                    predicateEvaluator.amounts.evaluate(state, it, EffectContext(sourceId = entityId, controllerId = playerId))
+                }?.coerceAtLeast(0)
+                val produced = manaProducedByEffect(ability.effect, x)
                 bySource[entityId] = (bySource[entityId] ?: TapPermanentsBonusMana()) + produced
             }
         }
@@ -3958,22 +3961,29 @@ class ManaSolver private constructor(
      * contributes nothing, so a spell payable only by that ability is wrongly reported
      * unaffordable (Irrigation Ditch's {G}{U} → casting Nomadic Elf, {1}{G}).
      */
-    private fun manaProducedByEffect(effect: Effect): TapPermanentsBonusMana = when (effect) {
+    private fun manaProducedByEffect(effect: Effect, definedX: Int? = null): TapPermanentsBonusMana = when (effect) {
         is AddManaOfChoiceEffect ->
             if (effect.colorSet is ManaColorSet.AnyColor) {
-                TapPermanentsBonusMana(anyColorMana = (effect.amount as? DynamicAmount.Fixed)?.amount ?: 1)
+                TapPermanentsBonusMana(anyColorMana = producedAmount(effect.amount, definedX))
             } else {
                 TapPermanentsBonusMana()
             }
         is AddManaEffect ->
             TapPermanentsBonusMana(
-                specificMana = mapOf(effect.color to ((effect.amount as? DynamicAmount.Fixed)?.amount ?: 1))
+                specificMana = mapOf(effect.color to producedAmount(effect.amount, definedX))
             )
         is AddColorlessManaEffect ->
-            TapPermanentsBonusMana(colorlessMana = (effect.amount as? DynamicAmount.Fixed)?.amount ?: 1)
+            TapPermanentsBonusMana(colorlessMana = producedAmount(effect.amount, definedX))
         is CompositeEffect ->
-            effect.effects.fold(TapPermanentsBonusMana()) { acc, sub -> acc + manaProducedByEffect(sub) }
+            effect.effects.fold(TapPermanentsBonusMana()) { acc, sub -> acc + manaProducedByEffect(sub, definedX) }
         else -> TapPermanentsBonusMana()
+    }
+
+    /** [definedX] is what the ability's own text defines X as (Lotus Blossom's petal counters). */
+    private fun producedAmount(amount: DynamicAmount, definedX: Int?): Int = when (amount) {
+        is DynamicAmount.Fixed -> amount.amount
+        is DynamicAmount.XValue -> definedX ?: 1
+        else -> 1
     }
 
     /**

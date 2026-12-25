@@ -177,7 +177,7 @@ class PermanentExecutors(
         ProliferateExecutor(predicateEvaluator = zones.predicateEvaluator),
         com.wingedsheep.engine.handlers.effects.permanent.counters.EmitKeywordCounterEventExecutor(predicateEvaluator = zones.predicateEvaluator),
         // control
-        ExchangeControlExecutor(zones),
+        ExchangeControlExecutor(),
         GainControlExecutor(),
         GainControlByActivePlayerExecutor(),
         GainControlByRankExecutor(recursion),

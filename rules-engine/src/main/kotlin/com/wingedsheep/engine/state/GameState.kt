@@ -988,6 +988,21 @@ data class GameState(
         })
     }
 
+    /**
+     * Restore the "as long as that card remains on top of your library" grants that [before] held
+     * and that only lapsed because one instruction takes cards out of a library and puts them back
+     * one at a time. A card that is still the top one once the instruction is done never stopped
+     * being on top. Not for a shuffle, after which nobody knows where the card is.
+     */
+    fun keepLibraryTopGrantsSince(before: GameState): GameState {
+        val kept = before.grantedStaticAbilities.filter { grant ->
+            val card = grant.whileLibraryTop ?: return@filter false
+            grant !in grantedStaticAbilities && objectRef(card) == before.objectRef(card) &&
+                getZone(ZoneKey(grant.entityId, Zone.LIBRARY)).firstOrNull() == card
+        }
+        return if (kept.isEmpty()) this else copy(grantedStaticAbilities = grantedStaticAbilities + kept)
+    }
+
     fun objectRef(entityId: EntityId): ObjectRef? =
         if (getEntity(entityId) != null) objectIdentities[entityId]?.let { ObjectRef(entityId, it.generation) }
         else null
@@ -1160,7 +1175,7 @@ data class GameState(
         return copy(
             zones = zones + (from to getZone(from) - entityId) + (to to getZone(to) + entityId),
             objectIdentities = objectIdentities + (entityId to identity.copy(logicalZone = to)),
-        )
+        ).checkLibraryTop(from).checkLibraryTop(to)
     }
 
     /**

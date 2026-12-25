@@ -15,7 +15,7 @@ val ThranTurbine = card("Thran Turbine") {
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
-        effect = Effects.May(Effects.AddColorlessMana(2, restriction = ManaRestriction.CannotCastSpellsOtherThan(emptySet())))
+        effect = Effects.May(Effects.AddColorlessMana(2, restriction = ManaRestriction.CannotCastSpells))
     }
 
     metadata {

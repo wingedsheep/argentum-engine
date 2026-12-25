@@ -24,9 +24,12 @@ val Umbilicus = card("Umbilicus") {
             cost = Costs.pay.PayLife(2),
             suffer = Effects.Pipeline {
                 val permanents = gather(GameObjectFilter.Permanent, player = Player.You)
-                val chosen = chooseExactly(1, permanents)
+                val chosen = chooseExactly(
+                    1, permanents, prompt = "Choose a permanent to return to its owner's hand"
+                )
                 move(chosen, CardDestination.ToZone(Zone.HAND), underOwnersControl = true)
-            }
+            },
+            consequenceDescription = "return a permanent you control to its owner's hand"
         ))
     }
 

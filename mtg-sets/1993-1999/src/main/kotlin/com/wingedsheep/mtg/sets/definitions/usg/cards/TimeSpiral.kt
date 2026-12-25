@@ -24,7 +24,7 @@ val TimeSpiral = card("Time Spiral") {
             move(cards, CardDestination.ToZone(Zone.LIBRARY, Player.You, ZonePlacement.Shuffled))
         }) then Effects.ForEachPlayer(Player.ActivePlayerFirst, Effects.DrawCards(7)) then Effects.Pipeline {
             val lands = gather(GameObjectFilter.Land)
-            val chosen = chooseUpTo(6, lands)
+            val chosen = chooseUpTo(6, lands, prompt = "Choose up to six lands to untap")
             run(Effects.TapCollection(chosen, tap = false))
         }
     }

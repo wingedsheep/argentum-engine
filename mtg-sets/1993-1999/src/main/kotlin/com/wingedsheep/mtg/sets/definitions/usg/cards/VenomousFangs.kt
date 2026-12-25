@@ -1,9 +1,11 @@
 package com.wingedsheep.mtg.sets.definitions.usg.cards
 
+import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -20,7 +22,11 @@ val VenomousFangs = card("Venomous Fangs") {
 
     triggeredAbility {
         trigger = Triggers.attached.dealsDamage(Recipient.AnyCreature)
-        effect = Effects.Destroy(EffectTarget.TriggeringEntity)
+        // "The other creature": a creature that deals damage to itself destroys nothing.
+        effect = Effects.If(
+            Conditions.EntityMatches(EffectTarget.TriggeringEntity, GameObjectFilter.Creature.otherThan(EffectTarget.DamageSource)),
+            then = Effects.Destroy(EffectTarget.TriggeringEntity)
+        )
     }
 
     metadata {

@@ -3,7 +3,15 @@
     "removal",
     "creature-removal"
   ],
+  "Barrin, Master Wizard": [
+    "removal",
+    "creature-removal"
+  ],
   "Befoul": [
+    "removal",
+    "creature-removal"
+  ],
+  "Catastrophe": [
     "removal",
     "creature-removal"
   ],
@@ -108,6 +116,11 @@
   "Rescind": [
     "removal",
     "creature-removal"
+  ],
+  "Shivan Hellkite": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
   ],
   "Shower of Sparks": [
     "removal",

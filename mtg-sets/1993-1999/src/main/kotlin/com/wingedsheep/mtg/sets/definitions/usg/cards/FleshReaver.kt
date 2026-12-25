@@ -18,10 +18,7 @@ val FleshReaver = card("Flesh Reaver") {
         "damage to you."
 
     triggeredAbility {
-        trigger = Triggers.or(
-            Triggers.self.dealsDamage(Recipient.AnyCreature),
-            Triggers.self.dealsDamage(Recipient.Opponent)
-        )
+        trigger = Triggers.self.dealsDamage(Recipient.AnyOf(listOf(Recipient.AnyCreature, Recipient.Opponent)))
         effect = Effects.DealDamage(DynamicAmounts.triggerDamageAmount(), EffectTarget.Controller)
     }
 

@@ -18,7 +18,7 @@ val Retromancer = card("Retromancer") {
 
     triggeredAbility {
         trigger = Triggers.self.becomesTarget()
-        effect = Effects.DealDamage(3, EffectTarget.PlayerRef(Player.TriggeringPlayer))
+        effect = Effects.DealDamage(3, EffectTarget.PlayerRef(Player.ControllerOfCause))
     }
 
     metadata {

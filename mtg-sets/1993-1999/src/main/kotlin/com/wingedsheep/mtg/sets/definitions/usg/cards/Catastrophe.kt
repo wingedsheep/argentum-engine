@@ -4,6 +4,8 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.EffectChoice
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 val Catastrophe = card("Catastrophe") {
     manaCost = "{4}{W}{W}"
@@ -12,10 +14,15 @@ val Catastrophe = card("Catastrophe") {
     oracleText = "Destroy all lands or all creatures. Creatures destroyed this way can't be regenerated."
 
     spell {
-        effect = Effects.May(
-            effect = Effects.DestroyAll(GameObjectFilter.Land),
-            otherwise = Effects.DestroyAll(GameObjectFilter.Creature, noRegenerate = true),
-            prompt = "Destroy all lands? Choose No to destroy all creatures instead."
+        // Only creatures can't be regenerated, so a land that isn't one still can be.
+        val destroyLands = Effects.ForEachInGroup(GroupFilter(GameObjectFilter.Creature and GameObjectFilter.Land)) {
+            Effects.CantBeRegenerated(it)
+        } then Effects.DestroyAll(GameObjectFilter.Land)
+        effect = Effects.ChooseAction(
+            listOf(
+                EffectChoice("Destroy all lands", destroyLands),
+                EffectChoice("Destroy all creatures", Effects.DestroyAll(GameObjectFilter.Creature, noRegenerate = true))
+            )
         )
     }
 

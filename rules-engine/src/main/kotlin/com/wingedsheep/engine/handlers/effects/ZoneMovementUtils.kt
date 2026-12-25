@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.handlers.effects
 
+import com.wingedsheep.engine.mechanics.layers.Layer
+import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.engine.state.components.identity.PlayerComponent
 import com.wingedsheep.engine.replacement.OptionalReplacementQuestion
 import com.wingedsheep.engine.replacement.OptionalReplacements
@@ -406,9 +408,16 @@ object ZoneMovementUtils {
      * For effects that target multiple entities, the leaving entity is removed from
      * affectedEntities but the effect is kept alive for the remaining targets.
      * Effects that exclusively target the leaving entity are removed entirely.
+     *
+     * An effect that lasts while [entityId] itself stays on the battlefield ends here too, so the
+     * same card returning at once can't revive it (CR 611.2b). A control effect is left to
+     * `EndedDurationExpiryCheck`, which reports the change of controller as it ends.
      */
     fun removeFloatingEffectsTargeting(state: GameState, entityId: EntityId): GameState {
         val updatedEffects = state.floatingEffects.mapNotNull { original ->
+            if (original.sourceId == entityId && original.duration is Duration.WhileSourceOnBattlefield &&
+                original.effect.layer != Layer.CONTROL
+            ) return@mapNotNull null
             val floatingEffect = unpinIdentityTests(original, entityId)
             val modification = floatingEffect.effect.modification
             // The named attacker is a permanent reference too: a returned card is a new object.

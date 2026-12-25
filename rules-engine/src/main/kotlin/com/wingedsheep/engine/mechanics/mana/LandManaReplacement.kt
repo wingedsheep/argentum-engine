@@ -281,4 +281,9 @@ internal object LandManaReplacement {
  * True when the amount depends on the color the mana ability picks (Nykthos, Shrine to Nyx's
  * "devotion to that color"), so it must be sized per color rather than once.
  */
-internal fun DynamicAmount.readsChosenColor(): Boolean = this is DynamicAmount.DevotionTo && ofChosenColor
+internal fun DynamicAmount.readsChosenColor(): Boolean = when (this) {
+    is DynamicAmount.DevotionTo -> ofChosenColor
+    // A one-mana replacement caps the land's own amount: min(devotion to that color, 1).
+    is DynamicAmount.Min -> left.readsChosenColor() || right.readsChosenColor()
+    else -> false
+}

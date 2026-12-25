@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -23,8 +24,14 @@ val GildedDrake = card("Gilded Drake") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
+        resolvesWithIllegalTargets = true
         val t = target(TargetFilter.CreatureOpponentControls, optional = true)
-        effect = Effects.ExchangeControl(EffectTarget.Self, t, sacrificeSourceOnFailure = true)
+        effect = Effects.IfYouDo(
+            action = Effects.ExchangeControl(EffectTarget.Self, t),
+            then = Effects.Nothing,
+            otherwise = Effects.SacrificeTarget(EffectTarget.Self),
+            successCriterion = SuccessCriterion.ControlChanged
+        )
     }
 
     metadata {

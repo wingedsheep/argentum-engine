@@ -1,12 +1,17 @@
 package com.wingedsheep.rules.effects
 
+import com.wingedsheep.engine.core.OrderedResponse
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
 import com.wingedsheep.sdk.scripting.Duration
-import com.wingedsheep.sdk.scripting.costs.CostAtom
+import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.RemoveCardType
+import com.wingedsheep.sdk.scripting.TransformPermanent
+import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -17,7 +22,7 @@ class ConditionalEffectsTest : RulesTest({
         fact("half the current life total rounds up each time") {
             val source = you.controls(artifact {
                 activatedAbility {
-                    cost = Costs.PayLife(CostAtom.PayLife.HALF_LIFE_ROUNDED_UP)
+                    cost = Costs.PayLife(DynamicAmounts.lifeTotal(Player.You) divRoundedUp 2)
                     effect = Effects.AddCounters(CounterType.CHARGE, 1, EffectTarget.Self)
                 }
             })
@@ -27,14 +32,29 @@ class ConditionalEffectsTest : RulesTest({
                 you.life shouldBe remaining
             }
         }
+        fact("another fraction, rounded down") {
+            you.activates(you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.PayLife(DynamicAmounts.lifeTotal(Player.You) / 3)
+                    effect = Effects.Nothing
+                }
+            }))
+            you.life shouldBe 14
+        }
     }
 
-    section("An exchange with a sacrifice on failure") {
+    section("An ability that still resolves if its target becomes illegal") {
         val trader = creature(3, 3) {
             triggeredAbility {
                 trigger = Triggers.self.enters()
+                resolvesWithIllegalTargets = true
                 val other = target(TargetFilter.CreatureOpponentControls, optional = true)
-                effect = Effects.ExchangeControl(EffectTarget.Self, other, sacrificeSourceOnFailure = true)
+                effect = Effects.IfYouDo(
+                    Effects.ExchangeControl(EffectTarget.Self, other),
+                    then = Effects.Nothing,
+                    otherwise = Effects.SacrificeTarget(EffectTarget.Self),
+                    successCriterion = SuccessCriterion.ControlChanged
+                )
             }
         }
 
@@ -56,6 +76,24 @@ class ConditionalEffectsTest : RulesTest({
             mine.inGraveyard shouldBe true
         }
 
+        rule("608.2b", "a target that is still there but illegal isn't exchanged") {
+            val theirs = opponent.controls(creature(2, 2))
+            val mine = you.resolves(trader)
+            chooseTargets(theirs)
+            opponent.does(theirs) { Effects.GrantKeyword(Keyword.HEXPROOF, it) }
+            resolve()
+            theirs.controller shouldBe opponent
+            mine.inGraveyard shouldBe true
+        }
+        rule("701.21a", "a source its controller has lost isn't sacrificed") {
+            val theirs = opponent.controls(creature(2, 2))
+            val mine = you.resolves(trader)
+            chooseTargets(theirs)
+            opponent.does(mine) { Effects.GainControl(it) }
+            resolve()
+            mine.controller shouldBe opponent
+            theirs.controller shouldBe opponent
+        }
         fact("declining the exchange also sacrifices the source") {
             opponent.controls(creature(2, 2))
             val mine = you.resolves(trader)
@@ -76,6 +114,28 @@ class ConditionalEffectsTest : RulesTest({
             forest.types shouldBe setOf("ENCHANTMENT")
             you.casts(creature(1, 1))
             forest.types shouldBe setOf("LAND", "Forest")
+        }
+        rule("205.1a", "becoming only an enchantment takes every other card type and its subtypes") {
+            val golem = you.controls(creature(2, 2, type = "Artifact Creature — Golem"))
+            you.does(golem) {
+                val onlyEnchantment = TransformPermanent(setCardTypes = setOf("ENCHANTMENT"), filter = GroupFilter.source())
+                Effects.GrantStaticAbility(onlyEnchantment, it, Duration.UntilCreatureSpellCast, gainsAbility = false)
+            }
+            golem.types shouldBe setOf("ENCHANTMENT")
+            you.casts(creature(1, 1))
+            golem.types shouldBe setOf("ARTIFACT", "CREATURE", "Golem")
+        }
+        fact("granted abilities of every kind end too") {
+            val bear = you.controls(creature(2, 2))
+            you.does(bear) {
+                val gain = ActivatedAbility(cost = Costs.Free, effect = Effects.GainLife(1))
+                val upkeep = TriggeredAbility.create(Triggers.you.beginningOf(Step.UPKEEP), Effects.GainLife(1))
+                Effects.GrantActivatedAbility(gain, it, Duration.UntilCreatureSpellCast) then
+                    Effects.GrantTriggeredAbility(upkeep, it, Duration.UntilCreatureSpellCast)
+            }
+            state.grantedActivatedAbilities.size to state.grantedTriggeredAbilities.size shouldBe (1 to 1)
+            you.casts(creature(1, 1))
+            state.grantedActivatedAbilities.size to state.grantedTriggeredAbilities.size shouldBe (0 to 0)
         }
         fact("both type changes survive cleanup and end on the next creature cast") {
             val bear = you.controls(creature(2, 2))
@@ -121,6 +181,27 @@ class ConditionalEffectsTest : RulesTest({
             you.canCast(top) shouldBe true
             you.does(Effects.ShuffleLibrary())
             illegal { you.casts(top, paying = "") }
+        }
+        fact("leaving the card on top while looking at it keeps the permission") {
+            val top = you.hasOnTopOfLibrary(expensive)
+            you.does(grant)
+            you.does(Patterns.Library.scry(1))
+            choose()
+            while (decision != null) choose(top)
+            you.library.first() shouldBe top
+            you.canCast(top) shouldBe true
+        }
+        fact("putting the cards back in any order keeps it only for the card still on top") {
+            for (stays in listOf(true, false)) {
+                val below = you.hasOnTopOfLibrary(expensive)
+                val top = you.hasOnTopOfLibrary(expensive)
+                you.does(grant)
+                you.does(Patterns.Library.lookAtTopAndReorder(2))
+                val order = if (stays) listOf(top, below) else listOf(below, top)
+                answer(OrderedResponse(decision!!.id, order.map { it.id }))
+                you.library.take(2) shouldBe order
+                you.canCast(top) shouldBe stays
+            }
         }
         fact("covering and uncovering the card does not reactivate the permission") {
             val top = you.hasOnTopOfLibrary(expensive)

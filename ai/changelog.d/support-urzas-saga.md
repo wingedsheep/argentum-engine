@@ -1,1 +1,0 @@
-- #TBD Draft bots have ratings for all 330 nonbasic cards in Urza’s Saga and deck plans for all ten color pairs. The AI recognizes simultaneous free plays, hostile upkeep costs and Auras that reward dealing damage. It can hold a temporary sacrifice ability when no permanent can use it.

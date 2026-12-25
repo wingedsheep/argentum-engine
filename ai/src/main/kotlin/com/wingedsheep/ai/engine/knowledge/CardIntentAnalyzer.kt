@@ -3677,6 +3677,16 @@ object CardIntentAnalyzer {
         }
     }
 
+    /** The same counter on either side can pay us in tokens when the bearer dies. */
+    internal fun rewardsMarkedDeath(source: CardDefinition, type: CounterType): Boolean =
+        source.script.triggeredAbilities.any { ability ->
+            val death = ability.trigger as? EventPattern.ZoneChangeEvent ?: return@any false
+            death.from == Zone.BATTLEFIELD && death.to == Zone.GRAVEYARD &&
+                death.filter.statePredicates.any { it is StatePredicate.HasCounter && it.counterType == type } &&
+                (ability.effect as? CreateTokenEffect)?.count ==
+                    com.wingedsheep.sdk.dsl.DynamicAmounts.countersOnTriggering(type)
+        }
+
     /**
      * What putting a marker counter on another permanent is for, when only [source]'s other abilities
      * say ([TargetPolarityAnalyzer.markerCounterPolarity]). "Put a fate counter on another target
@@ -3693,16 +3703,6 @@ object CardIntentAnalyzer {
      * "Put a spore counter on each Fungus" beside "+1/+1 for each spore counter on it" (Thelon of
      * Havenwood) is the growth a +1/+1 counter on each of them would be.
      */
-    /** The same counter on either side can pay us in tokens when the bearer dies. */
-    internal fun rewardsMarkedDeath(source: CardDefinition, type: CounterType): Boolean =
-        source.script.triggeredAbilities.any { ability ->
-            val death = ability.trigger as? EventPattern.ZoneChangeEvent ?: return@any false
-            death.from == Zone.BATTLEFIELD && death.to == Zone.GRAVEYARD &&
-                death.filter.statePredicates.any { it is StatePredicate.HasCounter && it.counterType == type } &&
-                (ability.effect as? CreateTokenEffect)?.count ==
-                    com.wingedsheep.sdk.dsl.DynamicAmounts.countersOnTriggering(type)
-        }
-
     private fun markerCounterTags(source: CardDefinition?, leaves: List<Effect>, requirements: List<TargetRequirement>): Set<IntentTag> {
         if (source == null) return emptySet()
         val tags = HashSet<IntentTag>()

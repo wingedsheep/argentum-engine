@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardDestination
+import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.scripting.references.Player
 
 val PlanarBirth = card("Planar Birth") {
@@ -18,7 +19,7 @@ val PlanarBirth = card("Planar Birth") {
     spell {
         effect = Effects.Pipeline {
             val lands = gather(Zone.GRAVEYARD, Player.Each, GameObjectFilter.BasicLand)
-            move(lands, CardDestination.ToZone(Zone.BATTLEFIELD), tappedIf = GameObjectFilter.Any, underOwnersControl = true)
+            move(lands, CardDestination.ToZone(Zone.BATTLEFIELD, placement = ZonePlacement.Tapped), underOwnersControl = true)
         }
     }
 
