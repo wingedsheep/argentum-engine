@@ -57,7 +57,7 @@ where QUERY:
 
 # Tests live in several modules now — scripts/test-class finds the file and runs only its module's
 # test task, which is also the fast path: just that module's compilation has to be up to date.
-# Run a specific test class (e.g., just test-class CreatureStatsTest)
+# Run a specific test class (e.g., just test-class StateBasedActionsTest)
 [group: 'build']
 test-class CLASS *ARGS:
     scripts/test-class "{{CLASS}}" {{ARGS}}

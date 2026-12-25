@@ -138,7 +138,7 @@ One `Plan` subagent reads `$RUN/findings/*` and writes `$RUN/plan.md`. Prompt it
     category / severity / evidence (findings file + log turn)
     root cause: <file:line>
     fix: <approach — composition first; which skill: add-feature, add-card, or a plain fix>
-    test: <the failing test that proves it — scenario test, AI unit test/puzzle, or manual UI check>
+    test: <the failing test that proves it — `rules-suite` rule, AI unit test/puzzle, or manual UI check>
     status: todo
   ```
 - Return the ordered titles only.
@@ -158,10 +158,10 @@ Strictly sequential: **at most one implementation in flight and one Gradle build
   that worktree; use `/usr/bin/git` there (the rtk rewrite trips the worktree guard).
 - Follow the matching skill (`add-feature` for engine/SDK/AI/server/client capability, `add-card` for a
   card's definition) and the AGENTS.md hard rules — SDK reference + `just sdk-index` on SDK changes,
-  `ai/changelog.d/<branch>.md` entry for AI behaviour changes, Help wiki for user-facing changes, one test file per
-  card.
-- **Reproduce first**: a test that fails before the fix and passes after (a `<Card>ScenarioTest`, an
-  engine/mechanic test, an AI decision test or puzzle). A UI fix gets the manual UI check from
+  `ai/changelog.d/<branch>.md` entry for AI behaviour changes, Help wiki for user-facing changes.
+- **Reproduce first**: a test that fails before the fix and passes after: for an engine bug, a rule in the
+  [`rules-suite`](../../../rules-suite/README.md) with a tiny inline card, in the spec that owns the area (not a
+  per-card test); for a misplay, an AI decision test or puzzle. A UI fix gets the manual UI check from
   `LOOP_PR_PROTOCOL` in `scripts/loop-lib.sh` instead, screenshots in the PR body.
 - Gate with `just loop-gate` (`--rebless` if card goldens move); never `just build`/`just test`.
 - Commit, push, open the PR titled `[agent-loop: <MODEL_ID>] <house-style title>` (resolve `<MODEL_ID>`

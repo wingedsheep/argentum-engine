@@ -137,7 +137,7 @@ The rules engine is typically used by the `mtg-api` module, which orchestrates t
     *   **Implement Executor/Handler:** Create the corresponding logic in `rules-engine/src/main/kotlin/.../handlers/` (e.g., `MyNewEffectExecutor.kt`).
     *   **Register Executor/Handler:** Add the new executor/handler to the appropriate registry (`EffectExecutorRegistry`, `ActionHandlerRegistry`).
     *   **Define Card:** Implement the card in `mtg-sets` using the new SDK types.
-    *   **Test:** Write scenario tests in `mtg-sets/<era>/tests/src/test/kotlin/.../scenarios/` — the era module mirroring the card's own (`just where <SET>`). Engine-level tests stay in `rules-engine/src/test/kotlin/.../scenarios/`.
+    *   **Test:** Add rules for the new behaviour to the [`rules-suite`](../../rules-suite/README.md), in the spec that owns the rules area. The card itself needs no test.
 
 ### Modifying Core Rules:
 
@@ -149,9 +149,9 @@ The rules engine is typically used by the `mtg-api` module, which orchestrates t
 
 ### Testing:
 
-*   Write comprehensive unit tests for individual components, handlers, and executors.
-*   Write integration tests using `ScenarioTestBase` to simulate complex game interactions.
-*   Ensure a high level of test coverage, especially for concurrency, edge cases, and rule interactions.
+*   Every engine feature and bug fix gets a rule in the [`rules-suite`](../../rules-suite/README.md), played through the real action pipeline with a tiny inline card. Run it with `just test-suite`.
+*   Cover the whole rule: edge cases, timing and interactions, not just the happy path.
+*   Tests in `rules-engine` itself are for internals no game action can show, such as serialization and performance guards.
 
 ---
 

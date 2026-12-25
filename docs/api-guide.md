@@ -243,6 +243,9 @@ When you add anything to the SDK, update
 [`card-sdk-language-reference.md`](card-sdk-language-reference.md) in the same change — it's the
 canonical catalog and rots fast otherwise.
 
+Test the new behaviour with a rule in the [`rules-suite`](../rules-suite/README.md), in the same change. Cards made
+of existing features need no test.
+
 ---
 
 ## 4. Running the Project
@@ -257,9 +260,10 @@ just server                         # start game-server on :8080 (Spring Boot)
 just client                         # start web-client dev server on :5173 (Vite)
 
 just test                           # all tests
-just test-rules                     # rules-engine only
+just test-suite                     # the rules suite: every keyword and SDK building block
+just test-rules                     # rules-engine tests + every card scenario
 just test-server                    # game-server only
-just test-class CreatureStatsTest   # a single class (matches across modules)
+just test-class StateBasedActionsTest   # a single class (matches across modules)
 ```
 
 The game-server reloads card sets on restart. The web-client connects to the local backend
