@@ -829,10 +829,19 @@ object LimitedCardRater {
         // An exile into a pile the card may cast from (Maralen, Rona) is the dig it splits into two abilities.
         val pileCast = card?.let { CardIntentAnalyzer.pileCastTags(listOf(it.script) + it.cardFaces.map { face -> face.script }) }.orEmpty()
         val tags = CardIntentAnalyzer.pipelineTags(root, turnAhead, pileCast = pileCast)
+        // Chosen permanents returned to hand together (Turbulent Dreams, Churning Eddy): the
+        // single-target bounce, once — a save when only our own can be chosen (Paradoxical Outcome).
+        val bounce = if (EffectWalker.leaves(root).any {
+                it is MoveCollectionEffect && CardIntentAnalyzer.bouncesChosenTargets(it, root, targets)
+            }
+        ) {
+            if (TargetPolarityAnalyzer.permanentSlots(targets).all { TargetPolarityAnalyzer.isOwnSide(targets[it]) }) OWN_BOUNCE_SCORE
+            else BOUNCE_SCORE
+        } else 0.0
         val flashbackTutor = targets.any { it is TargetPlayer } &&
             TargetPolarityAnalyzer.flashbackTutorSlot(EffectWalker.leaves(root), targets) != null
-        if (tags.isEmpty() && !flashbackTutor) return reanimation
-        var score = reanimation
+        if (tags.isEmpty() && !flashbackTutor) return reanimation + bounce
+        var score = reanimation + bounce
         if (IntentTag.REMOVAL in tags) score += DESTROY_SCORE
         if (IntentTag.DRAW in tags) score += DRAW_PER_CARD
         // Cards off the top to play this turn only (Act on Impulse): a card drawn, less the ones
@@ -995,10 +1004,10 @@ object LimitedCardRater {
                 // "Exile target creature you control" into a linked pile: a stash, worth a blink.
                 CardIntentAnalyzer.isOwnStash(effect, targets) -> 0.3
                 // "Return target permanent you control to its owner's hand": a save, not a bounce of theirs.
-                CardIntentAnalyzer.bouncesOurOwnPermanent(effect, targets) -> 0.3
+                CardIntentAnalyzer.bouncesOurOwnPermanent(effect, targets) -> OWN_BOUNCE_SCORE
                 effect.byDestruction -> DESTROY_SCORE     // destroy
                 effect.destination == Zone.EXILE -> 1.6    // exile (better than destroy)
-                effect.destination == Zone.HAND -> 0.8     // bounce
+                effect.destination == Zone.HAND -> BOUNCE_SCORE
                 effect.destination == Zone.LIBRARY -> 1.0  // tuck
                 else -> 0.3
                 }
@@ -1250,6 +1259,9 @@ object LimitedCardRater {
     private const val EDICT_SCORE = 1.2
 
     private const val DESTROY_SCORE = 1.5
+    private const val BOUNCE_SCORE = 0.8
+    /** Our own permanent returned to hand: a save or a re-buy, not an answer. */
+    private const val OWN_BOUNCE_SCORE = 0.3
     /** A reveal-until mill: past a fixed mill's 0.4 cap only in depth, which Limited rarely cashes in. */
     private const val REVEAL_UNTIL_MILL_SCORE = 0.4
     private const val LIFE_LOSS_SCORE = 0.2

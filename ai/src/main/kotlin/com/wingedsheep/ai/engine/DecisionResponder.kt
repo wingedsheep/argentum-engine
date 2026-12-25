@@ -1,5 +1,8 @@
 package com.wingedsheep.ai.engine
 
+import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
+import com.wingedsheep.engine.state.components.stack.TargetsComponent
+import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
 import com.wingedsheep.ai.engine.advisor.AdvisorDecisionContext
 import com.wingedsheep.ai.engine.advisor.CardAdvisorRegistry
 import com.wingedsheep.ai.engine.budget.BudgetPolicy
@@ -1712,8 +1715,9 @@ class DecisionResponder(
             val ranked = rankCardsContextual(state, decision.objects, playerId, wantToKeep = true, drawnLater = true)
             return OrderedResponse(decision.id, ranked)
         }
-        // For blocker ordering: kill the most threatening blocker first
         val projected = state.projectedState
+        copiesBeingOrdered(state, decision)?.let { return orderCopies(state, decision, it, playerId) }
+        // For blocker ordering: kill the most threatening blocker first
         val ordered = decision.objects.sortedByDescending { entityId ->
             val power = projected.getPower(entityId) ?: 0
             val toughness = projected.getToughness(entityId) ?: 0
@@ -1728,6 +1732,58 @@ class DecisionResponder(
             threat
         }
         return OrderedResponse(decision.id, ordered)
+    }
+
+    /** The copies [decision] orders (Radiate, Zada), or null when it orders something else. */
+    private fun copiesBeingOrdered(state: GameState, decision: OrderObjectsDecision): CopyForPossibleTargetsContinuation? =
+        (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
+            ?.answer as? CopyForPossibleTargetsContinuation
+
+    /**
+     * Copies of one spell or ability, one per target, first to resolve first. A copy that helps its
+     * target resolves on our side first. Any other resolves on opponents first, then their
+     * permanents, then ours, and on us last: if a burn copy ends the game, ours should still be
+     * waiting. The best permanents go first within each group.
+     */
+    private fun orderCopies(
+        state: GameState,
+        decision: OrderObjectsDecision,
+        copies: CopyForPossibleTargetsContinuation,
+        playerId: EntityId,
+    ): DecisionResponse {
+        val projected = state.projectedState
+        val opponents = state.getOpponents(playerId).toSet()
+        val helps = copiedSlots(state, copies.originalId).let { slots ->
+            slots.isNotEmpty() && slots.all { it == TargetPolarity.BENEFICIAL }
+        }
+        fun group(id: EntityId): Int {
+            val player = id in state.turnOrder
+            val ours = (if (player) id else projected.getController(id)) !in opponents
+            return when {
+                helps -> if (ours) 0 else 1
+                id == playerId -> 4
+                player -> if (ours) 3 else 0
+                else -> if (ours) 2 else 1
+            }
+        }
+        fun value(id: EntityId): Double =
+            if (id in state.turnOrder) -state.lifeTotal(id).toDouble()
+            else state.getEntity(id)?.get<CardComponent>()
+                ?.let { BoardPresence.permanentValue(state, projected, id, it, intents) } ?: 0.0
+        return OrderedResponse(
+            decision.id, decision.objects.sortedWith(compareBy(::group).thenByDescending(::value)),
+        )
+    }
+
+    /** What the copied object [id] does to each of its targets. */
+    private fun copiedSlots(state: GameState, id: EntityId): List<TargetPolarity> {
+        val original = state.getEntity(id) ?: return emptyList()
+        val requirements = original.get<TargetsComponent>()?.targetRequirements.orEmpty()
+        original.get<TriggeredAbilityOnStackComponent>()
+            ?.let { return intents.effectTargetPolarities(it.effect, requirements, it.sourceName) }
+        original.get<ActivatedAbilityOnStackComponent>()
+            ?.let { return intents.effectTargetPolarities(it.effect, requirements, it.sourceName) }
+        return original.get<CardComponent>()?.let { intents.spellTargetPolarities(it.name) }.orEmpty()
     }
 
     // ── Split piles ──────────────────────────────────────────────────────
