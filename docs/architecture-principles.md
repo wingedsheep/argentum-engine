@@ -40,7 +40,7 @@ design decisions made, and the reasoning behind them.
    - [4.3 Zustand Slice Architecture](#43-zustand-slice-architecture)
    - [4.4 Intent Capture, Not Computation](#44-intent-capture-not-computation)
 5. [Testing: Multi-Layered Verification](#5-testing-multi-layered-verification)
-   - [5.1 Unit and Integration Tests (Engine Layer)](#51-unit-and-integration-tests-engine-layer)
+   - [5.1 The Rules Suite (Engine Layer)](#51-the-rules-suite-engine-layer)
    - [5.2 Scenario Tests (Card Interaction Layer)](#52-scenario-tests-card-interaction-layer)
    - [5.3 End-to-End Tests with Dev Scenario API (Full Stack Layer)](#53-end-to-end-tests-with-dev-scenario-api-full-stack-layer)
 
@@ -2098,32 +2098,39 @@ of card interactions, complex rules edge cases, and a full client-server pipelin
 tests must be fast, deterministic, and focused. The engine addresses this with three test layers,
 each answering a different question.
 
-### 5.1 Unit and Integration Tests (Engine Layer)
+### 5.1 The Rules Suite (Engine Layer)
 
-**Question: Does the engine implement individual rules correctly?**
+**Question: Does the engine implement the rules correctly?**
 
-Engine-level tests use Kotest's FunSpec with a `GameTestDriver` that wraps the `ActionProcessor`:
+The [`rules-suite`](../rules-suite/README.md) module is the primary verification of engine behaviour. It tests every
+keyword and every SDK building block once, organised by rules area, with the smallest inline card that shows the
+behaviour:
 
 ```kotlin
-class CreatureStatsTest : FunSpec({
-    test("Giant Growth gives +3/+3 until end of turn") {
-        val driver = GameTestDriver()
-        // ... setup, cast Giant Growth, assert stats
-    }
-})
+rule("702.2c", "one damage is lethal when a trampler assigns damage") {
+    val rhino = you.controls(creature(4, 4, Keyword.TRAMPLE, Keyword.DEATHTOUCH))
+    val wall = opponent.controls(creature(0, 5))
+    attack(rhino)
+    block(wall to rhino)
+    assign(rhino, wall to 1, opponent to 3)
+    opponent.life shouldBe 17
+}
 ```
 
-These tests run in milliseconds against the pure functional engine — no server, no network, no UI.
-They verify individual mechanics (damage, combat, triggered abilities, state-based actions) in
-isolation. Because the engine is a pure function `(GameState, GameAction) -> ExecutionResult`, tests
-can construct any `GameState` directly and assert against the output state — no mocking required.
+Every move goes through the real `ActionProcessor`: no server, no network, no mocks. The suite also checks each move
+against what the engine offers as legal, and fails when a keyword or SDK type has no test. Every new engine feature
+and every engine bug fix adds a rule here.
+
+Tests in `rules-engine` itself, usually on a `GameTestDriver`, cover what no game action can show: serialization,
+algorithms, performance guards.
 
 ### 5.2 Scenario Tests (Card Interaction Layer)
 
 **Question: Does each card work correctly in realistic game situations?**
 
-Scenario tests are the primary verification for card correctness, and they live in the engine
-(`rules-engine`, package `com.wingedsheep.engine.scenarios`). They use
+A card composed of existing features gets no test: the rules suite covers the features, and the snapshot and lint
+nets cover the card. The per-card scenario tests under `mtg-sets/<era>/tests` predate the suite; they are kept and
+still run in CI, but not added to. They use
 `com.wingedsheep.engine.support.ScenarioTestBase` (in `rules-engine/src/testFixtures`), which
 provides a declarative builder for constructing specific board states. (`GameTestDriver`, alongside it,
 is the live-game alternative when a test needs the real turn/priority flow.)
@@ -2173,7 +2180,6 @@ class GravediggerScenarioTest : ScenarioTestBase() {
   instantiates entities with full `CardComponent` data, and wires static abilities via
   `StaticAbilityHandler` — exactly as the real engine would.
 
-Each card typically has one or more scenario tests covering its main functionality and edge cases.
 The `TestGame` wrapper returned by the builder is a thin layer over the real `ActionProcessor` — no
 mocked engine, no faked rules.
 

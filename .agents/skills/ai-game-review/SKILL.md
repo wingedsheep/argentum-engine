@@ -122,7 +122,8 @@ issue, one fresh `general-purpose` subagent, prompted with the issue block, `$RU
 - **Reproduce first**: rebuild the position from the log as an AI decision test under
   `ai/src/test/kotlin/com/wingedsheep/ai/engine/` (or a puzzle in `ai/.../puzzles/PuzzleCatalog.kt`)
   that fails before the fix and passes after. The AI must clearly prefer the better play — don't trade
-  one judgment call for another. Engine bugs get a scenario/engine test instead.
+  one judgment call for another. Engine bugs get a rule in the
+  [`rules-suite`](../../../rules-suite/README.md) instead.
 - Follow the matching skill and AGENTS.md hard rules — notably the `ai/changelog.d/<branch>.md` entry for an AI
   behaviour change (`- #<pr> <what the AI now does differently>`; add the PR number after opening it).
 - Gate with `just loop-gate`; never `just build`/`just test`.

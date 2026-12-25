@@ -27,7 +27,7 @@ waiting on.
 | Agent-loop unit, before opening its PR | `just loop-gate` (diff-based; CI runs the full suite) |
 | Card using only existing effects | `just build` |
 | New or changed engine behavior | `just test-suite` while working (every engine feature), then `just test` |
-| Engine-only | `just test-rules` (engine tests + every card scenario) |
+| Engine-only | `just test-suite` and `just test-rules` (engine tests + every card scenario; it does not run the rules suite) |
 | One set's card scenarios | `just test-scenarios <era>` (`just where <SET>` gives the era) |
 | Server/DTO/masking | `just test-server` |
 | AI advisors / draft heuristics | `just test-ai` |
@@ -103,7 +103,9 @@ appears in your diff. If it doesn't, it isn't yours.
 
 The **engine is the source of truth**, so its behaviour is proven in the [`rules-suite`](../../../rules-suite/README.md):
 one rule per behaviour, organised by rules area. A full run (`just test-suite`) also fails when a keyword or SDK
-type has no test. New features go there; cards composed of existing features get no test. The per-card
+type has no test, or when a real card sets an SDK option no test sets. That last one can hit a card-only change, and
+`just loop-gate` runs the suite only when engine or SDK main sources changed, so CI may be the first to report it: add
+the missing rule. New features go there; cards composed of existing features get no test. The per-card
 scenario tests under `mtg-sets/<era>/tests` are kept, not added to.
 
 `game-server` tests cover only genuine game-server concerns: state masking, DTO transformation, and

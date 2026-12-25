@@ -157,7 +157,7 @@ You never need to memorise which era a set is in:
 
 ```bash
 just where MRD              # -> mtg-sets/2003-2007/... and its tests/ child
-just test-class MyrIncubatorScenarioTest   # finds the file, runs only its module
+just test-class BoseijuWhoSheltersAllScenarioTest   # finds the file, runs only its module
 just test-scenarios 2003-2007              # one era; bare `just test-scenarios` runs all of them
 ```
 

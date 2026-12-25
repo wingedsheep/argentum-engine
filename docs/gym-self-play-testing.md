@@ -305,7 +305,8 @@ Source of truth for these shapes:
 A self-play bug is only worth as much as its reproduction. Once you isolate one:
 
 1. Note the minimal board state right before the broken action (from the observation).
-2. Reproduce it as a Kotest **scenario test** (`ScenarioTestBase`) or a **manual scenario JSON**, not
-   another self-play run — see [`add-card`](../.claude/skills) conventions and existing
-   `rules-engine` scenario tests.
-3. Fix the card/engine, and leave the scenario test behind so it can't regress.
+2. Reproduce it, not with another self-play run: an engine bug as a failing rule in the
+   [`rules-suite`](../rules-suite/README.md), with the smallest inline card that shows it. A **manual scenario
+   JSON** helps to look at the board in the app, but it isn't a regression test.
+3. Fix the card/engine, and leave the rule behind so it can't regress. A mistake in one card's definition needs
+   no test of its own; the card's snapshot shows the fix.

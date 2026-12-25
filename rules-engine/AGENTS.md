@@ -7,9 +7,14 @@ specific cards.
 ## Build & Test
 
 ```bash
-just test-rules                                    # All rules-engine tests
-just test-class CreatureStatsTest                  # Specific test class
+just test-suite                                    # The rules suite: every keyword and SDK building block
+just test-rules                                    # This module's tests + every card scenario (not the suite)
+just test-class PlayerTallyTest                    # Specific test class
 ```
+
+Engine behaviour is tested in the [`rules-suite`](../rules-suite/README.md) module: every new feature and every bug
+fix gets a rule there. Tests in this module are for internals no game action can show (serialization, performance
+guards, kernel boundaries).
 
 ## Where to look
 
