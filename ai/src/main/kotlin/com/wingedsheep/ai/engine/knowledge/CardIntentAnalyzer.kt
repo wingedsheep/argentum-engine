@@ -3583,7 +3583,9 @@ object CardIntentAnalyzer {
             // Tetravites back: the source's own creations, wherever they now sit, are its upkeep or
             // its drawback — never an answer to anyone's board.
             if (StatePredicate.CreatedBySource in filter.statePredicates) continue
-            if (filter.controllerPredicate == ControllerPredicate.ControlledByYou && eachPlayer != null) continue
+            // An upkeep loop over the active player evaluates "you control" for that player
+            // (Noetic Scales). It can clear the opposing board just as it can clear ours.
+            if (filter.controllerPredicate == ControllerPredicate.ControlledByYou && eachPlayer != Player.ActivePlayer) continue
             groups[leaf.storeAs] = true
             // "Exile all attacking creatures target player controls" (Settle the Wreckage) answers
             // the player you point it at — one-sided, like a target-opponent gather.

@@ -73,6 +73,10 @@ class CardIntentAnalyzerTest : ScenarioTestBase() {
             intentOf("Wild Dogs").tags shouldContain IntentTag.CONTROL_TRANSFER
         }
 
+        test("returning the active player's creatures each upkeep can sweep either side") {
+            intentOf("Noetic Scales").tags shouldContain IntentTag.SWEEPER
+        }
+
         test("a simultaneous put from hand includes our own free play") {
             intentOf("Show and Tell").tags shouldContain IntentTag.FREE_SPELL
         }
