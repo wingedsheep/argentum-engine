@@ -4,17 +4,24 @@ import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
+import com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.model.EntityId
 
 /**
  * Whether [entityId] is an Aura now, off the projection: a permanent can become one (the Licids) or
- * stop being one. What has no projection is judged by its printed type line.
+ * stop being one. Only visible attachments can fall back to their printed type line.
  */
 fun isAura(state: GameState, projected: ProjectedState, entityId: EntityId): Boolean =
     if (projected.getProjectedValues(entityId) != null) projected.hasSubtype(entityId, Subtype.AURA.value)
-    else state.getEntity(entityId)?.get<CardComponent>()?.typeLine?.isAura == true
+    else isUnprojectedAura(state, entityId)
+
+/** Phased-out Auras remain in the attachment index but don't enchant their hosts until they phase in. */
+internal fun isUnprojectedAura(state: GameState, entityId: EntityId): Boolean {
+    val attachment = state.getEntity(entityId) ?: return false
+    return !attachment.has<PhasedOutComponent>() && attachment.get<CardComponent>()?.typeLine?.isAura == true
+}
 
 /** [isModified] over a finished projection. */
 fun isModified(state: GameState, projected: ProjectedState, entityId: EntityId): Boolean =
