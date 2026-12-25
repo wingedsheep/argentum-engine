@@ -588,6 +588,7 @@ Alliance of Arms
 Allied Assault
 Allied Reinforcements
 Allies at Last
+Allosaurus Rider
 Alloy Animist
 Alloy Golem
 Alloy Myr
@@ -1149,6 +1150,7 @@ Arctic Foxes
 Arctic Nishoba
 Arctic Treeline
 Arctic Wolves
+Arcum Dagsson
 Arcum's Sleigh
 Arcum's Weathervane
 Arcum's Whistle
@@ -1536,6 +1538,7 @@ Auriok Sunchaser
 Auriok Survivors
 Auriok Transfixer
 Aurochs
+Aurochs Herd
 Auron's Inspiration
 Auron, Venerated Guardian
 Aurora Awakener
@@ -1782,12 +1785,15 @@ Balduvian Bears
 Balduvian Berserker
 Balduvian Conjurer
 Balduvian Dead
+Balduvian Fallen
 Balduvian Frostwaker
 Balduvian Horde
 Balduvian Hydra
+Balduvian Rage
 Balduvian Shaman
 Balduvian Trading Post
 Balduvian War-Makers
+Balduvian Warlord
 Balefang the Unslayable
 Balefire Dragon
 Balefire Liege
@@ -2562,6 +2568,7 @@ Blitzball Stadium
 Blizzard
 Blizzard Brawl
 Blizzard Elemental
+Blizzard Specter
 Bloated Contaminator
 Bloated Processor
 Bloated Toad
@@ -3328,6 +3335,7 @@ Built to Last
 Built to Smash
 Bulette
 Bulk Up
+Bull Aurochs
 Bull Cerodon
 Bull Elephant
 Bull Hippo
@@ -5072,6 +5080,7 @@ Courtly Provocateur
 Covenant of Blood
 Covenant of Minds
 Cover of Darkness
+Cover of Winter
 Covert Cutpurse
 Covert Operative
 Covert Technician
@@ -6350,6 +6359,7 @@ Diabolic Servitude
 Diabolic Tutor
 Diabolic Vision
 Diamond City
+Diamond Faerie
 Diamond Kaleidoscope
 Diamond Knight
 Diamond Mare
@@ -8603,6 +8613,7 @@ Fearsome Goblin Pair
 Fearsome Temper
 Feast of Blood
 Feast of Dreams
+Feast of Flesh
 Feast of Succession
 Feast of Worms
 Feast of the Unicorn
@@ -9545,6 +9556,7 @@ Frostfist Strider
 Frostpeak Yeti
 Frostpyre Arcanist
 Frostveil Ambush
+Frostweb Spider
 Frostwielder
 Frostwind Invoker
 Frozen Aether
@@ -9624,6 +9636,7 @@ Fury
 Fury Charm
 Fury Sliver
 Fury Storm
+Fury of the Horde
 Furyblade Vampire
 Furyborn Hellkite
 Furycalm Snarl
@@ -9790,6 +9803,7 @@ Garruk, Savage Herald
 Garruk, Unleashed
 Garruk, Veiled Butcher
 Gary Clone
+Garza Zol, Plague Queen
 Garza's Assassin
 Gas Guzzler
 Gaseous Anomaly
@@ -10473,6 +10487,7 @@ Goblin Fireslinger
 Goblin Firestarter
 Goblin Flotilla	intent: PayOrSufferEffect
 Goblin Freerunner
+Goblin Furrier
 Goblin Gardener
 Goblin Gathering
 Goblin Gaveleer
@@ -10897,6 +10912,7 @@ Greater Good
 Greater Mossdog
 Greater Realm of Preservation
 Greater Sandwurm
+Greater Stone Spirit
 Greater Tanuki
 Greater Werewolf
 Greatsword
@@ -12224,7 +12240,7 @@ Hungry Mist
 Hungry Ridgewolf
 Hungry Spriggan
 Hungry for More
-Hunt Down	polarity: ForceBlockEffect
+Hunt Down
 Hunt for Specimens
 Hunt the Hunter
 Hunt the Weak
@@ -12835,6 +12851,7 @@ Into the Fire
 Into the Flood Maw
 Into the Maw of Hell
 Into the Night
+Into the North
 Into the Pit
 Into the Roil
 Into the Story
@@ -13327,6 +13344,7 @@ Joiner Adept
 Joint Assault
 Joint Exploration
 Jokulhaups
+Jokulmorder
 Jolene, Plundering Pugilist
 Jolene, the Plunder Queen
 Jolly Gerbils
@@ -13583,7 +13601,9 @@ Karoo
 Karoo Meerkat
 Karplusan Forest
 Karplusan Giant
+Karplusan Minotaur
 Karplusan Strider
+Karplusan Wolverine
 Karplusan Yeti
 Karrthus, Tyrant of Jund
 Karsus Depthguard
@@ -13936,6 +13956,7 @@ Kjeldoran Pride
 Kjeldoran Royal Guard
 Kjeldoran Skycaptain
 Kjeldoran Skyknight
+Kjeldoran War Cry
 Kjeldoran Warrior
 Klauth's Will
 Klauth, Unrivaled Ancient
@@ -15011,6 +15032,7 @@ Louisoix's Sacrifice
 Love Song of Night and Day
 Love on the Battlefield
 Lovestruck Beast
+Lovisa Coldeyes
 Lowland Basilisk
 Lowland Giant
 Lowland Oaf
@@ -16864,6 +16886,7 @@ Mystic Forge	intent: Pipeline(TopOfLibrary→exile)
 Mystic Gate
 Mystic Genesis
 Mystic Meditation
+Mystic Melting
 Mystic Might
 Mystic Monastery
 Mystic Reflection	intent: GrantReplacementEffectEffect; polarity: GrantReplacementEffectEffect
@@ -17710,6 +17733,7 @@ Ogre-Head Helm
 Ohabi Caleria
 Ohran Frostfang
 Ohran Viper
+Ohran Yeti
 Oil-Gorger Troll
 Oildeep Gearhulk	polarity: Pipeline(hand→graveyard)
 Ojer Axonil, Deepest Might
@@ -20681,7 +20705,9 @@ Rimebound Dead
 Rimefeather Owl
 Rimefire Torque
 Rimefur Reindeer
+Rimehorn Aurochs
 Rimekin Recluse
+Rimescale Dragon
 Rimeshield Frost Giant
 Rimewind Cryomancer
 Rimewind Taskmage
@@ -21154,6 +21180,7 @@ Runaway Carriage
 Runaway Steam-Kin
 Runaway Trash-Bot
 Rundvelt Hordemaster
+Rune Snag
 Rune of Flight
 Rune of Might
 Rune of Mortality
@@ -21870,6 +21897,7 @@ Scrounging Skyray
 Scrubland
 Scryb Ranger
 Scryb Sprites
+Scrying Sheets
 Sculpted Perfection
 Sculpted Sunburst
 Sculpting Steel
@@ -22485,6 +22513,7 @@ Sheltered Aerie
 Sheltered Thicket
 Sheltered Valley
 Sheltered by Ghosts
+Sheltering Ancient
 Sheltering Boughs
 Sheltering Landscape
 Sheltering Light
@@ -23584,6 +23613,7 @@ Soul Shepherd
 Soul Shred
 Soul Snare
 Soul Snuffers
+Soul Spike
 Soul Stair Expedition
 Soul Summons
 Soul Swallower
@@ -23641,6 +23671,7 @@ Soulstone Sanctuary
 Soulsurge Elemental
 Soulsworn Spirit
 Soultether Golem
+Sound the Call
 Sound the Trumpets
 Sourbread Auntie
 Soured Springs
@@ -24163,6 +24194,7 @@ Stalking Leonin
 Stalking Stones
 Stalking Tiger
 Stalking Vengeance
+Stalking Yeti
 Stall Out
 Stall for Time
 Stallion of Ashmouth
@@ -24873,6 +24905,7 @@ Sunscape Master
 Sunscorch Regent
 Sunscorched Desert
 Sunscorched Divide
+Sunscour
 Sunscourge Champion
 Sunseed Nurturer
 Sunset Pyramid
@@ -25050,6 +25083,7 @@ Sweltering Suns
 Swerve
 Swift Justice
 Swift Kick
+Swift Maneuver
 Swift Reckoning
 Swift Reconfiguration	polarity: Aura>GrantKeyword; polarity: Aura>TransformPermanent
 Swift Response
@@ -25312,6 +25346,7 @@ Tam's Resistance
 Tam, Mindful First-Year
 Tam, Observant Sequencer
 Tam, the Possibility
+Tamanoa
 Tameshi, Reality Architect
 Tamiyo Meets the Story Circle
 Tamiyo's Compleation
@@ -26974,6 +27009,7 @@ Trespasser il-Vec
 Trespasser's Curse
 Trespassing Souleater
 Tresserhorn Sinks
+Tresserhorn Skyknight
 Tresserhorn's Lord, Returned
 Trestle Troll
 Treva's Attendant
@@ -27658,6 +27694,7 @@ Urn of Godfire
 Uro, Titan of Nature's Wrath
 Ursapine
 Ursine Champion
+Ursine Fylgja
 Ursine Monstrosity
 Urtet, Remnant of Memnarch
 Uruk-hai Berserker
@@ -28611,6 +28648,7 @@ Wall of Reverence
 Wall of Roots
 Wall of Runes
 Wall of Shadows
+Wall of Shards
 Wall of Shields
 Wall of Souls
 Wall of Spears
@@ -29472,6 +29510,7 @@ Woodwraith Corrupter
 Woodwraith Strangler
 Woolly Loxodon
 Woolly Mammoths
+Woolly Razorback
 Woolly Spider
 Woolly Thoctar
 Word of Binding
