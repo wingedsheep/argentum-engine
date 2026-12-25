@@ -83,6 +83,100 @@ class ActivationChoicesTest : RulesTest({
         }
     }
 
+    section("X is how many cards are revealed from hand") {
+        fun Game.reveals(ability: ActivatedAbilityBuilder.() -> Unit = { effect = Effects.GainLife(DynamicAmounts.xValue()) }): Obj {
+            val source = you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Composite(Costs.Mana("{1}"), Costs.RevealX(Filter.Creature), Costs.SacrificeSelf)
+                    ability()
+                }
+            })
+            you.addMana("{1}")
+            you.activates(source)
+            return source
+        }
+        fact("which stay there, seen by every player") {
+            val cards = List(3) { you.holds(bear) }
+            val land = you.holds(land())
+            val source = reveals()
+            pending<SelectCardsDecision>().run {
+                options shouldBe cards.map { it.id }
+                (minSelections to maxSelections) shouldBe (0 to 3)
+                prompt.contains("reveal") shouldBe true
+            }
+            (source.onBattlefield to you.floatingMana) shouldBe (true to 1)
+            choose(cards[0], cards[1])
+            (source.onBattlefield to you.floatingMana) shouldBe (false to 0)
+            cards.map { opponent.sees(it) } shouldBe listOf(true, true, false)
+            resolve()
+            (you.life to you.hand) shouldBe (22 to cards + land)
+        }
+        fact("even if one is gone when it resolves") {
+            val cards = List(2) { you.holds(bear) }
+            reveals()
+            choose(cards[0], cards[1])
+            uses(Costs.DiscardHand, ability = oneLife)
+            you.hand shouldBe emptyList()
+            resolve()
+            you.life shouldBe 23
+        }
+        fact("which may be none, asked even when nothing in hand could be revealed") {
+            you.holds(land())
+            reveals()
+            pending<SelectCardsDecision>().options shouldBe emptyList()
+            choose()
+            resolve()
+            you.life shouldBe 20
+        }
+        fact("which an empty hand makes 0") {
+            val source = reveals()
+            decision shouldBe null
+            source.onBattlefield shouldBe false
+            resolve()
+            you.life shouldBe 20
+        }
+        fact("before the up to X targets it allows, which may be none") {
+            val cards = List(2) { you.holds(bear) }
+            val dead = List(3) { opponent.hasInGraveyard(bear) }
+            val exileUpToX: ActivatedAbilityBuilder.() -> Unit = {
+                targets(TargetFilter.CardInGraveyard, optional = true, dynamicMaxCount = DynamicAmounts.xValue())
+                effect = Effects.ForEachTarget(Effects.Move(EffectTarget.ContextTarget(0), Zone.EXILE))
+            }
+            reveals(exileUpToX)
+            choose(cards[0], cards[1])
+            pending<ChooseTargetsDecision>().targetRequirements.single().run { (minTargets to maxTargets) shouldBe (0 to 2) }
+            chooseTargets(dead[0], dead[2])
+            resolve()
+            opponent.graveyard shouldBe listOf(dead[1])
+            reveals(exileUpToX)
+            choose(cards[0])
+            chooseTargets()
+            decision shouldBe null
+            resolve()
+            opponent.graveyard shouldBe listOf(dead[1])
+        }
+        fact("and never one that doesn't match, or a different number than was announced") {
+            val card = you.holds(bear)
+            val land = you.holds(land())
+            val source = you.controls(artifact { activatedAbility { cost = Costs.RevealX(Filter.Creature); effect = gainLife() } })
+            illegal { you.activates(source, x = 1) { copy(costPayment = costs(revealing = listOf(land))) } }
+            illegal { you.activates(source, x = 0) { copy(costPayment = costs(revealing = listOf(card))) } }
+            illegal { you.activates(source, x = 2) { copy(costPayment = costs(revealing = listOf(card, card))) } }
+            you.activates(source) { copy(costPayment = costs(revealing = listOf(card))) }
+            resolve()
+            you.life shouldBe 21
+        }
+        fact("unless mana already says") {
+            val cards = List(3) { you.holds(bear) }
+            uses(Costs.Composite(Costs.Mana("{X}"), Costs.RevealX(Filter.Creature)), mana = "{2}")
+            chooseNumber(2)
+            pending<SelectCardsDecision>().run { (minSelections to maxSelections) shouldBe (2 to 2) }
+            choose(cards[0], cards[1])
+            resolve()
+            you.life shouldBe 22
+        }
+    }
+
     section("What to pay with is asked for when there is a choice") {
         fun asks(words: String, cost: AbilityCost, candidates: Game.() -> List<Obj>, paid: (Obj) -> Boolean) = fact(words) {
             val (first, second) = candidates()

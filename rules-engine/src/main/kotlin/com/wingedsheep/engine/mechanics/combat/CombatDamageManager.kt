@@ -10,6 +10,7 @@ import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.handlers.effects.damage.DamageReplacementChain
 import com.wingedsheep.engine.handlers.effects.damage.SimultaneousDamage
 import com.wingedsheep.engine.mechanics.battle.Battles
+import com.wingedsheep.engine.mechanics.combat.CombatDamageUtils.UnblockedAssignment
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.replacement.ReplacementRiders
@@ -82,7 +83,7 @@ internal class CombatDamageManager(
         // One that chooses its power as it's turned face up (Aquamorph Entity) chooses before any
         // damage is assigned. The step then starts over with everyone's real characteristics.
         val result = askTurnedFaceUpChoices(faceUpState, firstStrike)
-            ?: assignAndDealCombatDamage(faceUpState, firstStrike)
+            ?: assignAndDealCombatDamage(assignRequiredAsUnblocked(faceUpState, firstStrike), firstStrike)
         return if (faceUpEvents.isEmpty()) result else result.copy(events = faceUpEvents + result.events)
     }
 
@@ -116,7 +117,9 @@ internal class CombatDamageManager(
         var current = state
         val events = mutableListOf<GameEvent>()
         while (true) {
-            val assigners = proposeDamageAssignments(current, current.projectedState, firstStrike)
+            // Looked at only: the assignment is redone once everyone has their real characteristics.
+            val proposed = assignRequiredAsUnblocked(current, firstStrike)
+            val assigners = proposeDamageAssignments(proposed, proposed.projectedState, firstStrike)
                 .map { it.sourceId }
                 .filter { FaceUpInstead.applies(current, it) }
                 .distinct()
@@ -138,6 +141,153 @@ internal class CombatDamageManager(
         return if (asked.outcome is Outcome.Paused) ExecutionResult.propagatePause(asked.state, asked.events) else null
     }
 
+    /**
+     * Fix the assignment of every blocked attacker that assigns its combat damage as though it
+     * weren't blocked with no choice left to make: all of it to what it's attacking (CR 510.1b).
+     * One that may divide its damage freely still has that choice, as it would unblocked.
+     */
+    private fun assignRequiredAsUnblocked(state: GameState, firstStrike: Boolean): GameState {
+        val projected = state.projectedState
+        return state.findEntitiesWith<AttackingComponent>().fold(state) { current, (attackerId, attacking) ->
+            val damage = undecidedBlockedDamage(state, projected, attackerId, firstStrike)
+            if (damage == null || unblockedAssignment(state, projected, attackerId) != UnblockedAssignment.REQUIRED ||
+                freeDivisionTargets(state, projected, attackerId, attacking).size > 1) current
+            else current.updateEntity(attackerId) {
+                it.with(DamageAssignmentComponent(mapOf(attacking.defenderId to damage)))
+            }
+        }
+    }
+
+    /**
+     * The combat damage a blocked attacker assigns this step while nothing has settled where it
+     * goes, or null when it isn't blocked, assigns none, or already has an assignment. A creature
+     * stays blocked after its last blocker leaves combat (CR 509.1h).
+     */
+    private fun undecidedBlockedDamage(
+        state: GameState,
+        projected: ProjectedState,
+        attackerId: EntityId,
+        firstStrike: Boolean,
+    ): Int? {
+        if (attackerId !in state.getBattlefield()) return null
+        val attacker = state.getEntity(attackerId) ?: return null
+        if (!attacker.has<BlockedComponent>() || attacker.has<DamageAssignmentComponent>()) return null
+        if (!dealsDamageThisStep(state, projected, attackerId, firstStrike)) return null
+        return CombatDamageUtils.getAssignedCombatDamage(state, projected, attackerId, cardRegistry, predicateEvaluator = predicateEvaluator)
+            .takeIf { it > 0 }
+    }
+
+    // A face-down attacker has no abilities of its own (CR 708.2a) but can still be covered by a
+    // face-up source's battlefield-scoped one, or by an effect; the helper handles all of them.
+    private fun unblockedAssignment(state: GameState, projected: ProjectedState, attackerId: EntityId) =
+        CombatDamageUtils.assignsAsThoughUnblocked(state, projected, attackerId, cardRegistry, predicateEvaluator)
+
+    /**
+     * What an attacker with [DivideCombatDamageFreely] (Butcher Orgg) may divide its combat damage
+     * among: what it's attacking and any number of creatures the defending player controls, whether
+     * or not they block it. Empty when it can't divide freely.
+     */
+    private fun freeDivisionTargets(
+        state: GameState,
+        projected: ProjectedState,
+        attackerId: EntityId,
+        attacking: AttackingComponent,
+    ): List<EntityId> {
+        val attacker = state.getEntity(attackerId) ?: return emptyList()
+        // CR 708.2a: a face-down permanent has no abilities, so it can't divide freely.
+        if (attacker.has<FaceDownComponent>()) return emptyList()
+        val cardDef = state.functioningCardDefinition(attackerId, cardRegistry) ?: return emptyList()
+        if (cardDef.staticAbilities.none { it is DivideCombatDamageFreely }) return emptyList()
+
+        // CR 509.1h / 510.1c: a creature that was blocked but has no creatures still blocking it
+        // assigns no combat damage, so there is nothing to divide — unless it assigns as though it
+        // weren't blocked, or may and does (asked before the division). BlockedComponent outlives the
+        // blockers, so that is distinct from never having been blocked.
+        val blockers = attacker.get<BlockedComponent>()?.blockerIds
+        if (blockers != null && blockers.none { it in state.getBattlefield() } &&
+            unblockedAssignment(state, projected, attackerId) == UnblockedAssignment.NONE
+        ) return emptyList()
+
+        // "Creatures they control" means the defending player's (CR 508.5): for a battle, its
+        // protector's, not its controller's. An attacker whose planeswalker or battle left
+        // combat has only those creatures to divide among (CR 506.4c).
+        val defendingPlayer = CombatDefenders.defendingPlayerOf(state, attacking.defenderId)
+        val creatures = state.getBattlefield().filter { entityId ->
+            projected.getController(entityId) == defendingPlayer && projected.isCreature(entityId)
+        }
+        return if (AttackedPermanents.hasLiveTarget(state, attacking)) creatures + attacking.defenderId else creatures
+    }
+
+    /**
+     * Ask how [attackerId] divides its combat damage freely, or null when it has no such choice:
+     * it can't, it assigns no damage this step, or there is only one thing to assign it to. The
+     * defending player divides it while a blocker with banding blocks it (CR 702.22j).
+     */
+    private fun askFreeDivision(
+        state: GameState,
+        attackerId: EntityId,
+        attacking: AttackingComponent,
+        firstStrike: Boolean,
+    ): ExecutionResult? {
+        val projected = state.projectedState
+        val attackerCard = state.getEntity(attackerId)?.get<CardComponent>() ?: return null
+        if (!dealsDamageThisStep(state, projected, attackerId, firstStrike)) return null
+        val attackerPower = CombatDamageUtils.getAssignedCombatDamage(state, projected, attackerId, cardRegistry, predicateEvaluator = predicateEvaluator)
+        if (attackerPower <= 0) return null
+        val targets = freeDivisionTargets(state, projected, attackerId, attacking)
+        if (targets.size <= 1) return null
+        val attackingPlayer = projected.getController(attackerId) ?: return null
+        val chooser = CombatDamageUtils.combatDamageChooser(
+            state, projected, attackerId, CombatDamageUtils.CombatSide.ATTACKER,
+            defaultChooser = attackingPlayer, activePlayerId = state.activePlayerId ?: attackingPlayer,
+        )
+        return state.suspendForDecision(
+            question = { decisionId ->
+                DistributeDecision(
+                    id = decisionId,
+                    playerId = chooser.playerId,
+                    prompt = "Divide ${attackerCard.name}'s $attackerPower combat damage among targets",
+                    context = DecisionContext(
+                        sourceId = attackerId,
+                        sourceName = attackerCard.name,
+                        phase = DecisionPhase.COMBAT
+                    ),
+                    totalAmount = attackerPower,
+                    targets = targets,
+                    minPerTarget = 0,
+                    dealsDamage = true
+                )
+            },
+            answer = DamageAssignmentContinuation(
+                attackerId = attackerId,
+                defendingPlayerId = attacking.defenderId,
+                firstStrike = firstStrike
+            )
+        )
+    }
+
+    /**
+     * Carry on with the combat damage step once the choice whether [attackerId] assigns its damage as
+     * though it weren't blocked is made. If it does, all of it goes to what it's attacking, unless it
+     * divides its damage freely, which it may then do as it would unblocked (CR 510.1b).
+     */
+    fun resumeAssignAsUnblocked(state: GameState, attackerId: EntityId, asUnblocked: Boolean, firstStrike: Boolean): ExecutionResult {
+        val attacking = state.getEntity(attackerId)?.get<AttackingComponent>()
+        if (asUnblocked && attacking != null) {
+            askFreeDivision(state, attackerId, attacking, firstStrike)?.let { return it }
+        }
+        val assignments = if (!asUnblocked || attacking == null) emptyMap() else {
+            // The amount it assigns, not its raw power: Doran-style "assigns equal to toughness"
+            // and "assigns no combat damage" riders still apply to the redirected assignment.
+            mapOf(attacking.defenderId to CombatDamageUtils.getAssignedCombatDamage(
+                state, state.projectedState, attackerId, cardRegistry, predicateEvaluator = predicateEvaluator))
+        }
+        // Declining leaves an empty assignment: it settles this question but keeps normal assignment
+        // open, so the combat board still asks when the blockers allow a choice.
+        val decided = state.updateEntity(attackerId) { it.with(DamageAssignmentComponent(assignments)) }
+        return applyCombatDamage(decided, firstStrike)
+    }
+
     private fun assignAndDealCombatDamage(state: GameState, firstStrike: Boolean): ExecutionResult {
         val projected = state.projectedState
         val attackers = state.findEntitiesWith<AttackingComponent>()
@@ -146,25 +296,15 @@ internal class CombatDamageManager(
         // blocked (its own AssignCombatDamageAsUnblocked, or a battlefield-scoped one covering it),
         // ask the damage chooser whether to assign damage to the attacked target instead of blockers.
         for ((attackerId, attackingComponent) in attackers) {
-            if (attackerId !in state.getBattlefield()) continue
+            if (undecidedBlockedDamage(state, projected, attackerId, firstStrike) == null) continue
+            // Ones with no choice were assigned before this point (assignRequiredAsUnblocked).
+            if (unblockedAssignment(state, projected, attackerId) != UnblockedAssignment.OPTIONAL) continue
             val attackerContainer = state.getEntity(attackerId) ?: continue
+            // One that divides its damage freely among its blockers, what it's attacking and more has
+            // nothing to gain from the bypass. Only with every blocker gone does it need it.
+            if (attackerContainer.get<BlockedComponent>()?.blockerIds.orEmpty().any { it in state.getBattlefield() } &&
+                freeDivisionTargets(state, projected, attackerId, attackingComponent).size > 1) continue
             val attackerCard = attackerContainer.get<CardComponent>() ?: continue
-
-            // Only relevant when blocked
-            // A creature remains blocked after its last blocker leaves combat.
-            if (!attackerContainer.has<BlockedComponent>()) continue
-
-            // Already has a manual assignment (decision already made)
-            if (attackerContainer.get<DamageAssignmentComponent>() != null) continue
-
-            // A face-down attacker has no abilities of its own (CR 708.2a) but can still be covered
-            // by a face-up source's battlefield-scoped grant; the helper handles both.
-            if (!CombatDamageUtils.assignsAsThoughUnblocked(state, projected, attackerId, cardRegistry, predicateEvaluator)) continue
-
-            if (!dealsDamageThisStep(state, projected, attackerId, firstStrike)) continue
-
-            val attackerPower = CombatDamageUtils.getAssignedCombatDamage(state, projected, attackerId, cardRegistry, predicateEvaluator = predicateEvaluator)
-            if (attackerPower <= 0) continue
 
             val attackingPlayer = projected.getController(attackerId) ?: continue
             val chooser = CombatDamageUtils.combatDamageChooser(
@@ -249,79 +389,8 @@ internal class CombatDamageManager(
         // Pre-check: if any attacker with DivideCombatDamageFreely needs a distribution
         // decision, pause before processing ANY damage.
         for ((attackerId, attackingComponent) in attackers) {
-            val attackerContainer = state.getEntity(attackerId) ?: continue
-            val attackerCard = attackerContainer.get<CardComponent>() ?: continue
-            // CR 708.2a: a face-down permanent has no abilities, so it can't divide freely.
-            if (attackerContainer.has<FaceDownComponent>()) continue
-            val cardDef = state.functioningCardDefinition(attackerId, cardRegistry) ?: continue
-            val hasDivideDamageFreely = cardDef.staticAbilities.any { it is DivideCombatDamageFreely }
-            if (!hasDivideDamageFreely) continue
-
-            if (!dealsDamageThisStep(state, projected, attackerId, firstStrike)) continue
-
-            val attackerPower = CombatDamageUtils.getAssignedCombatDamage(state, projected, attackerId, cardRegistry, predicateEvaluator = predicateEvaluator)
-            if (attackerPower <= 0) continue
-
-            if (attackerContainer.get<DamageAssignmentComponent>() != null) continue
-
-            val blockedBy = attackerContainer.get<BlockedComponent>()
-            val defenderId = attackingComponent.defenderId
-
-            // CR 509.1h / 510.1c: a creature that was blocked but has no creatures still blocking
-            // it as the combat damage step begins assigns no combat damage (Butcher Orgg has no
-            // trample). The BlockedComponent persists with its blocker list cleared once the
-            // blockers leave, so "blocked with no live blocker" is distinct from "never blocked"
-            // (blockedBy == null). In that case the divide-freely ability never applies, so skip
-            // the decision entirely and let the normal pipeline assign nothing.
-            if (blockedBy != null) {
-                val liveBlockers = blockedBy.blockerIds.filter { it in state.getBattlefield() }
-                if (liveBlockers.isEmpty()) {
-                    continue
-                }
-            }
-
-            // Otherwise (unblocked, or blocked by at least one live creature) the damage may be
-            // divided freely among the defending player and ANY number of creatures they control —
-            // not just the creatures blocking Butcher Orgg.
-            // "Creatures they control" means the defending player's (CR 508.5): for a battle, its
-            // protector's, not its controller's. An attacker whose planeswalker or battle left
-            // combat has only those creatures to divide among (CR 506.4c).
-            val defendingPlayer = CombatDefenders.defendingPlayerOf(state, defenderId)
-            val targets = mutableListOf<EntityId>()
-            val defendingCreatures = state.getBattlefield().filter { entityId ->
-                projected.getController(entityId) == defendingPlayer && projected.isCreature(entityId)
-            }
-            targets.addAll(defendingCreatures)
-            if (AttackedPermanents.hasLiveTarget(state, attackingComponent)) targets.add(defenderId)
-
-            if (targets.size <= 1) continue
-
-            val attackingPlayer = projected.getController(attackerId) ?: continue
-
-            val continuation = DamageAssignmentContinuation(
-                attackerId = attackerId,
-                defendingPlayerId = defenderId,
-                firstStrike = firstStrike
-            )
-            return state.suspendForDecision(
-                question = { decisionId ->
-                    DistributeDecision(
-                        id = decisionId,
-                        playerId = attackingPlayer,
-                        prompt = "Divide ${attackerCard.name}'s $attackerPower combat damage among targets",
-                        context = DecisionContext(
-                            sourceId = attackerId,
-                            sourceName = attackerCard.name,
-                            phase = DecisionPhase.COMBAT
-                        ),
-                        totalAmount = attackerPower,
-                        targets = targets,
-                        minPerTarget = 0,
-                        dealsDamage = true
-                    )
-                },
-                answer = continuation
-            )
+            if (state.getEntity(attackerId)?.has<DamageAssignmentComponent>() == true) continue
+            askFreeDivision(state, attackerId, attackingComponent, firstStrike)?.let { return it }
         }
 
         // Pre-check: bundle every attacker that needs a manual damage-assignment choice into a
@@ -429,8 +498,12 @@ internal class CombatDamageManager(
         val orderConstrained: Boolean,
         val availablePower: Int,
         val liveBlockers: List<EntityId>,
-        val hasTrample: Boolean
-)
+        /** Has trample and something left to assign the excess to (CR 506.4c). */
+        val tramples: Boolean
+    ) {
+        /** Whether it has more than one thing to assign to. */
+        val divides get() = tramples || liveBlockers.size > 1
+    }
 
     /** Stable wire id for a damage edge. The resumer reads source/target off the edge, never parses this. */
     private fun edgeId(sourceId: EntityId, targetId: EntityId): String = "$sourceId->$targetId"
@@ -441,13 +514,14 @@ internal class CombatDamageManager(
      * automatically through the damage pipeline).
      *
      * An attacker is pulled onto the board when:
-     * - it genuinely has a division choice ([DamageCalculator.requiresManualAssignment] — trample,
-     *   or multiple blockers with excess power), or
-     * - it has 2+ blockers and one of them has banding, so the defending player must divide the
-     *   damage (CR 702.22j), or
-     * - one of its blockers also blocks another attacker (a bipartite blocker), so that blocker's
-     *   own damage division (CR 510.1c / 702.22k) needs to surface even if no single attacker
-     *   would otherwise require a manual choice.
+     * - it has more than one thing to assign to: it's blocked by two or more creatures, or has
+     *   trample and is still attacking something, or
+     * - it assigns to a blocker that such an attacker tramples over, which counts that damage
+     *   (CR 702.19b). That is shown, not asked: nobody is a chooser for it alone.
+     *
+     * A blocker that assigns damage this step and blocks two or more attackers is on the board
+     * whether or not any of them is: attackers with only it to assign to, or that assign as though
+     * unblocked, or nothing, leave it its own division (CR 510.1d / 702.22k).
      */
     private fun checkCombatResolutionBoard(
         state: GameState,
@@ -457,21 +531,7 @@ internal class CombatDamageManager(
     ): ExecutionResult? {
         val battlefield = state.getBattlefield()
 
-        // Attackers whose blockers include one that blocks 2+ attackers (an Ironfist-style
-        // bipartite). Without this pull the blocker's division would silently auto-resolve.
-        val attackersWithBipartiteBlocker: Set<EntityId> = buildSet {
-            for ((attackerId, _) in attackers) {
-                val blockerIds = state.getEntity(attackerId)?.get<BlockedComponent>()
-                    ?.blockerIds.orEmpty().filter { it in battlefield }
-                val anyBipartite = blockerIds.any { blockerId ->
-                    (state.getEntity(blockerId)?.get<BlockingComponent>()?.blockedAttackerIds
-                        .orEmpty().count { it in battlefield }) >= 2
-                }
-                if (anyBipartite) add(attackerId)
-            }
-        }
-
-        val candidates = mutableListOf<PlanCandidate>()
+        val assigning = mutableListOf<PlanCandidate>()
         for ((attackerId, attackingComponent) in attackers) {
             if (attackerId !in battlefield) continue
             val attackerContainer = state.getEntity(attackerId) ?: continue
@@ -493,15 +553,6 @@ internal class CombatDamageManager(
             val liveBlockerIds = blockedBy.blockerIds.filter { it in battlefield }
             if (liveBlockerIds.isEmpty()) continue
 
-            // CR 702.22j: a banding blocker (or a "bands with other" pair of blockers) hands the
-            // division to the defender even at exact lethal (where requiresManualAssignment would
-            // normally say "no choice").
-            val bandingOverride = liveBlockerIds.size >= 2 &&
-                BandsWithOtherRules.invertsDamageAssignment(state, projected, liveBlockerIds)
-            val bipartitePull = attackerId in attackersWithBipartiteBlocker
-            if (!damageCalculator.requiresManualAssignment(state, attackerId) &&
-                !bandingOverride && !bipartitePull) continue
-
             val attackerPower = CombatDamageUtils.getAssignedCombatDamage(state, projected, attackerId, cardRegistry, predicateEvaluator = predicateEvaluator)
             if (attackerPower <= 0) continue
 
@@ -516,7 +567,7 @@ internal class CombatDamageManager(
                 defaultChooser = attackingPlayer, activePlayerId = state.activePlayerId ?: attackingPlayer,
             )
 
-            candidates.add(
+            assigning.add(
                 PlanCandidate(
                     attackerId = attackerId,
                     attackerName = attackerCard.name,
@@ -525,42 +576,66 @@ internal class CombatDamageManager(
                     orderConstrained = chooser.orderConstrained,
                     availablePower = attackerPower,
                     liveBlockers = liveBlockers,
-                    hasTrample = projected.hasKeyword(attackerId, Keyword.TRAMPLE)
+                    tramples = projected.hasKeyword(attackerId, Keyword.TRAMPLE) &&
+                        AttackedPermanents.hasLiveTarget(state, attackingComponent)
                 )
             )
         }
 
-        if (candidates.isEmpty()) return null
-        return emitCombatResolutionDecision(state, projected, candidates, firstStrike)
+        // One with a single creature to assign to has no choice of its own, but what it assigns there
+        // counts toward the lethal damage a trampler has to assign to the same creature (CR 702.19b).
+        val trampledOver = assigning.filter { it.tramples }.flatMapTo(mutableSetOf()) { it.liveBlockers }
+        val candidates = assigning.filter { it.divides || it.liveBlockers.any(trampledOver::contains) }
+
+        val dividingBlockers = state.findEntitiesWith<BlockingComponent>().filter { (blockerId, blocking) ->
+            blockerId in battlefield &&
+                blocking.blockedAttackerIds.count { it in battlefield } >= 2 &&
+                state.getEntity(blockerId)?.has<DamageAssignmentComponent>() != true &&
+                dealsDamageThisStep(state, projected, blockerId, firstStrike) &&
+                CombatDamageUtils.getAssignedCombatDamage(
+                    state, projected, blockerId, cardRegistry, predicateEvaluator = predicateEvaluator) > 0
+        }.map { it.first }
+
+        if (candidates.isEmpty() && dividingBlockers.isEmpty()) return null
+        return emitCombatResolutionDecision(state, projected, candidates, dividingBlockers, firstStrike)
     }
 
     private fun emitCombatResolutionDecision(
         state: GameState,
         projected: ProjectedState,
         candidates: List<PlanCandidate>,
+        dividingBlockers: List<EntityId>,
         firstStrike: Boolean,
     ): ExecutionResult {
         val battlefield = state.getBattlefield()
-        val activePlayerId = state.activePlayerId ?: candidates.first().chooser
-        val blockerIds = candidates.flatMap { it.liveBlockers }.toSet()
+        val blockerIds = candidates.flatMap { it.liveBlockers }.toSet() + dividingBlockers
         val defenderIds = candidates.map { it.attackingComponent.defenderId }.toSet()
 
-        val attackerNodes = candidates.map { c ->
-            val container = state.getEntity(c.attackerId)
+        // An attacker with nothing to choose is still a node, without edges of its own, when a
+        // blocker divides damage among it and another: whoever chooses needs to see what it can take.
+        val candidateIds = candidates.map { it.attackerId }
+        val onlyDamaged = dividingBlockers.asSequence()
+            .flatMap { state.getEntity(it)?.get<BlockingComponent>()?.blockedAttackerIds.orEmpty() }
+            .filter { it in battlefield && it !in candidateIds }.distinct()
+        val attackerNodes = (candidateIds + onlyDamaged).mapNotNull { attackerId ->
+            val container = state.getEntity(attackerId) ?: return@mapNotNull null
+            val attacking = container.get<AttackingComponent>() ?: return@mapNotNull null
+            val candidate = candidates.find { it.attackerId == attackerId }
             ResolutionAttacker(
-                id = c.attackerId,
-                name = c.attackerName,
-                power = projected.getPower(c.attackerId) ?: c.availablePower,
-                toughness = projected.getToughness(c.attackerId) ?: 0,
-                hasTrample = c.hasTrample,
-                hasDeathtouch = projected.hasKeyword(c.attackerId, Keyword.DEATHTOUCH),
-                hasFirstStrike = projected.hasKeyword(c.attackerId, Keyword.FIRST_STRIKE),
-                hasDoubleStrike = projected.hasKeyword(c.attackerId, Keyword.DOUBLE_STRIKE),
-                dealsDamageThisStep = true,
-                bandId = c.attackingComponent.bandId,
-                attackedDefenderId = c.attackingComponent.defenderId,
-                blockedByIds = c.liveBlockers,
-                markedDamage = container?.get<DamageComponent>()?.amount ?: 0,
+                id = attackerId,
+                name = container.get<CardComponent>()?.name ?: return@mapNotNull null,
+                power = projected.getPower(attackerId) ?: candidate?.availablePower ?: 0,
+                toughness = projected.getToughness(attackerId) ?: 0,
+                hasTrample = projected.hasKeyword(attackerId, Keyword.TRAMPLE),
+                hasDeathtouch = projected.hasKeyword(attackerId, Keyword.DEATHTOUCH),
+                hasFirstStrike = projected.hasKeyword(attackerId, Keyword.FIRST_STRIKE),
+                hasDoubleStrike = projected.hasKeyword(attackerId, Keyword.DOUBLE_STRIKE),
+                dealsDamageThisStep = dealsDamageThisStep(state, projected, attackerId, firstStrike),
+                bandId = attacking.bandId,
+                attackedDefenderId = attacking.defenderId,
+                blockedByIds = candidate?.liveBlockers
+                    ?: container.get<BlockedComponent>()?.blockerIds.orEmpty().filter { it in battlefield },
+                markedDamage = container.get<DamageComponent>()?.amount ?: 0,
             )
         }
 
@@ -607,6 +682,8 @@ internal class CombatDamageManager(
         // lethal-first default distribution; the player may re-divide freely within budget (CR 510.1c).
         for (c in candidates) {
             val auto = damageCalculator.calculateAutoDamageDistribution(state, c.attackerId).assignments
+            // With nothing left to trample over to, the last blocker takes the excess (CR 506.4c).
+            val stranded = if (c.tramples) 0 else auto[c.attackingComponent.defenderId] ?: 0
             for (blockerId in c.liveBlockers) {
                 edges.add(
                     DamageEdge(
@@ -614,7 +691,7 @@ internal class CombatDamageManager(
                         sourceId = c.attackerId,
                         targetId = blockerId,
                         direction = DamageEdgeDirection.ATTACKER_TO_BLOCKER,
-                        amount = auto[blockerId] ?: 0,
+                        amount = (auto[blockerId] ?: 0) + if (blockerId == c.liveBlockers.last()) stranded else 0,
                         maximum = c.availablePower,
                         lethal = damageCalculator.calculateLethalDamage(state, blockerId, c.attackerId)
                             .lethalAmount.coerceAtLeast(1),
@@ -624,7 +701,7 @@ internal class CombatDamageManager(
                     )
                 )
             }
-            if (c.hasTrample) {
+            if (c.tramples) {
                 val defenderId = c.attackingComponent.defenderId
                 val container = state.getEntity(defenderId)
                 val isPlayer = container?.get<LifeTotalComponent>() != null && container.get<CardComponent>() == null
@@ -650,7 +727,7 @@ internal class CombatDamageManager(
             }
         }
 
-        // Blocker -> attacker edges for any blocker that blocks 2+ attackers (CR 510.1c). Seed the
+        // Blocker -> attacker edges for every blocker with damage to divide (CR 510.1d). Seed the
         // running pending-damage map with the attacker-side amounts so successive blockers see what
         // each attacker is already taking (Ironfist crossover).
         val pendingDamage = mutableMapOf<EntityId, Int>()
@@ -660,11 +737,11 @@ internal class CombatDamageManager(
             }
         }
         for (blocker in blockerNodes) {
-            if (blocker.blockedAttackerIds.size < 2) continue
+            if (blocker.id !in dividingBlockers) continue
             val defaultChooser = projected.getController(blocker.id) ?: continue
             val chooser = CombatDamageUtils.combatDamageChooser(
                 state, projected, blocker.id, CombatDamageUtils.CombatSide.BLOCKER,
-                defaultChooser = defaultChooser, activePlayerId = activePlayerId,
+                defaultChooser = defaultChooser, activePlayerId = state.activePlayerId ?: defaultChooser,
             )
             val orderedTargets = blocker.orderedAttackers.filter { it in battlefield }
             if (orderedTargets.isEmpty()) continue
@@ -692,9 +769,9 @@ internal class CombatDamageManager(
             }
         }
 
-        // CR 510.1c sequences assignment: attacker-side choosers act first, then any blocker-side
+        // CR 510.1 sequences assignment: attacker-side choosers act first, then any blocker-side
         // editor that isn't already queued. The resumer hands off to each chooser in turn.
-        val attackerChoosers = candidates.map { it.chooser }.distinct()
+        val attackerChoosers = attackerChoosersInOrder(candidates)
         val blockerChoosers = edges
             .filter { it.direction == DamageEdgeDirection.BLOCKER_TO_ATTACKER }
             .map { it.editableBy }
@@ -704,10 +781,12 @@ internal class CombatDamageManager(
 
         // Names here are the real card names; per-viewer face-down masking is applied downstream at
         // delivery time (DecisionMasker), since this one decision graph is shown to both choosers.
-        val prompt = if (candidates.size == 1) {
-            "Assign ${candidates[0].attackerName}'s ${candidates[0].availablePower} combat damage"
-        } else {
-            "Assign combat damage for ${candidates.size} attackers"
+        // DecisionMasker hides a face-down name here only for a lone attacker, so name no other.
+        val single = candidates.singleOrNull()?.takeIf { attackerNodes.size == 1 }
+        val prompt = when {
+            single != null -> "Assign ${single.attackerName}'s ${single.availablePower} combat damage"
+            candidates.size > 1 -> "Assign combat damage for ${candidates.size} attackers"
+            else -> "Assign combat damage"
         }
         val continuation = CombatResolutionContinuation(
             firstStrike = firstStrike,
@@ -720,8 +799,8 @@ internal class CombatDamageManager(
                     playerId = choosers.first(),
                     prompt = prompt,
                     context = DecisionContext(
-                        sourceId = candidates.firstOrNull()?.attackerId,
-                        sourceName = if (candidates.size == 1) candidates[0].attackerName else "Combat damage",
+                        sourceId = candidates.firstOrNull()?.attackerId ?: blockerNodes.firstOrNull()?.id,
+                        sourceName = single?.attackerName ?: "Combat damage",
                         phase = DecisionPhase.COMBAT,
                     ),
                     firstStrike = firstStrike,
@@ -730,11 +809,40 @@ internal class CombatDamageManager(
                     defenders = defenderNodes,
                     edges = edges,
                     coChooserId = choosers.getOrNull(1),
+                    undecidedSourceIds = undecidedSources(edges, choosers.drop(1)),
                 )
             },
             answer = continuation
         )
     }
+
+    /**
+     * Who divides attackers' damage, in the order they are asked. The attacking players go first
+     * (CR 510.1), except that whoever divides for a trampler waits for everyone else who divides
+     * damage among its blockers: the lethal damage it has to assign depends on theirs (CR 702.19b),
+     * and theirs is divided as they choose (CR 510.1c, 702.22j), whatever it assigns. Where two wait
+     * for each other, the first counts only what is settled ([undecidedSources]).
+     */
+    private fun attackerChoosersInOrder(candidates: List<PlanCandidate>): List<EntityId> {
+        val dividing = candidates.filter { it.divides }
+        val waitsFor = dividing.groupBy { it.chooser }.mapValues { (chooser, own) ->
+            val trampledOver = own.filter { it.tramples }.flatMapTo(mutableSetOf()) { it.liveBlockers }
+            dividing.filter { it.chooser != chooser && it.liveBlockers.any(trampledOver::contains) }.mapTo(mutableSetOf()) { it.chooser }
+        }
+        val attackingPlayers = dividing.filter { it.orderConstrained }.map { it.chooser }
+        val remaining = (attackingPlayers + dividing.map { it.chooser }).distinct().toMutableList()
+        return buildList {
+            while (remaining.isNotEmpty()) {
+                val next = remaining.minBy { chooser -> waitsFor.getValue(chooser).count { it in remaining } }
+                remaining.remove(next)
+                add(next)
+            }
+        }
+    }
+
+    /** The sources one of [laterChoosers] still has a choice about; one with a single edge has none. */
+    private fun undecidedSources(edges: List<DamageEdge>, laterChoosers: List<EntityId>): Set<EntityId> =
+        edges.filter { it.editableBy in laterChoosers }.groupBy { it.sourceId }.filterValues { it.size > 1 }.keys
 
     /**
      * Re-pause the same logical combat-damage step for the next chooser, carrying the prior
@@ -759,6 +867,7 @@ internal class CombatDamageManager(
                     id = decisionId,
                     playerId = nextChooser,
                     coChooserId = remainingChoosers.getOrNull(1),
+                    undecidedSourceIds = undecidedSources(updatedEdges, remainingChoosers.drop(1)),
                     edges = updatedEdges,
                 )
             },

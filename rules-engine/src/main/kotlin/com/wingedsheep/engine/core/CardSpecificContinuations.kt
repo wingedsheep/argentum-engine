@@ -884,13 +884,16 @@ data class ActivateAbilityPutOnLibraryContinuation(
  * Folio). The resumer re-enters the handler with the choice in `costPayment.revealedCards`; the
  * pause happens before any cost is paid, so nothing needs undoing on the way back in.
  *
+ * @property count How many cards must be revealed, or null for an
+ *   [com.wingedsheep.sdk.scripting.AbilityCost.RevealX] cost, where any number of candidates may be
+ *   and that number becomes X (Martyr of Sands).
  * @property selectionGroups for a `sharedColor` reveal, the color groups the pick must stay in.
  */
 @Serializable
 data class ActivateAbilityRevealContinuation(
     val action: ActivateAbility,
     val candidates: List<EntityId>,
-    val count: Int,
+    val count: Int?,
     val selectionGroups: List<List<EntityId>>? = null
 ) : AnswerContinuation
 

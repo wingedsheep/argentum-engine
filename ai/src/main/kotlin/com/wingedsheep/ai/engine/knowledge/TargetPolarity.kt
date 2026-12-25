@@ -128,6 +128,7 @@ import com.wingedsheep.sdk.scripting.effects.SetLandTypeEffect
 import com.wingedsheep.sdk.scripting.effects.AddColorEffect
 import com.wingedsheep.sdk.scripting.effects.AddSubtypeEffect
 import com.wingedsheep.sdk.scripting.effects.AddCardTypeEffect
+import com.wingedsheep.sdk.scripting.effects.AddCreatureTypeEffect
 import com.wingedsheep.sdk.scripting.effects.ChangeColorEffect
 import com.wingedsheep.sdk.scripting.effects.ChangeColorToChosenEffect
 import com.wingedsheep.sdk.scripting.effects.SwitchPowerToughnessEffect
@@ -838,6 +839,14 @@ object TargetPolarityAnalyzer {
                     continue
                 }
             }
+            // "Target creature gains protection from each of the chosen colors" (Floating Shield): the
+            // body repeats per color on the same targets, so each slot reads as the body does.
+            if (space is IterationSpace.ChosenColorsOf || space is IterationSpace.ColorsOf) {
+                forRequirements((leaf as ForEachEffect).body, requirements, definitions, source).forEachIndexed { slot, reading ->
+                    if (reading != TargetPolarity.UNKNOWN) perSlot[slot] += reading
+                }
+                continue
+            }
             if (space is IterationSpace.TargetsOf) {
                 val iterated = requirements.indexOfFirst { it.id == space.group }
                 // "Target player shuffles up to three target cards from their graveyard into their
@@ -1357,9 +1366,10 @@ object TargetPolarityAnalyzer {
             val slot = slotOf(leaf.target, requirements) ?: continue
             if (perSlot[slot].isEmpty()) perSlot[slot] += TargetPolarity.FLEXIBLE
         }
+        // A creature type added to the animated permanent (Balduvian Frostwaker's Elemental) changes no side.
         for (slot in animateSlots(leaves, requirements)) {
             val alone = perSlot[slot].isEmpty() &&
-                leaves.none { it !is BecomeCreatureEffect && touchesOtherwise(it, requirements[slot], slot, definitions, source) }
+                leaves.none { it !is BecomeCreatureEffect && it !is AddCreatureTypeEffect && touchesOtherwise(it, requirements[slot], slot, definitions, source) }
             if (alone) perSlot[slot] += if (animatesNoncreature(requirements[slot])) TargetPolarity.BENEFICIAL else TargetPolarity.FLEXIBLE
         }
         for (slot in biteSources) {
@@ -1407,7 +1417,12 @@ object TargetPolarityAnalyzer {
             if (perSlot[slot].isEmpty()) perSlot[slot] += TargetPolarity.FLEXIBLE
         }
         return perSlot.mapIndexed { slot, readings ->
+            // A Keeper can require an opponent to be ahead without doing anything to
+            // that player. Preserve the actual effect's reading when it has one.
+            val comparison = (requirements[slot] as? TargetOpponent)?.restriction as? Compare
             when {
+                readings.isEmpty() && comparison != null && Player.Candidate in measuredPlayers(comparison.left) &&
+                    Player.You in measuredPlayers(comparison.right) -> TargetPolarity.FLEXIBLE
                 slot in recursions -> TargetPolarity.BENEFICIAL
                 // A damage shield on our own creature buys protection at the price of tapping it.
                 isOwnSide(requirements[slot]) && leaves.any {
@@ -2008,9 +2023,10 @@ object TargetPolarityAnalyzer {
         else -> measuredPlayers(amount)
     }
 
-    /** The players whose zone or battlefield [amount] counts, through its arithmetic. */
+    /** The players whose life or cards [amount] counts, through its arithmetic. */
     private fun measuredPlayers(amount: DynamicAmount): List<Player> = when (amount) {
         is DynamicAmount.Aggregate -> listOf(amount.player)
+        is DynamicAmount.LifeTotal -> listOf(amount.player)
         is DynamicAmount.Add -> measuredPlayers(amount.left) + measuredPlayers(amount.right)
         is DynamicAmount.Multiply -> if (amount.multiplier > 0) measuredPlayers(amount.amount) else emptyList()
         is DynamicAmount.Max -> measuredPlayers(amount.left) + measuredPlayers(amount.right)
@@ -2059,6 +2075,7 @@ object TargetPolarityAnalyzer {
         val slot = playerSlotOf(players, requirements)
         val body = targetLeaves(each.body)
         if (slot != null) {
+            if (CardIntentAnalyzer.disruptsVisitedHand(each.body)) return listOf(slot to TargetPolarity.HARMFUL)
             // The visited player searches their own library and gets the result.
             val found = body.filterIsInstance<GatherCardsEffect>().filter {
                 val source = it.source as? CardSource.FromZone
@@ -2081,16 +2098,18 @@ object TargetPolarityAnalyzer {
             }
         }
         if (players == Player.ActivePlayer && requirements.size == 1) {
-            // An opponent supplies the comparison that allows the active player to
-            // put a card into play. Nothing is actually done to that opponent.
+            // Oaths compare the active player with an opponent. Only a payoff that
+            // actually hits that opponent makes the comparison target hostile.
             val req = requirements.single() as? TargetPlayer
             val conditions = (req?.restriction as? AllConditions)?.conditions.orEmpty()
             if (req?.chooser == TargetChooser.TriggeringPlayer &&
                 PlayerIs(Player.Candidate, Player.ActivePlayer, opponentOf = true) in conditions &&
                 conditions.any { it is Compare && Player.Candidate in measuredPlayers(it.left) &&
-                    Player.ActivePlayer in measuredPlayers(it.right) } &&
-                body.any { it is MoveCollectionEffect && it.destination == CardDestination.ToZone(Zone.BATTLEFIELD) }
-            ) return listOf(0 to TargetPolarity.FLEXIBLE)
+                    Player.ActivePlayer in measuredPlayers(it.right) }
+            ) {
+                val hit = body.any { it is DealDamageEffect && slotOf(it.target, requirements) == 0 }
+                return listOf(0 to if (hit) TargetPolarity.HARMFUL else TargetPolarity.FLEXIBLE)
+            }
         }
         // A filtered player set collects everyone except the target. The one player
         // excluded from the reward is the opponent we want to leave empty-handed.
@@ -3915,6 +3934,13 @@ object TargetPolarityAnalyzer {
                     counted is CostReductionSource.PermanentsWithCounterYouControl && counted.counterType == type
                 })
             }
+            // "Permanents with ice counters on them are snow" (Rimefeather Owl): being snow neither helps
+            // nor hurts the bearer, so either side's permanent can carry it.
+            is com.wingedsheep.sdk.scripting.GrantSupertype -> listOfNotNull(
+                TargetPolarity.FLEXIBLE.takeIf {
+                    static.supertype.equals("SNOW", ignoreCase = true) && static.filter.baseFilter.statePredicates.any { p -> p is StatePredicate.HasCounter && p.counterType == type }
+                }
+            )
             is GrantDynamicStats -> listOfNotNull(
                 when (carrierStatsSign(static, type)) {
                     AmountSign.GAIN -> TargetPolarity.BENEFICIAL
@@ -4020,7 +4046,7 @@ object TargetPolarityAnalyzer {
      * their holder; "doesn't untap", "can't become untapped" and DEFENDER are the Aura-lock shapes
      * and are bad. Anything else — flash, a casting keyword, an unrecognised flag — is unread.
      */
-    private fun keywordPolarity(name: String): TargetPolarity? {
+    internal fun keywordPolarity(name: String): TargetPolarity? {
         // "Gains protection from red" (Crimson Acolyte) is granted as `PROTECTION_FROM_RED`, the
         // scoped form of [Keyword.PROTECTION] — the same gift.
         if (name.uppercase().startsWith("PROTECTION_FROM_")) return TargetPolarity.BENEFICIAL
@@ -4468,6 +4494,16 @@ object TargetPolarityAnalyzer {
                 } else perMode
             }
             val hostReadings = hostReadingsOf(plain) + modeReadings
+            // A reveal can either destroy the host or pump it (Paroxysm). The
+            // simulation can weigh the gamble on either side of the battlefield.
+            if (plain.any { it is GatherCardsEffect && it.source is CardSource.TopOfLibrary } &&
+                plain.any { it is MoveToZoneEffect && it.byDestruction && it.target in names } &&
+                plain.any { it is ModifyStatsEffect && it.target in names } &&
+                hostReadings.toSet() == setOf(TargetPolarity.BENEFICIAL, TargetPolarity.HARMFUL)
+            ) {
+                readings += TargetPolarity.FLEXIBLE
+                continue
+            }
             // "+1/-1 or -1/+1", its controller's pick on resolution, serves whichever side the
             // host is on: branches that don't add up to one side are a choice, not a veto on the
             // other abilities.
@@ -4708,6 +4744,8 @@ object TargetPolarityAnalyzer {
                     else -> false
                 }
             }) TargetPolarity.HARMFUL
+        // "Sacrifice this creature unless you discard a card" (Coral Net): the same tax in its pay-or-suffer form.
+        else if (CardIntentAnalyzer.sacrificesUnlessPaid(ability.effect)) TargetPolarity.HARMFUL
         else grantedEffectPolarity(
             ability.effect, listOfNotNull(ability.targetRequirement),
             if (damagesAnOpponent(ability.trigger, ability.binding)) OPPONENT_PLAYERS + THAT_PLAYER else OPPONENT_PLAYERS,

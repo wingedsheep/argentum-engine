@@ -164,7 +164,7 @@ class CoreAutoResumerModule(
                 // (SuccessCriterion.DamageDealt) read them from here without re-prepending.
                 evaluationEvents = events
             )
-            mergeAndContinue(branchResult.toExecutionResult(), events, checkForMore)
+            mergeAndContinue(branchResult.orNothing().toExecutionResult(), events, checkForMore)
         },
 
         // The node at the program's cursor has finished (its frames have drained), or the program
@@ -203,11 +203,10 @@ class CoreAutoResumerModule(
                 ),
                 conditionEvaluator = services.conditionEvaluator
             )
-            if (result.outcome !is Outcome.Done) {
-                return@autoResumer mergeAndContinue(result.toExecutionResult(), events = emptyList(), checkForMore)
-            }
-            // The loop stopped: its collected aggregates go to the frame beneath (the rest of the
-            // enclosing pipeline), the same hand-off the synchronous path makes via updatedCollections.
+            if (result.outcome is Outcome.Paused) return@autoResumer result.toExecutionResult()
+            // The loop stopped, or a pass that couldn't be carried out ended it (CR 609.3): its
+            // collected aggregates go to the frame beneath (the rest of the enclosing pipeline), the
+            // same hand-off the synchronous path makes via updatedCollections.
             checkForMore(exposeCollectionsToNextFrame(result.state, result.updatedCollections), result.events)
         },
 

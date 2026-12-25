@@ -113,6 +113,22 @@ class StateFilterTest : RulesTest({
     }
 
     section("Attachments") {
+        rule("303.4", "enchanted by a creature that became an Aura") {
+            val host = you.controls(creature(1, 1))
+            val licid = you.controls(creature(1, 1) { activatedAbility {
+                cost = Costs.Free
+                val it = target(TargetFilter.Creature)
+                effect = Effects.BecomeAura(Filter.Creature, it, endCost = ManaCost.parse("{1}"))
+            } })
+            you.controls(enchantment { staticAbility { ability = ModifyStats(1, 1, GroupFilter(Filter.Creature.enchanted())) } })
+            you.controls(enchantment { staticAbility { ability = ModifyStats(2, 2, GroupFilter(Filter.Creature.enchantedByAura())) } })
+            you.activates(licid, host)
+            resolve()
+            matching(It.IsEnchanted) shouldBe setOf(host)
+            matching(It.IsEnchantedByAura(ControllerPredicate.ControlledByYou)) shouldBe setOf(host)
+            matching(It.IsModified) shouldBe setOf(host)
+            host.stats shouldBe (4 to 4)
+        }
         fact("enchanted, equipped and modified") {
             val enchanted = you.controls(creature(1, 1))
             val equipped = you.controls(creature(1, 1))

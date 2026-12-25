@@ -27,7 +27,8 @@ import kotlin.reflect.KClass
  * Drives the "cast any number of spells from among them for free" loop **during resolution**.
  * One invocation = one loop iteration: it presents the controller a 0..1 [SelectCardsDecision]
  * over the cards in the collection that are still castable from where they were gathered — their
- * owner's exile, hand, graveyard or sideboard ("outside the game") — then pauses. The actual cast and
+ * owner's exile, hand, graveyard or sideboard ("outside the game"), or library when the effect says
+ * `fromLibrary` — then pauses. The actual cast and
  * the next iteration are run by `resumeCastAnyNumberFromCollection`
  * ([com.wingedsheep.engine.handlers.continuations.LibraryAndZoneContinuationResumer]), which
  * re-enters this effect over the remaining cards.
@@ -87,7 +88,7 @@ class CastAnyNumberFromCollectionWithoutPayingCostExecutor(
 
         // A "total mana value N or less" budget offers only the cards that still fit in it; a card
         // that doesn't fit now never will (the budget only shrinks), so it leaves the pool.
-        val candidates = stillCastable(state, collections[effect.from].orEmpty())
+        val candidates = stillCastable(state, collections[effect.from].orEmpty(), effect.fromLibrary)
             .filter { id -> remainingManaValue == null || manaValueOf(state, id) <= remainingManaValue }
             .filter { id ->
                 if (isLand(state, id)) {
@@ -167,6 +168,7 @@ class CastAnyNumberFromCollectionWithoutPayingCostExecutor(
             playLands = effect.playLands,
             insteadOfGraveyard = effect.insteadOfGraveyard,
             storeCastTo = effect.storeCastTo,
+            fromLibrary = effect.fromLibrary,
         )
 
         return EffectResult.from(state.withPriority(controllerId).suspendForDecision(decision, continuation, emptyList()))
@@ -202,11 +204,12 @@ class CastAnyNumberFromCollectionWithoutPayingCostExecutor(
     /**
      * Cards from the collection that are still in their owner's exile, hand, graveyard or sideboard — the
      * zones a synthesized cast takes a card from. A card cast earlier in the loop (now on the stack)
-     * or moved anywhere else since it was gathered drops out.
+     * or moved anywhere else since it was gathered drops out. With [fromLibrary] the library is one of them.
      */
-    private fun stillCastable(state: GameState, ids: List<EntityId>): List<EntityId> =
+    private fun stillCastable(state: GameState, ids: List<EntityId>, fromLibrary: Boolean): List<EntityId> =
         ids.filter { id ->
             val ownerId = state.getEntity(id)?.get<OwnerComponent>()?.playerId ?: return@filter false
-            CASTABLE_ZONES.any { zone -> id in state.getZone(ZoneKey(ownerId, zone)) }
+            CASTABLE_ZONES.any { zone -> id in state.getZone(ZoneKey(ownerId, zone)) } ||
+                (fromLibrary && id in state.getZone(ZoneKey(ownerId, Zone.LIBRARY)))
         }
 }

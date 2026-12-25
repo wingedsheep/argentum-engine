@@ -644,13 +644,13 @@ data class ManaPool(
     }
 
     /**
-     * Float what one solver-tapped source produced — [coloredAmount] units of its color, or its
+     * Float what one solver-tapped source produced — the units of its color, or its
      * colorless amount — marked as snow when the source was snow, so a `{S}` pip paid from the
      * pool afterwards can find it.
      */
-    fun addProduction(production: ManaProduction, coloredAmount: Int = production.amount): ManaPool {
+    fun addProduction(production: ManaProduction): ManaPool {
         val color = production.color
-        val amount = if (color != null) coloredAmount else production.colorless
+        val amount = if (color != null) production.amount else production.colorless
         var added = if (color != null) add(color, amount) else addColorless(amount)
         if (production.snow) added = added.markSnow(color, amount)
         // The other colors of a "two mana of different colors" tap (ManaProduction.extraColors).

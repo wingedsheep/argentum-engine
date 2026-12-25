@@ -70,8 +70,8 @@ internal data class Activation(
 
     /**
      * Whether the controller's targets are chosen *after* a cost pick that announces X
-     * (CR 601.2b) — a variable-permanents cost, or a measured discard with no `{X}` mana to fix X
-     * first. The enumerator surfaces such an ability with no targets and the handler pauses for
+     * (CR 601.2b) — a variable-permanents cost, or a measured discard or "reveal X cards" with no
+     * `{X}` mana to fix X first. The enumerator surfaces such an ability with no targets and the handler pauses for
      * them once the pick is in ([xDefiningCostChosen]).
      */
     val targetsFollowCostChoice: Boolean
@@ -80,5 +80,7 @@ internal data class Activation(
     /** Whether the X-announcing cost pick behind [targetsFollowCostChoice] has been made. */
     val xDefiningCostChosen: Boolean
         get() = if (variablePermanentsCost != null) variableCostChosen
+            // Revealing no card is an answer too: X = 0 is bound, with nothing in the payment.
+            else if (effectiveCost.extractRevealXCost() != null) effectiveXValue != null
             else action.costPayment?.discardedCards?.isNotEmpty() == true
 }

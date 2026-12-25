@@ -85,7 +85,7 @@ internal class CrackBackStress(
                 val damage = if (answered.gameOver) {
                     if (answered.winnerId == viewer) 0 else myLife
                 } else {
-                    (myLife - answered.lifeTotal(viewer)).coerceAtLeast(0) + crackBack(answered)
+                    (after.lifeTotal(viewer) - answered.lifeTotal(viewer)).coerceAtLeast(0) + crackBack(answered)
                 }
                 if (worst == null || damage > worst) worst = damage
                 if (damage >= myLife) return worst

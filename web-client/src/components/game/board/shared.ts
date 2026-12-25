@@ -911,6 +911,8 @@ export const PASSIVE_COUNTER_TYPES: readonly CounterType[] = [
   CounterType.PHYRESIS,
   // Assemble the Legion's muster tally sets how many Soldiers it makes each upkeep.
   CounterType.MUSTER,
+  // Cephalid Vandal's shred tally sets how many cards its controller mills each upkeep.
+  CounterType.SHRED,
   // Divine Intervention's countdown: the game is a draw when the last one comes off.
   CounterType.INTERVENTION,
   // Tolarian Contempt's mark: its end-step trigger may only target creatures carrying one.

@@ -208,7 +208,10 @@ sealed interface ProtectionScope {
     @Serializable
     data class Supertype(val supertype: String, val cardType: String? = null) : ProtectionScope
 
-    /** Protection from everything (Rule 702.16i). */
+    /**
+     * Protection from everything (CR 702.16j) — its own ability, not protection from each color, so
+     * losing protection from a color leaves it.
+     */
     @SerialName("ProtectionScope.Everything")
     @Serializable
     data object Everything : ProtectionScope

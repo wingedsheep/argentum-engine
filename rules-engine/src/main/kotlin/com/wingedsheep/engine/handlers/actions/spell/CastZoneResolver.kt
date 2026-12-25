@@ -1115,7 +1115,7 @@ class CastZoneResolver(
      * chooses which one the cast goes through, and a rider only ever helps, so a covering
      * rider-bearing permission is the one chosen — unless the engine routes the cast elsewhere: a
      * card-specific MayPlay, or a play-from-top grant that changes how the spell is paid (Bolas's
-     * Citadel, Gwenom), which the cost path always applies.
+     * Citadel, Gwenom), which the cost path applies unless the card itself may be cast free.
      */
     internal fun findTopLibraryCastRiders(
         state: GameState,
@@ -1219,6 +1219,14 @@ class CastZoneResolver(
         val filter = grant.filter ?: return grant
         return if (predicateEvaluator.matches(state, state.projectedState, cardId, filter, PredicateContext(controllerId = playerId))) grant else null
     }
+
+    /**
+     * Whether [cardId] itself may be cast free by [playerId]: a may-play permission plus the waiver
+     * of its mana cost. The waiver alone isn't enough, since it can outlast the permission it came with.
+     */
+    internal fun hasOwnFreeCastPermission(state: GameState, playerId: EntityId, cardId: EntityId): Boolean =
+        state.getEntity(cardId)?.get<PlayWithoutPayingCostComponent>()?.controllerId == playerId &&
+            state.hasMayPlayFor(cardId, playerId, conditionEvaluator, cardRegistry)
 
     private fun hasLinkedExileCastPermission(
         state: GameState,

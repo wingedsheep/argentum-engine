@@ -76,7 +76,8 @@ data class GrantKeywordEffect(
  * "All other creatures lose flying until end of turn."
  *
  * The [keyword] field stores the enum name (e.g., "FLYING")
- * which the engine uses for string-based keyword checks in projected state.
+ * which the engine uses for string-based keyword checks in projected state, or the parameterized
+ * form a quality projects as (e.g., "PROTECTION_FROM_BLACK").
  */
 @SerialName("RemoveKeyword")
 @Serializable

@@ -841,6 +841,72 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  EXO: {
+    setCode: 'EXO',
+    setName: 'Exodus',
+    archetypes: [
+      {
+        name: 'Flying Patrol',
+        colors: ['W', 'U'],
+        keyCard: 'Shackles',
+        description: 'Keep a ground attacker tapped with Shackles. Send Welkin Hawk and Whiptongue Frog over the defenders.',
+      },
+      {
+        name: 'Shadow and Cards',
+        colors: ['U', 'B'],
+        keyCard: 'Curiosity',
+        description: 'Put Curiosity on a shadow attacker. Use spare cards to fuel Thalakos Drifters or buy back Forbid.',
+      },
+      {
+        name: 'Discard for Damage',
+        colors: ['B', 'R'],
+        keyCard: 'Ogre Shaman',
+        description: 'Play the cards you need before discarding at random to Ogre Shaman. Clear blockers for Carnophage and Dauthi Jackal.',
+      },
+      {
+        name: 'Big Attackers',
+        colors: ['R', 'G'],
+        keyCard: 'Crashing Boars',
+        description: 'Use Wood Elves to reach Crashing Boars. The defender picks a blocker, so save Sonic Burst for a large one.',
+      },
+      {
+        name: 'Counters and Fliers',
+        colors: ['G', 'W'],
+        keyCard: 'Spike Rogue',
+        description: 'Move Spike counters onto Welkin Hawk or Soltari Visionary. Hold Kor Chant for a race.',
+      },
+      {
+        name: 'Shadow Race',
+        colors: ['W', 'B'],
+        keyCard: 'Dauthi Warlord',
+        description: 'Dauthi Warlord grows with every shadow creature. Use Soul Warden to gain time and Slaughter to clear opposing shadow blockers.',
+      },
+      {
+        name: 'Spell Recursion',
+        colors: ['U', 'R'],
+        keyCard: 'Anarchist',
+        description: 'Return Aether Tide with Anarchist to clear the board for a flying attack. Use Scrivener to recover Sonic Burst.',
+      },
+      {
+        name: 'Graveyard Value',
+        colors: ['B', 'G'],
+        keyCard: "Death's Duet",
+        description: 'Discard creatures to Vampire Hounds and recover them with Death’s Duet. Wood Elves supplies mana to cast both creatures again.',
+      },
+      {
+        name: 'Fast Reinforcements',
+        colors: ['R', 'W'],
+        keyCard: 'Pegasus Stampede',
+        description: 'Lead with Raging Goblin and cheap white attackers. Trade spare lands for flying tokens with Pegasus Stampede.',
+      },
+      {
+        name: 'Creatures on Demand',
+        colors: ['G', 'U'],
+        keyCard: 'Merfolk Looter',
+        description: 'Use Merfolk Looter to find creatures, then turn extra cards into shadow attacks with Thalakos Drifters. Shift Spike counters onto evasive threats.',
+      },
+    ],
+  },
   STH: {
     setCode: 'STH',
     setName: 'Stronghold',

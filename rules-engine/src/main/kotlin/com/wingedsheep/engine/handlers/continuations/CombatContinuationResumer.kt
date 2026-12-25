@@ -104,32 +104,9 @@ class CombatContinuationResumer(
             return ExecutionResult.error(state, "Expected yes/no response for assign-as-unblocked decision")
         }
 
-        val newState = if (response.choice) {
-            // Player chose to assign damage to the defending player — store a manual assignment
-            // The amount it assigns, not its raw power: Doran-style "assigns equal to toughness"
-            // and "assigns no combat damage" riders still apply to the redirected assignment.
-            val power = com.wingedsheep.engine.mechanics.combat.CombatDamageUtils.getAssignedCombatDamage(
-                state, state.projectedState, continuation.attackerId, services.cardRegistry,
-                predicateEvaluator = services.predicateEvaluator
-            )
-            state.updateEntity(continuation.attackerId) { container ->
-                container.with(
-                    com.wingedsheep.engine.state.components.combat.DamageAssignmentComponent(
-                        mapOf(continuation.defendingPlayerId to power)
-                    )
-                )
-            }
-        } else {
-            // Declining suppresses the bypass question, but leaves normal assignment open:
-            // the combat board still asks when blockers allow a choice, otherwise it auto-distributes.
-            state.updateEntity(continuation.attackerId) { container ->
-                container.with(
-                    com.wingedsheep.engine.state.components.combat.DamageAssignmentComponent(emptyMap())
-                )
-            }
-        }
-
-        return services.combatManager.applyCombatDamage(newState, firstStrike = continuation.firstStrike)
+        return services.combatManager.resumeAssignAsUnblocked(
+            state, continuation.attackerId, asUnblocked = response.choice, firstStrike = continuation.firstStrike,
+        )
     }
 
     /**
@@ -444,6 +421,23 @@ class CombatContinuationResumer(
             objectReferences = continuation.objectReferences,
             controllerId = continuation.controllerId,
         )
+        // "The next time a source of your choice would deal damage this turn, prevent that damage"
+        // (Penance): the same recipientless reading, spent by the source's next damage event.
+        if (continuation.silenceChosenSource && continuation.amount == null && continuation.nextInstanceOnly) {
+            val shielded = state.installPreventAndReactShield(
+                damageSourceId = chosenSourceId,
+                protectedEntityId = null,
+                controllerId = continuation.controllerId,
+                effectSourceId = continuation.sourceId,
+                effectSourceName = continuation.sourceName,
+                onPrevented = continuation.onPrevented,
+                preventDamage = true,
+                objectReferences = continuation.objectReferences,
+                combatOnly = continuation.combatOnly,
+                chosenSourceRef = chosen.reference
+            ).keepingChosenSource(chosen, continuation.eligibleSource)
+            return checkForMore(shielded, emptyList())
+        }
         // "Prevent all damage that would be dealt this turn by a source of your choice", with no
         // recipient clause (Mourner's Shield): the shield belongs on the *source*, not on a
         // protected recipient, so it reuses the same `PreventAllDamageDealtBy` silence shield that a

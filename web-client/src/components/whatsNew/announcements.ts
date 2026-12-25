@@ -40,6 +40,16 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     tryIf: 'graveyard tricks, flashback and flying Bears',
   },
   {
+    id: 'set-exo',
+    date: '2026-12-25',
+    kind: 'set',
+    setCode: 'EXO',
+    title: 'Exodus is complete',
+    body:
+      "Race through the portal out of Rath with shadow creatures, or trade life and cards to buy back Slaughter and Forbid. All 143 cards are available for draft and sealed play.",
+    tryIf: 'shadow creatures, repeatable spells and graveyard tricks',
+  },
+  {
     id: 'set-sth',
     date: '2026-12-24',
     kind: 'set',

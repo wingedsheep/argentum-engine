@@ -23,6 +23,21 @@ import io.kotest.matchers.collections.*
 
 /** What a spell's own text can say about X, its modes, and where it goes. */
 class SpellTextTest : RulesTest({
+
+    section("Random discard as an additional cost") {
+        val spell = sorcery(text = { additionalCost(Costs.additional.DiscardCards(random = true)) }) {
+            effect = gainLife()
+        }
+        rule("601.2h", "the engine discards a card without asking for a selection") {
+            val card = you.holds(land())
+            you.casts(spell)
+            card.zone shouldBe Zone.GRAVEYARD
+        }
+        rule("601.2a", "the spell itself cannot pay its own discard cost") {
+            illegal { you.casts(spell) }
+        }
+    }
+
     val creatures = TargetFilter.Creature
     val bear = creature(2, 2)
 

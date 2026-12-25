@@ -435,6 +435,25 @@ class ChoiceEffectsTest : RulesTest({
             }
             you.life shouldBe 22
         }
+        rule("608.2h", "a color, which an ability still knows once its source was sacrificed to pay for it") {
+            val (enchanted, bear) = List(2) { you.controls(creature(2, 2)) }
+            val shield = you.casts(aura {
+                replacementEffect(EntersWithChoice(ChoiceType.COLOR))
+                activatedAbility {
+                    cost = Costs.SacrificeSelf
+                    val protected = target(TargetFilter.Creature)
+                    effect = Effects.ForEachChosenColor(effect = Effects.GrantProtectionFromChosenColor(protected))
+                }
+            }, enchanted)
+            resolveTop()
+            chooseColor(Color.RED)
+            you.activates(shield, bear)
+            shield.zone shouldBe Zone.GRAVEYARD
+            resolve()
+            illegal { opponent.casts(damageSpell(0, "{R}"), bear) }
+            opponent.casts(damageSpell(0, "{B}"), bear)
+            opponent.casts(damageSpell(0, "{R}"), enchanted)
+        }
         fact("a number or an opponent at random", players = 3) {
             you.does(Effects.ChooseNumberThen(then = gainLife(), minValue = 1, maxValue = 3, random = true))
             (decision to you.life) shouldBe (null to 21)

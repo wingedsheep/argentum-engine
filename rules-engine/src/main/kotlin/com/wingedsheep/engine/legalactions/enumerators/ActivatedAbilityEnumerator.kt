@@ -1625,6 +1625,16 @@ class ActivatedAbilityEnumerator(
                                 }
                                 null
                             }
+                            is CostAtom.PayLife -> {
+                                val life = com.wingedsheep.engine.handlers.costs.CostAtomAmounts.life(
+                                    state, atom, playerId, context.predicateEvaluator, entityId
+                                )
+                                if (!com.wingedsheep.engine.handlers.costs.CostAtomAmounts.canPayLife(
+                                        state, playerId, life, LifePaymentPurpose.ACTIVATE_ABILITY
+                                    )
+                                ) continue
+                                null
+                            }
                             else -> {
                                 val mana = com.wingedsheep.engine.mechanics.mana.LifePayableMana.apply(
                                     state, context.cardRegistry, playerId, effectiveCost.manaCostOrNull ?: continue

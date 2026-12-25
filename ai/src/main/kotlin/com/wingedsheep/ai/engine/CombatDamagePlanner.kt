@@ -4,6 +4,7 @@ import com.wingedsheep.engine.core.CombatResolutionDecision
 import com.wingedsheep.engine.core.CombatResolutionResponse
 import com.wingedsheep.engine.core.DamageEdge
 import com.wingedsheep.engine.core.DamageEdgeAmount
+import com.wingedsheep.engine.handlers.actions.decision.DecisionValidators
 import com.wingedsheep.sdk.model.EntityId
 
 /**
@@ -26,7 +27,8 @@ import com.wingedsheep.sdk.model.EntityId
  *
  * Deathtouch makes any nonzero assignment lethal (CR 702.2c), so a deathtouch source needs one point
  * per kill. Damage the other edges of the step already carry (another attacker on the same blocker,
- * edges the decider doesn't own) is counted toward lethal.
+ * edges the decider doesn't own) is counted toward lethal, but not what another player
+ * has yet to divide ([CombatResolutionDecision.undecidedSourceIds]).
  *
  * For a source banding handed to the decider (CR 702.22j/k: the opponent's creature, dividing its
  * damage among the decider's creatures), the goal flips to losing as little as possible: pile it on
@@ -58,7 +60,7 @@ internal object CombatDamagePlanner {
 
         // Damage this decision won't let us move still counts toward lethal on its target.
         for (edge in decision.edges) {
-            if (edge.id in ownedIds || edge.isTrampleDrain) continue
+            if (edge.id in ownedIds || edge.isTrampleDrain || edge.sourceId in decision.undecidedSourceIds) continue
             board.apply(edge.sourceId, edge.targetId, edge.amount)
         }
 
@@ -86,7 +88,10 @@ internal object CombatDamagePlanner {
             }
         }
 
-        return CombatResolutionResponse(decision.id, amounts.map { (id, amount) -> DamageEdgeAmount(id, amount) })
+        val plan = CombatResolutionResponse(decision.id, amounts.map { (id, amount) -> DamageEdgeAmount(id, amount) })
+        // The board's own amounts are always a legal answer, and a refused one could cost the seat the game.
+        return if (DecisionValidators.validate(decision, plan) == null) plan
+            else CombatResolutionResponse(decision.id, decision.edges.map { DamageEdgeAmount(it.id, it.amount) })
     }
 
     private fun planOwnSource(

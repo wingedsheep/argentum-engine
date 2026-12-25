@@ -682,10 +682,12 @@ class ObjectTriggerSubject internal constructor(
 
     /**
      * "'s [keyword] cost is paid" — `Triggers.self.keywordCostPaid(Keyword.ECHO)` is "when this
-     * creature's echo cost is paid" (Shah of Naar Isle).
+     * creature's echo cost is paid" (Shah of Naar Isle). [by] is the player who must have paid:
+     * `Triggers.self.keywordCostPaid(Keyword.CUMULATIVE_UPKEEP, by = Player.You)` is "whenever you
+     * pay this enchantment's cumulative upkeep" (Hibernation's End).
      */
-    fun keywordCostPaid(keyword: Keyword): TriggerSpec =
-        spec(KeywordCostPaidEvent(keyword = keyword, filter = filterOrAny))
+    fun keywordCostPaid(keyword: Keyword, by: Player? = null): TriggerSpec =
+        spec(KeywordCostPaidEvent(keyword = keyword, filter = filterOrAny, paidBy = by))
 
     /** "becomes monstrous" (CR 701.37b). */
     fun becomesMonstrous(): TriggerSpec = spec(BecameMonstrousEvent(filter = filterOrAny))
@@ -1385,8 +1387,8 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
      * "plays a land [from anywhere other than [fromZoneOtherThan]]" (CR 305.1) — the land-play action,
      * not a land an effect puts onto the battlefield.
      */
-    fun playsLand(fromZoneOtherThan: Zone? = null): TriggerSpec =
-        spec(LandPlayedEvent(fromZoneOtherThan = fromZoneOtherThan, player = player))
+    fun playsLand(fromZoneOtherThan: Zone? = null, excludeSelf: Boolean = false): TriggerSpec =
+        spec(LandPlayedEvent(fromZoneOtherThan = fromZoneOtherThan, player = player, excludeSelf = excludeSelf))
 
     /** "plays a land from [zone]" — e.g. `playsLandFrom(Zone.EXILE)` for "plays a land from exile". */
     fun playsLandFrom(zone: Zone): TriggerSpec =
