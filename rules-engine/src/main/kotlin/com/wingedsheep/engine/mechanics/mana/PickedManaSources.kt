@@ -9,6 +9,7 @@ import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.state.components.player.ManaSourceTag
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.sdk.core.ManaSymbol
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.ManaRestriction
 
@@ -56,11 +57,10 @@ internal fun neededColor(
     colors: Collection<Color>,
     stillNeeded: ManaCost,
     context: SpellPaymentContext?,
-    amountOf: (Color) -> Int = { 1 },
 ): Color? {
     if (colors.size <= 1) return colors.firstOrNull()
     return colors.minByOrNull { color ->
-        ManaPool().add(color, amountOf(color)).payPartial(stillNeeded, context).remainingCost.cmc
+        ManaPool().add(color).payPartial(stillNeeded, context).remainingCost.cmc
     }
 }
 
@@ -157,99 +157,155 @@ internal class ManaMade(var pool: ManaPool = ManaPool()) {
     }
 }
 
+/** One kind of mana a tap makes: [amount] of [color], null for colorless. [ofSource] is false for an Aura's bonus. */
+private data class MadeUnits(
+    val color: Color?, val amount: Int, val restriction: ManaRestriction?, val snow: Boolean, val ofSource: Boolean,
+)
+
+/** One way to tap [source]: for [color] (null for colorless), making [units] and costing [pain] life. */
+private class TapPlan(val source: ManaSource, val color: Color?, val units: List<MadeUnits>, val pain: Int)
+
+/** The [plans] chosen so far, what they make together and the life they cost. */
+private class PlannedTaps(val pool: ManaPool, val plans: List<TapPlan>, val pain: Int, unpaidBy: (ManaPool) -> Int) {
+    val unpaid by lazy(LazyThreadSafetyMode.NONE) { unpaidBy(pool) }
+}
+
 /**
  * Taps the sources a player picked by hand for [cost] and floats what they make: the one way every
- * payment prompt spends a manual selection. A source that makes several colors makes the one the
- * cost still needs.
+ * payment prompt spends a manual selection. What each source makes is chosen for all of them
+ * together, so that the picks pay as much of the cost as they can, with the least life.
  */
 internal class PickedManaSources(
     private val services: EngineServices,
     private var state: GameState,
     private val playerId: EntityId,
-    cost: ManaCost,
+    private val cost: ManaCost,
     private val context: SpellPaymentContext?,
 ) {
     private val sources = services.manaSolver.findAvailableManaSources(state, playerId, context).associateBy { it.entityId }
+    private val empty = ManaPool().withSpendingColors(state, playerId)
     private val made = ManaMade()
     private val events = mutableListOf<GameEvent>()
-    private var stillNeeded = cost
 
     /** The state with [picked] tapped and their mana floating, or null when one isn't among [offered] or can't pay. */
     fun tap(picked: List<EntityId>, offered: List<ManaSourceOption>): Pair<GameState, List<GameEvent>>? {
         if (picked.distinct().size != picked.size) return null
         val byId = offered.associateBy { it.entityId }
-        for (id in picked) {
-            val option = byId[id] ?: return null
+        val toTap = picked.map { id ->
+            if (id !in byId) return null
             val source = sources[id]?.withoutManaCosts() ?: return null
             if (source.tapPermanentsSubCost != null) return null
             if (context != null && source.restriction?.isSatisfiedBy(context) == false) return null
-            tapOne(option, source)
+            source
         }
+        for (plan in planFor(toTap)) tapOne(byId.getValue(plan.source.entityId), plan)
         return made.addTo(state, playerId) to events
     }
 
-    private fun tapOne(option: ManaSourceOption, source: ManaSource) {
+    private fun tapOne(option: ManaSourceOption, plan: TapPlan) {
+        val source = plan.source
         val tag = ManaProvenanceTracker.sourceTag(state, source.entityId)
-        for ((color, amount) in source.fixedBonusMana) cover(color, amount)
-        if (source.bonusManaColorlessPerTap > 0) cover(null, source.bonusManaColorlessPerTap)
-        val color = kindToMake(source)
-        val amount = source.amountFor(color)
         val (tapped, tapEvents) = ManaPaymentWindow.tapOrSacrifice(services, state, option, playerId,
-            ManaAbilityLifeCost.creditedProduction(setOfNotNull(color), amount + source.compositeBonusMana.values.sum()))
+            ManaAbilityLifeCost.creditedProduction(setOfNotNull(plan.color),
+                source.amountFor(plan.color) + source.compositeBonusMana.values.sum()))
         state = tapped
         events += tapEvents
-
-        if (color != null && source.differentColors && amount > 1) makeDifferentColors(source, color, amount, tag)
-        else if (color != null || source.producesColorless) {
-            cover(color, amount)
-            made.add(color, amount, source.restrictionOf(color), tag, source.isSnow)
-        }
-        // A composite tap ("{T}: Add {W}{U}{B}{R}{G}") adds its extra fixed colors too.
-        for ((extra, extraAmount) in source.compositeBonusMana) {
-            made.add(extra, extraAmount, source.restrictionOf(extra), tag)
-        }
-        val bonusColor = source.bonusManaColor
-        if (bonusColor != null && source.bonusManaPerTap > 0) made.add(bonusColor, source.bonusManaPerTap, null, null)
-        if (source.bonusManaColorlessPerTap > 0) made.add(null, source.bonusManaColorlessPerTap, null, null)
-        repeat(source.anyColorBonus) {
-            val chosen = neededColor(Color.entries, stillNeeded, context) ?: return@repeat
-            cover(chosen, 1)
-            made.add(chosen, 1, null, null)
-        }
+        for (unit in plan.units) made.add(unit.color, unit.amount, unit.restriction, tag.takeIf { unit.ofSource }, unit.snow)
     }
 
     /**
-     * The color [source] makes for what is still needed, or null for its colorless mana: that when it
-     * pays more (Temple of the False God under Urborg), or as much without a pain land's damage.
+     * One way to tap each of [picked], leaving the least of the cost unpaid and then costing the
+     * least life. Ways that make the same mana are kept once, and at most [MOST_PLANNED] at a time.
      */
-    private fun kindToMake(source: ManaSource): Color? {
-        val color = neededColor(source.availableColorsFor(context), stillNeeded, context) { source.amountFor(it) }
-        if (color == null || !source.producesColorless || source.differentColors) return color
-        fun leaves(kind: Color?): Int {
-            val amount = source.amountFor(kind)
-            val made = if (kind == null) ManaPool().addColorless(amount) else ManaPool().add(kind, amount)
-            return made.payPartial(stillNeeded, context).remainingCost.cmc
+    private fun planFor(picked: List<ManaSource>): List<TapPlan> {
+        val best = compareBy<PlannedTaps>({ it.unpaid }, { it.pain })
+        var planned = listOf(PlannedTaps(empty, emptyList(), 0, ::unpaidBy))
+        for (source in picked) {
+            val plans = plansFor(source)
+            val byPool = LinkedHashMap<ManaPool, PlannedTaps>()
+            for (soFar in planned) for (plan in plans) {
+                val next = PlannedTaps(
+                    plan.units.fold(soFar.pool) { pool, unit -> pool.plus(unit) }, soFar.plans + plan, soFar.pain + plan.pain, ::unpaidBy,
+                )
+                val same = byPool[next.pool]
+                if (same == null || next.pain < same.pain) byPool[next.pool] = next
+            }
+            planned = byPool.values.toList()
+            if (planned.size > MOST_PLANNED) planned = planned.sortedWith(best).take(MOST_PLANNED)
         }
-        val difference = leaves(null) - leaves(color)
-        return if (difference < 0 || difference == 0 && (source.colorPainCost[color] ?: 0) > source.colorlessPainCost) null else color
+        return planned.minWith(best).plans
     }
 
-    /** "Two mana of different colors": each unit a color the cost still wants, none twice. */
-    private fun makeDifferentColors(source: ManaSource, first: Color, amount: Int, tag: ManaSourceTag) {
-        val colors = mutableSetOf<Color>()
-        var next: Color? = first
-        while (next != null && colors.size < amount) {
-            colors += next
-            cover(next, 1)
-            made.add(next, 1, source.restrictionOf(first), tag)
-            next = neededColor(source.producesColors - colors, stillNeeded, context)
+    private fun unpaidBy(pool: ManaPool): Int = pool.payPartial(cost, context).remainingCost.cmc
+
+    private fun ManaPool.plus(unit: MadeUnits): ManaPool = when {
+        unit.restriction != null -> addRestricted(unit.color, unit.amount, unit.restriction)
+        else -> (if (unit.color == null) addColorless(unit.amount) else add(unit.color, unit.amount))
+            .let { if (unit.snow) it.markSnow(unit.color, unit.amount) else it }
+    }
+
+    /** The colors [cost] tells apart, or every color when some mana may be spent as another. */
+    private val toldApart: Set<Color> =
+        if (empty.spendingColors.isNotEmpty() || context?.substituteColor != null || context?.spendAsAnyColor != null) Color.entries.toSet()
+        else Color.entries.filterTo(LinkedHashSet()) { color ->
+            cost.symbols.any { it !is ManaSymbol.Generic && ManaCost(listOf(it)).colors.contains(color) }
+        }
+
+    /** [colors] less those that would pay for exactly what an earlier one pays for. */
+    private fun worthTrying(colors: Collection<Color>, alike: (Color) -> Any = {}): List<Color> {
+        val seen = HashSet<Any>()
+        return colors.filter { it in toldApart || seen.add(alike(it)) }
+    }
+
+    /** Every way to tap [source] that could matter to [cost], the ones for a color first. */
+    private fun plansFor(source: ManaSource): List<TapPlan> {
+        val colors = source.availableColorsFor(context)
+        val kinds: List<Color?> = worthTrying(colors) { color ->
+            Triple(source.amountFor(color), source.colorPainCost[color] ?: 0, source.colorRestrictions[color])
+        } + if (source.producesColorless) listOf(null) else emptyList()
+        // A source left with nothing its restriction allows is still tapped, for its bonus mana.
+        return kinds.ifEmpty { listOf(null) }.flatMap { kind -> plansFor(source.tappedFor(kind), kind) }
+    }
+
+    private fun plansFor(source: ManaSource, kind: Color?): List<TapPlan> {
+        fun own(color: Color?, amount: Int, from: Color? = color, snow: Boolean = source.isSnow) =
+            MadeUnits(color, amount, source.restrictionOf(from), snow, ofSource = true)
+        fun bonus(color: Color?, amount: Int) = MadeUnits(color, amount, null, snow = false, ofSource = false)
+
+        val amount = source.amountFor(kind)
+        val main: List<List<MadeUnits>> = when {
+            kind == null -> listOf(if (source.producesColorless) listOf(own(null, amount)) else emptyList())
+            // "Two mana of different colors": no color twice.
+            source.differentColors && amount > 1 -> differentColors(source.producesColors - kind, amount - 1)
+                .map { others -> (listOf(kind) + others).map { own(it, 1, from = kind) } }
+            else -> listOf(listOf(own(kind, amount)))
+        }
+        // A composite tap ("{T}: Add {W}{U}{B}{R}{G}") adds its extra fixed colors too.
+        val fixed = source.compositeBonusMana.map { (color, extra) -> own(color, extra, snow = false) } +
+            listOfNotNull(
+                source.bonusManaColor?.takeIf { source.bonusManaPerTap > 0 }?.let { bonus(it, source.bonusManaPerTap) },
+                bonus(null, source.bonusManaColorlessPerTap).takeIf { source.bonusManaColorlessPerTap > 0 },
+            )
+        var ways = main.map { it + fixed }
+        repeat(source.anyColorBonus) {
+            ways = ways.flatMap { way -> worthTrying(Color.entries).map { way + bonus(it, 1) } }.distinctBy { it.groupingBy { u -> u }.eachCount() }
+        }
+        val pain = if (kind == null) source.colorlessPainCost else source.colorPainCost[kind] ?: 0
+        return ways.map { TapPlan(source, kind, it, pain) }
+    }
+
+    /** Every set of [count] of [colors], or all of them when there are fewer. */
+    private fun differentColors(colors: Set<Color>, count: Int): List<List<Color>> {
+        if (colors.size <= count) return listOf(colors.toList())
+        return (1..count).fold(listOf(emptyList<Color>())) { sets, _ ->
+            sets.flatMap { set -> colors.filter { set.isEmpty() || it > set.last() }.map { set + it } }
         }
     }
 
     private fun ManaSource.restrictionOf(color: Color?) = color?.let { colorRestrictions[it] } ?: restriction
 
-    private fun cover(color: Color?, amount: Int) {
-        val unit = if (color == null) ManaPool().addColorless(amount) else ManaPool().add(color, amount)
-        stillNeeded = unit.payPartial(stillNeeded, context).remainingCost
+    private companion object {
+        /** Ways to tap kept while planning: past this, only the ones that pay the most so far. */
+        const val MOST_PLANNED = 500
     }
 }

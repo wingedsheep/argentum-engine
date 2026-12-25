@@ -173,6 +173,42 @@ class ManaPaymentTest : RulesTest({
             you.controls(colorlessBonus())
             pays("{2}", waste())
         }
+        fun Game.makes(vararg colors: Color, colorless: Int = 0) = you.controls(land {
+            for (color in colors) activatedAbility { this.cost = Costs.Tap; effect = Effects.AddMana(color); manaAbility = true }
+            if (colorless > 0) activatedAbility { this.cost = Costs.Tap; effect = Effects.AddColorlessMana(colorless); manaAbility = true }
+        })
+        rule("106.1", "each source makes what the others can't, in whichever order they are picked") {
+            for (reversed in listOf(false, true)) {
+                fun inOrder(vararg picked: Obj) = (if (reversed) picked.reversed() else picked.toList()).toTypedArray()
+                fun paysAll(price: String, vararg picked: Obj) {
+                    val life = you.life
+                    you.casts(spell(Effects.MayPay(ManaCost.parse(price), gainLife(5))))
+                    resolveTop()
+                    if (decision is YesNoDecision) yes()
+                    payWith(*inOrder(*picked))
+                    resolve()
+                    (you.life - life to you.floatingMana) shouldBe (5 to 0)
+                }
+                paysAll("{1}{G}", makes(Color.GREEN, colorless = 1), makes(Color.BLACK))
+                paysAll("{B}{2}", makes(Color.BLACK, colorless = 2), makes(colorless = 2))
+                paysAll("{W}{U}", makes(Color.WHITE, Color.BLUE), makes(Color.WHITE))
+                paysAll("{W}{U}{B}", makes(Color.WHITE, Color.BLUE), makes(Color.WHITE, Color.BLACK), makes(Color.WHITE))
+            }
+        }
+        rule("605.4a", "a source tapped for a color gets no additional {C}, so it can't pay {1}{G} alone") {
+            you.controls(colorlessBonus())
+            val source = makes(Color.GREEN, colorless = 1)
+            you.casts(spell(Effects.MayPay(ManaCost.parse("{1}{G}"), gainLife(5))))
+            resolveTop()
+            if (decision is YesNoDecision) yes()
+            if (decision is SelectManaSourcesDecision) payWith(source)
+            resolve()
+            you.life shouldBe 20
+        }
+        rule("605.4a", "a source that can make {C} or a color pays {2} by making {C} and its additional {C}") {
+            you.controls(colorlessBonus())
+            pays("{2}", makes(Color.GREEN, colorless = 1))
+        }
         rule("605.4a", "an additional {C} pays a source's own {1} when it's all paid for you") {
             you.controls(colorlessBonus())
             val sources = listOf(waste(), you.controls(filter()))
