@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
@@ -9,7 +10,6 @@ import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.EntityId
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -29,7 +29,7 @@ class DarigaazReincarnatedScenarioTest : ScenarioTestBase() {
     private val slay = card("Darigaaz Test Slay") {
         manaCost = "{0}"
         typeLine = "Instant"
-        spell { effect = Effects.Destroy(EffectTarget.ContextTarget(0)) }
+        spell { effect = Effects.Destroy(target(TargetFilter.Creature)) }
     }
 
     init {

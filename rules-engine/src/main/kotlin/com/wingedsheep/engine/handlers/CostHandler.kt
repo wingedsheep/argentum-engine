@@ -1623,8 +1623,8 @@ class CostHandler(
     ): CostPaymentResult {
         val toTap = choices.tapChoices
         val verb = if (atom.untaps) "untap" else "tap"
-        if (toTap.size < atom.count) {
-            return CostPaymentResult.failure("Not enough permanents chosen to $verb (need ${atom.count}, got ${toTap.size})")
+        if (toTap.size != atom.count) {
+            return CostPaymentResult.failure("Wrong number of permanents chosen to $verb (need ${atom.count}, got ${toTap.size})")
         }
         if (toTap.toSet().size != toTap.size) {
             return CostPaymentResult.failure("Cannot $verb the same permanent twice for one cost")

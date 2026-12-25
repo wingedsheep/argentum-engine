@@ -136,6 +136,12 @@ class TurnAndPermissionTest : RulesTest({
             advanceToNextTurn()
             activePlayer shouldBe opponent
         }
+        rule("614.10", "an added combat phase that is skipped does nothing at its beginning") {
+            you.does(Effects.AddCombatPhaseWithBeginningTrigger(gainLife()))
+            you.does(you) { Effects.SkipCombatPhases(it) }
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            you.life shouldBe 20
+        }
     }
 
     section("What a player can't do") {

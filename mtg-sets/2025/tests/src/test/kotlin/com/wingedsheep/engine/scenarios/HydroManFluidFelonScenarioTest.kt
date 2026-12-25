@@ -46,11 +46,10 @@ class HydroManFluidFelonScenarioTest : FunSpec({
     test("casting a blue spell pumps Hydro-Man +1/+1 while he is a creature") {
         val (driver, you) = newGame()
         val hydro = driver.putCreatureOnBattlefield(you, "Hydro-Man, Fluid Felon") // 2/2
-        val opponent = driver.state.turnOrder.first { it != you }
 
         driver.giveMana(you, Color.BLUE, 1)
         val bolt = driver.putCardInHand(you, "Hydro Test Bolt")
-        driver.castSpellWithTargets(you, bolt, listOf(com.wingedsheep.engine.state.components.stack.ChosenTarget.Player(opponent)))
+        driver.castSpell(you, bolt)
         driver.bothPass()
         resolveStack(driver)
 

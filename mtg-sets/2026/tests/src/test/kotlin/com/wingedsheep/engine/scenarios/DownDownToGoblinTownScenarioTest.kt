@@ -2,7 +2,6 @@ package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
-import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.hob.cards.DownDownToGoblinTown
@@ -46,15 +45,14 @@ class DownDownToGoblinTownScenarioTest : FunSpec({
         }
     }
 
-    /** Cast the Saga targeting [opponent] with chapter I, and let chapter I resolve. */
-    fun GameTestDriver.castSaga(me: EntityId, opponent: EntityId) {
+    /** Cast the Saga and let chapter I resolve. */
+    fun GameTestDriver.castSaga(me: EntityId) {
         giveMana(me, Color.BLACK, 3)
         val card = putCardInHand(me, "Down, Down to Goblin-town")
         submit(
             CastSpell(
                 playerId = me,
                 cardId = card,
-                targets = listOf(ChosenTarget.Player(opponent)),
             )
         ).error shouldBe null
         drain()
@@ -68,7 +66,7 @@ class DownDownToGoblinTownScenarioTest : FunSpec({
         driver.putCardInHand(opponent, "Grizzly Bears")
         val handBefore = driver.getHandSize(opponent)
 
-        driver.castSaga(me, opponent)
+        driver.castSaga(me)
 
         withClue("the Saga entered and chapter I resolved") {
             (driver.findPermanent(me, "Down, Down to Goblin-town") != null) shouldBe true
@@ -97,7 +95,7 @@ class DownDownToGoblinTownScenarioTest : FunSpec({
         }
         val handBefore = driver.getHandSize(opponent)
 
-        driver.castSaga(me, opponent)
+        driver.castSaga(me)
 
         withClue("a nonland-only filter finds nothing, so no card is discarded") {
             driver.getHandSize(opponent) shouldBe handBefore

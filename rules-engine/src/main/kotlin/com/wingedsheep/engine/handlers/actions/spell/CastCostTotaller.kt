@@ -469,6 +469,16 @@ internal class CastCostTotaller(
         return alternativeBases.firstOrNull { (type, base) -> base(AlternativeBaseQuery(state, action, cardDef, type, costCalculator)) != null }?.first
     }
 
+    /**
+     * Whether an alternative cost this cast names is one it can pay. A cast priced some other way (free, for a fixed
+     * cost, as a face) never consults its base, but the spell would still record that cost as paid.
+     */
+    fun namesAvailableAlternative(state: GameState, action: CastSpell, cardDef: CardDefinition?): Boolean {
+        val named = action.alternativeCostType?.takeIf { action.useAlternativeCost } ?: return true
+        if (cardDef == null) return false
+        return alternativeBases.first { it.first == named }.second(AlternativeBaseQuery(state, action, cardDef, named, costCalculator)) != null
+    }
+
     private class AlternativeBaseQuery(
         val state: GameState,
         val action: CastSpell,

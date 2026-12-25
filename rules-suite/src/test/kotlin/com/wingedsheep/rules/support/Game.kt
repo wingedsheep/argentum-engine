@@ -136,8 +136,10 @@ class Game(
         val refusedFromLands = automatic?.let { tapping(it) }
         val cheat = cheating(action)
         val unpayable = offeredInVain(action, offers.orEmpty())
+        val amount = wrongAmount(action, offers.orEmpty())
         val before = state
         val forgeries = forgeries(action)
+        val claims = falseClaims(action)
         val result = driver.submit(action)
         result.error?.let {
             if (automatic == null || refused != null) checkNotOffered(action, offers.orEmpty(), it)
@@ -148,14 +150,19 @@ class Game(
         if (after.turnNumber != before.turnNumber) leftOver(before, after)?.let { throw AssertionError("Still there on the next turn: $it") }
         driver.replaceState(before)
         val forged = forgeries.firstOrNull { (_, forgery) -> refusal(forgery) == null }
+        val claimed = claims.filter { (_, claim) -> claim !is CastSpell || choices(claim) == choices(action as CastSpell) || offers.orEmpty().none { (it.action as? CastSpell)?.let(::choices) == choices(claim) } }
+            .firstOrNull { (_, claim) -> driver.replaceState(before); driver.submit(claim).error == null && decision == null && state != after }
+        driver.replaceState(before)
         val misjudged = misjudged(action)
         driver.replaceState(after)
         if (refused != null) throw AssertionError("Automatic payment fails where paying by hand works: $refused for $action")
         if (refusedFromLands != null) throw AssertionError("Tapping lands fails where paying by hand works: $refusedFromLands for $action")
         if (unpayable != null) throw AssertionError("The engine offers a payment it refuses: $unpayable instead for $action")
         if (forged != null) throw AssertionError("The engine accepts ${forged.first}: ${forged.second} for $action")
+        if (claimed != null) throw AssertionError("The engine believes a false claim, ${claimed.first}: ${claimed.second} for $action")
         if (misjudged != null) throw AssertionError("$misjudged: $action")
         offeredForNothing()?.let { throw AssertionError("The engine offers a move it refuses: $it") }
+        if (amount != null) throw AssertionError("The engine takes the wrong amount in payment, $amount, for $action")
         if (cheat != null) throw AssertionError("The engine lets a player pay with $cheat for $action")
     }
 
@@ -309,6 +316,9 @@ class Game(
     /** Which face of the card is cast, and for which cost. */
     private fun way(cast: CastSpell) = with(cast) { listOf(faceIndex, castFaceDown, castPrototyped, castFused, useWithoutPayingManaCost, useAlternativeCost, alternativeCostType) }
 
+    /** Everything a player chooses about a cast that the engine lists as an offer of its own. */
+    private fun choices(cast: CastSpell) = way(cast) + with(cast) { listOf(cardId, giftRecipient, declaredCostSlot, useFlashSacrifice, useOtherFixedCost) }
+
     /** What a cost was paid with has to be what the offer lets a player pick for it. */
     private fun checkPaymentOffered(action: GameAction, offers: List<LegalAction>) {
         val paid = payment(action) ?: return
@@ -331,6 +341,34 @@ class Game(
             val used = paying.list(paid)?.singleOrNull() ?: return@firstNotNullOfOrNull null
             lists.filter { used in it }.flatten().distinct().minus(used).firstNotNullOfOrNull { other ->
                 refusal(with(action, paying.replace(paid, listOf(other))))?.takeUnless { "mana" in it }?.let { "$other ($it)" }
+            }
+        }
+    }
+
+    /** An amount to pay that isn't the offered one, one too few or one too many, but accepted in place of what [action] pays. */
+    private fun wrongAmount(action: GameAction, offers: List<LegalAction>): String? {
+        val paid = payment(action) ?: return null
+        if (offers.size != 1 || refusal(action) != null) return null
+        val amounts = offers.mapNotNull { it.additionalCostInfo }.flatMap { listOf(it) + it.alsoRequired }
+            .filter { it.exileMinTotalWeight == 0 && !it.countIsX }
+            .flatMap {
+                listOf(
+                    it.validSacrificeTargets to it.sacrificeCount..it.sacrificeCount,
+                    it.validTapTargets to it.tapCount..it.tapCount,
+                    it.validDiscardTargets to it.discardCount..(it.discardMaxCount ?: it.discardCount),
+                    it.validBounceTargets to it.bounceCount..it.bounceCount,
+                    it.validExileTargets to it.exileMinCount..it.exileMaxCount,
+                )
+            }
+        return payments.firstNotNullOfOrNull { paying ->
+            val used = paying.list(paid).orEmpty().ifEmpty { return@firstNotNullOfOrNull null }
+            val (from, amount) = amounts.singleOrNull { (from, amount) -> amount.last > 0 && from.containsAll(used) } ?: return@firstNotNullOfOrNull null
+            val fewer = used.take(maxOf(0, amount.first - 1)).takeIf { it.isNotEmpty() && used.size >= amount.first }
+            val more = from.take(amount.last + 1).takeIf { it.size > amount.last }
+            listOfNotNull(fewer, more).firstNotNullOfOrNull { wrong ->
+                // The engine may also fill in the right amount itself, or leave out what is too much.
+                val taken = from.count { pays(it, with(action, paying.replace(paid, wrong))) }
+                "$taken instead of $amount".takeIf { taken > 0 && taken !in amount }
             }
         }
     }

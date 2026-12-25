@@ -420,6 +420,31 @@ class TriggerFormsTest : RulesTest({
             you.resolves(instant { effect = Effects.ShuffleLibrary() then Effects.ShuffleIntoLibrary(EffectTarget.Self) })
             opponent.life shouldBe 22
         }
+        fact("it dies or leaves: once when it dies, though that is both") {
+            fun one() = you.controls(creature(2, 2) { countsEach(Triggers.or(Triggers.self.dies(), Triggers.self.leaves())) })
+            you.does(one()) { Effects.Destroy(it) }
+            you.counters(CounterType.ENERGY) shouldBe 1
+            you.does(one()) { Effects.Exile(it) }
+            you.counters(CounterType.ENERGY) shouldBe 2
+        }
+        fact("it enters or dies, not when it is exiled") {
+            fun one() = you.controls(creature(2, 2) { countsEach(Triggers.or(Triggers.self.enters(), Triggers.self.dies())) })
+            you.does(one()) { Effects.Destroy(it) }
+            you.counters(CounterType.ENERGY) shouldBe 1
+            you.does(one()) { Effects.Exile(it) }
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
+        fact("your opponents' sources damage you, and their sources damage your permanents, each its own ability") {
+            val theirs = Triggers.a(Filter.Any.opponentControls())
+            you.controls(enchantment {
+                countsEach(theirs.dealsDamage(Recipient.You))
+                countsEach(theirs.dealsDamage(Recipient.PermanentYouControl))
+            })
+            opponent.resolves(damageSpell(1), you)
+            you.counters(CounterType.ENERGY) shouldBe 1
+            opponent.resolves(damageSpell(1), you.controls(creature(1, 5)))
+            you.counters(CounterType.ENERGY) shouldBe 2
+        }
     }
 
     section("How much") {

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.engine.core.PlayLand
 import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
@@ -12,7 +13,6 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.EntityId
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -44,7 +44,7 @@ class CosimaGodOfTheVoyageScenarioTest : ScenarioTestBase() {
     private val banish = card("Cosima Test Banish") {
         manaCost = "{0}"
         typeLine = "Instant"
-        spell { effect = Effects.Exile(EffectTarget.ContextTarget(0)) }
+        spell { effect = Effects.Exile(target(TargetFilter.Creature)) }
     }
 
     init {

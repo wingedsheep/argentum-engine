@@ -93,8 +93,23 @@ class TriggeredAbilitiesTest : RulesTest({
             you.controls(enchantment { stateTriggeredAbility { condition = Conditions.LifeAtMost(22); effect = gainLife() } })
             you.casts(spell(Effects.Nothing))
             stackSize shouldBe 2
+            repeat(2) {
+                resolveTop()
+                stackSize shouldBe 2
+            }
             resolve()
             you.life shouldBe 23
+        }
+        rule("603.10a", "leaving the battlefield looks back at what left together, being put into a graveyard from anywhere doesn't") {
+            fun both(watching: TriggerSpec) {
+                you.controls(creature(1, 1) { countsEach(watching) })
+                you.controls(creature(1, 1))
+                you.does(Effects.DestroyAll(Filter.Creature))
+            }
+            both(Triggers.another(Filter.Creature).dies())
+            you.counters(CounterType.ENERGY) shouldBe 1
+            both(Triggers.another(Filter.Creature).changesZone(to = Zone.GRAVEYARD))
+            you.counters(CounterType.ENERGY) shouldBe 1
         }
     }
 

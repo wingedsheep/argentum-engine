@@ -3,11 +3,13 @@ package com.wingedsheep.rules.support
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.player.CantCastSpellsComponent
+import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AlternativePaymentChoice
+import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.PreventActivatedAbilities
@@ -176,3 +178,67 @@ private val ONE_TURN = Regex("ThisTurn|^InAdditional|^AdditionalEndSteps|^Ignore
 
 /** A count that starts again at nothing. One that records its turn number can stay: it no longer counts. */
 private val RESET = Regex("""\w+\((\w+=(0|\[]|\{}|false|null)(, )?)+\)""")
+
+/**
+ * Things a client could claim about [action] that aren't so, each with what is wrong with it. The engine has to refuse
+ * them, or take no notice: whatever is left out of the honest action was left out because it doesn't apply.
+ */
+internal fun Game.falseClaims(action: GameAction): List<Pair<String, GameAction>> = buildList {
+    // "Up to" so many targets may be left out, and then a target is no false claim.
+    val mayTarget = driver.legalActions(action.playerId).any { it.requiresTargets && targeted(it.action) == targeted(action) }
+    val rival = seats.first { it.id != action.playerId }
+    val someone = ChosenTarget.Player(rival.id)
+    when (action) {
+        is ActivateAbility -> {
+            if (action.targets.isEmpty() && !mayTarget) add("a target" to action.copy(targets = listOf(someone)))
+            if (action.targets.isNotEmpty()) add("one target more" to action.copy(targets = action.targets + someone))
+            add("a negative X" to action.copy(xValue = -1))
+            if (action.damageDistribution == null) add("divided damage" to action.copy(damageDistribution = mapOf(rival.id to 5)))
+            if (action.chosenModes == null) add("a mode" to action.copy(chosenModes = listOf(0)))
+        }
+        is CastSpell -> {
+            fun claim(what: String, change: CastSpell.() -> CastSpell) = action.change().let { if (it != action) add(what to it) }
+            if (action.targets.isEmpty() && !mayTarget) claim("a target") { copy(targets = listOf(someone)) }
+            if (action.targets.isNotEmpty()) claim("one target more") { copy(targets = targets + someone) }
+            claim("nothing to pay") { copy(useWithoutPayingManaCost = true) }
+            claim("a negative X") { copy(xValue = -1) }
+            if (!action.useAlternativeCost && !action.castFaceDown) {
+                for (type in AlternativeCostType.entries) claim("the cost of $type") { copy(useAlternativeCost = true, alternativeCostType = type) }
+                claim("being face down") { copy(castFaceDown = true) }
+            }
+            claim("being fused") { copy(castFused = true) }
+            claim("being prototyped") { copy(castPrototyped = true) }
+            if (action.faceIndex == null) claim("another half") { copy(faceIndex = 1) }
+            if (action.declaredCostSlot == null) for (slot in ChoiceSlot.entries) claim("having paid for $slot") { copy(declaredCostSlot = slot) }
+            if (action.giftRecipient == null) claim("a gift") { copy(giftRecipient = rival.id) }
+            if (action.chosenModes.isEmpty()) claim("a mode") { copy(chosenModes = listOf(0)) }
+            if (action.damageDistribution == null) claim("divided damage") { copy(damageDistribution = mapOf(rival.id to 5)) }
+            seat(action.playerId).creatures.firstOrNull()?.let { mine ->
+                if (action.casualtyCreature == null) claim("casualty") { copy(casualtyCreature = mine.id) }
+                if (action.conspiredCreatures.isEmpty()) claim("conspire") { copy(conspiredCreatures = listOf(mine.id)) }
+            }
+            seat(action.playerId).hand.firstOrNull { it.id != action.cardId }?.let { card -> if (action.splicedCardIds.isEmpty()) claim("a splice") { copy(splicedCardIds = listOf(card.id)) } }
+            claim("more mana for counters") { copy(additionalManaForCounters = additionalManaForCounters + 1) }
+            if (action.declaredCostSlot != null) {
+                claim("more payments than anyone could make") { copy(declaredCostTimes = Int.MAX_VALUE) }
+                claim("no payments") { copy(declaredCostTimes = 0) }
+            }
+            action.optionalCostPayments.firstOrNull()?.let { claim("the same discount twice") { copy(optionalCostPayments = optionalCostPayments + it) } }
+            if (action.chosenModes.isNotEmpty()) claim("a mode that isn't there") { copy(chosenModes = chosenModes + 100) }
+            if (action.modeTargetsOrdered.isNotEmpty()) claim("other targets for its modes") { copy(targets = targets + someone) }
+            claim("somebody else choosing its targets") { copy(opponentTargetChooserId = rival.id) }
+            claim("somebody else choosing its modes") { copy(modeChooserId = rival.id) }
+            claim("a flash sacrifice") { copy(useFlashSacrifice = true) }
+            claim("another fixed cost") { copy(useOtherFixedCost = true) }
+            claim("waterbending") { copy(wasWaterbendPaid = true) }
+        }
+        else -> {}
+    }
+}
+
+/** The card or ability [action] could need targets for. */
+private fun targeted(action: GameAction): Any = when (action) {
+    is CastSpell -> action.cardId
+    is ActivateAbility -> action.sourceId to action.abilityId
+    else -> action
+}

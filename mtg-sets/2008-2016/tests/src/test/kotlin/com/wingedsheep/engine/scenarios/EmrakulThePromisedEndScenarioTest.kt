@@ -199,7 +199,7 @@ class EmrakulThePromisedEndScenarioTest : ScenarioTestBase() {
                     .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                     .build()
 
-                val cast = game.castSpellTargetingPlayer(1, "Emrakul, the Promised End", 2)
+                val cast = game.castSpell(1, "Emrakul, the Promised End")
                 withClue("Emrakul is castable off 13 lands: ${cast.error}") { cast.error shouldBe null }
 
                 // The cast trigger goes on the stack above Emrakul and resolves first (CR 603.2).

@@ -212,6 +212,7 @@ internal class CastValidator(
         if (action.declaredCostTimes > MAX_OPTIONAL_COST_REPEATS) {
             return "Optional cost payment count exceeds the engine safety limit"
         }
+        if ((action.xValue ?: 0) < 0) return "X can't be negative"
         if (action.opponentTargetChooserId != null) return "Internal resume flag cannot be set by a player"
         if (com.wingedsheep.engine.mechanics.BestowCasts.selected(action) &&
             (action.castFaceDown || action.faceIndex != null || action.castFused)) return "Bestow cannot be combined with another face or face-down casting"
@@ -274,6 +275,7 @@ internal class CastValidator(
         // a land card (an Adventure, a modal double-faced card) still is castable.
         if (castTypeLine(action, cardComponent, cardDef, source).isLand) return "A land can't be cast"
         if (!duringResolution) validateTiming(state, action, cardComponent, cardDef, source)?.let { return it }
+        if (!castCostTotaller.namesAvailableAlternative(state, action, cardDef)) return "No alternative casting cost available"
         validateAlternativeCostSelections(state, action, cardDef)?.let { return it }
         validateAnnouncements(state, action, cardDef)?.let { return it }
         validateOwedCosts(state, action, cardDef)?.let { return it }
@@ -549,6 +551,14 @@ internal class CastValidator(
      * Nothing printed on the card applies, so this is the whole check.
      */
     private fun validateFaceDownCast(state: GameState, action: CastSpell, cardDef: CardDefinition?, duringResolution: Boolean): String? {
+        // It has no characteristics but being a 2/2 creature (CR 708.2), so nothing printed on the card is there to choose.
+        val plain = action.copy(
+            targets = emptyList(), xValue = null, damageDistribution = null, faceIndex = null, castFused = false, castPrototyped = false,
+            chosenModes = emptyList(), modeTargetsOrdered = emptyList(), modeDamageDistribution = emptyMap(),
+            declaredCostSlot = null, declaredCostIndices = emptySet(), giftRecipient = null, splicedCardIds = emptyList(),
+            casualtyCreature = null, conspiredCreatures = emptyList(), additionalManaForCounters = 0, wasWaterbendPaid = false,
+        )
+        if (plain != action.copy(xValue = null) || (action.xValue ?: 0) != 0) return "A face-down spell has none of its card's choices"
         // A graveyard card that lost its abilities (Yixlid Jailer) has no morph to cast it with.
         val castableFaceDown = !state.projectedState.hasLostAbilitiesInGraveyard(action.cardId) &&
             cardDef?.keywordAbilities?.any {
@@ -570,6 +580,7 @@ internal class CastValidator(
         // "Cast it face down without paying its mana cost": the face-down {3} is waived too — but
         // only under that permission; morph's {3} is itself an alternative cost (CR 118.9a).
         if (permittedFaceDown && zoneResolver.hasPlayWithoutPayingCost(state, action.playerId, action.cardId)) return null
+        if (action.useWithoutPayingManaCost) return "A face-down spell can't be cast without paying its mana cost"
         return castCostPayer.validateManaPayment(state, action, costCalculator.calculateFaceDownCost(state, action.playerId))
     }
 
@@ -793,9 +804,8 @@ internal class CastValidator(
         }
         if (action.chosenModes.isNotEmpty()) {
             val modalEffect = cardDef.script.spellEffect as? ModalEffect
-            if (modalEffect != null) {
-                validateChosenModeShape(state, modalEffect, action)?.let { return it }
-            }
+            if (modalEffect == null) return "This spell has no modes"
+            validateChosenModeShape(state, modalEffect, action)?.let { return it }
         }
         // The declared optional additional cost (kicker/offspring/bargain): the card must actually
         // have a keyword declaring that slot, so a hand-built action can't claim to have bargained a
@@ -1083,7 +1093,12 @@ internal class CastValidator(
             // splits into the main slice followed by one slice per spliced card.
             addAll(SpliceCasts.targetRequirementsFor(state, action.splicedCardIds, cardRegistry))
         }.applyTextReplacement(castText)
-        if (targetRequirements.isEmpty()) return null
+        if (targetRequirements.isEmpty()) {
+            // A list the spell never asked for would still make its objects "the target of a spell".
+            val modesUndecided = modalEffect != null && action.chosenModes.isEmpty()
+            return if (action.targets.isEmpty() || modalTargetsDeferred || modesUndecided) null
+                else TargetValidator.TargetGroupBinding(emptyList(), "This spell has no targets")
+        }
         // A prefilled "discard X cards" payment can announce X without sending xValue.
         // Validate its target count against the same X that the cost will record on the spell.
         val targetX = announcedX(action, cardDef) ?: if (effectiveScript.additionalCosts.any {

@@ -79,6 +79,47 @@ class LayersTest : RulesTest({
             you.controls(flying)
             (bear has Keyword.FLYING) shouldBe true
         }
+        // What the ability is, given to a group or by an Aura, and what shows that a creature has it.
+        fun dies() = TriggeredAbility.create(Triggers.self.dies(), gainLife())
+        fun hurt() = TriggeredAbility.create(Triggers.self.isDealtDamage(), gainLife())
+        val ward = WardCost.Mana("{2}")
+        val abilities = listOf<Triple<String, List<() -> StaticAbility>, Game.(Obj) -> Unit>>(
+            Triple("a dies trigger", listOf({ GrantTriggeredAbility(dies()) }, { GrantTriggeredAbility(dies(), Group(Filter.Creature)) })) { you.does(it) { bear -> Effects.Destroy(bear) } },
+            Triple("a damage trigger", listOf({ GrantTriggeredAbility(hurt()) }, { GrantTriggeredAbility(hurt(), Group(Filter.Creature)) })) { you.resolves(damageSpell(1), it) },
+            Triple("an activated ability", listOf(
+                { GrantActivatedAbility(grantedActivatedAbility { cost = Costs.Free; effect = gainLife() }) },
+                { GrantActivatedAbility(grantedActivatedAbility { cost = Costs.Free; effect = gainLife() }, Group(Filter.Creature)) },
+            )) {
+                if (runCatching { you.activates(it) }.isSuccess) resolve()
+            },
+            Triple("ward", listOf({ GrantWard(ward) }, { GrantWard(ward, Group(Filter.Creature)) })) {
+                opponent.casts(damageSpell(1), it)
+                resolve()
+                if (it.damage == 0) you.does(gainLife())
+            },
+        )
+        for ((what, given, use) in abilities) rule("613.7a", "$what, gained by an Aura or by every creature, is lost to a later loss and kept after an earlier one") {
+            for ((all, gives) in given.withIndex()) {
+                fun lifeAfter(vararg order: String): Int {
+                    val bear = you.controls(creature(2, 9))
+                    val sources = mutableListOf<Obj>()
+                    for (step in order) when {
+                        step == "loss" -> you.does(bear) { Effects.RemoveAllAbilities(it) }
+                        all == 1 -> sources += you.controls(enchantment { staticAbility { ability = gives() } })
+                        else -> sources += you.casts(aura { staticAbility { ability = gives() } }, bear).also { resolve() }
+                    }
+                    val before = you.life
+                    use(bear)
+                    val gained = you.life - before
+                    (sources + bear).filter { it.zone == Zone.BATTLEFIELD }.forEach { you.does(it) { gone -> Effects.Exile(gone) } }
+                    return gained
+                }
+                lifeAfter("gain") shouldBe 1
+                lifeAfter("gain", "loss") shouldBe 0
+                lifeAfter("loss", "gain") shouldBe 1
+                lifeAfter("loss", "gain", "loss") shouldBe 0
+            }
+        }
     }
 
     section("Dependency") {
