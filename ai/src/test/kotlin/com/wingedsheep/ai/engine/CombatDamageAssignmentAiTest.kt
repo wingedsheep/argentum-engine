@@ -2,12 +2,18 @@ package com.wingedsheep.ai.engine
 
 import com.wingedsheep.engine.core.CombatResolutionDecision
 import com.wingedsheep.engine.core.CombatResolutionResponse
+import com.wingedsheep.engine.core.DamageEdge
 import com.wingedsheep.engine.core.DamageEdgeDirection
+import com.wingedsheep.engine.core.DecisionContext
+import com.wingedsheep.engine.core.DecisionPhase
 import com.wingedsheep.engine.core.DistributeDecision
 import com.wingedsheep.engine.core.DistributionResponse
 import com.wingedsheep.engine.core.PassPriority
+import com.wingedsheep.engine.handlers.actions.decision.DecisionValidators
+import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Step
@@ -16,7 +22,9 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.CardScript
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.CanBlockAnyNumber
 import com.wingedsheep.sdk.scripting.DivideCombatDamageFreely
+import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -185,4 +193,111 @@ class CombatDamageAssignmentAiTest : FunSpec({
         answer(life = 4, wall = false).let { (ids, dealt) -> dealt shouldBe mapOf(ids[0] to 4) }
     }
 
+    test("a freely divided attacker's damage is taken ourselves only when the rest of the combat leaves us alive") {
+        val divider = CardDefinition.creature(
+            name = "AI Test Big Divider", manaCost = ManaCost.parse("{2}"), subtypes = setOf(Subtype("Orgg")),
+            power = 6, toughness = 6, script = CardScript.permanent(staticAbilities = listOf(DivideCombatDamageFreely())),
+        )
+        val quickDivider = CardDefinition.creature(
+            name = "AI Test Quick Divider", manaCost = ManaCost.parse("{2}"), subtypes = setOf(Subtype("Orgg")),
+            power = 6, toughness = 6, keywords = setOf(Keyword.FIRST_STRIKE),
+            script = CardScript.permanent(staticAbilities = listOf(DivideCombatDamageFreely())),
+        )
+        val infectious = CardDefinition.creature(
+            name = "AI Test Infectious Divider", manaCost = ManaCost.parse("{2}"), subtypes = setOf(Subtype("Orgg")),
+            power = 6, toughness = 6, keywords = setOf(Keyword.INFECT),
+            script = CardScript.permanent(staticAbilities = listOf(DivideCombatDamageFreely())),
+        )
+        val bander = CardDefinition.creature(
+            name = "AI Test Small Bander", manaCost = ManaCost.parse("{2}"), subtypes = setOf(Subtype("Human")),
+            power = 1, toughness = 1, keywords = setOf(Keyword.BANDING),
+        )
+        val infecter = CardDefinition.creature(
+            name = "AI Test Infecter", manaCost = ManaCost.parse("{2}"), subtypes = setOf(Subtype("Phyrexian")),
+            power = 3, toughness = 3, keywords = setOf(Keyword.INFECT),
+        )
+        /** Whether the AI at [life] takes the six itself, with [beside] unblocked. */
+        fun soaks(life: Int, beside: CardDefinition?, attacking: CardDefinition = divider, poison: Int = 0, shield: String? = null): Boolean {
+            val d = driver()
+            d.registerCards(listOf(divider, quickDivider, infectious, bander, infecter, creature("AI Test Ogre", 3, 3), com.wingedsheep.mtg.sets.definitions.lea.cards.Lich))
+            val me = d.activePlayer!!
+            val opponent = d.getOpponent(me)
+            val attackers = listOfNotNull(attacking, beside).map { d.putCreatureOnBattlefield(me, it.name) }
+            val blocker = d.putCreatureOnBattlefield(opponent, bander.name)
+            repeat(8) { d.putPermanentOnBattlefield(opponent, "Forest") }
+            shield?.let { d.putPermanentOnBattlefield(opponent, it) }
+            d.setLifeTotal(opponent, life)
+            if (poison > 0) d.replaceState(d.state.updateEntity(opponent) {
+                it.with(CountersComponent().withAdded(CounterType.POISON, poison))
+            })
+            attackers.forEach(d::removeSummoningSickness)
+            d.passPriorityUntil(Step.DECLARE_ATTACKERS)
+            d.declareAttackers(me, attackers, opponent)
+            d.passPriorityUntil(Step.DECLARE_BLOCKERS)
+            d.declareBlockers(opponent, mapOf(blocker to listOf(attackers.first())))
+            var passes = 0
+            while (d.state.pendingDecision == null && passes++ < 50) d.submit(PassPriority(d.state.priorityPlayerId!!))
+            val decision = d.state.pendingDecision.shouldBeInstanceOf<DistributeDecision>()
+            decision.playerId shouldBe opponent
+            val response = DecisionResponder(GameSimulator(d.cardRegistry), AIPlayer.defaultEvaluator())
+                .respond(d.state, decision, opponent) as DistributionResponse
+            return response.distribution.filterValues { it > 0 } == mapOf(opponent to 6)
+        }
+        val ogre = creature("AI Test Ogre", 3, 3)
+        withClue("6 of 8") { soaks(8, null) shouldBe true }
+        withClue("6 + 3 of 8") { soaks(8, ogre) shouldBe false }
+        withClue("6 + 3 of 10") { soaks(10, ogre) shouldBe true }
+        withClue("first strike 6, then 3, of 8") { soaks(8, ogre, quickDivider) shouldBe false }
+        withClue("the other's three are poison, not life") { soaks(8, infecter) shouldBe true }
+        withClue("plain damage at nine poison") { soaks(8, null, poison = 9) shouldBe true }
+        withClue("infectious damage at four poison") { soaks(20, null, infectious, poison = 4) shouldBe false }
+        withClue("Lich turns it into six sacrifices") { soaks(0, null, shield = "Lich") shouldBe false }
+    }
+
+    test("the division the other player makes first never has the AI's own refused, whoever holds the trampler") {
+        val trampler = CardDefinition.creature("AI Test Trampler", ManaCost.parse("{2}"), setOf(Subtype("Beast")), 5, 5, keywords = setOf(Keyword.TRAMPLE))
+        val shared = CardDefinition.creature(
+            name = "AI Test Shared Wall", manaCost = ManaCost.parse("{2}"), subtypes = setOf(Subtype("Wall")), power = 0, toughness = 3,
+            script = CardScript.permanent(staticAbilities = listOf(CanBlockAnyNumber())),
+        )
+        val bander = CardDefinition.creature("AI Test Band Wall", ManaCost.parse("{2}"), setOf(Subtype("Wall")), 2, 5, keywords = setOf(Keyword.BANDING))
+        val d = driver()
+        d.registerCards(listOf(trampler, shared, bander, creature("AI Test Beside", 3, 3)))
+        val me = d.activePlayer!!
+        val opponent = d.getOpponent(me)
+        val (over, beside) = listOf(trampler.name, "AI Test Beside").map { d.putCreatureOnBattlefield(me, it) }
+        val (wall, band) = listOf(shared.name, bander.name).map { d.putCreatureOnBattlefield(opponent, it) }
+        listOf(over, beside).forEach(d::removeSummoningSickness)
+        d.passPriorityUntil(Step.DECLARE_ATTACKERS)
+        d.declareAttackers(me, listOf(over, beside), opponent)
+        d.passPriorityUntil(Step.DECLARE_BLOCKERS)
+        d.declareBlockers(opponent, mapOf(wall to listOf(over, beside), band to listOf(beside)))
+        var decision: CombatResolutionDecision? = d.advanceToCombatResolution()
+        var asked = 0
+        while (decision != null) {
+            asked++
+            d.submitDecision(decision.playerId, d.aiAnswer(decision)).error shouldBe null
+            decision = d.state.pendingDecision as? CombatResolutionDecision
+        }
+        asked shouldBe 2
+        d.getLifeTotal(opponent) shouldBe 18
+    }
+
+    test("a plan the engine would refuse gives way to the board's own amounts") {
+        // One source split between two choosers: no board has it, and the planner's budget for it is short.
+        val (me, other) = EntityId("me") to EntityId("other")
+        val (source, first, second) = Triple(EntityId("source"), EntityId("first"), EntityId("second"))
+        fun edge(target: EntityId, amount: Int, by: EntityId) = DamageEdge(
+            id = "$source->$target", sourceId = source, targetId = target, direction = DamageEdgeDirection.ATTACKER_TO_BLOCKER,
+            amount = amount, maximum = 5, lethal = 3, orderConstrained = true, isTrampleDrain = false, editableBy = by,
+        )
+        val decision = CombatResolutionDecision(
+            id = "board", playerId = me, prompt = "", context = DecisionContext(phase = DecisionPhase.COMBAT), firstStrike = false,
+            attackers = emptyList(), blockers = emptyList(), defenders = emptyList(),
+            edges = listOf(edge(first, 5, me), edge(second, 2, other)),
+        )
+        val plan = CombatDamagePlanner.plan(decision, me, controllerOf = { me }, value = { 1.0 })
+        DecisionValidators.validate(decision, plan) shouldBe null
+        plan.edges.map { it.amount } shouldBe listOf(5, 2)
+    }
 })

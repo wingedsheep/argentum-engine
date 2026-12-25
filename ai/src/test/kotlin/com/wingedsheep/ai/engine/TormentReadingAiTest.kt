@@ -190,7 +190,7 @@ class TormentReadingAiTest : ScenarioTestBase() {
             "Marina Vendrell's Grimoire" to {},
         )) {
             // What the AI expects a defender to do, with no simulation: [hits] 5-power attackers at [life].
-            fun forecast(life: Int, hits: Int = 2, given: TestGame.() -> Unit = setup): Int {
+            fun forecast(life: Int, hits: Int = 2, forests: Int = 0, given: TestGame.() -> Unit = setup): Int {
                 for (name in listOf("Unlife Brute", "Unlife Ogre")) {
                     cardRegistry.register(card(name) { manaCost = "{4}{R}"; typeLine = "Creature — Ogre"; power = 5; toughness = 5 })
                 }
@@ -199,6 +199,7 @@ class TormentReadingAiTest : ScenarioTestBase() {
                     .withCardOnBattlefield(2, shield)
                     .withCardOnBattlefield(2, "Raging Goblin")
                     .withCardOnBattlefield(2, "Mons's Goblin Raiders")
+                    .withLandsOnBattlefield(2, "Forest", forests)
                     .apply { attackers.forEach { withCardOnBattlefield(1, it) } }
                     .build().apply(given)
                 game.advanceToDeclaration(1, Step.DECLARE_ATTACKERS)
@@ -224,7 +225,12 @@ class TormentReadingAiTest : ScenarioTestBase() {
                         forecast(life = 3) shouldBe 0
                     }
                     // Lich and the two goblins are the only permanents to sacrifice.
-                    "Lich" -> forecast(life = 0) shouldBe 2
+                    "Lich" -> {
+                        forecast(life = 0) shouldBe 2
+                        // Five for five damage, Lich among them, and losing Lich loses the game.
+                        withClue("Lich is one of the five") { forecast(life = 0, hits = 1, forests = 2) shouldBe 1 }
+                        withClue("Lich is spared") { forecast(life = 0, hits = 1, forests = 3) shouldBe 0 }
+                    }
                     // No hand to discard.
                     else -> forecast(life = 3) shouldBe 2
                 }

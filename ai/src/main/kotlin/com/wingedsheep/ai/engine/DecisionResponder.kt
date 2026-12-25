@@ -8,11 +8,13 @@ import com.wingedsheep.ai.engine.budget.LegacyBudgetPolicy
 import com.wingedsheep.ai.engine.evaluation.BoardEvaluator
 import com.wingedsheep.ai.engine.evaluation.BoardPresence
 import com.wingedsheep.ai.engine.evaluation.CardAdvantage
+import com.wingedsheep.ai.engine.evaluation.LifeDifferential
 import com.wingedsheep.ai.engine.knowledge.ExpiringGrantWindow
 import com.wingedsheep.ai.engine.knowledge.GraveyardSynergy
 import com.wingedsheep.ai.engine.knowledge.IntentCatalog
 import com.wingedsheep.ai.engine.knowledge.TargetPolarity
 import com.wingedsheep.ai.engine.knowledge.TargetPolarityAnalyzer
+import com.wingedsheep.ai.engine.rollout.FastDecisionResponder
 import com.wingedsheep.engine.mechanics.AbsorbInstances
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.mechanics.cost.isFreeManaPayment
@@ -31,9 +33,11 @@ import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
 import com.wingedsheep.engine.state.components.player.LandDropsComponent
+import com.wingedsheep.engine.state.components.player.PlayerLostComponent
 import com.wingedsheep.engine.state.components.player.SkipDrawStepComponent
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
@@ -1501,8 +1505,8 @@ class DecisionResponder(
 
     /**
      * All of an attacker's freely divided damage on one of our own, when banding handed us the
-     * division (CR 702.22j): a creature it doesn't kill, else us while we can take it, else the
-     * creature we miss least. Null when there is anything of an opponent's to deal it to instead.
+     * division (CR 702.22j): a creature it doesn't kill, else us while that costs us neither the game
+     * nor as many cards ([takingItIsFine]), else the creature we miss least. Null when there is anything of an opponent's to deal it to instead.
      */
     private fun divideAmongOurOwn(state: GameState, decision: DistributeDecision, playerId: EntityId): Map<EntityId, Int>? {
         if (!decision.dealsDamage || decision.minPerTarget > 0 || decision.maxPerTarget.isNotEmpty()) return null
@@ -1517,11 +1521,56 @@ class DecisionResponder(
             projected.hasKeyword(id, Keyword.INDESTRUCTIBLE) ||
                 (!deathtouch && damage < projected.lethalDamageThreshold(id) - marked)
         }
+        val leastMissed = creatures.minBy { creatureKillValue(state, it) }
         val soaks = survivor
-            ?: playerId.takeIf { it in decision.targets && damage < state.lifeTotal(playerId) }
-            ?: creatures.minBy { creatureKillValue(state, it) }
+            ?: playerId.takeIf { it in decision.targets && takingItIsFine(state, decision, playerId, damage, leastMissed) }
+            ?: leastMissed
         return mapOf(soaks to damage)
     }
+
+    /**
+     * Whether we live through the rest of this combat after taking [damage] ourselves, however the
+     * other attackers' damage, poison or commander damage adds up, and end it with no fewer cards
+     * than if [creature] took it: under a "0 life doesn't lose" shield damage can cost cards (Lich).
+     */
+    private fun takingItIsFine(state: GameState, decision: DistributeDecision, playerId: EntityId, damage: Int, creature: EntityId): Boolean {
+        fun after(target: EntityId) =
+            combatPlayedOut(state, DistributionResponse(decision.id, mapOf(target to damage)), playerId)
+        fun cards(end: GameState) = end.getHand(playerId).size +
+            end.getBattlefield().count { end.projectedState.getController(it) == playerId }
+        val taken = after(playerId) ?: return false
+        if (LifeDifferential.expendableLife(taken, playerId) <= 0 || taken.getEntity(playerId)?.has<PlayerLostComponent>() == true) return false
+        return after(creature)?.let { cards(taken) >= cards(it) } != false
+    }
+
+    /**
+     * The end of this combat once [response] answers the pending decision, or null if it can't be
+     * played out. Whatever damage an opponent divides freely goes to us if it can.
+     */
+    private fun combatPlayedOut(state: GameState, response: DecisionResponse, playerId: EntityId): GameState? {
+        var result = combatSimulator.simulateDecision(state, response)
+        repeat(MAX_COMBAT_STEPS) {
+            val current = result.state
+            if (result is SimulationResult.Illegal || result is SimulationResult.StoppedAtLimit) return null
+            if (current.gameOver || current.phase != Phase.COMBAT) return current
+            val next = current.pendingDecision
+            result = if (next != null) {
+                if (next is PlayCardDecision) return null
+                val answer = if (next is DistributeDecision && next.dealsDamage && next.playerId != playerId && playerId in next.targets &&
+                    next.minPerTarget == 0 && next.maxPerTarget.isEmpty()
+                ) DistributionResponse(next.id, mapOf(playerId to next.totalAmount))
+                else combatResponder.respond(current, next, next.playerId)
+                combatSimulator.simulateDecision(current, answer)
+            } else {
+                combatSimulator.simulate(current, PassPriority(current.priorityPlayerId ?: return current))
+            }
+        }
+        return null
+    }
+
+    /** Hands every real decision back, for [combatPlayedOut] to answer. */
+    private val combatSimulator by lazy { GameSimulator(simulator.cardRegistry) }
+    private val combatResponder by lazy { FastDecisionResponder(intents) }
 
     // ── Order objects ────────────────────────────────────────────────────
 
@@ -2355,6 +2404,9 @@ class DecisionResponder(
     }
 
     private companion object {
+        /** Priorities and decisions one combat may take to play out before [combatPlayedOut] gives up. */
+        const val MAX_COMBAT_STEPS = 50
+
         /** Score movement below this is the evaluation not seeing a proliferate recipient. */
         const val PROLIFERATE_EPSILON = 1e-6
 

@@ -59,11 +59,13 @@ internal object ShieldedDamage {
                 val leaves = EffectWalker.leaves(ability.effect)
                 if (leaves.none(::losesTheGame)) continue
                 leaves.firstNotNullOfOrNull { it as? ForceSacrificeEffect }?.let { sacrifice ->
-                    limits += 1 + state.getBattlefield().count {
+                    val fodder = state.getBattlefield().filter {
                         state.projectedState.getController(it) == playerId && predicates.matches(
                             state, state.projectedState, it, sacrifice.filter, PredicateContext(playerId, sourceId = id),
                         )
                     }
+                    // A shield that has to go too no longer keeps them in the game.
+                    limits += fodder.size + if (id in fodder) 0 else 1
                 }
                 if (leaves.any { it is MoveCollectionEffect && it.moveType == MoveType.Discard }) {
                     limits += state.getHand(playerId).size
