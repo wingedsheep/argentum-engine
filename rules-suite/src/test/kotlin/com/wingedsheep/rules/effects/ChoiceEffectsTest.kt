@@ -333,6 +333,48 @@ class ChoiceEffectsTest : RulesTest({
             resolve()
             you.life shouldBe 48
         }
+        fact("a permanent leaving the battlefield remembers how much life its controller lost on entry") {
+            val noted = DynamicAmounts.castChoice(ChoiceSlot.NOTED_NUMBER)
+            val source = you.resolves(creature(1, 1) {
+                triggeredAbility {
+                    trigger = Triggers.self.enters()
+                    val amount = DynamicAmounts.lifeTotal(Player.You) - 1
+                    effect = Effects.LoseLife(amount, EffectTarget.Controller, storeLostAs = "lost") then
+                        Effects.NoteNumberForSource(noted + DynamicAmounts.storedNumber("lost"))
+                }
+                triggeredAbility {
+                    trigger = Triggers.self.leaves()
+                    effect = Effects.GainLife(noted)
+                }
+            })
+            you.life shouldBe 1
+            you.does(source) { Effects.Destroy(it) }
+            you.life shouldBe 20
+        }
+        fact("the departing permanent keeps its note even when the card immediately comes back without it") {
+            val ledger = you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.NoteNumberForSource(DynamicAmounts.fixed(7))
+                }
+                triggeredAbility {
+                    trigger = Triggers.self.leaves()
+                    effect = Effects.GainLife(DynamicAmounts.castChoice(ChoiceSlot.NOTED_NUMBER))
+                }
+            })
+            you.activates(ledger)
+            resolve()
+            you.does(ledger) {
+                Effects.Pipeline {
+                    val exiled = moveTracked(gather(CardSource.ChosenTargets), CardDestination.ToZone(Zone.EXILE))
+                    move(exiled, CardDestination.ToZone(Zone.BATTLEFIELD))
+                }
+            }
+            ledger.onBattlefield shouldBe true
+            you.life shouldBe 27
+            you.does(ledger) { Effects.Destroy(it) }
+            you.life shouldBe 27
+        }
         fact("a card type or a color the permanent remembers") {
             val badge = you.controls(artifact {
                 activatedAbility { cost = Costs.Free; effect = Effects.ChooseCardTypeForSource() }
