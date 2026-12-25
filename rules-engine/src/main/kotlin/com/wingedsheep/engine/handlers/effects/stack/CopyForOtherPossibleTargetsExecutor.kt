@@ -36,7 +36,6 @@ import com.wingedsheep.sdk.scripting.effects.CopyTargetSpellEffect
 import com.wingedsheep.sdk.scripting.effects.PossibleTargetCopies
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
-import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import kotlin.reflect.KClass
 
 /**
@@ -52,13 +51,15 @@ import kotlin.reflect.KClass
  *     effect's `candidates` filter and each candidate's legality are evaluated relative to it. "You
  *     copy" (Zada, Agrus Kos) and "that player copies … they control" (Mirrorwing Dragon, which
  *     watches every seat) differ only in which player that is.
- *  2. A candidate must be a legal target for **every** instance of the word "target" on the copied
- *     object (707.10d) — so the legal-target sets of all its target requirements are intersected,
- *     which also folds in hexproof, shroud, protection and per-requirement filters for free.
+ *  2. A candidate must be a legal target for **every** instance of the word "target" the copied
+ *     object has a target for (707.10d) — so the legal-target sets of those requirements are
+ *     intersected, which also folds in hexproof, shroud, protection and per-requirement filters for
+ *     free. An "up to one target" its controller left out asks nothing.
  *  3. The objects the original already targets are removed — the "each **other** …" of the card text.
- *  4. Each surviving candidate gets one copy, filling every target slot of the original (707.10d: "if
- *     the spell or ability has more than one target, each of its targets must be the same player or
- *     object"). A modal original's per-mode targets are rewritten the same way (700.2g).
+ *  4. Each surviving candidate gets one copy with as many targets as the original has (707.10 — a
+ *     copy keeps the choices made for it), all of them that candidate (707.10d: "if the spell or
+ *     ability has more than one target, each of its targets must be the same player or object"). A
+ *     modal original's per-mode targets are rewritten the same way (700.2g).
  *
  * 707.10d puts the copies on the stack in the order of their controller's choice. With two or more
  * copies the copier answers an [OrderObjectsDecision] over the copies' targets, first to resolve
@@ -199,7 +200,8 @@ class CopyForOtherPossibleTargetsExecutor(
 
     /**
      * Put one copy of [originalId] on the stack per entry of [copyTargets], in that order (the last
-     * resolves first), each filling every target slot with that object, then add any copies a copy-count replacement (Twinning Staff) asks for.
+     * resolves first), each with that object in place of every target the original has, then add any
+     * copies a copy-count replacement (Twinning Staff) asks for.
      */
     fun copyOnto(
         state: GameState,
@@ -212,15 +214,18 @@ class CopyForOtherPossibleTargetsExecutor(
         val container = stackObjectOrLastKnown(state, originalId) ?: return EffectResult.success(state)
         val isAbility = container.has<TriggeredAbilityOnStackComponent>() ||
             container.has<ActivatedAbilityOnStackComponent>()
-        val requirements = container.get<TargetsComponent>()?.targetRequirements ?: emptyList()
+        val original = container.get<TargetsComponent>() ?: return EffectResult.success(state)
 
         var currentState = state
         val allEvents = mutableListOf<GameEvent>()
         copyTargets.forEachIndexed { index, candidateId ->
             val copyResult = if (isAbility) {
-                pushAbilityCopy(currentState, container, originalId, copierId, candidateId, requirements)
+                CopyTargetSpellOrAbilityExecutor.cloneAndPush(
+                    currentState, originalId, copierId,
+                    original.targets.map { copyTarget(currentState, candidateId) }, original.targetRequirements
+                )
             } else {
-                pushSpellCopy(currentState, container, originalId, copierId, candidateId, requirements, index, copyTargets.size)
+                pushSpellCopy(currentState, container, originalId, copierId, candidateId, original, index, copyTargets.size)
             }
             if (copyResult.outcome is Outcome.Done) {
                 currentState = copyResult.newState
@@ -254,7 +259,7 @@ class CopyForOtherPossibleTargetsExecutor(
         spellId: EntityId,
         copierId: EntityId,
         candidateId: EntityId,
-        requirements: List<TargetRequirement>,
+        original: TargetsComponent,
         index: Int,
         total: Int
     ): ExecutionResult {
@@ -267,35 +272,13 @@ class CopyForOtherPossibleTargetsExecutor(
         return StackPlacement.putSpellCopy(
             state = state,
             sourceSpellId = spellId,
-            targets = requirements.map { copyTarget(state, candidateId) },
+            targets = original.targets.map { copyTarget(state, candidateId) },
+            targetRequirements = original.targetRequirements,
             modeTargetsOrdered = copyModeTargets,
             copyIndex = index + 1,
             copyTotal = total,
             controllerId = copierId
         )
-    }
-
-    private fun pushAbilityCopy(
-        state: GameState,
-        container: ComponentContainer,
-        abilityId: EntityId,
-        copierId: EntityId,
-        candidateId: EntityId,
-        requirements: List<TargetRequirement>
-    ): ExecutionResult {
-        val targets = requirements.map { copyTarget(state, candidateId) }
-        // A modal triggered ability carries per-mode targets too (700.2g) — retarget them with the
-        // flat list, as for a spell.
-        container.get<TriggeredAbilityOnStackComponent>()?.let { triggered ->
-            val clone = CopyTargetTriggeredAbilityExecutor.cloneAbility(triggered, copierId)
-            val copy = clone.copy(
-                modeTargetsOrdered = clone.modeTargetsOrdered.map { perMode ->
-                    perMode.map { copyTarget(state, candidateId) }
-                }
-            )
-            return StackPlacement.putTriggeredAbility(state, copy, targets, requirements)
-        }
-        return CopyTargetSpellOrAbilityExecutor.cloneAndPush(state, abilityId, copierId, targets, requirements)
     }
 
     companion object {
@@ -311,8 +294,8 @@ class CopyForOtherPossibleTargetsExecutor(
         /**
          * The CR 707.10d candidate set for copying [originalId] (a spell or an ability on the stack):
          * objects matching [candidates] — read relative to [copierId] and [filterSourceId] — that
-         * are a legal target for **every** instance of the word "target" on it, minus what it
-         * already targets. "Mana value X or less" reads the X of the object being copied.
+         * are a legal target for **every** instance of the word "target" it has a target for, minus
+         * what it already targets. "Mana value X or less" reads the X of the object being copied.
          * Empty when the object is gone or has no targets. Shared with the trigger-time
          * `SpellCastPredicate.CouldTargetOther` check, so an intervening "if" and the
          * resolution agree on the set.
@@ -332,7 +315,11 @@ class CopyForOtherPossibleTargetsExecutor(
             val triggered = container.get<TriggeredAbilityOnStackComponent>()
             val activated = container.get<ActivatedAbilityOnStackComponent>()
             val targetsComponent = container.get<TargetsComponent>()
-            val requirements = targetsComponent?.targetRequirements ?: emptyList()
+            // The number of targets is a choice the copy keeps (CR 707.10), so an instance of "target"
+            // nothing was chosen for asks nothing of a candidate.
+            val requirements = SpellCopyTargets.alignedRequirements(
+                targetsComponent?.targetRequirements.orEmpty(), targetsComponent?.targets.orEmpty().size
+            ).filter { it.count > 0 }
             // An object with no targets has nothing it "could target".
             if (requirements.isEmpty()) return emptyList()
 
@@ -350,12 +337,16 @@ class CopyForOtherPossibleTargetsExecutor(
 
             // A copy has the original's X (CR 707.10), so "mana value X or less" is judged with it. The
             // finder reads an unbound X as "not announced yet" and lets everything through. A
-            // spell's X can also be the life paid for it, as in [EffectContext.forSpellOnStack].
+            // spell's X can also be the life paid for it, as in [EffectContext.forSpellOnStack]. A
+            // copied trigger keeps its trigger too, so "that player" is the same player.
             val spell = container.get<SpellOnStackComponent>()
-            val copiedObject = PredicateContext(
+            val copiedObject = triggered?.let {
+                PredicateContext.fromEffectContext(EffectContext.forTriggeredAbility(it).copy(controllerId = copierId))
+            } ?: PredicateContext(
                 controllerId = copierId,
                 sourceId = targetingSourceId,
-                xValue = triggered?.xValue ?: activated?.xValue ?: spell?.xValue ?: spell?.additionalCostPayXLifeAmount
+                granterId = activated?.granterId,
+                xValue = activated?.xValue ?: spell?.xValue ?: spell?.additionalCostPayXLifeAmount
             )
 
             // Legal for *every* instance of "target" — intersect the per-requirement legal sets,

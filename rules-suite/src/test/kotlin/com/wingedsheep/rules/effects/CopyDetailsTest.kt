@@ -334,6 +334,107 @@ class CopyDetailsTest : RulesTest({
             resolve()
             row.map { it.damage } shouldBe listOf(1, 1, 0)
         }
+        rule("707.10d", "for a target chosen, not one its caster left out") {
+            val strike = instant {
+                val first = target(TargetFilter.Creature)
+                val second = target(TargetFilter.CreatureOpponentControls, optional = true)
+                effect = Effects.DealDamage(1, first) then Effects.DealDamage(4, second)
+            }
+            val (aimed, theirs) = List(2) { opponent.controls(creature(0, 9)) }
+            val yours = you.controls(creature(0, 9))
+            // With "up to one target" left out, any creature can be the one target. With both aimed at
+            // the same creature, the copies have two targets as well, so each has to suit both.
+            for ((targets, hits) in listOf(listOf(aimed) to listOf(1, 1, 1), listOf(aimed, aimed) to listOf(6, 6, 1))) {
+                val original = you.casts(strike, *targets.toTypedArray())
+                you.casts(radiate(), original)
+                resolveTop()
+                if (decision != null) choose(theirs, yours)
+                state.stack.size shouldBe hits.count { it > 1 || targets.size == 1 }
+                resolve()
+                listOf(aimed.damage, theirs.damage, yours.damage) shouldBe hits
+            }
+        }
+        rule("707.10d", "for the second target when the first was left out") {
+            val strike = instant {
+                val first = target(TargetFilter.CreatureOpponentControls, optional = true)
+                val second = target(TargetFilter.Creature)
+                effect = Effects.DealDamage(4, first) then Effects.DealDamage(1, second)
+            }
+            val (aimed, yours) = opponent.controls(creature(0, 9)) to you.controls(creature(0, 9))
+            you.casts(radiate(), you.casts(strike, aimed) { copy(targetGroupCounts = listOf(0, 1)) })
+            resolve()
+            (aimed.damage to yours.damage) shouldBe (1 to 1)
+        }
+        rule("707.10d", "with as many targets as were chosen for the spell") {
+            val row = List(2) { opponent.controls(creature(0, 9)) }
+            val many = instant {
+                targets(TargetFilter.Creature, unlimited = true)
+                effect = Effects.ForEachTarget(Effects.DealDamage(1, EffectTarget.ContextTarget(0)))
+            }
+            val upToTwo = instant {
+                targets(TargetFilter.Creature, count = 2, optional = true)
+                effect = Effects.ForEachTarget(Effects.DealDamage(1, EffectTarget.ContextTarget(0)))
+            }
+            for ((spell, hits) in listOf(many to 1, upToTwo to 2)) {
+                you.casts(radiate(), you.casts(spell, row[0]))
+                resolve()
+                row.map { it.damage } shouldBe listOf(hits, hits)
+            }
+            you.casts(radiate(), you.casts(many))
+            resolve()
+            row.map { it.damage } shouldBe listOf(2, 2)
+        }
+        rule("707.10", "with all of a division that had one target, for a spell or an ability") {
+            val row = List(2) { opponent.controls(creature(0, 9)) }
+            you.casts(radiate(), you.casts(instant {
+                target = AnyTarget(count = 3, minCount = 1)
+                effect = Effects.DividedDamage(4, maxTargets = 3)
+            }, row[0]) { copy(damageDistribution = mapOf(row[0].id to 4)) })
+            resolve()
+            row.map { it.damage } shouldBe listOf(4, 4)
+            val cannon = you.controls(artifact { activatedAbility {
+                cost = Costs.Free
+                target = AnyTarget(count = 3, minCount = 1)
+                effect = Effects.DividedDamage(3, maxTargets = 3)
+            } })
+            you.activates(cannon, row[0]) { copy(damageDistribution = mapOf(row[0].id to 3)) }
+            you.casts(instant {
+                val t = target(TargetFilter.ActivatedOrTriggeredAbilityOnStack)
+                effect = Effects.CopyForEachOtherPossibleTarget(creatures, target = t)
+            }, obj(state.stack.last()))
+            resolve()
+            row.map { it.damage } shouldBe listOf(7, 7)
+        }
+        rule("700.2g", "with the targets chosen for each mode") {
+            val charm = instant { modal(chooseCount = 2) {
+                mode("Burn") { val t = target(TargetFilter.CreatureOpponentControls, optional = true); effect = Effects.DealDamage(4, t) }
+                mode("Ping") { val t = target(TargetFilter.Creature); effect = Effects.DealDamage(1, t) }
+            } }
+            val (aimed, yours) = opponent.controls(creature(0, 9)) to you.controls(creature(0, 9))
+            val original = you.casts(charm) {
+                copy(chosenModes = listOf(0, 1), modeTargetsOrdered = listOf(emptyList(), listOf(chosenTarget(aimed))), targets = listOf(chosenTarget(aimed)))
+            }
+            you.casts(radiate(), original)
+            resolve()
+            (aimed.damage to yours.damage) shouldBe (1 to 1)
+        }
+        rule("707.10d", "only for what is a legal target given what triggered the ability") {
+            you.controls(enchantment { triggeredAbility {
+                trigger = Triggers.anyPlayer.gainsLife()
+                val t = target(TargetFilter(creatures.controlledByTriggeringPlayer()))
+                effect = Effects.DealDamage(1, t)
+            } })
+            val (aimed, theirs) = List(2) { opponent.controls(creature(0, 9)) }
+            val yours = you.controls(creature(0, 9))
+            opponent.does(gainLife())
+            chooseTargets(aimed)
+            you.casts(instant {
+                val t = target(TargetFilter.ActivatedOrTriggeredAbilityOnStack)
+                effect = Effects.CopyForEachOtherPossibleTarget(creatures, target = t)
+            }, obj(state.stack.last()))
+            resolve()
+            listOf(aimed.damage, theirs.damage, yours.damage) shouldBe listOf(1, 1, 0)
+        }
         rule("603.4", "if it could target another creature, judged with its X") {
             you.controls(enchantment {
                 triggeredAbility {

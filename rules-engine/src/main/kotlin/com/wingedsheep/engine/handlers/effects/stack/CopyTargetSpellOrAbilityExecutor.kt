@@ -214,7 +214,8 @@ class CopyTargetSpellOrAbilityExecutor(
         /**
          * Clone the ability at [abilityEntityId] (activated or triggered) into a fresh copy
          * controlled by [controllerId] and push it onto the stack with [targets]. The copy inherits
-         * every cast-time value (X, sacrificed/tapped permanents, modal choices) per CR 707.10.
+         * every cast-time value (X, sacrificed/tapped permanents, modal choices) per CR 707.10. The
+         * mode slices follow the new targets, and a division keeps its amounts, target for target.
          */
         fun cloneAndPush(
             state: GameState,
@@ -226,8 +227,12 @@ class CopyTargetSpellOrAbilityExecutor(
             val container = stackObjectOrLastKnown(state, abilityEntityId)
                 ?: return ExecutionResult.error(state, "Ability to copy no longer on stack")
 
+            val originalTargets = container.get<TargetsComponent>()?.targets.orEmpty()
             container.get<TriggeredAbilityOnStackComponent>()?.let { triggered ->
-                val copy = CopyTargetTriggeredAbilityExecutor.cloneAbility(triggered, controllerId)
+                val copy = CopyTargetTriggeredAbilityExecutor.cloneAbility(triggered, controllerId).copy(
+                    modeTargetsOrdered = StackRetargeting.resliced(triggered.modeTargetsOrdered, targets),
+                    damageDistribution = StackRetargeting.redivided(triggered.damageDistribution, originalTargets, targets)
+                )
                 return StackPlacement.putTriggeredAbility(state, copy, targets, targetRequirements)
             }
 
@@ -236,11 +241,11 @@ class CopyTargetSpellOrAbilityExecutor(
             // CR 707.10: the copy inherits cast-time values and is controlled by the copier. It
             // isn't "activated", so suppress the AbilityActivatedEvent (it would re-fire "whenever
             // you activate an ability" triggers off the copy).
-            var offset = targets.size - activated.modeTargetsOrdered.sumOf { it.size }
-            val copiedModeTargets = activated.modeTargetsOrdered.map { old ->
-                targets.drop(offset).take(old.size).also { offset += old.size }
-            }
-            val copy = activated.copy(controllerId = controllerId, modeTargetsOrdered = copiedModeTargets)
+            val copy = activated.copy(
+                controllerId = controllerId,
+                modeTargetsOrdered = StackRetargeting.resliced(activated.modeTargetsOrdered, targets),
+                damageDistribution = StackRetargeting.redivided(activated.damageDistribution, originalTargets, targets)
+            )
             return StackPlacement.putActivatedAbility(
                 state, copy, targets, targetRequirements, emitActivationEvent = false
             )

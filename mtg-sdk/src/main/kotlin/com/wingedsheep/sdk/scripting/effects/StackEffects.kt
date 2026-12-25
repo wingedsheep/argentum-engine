@@ -1191,8 +1191,9 @@ enum class PossibleTargetCopies {
  * legal target for **every** instance of the word "target" on the copied object (707.10d: "if that
  * player or object isn't a legal target for each instance of the word *target*, a copy isn't created
  * for that player or object"), minus the objects it already targets — the "each **other** …" in the
- * card text. Each copy is put onto the stack with its object filling all of the original's target
- * slots, and a modal original keeps its chosen modes (700.2g).
+ * card text. Each copy has as many targets as the original, all of them its object, and a modal
+ * original keeps its chosen modes (700.2g). An "up to one target" the original left out stays left
+ * out, and isn't an instance a candidate has to be legal for (707.10).
  *
  * [copier] is the player who copies — who controls every copy, and who [candidates] and the legality
  * of each candidate are read relative to. "You copy" (Zada, Agrus Kos — whose rulings give Agrus's
