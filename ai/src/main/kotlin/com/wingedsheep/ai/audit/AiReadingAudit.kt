@@ -814,6 +814,11 @@ object AiReadingAudit {
                 // "Put a flood counter on target land. It's an Island … for as long as it has a flood
                 // counter on it" (Eluge, Quicksilver Fountain): the counter only times the type change.
                 (leaf is AddCountersEffect && (leaf.counterType to leaf.target) in leases) ||
+                // "Put an ice counter on target permanent. Permanents with ice counters on them are snow"
+                // (Rimefeather Owl): the marker only makes its bearer count, on either side of the table,
+                // for a card that counts them. The slot reads FLEXIBLE and the simulation prices the count.
+                (leaf is AddCountersEffect && source != null &&
+                    TargetPolarityAnalyzer.counterCarrierPolarity(source, leaf.counterType) == TargetPolarity.FLEXIBLE) ||
                 // An added basic land type is the land retype below without losing the old types.
                 (leaf is AddSubtypeEffect && leaf.subtype in Subtype.ALL_BASIC_LAND_TYPES &&
                     (leaf.target is EffectTarget.ContextTarget || leaf.target is EffectTarget.BoundVariable)) ||
@@ -1518,6 +1523,9 @@ object AiReadingAudit {
         // after its +1/+1 counter on the source, for "whenever this creature trains" payoffs.
         // Bookkeeping like forage's; the counter beside it is the ability, read on its own leaf.
         if (leaf is EmitKeywordCounterEventEffect) return true
+        // "You paid this permanent's cumulative upkeep": the same kind of marker, for "whenever you pay
+        // …" payoffs (Hibernation's End). The payment itself is read on the gate's own cost.
+        if (leaf is com.wingedsheep.sdk.scripting.effects.EmitKeywordCostPaidEventEffect) return true
         // Champion's "championed" announcement (Mistbind Clique, Lightning Crafter) only tells
         // "whenever a permanent becomes championed" listeners what the ability's own gather / pick /
         // exile pipeline already moved; it does nothing of its own. The trade itself — exile one of

@@ -3889,6 +3889,13 @@ object TargetPolarityAnalyzer {
                     counted is CostReductionSource.PermanentsWithCounterYouControl && counted.counterType == type
                 })
             }
+            // "Permanents with ice counters on them are snow" (Rimefeather Owl): being snow neither helps
+            // nor hurts the bearer, so either side's permanent can carry it.
+            is com.wingedsheep.sdk.scripting.GrantSupertype -> listOfNotNull(
+                TargetPolarity.FLEXIBLE.takeIf {
+                    static.filter.baseFilter.statePredicates.any { p -> p is StatePredicate.HasCounter && p.counterType == type }
+                }
+            )
             is GrantDynamicStats -> listOfNotNull(
                 when (carrierStatsSign(static, type)) {
                     AmountSign.GAIN -> TargetPolarity.BENEFICIAL

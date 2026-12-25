@@ -1,0 +1,1 @@
+- #PRNUM The AI reveals every matching card for "reveal X cards from your hand" costs, gives an opposing creature defender only on its controller's turn before attacks (Gelid Shackles), marks permanents that aren't snow yet with Rimefeather Owl, and reads granted ripple as free spells.
