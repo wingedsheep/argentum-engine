@@ -17927,6 +17927,8 @@ MacCready, Lamplight Mayor (granted).
   For other nonmana payments, use `cumulativeUpkeep(cost: Effect, costText, whenUnpaid, canPay)`.
   Build `cost` for the whole payment from `DynamicAmounts.countersOnSelf(CounterType.AGE)`.
   Optional `canPay` checks whether the entire cost can be paid after the age counter is added.
+  When players choose something for each counter, `Effects.Repeat` that choice and its payment (Wall of Shards:
+  "An opponent gains 1 life", with `Conditions.PlayerCanGainLife` as both `canPay` and the choice's restriction).
   Optional `whenUnpaid` creates a separate trigger after sacrifice (Thought Lash).
 - `Echo` — "Echo [cost] (At the beginning of your upkeep, if this came under your control since the beginning of
   your last upkeep, sacrifice it unless you pay its echo cost.)" (CR 702.30). Display-only keyword; wire it with the
@@ -19017,6 +19019,10 @@ answer it and would silently return `false`.
   entry point for any "if amount X (relation) amount Y" intervening-if or static gate. Used by Taii
   Wakeen, Perfect Shot's intervening-if: `CompareAmounts(ContextProperty(TRIGGER_DAMAGE_AMOUNT), EQ,
   ContextProperty(TRIGGER_RECIPIENT_TOUGHNESS))`.
+- `PlayerCanGainLife(player = Player.You)` — no "can't gain life" effect applies to `player`, so a cost that has
+  them gain life can be paid (CR 119.7). A "gains no life instead" replacement (Sulfuric Vortex) leaves it true.
+  A plural player is existential (`Player.AnOpponent` = "some opponent can"); `Player.Candidate` restricts a
+  player choice. Resolution only: false in a static ability's condition. Wall of Shards.
 - `PlayerHasMost(player, amount, includeTies = true)` — `player` has the most of `amount` among the
   players still in the game: the "max over every player" check a binary `CompareAmounts` can't express.
   `amount` is measured **once per player** with `Player.You` rebound to that player (the

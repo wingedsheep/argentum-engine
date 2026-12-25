@@ -344,6 +344,7 @@ class ConditionEvaluator(
             is com.wingedsheep.sdk.scripting.conditions.SpellCounteredThisTurn,
             is PlayerActivatedExhaustAbilitiesThisTurn,
             is PlayerAttackedPlayer,
+            is com.wingedsheep.sdk.scripting.conditions.PlayerCanGainLife,
             is PlayerCommittedCrimeThisTurn,
             is PlayerDrewCardsThisTurn,
             is PlayerHasCitysBlessing,
@@ -764,6 +765,14 @@ class ConditionEvaluator(
                         controller != null && holder in state.getOpponents(controller)
                     }
                     else -> resolvePlayer(state, condition.player, ctx) == holder
+                }
+            }
+            // Resolution only: the check reads the projected state, so projection can't ask it.
+            is com.wingedsheep.sdk.scripting.conditions.PlayerCanGainLife -> ifResolution {
+                playersInScope(state, condition.player, ctx).any {
+                    it in state.activePlayers &&
+                        !com.wingedsheep.engine.handlers.effects.DamageUtils
+                            .isLifeGainPrevented(state, it, prohibitionsOnly = true)
                 }
             }
             is PlayerHasEnduringStory -> evaluateHasEnduringStoryCtx(state, condition, ctx)

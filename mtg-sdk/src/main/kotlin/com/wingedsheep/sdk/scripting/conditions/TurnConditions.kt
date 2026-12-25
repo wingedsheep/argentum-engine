@@ -1054,6 +1054,20 @@ data class PlayerHasDesignation(
     }
 }
 
+/**
+ * Resolution-time condition: "[player] can gain life" — no "can't gain life" effect applies to them.
+ * A cost that has a player gain life can't be paid with one who can't (CR 119.7). A replacement
+ * ("gains no life instead", `PreventLifeGain.replacesOnly`) doesn't make this false.
+ *
+ * A plural [player] is existential: [Player.AnOpponent] / [Player.EachOpponent] ask whether at least
+ * one opponent can. Always false in static-ability (projection) contexts.
+ */
+@SerialName("PlayerCanGainLife")
+@Serializable
+data class PlayerCanGainLife(val player: Player = Player.You) : Condition {
+    override val description: String = "if ${player.description} can gain life"
+}
+
 // =============================================================================
 // Enduring story (The Hobbit, CR 702.195)
 // =============================================================================
