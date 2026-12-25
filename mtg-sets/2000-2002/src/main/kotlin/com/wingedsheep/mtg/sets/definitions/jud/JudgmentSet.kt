@@ -38,6 +38,11 @@ object JudgmentSet : MtgSet {
      * same route Invasion, Apocalypse and Odyssey take.
      */
     override val tokenArt: List<TokenPrinting> = listOf(
+        TokenPrinting("Bear", "/images/tokens/ons-bear.jpeg", 2, 2, setOf(Color.GREEN)),
+        TokenPrinting("Bird", "https://cards.scryfall.io/normal/front/4/5/456832f6-60b5-46d7-b37e-4fb44e60e792.jpg?1783902809", 1, 1, setOf(Color.WHITE)),
+        TokenPrinting("Elemental Cat", "/images/tokens/jud-elemental-cat.svg", 1, 1, setOf(Color.RED)),
+        TokenPrinting("Elephant", "/images/tokens/ody-elephant.jpeg", 3, 3, setOf(Color.GREEN)),
+        TokenPrinting("Spirit", "/images/tokens/dka-spirit.jpeg", 1, 1, setOf(Color.WHITE)),
         TokenPrinting(
             name = "Wurm",
             imageUri = "/images/tokens/jud-wurm.jpeg",
