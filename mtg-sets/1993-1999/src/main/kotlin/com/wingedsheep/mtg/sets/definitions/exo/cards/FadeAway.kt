@@ -1,10 +1,11 @@
 package com.wingedsheep.mtg.sets.definitions.exo.cards
 
-import com.wingedsheep.sdk.dsl.Costs
+import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -16,14 +17,26 @@ val FadeAway = card("Fade Away") {
     oracleText = "For each creature, its controller sacrifices a permanent of their choice unless they pay {1}."
 
     spell {
-        effect = Effects.ForEachInGroup(
-            GroupFilter.AllCreatures,
-            Effects.PayOrSuffer(
-                cost = Costs.pay.Mana("{1}"),
-                suffer = Effects.Sacrifice(GameObjectFilter.Permanent, 1, EffectTarget.PlayerRef(Player.ControllerOfIterationEntity)),
-                player = EffectTarget.PlayerRef(Player.ControllerOfIterationEntity)
-            )
-        )
+        effect = Effects.Pipeline {
+            // Every payment and choice in turn order, then all the sacrifices together.
+            val chosen = collectFrom(Player.ActivePlayerFirst) {
+                val unpaid = collectFrom(GroupFilter.AllCreaturesYouControl) {
+                    runCollecting({ declined ->
+                        Effects.MayPay(
+                            cost = ManaCost.parse("{1}"),
+                            then = Effects.Nothing,
+                            otherwise = declined,
+                            subject = EffectTarget.IterationEntity
+                        )
+                    }) { storeEntity() }
+                }
+                val permanents = gather(
+                    CardSource.ControlledPermanents(Player.You, GameObjectFilter.Permanent, forSacrifice = true)
+                )
+                chooseExactly(unpaid.count, permanents, prompt = "Choose permanents to sacrifice", useTargetingUI = true)
+            }
+            sacrifice(chosen)
+        }
     }
 
     metadata {

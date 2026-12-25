@@ -60,6 +60,14 @@ internal class AffectsFilterResolver(
     private val relationalEvaluator: com.wingedsheep.engine.handlers.PredicateEvaluator
 ) {
 
+    /** Whether an attachment is an Aura now, preferring projected subtypes over the printed ones. */
+    private fun isAuraInProjection(
+        state: GameState,
+        attachmentId: EntityId,
+        projectedValues: Map<EntityId, MutableProjectedValues>
+    ): Boolean = projectedValues[attachmentId]?.let { Subtype.AURA.value in it.subtypes }
+        ?: (state.getEntity(attachmentId)?.get<CardComponent>()?.typeLine?.isAura == true)
+
     /**
      * Check if an entity is a creature, preferring projected types over base types.
      * This ensures that Layer 4 type changes (e.g., Opalescence making enchantments into creatures)
@@ -806,13 +814,12 @@ internal class AffectsFilterResolver(
             }
         }
         // "Enchanted creatures you control get +2/+2" (A Tale for the Ages) is a layer-7c group
-        // static, so this has to resolve during projection: read the base attachment index and the
-        // attached card's printed type line — an Aura's own Aura-ness is never granted or removed by
-        // a continuous effect, so no projected lookup is needed for the attachment itself.
+        // static, so this has to resolve during projection: read the base attachment index, and the
+        // attached permanent's Aura-ness as the layers so far leave it — a Licid becomes an Aura.
         StatePredicate.IsEnchanted -> {
             val attachments = container.get<AttachmentsComponent>()
             attachments != null && attachments.attachedIds.any { attachId ->
-                state.getEntity(attachId)?.get<CardComponent>()?.typeLine?.isAura == true
+                isAuraInProjection(state, attachId, projectedValues)
             }
         }
         // "…enchanted by Auras you control…" (Archon of the Wild Rose) — same attachment scan as
@@ -822,7 +829,7 @@ internal class AffectsFilterResolver(
         is StatePredicate.IsEnchantedByAura -> {
             val attachments = container.get<AttachmentsComponent>()
             attachments != null && sourceController != null && attachments.attachedIds.any { attachId ->
-                if (state.getEntity(attachId)?.get<CardComponent>()?.typeLine?.isAura != true) return@any false
+                if (!isAuraInProjection(state, attachId, projectedValues)) return@any false
                 val auraController = projectedController(state, attachId, projectedValues) ?: return@any false
                 predicate.auraController.evaluateWith { leaf ->
                     when (leaf) {
@@ -858,7 +865,9 @@ internal class AffectsFilterResolver(
                 }
             }
         }
-        StatePredicate.IsModified -> com.wingedsheep.engine.handlers.predicates.isModified(state, entityId) {
+        StatePredicate.IsModified -> com.wingedsheep.engine.handlers.predicates.isModified(
+            state, entityId, isAura = { isAuraInProjection(state, it, projectedValues) }
+        ) {
             projectedController(state, it, projectedValues)
         }
         // "Auras attached to permanents you control" (Umbra Mystic): the nested filter is evaluated
@@ -1291,7 +1300,9 @@ internal fun readsSubtypes(filter: AffectsFilter): Boolean =
     filter is AffectsFilter.OtherCreaturesWithSubtype ||
         filter is AffectsFilter.WithSubtype ||
         (filter is AffectsFilter.Generic && (
-            nestedFilters(filter.groupFilter.baseFilter).any { f -> f.cardPredicates.any(::readsSubtypes) } ||
+            nestedFilters(filter.groupFilter.baseFilter).any { f ->
+                f.cardPredicates.any(::readsSubtypes) || f.statePredicates.any(::readsSubtypes)
+            } ||
                 filter.groupFilter.chosenSubtypeKey != null
             ))
 
@@ -1303,6 +1314,15 @@ private fun readsSubtypes(predicate: CardPredicate): Boolean = when (predicate) 
     is CardPredicate.Not -> readsSubtypes(predicate.predicate)
     is CardPredicate.And -> predicate.predicates.any(::readsSubtypes)
     is CardPredicate.Or -> predicate.predicates.any(::readsSubtypes)
+    else -> false
+}
+
+/** "Enchanted" and "modified" read whether an attachment has the subtype Aura, which a Licid gains. */
+private fun readsSubtypes(predicate: StatePredicate): Boolean = when (predicate) {
+    StatePredicate.IsEnchanted, is StatePredicate.IsEnchantedByAura, StatePredicate.IsModified -> true
+    is StatePredicate.Not -> readsSubtypes(predicate.predicate)
+    is StatePredicate.And -> predicate.predicates.any(::readsSubtypes)
+    is StatePredicate.Or -> predicate.predicates.any(::readsSubtypes)
     else -> false
 }
 

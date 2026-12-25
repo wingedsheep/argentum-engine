@@ -49,7 +49,8 @@ class AdditionalCostsTest : RulesTest({
         val buyback = sorcery("{2}", text = { keywordAbility(KeywordAbility.buyback("{3}{R}")) }) {
             effect = gainLife()
         }
-        val reducer = artifact { flags(AbilityFlag.REDUCE_BUYBACK_BY_TWO) }
+        val reducer = artifact { staticAbility { ability = ModifySpellCost(SpellCostTarget.AnyCaster(GameObjectFilter.Any),
+            CostModification.ReduceGeneric(2), optionalCost = ChoiceSlot.BOUGHT_BACK) } }
 
         rule("601.2f", "a buyback reduction applies to either player and only to the extra payment") {
             opponent.controls(reducer)

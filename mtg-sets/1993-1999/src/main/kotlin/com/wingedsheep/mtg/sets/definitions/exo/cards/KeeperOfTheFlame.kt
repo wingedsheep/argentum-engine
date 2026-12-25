@@ -26,7 +26,8 @@ val KeeperOfTheFlame = card("Keeper of the Flame") {
                 DynamicAmounts.lifeTotal(Player.Candidate),
                 ComparisonOperator.GT,
                 DynamicAmounts.lifeTotal(Player.You)
-            )
+            ),
+            restrictionOnlyWhenChosen = true
         ))
         effect = Effects.DealDamage(2, opponent)
     }

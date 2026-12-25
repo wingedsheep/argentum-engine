@@ -14,7 +14,6 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 enum class AbilityFlag(val displayName: String) {
-    REDUCE_BUYBACK_BY_TWO("Buyback costs cost {2} less"),
     ADDITIONAL_VILLAINOUS_CHOICE("Opponents face each villainous choice an additional time"),
     MAY_VOTE_AGAIN("While voting, you may vote an additional time"),
     ATTACKER_CHOOSES_BLOCKERS("The attacking player chooses how each creature blocks"),

@@ -1,8 +1,12 @@
 package com.wingedsheep.mtg.sets.definitions.exo.cards
 
-import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.ChoiceSlot
+import com.wingedsheep.sdk.scripting.CostModification
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.ModifySpellCost
+import com.wingedsheep.sdk.scripting.SpellCostTarget
 
 val MemoryCrystal = card("Memory Crystal") {
     manaCost = "{3}"
@@ -10,7 +14,13 @@ val MemoryCrystal = card("Memory Crystal") {
     typeLine = "Artifact"
     oracleText = "Buyback costs cost {2} less."
 
-    flags(AbilityFlag.REDUCE_BUYBACK_BY_TWO)
+    staticAbility {
+        ability = ModifySpellCost(
+            target = SpellCostTarget.AnyCaster(GameObjectFilter.Any),
+            modification = CostModification.ReduceGeneric(2),
+            optionalCost = ChoiceSlot.BOUGHT_BACK
+        )
+    }
 
     metadata {
         rarity = Rarity.RARE

@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.PreventionDirection
+import com.wingedsheep.sdk.scripting.effects.PreventionSourceFilter
 
 val Penance = card("Penance") {
     manaCost = "{2}{W}"
@@ -17,14 +18,11 @@ val Penance = card("Penance") {
 
     activatedAbility {
         cost = Costs.PutFromHandOnTopOfLibrary()
-        effect = Effects.Pipeline {
-            val chosen = chooseDamageSource(GameObjectFilter.Any.withAnyColor(Color.BLACK, Color.RED))
-            run(Effects.PreventDamage(
-                target = chosen.asTarget,
-                direction = PreventionDirection.FromTarget,
-                nextInstanceOnly = true
-            ))
-        }
+        effect = Effects.PreventDamage(
+            direction = PreventionDirection.FromTarget,
+            sources = PreventionSourceFilter.Chosen(GameObjectFilter.Any.withAnyColor(Color.BLACK, Color.RED)),
+            nextInstanceOnly = true
+        )
     }
 
     metadata {

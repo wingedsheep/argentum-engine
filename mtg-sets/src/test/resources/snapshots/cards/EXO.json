@@ -1432,7 +1432,7 @@
                         "type": "BoundVariable",
                         "name": "t0"
                     },
-                    "endCost": "{1}{U}{U}"
+                    "endCost": "{U}"
                 },
                 "targetRequirements": [
                     {
@@ -1963,35 +1963,91 @@
     "oracleText": "For each creature, its controller sacrifices a permanent of their choice unless they pay {1}.",
     "script": {
         "spellEffect": {
-            "type": "ForEach",
-            "space": {
-                "type": "IterationSpace.Group",
-                "filter": {
-                    "baseFilter": "creature"
-                }
-            },
-            "body": {
-                "type": "PayOrSuffer",
-                "cost": {
-                    "type": "PayAtom",
-                    "atom": {
-                        "type": "AtomMana",
-                        "cost": "{1}"
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst"
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "creature ctrl:you"
+                                    }
+                                },
+                                "body": {
+                                    "type": "Gated",
+                                    "gate": {
+                                        "type": "Gate.MayPay",
+                                        "cost": {
+                                            "type": "PayManaCost",
+                                            "cost": "{1}"
+                                        }
+                                    },
+                                    "then": {
+                                        "type": "Composite",
+                                        "effects": []
+                                    },
+                                    "otherwise": {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "Entity",
+                                            "entity": "IterationEntity"
+                                        },
+                                        "storeAs": "entities2"
+                                    },
+                                    "subject": "IterationEntity"
+                                },
+                                "collectCollections": {
+                                    "entities2": "collected3"
+                                }
+                            },
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "ControlledPermanents",
+                                    "filter": "permanent",
+                                    "forSacrifice": true
+                                },
+                                "storeAs": "gathered4"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered4",
+                                "selection": {
+                                    "type": "ChooseExactly",
+                                    "count": {
+                                        "type": "VariableReference",
+                                        "variableName": "collected3_count"
+                                    }
+                                },
+                                "storeSelected": "selected5",
+                                "prompt": "Choose permanents to sacrifice",
+                                "useTargetingUI": true
+                            }
+                        ]
+                    },
+                    "collectCollections": {
+                        "selected5": "collected6"
                     }
                 },
-                "suffer": {
-                    "type": "ForceSacrifice",
-                    "filter": "permanent",
-                    "target": {
-                        "type": "PlayerRef",
-                        "player": "ControllerOfIterationEntity"
-                    }
-                },
-                "player": {
-                    "type": "PlayerRef",
-                    "player": "ControllerOfIterationEntity"
+                {
+                    "type": "MoveCollection",
+                    "from": "collected6",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard"
+                    },
+                    "moveType": "Sacrifice"
                 }
-            }
+            ]
         }
     },
     "metadata": {
@@ -2510,7 +2566,8 @@
                                 "player": "You",
                                 "filter": "creature"
                             }
-                        }
+                        },
+                        "restrictionOnlyWhenChosen": true
                     }
                 ]
             }
@@ -2599,7 +2656,8 @@
                                 "zone": "Graveyard",
                                 "filter": "creature"
                             }
-                        }
+                        },
+                        "restrictionOnlyWhenChosen": true
                     },
                     {
                         "type": "TargetObject",
@@ -2701,7 +2759,8 @@
                                 "type": "LifeTotal",
                                 "player": "You"
                             }
-                        }
+                        },
+                        "restrictionOnlyWhenChosen": true
                     }
                 ]
             }
@@ -2777,7 +2836,8 @@
                                 "type": "LifeTotal",
                                 "player": "You"
                             }
-                        }
+                        },
+                        "restrictionOnlyWhenChosen": true
                     }
                 ]
             }
@@ -2862,7 +2922,8 @@
                                     "amount": 2
                                 }
                             }
-                        }
+                        },
+                        "restrictionOnlyWhenChosen": true
                     }
                 ]
             }
@@ -3460,9 +3521,22 @@
     "manaCost": "{3}",
     "typeLine": "Artifact",
     "oracleText": "Buyback costs cost {2} less.",
-    "flags": [
-        "REDUCE_BUYBACK_BY_TWO"
-    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifySpellCost",
+                "target": {
+                    "type": "AnyCaster",
+                    "filter": {}
+                },
+                "modification": {
+                    "type": "ReduceGeneric",
+                    "amount": 2
+                },
+                "optionalCost": "BOUGHT_BACK"
+            }
+        ]
+    },
     "metadata": {
         "collectorNumber": "134",
         "rarity": "RARE",
@@ -5152,31 +5226,29 @@
                     "atom": "AtomPutFromHandOnTopOfLibrary"
                 },
                 "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "SelectTarget",
-                            "requirement": {
-                                "type": "TargetObject",
-                                "filter": {
-                                    "baseFilter": "black|red"
+                    "type": "PreventDamageShield",
+                    "direction": "FromTarget",
+                    "sourceFilter": {
+                        "type": "PreventFromChosen",
+                        "eligible": {
+                            "cardPredicates": [
+                                {
+                                    "type": "Or",
+                                    "predicates": [
+                                        {
+                                            "type": "HasColor",
+                                            "color": "BLACK"
+                                        },
+                                        {
+                                            "type": "HasColor",
+                                            "color": "RED"
+                                        }
+                                    ]
                                 }
-                            },
-                            "storeAs": "damageSource0",
-                            "nonTargeting": true,
-                            "prompt": "Choose a source of damage",
-                            "damageSource": true
-                        },
-                        {
-                            "type": "PreventDamageShield",
-                            "target": {
-                                "type": "PipelineTarget",
-                                "collectionName": "damageSource0"
-                            },
-                            "direction": "FromTarget",
-                            "nextInstanceOnly": true
+                            ]
                         }
-                    ]
+                    },
+                    "nextInstanceOnly": true
                 }
             }
         ]
@@ -6145,7 +6217,13 @@
                                             "keyword": "FLYING"
                                         }
                                     ],
-                                    "controllerPredicate": "ControlledByDefendingPlayer"
+                                    "controllerPredicate": {
+                                        "type": "ControlledByReferencedPlayer",
+                                        "target": {
+                                            "type": "PlayerRef",
+                                            "player": "DefendingPlayer"
+                                        }
+                                    }
                                 }
                             }
                         },
@@ -7097,28 +7175,17 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "ForEach",
-                    "space": {
-                        "type": "IterationSpace.Group",
+                    "type": "MoveChosenCountersToTarget",
+                    "source": {
+                        "type": "GroupRef",
                         "filter": {
                             "baseFilter": "creature",
                             "excludeSelf": true
                         }
                     },
-                    "body": {
-                        "type": "MoveCounters",
-                        "counterType": "PLUS_ONE_PLUS_ONE",
-                        "amount": {
-                            "type": "EntityProperty",
-                            "entity": "IterationEntity",
-                            "numericProperty": {
-                                "type": "CounterCount",
-                                "counterType": "PLUS_ONE_PLUS_ONE"
-                            }
-                        },
-                        "source": "IterationEntity",
-                        "destination": "Self"
-                    }
+                    "destination": "Self",
+                    "minTotal": 2147483647,
+                    "counterType": "PLUS_ONE_PLUS_ONE"
                 }
             }
         ],

@@ -444,6 +444,23 @@ class CombatContinuationResumer(
             objectReferences = continuation.objectReferences,
             controllerId = continuation.controllerId,
         )
+        // "The next time a source of your choice would deal damage this turn, prevent that damage"
+        // (Penance): the same recipientless reading, spent by the source's next damage event.
+        if (continuation.silenceChosenSource && continuation.amount == null && continuation.nextInstanceOnly) {
+            val shielded = state.installPreventAndReactShield(
+                damageSourceId = chosenSourceId,
+                protectedEntityId = null,
+                controllerId = continuation.controllerId,
+                effectSourceId = continuation.sourceId,
+                effectSourceName = continuation.sourceName,
+                onPrevented = continuation.onPrevented,
+                preventDamage = true,
+                objectReferences = continuation.objectReferences,
+                combatOnly = continuation.combatOnly,
+                chosenSourceRef = chosen.reference
+            ).keepingChosenSource(chosen, continuation.eligibleSource)
+            return checkForMore(shielded, emptyList())
+        }
         // "Prevent all damage that would be dealt this turn by a source of your choice", with no
         // recipient clause (Mourner's Shield): the shield belongs on the *source*, not on a
         // protected recipient, so it reuses the same `PreventAllDamageDealtBy` silence shield that a

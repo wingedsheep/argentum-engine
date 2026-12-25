@@ -236,6 +236,9 @@ internal object DiscardCostKind : SpellCostKind<CostAtom.Discard> {
 
     override fun paysUnprompted(cost: CostAtom.Discard) = cost.random
 
+    // Costs with random elements are paid after every other cost, mana included (CR 601.2h).
+    override fun payAfterMana(cost: CostAtom.Discard) = cost.random
+
     private fun eligible(
         state: GameState, playerId: EntityId, spellId: EntityId, cost: CostAtom.Discard, handler: CostHandler
     ) = handler.findMatchingCardsUnified(

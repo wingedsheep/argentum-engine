@@ -26,7 +26,8 @@ val KeeperOfTheLight = card("Keeper of the Light") {
                 DynamicAmounts.lifeTotal(Player.Candidate),
                 ComparisonOperator.GT,
                 DynamicAmounts.lifeTotal(Player.You)
-            )
+            ),
+            restrictionOnlyWhenChosen = true
         ))
         effect = Effects.GainLife(3)
     }

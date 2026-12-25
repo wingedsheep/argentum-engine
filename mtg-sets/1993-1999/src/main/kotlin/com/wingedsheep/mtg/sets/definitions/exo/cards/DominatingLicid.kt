@@ -25,7 +25,7 @@ val DominatingLicid = card("Dominating Licid") {
         effect = Effects.BecomeAura(
             enchant = GameObjectFilter.Creature,
             attachTo = t,
-            endCost = ManaCost.parse("{1}{U}{U}")
+            endCost = ManaCost.parse("{U}")
         )
     }
 

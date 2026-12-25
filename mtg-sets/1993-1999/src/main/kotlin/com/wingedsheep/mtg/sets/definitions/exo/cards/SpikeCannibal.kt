@@ -1,7 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.exo.cards
 
 import com.wingedsheep.sdk.core.CounterType
-import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -23,14 +22,10 @@ val SpikeCannibal = card("Spike Cannibal") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        effect = Effects.ForEachInGroup(
-            GroupFilter.AllOtherCreatures,
-            Effects.MoveCounters(
-                CounterType.PLUS_ONE_PLUS_ONE,
-                DynamicAmounts.countersOn(EffectTarget.IterationEntity, CounterType.PLUS_ONE_PLUS_ONE),
-                EffectTarget.IterationEntity,
-                EffectTarget.Self
-            )
+        effect = Effects.MoveAllCountersOfType(
+            CounterType.PLUS_ONE_PLUS_ONE,
+            source = EffectTarget.GroupRef(GroupFilter.AllOtherCreatures),
+            destination = EffectTarget.Self
         )
     }
 

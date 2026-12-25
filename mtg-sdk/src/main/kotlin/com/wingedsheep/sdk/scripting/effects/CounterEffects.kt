@@ -594,6 +594,9 @@ data class MoveCountersEachKindMissingEffect(
  * Grounds) is `minTotal = maxTotal = 1` — the player picks which *kind* moves, not whether one
  * does. The floor is clamped to what the source actually carries.
  *
+ * A floor of [Int.MAX_VALUE] therefore moves everything without asking — "move all +1/+1 counters"
+ * (Spike Cannibal).
+ *
  * [counterType] narrows the walk to one kind, leaving the others untouched. [source] may be an
  * [EffectTarget.GroupRef]: the counters then come from every member of the group, one prompt per
  * member and kind, and are put on [destination] in one placement per kind once every answer is in —
@@ -628,6 +631,7 @@ data class MoveChosenCountersToTargetEffect(
         val kind = counterType?.let { "${it.printed} " } ?: ""
         val what = when {
             minTotal == 1 && maxTotal == 1 -> "a ${kind}counter"
+            minTotal == Int.MAX_VALUE -> "all ${kind}counters"
             minTotal > 0 && minTotal == maxTotal -> "$minTotal ${kind}counters"
             maxTotal != null -> "up to $maxTotal ${kind}counters"
             counterType != null -> "any number of ${kind}counters"

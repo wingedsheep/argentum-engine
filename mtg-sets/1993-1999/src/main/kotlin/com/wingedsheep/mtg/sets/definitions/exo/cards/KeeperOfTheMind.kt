@@ -28,7 +28,8 @@ val KeeperOfTheMind = card("Keeper of the Mind") {
                 DynamicAmounts.count(Player.Candidate, Zone.HAND),
                 ComparisonOperator.GTE,
                 DynamicAmounts.count(Player.You, Zone.HAND) + 2
-            )
+            ),
+            restrictionOnlyWhenChosen = true
         ))
         effect = Effects.DrawCards(1)
     }

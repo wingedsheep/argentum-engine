@@ -31,7 +31,8 @@ val KeeperOfTheDead = card("Keeper of the Dead") {
                 DynamicAmounts.count(Player.Candidate, Zone.GRAVEYARD, GameObjectFilter.Creature) + 2,
                 ComparisonOperator.LTE,
                 DynamicAmounts.count(Player.You, Zone.GRAVEYARD, GameObjectFilter.Creature)
-            )
+            ),
+            restrictionOnlyWhenChosen = true
         ))
         val victim = target(TargetFilter.Creature.notColor(Color.BLACK).targetPlayerControls(opponent))
         effect = Effects.Destroy(victim)

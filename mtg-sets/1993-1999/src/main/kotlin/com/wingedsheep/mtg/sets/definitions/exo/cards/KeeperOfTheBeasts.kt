@@ -29,7 +29,8 @@ val KeeperOfTheBeasts = card("Keeper of the Beasts") {
                 DynamicAmounts.count(Player.Candidate, Zone.BATTLEFIELD, GameObjectFilter.Creature),
                 ComparisonOperator.GT,
                 DynamicAmounts.count(Player.You, Zone.BATTLEFIELD, GameObjectFilter.Creature)
-            )
+            ),
+            restrictionOnlyWhenChosen = true
         ))
         effect = Effects.CreateToken(2, 2, setOf(Color.GREEN), setOf("Beast"))
     }

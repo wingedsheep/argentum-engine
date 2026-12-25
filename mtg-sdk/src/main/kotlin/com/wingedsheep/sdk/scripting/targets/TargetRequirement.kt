@@ -243,6 +243,11 @@ data class TargetPlayer(
  *
  * See [TargetPlayer.restriction] — [restriction] applies the same per-candidate gate, scoped to
  * opponents of the controller.
+ *
+ * [restriction] is a gate every candidate must pass, checked as the target is chosen and again on
+ * resolution (CR 608.2b). With [restrictionOnlyWhenChosen] it is checked only as the target is
+ * chosen: "target opponent who has more life than you do **as you activate this ability**" (Keeper
+ * of the Flame) stays a legal target when the comparison stops holding.
  */
 @SerialName("TargetOpponent")
 @Serializable
@@ -253,13 +258,15 @@ data class TargetOpponent(
     override val id: String? = null,
     val restriction: Condition? = null,
     private val descriptionOverride: String? = null,
-    override val chooser: TargetChooser = TargetChooser.Controller
+    override val chooser: TargetChooser = TargetChooser.Controller,
+    val restrictionOnlyWhenChosen: Boolean = false
 ) : TargetRequirement {
     init {
         require(chooser == TargetChooser.Controller || chooser == TargetChooser.Random)
         require(chooser != TargetChooser.Random || isSingleMandatoryTarget(count, minCount, optional, unlimited, null)) {
             RANDOM_CHOOSER_SHAPE
         }
+        require(!restrictionOnlyWhenChosen || restriction != null) { "restrictionOnlyWhenChosen needs a restriction" }
     }
 
     override val description: String = descriptionOverride

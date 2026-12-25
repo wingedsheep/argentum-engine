@@ -259,6 +259,14 @@ class CounterTest : RulesTest({
             you.does(from, to) { a, b -> Effects.MoveCountersEachKindMissing(a, b) }
             listOf(to.counters(plusOne), to.counters(charge)) shouldBe listOf(1, 1)
         }
+        fact("all of one kind from everything else, as one move") {
+            val eater = you.controls(creature(1, 1) { replacementEffect(ModifyCounterPlacement(modifier = 1)) })
+            val donors = listOf(you, opponent).map { it.controls(creature(1, 1)).withCounters(plusOne, 2).withCounters(charge, 1) }
+            you.does(eater) { Effects.MoveAllCountersOfType(plusOne, source = EffectTarget.GroupRef(Group.AllCreatures), destination = it) }
+            decision shouldBe null
+            eater.counters() shouldBe 5
+            donors.map { it.counters() to it.counters(charge) } shouldBe listOf(0 to 1, 0 to 1)
+        }
         fact("those of your choice") {
             val (from, to) = pair()
             you.does(from, to) { a, b -> Effects.MoveChosenCountersToTarget(a, b, counterType = plusOne) }

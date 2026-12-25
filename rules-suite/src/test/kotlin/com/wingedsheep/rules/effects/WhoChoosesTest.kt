@@ -122,7 +122,7 @@ class WhoChoosesTest : RulesTest({
             resolve()
             theirs[1].onBattlefield shouldBe false
         }
-        rule("602.3b", "the opponent who controls the first target chooses the second", players = 3) {
+        rule("602.3", "the opponent who controls the first target chooses the second", players = 3) {
             val first = thirdPlayer.controls(bear)
             val second = opponent.controls(bear)
             val source = you.controls(artifact { activatedAbility {
