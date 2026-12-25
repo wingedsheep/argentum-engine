@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val Electryte = card("Electryte") {
@@ -20,8 +21,11 @@ val Electryte = card("Electryte") {
         "power to each blocking creature."
 
     triggeredAbility {
-        trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)
-        effect = Effects.ForEachInGroup(GroupFilter(GameObjectFilter.Creature.blocking()), Effects.DealDamage(DynamicAmounts.sourcePower(), EffectTarget.IterationEntity))
+        trigger = Triggers.self.dealsCombatDamage(Recipient.Player(Player.DefendingPlayer))
+        effect = Effects.ForEachInGroup(
+            GroupFilter(GameObjectFilter.Creature.blocking()),
+            Effects.DealDamage(DynamicAmounts.sourcePower(), EffectTarget.IterationEntity)
+        )
     }
 
     metadata {

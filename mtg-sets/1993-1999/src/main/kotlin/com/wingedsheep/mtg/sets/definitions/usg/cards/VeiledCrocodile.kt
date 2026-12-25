@@ -1,11 +1,14 @@
 package com.wingedsheep.mtg.sets.definitions.usg.cards
 
 import com.wingedsheep.sdk.dsl.Conditions
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
+import com.wingedsheep.sdk.scripting.references.Player
 
 val VeiledCrocodile = card("Veiled Crocodile") {
     manaCost = "{2}{U}"
@@ -15,18 +18,23 @@ val VeiledCrocodile = card("Veiled Crocodile") {
         "Crocodile creature."
 
     stateTriggeredAbility {
+        val isEnchantment = Conditions.SourceMatches(GameObjectFilter.Enchantment)
         condition = Conditions.All(
-            Conditions.SourceMatches(GameObjectFilter.Enchantment),
-            Conditions.Any(
-                Conditions.CardsInHandAtMost(0),
-                Conditions.OpponentCardsInHandAtMost(0)
+            isEnchantment,
+            Conditions.CompareAmounts(
+                DynamicAmounts.countPlayersWith(Player.Each, Conditions.CardsInHandAtMost(0)),
+                ComparisonOperator.GTE,
+                1
             )
         )
-        effect = Effects.BecomeCreature(
-            power = 4, toughness = 4,
-            creatureTypes = setOf("Crocodile"),
-            removeTypes = setOf("ENCHANTMENT"),
-            duration = Duration.Permanent
+        effect = Effects.If(
+            isEnchantment,
+            then = Effects.BecomeCreature(
+                power = 4, toughness = 4,
+                creatureTypes = setOf("Crocodile"),
+                removeTypes = setOf("ENCHANTMENT"),
+                duration = Duration.Permanent
+            )
         )
     }
 

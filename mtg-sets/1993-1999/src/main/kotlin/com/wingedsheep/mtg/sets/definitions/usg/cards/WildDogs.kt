@@ -1,11 +1,15 @@
 package com.wingedsheep.mtg.sets.definitions.usg.cards
 
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.dsl.Conditions
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
+import com.wingedsheep.sdk.scripting.references.Player
 
 val WildDogs = card("Wild Dogs") {
     manaCost = "{G}"
@@ -19,6 +23,11 @@ val WildDogs = card("Wild Dogs") {
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
+        interveningIf = Conditions.CompareAmounts(
+            DynamicAmounts.countPlayersWith(Player.Each, Conditions.PlayerHasMostLife(Player.You)),
+            ComparisonOperator.EQ,
+            1
+        )
         effect = Effects.GainControlByMostLife()
     }
 

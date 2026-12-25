@@ -16,7 +16,14 @@ val Outmaneuver = card("Outmaneuver") {
 
     spell {
         val chosen = targets(TargetFilter.Creature.blocked(), exactly = DynamicAmounts.xValue())
-        effect = Effects.ForEachTargetOf(chosen, Effects.GrantStaticAbility(AssignCombatDamageAsUnblocked(), EffectTarget.IterationEntity))
+        effect = Effects.ForEachTargetOf(
+            chosen,
+            Effects.GrantStaticAbility(
+                AssignCombatDamageAsUnblocked(optional = false),
+                EffectTarget.IterationEntity,
+                gainsAbility = false
+            )
+        )
     }
 
     metadata {

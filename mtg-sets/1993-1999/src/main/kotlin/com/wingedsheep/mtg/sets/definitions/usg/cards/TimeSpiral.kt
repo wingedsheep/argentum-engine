@@ -19,10 +19,10 @@ val TimeSpiral = card("Time Spiral") {
 
     spell {
         selfExile()
-        effect = Effects.ForEachPlayer(Player.Each, Effects.Pipeline {
+        effect = Effects.ForEachPlayer(Player.ActivePlayerFirst, Effects.Pipeline {
             val cards = gather(CardSource.FromMultipleZones(zones = listOf(Zone.HAND, Zone.GRAVEYARD), player = Player.You))
             move(cards, CardDestination.ToZone(Zone.LIBRARY, Player.You, ZonePlacement.Shuffled))
-        }) then Effects.ForEachPlayer(Player.Each, Effects.DrawCards(7)) then Effects.Pipeline {
+        }) then Effects.ForEachPlayer(Player.ActivePlayerFirst, Effects.DrawCards(7)) then Effects.Pipeline {
             val lands = gather(GameObjectFilter.Land)
             val chosen = chooseUpTo(6, lands)
             run(Effects.TapCollection(chosen, tap = false))

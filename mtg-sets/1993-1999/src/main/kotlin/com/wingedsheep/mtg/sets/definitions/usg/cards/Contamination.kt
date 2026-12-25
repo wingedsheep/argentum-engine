@@ -25,7 +25,9 @@ val Contamination = card("Contamination") {
     }
 
     staticAbility {
-        ability = ReplaceLandManaColor(GameObjectFilter.Land, produces = ManaSymbol.Colored(Color.BLACK))
+        ability = ReplaceLandManaColor(
+            GameObjectFilter.Land, produces = ManaSymbol.Colored(Color.BLACK), singleMana = true
+        )
     }
 
     metadata {

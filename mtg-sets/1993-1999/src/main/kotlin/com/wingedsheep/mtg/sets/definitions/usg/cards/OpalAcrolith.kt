@@ -33,7 +33,7 @@ val OpalAcrolith = card("Opal Acrolith") {
     activatedAbility {
         cost = Costs.Mana("{0}")
         effect = Effects.GrantStaticAbility(
-            RemoveCardType("CREATURE"), EffectTarget.Self, Duration.Permanent
+            RemoveCardType("CREATURE"), EffectTarget.Self, Duration.Permanent, gainsAbility = false
         ) then Effects.AddCardType("ENCHANTMENT", EffectTarget.Self) then
             Effects.LoseAllCreatureTypes(EffectTarget.Self, Duration.Permanent)
     }

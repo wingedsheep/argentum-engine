@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val ArgothianWurm = card("Argothian Wurm") {
@@ -23,10 +24,13 @@ val ArgothianWurm = card("Argothian Wurm") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        effect = Effects.AnyPlayerMayPay(
+        // The first sacrifice moves the Wurm, but later players may still sacrifice a land.
+        effect = Effects.ForEachPlayer(Player.ActivePlayerFirst, Effects.PayOrSuffer(
             cost = Costs.pay.Sacrifice(GameObjectFilter.Land),
-            consequence = Effects.PutOnTopOfLibrary(EffectTarget.Self)
-        )
+            suffer = Effects.Nothing,
+            consequenceDescription = "decline",
+            onPaid = Effects.PutOnTopOfLibrary(EffectTarget.Self)
+        ))
     }
 
     metadata {

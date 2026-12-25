@@ -25,12 +25,13 @@ val SerrasHymn = card("Serra's Hymn") {
     }
 
     activatedAbility {
+        xDefinedAs = DynamicAmounts.countersOn(EffectTarget.Self, CounterType.VERSE)
         cost = Costs.SacrificeSelf
         targets(AnyTarget(
             minCount = 0, optional = true, unlimited = true,
             dynamicMaxCount = DynamicAmounts.countersOn(EffectTarget.Self, CounterType.VERSE)
         ))
-        effect = Effects.PreventDamage(amount = DynamicAmounts.lastKnownSourceCounters(CounterType.VERSE), dividedAmongTargets = true)
+        effect = Effects.PreventDamage(amount = DynamicAmounts.xValue(), dividedAmongTargets = true)
     }
 
     metadata {

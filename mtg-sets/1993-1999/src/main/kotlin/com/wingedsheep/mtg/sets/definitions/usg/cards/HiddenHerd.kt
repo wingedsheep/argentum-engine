@@ -18,10 +18,8 @@ val HiddenHerd = card("Hidden Herd") {
 
     triggeredAbility {
         trigger = Triggers.anOpponent.playsLand()
-        interveningIf = Conditions.All(
-            Conditions.SourceMatches(GameObjectFilter.Enchantment),
-            Conditions.EntityMatches(EffectTarget.TriggeringEntity, GameObjectFilter.Land.nonbasic())
-        )
+        triggerRestriction = Conditions.EntityMatches(EffectTarget.TriggeringEntity, GameObjectFilter.Land.nonbasic())
+        interveningIf = Conditions.SourceMatches(GameObjectFilter.Enchantment)
         effect = Effects.BecomeCreature(
             power = 3, toughness = 3,
             creatureTypes = setOf("Beast"),

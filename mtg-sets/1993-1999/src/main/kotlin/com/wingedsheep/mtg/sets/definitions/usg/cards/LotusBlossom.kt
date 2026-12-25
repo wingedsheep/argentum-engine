@@ -25,8 +25,9 @@ val LotusBlossom = card("Lotus Blossom") {
     }
 
     activatedAbility {
+        xDefinedAs = DynamicAmounts.countersOn(EffectTarget.Self, CounterType.PETAL)
         cost = Costs.Composite(Costs.Tap, Costs.SacrificeSelf)
-        effect = Effects.AddAnyColorMana(DynamicAmounts.lastKnownSourceCounters(CounterType.PETAL))
+        effect = Effects.AddAnyColorMana(DynamicAmounts.xValue())
         manaAbility = true
         timing = TimingRule.ManaAbility
     }

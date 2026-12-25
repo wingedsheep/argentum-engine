@@ -1,16 +1,17 @@
 package com.wingedsheep.mtg.sets.definitions.usg.cards
 
 import com.wingedsheep.sdk.core.Step
-import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.values.CardNumericProperty
 
 val NoeticScales = card("Noetic Scales") {
     manaCost = "{4}"
@@ -21,17 +22,10 @@ val NoeticScales = card("Noetic Scales") {
 
     triggeredAbility {
         trigger = Triggers.anyPlayer.beginningOf(Step.UPKEEP)
-        effect = Effects.ForEachPlayer(Player.ActivePlayer, Effects.ForEachInGroup(
-            GroupFilter.AllCreaturesYouControl,
-            Effects.If(
-                Conditions.CompareAmounts(
-                    DynamicAmounts.powerOf(EffectTarget.IterationEntity),
-                    ComparisonOperator.GT,
-                    DynamicAmounts.cardsInYourHand()
-                ),
-                Effects.ReturnToHand(EffectTarget.IterationEntity)
-            )
-        ))
+        val oversized = GameObjectFilter.Creature.youControl().compareNumericProperty(
+            CardNumericProperty.POWER, ComparisonOperator.GT, DynamicAmounts.cardsInYourHand()
+        )
+        effect = Effects.ForEachPlayer(Player.ActivePlayer, Patterns.Group.returnAllToHand(GroupFilter(oversized)))
     }
 
     metadata {

@@ -23,9 +23,10 @@ val PhyrexianProcessor = card("Phyrexian Processor") {
 
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{4}"), Costs.Tap)
+        xDefinedAs = DynamicAmounts.propertyOf(EffectTarget.Self, EntityNumericProperty.ValueChosenAsEntered)
         effect = Effects.CreateDynamicToken(
-            dynamicPower = DynamicAmounts.propertyOf(EffectTarget.Self, EntityNumericProperty.ValueChosenAsEntered),
-            dynamicToughness = DynamicAmounts.propertyOf(EffectTarget.Self, EntityNumericProperty.ValueChosenAsEntered),
+            dynamicPower = DynamicAmounts.xValue(),
+            dynamicToughness = DynamicAmounts.xValue(),
             colors = setOf(Color.BLACK),
             creatureTypes = setOf("Phyrexian", "Minion")
         )

@@ -15,15 +15,19 @@ val HiddenPredators = card("Hidden Predators") {
         "enchantment, it becomes a 4/4 Beast creature."
 
     stateTriggeredAbility {
+        val isEnchantment = Conditions.SourceMatches(GameObjectFilter.Enchantment)
         condition = Conditions.All(
-            Conditions.SourceMatches(GameObjectFilter.Enchantment),
+            isEnchantment,
             Conditions.OpponentControls(GameObjectFilter.Creature.powerAtLeast(4))
         )
-        effect = Effects.BecomeCreature(
-            power = 4, toughness = 4,
-            creatureTypes = setOf("Beast"),
-            removeTypes = setOf("ENCHANTMENT"),
-            duration = Duration.Permanent
+        effect = Effects.If(
+            isEnchantment,
+            then = Effects.BecomeCreature(
+                power = 4, toughness = 4,
+                creatureTypes = setOf("Beast"),
+                removeTypes = setOf("ENCHANTMENT"),
+                duration = Duration.Permanent
+            )
         )
     }
 

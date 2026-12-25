@@ -994,19 +994,31 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "AnyPlayerMayPay",
-                    "cost": {
-                        "type": "PayAtom",
-                        "atom": {
-                            "type": "AtomSacrifice",
-                            "filter": "land"
-                        }
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst"
                     },
-                    "consequence": {
-                        "type": "MoveToZone",
-                        "target": "Self",
-                        "destination": "Library",
-                        "placement": "Top"
+                    "body": {
+                        "type": "PayOrSuffer",
+                        "cost": {
+                            "type": "PayAtom",
+                            "atom": {
+                                "type": "AtomSacrifice",
+                                "filter": "land"
+                            }
+                        },
+                        "suffer": {
+                            "type": "Composite",
+                            "effects": []
+                        },
+                        "consequenceDescription": "decline",
+                        "onPaid": {
+                            "type": "MoveToZone",
+                            "target": "Self",
+                            "destination": "Library",
+                            "placement": "Top"
+                        }
                     }
                 }
             }
@@ -1467,6 +1479,7 @@
         "collectorNumber": "237",
         "rarity": "UNCOMMON",
         "artist": "Paolo Parente",
+        "flavorText": "\"Braid her branches, life fulfilling Goddess loving, Goddess killing.\"\n—Citanul chant",
         "imageUri": "https://cards.scryfall.io/normal/front/9/b/9b5f3776-74f4-4626-833b-e1b0921d3cbc.jpg?1782720658"
     },
     "colorIdentityOverride": [
@@ -2850,7 +2863,8 @@
                 "produces": {
                     "type": "com.wingedsheep.sdk.core.ManaSymbol.Colored",
                     "color": "BLACK"
-                }
+                },
+                "singleMana": true
             }
         ]
     },
@@ -2907,42 +2921,38 @@
                     ]
                 },
                 "effect": {
-                    "type": "Gated",
-                    "gate": "Gate.MayDecide",
-                    "then": {
-                        "type": "Composite",
-                        "effects": [
-                            {
-                                "type": "GatherCards",
-                                "source": {
-                                    "type": "FromZone",
-                                    "zone": "Hand",
-                                    "filter": "artifact"
-                                },
-                                "storeAs": "put_candidates"
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand",
+                                "filter": "artifact"
                             },
-                            {
-                                "type": "SelectFromCollection",
-                                "from": "put_candidates",
-                                "selection": {
-                                    "type": "ChooseUpTo",
-                                    "count": {
-                                        "type": "Fixed",
-                                        "amount": 1
-                                    }
-                                },
-                                "storeSelected": "putting"
-                            },
-                            {
-                                "type": "MoveCollection",
-                                "from": "putting",
-                                "destination": {
-                                    "type": "ToZone",
-                                    "zone": "Battlefield"
+                            "storeAs": "put_candidates"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "put_candidates",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
                                 }
+                            },
+                            "storeSelected": "putting"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "putting",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
                             }
-                        ]
-                    }
+                        }
+                    ]
                 }
             }
         ]
@@ -3784,7 +3794,7 @@
     "name": "Disciple of Grace",
     "manaCost": "{1}{W}",
     "typeLine": "Creature — Human Cleric",
-    "oracleText": "Protection from black\nCycling {2}",
+    "oracleText": "Protection from black\nCycling {2} ({2}, Discard this card: Draw a card.)",
     "creatureStats": {
         "power": 1,
         "toughness": 2
@@ -3805,6 +3815,7 @@
     "metadata": {
         "collectorNumber": "10",
         "artist": "Robh Ruppel",
+        "flavorText": "Beauty is beyond law.",
         "imageUri": "https://cards.scryfall.io/normal/front/8/3/83fa36d2-0a60-40a5-a182-a63e1e65b2bd.jpg?1562922861"
     },
     "colorIdentityOverride": [
@@ -3817,7 +3828,7 @@
     "name": "Disciple of Law",
     "manaCost": "{1}{W}",
     "typeLine": "Creature — Human Cleric",
-    "oracleText": "Protection from red\nCycling {2}",
+    "oracleText": "Protection from red\nCycling {2} ({2}, Discard this card: Draw a card.)",
     "creatureStats": {
         "power": 1,
         "toughness": 2
@@ -3914,7 +3925,8 @@
                                     "counterType": "VERSE"
                                 }
                             },
-                            "storeSelected": "selected1"
+                            "storeSelected": "selected1",
+                            "showAllCards": true
                         },
                         {
                             "type": "MoveCollection",
@@ -4376,6 +4388,7 @@
     "metadata": {
         "collectorNumber": "132",
         "artist": "Lawrence Snelly",
+        "flavorText": "\"We decide who is worthy of our works.\"\n—Gix, Yawgmoth praetor",
         "imageUri": "https://cards.scryfall.io/normal/front/c/a/ca367f49-0f4a-4b7f-8104-851893fbcd8a.jpg?1562937711"
     },
     "colorIdentityOverride": [
@@ -4462,7 +4475,7 @@
                     "damageType": "DamageCombat",
                     "recipient": {
                         "type": "RecipientPlayer",
-                        "player": "Any"
+                        "player": "DefendingPlayer"
                     }
                 },
                 "effect": {
@@ -4816,7 +4829,10 @@
                         "player": "You"
                     },
                     "source": {
-                        "controllerPredicate": "ControlledByOpponent"
+                        "controllerPredicate": {
+                            "type": "ControllerNot",
+                            "predicate": "ControlledByYou"
+                        }
                     }
                 }
             }
@@ -6935,27 +6951,22 @@
                     "duration": "Permanent"
                 },
                 "interveningIf": {
-                    "type": "All",
-                    "conditions": [
-                        {
-                            "type": "EntityMatches",
-                            "entity": "Self",
-                            "filter": "enchantment"
-                        },
-                        {
-                            "type": "EntityMatches",
-                            "entity": "TriggeringEntity",
-                            "filter": {
-                                "cardPredicates": [
-                                    "IsLand",
-                                    {
-                                        "type": "Not",
-                                        "predicate": "IsBasicLand"
-                                    }
-                                ]
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "enchantment"
+                },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "TriggeringEntity",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsLand",
+                            {
+                                "type": "Not",
+                                "predicate": "IsBasicLand"
                             }
-                        }
-                    ]
+                        ]
+                    }
                 }
             }
         ]
@@ -7012,22 +7023,33 @@
                     ]
                 },
                 "effect": {
-                    "type": "BecomeCreature",
-                    "power": {
-                        "type": "Fixed",
-                        "amount": 4
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "EntityMatches",
+                            "entity": "Self",
+                            "filter": "enchantment"
+                        }
                     },
-                    "toughness": {
-                        "type": "Fixed",
-                        "amount": 4
-                    },
-                    "creatureTypes": [
-                        "Beast"
-                    ],
-                    "removeTypes": [
-                        "ENCHANTMENT"
-                    ],
-                    "duration": "Permanent"
+                    "then": {
+                        "type": "BecomeCreature",
+                        "power": {
+                            "type": "Fixed",
+                            "amount": 4
+                        },
+                        "toughness": {
+                            "type": "Fixed",
+                            "amount": 4
+                        },
+                        "creatureTypes": [
+                            "Beast"
+                        ],
+                        "removeTypes": [
+                            "ENCHANTMENT"
+                        ],
+                        "duration": "Permanent"
+                    }
                 }
             }
         ]
@@ -7189,7 +7211,8 @@
                                 "cardType": "CREATURE"
                             },
                             "target": "Self",
-                            "duration": "Permanent"
+                            "duration": "Permanent",
+                            "gainsAbility": false
                         },
                         {
                             "type": "AddCardType",
@@ -7863,7 +7886,7 @@
     "name": "Lay Waste",
     "manaCost": "{3}{R}",
     "typeLine": "Sorcery",
-    "oracleText": "Destroy target land.\nCycling {2}",
+    "oracleText": "Destroy target land.\nCycling {2} ({2}, Discard this card: Draw a card.)",
     "keywordAbilities": [
         {
             "type": "Cycling",
@@ -8299,13 +8322,18 @@
                 },
                 "effect": {
                     "type": "AddManaOfChoice",
-                    "amount": {
-                        "type": "LastKnownSourceCounters",
-                        "counterType": "PETAL"
-                    }
+                    "amount": "XValue"
                 },
                 "timing": "ManaAbility",
-                "isManaAbility": true
+                "isManaAbility": true,
+                "xDefinedAs": {
+                    "type": "EntityProperty",
+                    "entity": "Self",
+                    "numericProperty": {
+                        "type": "CounterCount",
+                        "counterType": "PETAL"
+                    }
+                }
             }
         ]
     },
@@ -9111,38 +9139,42 @@
                         "players": "ActivePlayer"
                     },
                     "body": {
-                        "type": "ForEach",
-                        "space": {
-                            "type": "IterationSpace.Group",
-                            "filter": {
-                                "baseFilter": "creature ctrl:you"
-                            }
-                        },
-                        "body": {
-                            "type": "Gated",
-                            "gate": {
-                                "type": "Gate.WhenCondition",
-                                "condition": {
-                                    "type": "Compare",
-                                    "left": {
-                                        "type": "EntityProperty",
-                                        "entity": "IterationEntity",
-                                        "numericProperty": "Power"
-                                    },
-                                    "operator": "GT",
-                                    "right": {
-                                        "type": "AggregateZone",
-                                        "player": "You",
-                                        "zone": "Hand"
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "BattlefieldMatching",
+                                    "group": {
+                                        "baseFilter": {
+                                            "cardPredicates": [
+                                                "IsCreature",
+                                                {
+                                                    "type": "CompareNumericProperty",
+                                                    "property": "POWER",
+                                                    "operator": "GT",
+                                                    "amount": {
+                                                        "type": "AggregateZone",
+                                                        "player": "You",
+                                                        "zone": "Hand"
+                                                    }
+                                                }
+                                            ],
+                                            "controllerPredicate": "ControlledByYou"
+                                        }
                                     }
-                                }
+                                },
+                                "storeAs": "returnAllToHand_gathered"
                             },
-                            "then": {
-                                "type": "MoveToZone",
-                                "target": "IterationEntity",
-                                "destination": "Hand"
+                            {
+                                "type": "MoveCollection",
+                                "from": "returnAllToHand_gathered",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Hand"
+                                }
                             }
-                        }
+                        ]
                     }
                 }
             }
@@ -9277,7 +9309,8 @@
                                 "cardType": "CREATURE"
                             },
                             "target": "Self",
-                            "duration": "Permanent"
+                            "duration": "Permanent",
+                            "gainsAbility": false
                         },
                         {
                             "type": "AddCardType",
@@ -9832,8 +9865,12 @@
             },
             "body": {
                 "type": "GrantStaticAbility",
-                "ability": "AssignCombatDamageAsUnblocked",
-                "target": "IterationEntity"
+                "ability": {
+                    "type": "AssignCombatDamageAsUnblocked",
+                    "optional": false
+                },
+                "target": "IterationEntity",
+                "gainsAbility": false
             }
         },
         "targetRequirements": [
@@ -9990,7 +10027,7 @@
     "metadata": {
         "collectorNumber": "30",
         "artist": "Val Mayerik",
-        "flavorText": "\"The clouds came alive and dove to the earth! Hooves flashed among the dark army, who fled before the spectacle of fury.\"\n—Song of All, canto 211",
+        "flavorText": "\"The clouds came alive and dove to the earth! Hooves flashed among the dark army, who fled before the spectacle of fury.\"\n—*Song of All*, canto 211",
         "imageUri": "https://cards.scryfall.io/normal/front/d/6/d62a5287-25ec-4e13-9e39-1c87a4052c4d.jpg"
     },
     "colorIdentityOverride": [
@@ -10370,16 +10407,13 @@
                         "Phyrexian",
                         "Minion"
                     ],
-                    "dynamicPower": {
-                        "type": "EntityProperty",
-                        "entity": "Self",
-                        "numericProperty": "ValueChosenAsEntered"
-                    },
-                    "dynamicToughness": {
-                        "type": "EntityProperty",
-                        "entity": "Self",
-                        "numericProperty": "ValueChosenAsEntered"
-                    }
+                    "dynamicPower": "XValue",
+                    "dynamicToughness": "XValue"
+                },
+                "xDefinedAs": {
+                    "type": "EntityProperty",
+                    "entity": "Self",
+                    "numericProperty": "ValueChosenAsEntered"
                 }
             }
         ],
@@ -12390,7 +12424,7 @@
         "collectorNumber": "155",
         "rarity": "UNCOMMON",
         "artist": "Kev Walker",
-        "flavorText": "\"Father of Machines! Your filigree gaze carves us, and the scars dance upon our grateful flesh.\"\n—Phyrexian Scriptures",
+        "flavorText": "\"Father of Machines! Your filigree gaze carves us, and the scars dance upon our grateful flesh.\"\n—*Phyrexian Scriptures*",
         "imageUri": "https://cards.scryfall.io/normal/front/5/c/5c33fbb0-f49d-4b4d-804d-84b03e0daf4d.jpg"
     },
     "colorIdentityOverride": [
@@ -12659,7 +12693,7 @@
         "collectorNumber": "47",
         "rarity": "UNCOMMON",
         "artist": "Terese Nielsen",
-        "flavorText": "\"Lifted beyond herself, for that battle Brindri was an angel of light and fury.\"\n—Song of All, canto 524",
+        "flavorText": "\"Lifted beyond herself, for that battle Brindri was an angel of light and fury.\"\n—*Song of All*, canto 524",
         "imageUri": "https://cards.scryfall.io/normal/front/1/4/145c3ebd-7a67-4606-8427-f3b91ab26b84.jpg"
     },
     "colorIdentityOverride": [
@@ -12700,10 +12734,7 @@
                 "cost": "CostSacrificeSelf",
                 "effect": {
                     "type": "PreventDamageShield",
-                    "amount": {
-                        "type": "LastKnownSourceCounters",
-                        "counterType": "VERSE"
-                    },
+                    "amount": "XValue",
                     "dividedAmongTargets": true
                 },
                 "targetRequirements": [
@@ -12722,7 +12753,15 @@
                             }
                         }
                     }
-                ]
+                ],
+                "xDefinedAs": {
+                    "type": "EntityProperty",
+                    "entity": "Self",
+                    "numericProperty": {
+                        "type": "CounterCount",
+                        "counterType": "VERSE"
+                    }
+                }
             }
         ]
     },
@@ -14973,7 +15012,7 @@
                     "type": "ForEach",
                     "space": {
                         "type": "IterationSpace.Players",
-                        "players": "Each"
+                        "players": "ActivePlayerFirst"
                     },
                     "body": {
                         "type": "Composite",
@@ -15005,7 +15044,7 @@
                     "type": "ForEach",
                     "space": {
                         "type": "IterationSpace.Players",
-                        "players": "Each"
+                        "players": "ActivePlayerFirst"
                     },
                     "body": {
                         "type": "DrawCards",
@@ -15750,7 +15789,7 @@
     "metadata": {
         "collectorNumber": "163",
         "artist": "Carl Critchlow",
-        "flavorText": "\"Great Yawgmoth moves across the seas of shard and bone and rust. We exalt him in life, in death, and in between.\"\n—Phyrexian Scriptures",
+        "flavorText": "\"Great Yawgmoth moves across the seas of shard and bone and rust. We exalt him in life, in death, and in between.\"\n—*Phyrexian Scriptures*",
         "imageUri": "https://cards.scryfall.io/normal/front/0/f/0f42c561-1762-43c4-a539-0cf9a5ce7f4f.jpg"
     },
     "colorIdentityOverride": [
@@ -16128,9 +16167,11 @@
                             "filter": "enchantment"
                         },
                         {
-                            "type": "Any",
-                            "conditions": [
-                                {
+                            "type": "Compare",
+                            "left": {
+                                "type": "CountPlayersWith",
+                                "scope": "Each",
+                                "condition": {
                                     "type": "Compare",
                                     "left": {
                                         "type": "AggregateZone",
@@ -16142,41 +16183,44 @@
                                         "type": "Fixed",
                                         "amount": 0
                                     }
-                                },
-                                {
-                                    "type": "Compare",
-                                    "left": {
-                                        "type": "AggregateZone",
-                                        "player": "EachOpponent",
-                                        "zone": "Hand"
-                                    },
-                                    "operator": "LTE",
-                                    "right": {
-                                        "type": "Fixed",
-                                        "amount": 0
-                                    }
                                 }
-                            ]
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
                         }
                     ]
                 },
                 "effect": {
-                    "type": "BecomeCreature",
-                    "power": {
-                        "type": "Fixed",
-                        "amount": 4
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "EntityMatches",
+                            "entity": "Self",
+                            "filter": "enchantment"
+                        }
                     },
-                    "toughness": {
-                        "type": "Fixed",
-                        "amount": 4
-                    },
-                    "creatureTypes": [
-                        "Crocodile"
-                    ],
-                    "removeTypes": [
-                        "ENCHANTMENT"
-                    ],
-                    "duration": "Permanent"
+                    "then": {
+                        "type": "BecomeCreature",
+                        "power": {
+                            "type": "Fixed",
+                            "amount": 4
+                        },
+                        "toughness": {
+                            "type": "Fixed",
+                            "amount": 4
+                        },
+                        "creatureTypes": [
+                            "Crocodile"
+                        ],
+                        "removeTypes": [
+                            "ENCHANTMENT"
+                        ],
+                        "duration": "Permanent"
+                    }
                 }
             }
         ]
@@ -16432,7 +16476,8 @@
             {
                 "type": "AdditionalManaOnSourceTap",
                 "sourceFilter": "land Forest",
-                "color": "GREEN"
+                "color": "GREEN",
+                "recipient": "PERMANENT_CONTROLLER"
             }
         ]
     },
@@ -16858,7 +16903,7 @@
         "collectorNumber": "54",
         "rarity": "UNCOMMON",
         "artist": "Jeff Miracola",
-        "flavorText": "\"Opposite Law is Grace, and Grace must be preserved. If the strands of Grace are unraveled, its design will be lost, and the people with it.\"\n—Song of All, canto 167",
+        "flavorText": "\"Opposite Law is Grace, and Grace must be preserved. If the strands of Grace are unraveled, its design will be lost, and the people with it.\"\n—*Song of All*, canto 167",
         "imageUri": "https://cards.scryfall.io/normal/front/7/2/72e8eb3b-3ebf-426c-8dc8-138ec9b7c671.jpg"
     },
     "colorIdentityOverride": [
@@ -16892,7 +16937,7 @@
         "collectorNumber": "55",
         "rarity": "UNCOMMON",
         "artist": "Mark Zug",
-        "flavorText": "\"Life's balance is as a star: on one point is Law, and Law must be upheld. If the knots of order are loosened, chaos will spill through.\"\n—Song of All, canto 167",
+        "flavorText": "\"Life's balance is as a star: on one point is Law, and Law must be upheld. If the knots of order are loosened, chaos will spill through.\"\n—*Song of All*, canto 167",
         "imageUri": "https://cards.scryfall.io/normal/front/d/a/daec52a4-02da-4bff-aff4-5247baed1326.jpg"
     },
     "colorIdentityOverride": [
@@ -17394,6 +17439,26 @@
                 "effect": {
                     "type": "GainControlByRank",
                     "metric": "LifeTotal"
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "CountPlayersWith",
+                        "scope": "Each",
+                        "condition": {
+                            "type": "PlayerHasMost",
+                            "player": "You",
+                            "amount": {
+                                "type": "LifeTotal",
+                                "player": "You"
+                            }
+                        }
+                    },
+                    "operator": "EQ",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
                 }
             }
         ]

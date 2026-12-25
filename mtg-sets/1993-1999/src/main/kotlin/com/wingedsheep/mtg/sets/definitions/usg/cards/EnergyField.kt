@@ -19,7 +19,7 @@ val EnergyField = card("Energy Field") {
         "When a card is put into your graveyard from anywhere, sacrifice this enchantment."
 
     replacementEffect(PreventDamage(
-        appliesTo = EventPattern.DamageEvent(recipient = Recipient.You, source = GameObjectFilter.Any.opponentControls())
+        appliesTo = EventPattern.DamageEvent(recipient = Recipient.You, source = GameObjectFilter.Any.youDontControl())
     ))
 
     triggeredAbility {

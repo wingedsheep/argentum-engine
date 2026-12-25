@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.AdditionalManaOnSourceTap
+import com.wingedsheep.sdk.scripting.BonusManaRecipient
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 
 val VernalBloom = card("Vernal Bloom") {
@@ -13,7 +14,11 @@ val VernalBloom = card("Vernal Bloom") {
     oracleText = "Whenever a Forest is tapped for mana, its controller adds an additional {G}."
 
     staticAbility {
-        ability = AdditionalManaOnSourceTap(sourceFilter = GameObjectFilter.Land.withSubtype("Forest"), color = Color.GREEN)
+        ability = AdditionalManaOnSourceTap(
+            sourceFilter = GameObjectFilter.Land.withSubtype("Forest"),
+            color = Color.GREEN,
+            recipient = BonusManaRecipient.PERMANENT_CONTROLLER
+        )
     }
 
     metadata {

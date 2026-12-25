@@ -3,6 +3,7 @@
 **Set Size:** 335 cards
 **Release Date:** October 12, 1998
 **Implemented:** 335 / 335
+**Status** Complete. All 350 numbered printings are registered for the 335 distinct cards.
 
 | Section    | Total | Done |
 |------------|-------|------|

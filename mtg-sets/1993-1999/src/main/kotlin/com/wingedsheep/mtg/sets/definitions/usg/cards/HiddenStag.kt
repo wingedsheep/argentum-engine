@@ -33,7 +33,7 @@ val HiddenStag = card("Hidden Stag") {
         trigger = Triggers.you.playsLand()
         interveningIf = Conditions.SourceMatches(GameObjectFilter.Creature)
         effect = Effects.GrantStaticAbility(
-            RemoveCardType("CREATURE"), EffectTarget.Self, Duration.Permanent
+            RemoveCardType("CREATURE"), EffectTarget.Self, Duration.Permanent, gainsAbility = false
         ) then Effects.AddCardType("ENCHANTMENT", EffectTarget.Self) then
             Effects.LoseAllCreatureTypes(EffectTarget.Self, Duration.Permanent)
     }

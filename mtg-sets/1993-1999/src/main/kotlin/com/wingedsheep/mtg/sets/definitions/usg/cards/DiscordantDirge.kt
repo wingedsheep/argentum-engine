@@ -30,7 +30,10 @@ val DiscordantDirge = card("Discordant Dirge") {
         val t = target(Targets.Opponent)
         effect = Effects.Pipeline {
             val hand = gather(Zone.HAND, t.asPlayer)
-            val chosen = chooseUpTo(DynamicAmounts.lastKnownSourceCounters(CounterType.VERSE), hand)
+            val chosen = chooseUpTo(
+                DynamicAmounts.lastKnownSourceCounters(CounterType.VERSE), hand,
+                showAllCards = true
+            )
             discard(chosen, player = t.asPlayer)
         }
     }

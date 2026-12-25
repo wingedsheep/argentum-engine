@@ -1,7 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.usg.cards
 
 import com.wingedsheep.sdk.dsl.Costs
-import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
@@ -17,7 +16,7 @@ val CopperGnomes = card("Copper Gnomes") {
 
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{4}"), Costs.SacrificeSelf)
-        effect = Effects.May(Patterns.Hand.putFromHand(filter = GameObjectFilter.Artifact, count = 1))
+        effect = Patterns.Hand.putFromHand(filter = GameObjectFilter.Artifact)
     }
 
     metadata {
