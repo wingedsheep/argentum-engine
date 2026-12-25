@@ -13,7 +13,7 @@ val FieldOfSoulsReprint = Printing(
     collectorNumber = "86",
     scryfallId = "020dc072-96e2-4923-b9c9-1791a0732c29",
     artist = "Richard Kane Ferguson",
-    imageUri = "https://cards.scryfall.io/normal/front/0/2/020dc072-96e2-4923-b9c9-1791a0732c29.jpg",
+    imageUri = "https://cards.scryfall.io/normal/front/0/2/020dc072-96e2-4923-b9c9-1791a0732c29.jpg?1783924975",
     releaseDate = "2021-11-19",
     rarity = Rarity.UNCOMMON,
 )

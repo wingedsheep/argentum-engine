@@ -8,6 +8,8 @@ import com.wingedsheep.sdk.scripting.effects.CopyCollectionIntoCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.GrantSuspendEffect
 import com.wingedsheep.sdk.scripting.effects.ShufflePileEffect
 import com.wingedsheep.sdk.scripting.EntersWithCounters
+import com.wingedsheep.sdk.scripting.EntersWithDynamicCounters
+import com.wingedsheep.sdk.scripting.effects.BecomeAuraEffect
 import com.wingedsheep.sdk.scripting.Goaded
 import com.wingedsheep.sdk.scripting.conditions.AllConditions
 import com.wingedsheep.sdk.scripting.conditions.Exists
@@ -1181,6 +1183,15 @@ object TargetPolarityAnalyzer {
         // as is one who decides a punisher gate whose branches both pay us (Covenant of Minds).
         if (perSlot[0].isEmpty() && (decidedByTargetOpponent(leaves, requirements) || secretlyChoosesAgainstUs(effect, requirements))) {
             perSlot[0] += TargetPolarity.HARMFUL
+        }
+        // A player whose board sets a subsequent group's size (Reap) is a reference,
+        // not a recipient of the returned cards. Compare the legal choices by simulation.
+        for ((index, req) in requirements.withIndex()) {
+            if (req !is TargetOpponent || req.id == null || perSlot[index].isNotEmpty()) continue
+            if (requirements.drop(index + 1).any {
+                    val count = it.dynamicMaxCount as? DynamicAmount.AggregateBattlefield
+                    (count?.player as? Player.BoundVariable)?.name == req.id
+                }) perSlot[index] += TargetPolarity.FLEXIBLE
         }
         // "Target opponent gets an emblem with 'Whenever a player draws a card, you lose 2 life'"
         // (Ob Nixilis Reignited's −8): inside an iteration over the targeted player, `you` is that
@@ -3429,6 +3440,10 @@ object TargetPolarityAnalyzer {
             // so a -1/-1 or stun counter removed is a gift and a +1/+1 or loyalty counter a blow.
             is RemoveCountersEffect -> leaf.target to (counterPolarity(leaf.counterType)?.let(::opposite) ?: return emptyList())
             is RemoveAllCountersOfTypeEffect -> leaf.target to (counterPolarity(leaf.counterType)?.let(::opposite) ?: return emptyList())
+            // Turning into an Aura puts the same benefits or costs on the chosen host as casting it.
+            is BecomeAuraEffect -> source?.let { attachmentPolarity(it, definitions) }
+                ?.takeIf { it != TargetPolarity.UNKNOWN }
+                ?.let { leaf.attachTo to it } ?: return emptyList()
             // Equip, fortify, reconfigure: "attach this permanent to target creature" does to that
             // creature whatever this Equipment does to the creature it equips — the same reading an
             // Aura's enchant target gets. When that can't be read (no source card, see
@@ -3917,7 +3932,8 @@ object TargetPolarityAnalyzer {
      * [com.wingedsheep.ai.engine.evaluation.SuspendedCards] term prices a suspended card's pile in
      * exactly that direction.
      */
-    private val TWO_SIDED_COUNTERS = setOf(CounterType.TIME)
+    // A magnet can pull an opposing blocker into combat or force our creatures to attack together.
+    private val TWO_SIDED_COUNTERS = setOf(CounterType.TIME, CounterType.MAGNET)
 
     /** The flags that keep a tapped host tapped through its controller's untap step — see [attachmentReadings]. */
     private val UNTAP_LOCK_FLAGS = setOf(AbilityFlag.DOESNT_UNTAP.name, AbilityFlag.CANT_BECOME_UNTAPPED.name)
@@ -4062,6 +4078,14 @@ object TargetPolarityAnalyzer {
             if (readings.toSet() == setOf(TargetPolarity.HARMFUL, TargetPolarity.BENEFICIAL) && hostHarmIsOnlyWear(card, definitions)) {
                 return TargetPolarity.FLEXIBLE
             }
+            // Opposite stat adjustments with mutually exclusive conditions (Tahngarth's Rage)
+            // reward one use of the host and punish the other. Either side may be worth targeting.
+            val pair = card.script.staticAbilities.filterIsInstance<ConditionalStaticAbility>()
+            if (pair.size == 2 && pair.all { it.ability is ModifyStats } &&
+                ((pair[0].condition as? NotCondition)?.condition == pair[1].condition ||
+                    (pair[1].condition as? NotCondition)?.condition == pair[0].condition) &&
+                readings.size == 2 && readings.toSet() == setOf(TargetPolarity.HARMFUL, TargetPolarity.BENEFICIAL)
+            ) return TargetPolarity.FLEXIBLE
             return combine(readings)
         }
         // Read once per kind of host; a world where nothing applies takes the other's reading.
@@ -4593,6 +4617,7 @@ object TargetPolarityAnalyzer {
     private fun ReplacementEffect.affectsOnlyTheAuraItself(): Boolean = when (this) {
         is EntersWithChoice -> true
         is EntersWithCounters -> selfOnly
+        is EntersWithDynamicCounters -> !otherOnly
         is RedirectZoneChange -> selfOnly
         is RedirectZoneChangeWith -> selfOnly
         else -> false
@@ -5758,7 +5783,7 @@ object TargetPolarityAnalyzer {
         Keyword.BANDING, Keyword.FLANKING,
         Keyword.FLYING, Keyword.MENACE, Keyword.INTIMIDATE, Keyword.FEAR, Keyword.SHADOW,
         Keyword.HORSEMANSHIP, Keyword.SKULK, Keyword.SWAMPWALK, Keyword.FORESTWALK, Keyword.ISLANDWALK,
-        Keyword.MOUNTAINWALK, Keyword.PLAINSWALK, Keyword.FIRST_STRIKE, Keyword.DOUBLE_STRIKE,
+        Keyword.MOUNTAINWALK, Keyword.PLAINSWALK, Keyword.DESERTWALK, Keyword.FIRST_STRIKE, Keyword.DOUBLE_STRIKE,
         Keyword.TRAMPLE, Keyword.DEATHTOUCH, Keyword.LIFELINK, Keyword.VIGILANCE, Keyword.REACH,
         Keyword.HASTE, Keyword.INDESTRUCTIBLE, Keyword.HEXPROOF, Keyword.SHROUD, Keyword.WARD,
         Keyword.PROTECTION,

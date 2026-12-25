@@ -7,6 +7,7 @@ import com.wingedsheep.engine.state.components.battlefield.*
 import com.wingedsheep.engine.state.components.combat.*
 import com.wingedsheep.engine.state.components.identity.RevealedToComponent
 import com.wingedsheep.engine.state.components.identity.TeamComponent
+import com.wingedsheep.engine.state.components.player.IgnoresStaticEffectsComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -260,6 +261,8 @@ internal object ProjectionReuse {
             for (id in permanents) if (!sameCharacteristics(before.getEntity(id), now.getEntity(id))) return false
             for (id in now.turnOrder) {
                 if (before.getEntity(id)?.get<TeamComponent>() != now.getEntity(id)?.get<TeamComponent>()) return false
+                if (before.getEntity(id)?.get<IgnoresStaticEffectsComponent>() !=
+                    now.getEntity(id)?.get<IgnoresStaticEffectsComponent>()) return false
             }
             if (hasZoneStatics(now)) return false
         }

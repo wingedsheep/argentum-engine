@@ -1508,8 +1508,9 @@ class PredicateEvaluator(
         val subContext = context ?: return false
         val snapshot = (activated?.lastKnownSourceSnapshot ?: triggered?.lastKnownSourceSnapshot)
             ?.takeIf { it.entityId == sourceId }
-        return if (snapshot != null) matchesSnapshot(state, snapshot, predicate.subfilter, subContext)
-        else matches(state, projected, sourceId, predicate.subfilter, subContext)
+        return if (snapshot != null) {
+            matchesSnapshot(state, snapshot, predicate.subfilter, subContext, activated?.activatedFrom)
+        } else matches(state, projected, sourceId, predicate.subfilter, subContext)
     }
 
     private fun matchesNameNotSharedWithControlledRoom(

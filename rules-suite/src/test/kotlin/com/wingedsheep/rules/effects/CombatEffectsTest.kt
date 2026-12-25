@@ -36,6 +36,22 @@ class CombatEffectsTest : RulesTest({
             you.does(Effects.CantAttackGroup(Group(creatures)))
             illegal { attack(other) }
         }
+        fact("creatures not chosen can't attack, on that player's next turn") {
+            val mine = you.controls(bear)
+            val (chosen, other) = List(2) { opponent.controls(bear) }
+            you.resolves(instant {
+                val player = target(Targets.Opponent)
+                effect = Effects.Pipeline {
+                    val picked = chooseAnyNumber(gather(creatures, player = player.asPlayer))
+                    run(Effects.CantAttackGroup(Group(creatures), Duration.DuringAffectedPlayersNextTurn, except = picked, duringTurnOf = player))
+                }
+            }, opponent)
+            choose(chosen)
+            attack(mine)
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            illegal { attack(chosen, other) }
+            attack(chosen)
+        }
         fact("can't block, at all or one attacker") {
             val (attacker, second) = List(2) { you.controls(bear) }
             val (one, other) = List(2) { opponent.controls(bear) }

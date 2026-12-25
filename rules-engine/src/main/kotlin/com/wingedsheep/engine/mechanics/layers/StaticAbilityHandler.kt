@@ -4,6 +4,7 @@ import com.wingedsheep.engine.state.components.battlefield.GrantsDamageAsThoughS
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.DamageAsThoughSourceHad
+import com.wingedsheep.sdk.scripting.RevealChosenOpponentDraws
 import com.wingedsheep.sdk.scripting.SpendManaAsColor
 import com.wingedsheep.sdk.scripting.SetColors
 import com.wingedsheep.sdk.scripting.conditions.Condition
@@ -1104,7 +1105,7 @@ class StaticAbilityHandler(
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
             }
-            is MustAttack -> when (ability.defender) {
+            is MustAttack -> if (ability.ifAnyAttack) null else when (ability.defender) {
                 MustAttackDefender.Any -> ContinuousEffectData(
                     modification = Modification.SetMustAttack,
                     affectsFilter = convertGroupFilter(ability.filter)
@@ -1539,6 +1540,7 @@ class StaticAbilityHandler(
             is OpponentsPlayWithHandsRevealed,
             is com.wingedsheep.sdk.scripting.PlayersPlayWithHandsRevealed,
             is com.wingedsheep.sdk.scripting.PlayWithHandRevealed,
+            RevealChosenOpponentDraws,
             is RevealFirstDrawEachTurn,
             is RevealTopOfLibrary,
             is com.wingedsheep.sdk.scripting.PlayersRevealTopOfLibrary,

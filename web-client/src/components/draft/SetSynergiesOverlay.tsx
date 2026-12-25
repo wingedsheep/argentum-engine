@@ -762,6 +762,42 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  TMP: {
+    setCode: 'TMP',
+    setName: 'Tempest',
+    archetypes: [
+      {
+        name: 'Sky Patrol',
+        colors: ['W', 'U'],
+        keyCard: 'Sky Spirit',
+        description: 'Use first strike to hold the ground and race with Sky Spirit and Soltari Trooper. Keep mana open for Capsize.',
+      },
+      {
+        name: 'Shadow and Discard',
+        colors: ['U', 'B'],
+        keyCard: 'Lobotomy',
+        description: 'Attack through blockers with Dauthi Horror and Thalakos Seer. Strip a key answer with Lobotomy before committing another threat.',
+      },
+      {
+        name: 'Sacrifice and Burn',
+        colors: ['B', 'R'],
+        keyCard: 'Spontaneous Combustion',
+        description: 'Trade a small creature for a sweeper with Spontaneous Combustion. Use Kindle or Goblin Bombardment to finish the opponent.',
+      },
+      {
+        name: 'Wurms and Burn',
+        colors: ['R', 'G'],
+        keyCard: 'Segmented Wurm',
+        description: 'Accelerate into Segmented Wurm with Harrow. Clear blockers with burn and save targeted pump spells for other attackers.',
+      },
+      {
+        name: 'First Strike',
+        colors: ['G', 'W'],
+        keyCard: 'Ranger en-Vec',
+        description: 'Force difficult blocks with Ranger en-Vec and Talon Sliver. Buy back Elvish Fury to keep winning combat.',
+      },
+    ],
+  },
   FUT: {
     setCode: 'FUT',
     setName: 'Future Sight',

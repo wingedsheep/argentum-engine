@@ -957,6 +957,8 @@ object CardLinter {
         put("GrantCantBeBlockedExceptByCollection" to "collection", read(Space.COLLECTION))
         put("CopyForOtherPossibleTargets" to "collection", read(Space.COLLECTION))
         put("CopyForOtherPossibleTargets" to "storeCandidatesAs", write(Space.COLLECTION))
+        put("CantAttackGroup" to "exceptCollection", read(Space.COLLECTION))
+        put("AggregateBattlefield" to "withinCollection", read(Space.COLLECTION))
         put("ChoosePile" to "pileA", read(Space.COLLECTION))
         put("ChoosePile" to "pileB", read(Space.COLLECTION))
         put("ForEachCapturedController" to "collection", read(Space.COLLECTION))
@@ -1011,7 +1013,7 @@ object CardLinter {
         "from", "collection", "collectionName", "collections", "originalCollection",
         "controllerSnapshot", "pileA", "pileB", "variableName", "otherCollectionName",
         "storedKey", "groupName", "listName", "chosenValueKey", "chosenSubtypeKey",
-        "countVariable", "flag", "captureName",
+        "countVariable", "flag", "captureName", "exceptCollection", "withinCollection",
     )
 
     private fun isStoreField(field: String) =

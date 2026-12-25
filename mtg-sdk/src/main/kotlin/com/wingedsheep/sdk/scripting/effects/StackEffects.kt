@@ -413,6 +413,8 @@ data class ExileTargetSpellEffect(
     val fixedAlternativeManaCost: ManaCost? = null,
     val emitAirbend: Boolean = false,
     val linkToSource: Boolean = false,
+    /** Hold the announced spell for this many of its controller's upkeeps. */
+    val delayCounters: com.wingedsheep.sdk.scripting.values.DynamicAmount? = null,
     /**
      * Which spell is exiled: the chosen spell target ([CounterTargetSource.Chosen], the default),
      * or the spell that fired the trigger ([CounterTargetSource.TriggeringEntity]) — "whenever a
@@ -428,10 +430,16 @@ data class ExileTargetSpellEffect(
 
     override val description: String = buildString {
         append(if (spell == CounterTargetSource.TriggeringEntity) "Exile that spell" else "Exile target spell")
+        if (delayCounters != null) append(" with ${delayCounters.description} delay counters on it")
         if (makePlotted) append(". It becomes plotted")
         if (fixedAlternativeManaCost != null) {
             append(". Its owner may cast it for $fixedAlternativeManaCost rather than its mana cost")
         }
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newCounters = delayCounters?.applyTextReplacement(replacer)
+        return if (newCounters !== delayCounters) copy(delayCounters = newCounters) else this
     }
 }
 
@@ -1914,4 +1922,11 @@ data class ReturnSpellOrPermanentToOwnersHandEffect(
 data class ChangeSpellXEffect(val target: EffectTarget, val setTo: Int? = null) : Effect {
     override val description: String = if (setTo == null) "Double the value of X for ${target.description}"
         else "Set the value of X for ${target.description} to $setTo"
+}
+
+/** One upkeep of a spell exiled with delay counters. This puts a spell back without casting it. */
+@Serializable
+@SerialName("ResumeDelayedSpellEffect")
+data object ResumeDelayedSpellEffect : Effect {
+    override val description = "Remove a delay counter. If no delay counters remain, put the card back on the stack as a copy of the original spell."
 }

@@ -660,6 +660,7 @@ class ActivateAbilityHandler(
             countersRemovedAsCost = payment.countersRemovedAsCost,
             lastKnownSourceCounters = snapshots.lastKnownSourceCounters,
             lastKnownSourceSnapshot = snapshots.lastKnownSourceSnapshot,
+            activatedFrom = activationZone(stateBeforeActivation, action.sourceId) ?: Zone.BATTLEFIELD,
             lastKnownSourceAttachments = snapshots.lastKnownSourceAttachments,
             revealedNotedCreatureType = snapshots.revealedNotedCreatureType,
             revealedOpponent = snapshots.revealedOpponent,

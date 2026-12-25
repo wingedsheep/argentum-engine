@@ -508,6 +508,7 @@ export interface IgnoreStaticEffectAction {
   readonly playerId: EntityId
   readonly sourceId: EntityId
   readonly paymentStrategy?: PaymentStrategy
+  readonly sacrificeId?: EntityId | null
 }
 
 /** Pay a waiting delayed trigger's stop cost so it never triggers (CR 116.2c, Quenchable Fire). */

@@ -193,6 +193,54 @@ internal class EffectApplicator(
         }
     }
 
+    /** The objects whose keywords a [Modification.GrantKeywordsOfCards] shares. */
+    private fun keywordDonors(
+        cards: KeywordCardPool,
+        effect: ContinuousEffect,
+        state: GameState,
+        projectedValues: Map<EntityId, MutableProjectedValues>,
+    ): List<EntityId> = when (cards) {
+        KeywordCardPool.OPPOSING_CREATURES_WITH_DIFFERENT_NAME -> {
+            val source = projectedValues[effect.sourceId]
+            val controller = source?.controllerId ?: effect.controllerId
+            val name = source?.name ?: state.getEntity(effect.sourceId)?.get<CardComponent>()?.name
+            val opponents = controller?.let(state::getOpponents).orEmpty()
+            state.getBattlefield().filter { id ->
+                val donor = projectedValues[id] ?: return@filter false
+                val donorName = donor.name ?: state.getEntity(id)?.get<CardComponent>()?.name
+                "CREATURE" in donor.types && donor.controllerId in opponents && donorName != name
+            }
+        }
+        KeywordCardPool.CREATURE_CARDS_IN_GRAVEYARDS -> if (
+            // Yixlid Jailer: those cards have no keywords left to share.
+            projectedValues.values.any { it.removesGraveyardAbilitiesAt != null }
+        ) emptyList() else state.turnOrder.flatMap { playerId ->
+            state.getGraveyard(playerId).filter {
+                state.getEntity(it)?.get<CardComponent>()?.typeLine?.isCreature == true
+            }
+        }
+        KeywordCardPool.CREATURE_CARDS_IN_EXILE -> state.turnOrder.flatMap { playerId ->
+            state.getExile(playerId).filter { id ->
+                val card = state.getEntity(id) ?: return@filter false
+                !card.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>() &&
+                    card.get<CardComponent>()?.typeLine?.isCreature == true
+            }
+        }
+        KeywordCardPool.CRAFT_MATERIALS -> state.getEntity(effect.sourceId)
+            ?.get<com.wingedsheep.engine.state.components.battlefield.CraftedFromExiledComponent>()
+            ?.exiledIds.orEmpty().filter { id -> state.turnOrder.any { id in state.getExile(it) } }
+        KeywordCardPool.CARDS_EXILED_WITH_SOURCE ->
+            LinkedExileLookup.exiledCards(state, effect.sourceId)
+        // Soulflayer: the payment record, wherever those cards are now ("was
+        // exiled" is history). "Creature card" is the card's own type line.
+        KeywordCardPool.CREATURE_CARDS_EXILED_WITH_DELVE ->
+            state.getEntity(effect.sourceId)
+                ?.entitiesChoice(com.wingedsheep.sdk.scripting.ChoiceSlot.DELVED_CARDS)
+                ?.entityIds
+                ?.filter { state.getEntity(it)?.get<CardComponent>()?.typeLine?.isCreature == true }
+                .orEmpty()
+    }
+
     fun applyEffect(
         effect: ContinuousEffect,
         state: GameState,
@@ -536,42 +584,27 @@ internal class EffectApplicator(
                     // projection entry and nothing on the battlefield can grant it an ability, so
                     // its keywords are its printed ones: the same base keywords and printed
                     // protections the projector starts a permanent from.
-                    val pool: List<EntityId> = when (mod.cards) {
-                        KeywordCardPool.CREATURE_CARDS_IN_GRAVEYARDS -> if (
-                            // Yixlid Jailer: those cards have no keywords left to share.
-                            projectedValues.values.any { it.removesGraveyardAbilitiesAt != null }
-                        ) emptyList() else state.turnOrder.flatMap { playerId ->
-                            state.getGraveyard(playerId).filter {
-                                state.getEntity(it)?.get<CardComponent>()?.typeLine?.isCreature == true
-                            }
-                        }
-                        KeywordCardPool.CREATURE_CARDS_IN_EXILE -> state.turnOrder.flatMap { playerId ->
-                            state.getExile(playerId).filter { id ->
-                                val card = state.getEntity(id) ?: return@filter false
-                                !card.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>() &&
-                                    card.get<CardComponent>()?.typeLine?.isCreature == true
-                            }
-                        }
-                        KeywordCardPool.CRAFT_MATERIALS -> state.getEntity(effect.sourceId)
-                            ?.get<com.wingedsheep.engine.state.components.battlefield.CraftedFromExiledComponent>()
-                            ?.exiledIds.orEmpty().filter { id -> state.turnOrder.any { id in state.getExile(it) } }
-                        KeywordCardPool.CARDS_EXILED_WITH_SOURCE ->
-                            LinkedExileLookup.exiledCards(state, effect.sourceId)
-                        // Soulflayer: the payment record, wherever those cards are now ("was
-                        // exiled" is history). "Creature card" is the card's own type line.
-                        KeywordCardPool.CREATURE_CARDS_EXILED_WITH_DELVE ->
-                            state.getEntity(effect.sourceId)
-                                ?.entitiesChoice(com.wingedsheep.sdk.scripting.ChoiceSlot.DELVED_CARDS)
-                                ?.entityIds
-                                ?.filter { state.getEntity(it)?.get<CardComponent>()?.typeLine?.isCreature == true }
-                                .orEmpty()
-                    }
+                    val pool = keywordDonors(mod.cards, effect, state, projectedValues)
                     val landwalk = KeywordFamily.LANDWALK in mod.families
                     val hexproof = KeywordFamily.HEXPROOF in mod.families
                     for (cardId in pool) {
                         val container = state.getEntity(cardId) ?: continue
                         val required = mod.requiredCounter
                         if (required != null && (container.get<CountersComponent>()?.getCount(required) ?: 0) == 0) continue
+                        // A battlefield donor shares its current abilities, including granted ones.
+                        if (mod.cards == KeywordCardPool.OPPOSING_CREATURES_WITH_DIFFERENT_NAME) {
+                            val current = projectedValues[cardId]?.keywords ?: continue
+                            for (keyword in mod.keywords) {
+                                if (keyword in current) addKeyword(values, keyword)
+                            }
+                            if (KeywordFamily.COLOR_PROTECTION in mod.families) {
+                                for (color in com.wingedsheep.sdk.core.Color.entries) {
+                                    val quality = "PROTECTION_FROM_${color.name}"
+                                    if (quality in current) addKeyword(values, quality)
+                                }
+                            }
+                            continue
+                        }
                         val card = container.get<CardComponent>() ?: continue
                         for (keyword in card.baseKeywords) {
                             if (keyword.name in mod.keywords ||
@@ -597,7 +630,9 @@ internal class EffectApplicator(
                     } else values.canAttackAsThoughHasty = true
                 }
                 is Modification.SetCantAttack -> {
-                    values.cantAttack = true
+                    if (!com.wingedsheep.engine.mechanics.optout.StaticEffectOptOuts.ignored(
+                            state, values.controllerId, effect.sourceId
+                        )) values.cantAttack = true
                 }
                 is Modification.SetAttacksWithoutTapping -> {
                     values.attacksWithoutTapping = true
@@ -609,7 +644,9 @@ internal class EffectApplicator(
                     values.isSuspected = true
                 }
                 is Modification.SetCantBlock -> {
-                    values.cantBlock = true
+                    if (!com.wingedsheep.engine.mechanics.optout.StaticEffectOptOuts.ignored(
+                            state, values.controllerId, effect.sourceId
+                        )) values.cantBlock = true
                 }
                 is Modification.SetCantBeBlocked -> {
                     // A rules effect, not a gained ability: no "can't gain" prohibition applies to it.

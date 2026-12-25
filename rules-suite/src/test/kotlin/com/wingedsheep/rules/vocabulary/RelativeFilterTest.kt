@@ -172,6 +172,25 @@ class RelativeFilterTest : RulesTest({
 
         counterable("an activated, not a triggered, ability", TargetFilter.ActivatedAbilityOnStack) { ability(relic) to trigger() }
         counterable("an ability from an artifact source", TargetFilter.ActivatedAbilityOnStack.abilitySourceMatches(Filter.Artifact)) { ability(relic) to ability(bear) }
+        counterable("an ability of a creature, even one sacrificed for it, but not of a creature card",
+            TargetFilter.ActivatedAbilityOnStack.abilitySourceMatches(Filter.Creature.onBattlefield())) {
+            val ghoul = opponent.hasInGraveyard(creature(1, 1) { activatedAbility { activateFromZone = Zone.GRAVEYARD; cost = Costs.ExileSelf; effect = gainLife() } })
+            ability(creature(1, 1) { activatedAbility { cost = Costs.SacrificeSelf; effect = gainLife() } }) to run { opponent.activates(ghoul); top() }
+        }
+        rule("113.7a", "power up to the counters its source had when it was sacrificed") {
+            val allure = you.controls(enchantment {
+                activatedAbility {
+                    cost = Costs.SacrificeSelf
+                    val t = target(TargetFilter(Filter.Creature.powerAtMostDynamic(DynamicAmounts.countersOnSelf(CounterType.TREASURE))))
+                    effect = Effects.GainControl(t)
+                }
+            }).withCounters(CounterType.TREASURE, 2)
+            val (small, large) = opponent.controls(creature(2, 2)) to opponent.controls(creature(3, 3))
+            illegal { you.activates(allure, large) }
+            you.activates(allure, small)
+            resolve()
+            small.controller shouldBe you
+        }
         counterable("a loyalty ability", TargetFilter.LoyaltyAbilityOnStack) {
             val hero = you.controls(planeswalker(3) { loyaltyAbility(1) { effect = gainLife() } })
             you.activates(hero)

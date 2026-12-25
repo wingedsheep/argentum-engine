@@ -161,6 +161,20 @@ class StackEffectsTest : RulesTest({
             resolve()
             you.life shouldBe 21
         }
+        fact("exiled for as many of its controller's upkeeps, then back on the stack with its target") {
+            val bolt = opponent.casts(damageSpell(3), you)
+            you.does(bolt) { Effects.ExileTargetSpell(delayCounters = DynamicAmounts.fixed(2)) }
+            (bolt.zone to bolt.counters(CounterType.DELAY)) shouldBe (Zone.EXILE to 2)
+            advanceTo(Step.UPKEEP, whose = opponent)
+            resolve()
+            (bolt.counters(CounterType.DELAY) to you.life) shouldBe (1 to 20)
+            advanceTo(Step.UPKEEP, whose = you)
+            resolve()
+            bolt.counters(CounterType.DELAY) shouldBe 1
+            advanceTo(Step.UPKEEP, whose = opponent)
+            resolve()
+            (bolt.zone to you.life) shouldBe (Zone.GRAVEYARD to 17)
+        }
         rule("701.65a", "airbending a spell") {
             val bender = enchantment { countsEach(Triggers.you.bends(setOf(BendType.AIR))) }
             you.controls(bender)

@@ -105,6 +105,17 @@ class AmountTest : RulesTest({
             count(Amount.AggregateBattlefield(Player.You, creatures, excludeSelf = true), ogre) shouldBe 2
             count(Amount.LargestSharedCreatureTypeCount()) shouldBe 2
         }
+        fact("adding up only the permanents chosen") {
+            val chosen = List(2) { you.controls(creature(2, 5)) }
+            you.controls(creature(7, 7))
+            you.casts(spell(Effects.Pipeline {
+                val picked = chooseAnyNumber(gather(creatures, player = Player.You))
+                run(Effects.GainLife(DynamicAmounts.battlefield(Player.You).within(picked).sumPower()))
+            }))
+            resolveTop()
+            choose(*chosen.toTypedArray())
+            you.life shouldBe 24
+        }
         fact("counting cards in another zone") {
             repeat(2) { you.hasInGraveyard(creature(1, 1)) }
             you.hasInGraveyard(artifact())

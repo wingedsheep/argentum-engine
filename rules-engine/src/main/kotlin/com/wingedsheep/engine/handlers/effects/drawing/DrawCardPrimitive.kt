@@ -7,6 +7,7 @@ import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
+import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
@@ -14,6 +15,7 @@ import com.wingedsheep.engine.state.components.player.CardsDrawnThisTurnComponen
 import com.wingedsheep.engine.state.components.player.AttemptedDrawFromEmptyLibraryComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.RevealChosenOpponentDraws
 import com.wingedsheep.sdk.scripting.RevealFirstDrawEachTurn
 import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 
@@ -139,12 +141,19 @@ class DrawCardPrimitive(
         )
         var miracle: com.wingedsheep.sdk.scripting.KeywordAbility.Miracle? = null
         var optionalRevealSources = emptyList<EntityId>()
-        if (drawCountBefore == 0 && destination == Zone.HAND) {
-            val (mandatory, optional) = revealFirstDrawSources(newState, playerId).partition { !it.second }
-            if (mandatory.isNotEmpty()) {
-                firstDrawRevealEvent(newState, playerId, cardId, mandatory.map { it.first })?.let(events::add)
+        if (destination == Zone.HAND) {
+            val first = if (drawCountBefore == 0) revealFirstDrawSources(newState, playerId) else emptyList()
+            val mandatory = first.filterNot { it.second }.map { it.first } + newState.getBattlefield().filter { id ->
+                val permanent = newState.getEntity(id) ?: return@filter false
+                permanent.chosenOpponent() == playerId &&
+                    permanent.faceUpCardDefinition(cardRegistry)?.script?.staticAbilities?.contains(RevealChosenOpponentDraws) == true
             }
-            optionalRevealSources = optional.map { it.first }
+            if (mandatory.isNotEmpty()) {
+                firstDrawRevealEvent(newState, playerId, cardId, mandatory)?.let(events::add)
+            }
+            optionalRevealSources = first.filter { it.second }.map { it.first }
+        }
+        if (drawCountBefore == 0 && destination == Zone.HAND) {
 
             // Miracle (CR 702.94a): the first card drawn this turn may be revealed for its miracle
             // if it has one (printed or granted in hand). Revealing is its owner's choice, so this

@@ -83,6 +83,11 @@ class PermissionLimitsTest : RulesTest({
             opponent.controls(static(MayCastWithoutPayingManaCost()))
             you.casts(bear, paying = "", with = free)
         }
+        fact("a granted cost, for every player") {
+            opponent.controls(static(GrantAlternativeCastingCost("{0}", spellFilter = Filter.Creature.manaValueAtMost(2), controllerOnly = false)))
+            illegal { you.casts(creature(1, 1, cost = "{3}"), paying = "", with = via(AlternativeCostType.GRANTED)) }
+            you.casts(bear, paying = "", with = via(AlternativeCostType.GRANTED))
+        }
         fact("a granted cost, at any time") {
             you.controls(static(GrantAlternativeCastingCost("{0}", spellFilter = creatures, asThoughFlash = true)))
             onTheirTurn()
@@ -201,6 +206,28 @@ class PermissionLimitsTest : RulesTest({
             illegal { you.activates(altar) { copy(costPayment = costs(sacrificing = listOf(pawn))) } }
             you.does(Effects.SacrificeOwn(creatures))
             pawn.zone shouldBe Zone.GRAVEYARD
+        }
+        rule("116.2d", "an Aura's hold on a creature, unless its controller sacrifices a permanent") {
+            val cursed = opponent.controls(creature(2, 2) { activatedAbility { cost = Costs.Free; effect = gainLife() } })
+            val rock = opponent.controls(artifact())
+            val curse = you.resolves(aura {
+                staticAbility { ability = CantAttack(Group.attachedCreature()) }
+                staticAbility { ability = PreventActivatedAbilities(Filter.Permanent.attachedToBySource(), maySacrificeToIgnore = true) }
+            }, cursed)
+            illegal { opponent.activates(cursed) }
+            val mine = you.controls(artifact())
+            illegal { you.takes { IgnoreStaticEffect(it, curse.id, sacrificeId = mine.id) } }
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            illegal { attack(cursed) }
+            illegal { opponent.takes { IgnoreStaticEffect(it, curse.id, sacrificeId = mine.id) } }
+            opponent.legalActions.count { it is IgnoreStaticEffect } shouldBe 1
+            opponent.takes { IgnoreStaticEffect(it, curse.id, sacrificeId = rock.id) }
+            (rock.zone to stackSize) shouldBe (Zone.GRAVEYARD to 0)
+            opponent.activates(cursed)
+            resolve()
+            attack(cursed)
+            advanceTo(Step.UPKEEP, whose = you)
+            illegal { opponent.activates(cursed) }
         }
         rule("101.2", "libraries searched by their owner's own effects") {
             you.controls(static(PlayersCantSearchLibraries(Player.EachOpponent, LibrarySearchProhibition.OWN_LIBRARY_BY_OWN_EFFECTS)))

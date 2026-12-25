@@ -1100,7 +1100,12 @@ object AiReadingAudit {
             // so it too is spent in the counter's window.
             val ridesOnCounter = (
                 (expiring is CantCastSpellsEffect && expiring.target == EffectTarget.TargetController) ||
-                    (expiring is GrantStaticAbilityEffect && expiring.target is EffectTarget.SourceOfAbility)
+                    (expiring is GrantStaticAbilityEffect && (expiring.target is EffectTarget.SourceOfAbility ||
+                        leaves.filterIsInstance<GatherCardsEffect>().any { gathered ->
+                            // Interdict saves the ability's source before countering it.
+                            (gathered.source as? CardSource.Entity)?.entity is EffectTarget.SourceOfAbility &&
+                                (expiring.target as? EffectTarget.PipelineTarget)?.collectionName == gathered.storeAs
+                        }))
                 ) && leaves.any { it is CounterEffect }
             // "Players can't gain life this turn. … deals 3 damage to target player" (Skullcrack): the
             // lock rides on the burn beside it — it keeps the damage from being gained back in the

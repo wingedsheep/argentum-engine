@@ -97,7 +97,9 @@ data class CantAttackYou(
 @Serializable
 data class MustAttack(
     val filter: GroupFilter = GroupFilter.source(),
-    val defender: MustAttackDefender = MustAttackDefender.Any
+    val defender: MustAttackDefender = MustAttackDefender.Any,
+    /** A joint requirement, checked against the proposed attack declaration. */
+    val ifAnyAttack: Boolean = false
 ) : StaticAbility {
     init {
         require(defender != MustAttackDefender.Source) {
@@ -105,7 +107,9 @@ data class MustAttack(
         }
     }
 
-    override val description: String = defender.describe(filter.description)
+    override val description: String = if (ifAnyAttack) {
+        "If any of ${filter.description} attack, all of them attack if able"
+    } else defender.describe(filter.description)
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
         return if (newFilter !== filter) copy(filter = newFilter) else this

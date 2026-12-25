@@ -689,7 +689,10 @@ data object PendingTransformCopyComponent : Component
 @Serializable
 data class GainedEnchantRestrictionComponent(
     val filter: com.wingedsheep.sdk.scripting.GameObjectFilter,
-    val hosts: Set<com.wingedsheep.engine.state.ObjectRef>? = null
+    val hosts: Set<com.wingedsheep.engine.state.ObjectRef>? = null,
+    val endCost: com.wingedsheep.sdk.core.ManaCost? = null,
+    val retypeEffects: Set<EntityId> = emptySet(),
+    val lostAbility: com.wingedsheep.sdk.scripting.AbilityId? = null
 ) : Component
 
 /**

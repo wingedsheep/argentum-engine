@@ -666,7 +666,7 @@ Families:
 ## DynamicAmount
 
 - `DynamicAmount.Add(left: DynamicAmount, right: DynamicAmount)` — Add two dynamic amounts.
-- `DynamicAmount.AggregateBattlefield(player: Player, filter: GameObjectFilter, aggregation: Aggregation, property: CardNumericProperty?, excludeSelf: Boolean, counterType: CounterType?, excludeTriggeringEntity: Boolean, measure: CardMeasure?)` — Generic battlefield aggregation primitive.
+- `DynamicAmount.AggregateBattlefield(player: Player, filter: GameObjectFilter, aggregation: Aggregation, property: CardNumericProperty?, excludeSelf: Boolean, counterType: CounterType?, excludeTriggeringEntity: Boolean, measure: CardMeasure?, withinCollection: String?)` — Generic battlefield aggregation primitive.
 - `DynamicAmount.AggregateZone(player: Player, zone: Zone, filter: GameObjectFilter, aggregation: Aggregation, property: CardNumericProperty?, measure: CardMeasure?)` — Generic zone aggregation primitive.
 - `DynamicAmount.CapturedAtCast(captureName: String)` — A number frozen *as this spell was cast* (CR 601.2i) under captureName by the spell's `captureAtCast(name, amount)` declaration (com.wingedsheep.sdk.scripting.CastTimeCapture), read back at resolut…
 - `DynamicAmount.CardTypeEnteredUnderControlLastTurn(player: Player, cardType: CardType, excludeSource: Boolean)` — The number of cardType permanents that entered the battlefield under player's control **last turn** — the immediately preceding turn, whoever's it was — the last-turn sibling of PermanentsEnteredUn…
@@ -773,7 +773,7 @@ Families:
 - `AttachToChosenHostEffect(attachment: EffectTarget, hostFilter: GameObjectFilter, from: String?, hostZone: Zone, playerHosts: Player?, random: Boolean)` — Attach an Aura or Equipment that is already on the battlefield to **another** permanent, or a card in hostZone, that the effect's controller chooses at resolution — the new host is not a target.
 - `AttacksWithoutTappingGroupEffect(filter: GroupFilter, duration: Duration, condition: Condition?)` — "Attacking doesn't cause filter creatures to tap" for duration — Johan's "attacking doesn't cause creatures you control to tap this combat if Johan is untapped".
 - `BecomeArtifactEffect(target: EffectTarget, cardTypes: Set<String>?, subtypes: Set<String>?, colors: Set<Color>?, loseAllAbilities: Boolean, name: String?, grantedAbility: ActivatedAbility?, grantedStaticAbilities: List<StaticAbility>, duration: Duration)` — Target permanent becomes an artifact with a fixed set of card types and subtypes, optionally losing all other card types and abilities and gaining a single activated ability — modeled as continuous…
-- `BecomeAuraEffect(enchant: GameObjectFilter, attachTo: EffectTarget)` — The source permanent turns itself into an Aura and attaches to an object its ability names: "it becomes an Aura with enchant creature.
+- `BecomeAuraEffect(enchant: GameObjectFilter, attachTo: EffectTarget, endCost: ManaCost?)` — The source permanent turns itself into an Aura and attaches to an object its ability names: "it becomes an Aura with enchant creature.
 - `BecomeBlockedEffect(attacker: EffectTarget)` — CR 509.1h: the attacker becomes blocked without any creature blocking it.
 - `BecomeBlockingEffect(blocker: EffectTarget, attacker: EffectTarget, entering: Boolean)` — Establish a blocking relationship during resolution, without declaring blockers.
 - `BecomeChosenManaColorEffect(target: EffectTarget, duration: Duration)` — Make the target become the color the controller picked when activating a mana ability that produces one mana of any color (i.e. the value supplied via com.wingedsheep.engine.handlers.EffectContext.…
@@ -792,7 +792,7 @@ Families:
 - `CanAttackDespiteDefenderThisTurnEffect(target: EffectTarget)` — Let a creature attack this turn as though it didn't have defender.
 - `CantActivateLoyaltyAbilitiesEffect(target: EffectTarget, duration: Duration)` — Target player can't activate planeswalkers' loyalty abilities for the specified duration.
 - `CantAttackEffect(target: EffectTarget, duration: Duration)` — Target creature can't attack this turn.
-- `CantAttackGroupEffect(filter: GroupFilter, duration: Duration)` — All creatures matching a filter can't attack for duration.
+- `CantAttackGroupEffect(filter: GroupFilter, duration: Duration, exceptCollection: String?, duringTurnOf: EffectTarget?)` — All creatures matching a filter can't attack for duration.
 - `CantBeBlockedGroupEffect(filter: GroupFilter, duration: Duration)` — All creatures matching a filter can't be blocked this turn.
 - `CantBeRegeneratedEffect(target: EffectTarget)` — Mark target as unable to regenerate.
 - `CantBlockEffect(target: EffectTarget, duration: Duration, attacker: EffectTarget?)` — Target creature can't block this turn — either at all, or only attacker.
@@ -910,7 +910,7 @@ Families:
 - `ExileLibraryUntilManaValueEffect(players: Player, threshold: DynamicAmount, storeAs: String)` — For each matching player, exile cards from the top of their library until the total mana value of cards exiled this way for that player reaches at least threshold.
 - `ExileOpponentsGraveyardsEffect` — Exile all cards in each opponent's graveyard.
 - `ExileSpellsOnStackEffect(opponentsOnly: Boolean, excludeSource: Boolean)` — Exile every spell on the stack matching the controller scope.
-- `ExileTargetSpellEffect(makePlotted: Boolean, fixedAlternativeManaCost: ManaCost?, emitAirbend: Boolean, linkToSource: Boolean, spell: CounterTargetSource)` — Exile target spell on the stack (CR 718 "exile target spell" — Aven Interrupter).
+- `ExileTargetSpellEffect(makePlotted: Boolean, fixedAlternativeManaCost: ManaCost?, emitAirbend: Boolean, linkToSource: Boolean, delayCounters: DynamicAmount?, spell: CounterTargetSource)` — Exile target spell on the stack (CR 718 "exile target spell" — Aven Interrupter).
 - `ExileTopCardContestEffect(players: Player, storeWinnerAs: String, storeExiledAs: String)` — Each player in players exiles the top card of their library face up; the one who exiled the card with the **greatest mana value** wins, and their player entity id is published as the only member of…
 - `ExileUntilLeavesEffect(target: EffectTarget)` — Exile target until this permanent leaves the battlefield, linking the exiled card to the source so a leaves-the-battlefield trigger can return it (pair with com.wingedsheep.sdk.dsl.Effects.ReturnLi…
 - `ExileWithAurasNotingCountersEffect(target: EffectTarget)` — Exile target creature and all Auras attached to it, linking every exiled card to the source permanent (com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent) and noting the numbe…
@@ -1099,6 +1099,7 @@ Families:
 - `ReselectAttackDefenderEffect(target: EffectTarget, assignment: AttackAssignment)` — The effect controller reselects what target is attacking.
 - `ReselectTargetRandomlyEffect` — Reselect the target of the triggering spell or ability at random.
 - `RestartGameEffect(exempt: String?, afterRestart: Effect?)` — Restart the game (CR 727).
+- `ResumeDelayedSpellEffect` — One upkeep of a spell exiled with delay counters.
 - `RetainUnspentManaEffect(colors: Set<Color>)` — "Until end of turn, you don't lose unspent colors mana as steps and phases end." The colour-filtered, single-player, turn-scoped counterpart of the permanent-static com.wingedsheep.sdk.scripting.Pr…
 - `ReturnCreaturesPutInGraveyardThisTurnEffect(player: Player)` — Return to owner's hand all creature cards in a player's graveyard that were put there from anywhere this turn.
 - `ReturnNotedExileTappedWithAurasEffect` — Return the noted exiled creature (the principal of the source's com.wingedsheep.engine.state.components.battlefield.NotedExileComponent) to the battlefield **tapped under its owner's control** with…
@@ -1250,9 +1251,9 @@ Families:
 - `EventPattern.BecomesUnblockedEvent(filter: GameObjectFilter?)` — When an attacking creature reaches the end of the Declare Blockers step with no blockers assigned to it (CR 509.3g — "attacks and isn't blocked").
 - `EventPattern.BendPerformedEvent(player: Player, types: Set<BendType>)` — Whenever player performs one of the four elemental bending keyword actions in types (CR 701.65b Airbend / 701.66b Earthbend / 701.67c Waterbend / 702.189b Firebending).
 - `EventPattern.BlockEvent(filter: GameObjectFilter?, attackerFilter: GameObjectFilter?, minBlockedAttackers: Int, batch: Boolean)` — When a creature blocks.
-- `EventPattern.BlocksOrBecomesBlockedByEvent(partnerFilter: GameObjectFilter?, oncePerCombat: Boolean)` — When this creature blocks or becomes blocked by a creature matching partnerFilter.
+- `EventPattern.BlocksOrBecomesBlockedByEvent(partnerFilter: GameObjectFilter?, oncePerCombat: Boolean, subjectFilter: GameObjectFilter?)` — When this creature blocks or becomes blocked by a creature matching partnerFilter.
 - `EventPattern.CardPlayedFromPermissionEvent` — When a card is played (cast as a spell or played as a land) using a specific "you may play this card" permission — i.e. an impulse-style "exile … you may play that card this turn" grant.
-- `EventPattern.CardRevealedFromDrawEvent(cardFilter: GameObjectFilter?)` — When a card is revealed from the first draw of a turn.
+- `EventPattern.CardRevealedFromDrawEvent(cardFilter: GameObjectFilter?, player: Player)` — When a card is revealed from the first draw of a turn.
 - `EventPattern.CardsLeftYourGraveyardEvent(filter: GameObjectFilter)` — Whenever one or more cards matching filter leave your graveyard.
 - `EventPattern.CardsPutIntoExileEvent(fromZones: Set<Zone>, filter: GameObjectFilter, includeTokens: Boolean, fromYourZones: Set<Zone>, exiledByYourEffectFrom: Set<Zone>)` — Whenever one or more cards matching filter are put into exile from any of fromZones.
 - `EventPattern.CardsPutIntoGraveyardEvent(filter: GameObjectFilter, firstTimeEachTurn: Boolean, player: Player)` — Whenever one or more cards matching filter are put into a graveyard from anywhere — yours by default; player picks whose.
@@ -2023,7 +2024,7 @@ Families:
 - `GrantActivatedAbility(ability: ActivatedAbility, filter: GroupFilter, recipientZone: Zone)` — Grants an activated ability to a filtered set of objects in recipientZone.
 - `GrantAdditionalLandDrop(count: Int?, affected: Player)` — You may play additional lands on each of your turns (CR 305.2 — a continuous effect that increases the number of lands a player can play).
 - `GrantAdditionalTypesToGroup(filter: GroupFilter, addCardTypes: List<String>, addSubtypes: List<String>)` — Adds card types and subtypes to a group of permanents, in addition to their existing types.
-- `GrantAlternativeCastingCost(cost: String, additionalCosts: List<AdditionalCost>, spellFilter: GameObjectFilter, asThoughFlash: Boolean, oncePerTurn: Boolean, duringYourTurnOnly: Boolean, asEvokeFromHand: Boolean)` — Grants an alternative casting cost for spells cast by this permanent's controller.
+- `GrantAlternativeCastingCost(cost: String, additionalCosts: List<AdditionalCost>, spellFilter: GameObjectFilter, asThoughFlash: Boolean, controllerOnly: Boolean, oncePerTurn: Boolean, duringYourTurnOnly: Boolean, asEvokeFromHand: Boolean)` — Grants an alternative casting cost for spells cast by this permanent's controller.
 - `GrantAssist(firstSpellOnly: Boolean, duringYourTurnOnly: Boolean, whenAssisted: Effect?)` — A granted permission to have another player contribute generic mana to a spell.
 - `GrantCantBeCountered(filter: GameObjectFilter, includesAbilities: Boolean)` — Spells matching a filter can't be countered.
 - `GrantCantLoseGame(affected: Player)` — "affected can't lose the game", relative to the holder's controller.
@@ -2036,7 +2037,7 @@ Families:
 - `GrantCyclingToCardsInHand(filter: GameObjectFilter, cycling: KeywordAbility.Cycling, players: Player)` — Grants a cycling ability (CR 702.29) to the cards matching filter in the hands of players.
 - `GrantDynamicStats(filter: GroupFilter, powerBonus: DynamicAmount, toughnessBonus: DynamicAmount)` — Grants dynamic power/toughness bonus based on a variable amount.
 - `GrantEmergeToOwnSpells(spellFilter: GameObjectFilter)` — Grants emerge (CR 702.119) to spells the granter's controller casts that match spellFilter, with an emerge cost equal to **each spell's own mana cost** — Herigast, Erupting Nullkite: "Each creature…
-- `GrantFlashToSpellType(filter: GameObjectFilter, controllerOnly: Boolean, nthOfTypePerTurn: Int?)` — Grants flash to spells matching a filter.
+- `GrantFlashToSpellType(filter: GameObjectFilter, controllerOnly: Boolean, nthOfTypePerTurn: Int?, enchantFilter: GameObjectFilter?)` — Grants flash to spells matching a filter.
 - `GrantForetellToCardsInHand(filter: GameObjectFilter, costReduction: Int)` — "Each filter card in your hand without foretell has foretell.
 - `GrantHexproofFromOwnColorsToGroup(filter: GroupFilter)` — Grants each affected creature "hexproof from each of its colors" — i.e., for every color the creature currently has (after Layer 5), it also has hexproof from that color.
 - `GrantHexproofFromToGroup(scope: ProtectionScope, filter: GroupFilter)` — Grants each affected permanent "hexproof from scope" (CR 702.11d) — it can't be the target of spells or abilities with that quality that its controller's opponents control.
@@ -2097,7 +2098,7 @@ Families:
 - `ModifySpellCost(target: SpellCostTarget, modification: CostModification, gating: CostGating, optionalLifePayment: Int?, castUsing: Keyword?)` — Unified static ability that modifies spell or morph-activation costs.
 - `ModifyStats(powerBonus: Int, toughnessBonus: Int, filter: GroupFilter, includeControlledSpells: Boolean, includeOwnedCardsOutsideBattlefield: Boolean)` — Modifies power/toughness on a filtered set of permanents.
 - `MultiplyManaOnSourceTap(sourceFilter: GameObjectFilter, multiplier: Int)` — Multiplies the mana a permanent matching sourceFilter produces when it is **tapped** for mana: "it produces multiplier times as much of that mana instead".
-- `MustAttack(filter: GroupFilter, defender: MustAttackDefender)` — Forces the affected permanents to attack each combat if able.
+- `MustAttack(filter: GroupFilter, defender: MustAttackDefender, ifAnyAttack: Boolean)` — Forces the affected permanents to attack each combat if able.
 - `MustBeBlocked(quota: BlockerQuota, filter: GroupFilter?, blockers: GameObjectFilter?)` — Static counterpart of com.wingedsheep.sdk.scripting.effects.MustBeBlockedEffect: the source creature must be blocked, by as many creatures as quota says, while this ability is active.
 - `MustBlock(filter: GroupFilter)` — Forces the affected permanents to block each combat if able.
 - `MustBlockEachAttacker(filter: GroupFilter)` — Each attacking creature creates a separate blocking requirement for matching blockers.
@@ -2123,7 +2124,7 @@ Families:
 - `PlayersPlayWithHandsRevealed` — **Every** player plays with their hand revealed (to all players).
 - `PlayersRevealTopOfLibrary` — **Every** player plays with the top card of their library revealed (to all players), without granting anyone permission to play it from there.
 - `PlotFromTopOfLibrary(filter: GameObjectFilter)` — You may **plot** (CR 718) the top card of your library if it matches filter, paying a plot cost equal to its mana cost.
-- `PreventActivatedAbilities(filter: GameObjectFilter, abilities: ActivatedAbilityScope, anyZone: Boolean, tapSymbolOnly: Boolean)` — Activated abilities of permanents matching filter can't be activated.
+- `PreventActivatedAbilities(filter: GameObjectFilter, abilities: ActivatedAbilityScope, anyZone: Boolean, tapSymbolOnly: Boolean, maySacrificeToIgnore: Boolean)` — Activated abilities of permanents matching filter can't be activated.
 - `PreventCycling` — Prevents all players from cycling cards.
 - `PreventEnchantment(auras: GameObjectFilter, exceptSource: Boolean, filter: GroupFilter)` — Prevents matching Auras from enchanting the affected permanents.
 - `PreventManaPoolEmptying` — Prevents mana pools from emptying as steps and phases end.
@@ -2137,6 +2138,7 @@ Families:
 - `RestrictSpellsCastPerTurn(maxPerTurn: Int, affected: Player, spellFilter: GameObjectFilter)` — A per-turn cap on how many spells a player can cast, scoped along the affected who-axis — a Player reference read relative to the source's controller, the same axis PlayersCantCastSpells and Restri…
 - `RestrictVenturesPerTurn(affected: Player, maxPerTurn: Int)` — A per-turn cap on how many times a player can venture into the dungeon (CR 701.49): "Each opponent can't venture into the dungeon more than once each turn." (Keen-Eared Sentry).
 - `RetainUnspentColoredMana(color: Color)` — The controller doesn't lose unspent mana of color as steps and phases end (Electro, Assaulting Battery: "You don't lose unspent red mana as steps and phases end").
+- `RevealChosenOpponentDraws` — Reveal each draw of the opponent chosen as this permanent entered.
 - `RevealFirstDrawEachTurn(yourTurnsOnly: Boolean, optional: Boolean)` — Reveal the first card the controller draws each turn.
 - `RevealTopOfLibrary` — Play with the top card of your library revealed (to all players), without granting any permission to play it from there.
 - `RollAdditionalDice(extraDice: Int, planarOnly: Boolean)` — The die-roll replacement (CR 614.1a — an "instead" effect is a replacement effect): when the controller would roll one or more dice, they roll that many plus extraDice instead and ignore the extraD…

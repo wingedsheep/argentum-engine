@@ -995,3 +995,17 @@ it('returns exactly the announced number of Swamps for Infernal Harvest', () => 
     targetDescription: "Return 2 Swamps you control to their owner's hand",
   })
 })
+
+describe("sacrificing to ignore a static effect (Volrath's Curse)", () => {
+  it('submits the picked permanent instead of the default one', () => {
+    const info = castAction({
+      actionType: 'IgnoreStaticEffect',
+      action: { type: 'IgnoreStaticEffect', playerId: 'p1', sourceId: 'curse', sacrificeId: 'bear' },
+      additionalCostInfo: { costType: 'SacrificePermanent', description: 'a permanent', validSacrificeTargets: ['bear', 'forest'], sacrificeCount: 1 },
+    })
+    expect(computePhases(info).map((p) => p.type)).toEqual(['costPayment'])
+    expect(
+      mergeResult(info.action, info, { type: 'costPayment', costType: 'SacrificePermanent', selectedTargets: ['forest' as never] }, {} as never),
+    ).toMatchObject({ type: 'IgnoreStaticEffect', sourceId: 'curse', sacrificeId: 'forest' })
+  })
+})

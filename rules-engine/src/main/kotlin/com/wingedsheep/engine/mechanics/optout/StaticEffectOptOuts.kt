@@ -1,21 +1,21 @@
 package com.wingedsheep.engine.mechanics.optout
 
 import com.wingedsheep.engine.handlers.effects.library.LibrarySearchRestrictions
+import com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality
+import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
+import com.wingedsheep.engine.state.components.battlefield.GainedEnchantRestrictionComponent
+import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
+import com.wingedsheep.engine.state.components.player.IgnoresStaticEffectsComponent
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.PreventActivatedAbilities
 
 /**
- * The one seam behind the CR 116.2d special action ("Some effects from static abilities allow a
- * player to take an action to ignore the effect from that ability for a duration"): which
- * permanents' static effects a player may pay to ignore, and at what price.
- *
- * `IgnoreStaticEffectEnumerator` offers and `IgnoreStaticEffectHandler` takes the action through
- * [ignoreCost] alone; the payment itself is source-generic
- * ([com.wingedsheep.engine.state.components.player.IgnoresStaticEffectsComponent]). Today one
- * static carries an opt-out — `PlayersCantSearchLibraries.ignoreCost` (Leonin Arbiter), honoured
- * by [LibrarySearchRestrictions]. A new opt-out static adds its lookup here and its own
- * consumer's check of [LibrarySearchRestrictions.hasIgnored]-style payment.
+ * Costs and eligibility for special actions that end a continuous effect (CR 116.2c)
+ * or let a player ignore one for the turn (CR 116.2d). The enumerator and handler
+ * use the same checks for mana payments and permanent sacrifices.
  */
 object StaticEffectOptOuts {
 
@@ -24,5 +24,30 @@ object StaticEffectOptOuts {
      * null when [sourceId] has no such effect binding them or they've already paid for it this turn.
      */
     fun ignoreCost(state: GameState, playerId: EntityId, sourceId: EntityId): ManaCost? =
-        LibrarySearchRestrictions.ignoreCost(state, playerId, sourceId)
+        auraEndCost(state, playerId, sourceId) ?: LibrarySearchRestrictions.ignoreCost(state, playerId, sourceId)
+
+    /** Ending a continuous effect is a special action (CR 116.2c), even if abilities are suppressed. */
+    fun auraEndCost(state: GameState, playerId: EntityId, sourceId: EntityId): ManaCost? {
+        val cost = state.getEntity(sourceId)?.get<GainedEnchantRestrictionComponent>()?.endCost ?: return null
+        return cost.takeIf { sourceId in state.getBattlefield() && state.projectedState.getController(sourceId) == playerId }
+    }
+
+    fun ignored(state: GameState, playerId: EntityId?, sourceId: EntityId): Boolean {
+        val ignored = playerId?.let { state.getEntity(it)?.get<IgnoresStaticEffectsComponent>() } ?: return false
+        return state.objectRef(sourceId) in ignored.sources
+    }
+
+    fun sacrificeOptions(
+        state: GameState, playerId: EntityId, sourceId: EntityId, registry: CardRegistry
+    ): List<EntityId> {
+        val source = state.getEntity(sourceId) ?: return emptyList()
+        val host = source.get<AttachedToComponent>()?.targetId ?: return emptyList()
+        if (sourceId !in state.getBattlefield() || state.projectedState.getController(host) != playerId ||
+            state.projectedState.hasLostAllAbilities(sourceId) || ignored(state, playerId, sourceId)) return emptyList()
+        val abilities = source.faceUpCardDefinition(registry)?.staticAbilities ?: return emptyList()
+        if (abilities.none { it is PreventActivatedAbilities && it.maySacrificeToIgnore }) return emptyList()
+        return state.projectedState.getBattlefieldControlledBy(playerId).filter {
+            SacrificeCostLegality.canSacrificeForCost(state, it)
+        }
+    }
 }

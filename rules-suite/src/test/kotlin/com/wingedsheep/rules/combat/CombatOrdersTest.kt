@@ -66,6 +66,13 @@ class CombatOrdersTest : RulesTest({
     }
 
     section("When it must attack") {
+        rule("508.1d", "only if another of them does") {
+            you.controls(static(MustAttack(Group(creatures), ifAnyAttack = true)))
+            val (one, other) = List(2) { you.controls(bear) }
+            legal { attack() }
+            illegal { attack(one) }
+            attack(one, other)
+        }
         rule("508.1d", "during its controller's next combat, whenever that is") {
             opponent.controls(bear).let { you.does(it) { t -> Effects.MarkMustAttackNextCombat(t) } }
             theirTurn()

@@ -1737,7 +1737,9 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
         val excludeSelf: Boolean = false,
         val counterType: CounterType? = null,
         val excludeTriggeringEntity: Boolean = false,
-        override val measure: CardMeasure? = null
+        override val measure: CardMeasure? = null,
+        /** Limit the aggregation to selected permanents, before a move changes their characteristics. */
+        val withinCollection: String? = null
     ) : Aggregate {
         override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
             val newFilter = filter.applyTextReplacement(replacer)

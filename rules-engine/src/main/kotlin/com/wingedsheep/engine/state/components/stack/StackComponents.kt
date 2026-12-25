@@ -532,6 +532,12 @@ data class ActivatedAbilityOnStackComponent(
      */
     val lastKnownSourceSnapshot: EntitySnapshot? = null,
     /**
+     * The zone the ability was activated from — what [lastKnownSourceSnapshot] is a snapshot *of*,
+     * so "an ability from a creature" (a permanent, Interdict) can tell a sacrificed creature from a
+     * creature card that exiled itself from a graveyard.
+     */
+    val activatedFrom: Zone = Zone.BATTLEFIELD,
+    /**
      * Entity ids of the Equipment/Auras that were attached to the source when a self-sacrifice /
      * self-exile cost was paid (CR 113.7a). Captured before the cost wipes the source's
      * `AttachmentsComponent`; read at resolution via

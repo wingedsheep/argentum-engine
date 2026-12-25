@@ -1029,49 +1029,15 @@ class ZoneTransitionService(
             // and a face-down creature has no name (CR 708.2a).
             lastKnownSnapshot?.let { lki ->
                 val death = filterSnapshotOf(lki)
-                newState = newState.updateEntity(controllerId) { playerContainer ->
-                    val existing = playerContainer.get<CreatureDeathsThisTurnComponent>()
-                        ?: CreatureDeathsThisTurnComponent()
-                    playerContainer.with(CreatureDeathsThisTurnComponent(existing.deaths + death))
-                }
+                newState = recordCreatureDeath(newState, controllerId, death)
             }
         }
 
-        // 8b1. Track artifacts put into a graveyard from the battlefield (Anzrag's Rampage).
-        // The artifact-typed sibling of 8b, credited to the same last-known controller. Reads the
-        // last-known *projected* type line (like 8a3, unlike 8b's base read) so an artifact that
-        // was only an artifact through a continuous effect still counts, and an animated artifact
-        // creature counts as both. Summed over Player.Each this is the game-wide "artifacts that
-        // were put into graveyards from the battlefield this turn".
-        if (leavingBattlefield && actualDestZone == Zone.GRAVEYARD &&
-            (lastKnownTypeLine ?: cardComponent.typeLine).isArtifact
-        ) {
-            newState = newState.updateEntity(controllerId) { playerContainer ->
-                val existing = playerContainer.get<ArtifactsDiedThisTurnComponent>()
-                    ?: ArtifactsDiedThisTurnComponent()
-                playerContainer.with(ArtifactsDiedThisTurnComponent(existing.count + 1))
-            }
-        }
-
-        // 8b1a. Track permanents of any type put into a graveyard from the battlefield (Ashen
-        // Reaper). The type-agnostic sibling of 8b / 8b1, credited to the same last-known controller.
+        // 8b1. The turn's record of permanents put into a graveyard from the battlefield.
         if (leavingBattlefield && actualDestZone == Zone.GRAVEYARD) {
-            newState = newState.updateEntity(controllerId) { playerContainer ->
-                val existing = playerContainer.get<PermanentsPutIntoGraveyardFromBattlefieldThisTurnComponent>()
-                    ?: PermanentsPutIntoGraveyardFromBattlefieldThisTurnComponent()
-                playerContainer.with(PermanentsPutIntoGraveyardFromBattlefieldThisTurnComponent(existing.count + 1))
-            }
-        }
-
-        // 8b1b. Track the kinds of counter on permanents put into a graveyard from the battlefield
-        // ("a permanent with an oil counter on it was put into a graveyard this turn" — Churning
-        // Reservoir). Read off the last-known counters, credited to the same last-known controller.
-        if (leavingBattlefield && actualDestZone == Zone.GRAVEYARD && lastKnownCounters.isNotEmpty()) {
-            newState = newState.updateEntity(controllerId) { playerContainer ->
-                val existing = playerContainer.get<PermanentsWithCountersPutIntoGraveyardThisTurnComponent>()
-                    ?: PermanentsWithCountersPutIntoGraveyardThisTurnComponent()
-                playerContainer.with(existing.with(lastKnownCounters.keys))
-            }
+            newState = recordPermanentPutIntoGraveyard(
+                newState, controllerId, (lastKnownTypeLine ?: cardComponent.typeLine).isArtifact, lastKnownCounters.keys
+            )
         }
 
         // 8b1c. Track the card types of permanents put into their *owner's* graveyard or hand from
@@ -1093,28 +1059,13 @@ class ZoneTransitionService(
         // performs (`destroyedBy` is null there).
         val destroyedBy = options.destroyedBy
         if (leavingBattlefield && actualDestZone == Zone.GRAVEYARD && destroyedBy != null && lastKnownSnapshot != null) {
-            val record = PermanentDestructionRecord(filterSnapshotOf(lastKnownSnapshot), destroyedBy)
-            newState = newState.updateEntity(controllerId) { playerContainer ->
-                val existing = playerContainer.get<PermanentsDestroyedThisTurnComponent>()
-                    ?: PermanentsDestroyedThisTurnComponent()
-                playerContainer.with(PermanentsDestroyedThisTurnComponent(existing.destructions + record))
-            }
+            newState = recordDestruction(newState, controllerId, PermanentDestructionRecord(filterSnapshotOf(lastKnownSnapshot), destroyedBy))
         }
 
         // 8b2. Track creatures exiled from battlefield for opponent's tracking
         // Used by Vren, the Relentless: "creatures exiled under your opponents' control this turn"
         if (leavingBattlefield && actualDestZone == Zone.EXILE && cardComponent.typeLine.isCreature) {
-            // For each opponent of the creature's controller, increment their exile count
-            val allPlayers = newState.turnOrder
-            for (opponentId in allPlayers) {
-                if (newState.areOpponents(opponentId, controllerId)) {
-                    newState = newState.updateEntity(opponentId) { playerContainer ->
-                        val existing = playerContainer.get<OpponentCreaturesExiledThisTurnComponent>()
-                            ?: OpponentCreaturesExiledThisTurnComponent()
-                        playerContainer.with(OpponentCreaturesExiledThisTurnComponent(existing.count + 1))
-                    }
-                }
-            }
+            newState = recordOpponentCreatureExiled(newState, controllerId)
         }
 
         newState = updateExileManaValues(
@@ -1127,22 +1078,14 @@ class ZoneTransitionService(
         // Debate Moderator). Tokens are excluded — a token briefly placed in exile isn't a card —
         // and exile→exile shuffles don't count as a card being "put into exile".
         if (actualDestZone == Zone.EXILE && fromZone != Zone.EXILE && !container.has<TokenComponent>()) {
-            newState = newState.updateEntity(ownerId) { playerContainer ->
-                val existing = playerContainer.get<CardsPutIntoExileThisTurnComponent>()
-                    ?: CardsPutIntoExileThisTurnComponent()
-                playerContainer.with(CardsPutIntoExileThisTurnComponent(existing.count + 1))
-            }
+            newState = recordCardExiled(newState, ownerId)
         }
 
         // 8b4. "A permanent was put into your hand from the battlefield this turn" (Barrin,
         // Tolarian Archmage). Keyed on the owner, whose hand it goes to; tokens count — a bounced
         // token is put into its owner's hand before it ceases to exist.
         if (leavingBattlefield && actualDestZone == Zone.HAND) {
-            newState = newState.updateEntity(ownerId) { playerContainer ->
-                val existing = playerContainer.get<PermanentsPutIntoHandFromBattlefieldThisTurnComponent>()
-                    ?: PermanentsPutIntoHandFromBattlefieldThisTurnComponent()
-                playerContainer.with(PermanentsPutIntoHandFromBattlefieldThisTurnComponent(existing.count + 1))
-            }
+            newState = recordPermanentReturnedToHand(newState, ownerId)
         }
 
         // Discard record: "you discarded this card this turn" names the discarded object only while
@@ -1246,6 +1189,65 @@ class ZoneTransitionService(
 
     // Stages of [move], kept out of its body so it stays below HotSpot's 8000-byte limit for JIT
     // compilation (see MethodSizeTest).
+
+    /**
+     * Counts a permanent put into a graveyard from the battlefield under its last-known controller:
+     * as a permanent (Ashen Reaper), as an artifact if its last-known projected type line says so,
+     * so an animated or type-changed one counts (Anzrag's Rampage), and by the kinds of counter it
+     * had (Churning Reservoir).
+     */
+    private fun recordPermanentPutIntoGraveyard(
+        state: GameState,
+        controllerId: EntityId,
+        wasArtifact: Boolean,
+        counterKinds: Set<CounterType>,
+    ): GameState = state.updateEntity(controllerId) { player ->
+        var updated = player.with(PermanentsPutIntoGraveyardFromBattlefieldThisTurnComponent(
+            (player.get<PermanentsPutIntoGraveyardFromBattlefieldThisTurnComponent>()?.count ?: 0) + 1
+        ))
+        if (wasArtifact) {
+            updated = updated.with(ArtifactsDiedThisTurnComponent((player.get<ArtifactsDiedThisTurnComponent>()?.count ?: 0) + 1))
+        }
+        if (counterKinds.isNotEmpty()) {
+            val existing = player.get<PermanentsWithCountersPutIntoGraveyardThisTurnComponent>()
+                ?: PermanentsWithCountersPutIntoGraveyardThisTurnComponent()
+            updated = updated.with(existing.with(counterKinds))
+        }
+        updated
+    }
+
+    private fun recordDestruction(state: GameState, controllerId: EntityId, record: PermanentDestructionRecord): GameState =
+        state.updateEntity(controllerId) { player ->
+            val existing = player.get<PermanentsDestroyedThisTurnComponent>() ?: PermanentsDestroyedThisTurnComponent()
+            player.with(PermanentsDestroyedThisTurnComponent(existing.destructions + record))
+        }
+
+    /** Counts a creature exiled from [controllerId]'s side for each of their opponents. */
+    private fun recordOpponentCreatureExiled(state: GameState, controllerId: EntityId): GameState =
+        state.turnOrder.filter { state.areOpponents(it, controllerId) }.fold(state) { current, opponentId ->
+            current.updateEntity(opponentId) { player ->
+                val existing = player.get<OpponentCreaturesExiledThisTurnComponent>() ?: OpponentCreaturesExiledThisTurnComponent()
+                player.with(OpponentCreaturesExiledThisTurnComponent(existing.count + 1))
+            }
+        }
+
+    private fun recordCardExiled(state: GameState, playerId: EntityId): GameState =
+        state.updateEntity(playerId) { player ->
+            val existing = player.get<CardsPutIntoExileThisTurnComponent>() ?: CardsPutIntoExileThisTurnComponent()
+            player.with(CardsPutIntoExileThisTurnComponent(existing.count + 1))
+        }
+
+    private fun recordPermanentReturnedToHand(state: GameState, playerId: EntityId): GameState =
+        state.updateEntity(playerId) { player ->
+            val existing = player.get<PermanentsPutIntoHandFromBattlefieldThisTurnComponent>() ?: PermanentsPutIntoHandFromBattlefieldThisTurnComponent()
+            player.with(PermanentsPutIntoHandFromBattlefieldThisTurnComponent(existing.count + 1))
+        }
+
+    private fun recordCreatureDeath(state: GameState, playerId: EntityId, death: com.wingedsheep.engine.state.components.stack.EntitySnapshot): GameState =
+        state.updateEntity(playerId) { player ->
+            val existing = player.get<CreatureDeathsThisTurnComponent>() ?: CreatureDeathsThisTurnComponent()
+            player.with(CreatureDeathsThisTurnComponent(existing.deaths + death))
+        }
 
     /** The card types this departure adds to the turn's record, under its controller and its owner. */
     private fun recordDepartedCardTypes(

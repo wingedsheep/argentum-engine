@@ -39,7 +39,9 @@ import kotlinx.serialization.Serializable
 data class GrantFlashToSpellType(
     val filter: GameObjectFilter,
     val controllerOnly: Boolean = false,
-    val nthOfTypePerTurn: Int? = null
+    val nthOfTypePerTurn: Int? = null,
+    /** Match the enchant ability itself, not just a creature that happens to be a legal target. */
+    val enchantFilter: GameObjectFilter? = null
 ) : StaticAbility {
     init {
         require(nthOfTypePerTurn == null || nthOfTypePerTurn >= 1) {
@@ -82,7 +84,10 @@ data class GrantFlashToSpellType(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newEnchantFilter = enchantFilter?.applyTextReplacement(replacer)
+        return if (newFilter !== filter || newEnchantFilter !== enchantFilter) {
+            copy(filter = newFilter, enchantFilter = newEnchantFilter)
+        } else this
     }
 }
 
@@ -162,6 +167,7 @@ data class GrantAlternativeCastingCost(
     val additionalCosts: List<AdditionalCost> = emptyList(),
     val spellFilter: GameObjectFilter = GameObjectFilter.Any,
     val asThoughFlash: Boolean = false,
+    val controllerOnly: Boolean = true,
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val oncePerTurn: Boolean = false,
@@ -179,13 +185,15 @@ data class GrantAlternativeCastingCost(
         }
         if (oncePerTurn) append(if (duringYourTurnOnly) "Once during each of your turns: " else "Once each turn: ")
         else if (duringYourTurnOnly) append("During your turn: ")
-        if (spellFilter == GameObjectFilter.Any) {
+        if (!controllerOnly && cost == "{0}" && additionalCosts.isEmpty()) {
+            append("Any player may cast ${spellFilter.description} spells without paying their mana costs")
+        } else if (spellFilter == GameObjectFilter.Any) {
             append("You may ${describePayment()} rather than pay the mana cost for spells you cast")
         } else {
             append("You may cast ${spellFilter.description} spells by ${describePayment().replaceFirst("pay ", "paying ")} ")
             append("rather than paying their mana costs")
         }
-        if (asThoughFlash) append(". If you cast a spell this way, you may cast it as though it had flash")
+        if (asThoughFlash) append(if (controllerOnly) ". If you cast a spell this way, you may cast it as though it had flash" else " and as though they had flash")
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {

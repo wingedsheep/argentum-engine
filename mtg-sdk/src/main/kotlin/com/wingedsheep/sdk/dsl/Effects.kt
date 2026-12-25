@@ -6114,12 +6114,14 @@ object Effects {
     fun ExileTargetSpell(
         makePlotted: Boolean = false,
         fixedAlternativeManaCost: ManaCost? = null,
-        linkToSource: Boolean = false
+        linkToSource: Boolean = false,
+        delayCounters: DynamicAmount? = null
     ): Effect =
         ExileTargetSpellEffect(
             makePlotted = makePlotted,
             fixedAlternativeManaCost = fixedAlternativeManaCost,
-            linkToSource = linkToSource
+            linkToSource = linkToSource,
+            delayCounters = delayCounters
         )
 
     /**
@@ -6964,8 +6966,12 @@ object Effects {
     ): Effect = com.wingedsheep.sdk.scripting.effects.ProhibitTargetingEffect(kinds.toSet(), duration)
 
     /** All creatures matching a filter can't attack for [duration]. */
-    fun CantAttackGroup(filter: GroupFilter, duration: Duration = Duration.EndOfTurn): Effect =
-        CantAttackGroupEffect(filter, duration)
+    fun CantAttackGroup(
+        filter: GroupFilter,
+        duration: Duration = Duration.EndOfTurn,
+        except: CollectionSlot? = null,
+        duringTurnOf: EffectTarget? = null
+    ): Effect = CantAttackGroupEffect(filter, duration, except?.key, duringTurnOf)
 
     /**
      * "[filter] attack each combat if able" for [duration], reaching creatures that arrive later
@@ -8081,8 +8087,9 @@ object Effects {
      */
     fun BecomeAura(
         enchant: GameObjectFilter,
-        attachTo: EffectTarget
-    ): Effect = com.wingedsheep.sdk.scripting.effects.BecomeAuraEffect(enchant, attachTo)
+        attachTo: EffectTarget,
+        endCost: ManaCost? = null
+    ): Effect = com.wingedsheep.sdk.scripting.effects.BecomeAuraEffect(enchant, attachTo, endCost)
 
     /**
      * Unattach an Aura/Equipment from its host without moving zones (CR 701.3d). No-op if [target]

@@ -2150,6 +2150,32 @@ class TriggerDetector(
                 }
             }
         }
+        // Global pair triggers compare both combatants at the moment a block is created.
+        // During matching the subject is the reference creature. The resolving ability
+        // refers to its partner, even if powers have changed in the meantime.
+        else if (trigger is EventPattern.BlocksOrBecomesBlockedByEvent && ability.binding == TriggerBinding.ANY &&
+            event is com.wingedsheep.engine.core.BlockingRelationshipsEvent) {
+            fun matchPair(subject: EntityId, partner: EntityId) {
+                val subjectFilter = trigger.subjectFilter ?: return
+                val partnerFilter = trigger.partnerFilter ?: return
+                val context = PredicateContext(controllerId = controllerId, sourceId = entityId, triggeringEntityId = subject)
+                if (!predicateEvaluator.matches(state, projected, subject, subjectFilter, context) ||
+                    !predicateEvaluator.matches(state, projected, partner, partnerFilter, context)) return
+                triggers.add(PendingTrigger(
+                    ability = ability,
+                    sourceId = entityId,
+                    sourceName = cardComponent.name,
+                    controllerId = controllerId,
+                    triggerContext = TriggerContext(triggeringEntityId = partner)
+                ))
+            }
+            for ((blocker, attackers) in event.blockers) {
+                for (attacker in attackers) {
+                    matchPair(attacker, blocker)
+                    if (blocker !in event.enteredBlockers) matchPair(blocker, attacker)
+                }
+            }
+        }
         // For "blocks or becomes blocked by [filter]" (BlocksOrBecomesBlockedByEvent),
         // check both blocking and being-blocked relationships and create one trigger per
         // matching partner. Supports SELF binding (the creature itself) and ATTACHED

@@ -331,10 +331,16 @@ object DynamicAmounts {
     class BattlefieldQuery(
         private val player: Player,
         private val filter: GameObjectFilter,
-        private val excludeSelf: Boolean = false
+        private val excludeSelf: Boolean = false,
+        private val withinCollection: String? = null
     ) {
         private fun aggregate(aggregation: Aggregation, property: CardNumericProperty? = null): DynamicAmount =
-            DynamicAmount.AggregateBattlefield(player, filter, aggregation, property, excludeSelf)
+            DynamicAmount.AggregateBattlefield(
+                player, filter, aggregation, property, excludeSelf, withinCollection = withinCollection
+            )
+
+        /** Only count objects in the supplied pipeline collection. */
+        fun within(cards: CollectionSlot): BattlefieldQuery = BattlefieldQuery(player, filter, excludeSelf, cards.key)
 
         fun count(): DynamicAmount = aggregate(Aggregation.COUNT)
 

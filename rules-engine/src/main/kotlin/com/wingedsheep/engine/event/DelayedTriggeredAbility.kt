@@ -153,7 +153,9 @@ data class DelayedTriggeredAbility(
     val stopPayerObject: com.wingedsheep.engine.state.ObjectRef? = null,
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
     /** Untap clock captured for a repeating trigger with a source-tapped expiry. */
-    val sourceUntapCount: Int? = null
+    val sourceUntapCount: Int? = null,
+    /** The original announcement, valid only for this particular visit to exile. */
+    val heldSpell: HeldSpell? = null
 ) {
     /** A player-specific "for as long as they have a counter" window ends on the first gap. */
     internal fun counterWindowEnded(state: GameState): Boolean {
@@ -163,6 +165,7 @@ data class DelayedTriggeredAbility(
     }
 
     fun sourceWindowEnded(state: GameState): Boolean =
+        (heldSpell != null && !state.isCurrentObject(heldSpell.exiled)) ||
         expiry == DelayedTriggerExpiry.WhileSourceTapped &&
             (!objectReferences.isCurrent(objectReferences.source, state) ||
                 !GrantDurationGate.sourceTapped(state, sourceId, sourceUntapCount))
@@ -196,3 +199,11 @@ fun DelayedTriggeredAbility.stopPayerFor(state: com.wingedsheep.engine.state.Gam
     if (named !in state.getBattlefield()) return null
     return state.projectedState.getController(named)
 }
+
+@kotlinx.serialization.Serializable
+data class HeldSpell(
+    val exiled: com.wingedsheep.engine.state.ObjectRef,
+    val card: com.wingedsheep.engine.state.components.identity.CardComponent,
+    val announcement: com.wingedsheep.engine.state.components.stack.SpellOnStackComponent,
+    val targets: com.wingedsheep.engine.state.components.stack.TargetsComponent?
+)

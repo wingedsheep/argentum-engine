@@ -274,6 +274,25 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Rampage', inPlay: 'A creature with rampage gets a bonus for each blocker beyond the first.' },
     ],
   },
+  TMP: {
+    tagline: 'Two races unfold on the same battlefield.',
+    setting: 'The Weatherlight pursues the stolen Legacy to Rath, where the Soltari and Dauthi are trapped between planes.',
+    gameplay: 'Creatures with shadow slip past ordinary blockers. Draft cheap attackers for the race or trade early and spend your spare mana on buyback spells.',
+    tips: [
+      'Count how many turns you have left against shadow before sending a ground creature into combat.',
+      'Check the other side of the table before casting Muscle Sliver. It pumps opposing Slivers too.',
+      'Buyback only returns a spell that resolves. If the target of Elvish Fury disappears, the spell goes to the graveyard.',
+    ],
+    tryIf: 'fast races, Slivers and repeatable spells',
+    power: 4, speed: 5, complexity: 4,
+    themes: ['aggro', 'flyers', 'bigThings'],
+    mechanics: [
+      { name: 'Shadow', inPlay: 'A creature with shadow can block or be blocked only by another creature with shadow.' },
+      { name: 'Buyback', inPlay: 'Pay extra as you cast a spell to return it to your hand as it resolves.' },
+      { name: 'Slivers', inPlay: 'Each Sliver shares its abilities with every Sliver on the battlefield, including opposing ones.' },
+      { name: 'Licids', inPlay: 'Tap a Licid to turn it into an Aura, then pay its end cost when you need a creature again.' },
+    ],
+  },
   WTH: {
     tagline: 'The top card of your graveyard can change your next play.',
     setting: 'Gerrard rejoins the crew of the Weatherlight to search for Captain Sisay, who has been taken to Rath.',

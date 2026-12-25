@@ -1,22 +1,14 @@
-package com.wingedsheep.mtg.sets.definitions.inv.cards
+package com.wingedsheep.mtg.sets.definitions.tmp.cards
 
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 
-/**
- * Crown of Flames
- * {R}
- * Enchantment — Aura
- * Enchant creature
- * {R}: Enchanted creature gets +1/+0 until end of turn.
- * {R}: Return this Aura to its owner's hand.
- */
 val CrownOfFlames = card("Crown of Flames") {
     manaCost = "{R}"
     colorIdentity = "R"
@@ -41,8 +33,9 @@ val CrownOfFlames = card("Crown of Flames") {
 
     metadata {
         rarity = Rarity.COMMON
-        collectorNumber = "142"
-        artist = "Christopher Moeller"
-        imageUri = "https://cards.scryfall.io/normal/front/5/a/5a46239c-3de7-48ca-8f5c-b51f307fd0e5.jpg?1562913336"
+        collectorNumber = "169"
+        artist = "William O'Connor"
+        flavorText = "It is the forge of kings."
+        imageUri = "https://cards.scryfall.io/normal/front/f/2/f2c82741-2869-41f9-82f4-6ed88756e2fd.jpg?1783946631"
     }
 }

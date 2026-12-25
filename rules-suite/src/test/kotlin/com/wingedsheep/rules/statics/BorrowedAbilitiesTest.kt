@@ -134,6 +134,25 @@ class BorrowedAbilitiesTest : RulesTest({
             })
             listOf(Keyword.FLYING, Keyword.TRAMPLE).map { k -> it has k } shouldBe listOf(true, false)
         }
+        fun shifter() = soul(KeywordCardPool.OPPOSING_CREATURES_WITH_DIFFERENT_NAME, KeywordFamily.COLOR_PROTECTION)
+        fact("creatures opponents control by another name") {
+            val shifter = shifter()
+            val it = you.controls(shifter)
+            you.controls(creature(1, 1, Keyword.TRAMPLE))
+            opponent.controls(shifter)
+            val angel = opponent.controls(creature(1, 1, Keyword.FLYING) { keywordAbility(KeywordAbility.protectionFrom(Color.RED)) })
+            listOf(Keyword.FLYING, Keyword.TRAMPLE).map { k -> it has k } shouldBe listOf(true, false)
+            illegal { opponent.casts(damageSpell(1, cost = "{R}"), it) }
+            opponent.does(angel) { Effects.Destroy(it) }
+            (it has Keyword.FLYING) shouldBe false
+        }
+        rule("102.3", "but not those a teammate does", players = 4, format = Format.TwoHeadedGiant()) {
+            val it = you.controls(shifter())
+            seats[1].controls(creature(1, 1, Keyword.FLYING))
+            (it has Keyword.FLYING) shouldBe false
+            seats[2].controls(creature(1, 1, Keyword.FLYING))
+            (it has Keyword.FLYING) shouldBe true
+        }
         rule("702.16a", "every variety of hexproof, landwalk and protection") {
             you.hasInGraveyard(creature(1, 1, Keyword.FORESTWALK) {
                 keywordAbility(KeywordAbility.protectionFrom(Color.RED))
