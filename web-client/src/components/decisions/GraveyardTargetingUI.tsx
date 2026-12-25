@@ -128,11 +128,11 @@ export function GraveyardTargetingUI({
   const isOptionalTarget = minTargets === 0
   const isMultiTarget = maxTargets > 1
   const sourceName = decision.context.sourceName ?? 'this ability'
-  // Targets chosen while casting belong to a spell, not a resolving trigger: "Cast X" / "Choose
+  // Targets chosen while casting belong to a spell or an activated ability: "Choose targets for X" / "Choose
   // None", where an optional trigger target reads "Resolve X" / "Decline Trigger".
   const isCasting = decision.context.phase === 'CASTING'
   const declineLabel = isCasting ? 'Choose None' : 'Decline Trigger'
-  const baseTitle = isOptionalTarget ? `${isCasting ? 'Cast' : 'Resolve'} ${sourceName}` : `Choose from ${pileNoun}`
+  const baseTitle = isOptionalTarget ? (isCasting ? `Choose targets for ${sourceName}` : `Resolve ${sourceName}`) : `Choose from ${pileNoun}`
   const title = totalRequirements > 1
     ? `${baseTitle} (${requirementIndex + 1}/${totalRequirements})`
     : baseTitle

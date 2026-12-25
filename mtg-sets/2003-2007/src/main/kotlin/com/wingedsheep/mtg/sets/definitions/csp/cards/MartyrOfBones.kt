@@ -46,6 +46,8 @@ val MartyrOfBones = card("Martyr of Bones") {
         effect = Effects.ForEachTarget(
             Effects.Move(EffectTarget.ContextTarget(0), Zone.EXILE)
         )
+        description = "{1}, Reveal X black cards from your hand, Sacrifice this creature: Exile up to X target " +
+            "cards from a single graveyard."
     }
 
     metadata {
