@@ -515,6 +515,8 @@ object AiReadingAudit {
                             ExpiringGrantWindow.exilesEntriesThisTurn(leaf) ||
                             // "Permanents enter tapped this turn" (Due Respect) the same way.
                             ExpiringGrantWindow.tapsEntriesThisTurn(leaf) ||
+                            // "It deals 2 damage instead this turn" (Equal Treatment) the same way.
+                            ExpiringGrantWindow.setsDamageThisTurn(leaf) ||
                             // "You can't lose the game this turn …" and a life floor for the turn
                             // (Angel's Grace) the same way: nothing until the damage that would end it.
                             ExpiringGrantWindow.shieldsFromLossThisTurn(leaf) ||
@@ -639,6 +641,7 @@ object AiReadingAudit {
                         // An entry-exile shield needs no hold (Mistcaller) — see exilesEntriesThisTurn.
                         ExpiringGrantWindow.exilesEntriesThisTurn(it) ||
                         ExpiringGrantWindow.tapsEntriesThisTurn(it) ||
+                        ExpiringGrantWindow.setsDamageThisTurn(it) ||
                         ExpiringGrantWindow.stealsEntriesThisTurn(it) ||
                         ExpiringGrantWindow.shieldsFromLossThisTurn(it) ||
                         // A flashback grant (Dralnu, Lich Lord) — see spentOnTheCastItGrants.
@@ -1325,7 +1328,12 @@ object AiReadingAudit {
     private fun needsNoIntent(leaf: Effect): Boolean {
         // Self-imposed combat and untap drawbacks change the simulated body directly.
         if (leaf is RemoveKeywordEffect && leaf.target == EffectTarget.Self && leaf.keyword == Keyword.FLYING.name) return true
-        if (leaf is GrantKeywordEffect && leaf.target == EffectTarget.Self && leaf.keyword == AbilityFlag.DOESNT_UNTAP.name) return true
+        if (leaf is GrantKeywordEffect && leaf.target == EffectTarget.Self &&
+            (leaf.keyword == AbilityFlag.DOESNT_UNTAP.name || leaf.keyword == AbilityFlag.ASSIGNS_NO_COMBAT_DAMAGE.name)
+        ) return true
+        // "Flip a coin until you lose a flip" (Crazed Firecat) only counts the wins; the effect that
+        // spends the count is a leaf of its own, read beside it.
+        if (leaf is com.wingedsheep.sdk.scripting.effects.FlipCoinsUntilLossEffect) return true
         // "Shuffle your library" on its own (Madblind Mountain, the Shadowmoor "-blind" lands) only
         // randomizes the controller's own draws — no target, nothing to answer, nothing to hold.
         // Inside a pipeline it is plumbing, and the gather and move around it still name the pipeline.

@@ -838,6 +838,14 @@ object TargetPolarityAnalyzer {
                     continue
                 }
             }
+            // "Target creature gains protection from each of the chosen colors" (Floating Shield): the
+            // body repeats per color on the same targets, so each slot reads as the body does.
+            if (space is IterationSpace.ChosenColorsOf || space is IterationSpace.ColorsOf) {
+                forRequirements((leaf as ForEachEffect).body, requirements, definitions, source).forEachIndexed { slot, reading ->
+                    if (reading != TargetPolarity.UNKNOWN) perSlot[slot] += reading
+                }
+                continue
+            }
             if (space is IterationSpace.TargetsOf) {
                 val iterated = requirements.indexOfFirst { it.id == space.group }
                 // "Target player shuffles up to three target cards from their graveyard into their
@@ -4012,7 +4020,7 @@ object TargetPolarityAnalyzer {
      * their holder; "doesn't untap", "can't become untapped" and DEFENDER are the Aura-lock shapes
      * and are bad. Anything else — flash, a casting keyword, an unrecognised flag — is unread.
      */
-    private fun keywordPolarity(name: String): TargetPolarity? {
+    internal fun keywordPolarity(name: String): TargetPolarity? {
         // "Gains protection from red" (Crimson Acolyte) is granted as `PROTECTION_FROM_RED`, the
         // scoped form of [Keyword.PROTECTION] — the same gift.
         if (name.uppercase().startsWith("PROTECTION_FROM_")) return TargetPolarity.BENEFICIAL
@@ -4710,6 +4718,8 @@ object TargetPolarityAnalyzer {
                     else -> false
                 }
             }) TargetPolarity.HARMFUL
+        // "Sacrifice this creature unless you discard a card" (Coral Net): the same tax in its pay-or-suffer form.
+        else if (CardIntentAnalyzer.sacrificesUnlessPaid(ability.effect)) TargetPolarity.HARMFUL
         else grantedEffectPolarity(
             ability.effect, listOfNotNull(ability.targetRequirement),
             if (damagesAnOpponent(ability.trigger, ability.binding)) OPPONENT_PLAYERS + THAT_PLAYER else OPPONENT_PLAYERS,

@@ -20,6 +20,7 @@ import com.wingedsheep.ai.engine.sidesFor
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.battlefield.GrantsCantLoseGameFromLifeComponent
 import com.wingedsheep.engine.state.components.battlefield.chosenSubtype
 import com.wingedsheep.engine.state.permissions.MayPlayPermission
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
@@ -71,15 +72,26 @@ object LifeDifferential : BoardFeature {
     }
 
     private fun sideLifeValue(state: GameState, side: List<EntityId>): Double {
-        if (state.delayedTriggers.isEmpty()) return state.lifePoolsOf(side).sumOf { lifeValue(it) }
+        // "You don't lose the game for having 0 or less life" (Transcendence): 0 life is then no
+        // loss, only the bottom of the scale, so blocking to stay above it is worth no creature.
+        fun value(life: Int) = if (life <= 0 && survivesAtZeroLife(state, side)) 0.0 else lifeValue(life)
+        if (state.delayedTriggers.isEmpty()) return state.lifePoolsOf(side).sumOf { value(it) }
         // A waiting step-based burn or drain is life already spent: the step will come. Pricing it
         // here is what makes paying to stop one (CR 116.2c — Quenchable Fire's {U}) read as worth
         // the mana, and what credits the caster with the second half of the spell.
         // One value per pool (CR 810.4): a shared Two-Headed Giant total owes every teammate's debt.
         return side.groupBy { state.teamLifeOwnerOf(it) }.entries.sumOf { (owner, members) ->
-            lifeValue(state.lifeTotal(owner) - members.sumOf { pendingDelayedLifeLoss(state, it) })
+            value(state.lifeTotal(owner) - members.sumOf { pendingDelayedLifeLoss(state, it) })
         }
     }
+
+    /** Whether a permanent of [side]'s unconditionally keeps it in the game at 0 or less life. */
+    internal fun survivesAtZeroLife(state: GameState, side: List<EntityId>): Boolean =
+        state.getBattlefield().any { id ->
+            val shield = state.getEntity(id)?.get<GrantsCantLoseGameFromLifeComponent>()
+            shield != null && shield.condition == null && state.projectedState.getController(id) in side &&
+                !state.projectedState.hasLostAllAbilities(id)
+        }
 
     /**
      * Public so a consumer that wants to price *anticipated* life loss can charge it at exactly

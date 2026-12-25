@@ -18,6 +18,7 @@ import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.mechanics.cost.isFreeManaPayment
 import com.wingedsheep.engine.handlers.effects.composite.asConditional
 import com.wingedsheep.engine.mechanics.layers.ActiveFloatingEffect
+import com.wingedsheep.engine.mechanics.layers.SerializableModification
 import com.wingedsheep.engine.mechanics.targeting.NumericTargetEquality
 import com.wingedsheep.sdk.scripting.values.CardNumericProperty
 import com.wingedsheep.engine.handlers.effects.player.VoteExecutor
@@ -1132,6 +1133,9 @@ class DecisionResponder(
         if (holdUnusablePumps && yesScore >= noScore && payoffIsUnspendable(state, yesResult, noResult, yesScore, noScore, playerId)) {
             return YesNoResponse(decision.id, false)
         }
+        if (yesScore == noScore && yesOnlySilencesOurCreature(state, yesResult, playerId)) {
+            return YesNoResponse(decision.id, false)
+        }
         if (yesScore >= noScore && yesOnlyDeclinesThePayment(state, decision)) {
             return YesNoResponse(decision.id, false)
         }
@@ -1142,6 +1146,19 @@ class DecisionResponder(
         }
         return YesNoResponse(decision.id, yesScore >= noScore)
     }
+
+    /**
+     * Whether yes leaves a creature of ours assigning no combat damage this turn — "any player may
+     * exile three cards from their graveyard. If a player does, this creature assigns no combat damage
+     * this turn" (Carrion Wurm), asked of the Wurm's own controller. Asked only on a tie: the leaf
+     * doesn't price the cards exiled, and it ties whenever an opponent is expected to stop the
+     * creature anyway, so yes used to win it and shut off our own attacker. Where yes buys something
+     * for the damage it gives up (Farrel's Zealot, Ophidian) it scores above no and is left alone.
+     */
+    private fun yesOnlySilencesOurCreature(state: GameState, yesResult: SimulationResult, playerId: EntityId): Boolean =
+        newExpiringCreatureGrants(state, yesResult.state, playerId).any {
+            it.effect.modification is SerializableModification.SetAssignsNoCombatDamage
+        }
 
     /**
      * How much better the cards yes brings back are than the ones no does, on [CardSelectionValue]'s

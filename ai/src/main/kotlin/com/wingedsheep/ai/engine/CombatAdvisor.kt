@@ -235,6 +235,9 @@ class CombatAdvisor(
     }
 
     companion object {
+        /** [expendableLife] of a player damage can't kill. */
+        private const val LIFE_BEYOND_DAMAGE = 1_000_000
+
         /**
          * Max engine simulations for blocking local search — now a **floor**, not a ceiling.
          *
@@ -531,7 +534,7 @@ class CombatAdvisor(
             return DeclareBlockers(playerId, emptyMap())
         }
 
-        val myLife = state.lifeTotal(playerId)
+        val myLife = expendableLife(state, playerId)
 
         // Build mandatory blocker base (preserved across all plans)
         val saved = legalAction.proposedBlockerAssignments.orEmpty()
@@ -1571,9 +1574,18 @@ class CombatAdvisor(
         }.keys
 
         // Life is one way to lose this combat; commander damage (CR 903.10a) is another.
-        val lethal = current.lifeTotal(playerId) <= 0 || current.getEntity(playerId)?.has<PlayerLostComponent>() == true
+        val lethal = expendableLife(current, playerId) <= 0 || current.getEntity(playerId)?.has<PlayerLostComponent>() == true
         return BlockPlanOutcome(baseScore + counterAttackBonus, losingBlockers, lethal)
     }
+
+    /**
+     * The life damage has to take before it kills [playerId]: their life total, or more than any
+     * combat deals while they don't lose the game at 0 or less life (Transcendence). Damage never
+     * kills them then, so no block is a chump made to survive it.
+     */
+    private fun expendableLife(state: GameState, playerId: EntityId): Int =
+        if (LifeDifferential.survivesAtZeroLife(state, state.sidesFor(playerId)?.mine ?: listOf(playerId))) LIFE_BEYOND_DAMAGE
+        else state.lifeTotal(playerId)
 
     /**
      * Check if unblocked damage would kill us — either this turn (immediate lethal)
@@ -2214,7 +2226,7 @@ class CombatAdvisor(
             postProjected.isCreature(entityId) &&
                 postCombat.getEntity(entityId)?.has<TappedComponent>() != true
         }
-        val myLife = postCombat.lifeTotal(playerId)
+        val myLife = expendableLife(postCombat, playerId)
         val stackOnTramplers = crackBackStress != null
         val nextTurnDamage = incomingNextTurnDamage(
             postCombat, postProjected, playerId, myBlockers, stackOnTramplers = stackOnTramplers,
