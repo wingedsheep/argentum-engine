@@ -146,7 +146,7 @@ class CardFramesTest : RulesTest({
             combatDamage()
             (guard.damage to opponent.life) shouldBe (2 to 20)
         }
-        rule("310.8c", "can't attack or block, even as a creature") {
+        rule("508.1a", "can't attack or block, even as a creature") {
             val siege = you.resolves(permanent("Battle — Siege") { startingDefense = 5 })
             you.does(siege) { Effects.BecomeCreature(it, 3, 3) }
             siege.isCreature shouldBe true
@@ -157,7 +157,7 @@ class CardFramesTest : RulesTest({
             attack(raider)
             illegal { block(siege to raider) }
         }
-        rule("310.11b", "without a back face is exiled when it is defeated, and stays there") {
+        rule("310.12b", "without a back face is exiled when it is defeated, and stays there") {
             val siege = you.resolves(permanent("Battle — Siege") { startingDefense = 1 })
             you.does(siege) { Effects.DealDamage(1, it) }
             resolve()

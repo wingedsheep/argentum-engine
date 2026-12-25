@@ -80,7 +80,7 @@ class ZoneReplacementTest : RulesTest({
             you.does(Effects.Discard(1))
             lost.zone shouldBe Zone.GRAVEYARD
         }
-        rule("707.10a", "exiled unless it was cast: a copy of a creature spell isn't, nor is a token") {
+        rule("707.10", "exiled unless it was cast: a copy of a creature spell isn't, nor is a token") {
             val moonlight = replacing(RedirectZoneChange(newDestination = Zone.EXILE, appliesTo = EventPattern.ZoneChangeEvent(filter = Filter.Creature.notCast(), to = Zone.BATTLEFIELD)))
             opponent.controls(moonlight)
             val bear = you.casts(creature(2, 2))

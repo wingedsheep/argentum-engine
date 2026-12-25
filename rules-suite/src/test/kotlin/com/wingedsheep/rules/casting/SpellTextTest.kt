@@ -98,6 +98,21 @@ class SpellTextTest : RulesTest({
             you.resolves(named)
             you.hand.size shouldBe 2
         }
+        rule("601.2i", "what was true as it was cast is still remembered by the permanent it becomes") {
+            val dragon = you.controls(creature(4, 4, type = "Creature — Dragon"))
+            you.casts(creature(2, 4) {
+                spell { captureAtCast("controlledDragon", Conditions.YouControl(Filter.Permanent.withSubtype("Dragon"))) }
+                triggeredAbility { trigger = Triggers.self.enters(); interveningIf = Conditions.CapturedAtCast("controlledDragon"); effect = gainLife() }
+            })
+            opponent.does(dragon) { Effects.Destroy(it) }
+            resolve()
+            you.life shouldBe 21
+        }
+        fact("counting the mana value of the other spells of the turn") {
+            you.resolves(spell(Effects.Nothing, "{3}"), paying = "{3}")
+            you.resolves(spell(Effects.GainLife(DynamicAmounts.totalManaValueOfSpellsCastThisTurn(excludeSelf = true)), "{1}"), paying = "{1}")
+            you.life shouldBe 23
+        }
     }
 
     section("Instead, if another cost was paid") {

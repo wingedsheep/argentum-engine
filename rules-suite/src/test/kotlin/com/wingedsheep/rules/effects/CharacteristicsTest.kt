@@ -222,7 +222,7 @@ class CharacteristicsTest : RulesTest({
             advanceToNextTurn()
             vault.subtypes.contains("Elf") shouldBe false
         }
-        rule("303.4d", "damage marked on something that is no longer a creature doesn't destroy it") {
+        rule("704.5g", "damage marked on something that is no longer a creature doesn't destroy it") {
             val totem = you.controls(artifact())
             you.does(totem) { Effects.BecomeCreature(it, 2, 2, addTypes = setOf("CREATURE")) }
             opponent.does(totem) { Effects.DealDamage(1, it) }
@@ -234,7 +234,7 @@ class CharacteristicsTest : RulesTest({
             (angel.isCreature to (angel has Keyword.FLYING)) shouldBe (false to false)
             opponent.controls(creature(1, 1)).stats shouldBe (2 to 2)
         }
-        rule("702.12b", "an ability gained before it loses all of them is lost too, one gained after isn't") {
+        rule("613.7", "an ability gained before it loses all of them is lost too, one gained after isn't") {
             val bear = you.controls(creature(2, 2))
             fun gains(life: Int) = you.does(bear) { Effects.GrantTriggeredAbility(TriggeredAbility.create(trigger = Triggers.self.dies(), effect = gainLife(life)), it, Duration.Permanent) }
             gains(1)
@@ -386,6 +386,22 @@ class CharacteristicsTest : RulesTest({
             you.activates(aura)
             resolve()
             elves.map { it.stats } shouldBe listOf(2 to 3, 2 to 3)
+        }
+        rule("611.2b", "an activated or static one, for as long as you control something, and not again after") {
+            val rock = you.controls(artifact())
+            val spy = you.controls(creature(2, 1) {
+                activatedAbility { cost = Costs.Free; val it = target(TargetFilter.Artifact)
+                    effect = Effects.GrantActivatedAbility(grantedActivatedAbility { cost = Costs.Free; effect = gainLife() }, it, Duration.WhileYouControlSource("Spy")) }
+            })
+            you.activates(spy, rock)
+            resolve()
+            you.activates(rock)
+            resolve()
+            you.life shouldBe 21
+            opponent.does(spy) { Effects.GainControl(it) }
+            illegal { you.activates(rock) }
+            you.does(spy) { Effects.GainControl(it) }
+            illegal { you.activates(rock) }
         }
     }
 

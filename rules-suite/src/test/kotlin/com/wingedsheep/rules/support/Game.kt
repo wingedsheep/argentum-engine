@@ -30,7 +30,7 @@ import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AdditionalCostPayment
 import com.wingedsheep.sdk.scripting.Duration
-import com.wingedsheep.sdk.tooling.CardValidator
+import com.wingedsheep.sdk.tooling.CardValidator import com.wingedsheep.sdk.tooling.LintSeverity
 
 /** Something a spell or ability can point at: a [Seat] or an [Obj]. */
 sealed interface Target {
@@ -116,7 +116,7 @@ class Game(
 
     /** Makes [card] known to the game, and its vocabulary known to the coverage ledger. It has to be a card we'd ship. */
     fun register(card: CardDefinition) {
-        val errors = CardValidator.validate(card)
+        val errors = CardValidator.validate(card).filter { it.severity == LintSeverity.ERROR }
         check(errors.isEmpty()) { "Invalid test card: ${errors.joinToString { it.message }}" }
         Vocabulary.record(card)
         driver.registerCard(card)

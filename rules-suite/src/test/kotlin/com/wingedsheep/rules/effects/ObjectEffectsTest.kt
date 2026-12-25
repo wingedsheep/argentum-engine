@@ -192,7 +192,7 @@ class ObjectEffectsTest : RulesTest({
             val new = you.resolves(creature(1, 1))
             listOf(bears[0], new).map { it.onBattlefield } shouldBe listOf(false, true)
         }
-        rule("610.3c", "exiled until something leaves, which has already left: not at all") {
+        rule("610.3b", "exiled until something leaves, which has already left: not at all") {
             val bear = opponent.controls(creature(2, 2))
             val jailer = you.casts(creature(1, 1) { triggeredAbility { trigger = Triggers.self.enters(); val it = target(TargetFilter.CreatureOpponentControls); effect = Effects.ExileUntilLeaves(it) } })
             resolveTop()
@@ -335,7 +335,7 @@ class ObjectEffectsTest : RulesTest({
                 land.zone shouldBe Zone.HAND
             }
         }
-        rule("111.4", "with abilities of their own: for mana, static, and prowess") {
+        rule("111.3", "with abilities of their own: for mana, static, and prowess") {
             you.resolves(instant { effect = Effects.CreateToken(1, 1, creatureTypes = setOf("Elf"),
                 activatedAbilities = listOf(grantedActivatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddMana(Color.GREEN) }),
                 staticAbilities = listOf(ModifyStats(1, 0, Group(Filter.Creature.youControl(), excludeSelf = true)))) })

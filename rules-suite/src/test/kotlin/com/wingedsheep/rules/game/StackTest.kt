@@ -115,6 +115,13 @@ class StackTest : RulesTest({
             you.casts(spell(gainLife()))
             opponent.canCast(counter) shouldBe true
         }
+        rule("601.2i", "a card cast from an opponent's graveyard was cast from a graveyard") {
+            you.controls(static(MayCastFromGraveyard(Filter.Any, fromAnyGraveyard = true)))
+            val theirs = opponent.hasInGraveyard(creature(1, 1) { triggeredAbility { trigger = Triggers.self.enters(); interveningIf = Conditions.WasCastFromZone(Zone.GRAVEYARD); effect = gainLife() } })
+            you.casts(theirs)
+            resolve()
+            you.life shouldBe 21
+        }
     }
 
     section("Abilities") {
@@ -152,6 +159,14 @@ class StackTest : RulesTest({
             val rock = you.controls(artifact { activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddMana(Color.RED) } })
             you.activates(rock)
             (stackSize to you.pool.red) shouldBe (0 to 1)
+        }
+        rule("608.2b", "do nothing at all once their only target is gone") {
+            val sorin = you.controls(artifact { activatedAbility { cost = Costs.Free; val it = target(TargetFilter.Creature); effect = Effects.DealDamage(1, it) then gainLife() } })
+            val bear = opponent.controls(creature(1, 1))
+            you.activates(sorin, bear)
+            opponent.does(bear) { Effects.Destroy(it) }
+            resolve()
+            you.life shouldBe 20
         }
     }
 })

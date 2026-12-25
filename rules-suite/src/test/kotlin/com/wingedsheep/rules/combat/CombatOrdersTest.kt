@@ -129,6 +129,16 @@ class CombatOrdersTest : RulesTest({
             illegal { block() }
             block(walls[1] to prey)
         }
+        rule("509.1c", "but nobody has to do what they can't, such as block a creature with flying") {
+            val hunter = you.controls(creature(3, 3, Keyword.FLYING))
+            val wall = opponent.controls(creature(0, 4))
+            you.does(hunter, wall) { attacker, blocker -> Effects.ForceBlock(blocker, attacker) }
+            attack(hunter)
+            advanceTo(Step.DECLARE_BLOCKERS)
+            block()
+            combatDamage()
+            opponent.life shouldBe 17
+        }
     }
 
     section("At a price") {
