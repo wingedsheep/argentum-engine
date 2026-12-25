@@ -37,6 +37,87 @@ class DamageTest : RulesTest({
             resolve()
             listOf(one.damage, other.damage) shouldBe listOf(1, 3)
         }
+        fact("a newly exiled card deals damage with deathtouch and gives its owner the life") {
+            val source = opponent.controls(creature(1, 1, Keyword.DEATHTOUCH, Keyword.LIFELINK))
+            you.does(source) { Effects.Destroy(it) }
+            val victim = wall(4)
+            you.resolves(instant {
+                val card = target(TargetFilter.CreatureInGraveyard)
+                val hit = target(TargetFilter.Creature)
+                effect = Effects.Pipeline {
+                    val exiled = moveTracked(gather(CardSource.Entity(card)), CardDestination.ToZone(Zone.EXILE))
+                    val from = exiled.asTarget
+                    run(Effects.DealDamage(DynamicAmounts.powerOf(from), hit, damageSource = from))
+                }
+            }, source, victim)
+            source.zone shouldBe Zone.EXILE
+            victim.inGraveyard shouldBe true
+            opponent.life shouldBe 21
+            you.life shouldBe 20
+        }
+        rule("120.1a", "an ability still exiles the card when its source can no longer be dealt damage") {
+            val card = opponent.hasInGraveyard(creature(2, 2, Keyword.LIFELINK))
+            val victim = you.controls(creature(1, 4) {
+                activatedAbility {
+                    cost = Costs.Free
+                    val chosen = target(TargetFilter.CreatureInGraveyard)
+                    effect = Effects.Pipeline {
+                        val from = moveTracked(gather(CardSource.Entity(chosen)), CardDestination.ToZone(Zone.EXILE)).asTarget
+                        run(Effects.DealDamage(2, EffectTarget.Self, damageSource = from))
+                    }
+                }
+            })
+            you.activates(victim, card)
+            opponent.does(victim) { Effects.BecomeArtifact(it) }
+            resolve()
+            card.zone shouldBe Zone.EXILE
+            victim.isCreature shouldBe false
+            victim.damage shouldBe 0
+            opponent.life shouldBe 20
+        }
+        fun Game.exiledAfterDying(keyword: Keyword): Obj {
+            val source = opponent.controls(creature(1, 1, keyword))
+            you.does(source) { Effects.Destroy(it) }
+            you.does(source) { Effects.Exile(it) }
+            return source
+        }
+        for (keyword in listOf(Keyword.INFECT, Keyword.WITHER)) {
+            rule("120.3d", "the owner of a card dealing damage from exile with $keyword puts the counters on a creature") {
+                val source = exiledAfterDying(keyword)
+                val victim = wall(4)
+                opponent.controls(enchantment {
+                    triggeredAbility {
+                        trigger = Triggers.a(creatures).getsCounters(CounterType.MINUS_ONE_MINUS_ONE, by = Player.You)
+                        effect = gainLife()
+                    }
+                })
+                you.does(source, victim) { from, to -> Effects.DealDamage(1, to, damageSource = from) }
+                victim.counters(CounterType.MINUS_ONE_MINUS_ONE) shouldBe 1
+                victim.damage shouldBe 0
+                opponent.life shouldBe 21
+            }
+        }
+        rule("120.3b", "the owner of a card dealing damage from exile with infect gives the poison counters") {
+            val source = exiledAfterDying(Keyword.INFECT)
+            opponent.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.a().getsCounters(CounterType.POISON, by = Player.You, orPlayer = true)
+                    effect = gainLife()
+                }
+            })
+            you.does(source, you) { from, to -> Effects.DealDamage(1, to, damageSource = from) }
+            you.counters(CounterType.POISON) shouldBe 1
+            you.life shouldBe 20
+            opponent.life shouldBe 21
+        }
+        fact("protection from a creature type prevents damage from a card of that type in exile") {
+            val source = opponent.hasInExile(creature(2, 2, type = "Creature — Gorgon"))
+            val shielded = you.controls(creature(3, 4) {
+                keywordAbility(KeywordAbility.Protection(ProtectionScope.Subtype("Gorgon")))
+            })
+            you.does(source, shielded) { from, to -> Effects.DealDamage(2, to, damageSource = from) }
+            shielded.damage shouldBe 0
+        }
         fact("each deals its power to the other") {
             val (three, one) = you.controls(creature(3, 9)) to opponent.controls(creature(1, 9))
             you.does(three, one) { a, b -> Effects.MutualDamage(a, b, CreatureStat.POWER) }

@@ -138,8 +138,14 @@ class DealDamageExecutor(
             is EffectTarget.PlayerRef -> context.resolvePlayerTargets(effect.target, state)
             else -> listOfNotNull(context.resolveTarget(effect.target, state))
         }
-        return recipients.map { recipient ->
-            val protectedDamage = effect.creatureDamageCantBePreventedOrRedirected && state.projectedState.isCreature(recipient)
+        val projected = state.projectedState
+        return recipients.mapNotNull { recipient ->
+            // A non-targeted recipient can stop being a creature before resolution (CR 120.1a).
+            val creature = projected.isCreature(recipient)
+            if (!creature && recipient !in state.turnOrder && !projected.isPlaneswalker(recipient) &&
+                !projected.isBattle(recipient)
+            ) return@mapNotNull null
+            val protectedDamage = effect.creatureDamageCantBePreventedOrRedirected && creature
             DamageReplacementChain.Instance(sourceId, recipient, amount,
                 cantBePrevented = effect.cantBePrevented || protectedDamage, cantBeRedirected = protectedDamage,
                 sourceRef = damageSourceRef, sourceSnapshot = sourceSnapshot)

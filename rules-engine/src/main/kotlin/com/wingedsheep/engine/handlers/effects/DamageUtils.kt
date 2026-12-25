@@ -26,6 +26,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.state.isFaceDownInExile
 import com.wingedsheep.engine.state.nameVisibleToAll
 import com.wingedsheep.engine.replacement.PendingReplacementRider
 import com.wingedsheep.engine.state.GameState
@@ -265,7 +266,7 @@ object DamageUtils {
                 newState, targetId, effectiveAmount, sourceId, isCombatDamage, causedLifeLoss = false, sourceSnapshot = sourceSnapshot
             )
             newState = givePoisonCounters(
-                newState, targetId, effectiveAmount, damageSourceController(newState, projected, sourceId, sourceSnapshot),
+                newState, targetId, effectiveAmount, damageResultPlayer(newState, projected, sourceId, sourceSnapshot),
                 events, zones.predicateEvaluator
             )
         } else if (lifeComponent != null) {
@@ -357,7 +358,7 @@ object DamageUtils {
                 // and, being a counter placement, they go through the placement replacements.
                 // A spell or a card off the battlefield has no projected controller; read it the way
                 // infect's poison does.
-                val witherPlacer = damageSourceController(newState, projected, sourceId, sourceSnapshot)
+                val witherPlacer = damageResultPlayer(newState, projected, sourceId, sourceSnapshot)
                 val witherCounters = ReplacementEffectUtils.applyCounterPlacementModifiers(
                     newState, targetId, CounterType.MINUS_ONE_MINUS_ONE, effectiveAmount,
                     placerId = witherPlacer, predicateEvaluator = zones.predicateEvaluator, byEffect = true
@@ -542,7 +543,7 @@ object DamageUtils {
                 val hasLifelink = sourceHasKeyword(state, projected, sourceId, Keyword.LIFELINK, snapshot) ||
                     (snapshot == null && sourceHasGrantedDamageKeyword(cardRegistry, state, sourceId, Keyword.LIFELINK))
                 if (!hasLifelink) return@mapNotNull null
-                damageSourceController(state, projected, sourceId, snapshot)?.let { it to dealt.sumOf { damage -> damage.amount } }
+                damageResultPlayer(state, projected, sourceId, snapshot)?.let { it to dealt.sumOf { damage -> damage.amount } }
             }
     }
 
@@ -798,9 +799,18 @@ object DamageUtils {
         sourceSnapshot: EntitySnapshot? = null
     ): Boolean {
         if (sourceSnapshot != null) return keyword.name in sourceSnapshot.keywords
-        if (projected.hasKeyword(sourceId, keyword)) return true
-        val lastKnown = state.getEntity(sourceId)?.get<LastKnownPermanentComponent>() ?: return false
-        return keyword.name in lastKnown.snapshot.keywords && sourceId !in state.getBattlefield()
+        if (projected.getProjectedValues(sourceId) != null) return projected.hasKeyword(sourceId, keyword)
+        val lastKnown = state.getEntity(sourceId)?.get<LastKnownPermanentComponent>()
+        if (lastKnown != null) return keyword.name in lastKnown.snapshot.keywords
+        if (state.logicalZone(sourceId)?.zoneType != Zone.EXILE) return false
+        return keyword.name in projected.offBattlefieldGrantedKeywords(state, sourceId) ||
+            exiledSourceCard(state, sourceId)?.baseKeywords?.contains(keyword) == true
+    }
+
+    /** A card exiled face down has no characteristics (CR 406.3a). */
+    internal fun exiledSourceCard(state: GameState, sourceId: EntityId): CardComponent? {
+        if (state.logicalZone(sourceId)?.zoneType != Zone.EXILE || isFaceDownInExile(state, sourceId)) return null
+        return state.getEntity(sourceId)?.get<CardComponent>()
     }
 
     /** Who [shield] sends the damage to: its fixed recipient, or the source's controller as the damage is dealt. */
@@ -824,6 +834,12 @@ object DamageUtils {
         val to = if (targetId in state.turnOrder) targetId else state.projectedState.getController(targetId)
         return from != to && from in pair && to in pair
     }
+
+    /** A card with no controller uses its owner to gain life or put counters on the recipient (CR 108.4a). */
+    private fun damageResultPlayer(
+        state: GameState, projected: ProjectedState, sourceId: EntityId, snapshot: EntitySnapshot?
+    ): EntityId? = damageSourceController(state, projected, sourceId, snapshot)
+        ?: snapshot?.ownerId ?: state.getEntity(sourceId)?.get<CardComponent>()?.ownerId
 
     /** The damage object's controller, using its frozen characteristics after departure. */
     internal fun damageSourceController(
