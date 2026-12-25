@@ -221,6 +221,15 @@ class CounterTest : RulesTest({
             illegal { you.activates(dear, paying = "{1}") }
             you.activates(dear, paying = "{2}")
         }
+        rule("701.44a", "exploring puts none on a creature that can't have them") {
+            val pure = you.controls(creature(2, 2) { countsEach(Triggers.self.getsCounters()); staticAbility { ability = CantReceiveCounters(Group.source()) } })
+            val spell = you.hasOnTopOfLibrary(creature(1, 1))
+            you.does(pure) { Effects.Explore(it) }
+            if (decision is YesNoDecision) yes() else if (decision != null) chooseOption(0)
+            resolve()
+            (pure.stats to you.counters(CounterType.ENERGY)) shouldBe ((2 to 2) to 0)
+            spell.onBattlefield shouldBe false
+        }
     }
 
     section("Moving and removing them") {

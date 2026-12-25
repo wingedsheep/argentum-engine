@@ -240,6 +240,15 @@ class CombatCombinationsTest : RulesTest({
             }, snake, giant)
             giant.inGraveyard shouldBe true
         }
+        rule("701.14b", "doesn't matter in a fight with something that has stopped being a creature") {
+            for (first in listOf(true, false)) {
+                val (snake, wall) = you.controls(creature(1, 1, Keyword.DEATHTOUCH)) to opponent.controls(creature(3, 9))
+                you.casts(instant { val a = target(TargetFilter.Permanent); val b = target(TargetFilter.Permanent); effect = Effects.Fight(a, b) }, snake, wall)
+                opponent.does(if (first) snake else wall) { Effects.BecomeArtifact(it, loseAllAbilities = false) }
+                resolve()
+                listOf(snake, wall).map { it.onBattlefield to it.damage } shouldBe List(2) { true to 0 }
+            }
+        }
     }
 
     section("Evasion") {

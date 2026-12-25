@@ -61,6 +61,17 @@ class ModalEffectTest : RulesTest({
             chooseTargets(wolf)
             listOf(bear, wolf).map { it.onBattlefield } shouldBe listOf(true, false)
         }
+        rule("700.2a", "two modes need two that can be chosen") {
+            val command = instant { modal(chooseCount = 2) {
+                mode("Gain") { effect = gainLife() }
+                mode("Destroy") { val t = target(TargetFilter.Creature); effect = Effects.Destroy(t) }
+            } }
+            val card = you.holds(command)
+            you.canCast(card) shouldBe false
+            illegal { you.casts(card) }
+            opponent.controls(creature(1, 1))
+            you.canCast(card) shouldBe true
+        }
     }
 
     section("Copies of a modal spell") {

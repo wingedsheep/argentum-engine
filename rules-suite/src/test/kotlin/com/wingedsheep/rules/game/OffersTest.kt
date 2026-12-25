@@ -6,11 +6,12 @@ import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
 import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import io.kotest.matchers.shouldBe
-import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
 
 /**
  * The moves a player is offered: only those that can be completed right now. That whatever is
@@ -106,5 +107,35 @@ class OffersTest : RulesTest({
         silenced("beam me up", keeping { beamMeUp("{1}") }) { you.controls(creature(1, 1)) }
         silenced("aftermath", split("{5}", "{1}", Keyword.AFTERMATH))
         silenced("\"you may cast this card from your graveyard\"", creature(1, 1, cost = "{1}") { staticAbility { ability = MayCastSelfFromZones(listOf(Zone.GRAVEYARD)) } })
+    }
+
+    section("In no way at all, unless the spell's own condition is met") {
+        val combat: SpellBuilder.() -> Unit = { castOnlyIf(Conditions.YouControl(Filter.Artifact)); effect = gainLife() }
+        fun Section.conditional(name: String, zone: Seat.(CardDefinition) -> Obj, text: CardBuilder.() -> Unit = {}, also: Game.() -> Unit = {}) = rule("601.3", name) {
+            repeat(6) { you.controls(wastes) }
+            also()
+            val spell = you.zone(sorcery("{5}", text = text, spell = combat))
+            offers(spell) shouldBe emptyList()
+            you.controls(artifact())
+            offers(spell).isNotEmpty() shouldBe true
+        }
+        val graveyard: Seat.(CardDefinition) -> Obj = { hasInGraveyard(it) }
+        val hand: Seat.(CardDefinition) -> Obj = { holds(it) }
+        conditional("from hand", hand)
+        conditional("overloaded", hand, { keywordAbility(KeywordAbility.overload("{1}")) })
+        conditional("for free", hand) { you.controls(static(MayCastWithoutPayingManaCost())) }
+        conditional("flashback", graveyard, { keywordAbility(KeywordAbility.flashback("{1}")) })
+        conditional("harmonize", graveyard, { keywordAbility(KeywordAbility.harmonize("{1}")) })
+        conditional("by a permission for the graveyard", graveyard) { you.controls(static(MayCastFromGraveyard(Filter.Any))) }
+        conditional("beam me up", graveyard, { beamMeUp("{1}") }) { you.controls(creature(1, 1)) }
+        conditional("from the top of the library", { hasOnTopOfLibrary(it) }) { you.controls(static(PlayFromTopOfLibrary)) }
+        rule("601.3", "from exile") {
+            repeat(6) { you.controls(wastes) }
+            val (spell, forest) = you.hasInExile(sorcery("{1}", spell = combat)) to you.hasInExile(land())
+            listOf(spell, forest).forEach { card -> you.does(card) { Effects.Pipeline { run(Effects.GrantMayPlayFromExile(gather(CardSource.ChosenTargets))) } } }
+            (offers(spell).size to offers(forest).map { it::class }) shouldBe (0 to listOf(PlayLand::class))
+            you.controls(artifact())
+            offers(spell).size shouldBe 1
+        }
     }
 })
