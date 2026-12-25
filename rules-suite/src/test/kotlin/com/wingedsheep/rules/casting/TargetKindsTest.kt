@@ -56,6 +56,25 @@ class TargetKindsTest : RulesTest({
         accepts("permanent or player", TargetPermanentOrPlayer()) { listOf(you, opponent, creature, planeswalker, artifact) }
         accepts("artifact or opponent", TargetPermanentOrPlayer(permanentFilter = TargetFilter.Artifact, opponentsOnly = true)) { listOf(opponent, artifact) }
         accepts("spell or permanent", TargetSpellOrPermanent()) { listOf(creature, planeswalker, artifact, spell) }
+        accepts("creature or spell", TargetObject(filter = TargetFilter.Creature.or(TargetFilter.SpellOnStack))) { listOf(creature, spell) }
+        fact("another creature, or another card in a graveyard: never the source itself") {
+            val medic = creature(1, 1) {
+                for (from in listOf(Zone.BATTLEFIELD, Zone.GRAVEYARD)) activatedAbility {
+                    cost = Costs.Free
+                    activateFromZone = from
+                    val it = target(TargetFilter(Filter.Creature, zone = from).other())
+                    effect = Effects.Exile(it)
+                }
+            }
+            val (one, other) = List(2) { you.controls(medic) }
+            illegal { you.activates(one, one) }
+            you.activates(one, other)
+            val (buried, neighbor) = List(2) { you.hasInGraveyard(medic) }
+            illegal { you.activates(buried, buried, index = 1) }
+            you.activates(buried, neighbor, index = 1)
+            resolve()
+            listOf(other, neighbor).map { it.zone } shouldBe List(2) { Zone.EXILE }
+        }
         rule("115.3", "another target can't be the first one again") {
             val (one, other) = List(2) { opponent.controls(creature(1, 9)) }
             val trail = instant {

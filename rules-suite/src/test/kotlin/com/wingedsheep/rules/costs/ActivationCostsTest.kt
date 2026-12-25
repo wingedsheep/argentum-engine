@@ -193,6 +193,10 @@ class ActivationCostsTest : RulesTest({
             val cards = List(3) { you.hasInGraveyard(land()) }
             you.activates(squirrel) { copy(costPayment = costs(exiling = cards)) }
             you.exile.size shouldBe 3
+            val food = you.does(Effects.CreateFood(1)).let { you.tokens.single() }
+            repeat(3) { you.hasInGraveyard(land()) }
+            you.activates(squirrel) { copy(costPayment = costs(sacrificing = listOf(food))) }
+            (food.onBattlefield to you.exile.size) shouldBe (false to 3)
         }
         fact("exiling the top card of your graveyard") {
             val (bottom, top) = List(2) { you.hasInGraveyard(land()) }

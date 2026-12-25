@@ -64,6 +64,14 @@ class CantBeatsCanTest : RulesTest({
         }
     }
 
+    section("Counters of one kind only") {
+        rule("101.2", "leaves the other kinds alone") {
+            val pure = you.controls(creature(2, 2) { staticAbility { ability = CantReceiveCounters(Group.source(), plusOne) } })
+            for (kind in listOf(plusOne, CounterType.CHARGE)) you.does(pure) { Effects.AddCounters(kind, 1, it) }
+            (pure.counters(plusOne) to pure.counters(CounterType.CHARGE)) shouldBe (0 to 1)
+        }
+    }
+
     section("Sacrificing something that can't be sacrificed") {
         val pawn = creature(1, 1) { staticAbility { ability = CantBeSacrificed(Group.source()) } }
         fun engine(cost: AbilityCost) = artifact { activatedAbility { this.cost = cost; effect = gainLife() } }
@@ -121,6 +129,24 @@ class CantBeatsCanTest : RulesTest({
             opponent.resolves(instant { target(TargetFilter.SpellOnStack); this.effect = effect }, sure)
             resolve()
             (you.life to sure.zone) shouldBe (21 to Zone.GRAVEYARD)
+        }
+    }
+
+    section("A spell that may be cast only if …, cast by its graveyard keyword") {
+        val keywords: Map<AlternativeCostType, CardBuilder.() -> Unit> = mapOf(
+            AlternativeCostType.FLASHBACK to { keywordAbility(KeywordAbility.flashback("{1}")) },
+            AlternativeCostType.HARMONIZE to { keywordAbility(KeywordAbility.harmonize("{1}")) },
+            AlternativeCostType.MAYHEM to { mayhem("{1}") },
+            AlternativeCostType.ESCAPE to { keywordAbility(KeywordAbility.escape("{1}", Costs.additional.ExileOtherCards(1))) },
+        )
+        for ((type, text) in keywords) rule("601.3", type.name.lowercase()) {
+            val card = you.holds(sorcery("{5}", text = text) { castOnlyIf(Conditions.YouControl(Filter.Artifact)); effect = gainLife() })
+            you.does(Effects.Discard(1))
+            val fuel = you.hasInGraveyard(land())
+            val with = via(type, costs(exiling = listOf(fuel)).takeIf { type == AlternativeCostType.ESCAPE })
+            illegal { you.casts(card, paying = "{1}", with = with) }
+            you.controls(artifact())
+            you.casts(card, paying = "{1}", with = with)
         }
     }
 

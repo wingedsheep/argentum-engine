@@ -381,6 +381,17 @@ class StackEffectsTest : RulesTest({
             resolve()
             listOf(first.zone, second.zone) shouldBe listOf(Zone.BATTLEFIELD, Zone.EXILE)
         }
+        rule("608.2b", "a copy whose target is gone ceases to exist, and doesn't resolve") {
+            val bear = opponent.controls(creature(1, 1))
+            val bolt = you.casts(targeting(TargetFilter.Creature) { Effects.Exile(it) then gainLife() }, bear)
+            you.casts(targeting(TargetFilter.SpellOnStack) { Effects.CopyTargetSpell(it, mayChooseNewTargets = false) }, bolt)
+            resolveTop()
+            you.does(bear) { Effects.Destroy(it) }
+            resolve()
+            (you.life to bear.zone) shouldBe (20 to Zone.GRAVEYARD)
+            you.graveyard.count { it == bolt } shouldBe 1
+            stackSize shouldBe 0
+        }
         fact("changed by whoever owns a chosen card") {
             opponent.hasOnTopOfLibrary(artifact("{5}"))
             you.controls(meddler {
