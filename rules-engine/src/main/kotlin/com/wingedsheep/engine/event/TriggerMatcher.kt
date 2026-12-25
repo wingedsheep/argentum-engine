@@ -1320,6 +1320,8 @@ class TriggerMatcher(
         if (event.keyword != trigger.keyword) return false
         if (binding == TriggerBinding.SELF && event.permanentId != sourceId) return false
         if (binding == TriggerBinding.OTHER && event.permanentId == sourceId) return false
+        val paidBy = trigger.paidBy
+        if (paidBy != null && !matchesPlayer(state, paidBy, event.controllerId, controllerId, sourceId)) return false
         return trigger.filter == GameObjectFilter.Any || predicateEvaluator.matches(
             state, state.projectedState, event.permanentId, trigger.filter,
             com.wingedsheep.engine.handlers.PredicateContext(controllerId = controllerId, sourceId = sourceId)

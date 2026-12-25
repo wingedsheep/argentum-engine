@@ -2242,14 +2242,15 @@ data class TrainedEvent(
 ) : GameEvent
 
 /**
- * The cost of a permanent's keyword ability was paid — today only echo's upkeep payment. Drives
- * "when this creature's echo cost is paid"
- * ([com.wingedsheep.sdk.scripting.EventPattern.KeywordCostPaidEvent], Shah of Naar Isle). Whatever
+ * The cost of a permanent's keyword ability was paid — echo's upkeep payment, or cumulative
+ * upkeep's. Drives "when this creature's echo cost is paid" (Shah of Naar Isle) and "whenever you pay
+ * this enchantment's cumulative upkeep" (Hibernation's End), both
+ * [com.wingedsheep.sdk.scripting.EventPattern.KeywordCostPaidEvent]. Whatever
  * the payment itself did (mana spent, a card discarded) has already emitted its own events.
  *
  * @property permanentId The permanent whose keyword cost was paid (the trigger's subject).
  * @property keyword The keyword whose cost it was.
- * @property controllerId The player whose ability asked for the payment.
+ * @property controllerId The player whose ability asked for the payment, and who paid it.
  */
 @Serializable
 @SerialName("KeywordCostPaidEvent")

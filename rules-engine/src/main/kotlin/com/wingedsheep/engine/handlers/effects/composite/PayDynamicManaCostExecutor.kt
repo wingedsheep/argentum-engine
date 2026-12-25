@@ -7,6 +7,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.registry.CardRegistry
+import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.scripting.effects.PayDynamicManaCostEffect
@@ -47,11 +48,12 @@ class PayDynamicManaCostExecutor(
             .resolvePlayerTarget(EffectTarget.PlayerRef(effect.payer), context, state)
             ?: context.controllerId
 
+        val cost = dynamicManaCost(amount, effect)
         return payManaCostFromPool(
-            state, playerId, dynamicManaCost(amount, effect), cardRegistry,
+            state, playerId, cost, cardRegistry,
             predicateEvaluator = dynamicAmountEvaluator.predicates,
             effectExecutor = effectExecutor,
-            cumulativeUpkeep = effect.cumulativeUpkeep
+            paymentContext = SpellPaymentContext.forResolutionCost(cost, effect.cumulativeUpkeep)
         )
     }
 

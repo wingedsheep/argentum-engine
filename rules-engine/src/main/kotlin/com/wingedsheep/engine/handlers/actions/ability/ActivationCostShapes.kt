@@ -1,6 +1,9 @@
 package com.wingedsheep.engine.handlers.actions.ability
 
 import com.wingedsheep.engine.core.ActivateAbility
+import com.wingedsheep.engine.mechanics.cost.CostDefinedX
+import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.AbilityCost
@@ -249,17 +252,39 @@ internal fun AbilityCost.extractDiscardXCost(): AbilityCost.DiscardX? =
         else -> null
     }
 
+/** Pull the [AbilityCost.RevealX] sub-cost ("Reveal X white cards from your hand") out of a cost. */
+internal fun AbilityCost.extractRevealXCost(): AbilityCost.RevealX? =
+    when (this) {
+        is AbilityCost.RevealX -> this
+        is AbilityCost.Composite -> costs.filterIsInstance<AbilityCost.RevealX>().firstOrNull()
+        else -> null
+    }
+
+/**
+ * The X a hand pick announces when [action] carries the pick but no X: a measured discard's mana
+ * value, or how many cards a [AbilityCost.RevealX] cost reveals — 0 with an empty hand, where there
+ * is nothing to ask. Null when this cost's pick doesn't announce X, or hasn't been made.
+ */
+internal fun AbilityCost.xAnnouncedByHandPick(state: GameState, action: ActivateAbility): Int? {
+    if (extractRevealXCost() != null && extractManaCost()?.hasX != true) {
+        val revealed = action.costPayment?.revealedCards.orEmpty()
+        val handEmpty = state.getZone(ZoneKey(action.playerId, Zone.HAND)).isEmpty()
+        return revealed.size.takeIf { it > 0 || handEmpty }
+    }
+    return CostDefinedX.announcedByDiscard(state, extractDiscardXCost(), action.costPayment?.discardedCards)
+}
+
 /**
  * Whether an activation with this cost chooses its controller targets *after* a cost pick that
  * announces X (CR 601.2b via CR 602.2b): a variable-permanents cost (Fabrication Foundry, Scrap
- * Welder), or a measured discard — "discard a card with mana value X" (Kozilek, the Great
- * Distortion) — with no `{X}` mana to fix X first. The enumerator, the validator and the
+ * Welder), or — with no `{X}` mana to fix X first — a measured discard, "discard a card with mana
+ * value X" (Kozilek, the Great Distortion), or "reveal X cards from your hand" (Martyr of Bones). The enumerator, the validator and the
  * activation's pauses all ask this one question, so a bare submission is offered, accepted and
  * then asked for its targets in the same cases.
  */
 internal fun AbilityCost.targetsFollowCostChoice(): Boolean =
     extractVariablePermanentsCost() != null ||
-        (extractDiscardXCost()?.count != null && extractManaCost()?.hasX != true)
+        ((extractDiscardXCost()?.count != null || extractRevealXCost() != null) && extractManaCost()?.hasX != true)
 
 /**
  * The X that [action]'s own targets announce when it names none, for an ability with exactly X

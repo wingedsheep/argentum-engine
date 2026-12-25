@@ -635,7 +635,7 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
 > `CostAtom`, leaving only their genuinely context-specific members on the wrapper
 > (`PayCost.OwnManaCost` / `PayCost.Choice`; `AdditionalCost`'s Behold / Blight / Forage / ChooseEntity
 > / per-target life / variable exile; `AbilityCost`'s `Free`, `Tap`/`Untap`, the X-variable costs
-> (`PayXLife`, `ExileXFromGraveyard`, `DiscardX`, `TapXPermanents`), the self-referential `SacrificeSelf` /
+> (`PayXLife`, `ExileXFromGraveyard`, `DiscardX`, `RevealX`, `TapXPermanents`), the self-referential `SacrificeSelf` /
 > `ExileSelf` / `ReturnSelfToHand` / `ExileGrantingPermanent`, counter-removal, `Loyalty`, `Composite`, and named mechanics
 > `Forage` / `Blight` / `Craft`). The `Costs.*` facades below are unchanged — they construct the right
 > `…Atom(CostAtom.X(…))` for you, so card authoring is identical. A *new* payable thing is one
@@ -815,6 +815,18 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
   validates a client-supplied `costPayment.discardedCards` (exactly X distinct matching hand cards)
   and is a real discard, so discard triggers fire. **Gix, Yawgmoth Praetor**: `Costs.Composite(
   Costs.Mana("{4}{B}{B}{B}"), Costs.DiscardX())` → exile the top X cards of target opponent's library.
+- `Costs.RevealX(filter = Any)` — **variable-count** "reveal X [white] cards from your hand"
+  (`AbilityCost.RevealX`), the stay-in-hand sibling of `Costs.DiscardX`: activating raises one
+  `SelectCardsDecision` over the matching hand cards and the number revealed becomes the ability's X
+  (`DynamicAmount.XValue`), whatever later happens to those cards. Revealing none is legal (X = 0), and
+  the question is asked even when nothing in the hand matches; only an empty hand skips it. A `{X}`
+  mana symbol fixes the count first. Payment reveals the cards to every player
+  (`CardsRevealedEvent`; they stay known in hand like any other revealed card) and validates
+  `costPayment.revealedCards`. With no `{X}` mana, **targets are chosen after the reveal**, so a target
+  count or bound may read X; targets sent before the pick are refused. **Martyr of Sands**:
+  `Costs.Composite(Costs.Mana("{1}"), Costs.RevealX(GameObjectFilter.Any.withColor(Color.WHITE)),
+  Costs.SacrificeSelf)`. **Martyr of Bones**: `targets(TargetFilter.CardInGraveyard, optional = true,
+  dynamicMaxCount = DynamicAmounts.xValue(), sameOwner = true)`.
 - `Costs.DiscardCardWithManaValueX(filter = Any)` — **measured** "discard a card with mana value X"
   (`AbilityCost.DiscardX(filter, xMeasure = TOTAL_MANA_VALUE, count = 1)`): the card count is
   printed and X is the discarded card's mana value (a `{X}` in its cost is 0). With no `{X}` mana the
@@ -4828,9 +4840,10 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   has a caster but no `ControllerComponent`). Pair it with the same `Chooser` on the upstream
   `SelectFromCollection`, or the opponent would be handed the picker too. The default
   `Chooser.Controller` is every non-iterated card.
-- `CastAnyNumberFromCollectionWithoutPayingCostEffect(from, payManaCost = false, maxCasts = null, maxTotalManaValue = null, playLands = false, insteadOfGraveyard = null, storeCastTo = null)`
+- `CastAnyNumberFromCollectionWithoutPayingCostEffect(from, payManaCost = false, maxCasts = null, maxTotalManaValue = null, playLands = false, insteadOfGraveyard = null, storeCastTo = null, fromLibrary = false)`
   lets the controller cast spells one at a time during resolution. Use **`castSpellsForFree(pool)`**
-  inside a pipeline. Gather eligible cards from exile, hand, graveyard or sideboard first.
+  inside a pipeline. Gather eligible cards from exile, hand, graveyard or sideboard first. A card in a
+  library is passed over unless the step is `castSpellsForFreeTracked(pool, fromLibrary = true)` (ripple casts straight from the revealed cards).
   The cast step skips lands. Apply any **per-card** limit upstream, as on Kotis, the Fangkeeper and
   Villainous Wealth. The controller may stop at any point. Uncast cards stay where they are
   with no permission to cast them later. Card-type timing restrictions are ignored. Each spell
@@ -6632,7 +6645,7 @@ with cards):
 | `run(effect)` | any other `Effect`, verbatim |
 | `castOneForFree(from, filter?, caster?, required?, showAllCards?, prompt?, selectedLabel?, remainderLabel?)` | Choose one castable face and cast it without paying its mana cost. The caster makes the choice. Optional by default. Set `required = true` to cast if able. |
 | `castSpellsForFree(from, maxCasts?, maxTotalManaValue?, insteadOfGraveyard?)` | Offer eligible spells one at a time. Combine a positive count, a nonnegative total mana value and a graveyard replacement independently. |
-| `castSpellsForFreeTracked(…)` | Same options, returning a fresh collection of spells cast in order, empty if none. |
+| `castSpellsForFreeTracked(…, fromLibrary = false)` | Same options, returning a fresh collection of spells cast in order, empty if none. `fromLibrary = true` casts cards still in the library. |
 | `runStoringCollection { key -> effect }` / `runStoringNumber { … }` / `runStoringChoice { … }` | a non-step effect that *writes* a slot under the key it is handed (`Effects.DestroyAll(filter, storeDestroyedAs = it)`, `Patterns.Exile.impulse(…, storeAs = it)`, `Effects.FlipCoins(…, storeHeadsAs = it)`), returning the typed handle |
 
 **`triggerCaptured`** — the collection a **batch trigger** already seeded for this resolution: the
@@ -9908,7 +9921,7 @@ spellsOnly, abilitiesOnly, firstTimeEachTurn, includeSpellTargets, players, ofBa
 targetsOnlyIt)`,
 `getsCounters(type?, by?, firstTimeEachTurn?, batch?, orPlayer?)`, `losesCounters(type?, lastRemoved?,
 byDamagePrevention?, by?, perCounter?)`, `trains()`, `evolves()`, `champions()`, `crews()`, `saddles()`, `becomesCrewed()`, `becomesSaddled()`,
-`becomesRenowned()`, `becomesMonstrous()`, `keywordCostPaid(keyword)`, `becomesPlotted()`, `explores(revealed?)`, `connives()`, `becomesAttached(to,
+`becomesRenowned()`, `becomesMonstrous()`, `keywordCostPaid(keyword, by?)`, `becomesPlotted()`, `explores(revealed?)`, `connives()`, `becomesAttached(to,
 controller)`, `becomesUnattached(from, controller)`, `controlChanges(direction, toOpponent?)`,
 `isCast()`, `isCycled()`, `isDiscarded()`, `isSacrificed()`, `doorUnlocked()`, and on `attached`
 only, `beginningOf(step)` (the enchanted creature's controller's step) and
@@ -11545,12 +11558,16 @@ Triggers.you.casts(GameObjectFilter.Noncreature or
   per permanent object — the designation is sticky and renown's intervening-`if` blocks a repeat —
   so there is no "first time each turn" axis. This is the *moment it flips*; the standing state is
   `Conditions.SourceIsRenowned` / `.renowned()`.
-- `Triggers.<subject>.keywordCostPaid(keyword)` — the cost of a permanent's keyword ability is paid.
-  SELF with `Keyword.ECHO` = "when this creature's echo cost is paid" (Shah of Naar Isle). Backed by
+- `Triggers.<subject>.keywordCostPaid(keyword, by = null)` — the cost of a permanent's keyword ability is paid.
+  SELF with `Keyword.ECHO` = "when this creature's echo cost is paid" (Shah of Naar Isle). SELF with
+  `Keyword.CUMULATIVE_UPKEEP, by = Player.You` = "whenever you pay this enchantment's cumulative upkeep"
+  (Hibernation's End): it fires once per payment, not once per age counter. `by` is the player who must have
+  paid; "you" stops matching if the permanent changed controllers with the upkeep trigger on the stack. Backed by
   `EventPattern.KeywordCostPaidEvent` + the engine `KeywordCostPaidEvent`, with the permanent as the
   triggering entity. It watches the payment, so a paid {0} fires it and a declined cost doesn't. Only
-  keywords whose builder marks its `PayOrSuffer` with `keyword` fire it — the engine runs the internal
-  `EmitKeywordCostPaidEventEffect(keyword)` once it is paid, a `FreeKeywordCosts` {0} included. Today that is `echo(…)`.
+  keywords whose builder announces its payment with the internal `EmitKeywordCostPaidEventEffect(keyword)` fire
+  it: `echo(…)`, which marks its `PayOrSuffer` with `keyword` (a `FreeKeywordCosts` {0} included), and every
+  cumulative upkeep builder.
 - `Triggers.<subject>.becomesMonstrous()` — a permanent gains the monstrous designation
   (CR 701.37b) when a monstrosity ability resolves on it. SELF = "when this creature becomes
   monstrous" (Ember Swallower). Backed by `EventPattern.BecameMonstrousEvent` + the engine
@@ -15897,9 +15914,12 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
     grant. Storm (like conspire, casualty and replicate) also works on a **permanent spell**: its `StormCopyEffect`
     carries `spellEffect = null`, each copy resolves into a token permanent (CR 707.10f), and an Aura's enchant
     target is one of the spell's targets, so each copy may choose a new host — **Amphibian Downpour** is just
-    `keywords(FLASH, STORM)` + `auraTarget` + its statics. (Cascade-style granted keywords are instead modelled as a `youCastSpell(...)`-triggered `Effects.Cascade`
+    `keywords(FLASH, STORM)` + `auraTarget` + its statics. (Cascade can also be modelled as a `youCastSpell(...)`-triggered `Effects.Cascade`
     on the granter — see **Quandrix, the Proof** / Wildsear, Scouring Maw — since cascade is a cast trigger, not a
     cost keyword.)
+  - **RIPPLE** adds one ripple trigger for each matching grant, with that grant's `keywordParameter` as its N
+    (`GrantedKeywordResolver.grantParameters`), next to any the spell prints — **Thrumming Stone** =
+    `GrantKeywordToOwnSpells(RIPPLE, GameObjectFilter.Any, keywordParameter = 4)`.
   - **REBOUND** is read as the spell resolves (`NonPermanentSpellResolver.spellHasRebound`) — **Cast Through Time** =
     `GrantKeywordToOwnSpells(REBOUND, InstantOrSorcery)`; see the Rebound entry.
   - **Damage keywords on the spell object** (LIFELINK, DEATHTOUCH) — the noncombat-damage path
@@ -17841,20 +17861,27 @@ MacCready, Lamplight Mayor (granted).
   Display-only keyword; wire it with the `card { cumulativeUpkeep(ManaCost.parse("{1}")) }` builder helper, which
   composes one triggered ability per call: `Triggers.you.beginningOf(UPKEEP)` with the CR 702.24a intervening if
   `Conditions.SourceInZone(BATTLEFIELD)` → `AddCounters(CounterType.AGE, 1, Self)` then `MayPay(PayDynamicMana(
-  countersOn(Self, AGE) × perCounter, color), then = Nothing, otherwise = SacrificeTarget(Self))`. The total is
+  countersOn(Self, AGE) × perCounter, color), then = EmitKeywordCostPaidEventEffect(CUMULATIVE_UPKEEP), otherwise = SacrificeTarget(Self))`. The total is
   counted at resolution, after the new counter, and paid all-or-nothing; an unaffordable total skips straight to
   the sacrifice. Multiple calls trigger separately and each counts every age counter (CR 702.24b).
-  The helper accepts generic and colored mana in any combination: it pays
+  Every form below announces a payment once: "whenever you pay this enchantment's cumulative upkeep" is
+  `Triggers.self.keywordCostPaid(Keyword.CUMULATIVE_UPKEEP, by = Player.You)` (Hibernation's End).
+  The helper accepts generic, colored, hybrid and snow (`{S}`) mana in any combination: it pays
   `Effects.PayDynamicMana(ageCounters, costPerUnit = cost)`, the entire cost once per age counter.
   Firestorm Hellkite with two age counters requires two blue and two red mana in one payment.
+  For a printed choice such as "Cumulative upkeep {G} or {W}", pass one hybrid pip and the printed wording:
+  `cumulativeUpkeep(ManaCost.parse("{G/W}"), costText = "{G} or {W}")`. The color is chosen separately for each
+  age counter (Arctic Nishoba).
   For a token, pair `Keyword.CUMULATIVE_UPKEEP` with
   `triggeredAbilities = listOf(cumulativeUpkeepAbility(ManaCost.parse("{G}")))` (Splintering Wind).
   For a separate targeted trigger when the mana cost goes unpaid, supply
   `cumulativeUpkeep(ManaCost.parse("{2}")) { age -> … }`. The engine stores the age count before
   the sacrifice and asks for targets for the new trigger (Heart of Bogardan).
-  For nonmana payments, use `cumulativeUpkeep(cost: Effect, costText, whenUnpaid, canPay)`.
-  For a life payment per age counter use `cumulativeUpkeepLife(life = 2)` (Glacial Chasm).
+  For a life payment per age counter use `cumulativeUpkeepLife(life = 2)` (Glacial Chasm), or
+  `cumulativeUpkeepLifeAbility(1)` for the ability granted to another permanent (Decomposition).
   Supply `mana` too when the same payment includes mana.
+  "Cumulative upkeep—Sacrifice a creature." is `cumulativeUpkeepSacrifice(GameObjectFilter.Creature, "Sacrifice a
+  creature")`: only permanents that can be sacrificed count towards affording it (Phyrexian Soulgorger, Polar Kraken).
   For other nonmana payments, use `cumulativeUpkeep(cost: Effect, costText, whenUnpaid, canPay)`.
   Build `cost` for the whole payment from `DynamicAmounts.countersOnSelf(CounterType.AGE)`.
   Optional `canPay` checks whether the entire cost can be paid after the age counter is added.
@@ -18062,6 +18089,24 @@ MacCready, Lamplight Mayor (granted).
   `Any.withSubtype("Spirit").manaValueAtMost(n).ownedByYou()` in the graveyard → `Effects.ReturnToHand`. The dying
   permanent is already in the graveyard when the target is chosen, so a Spirit whose own mana value is N or less can
   return itself. Each call is a separate trigger, so multiple instances trigger separately (CR 702.46b).
+- `Recover` — "Recover [cost] (When a creature is put into your graveyard from the battlefield, you may pay [cost].
+  If you do, return this card from your graveyard to your hand. Otherwise, exile this card.)" (CR 702.59, Coldsnap;
+  Krovikan Rot). Display-only keyword; wire it with `card { recover(ManaCost.parse("{1}{B}{B}")) }`, or
+  `recover(cost: Effect, costText: String)` for any other payment `Effects.MayPay` takes — Garza's Assassin's
+  "Recover—Pay half your life, rounded up." is `recover(Effects.PayDynamicLife(DynamicAmounts.lifeTotal(Player.You)
+  divRoundedUp 2), "Pay half your life, rounded up")`. It composes `Triggers.a(Creature.ownedByYou()).dies()` with
+  `triggerZone = GRAVEYARD` → `MayPay(cost, then = Move(Self, HAND), otherwise = Move(Self, EXILE))`, both moves
+  `fromZone = GRAVEYARD`; an unaffordable cost skips straight to the exile. Any "whenever … dies" ability that works
+  from the graveyard needs its card there *before* the creature dies: it misses a creature dying alongside it, and one
+  destroyed by the resolving spell that is only then put into the graveyard.
+- `Ripple` — "Ripple N (When you cast this spell, you may reveal the top N cards of your library. You may cast spells
+  with the same name as this spell from among those cards without paying their mana costs. Put the rest on the bottom
+  of your library.)" (CR 702.60, Coldsnap; Surging Flame). Display-only numeric keyword; wire it with `card { ripple(n) }`,
+  which adds `KeywordAbility.Numeric(RIPPLE, n)` plus a `Triggers.self.isCast()` trigger running
+  `Patterns.Mechanic.ripple(n)`: `May` → reveal the top N → `sharingNameWith(TriggeringEntity)` →
+  `castSpellsForFreeTracked(fromLibrary = true)` → the rest to the bottom in an order you choose. Each call is a separate
+  trigger (CR 702.60b). The name is the one the spell was cast with, so countering the spell first changes nothing, and
+  either half of a matching split card may be cast. To give it to other spells, see `GrantKeywordToOwnSpells`.
 - `Job select` — "Job select (When this Equipment enters, create a 1/1 colorless Hero creature token, then attach
   this to it.)" (Final Fantasy). Equipment keyword; display-only. Wire it with the `card { jobSelect() }` builder
   helper, which adds the keyword plus an `EntersBattlefield` triggered ability composing two existing primitives

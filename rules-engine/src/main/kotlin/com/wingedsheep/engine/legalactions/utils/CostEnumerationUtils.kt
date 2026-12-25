@@ -792,6 +792,15 @@ class CostEnumerationUtils(
             }
         }
 
+        // Cap by the hand cards a RevealX cost could reveal, when a `{X}` mana symbol makes this an
+        // X-picker ability.
+        val revealXCosts = when (abilityCost) {
+            is AbilityCost.Composite -> abilityCost.costs.filterIsInstance<AbilityCost.RevealX>()
+            is AbilityCost.RevealX -> listOf(abilityCost)
+            else -> emptyList()
+        }
+        revealXCosts.forEach { cost -> maxX = minOf(maxX, findDiscardTargets(state, playerId, cost.filter).size) }
+
         // Cap by the counters available for any X-valued counter-removal cost. Use projected
         // battlefield characteristics so animated/type-changing permanents are included correctly.
         val removeXAtoms = when (abilityCost) {

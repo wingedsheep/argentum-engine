@@ -607,5 +607,7 @@ data class CastAnyNumberFromCollectionContinuation(
      * it under this name to the next frame.
      */
     val storeCastTo: String? = null,
+    /** Cards still in their owner's library may be cast from there (ripple). */
+    val fromLibrary: Boolean = false,
 ) : AnswerContinuation
 

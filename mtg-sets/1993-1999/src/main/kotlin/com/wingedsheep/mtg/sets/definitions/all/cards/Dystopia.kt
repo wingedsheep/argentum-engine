@@ -1,19 +1,13 @@
 package com.wingedsheep.mtg.sets.definitions.all.cards
 
 import com.wingedsheep.sdk.core.Color
-import com.wingedsheep.sdk.core.CounterType
-import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
-import com.wingedsheep.sdk.core.Zone
-import com.wingedsheep.sdk.dsl.Conditions
-import com.wingedsheep.sdk.dsl.Costs
-import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.cumulativeUpkeepLife
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.SacrificeSelfEffect
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -26,18 +20,7 @@ val Dystopia = card("Dystopia") {
         "At the beginning of each player's upkeep, that player sacrifices a green or white permanent of " +
         "their choice."
 
-    keywords(Keyword.CUMULATIVE_UPKEEP)
-
-    triggeredAbility {
-        trigger = Triggers.you.beginningOf(Step.UPKEEP)
-        interveningIf = Conditions.SourceInZone(Zone.BATTLEFIELD)
-        effect = Effects.AddCounters(CounterType.AGE, 1, EffectTarget.Self) then
-            Effects.PayOrSuffer(
-                cost = Costs.pay.PayDynamicLife(DynamicAmounts.countersOnSelf(CounterType.AGE)),
-                suffer = SacrificeSelfEffect
-            )
-        description = "Cumulative upkeep—Pay 1 life."
-    }
+    cumulativeUpkeepLife(1)
 
     triggeredAbility {
         trigger = Triggers.anyPlayer.beginningOf(Step.UPKEEP)

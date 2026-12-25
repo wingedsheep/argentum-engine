@@ -1419,73 +1419,13 @@ class ManaPaymentContinuationResumer(
         val xCost = genericMana(chosenX) + continuation.additionalManaCost.withXAs(chosenX)
         if (xCost.isEmpty()) return runMayPayXEffect(state, continuation, 0, emptyList(), checkForMore)
 
-        // Auto-tap sources for the payment
-        val playerId = continuation.playerId
-        val playerEntity = state.getEntity(playerId)
-            ?: return ExecutionResult.error(state, "Paying player not found")
-
-        val manaPoolComponent = playerEntity.get<ManaPoolComponent>()
-            ?: return ExecutionResult.error(state, "Player has no mana pool")
-
-        val manaPool = ManaPool(
-            manaPoolComponent.white,
-            manaPoolComponent.blue,
-            manaPoolComponent.black,
-            manaPoolComponent.red,
-            manaPoolComponent.green,
-            manaPoolComponent.colorless,
-            restrictedMana = manaPoolComponent.restrictedMana,
-            snowMana = manaPoolComponent.snowMana,
-            manaUnits = manaPoolComponent.manaUnits,
-            snowColorless = manaPoolComponent.snowColorless
-        ).withSpendingColors(state, playerId)
-
-        // Try to pay from floating mana first, then tap sources for the rest
-        val paymentContext = SpellPaymentContext.forResolutionXCost(continuation.additionalManaCost)
-        val partialResult = manaPool.payPartial(xCost, paymentContext)
-        val remainingCost = partialResult.remainingCost
-        var currentPool = manaPool
-        var currentState = state
-        val events = mutableListOf<GameEvent>()
-
-        if (!remainingCost.isEmpty()) {
-            val manaSolver = services.manaSolver
-            val solution = manaSolver.solve(currentState, playerId, remainingCost, spellContext = paymentContext)
-                ?: return ExecutionResult.error(state, "Cannot pay mana cost")
-
-            for (source in solution.sources) {
-                val (tappedState, tapEvents) = services.manaAbilitySideEffectExecutor.tapForManaPayingLife(currentState, source.entityId, playerId, solution.manaProduced[source.entityId])
-                currentState = tappedState
-                events.addAll(tapEvents)
-            }
-
-            for ((_, production) in solution.manaProduced) {
-                currentPool = currentPool.addProduction(production, coloredAmount = 1)
-            }
-        }
-
-        // Deduct the cost from the pool
-        val newPool = currentPool.pay(xCost, paymentContext)
-            ?: return ExecutionResult.error(state, "Cannot pay mana cost after auto-tap")
-
-        currentState = currentState.updateEntity(playerId) { container ->
-            container.with(
-                ManaPoolComponent(
-                    white = newPool.white,
-                    blue = newPool.blue,
-                    black = newPool.black,
-                    red = newPool.red,
-                    green = newPool.green,
-                    colorless = newPool.colorless,
-                    restrictedMana = newPool.restrictedMana,
-                    snowMana = newPool.snowMana,
-                    manaUnits = newPool.manaUnits,
-                    snowColorless = newPool.snowColorless
-                )
-            )
-        }
-
-        return runMayPayXEffect(currentState, continuation, chosenX, events, checkForMore)
+        val paid = payManaCostFromPool(
+            state, continuation.playerId, xCost, services.cardRegistry,
+            predicateEvaluator = predicateEvaluator, effectExecutor = services.effectExecutorRegistry::execute,
+            paymentContext = SpellPaymentContext.forResolutionXCost(continuation.additionalManaCost)
+        )
+        if (paid.error != null) return paid.toExecutionResult()
+        return runMayPayXEffect(paid.state, continuation, chosenX, paid.events, checkForMore)
     }
 
     /** Run a paid "you may pay {X}" gate's inner effect with the paid X bound into its context. */

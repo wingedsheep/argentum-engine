@@ -197,16 +197,6 @@ class DeathAndLeaveTriggerDetector(
     }
 
     /**
-     * Whether battlefield departure [a] happened in the same event as [b] or an earlier one. Events are
-     * numbered in order; one that doesn't say which it was is taken as simultaneous, as in [sameEvent].
-     */
-    internal fun leftNoLaterThan(a: ZoneChangeEvent, b: ZoneChangeEvent): Boolean {
-        val event = a.lastKnown?.lookBackGrants?.event ?: return true
-        val other = b.lastKnown?.lookBackGrants?.event ?: return true
-        return event <= other
-    }
-
-    /**
      * "Whenever one or more counters are removed from this" (Chandra, Fire Artisan) on a permanent
      * that left the battlefield later in the same batch — combat damage takes a planeswalker's last
      * loyalty and the combat-damage step applies the SBA that puts it into the graveyard before
