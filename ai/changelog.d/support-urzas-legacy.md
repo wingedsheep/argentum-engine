@@ -1,0 +1,1 @@
+- #TBD Draft bots have ratings for all 143 Urza’s Legacy cards and deck plans for all ten color pairs. The AI recognizes group attack requirements such as Viashino Bey’s.

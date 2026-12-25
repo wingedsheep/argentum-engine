@@ -449,6 +449,32 @@ object SetArchetypes {
                     "Redirect damage from Warrior en-Kor to Wall of Blossoms. Grow your attackers with Spike counters and cash in a doomed Sliver for life."),
             )
         ),
+        "ULG" to SetSynergies(
+            setCode = "ULG",
+            setName = "Urza's Legacy",
+            archetypes = listOf(
+                Archetype("Wings and Wards", listOf(Color.WHITE, Color.BLUE),
+                    "Protect your fliers with Mother of Runes. Hold back Sustainer of the Realm when you need a larger blocker."),
+                Archetype("Echo Value", listOf(Color.BLUE, Color.BLACK),
+                    "Find a card with Raven Familiar. Sacrifice it to Phyrexian Broodlings before paying echo."),
+                Archetype("Last Shots", listOf(Color.BLACK, Color.RED),
+                    "Use Ghitu Slinger and Bone Shredder to clear blockers. Get them back with Unearth for a second pass."),
+                Archetype("Trampling Rush", listOf(Color.RED, Color.GREEN),
+                    "Give Pygmy Pyrosaur trample with Rancor. Pump it after blockers are declared to push damage through."),
+                Archetype("Land Ambush", listOf(Color.GREEN, Color.WHITE),
+                    "Animate Treetop Village before declaring attackers. Hope and Glory can untap it and a second attacker after blocks."),
+                Archetype("Recurring Sacrifices", listOf(Color.WHITE, Color.BLACK),
+                    "Gain life with Radiant’s Dragoons and spend it on Phyrexian Reclamation to reuse your echo creatures."),
+                Archetype("Tap and Untap", listOf(Color.BLUE, Color.RED),
+                    "Tap Goblin Medics by attacking. Use Snap to return a blocker and untap two lands for another spell."),
+                Archetype("Squirrel Supply", listOf(Color.BLACK, Color.GREEN),
+                    "Feed spare Squirrels to Phyrexian Broodlings. Unearth Yavimaya Granger to find another land."),
+                Archetype("First Strike", listOf(Color.RED, Color.WHITE),
+                    "Use Knighthood to threaten first strike, then spend spare mana on Ghitu War Cry after blockers are declared."),
+                Archetype("Open Mana", listOf(Color.GREEN, Color.BLUE),
+                    "Pass with mana for Miscalculation. If your opponent holds back, cast Simian Grunts at the end of their turn."),
+            )
+        ),
         "USG" to SetSynergies(
             setCode = "USG",
             setName = "Urza's Saga",

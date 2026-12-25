@@ -1,5 +1,6 @@
 package com.wingedsheep.ai.engine.knowledge
 
+import com.wingedsheep.sdk.scripting.CostGating
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.ReplaceDamageWith
 import com.wingedsheep.sdk.scripting.ReplaceLandManaColor
@@ -918,7 +919,7 @@ object CardIntentAnalyzer {
      * step" — is left out, as a gate's cost is.
      */
     private fun readingLeaves(effect: Effect, requirements: List<TargetRequirement> = emptyList()): List<Effect> {
-        val leaves = EffectWalker.payoffLeaves(effect)
+        val leaves = EffectWalker.payoffLeaves(effect).map(EffectWalker::targetGroupMember)
         // "Exile target creature you control. Return it at the beginning of the next end step"
         // (Liberate, Niko): a blink of ours too, only slower — [DELAYED_BLINK], not removal. Aimed at
         // anyone's creature (Galepowder Mage, Otherworldly Journey, Long Road Home) it still takes a
@@ -3172,7 +3173,7 @@ object CardIntentAnalyzer {
 
     /**
      * "Target player shuffles their graveyard into their library" (Quest for Ancient Secrets,
-     * Cranial Archive, Clear the Mind): a target player's whole graveyard gathered and shuffled
+     * Clear the Mind, Repopulate): all or a subset of a target player's graveyard shuffled
      * into that same player's library. Named on ourselves it is the refill [refilledOwnGraveyards]
      * reads — [IntentTag.RECURSION]; named on an opponent it takes away every card their
      * recursion wanted — [IntentTag.GRAVEYARD_HATE], as the per-card spelling reads (Memory's
@@ -3184,8 +3185,8 @@ object CardIntentAnalyzer {
         val graveyardOf = HashMap<String, Player>()
         for (leaf in leaves) {
             val source = (leaf as? GatherCardsEffect)?.source as? CardSource.FromZone ?: continue
-            if (source.zone == Zone.GRAVEYARD && source.filter == GameObjectFilter.Any &&
-                (source.player == Player.TargetPlayer || source.player == Player.TargetOpponent)
+            if (source.zone == Zone.GRAVEYARD &&
+                (source.player == Player.TargetPlayer || source.player == Player.TargetOpponent || source.player is Player.BoundVariable)
             ) graveyardOf[leaf.storeAs] = source.player
         }
         // A player chosen on resolution can also be an opponent. Cards we choose in that
@@ -3217,7 +3218,7 @@ object CardIntentAnalyzer {
         }
         return buildSet {
             if (shuffled.isNotEmpty()) add(IntentTag.GRAVEYARD_HATE)
-            if (Player.TargetPlayer in shuffled) add(IntentTag.RECURSION)
+            if (Player.TargetPlayer in shuffled || shuffled.any { it is Player.BoundVariable }) add(IntentTag.RECURSION)
         }
     }
 
@@ -3465,6 +3466,17 @@ object CardIntentAnalyzer {
                 // a reset the caster reaches for when behind on board.
                 leaf is MoveCollectionEffect && leaf.from in groups && leaf.faceDown == null &&
                     (leaf.destination as? CardDestination.ToZone)?.zone == Zone.LIBRARY -> leaf.from
+                // Each owner orders their share of one battlefield group on their library
+                // (Harmonic Convergence). Every member of the gathered group is moved.
+                leaf is ForEachEffect && (leaf.space as? IterationSpace.Players)?.players in SYMMETRIC_PLAYERS -> {
+                    val body = EffectWalker.leaves(leaf.body)
+                    val split = body.filterIsInstance<FilterCollectionEffect>().singleOrNull() ?: continue
+                    if (split.from !in groups || split.filter != GameObjectFilter.Any.ownedByYou()) continue
+                    val move = body.filterIsInstance<MoveCollectionEffect>().singleOrNull() ?: continue
+                    if (move.from != split.storeMatching ||
+                        (move.destination as? CardDestination.ToZone)?.zone != Zone.LIBRARY) continue
+                    split.from
+                }
                 // "Each opponent blights 1", "target opponent blights 2" (High Perfect Morcant,
                 // Champion of the Weird): a -1/-1 counter on a creature they pick — the edict's
                 // shrinking cousin, the same answer [counterTags] reads in a targeted -1/-1 counter.
@@ -6750,6 +6762,7 @@ object CardIntentAnalyzer {
             else -> emptySet()
         }
         is MustAttack -> when {
+            static.ifSourceAttacks && static.filter == GroupFilter.AllCreaturesYouControl -> setOf(IntentTag.COMBAT_RESTRICTION)
             static.filter.scope == Scope.Self -> setOf(IntentTag.COMBAT_RESTRICTION)
             // "Creatures your opponents control attack each combat if able" (Fumiko the Lowblood).
             static.filter.reachesEnchantedPlayer() ||
@@ -6773,6 +6786,9 @@ object CardIntentAnalyzer {
         is ModifySpellCost -> when {
             static.target is SpellCostTarget.OpponentsCastTargeting && taxes(static.modification) ->
                 setOf(IntentTag.PROTECTION)
+            // Defense Grid taxes anyone responding off-turn, even with an unrestricted spell filter.
+            static.target is SpellCostTarget.AnyCaster && taxes(static.modification) &&
+                (static.gating as? CostGating.OnlyIf)?.conditionFromCaster == true -> setOf(IntentTag.SPELL_TAX)
             // "Equipment spells you cast cost {1} less": a discount on our own spells only.
             static.target is SpellCostTarget.YouCast && !taxes(static.modification) ->
                 setOf(IntentTag.COST_REDUCER)
@@ -6986,7 +7002,8 @@ object CardIntentAnalyzer {
         is PlayersCantCastSpells -> when {
             static.affected in OPPONENT_PLAYERS ||
                 (static.affected == Player.Each &&
-                    static.spellFilter.cardPredicates.any { it is CardPredicate.NameEqualsChosenComponent }) ->
+                    (static.spellFilter.cardPredicates.any { it is CardPredicate.NameEqualsChosenComponent } ||
+                        (static.conditionFromCaster && static.condition != null))) ->
                 setOf(IntentTag.CAST_BAN)
             static.affected == Player.You -> setOf(IntentTag.OWN_SPELL_TAX)
             else -> emptySet()
