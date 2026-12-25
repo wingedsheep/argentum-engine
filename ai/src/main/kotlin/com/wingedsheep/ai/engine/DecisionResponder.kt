@@ -716,7 +716,15 @@ class DecisionResponder(
         val sourceChoice = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }?.answer
         if (min == max && sourceChoice is SelectFromCollectionContinuation && sourceChoice.restrictions.isEmpty()) {
             val program = state.continuationStack.lastOrNull { it is EffectProgram } as? EffectProgram
-            val pick = program?.let { EffectWalker.untapSelection(EffectWalker.leaves(it.root)) }
+            val leaves = program?.let { EffectWalker.leaves(it.root) }.orEmpty()
+            if (min == 1 && EffectWalker.linkedExileSelection(leaves)?.storeSelected == sourceChoice.storeSelected &&
+                options.all { state.projectedState.getController(it) == playerId }
+            ) {
+                // A tapped basic costs less to lose for the turn than an untapped land.
+                val cheapest = SelectionCostPayment.CandidateOrder(state, playerId, intents).permanents(options)
+                return CardsSelectedResponse(decision.id, cheapest.take(1))
+            }
+            val pick = EffectWalker.untapSelection(leaves)
             if (pick?.storeSelected == sourceChoice.storeSelected) {
                 // Fill excess mandatory picks with already untapped permanents before helping an opponent.
                 val ranked = options.map { it to untapValue(state, it, playerId, mayTapInstead = false) }
@@ -810,7 +818,21 @@ class DecisionResponder(
         // If you don't, this land enters tapped" (Auntie's Hovel), "you may behold a Dragon. If you do, …"
         // (Dragon's Disciple). The prompt names no word the routing below knows, and a lone card to
         // show was declined under profiles that don't count selections by value.
-        val payment = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }?.answer
+        val payment = sourceChoice
+        // Return good future draws, but keep cards whose abilities work from the graveyard when possible.
+        if (payment is ActivateAbilityPutOnLibraryContinuation &&
+            options.all { state.logicalZone(it)?.zoneType == Zone.GRAVEYARD }
+        ) {
+            val ranked = rankCardsContextual(state, options, playerId, wantToKeep = true)
+            val spare = SelectionCostPayment.CandidateOrder(state, playerId, intents).exileFromGraveyard(ranked, max)
+            return CardsSelectedResponse(decision.id, spare)
+        }
+        if (min == 0 && payment is PayOrSufferContinuation && payment.costType == PayOrSufferCostType.EXILE &&
+            payment.zone == Zone.GRAVEYARD
+        ) {
+            val spare = SelectionCostPayment.CandidateOrder(state, playerId, intents).exileFromGraveyard(options, max)
+            return payOrDecline(state, decision, playerId, spendable = spare)
+        }
         if (min == 0 && (payment is CostPaymentContinuation || payment is PayOrSufferContinuation ||
                 payment is MayRevealCardFromHandContinuation)
         ) {
@@ -877,6 +899,11 @@ class DecisionResponder(
             max > 0 && max < options.size -> {
                 // Generic "select up to N" — pick best
                 val ranked = distinctPicks(state, decision, rankCardsContextual(state, options, playerId, wantToKeep = true))
+                if (isSearch && max == 1 && ranked.size >= 2 && sourceChoice is SelectFromCollectionContinuation &&
+                    sourceChoice.storeRemainder != null && sourceChoice.restrictions.isEmpty()
+                ) {
+                    return firstSearchPick(state, decision, ranked[0], ranked[1])
+                }
                 CardsSelectedResponse(decision.id, ranked.take(max))
             }
             selectionCountsByValue && (isSearch || decision.selectedLabel == null) && max > 0 -> {
@@ -891,6 +918,23 @@ class DecisionResponder(
                 CardsSelectedResponse(decision.id, ranked.take(min.coerceAtLeast(0)))
             }
         }
+    }
+
+    /** Reserve a dual land when picking it first would leave the next pick empty. */
+    private fun firstSearchPick(
+        state: GameState, decision: SelectCardsDecision, best: EntityId, alternative: EntityId,
+    ): CardsSelectedResponse {
+        fun next(pick: CardsSelectedResponse): List<EntityId>? {
+            val followUp = simulator.nextDecisionAfter(state, pick) as? SelectCardsDecision ?: return null
+            return followUp.options.takeIf {
+                followUp.librarySearch && followUp.playerId == decision.playerId &&
+                    followUp.context.sourceId == decision.context.sourceId
+            }
+        }
+        val preferred = CardsSelectedResponse(decision.id, listOf(best))
+        if (next(preferred)?.isEmpty() != true) return preferred
+        val other = CardsSelectedResponse(decision.id, listOf(alternative))
+        return if (best in next(other).orEmpty()) other else preferred
     }
 
     /**

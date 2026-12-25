@@ -134,6 +134,19 @@ object EffectWalker {
         }
     }
 
+    /** An entry trigger sets a permanent aside and links it to the source. */
+    internal fun linkedExileSelection(leaves: List<Effect>): SelectFromCollectionEffect? {
+        if (leaves.size != 3) return null
+        val gather = leaves[0] as? GatherCardsEffect ?: return null
+        val pick = leaves[1] as? SelectFromCollectionEffect ?: return null
+        val exile = leaves[2] as? MoveCollectionEffect ?: return null
+        return pick.takeIf {
+            gather.source is CardSource.BattlefieldMatching && gather.storeAs == pick.from &&
+                exile.from == pick.storeSelected && exile.linkToSource && exile.filter == null &&
+                (exile.destination as? CardDestination.ToZone)?.zone == Zone.EXILE
+        }
+    }
+
     /** A selection whose entire payoff is untapping the permanents just chosen. */
     internal fun untapSelection(leaves: List<Effect>): SelectFromCollectionEffect? {
         if (leaves.size != 3) return null

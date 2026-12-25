@@ -3,11 +3,14 @@ package com.wingedsheep.ai.engine
 import com.wingedsheep.sdk.scripting.effects.PreventDamageEffect
 import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
 import com.wingedsheep.ai.engine.evaluation.BoardPresence
+import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.HostAnimation
 import com.wingedsheep.ai.engine.knowledge.IntentCatalog
 import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.ai.engine.knowledge.TargetPolarity
+import com.wingedsheep.engine.mechanics.AbsorbInstances
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
+import com.wingedsheep.engine.state.components.battlefield.DamageComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.ActivationModalTargetContinuation
@@ -41,6 +44,7 @@ import com.wingedsheep.engine.state.components.identity.PlayerComponent
 import com.wingedsheep.engine.state.components.player.PlayerLostComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.sdk.core.Format
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AdditionalCostPayment
@@ -142,6 +146,9 @@ object TargetSelection {
          */
         polarityFromEffect: Boolean = false,
     ): (EntityId) -> Double {
+        val activation = action.action as? ActivateAbility
+        val name = activation?.let { state.getEntity(it.sourceId)?.get<CardComponent>()?.name }
+        val ability = if (name != null) intents.activatedAbility(name, activation.abilityId) else null
         if (polarityFromEffect) {
             // An Aura that helps one kind of host and hurts the rest (Sea Legs): each candidate is
             // ranked on its own side — our Pirates as gifts, their non-Pirates as curses — and
@@ -167,11 +174,13 @@ object TargetSelection {
                 // Our best permanent first, theirs last; ourselves ahead of an opponent.
                 return { entityId -> -rank(state, entityId, playerId, intents) }
             }
-            if (polarity == TargetPolarity.HARMFUL) return { entityId -> harmfulRank(state, entityId, playerId, intents) }
+            if (polarity == TargetPolarity.HARMFUL) {
+                val hit = activation?.sourceId?.takeIf {
+                    ability != null && CardIntentAnalyzer.exiledCardHitsSource(ability.effect, ability.targetRequirements)
+                }
+                return { entityId -> harmfulRank(state, entityId, playerId, intents, hit) }
+            }
         }
-        val activation = action.action as? ActivateAbility
-        val name = activation?.let { state.getEntity(it.sourceId)?.get<CardComponent>()?.name }
-        val ability = if (name != null) intents.activatedAbility(name, activation.abilityId) else null
         val effect = ability?.effect as? ModifyStatsEffect
         val requirement = ability?.targetRequirements?.singleOrNull()
         val targetsRequirement = when (val target = effect?.target) {
@@ -233,11 +242,26 @@ object TargetSelection {
      * ("exile target card from a graveyard", Scavenging Ooze; Junktroller's tuck) wants the
      * opponent's best card. An opponent's graveyard card ranks by its value, ahead of all of ours.
      */
-    private fun harmfulRank(state: GameState, entityId: EntityId, playerId: EntityId, intents: IntentCatalog): Double {
+    private fun harmfulRank(
+        state: GameState, entityId: EntityId, playerId: EntityId, intents: IntentCatalog, hit: EntityId?,
+    ): Double {
         val value = rank(state, entityId, playerId, intents)
         val owner = state.getEntity(entityId)?.get<OwnerComponent>()?.playerId ?: return value
         if (entityId !in state.getZone(owner, Zone.GRAVEYARD) || !state.isOpponentTo(owner, playerId)) return value
-        return -value + OPPONENT_GRAVEYARD_CARD
+        // Keep a safe enemy target first even when the search can simulate only one candidate.
+        val safe = hit != null && !exiledCardKills(state, entityId, hit, intents)
+        return -value + OPPONENT_GRAVEYARD_CARD + if (safe) RIGHT_SIDE else 0.0
+    }
+
+    private fun exiledCardKills(state: GameState, card: EntityId, source: EntityId, intents: IntentCatalog): Boolean {
+        val projected = state.projectedState
+        if (projected.hasKeyword(source, Keyword.INDESTRUCTIBLE)) return false
+        val power = intents.predicates?.amounts?.offBattlefieldStat(state, card, true, projected) ?: return false
+        val damage = power - AbsorbInstances.total(state, projected, source)
+        if (damage <= 0) return false
+        if (state.getEntity(card)?.get<CardComponent>()?.baseKeywords?.contains(Keyword.DEATHTOUCH) == true) return true
+        val marked = state.getEntity(source)?.get<DamageComponent>()?.amount ?: 0
+        return damage + marked >= (projected.getToughness(source) ?: return false)
     }
 
     /** Puts an opponent's graveyard card ahead of ours in [harmfulRank], as [rank]'s +10 does for permanents. */

@@ -536,8 +536,16 @@ object LimitedCardRater {
      * for where it lives and, when it is removal that can aim
      * at only a sliver of what an opponent plays — for how narrow it is ([narrowDiscount]).
      */
-    internal fun slotValue(slot: EffectWalker.Slot, card: CardDefinition): Double =
-        (EffectWalker.fold(slot.effect, LimitedScoreFold(slot.targets, card)) + pipelineScore(slot.effect, slot.targets, slot.turnAhead, card)) * slot.origin.discount * narrowDiscount(slot) * activationDiscount(slot)
+    internal fun slotValue(slot: EffectWalker.Slot, card: CardDefinition): Double {
+        // The hit on our own creature limits which cards it can safely exile. It earns no removal bonus.
+        val value = if (CardIntentAnalyzer.exiledCardHitsSource(slot.effect, slot.targets)) {
+            TAG_VALUE.getValue(IntentTag.GRAVEYARD_HATE)
+        } else {
+            EffectWalker.fold(slot.effect, LimitedScoreFold(slot.targets, card)) +
+                pipelineScore(slot.effect, slot.targets, slot.turnAhead, card)
+        }
+        return value * slot.origin.discount * narrowDiscount(slot) * activationDiscount(slot)
+    }
 
     // Four-mana activations are already slow; above that, retain only the share likely to be used.
     private fun activationDiscount(slot: EffectWalker.Slot): Double =

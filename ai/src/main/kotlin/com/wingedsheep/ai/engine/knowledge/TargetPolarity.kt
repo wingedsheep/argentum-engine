@@ -1257,6 +1257,7 @@ object TargetPolarityAnalyzer {
         // graveyard; for each, create a token that's a copy of it" (Hour of Eternity): the single-card
         // exile-and-copy above (The Scarab God), as a pipeline. The best card is the one to name.
         if (CardIntentAnalyzer.exilesChosenGraveyardTargetsToUse(effect, requirements)) recursions += requirements.indices
+        if (CardIntentAnalyzer.exiledCardHitsSource(effect, requirements)) perSlot.single() += TargetPolarity.HARMFUL
         // Graveyard cards a pipeline returns to our hand (Wildest Dreams): the best card is the one to name.
         if (CardIntentAnalyzer.returnsChosenGraveyardTargetsToHand(effect, requirements)) recursions += requirements.indices
         // A single graveyard target a pipeline returns (Foul Renewal), or graveyard targets it puts

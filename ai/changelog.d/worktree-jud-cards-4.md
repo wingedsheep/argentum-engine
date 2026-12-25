@@ -1,0 +1,1 @@
+- The AI keeps useful graveyard abilities when it pays costs, preserves a second search pick, orders cards in draw order and favors exile targets its creature can survive.

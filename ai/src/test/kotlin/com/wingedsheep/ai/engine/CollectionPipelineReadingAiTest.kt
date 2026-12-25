@@ -8,13 +8,19 @@ import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.ai.engine.knowledge.SynergyAxes
 import com.wingedsheep.ai.engine.knowledge.SynergyAxis
 import com.wingedsheep.ai.engine.knowledge.TimingVerdict
+import com.wingedsheep.ai.puzzles.AiPuzzle
+import com.wingedsheep.ai.puzzles.PuzzleCategory
+import com.wingedsheep.ai.puzzles.PuzzleRunner
 import com.wingedsheep.ai.puzzles.advanceToPriority
+import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.CardsSelectedResponse
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
+import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -27,7 +33,98 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 class CollectionPipelineReadingAiTest : ScenarioTestBase() {
     private fun tags(name: String) = CardIntentAnalyzer.analyze(cardRegistry.requireCard(name)).tags
 
+    private fun TestGame.chooseForFirstPlayer(): CardsSelectedResponse {
+        val decision = state.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()
+        decision.playerId shouldBe player1Id
+        val response = AIPlayer.create(cardRegistry, player1Id, AiProfile.LIVE)
+            .respondToDecision(state, decision).shouldBeInstanceOf<CardsSelectedResponse>()
+        submitDecision(response).error shouldBe null
+        return response
+    }
+
     init {
+        test("a search leaves the only Plains for its second pick even when the dual supplies a missing color") {
+            val game = scenario().withPlayers()
+                .withLandsOnBattlefield(1, "Island", 2)
+                .withCardOnBattlefield(1, "Krosan Verge")
+                .withCardInHand(1, "Suntail Hawk")
+                .withCardInLibrary(1, "Savannah")
+                .withCardInLibrary(1, "Forest")
+                .build()
+            val verge = game.findPermanent("Krosan Verge")!!
+            val search = cardRegistry.requireCard("Krosan Verge").script.activatedAbilities.single { !it.isManaAbility }
+            val forest = game.findCardsInLibrary(1, "Forest")
+            val dual = game.findCardsInLibrary(1, "Savannah")
+            game.execute(ActivateAbility(game.player1Id, verge, search.id)).error shouldBe null
+            game.resolveStack()
+            game.chooseForFirstPlayer().selectedCards shouldBe forest
+            game.chooseForFirstPlayer().selectedCards shouldBe dual
+            game.findPermanent("Savannah") shouldNotBe null
+            game.findPermanent("Forest") shouldNotBe null
+        }
+
+        for ((name, cost) in mapOf("Wormfang Newt" to 2, "Wormfang Turtle" to 3)) {
+            test("$name exiles the tapped land and keeps the untapped one") {
+                val game = scenario().withPlayers()
+                    .withCardOnBattlefield(1, "Plains")
+                    .withCardOnBattlefield(1, "Island", tapped = true)
+                    .withCardInHand(1, name)
+                    .build()
+                game.state = game.state.updateEntity(game.player1Id) { it.with(ManaPoolComponent(blue = cost)) }
+                val tapped = game.findPermanent("Island")!!
+                game.castSpell(1, name).error shouldBe null
+                game.resolveStack()
+                game.chooseForFirstPlayer().selectedCards shouldBe listOf(tapped)
+                game.findPermanent("Plains") shouldNotBe null
+            }
+        }
+
+        test("a returning Aura can give a surviving attacker lethal power") {
+            val name = "Infectious Rage"
+            AiReadingAudit.audit(cardRegistry.requireCard(name)).shouldBeEmpty()
+            tags(name) shouldContain IntentTag.RECURSION
+            val result = PuzzleRunner(cardRegistry) { scenario() }.run(
+                AiPuzzle(
+                    id = "returning-aura-lethal", category = PuzzleCategory.LAST_CHANCE,
+                    expectation = "Give the Bears enough power for lethal", aiSeat = 1,
+                    position = { s ->
+                        s.withPlayers()
+                            .withLifeTotal(2, 4)
+                            .withLandsOnBattlefield(1, "Mountain", 2)
+                            .withCardInHand(1, name)
+                            .withCardOnBattlefield(1, "Grizzly Bears")
+                            .build()
+                    },
+                    check = {
+                        shouldCast(name)
+                        shouldTarget("Grizzly Bears")
+                    },
+                ),
+                AiProfile.LIVE,
+            )
+            result.passed shouldBe true
+        }
+
+        test("the attacker pays from the graveyard while keeping the ability that lets it fly") {
+            AiReadingAudit.audit(cardRegistry.requireCard("Web of Inertia")).shouldBeEmpty()
+            tags("Web of Inertia") shouldContain IntentTag.GRAVEYARD_HATE
+            tags("Web of Inertia") shouldContain IntentTag.PROTECTION
+            val game = scenario().withPlayers()
+                .withLifeTotal(2, 3)
+                .withCardOnBattlefield(1, "Island")
+                .withCardOnBattlefield(1, "Hill Giant")
+                .withCardOnBattlefield(2, "Web of Inertia")
+                .withCardOnBattlefield(2, "Grizzly Bears")
+                .withCardInGraveyard(1, "Wonder")
+                .withCardInGraveyard(1, "Forest")
+                .build()
+            val spare = game.findCardsInGraveyard(1, "Forest")
+            game.passUntilPhase(Phase.COMBAT, Step.BEGIN_COMBAT)
+            game.resolveStack()
+            game.chooseForFirstPlayer().selectedCards shouldBe spare
+            game.findCardsInGraveyard(1, "Wonder").size shouldBe 1
+        }
+
         test("a flashback search stocks our own graveyard even when the opponent also has cards to find") {
             val name = "Quiet Speculation"
             val card = cardRegistry.requireCard(name)

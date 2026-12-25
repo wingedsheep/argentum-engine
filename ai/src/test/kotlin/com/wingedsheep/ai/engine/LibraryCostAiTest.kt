@@ -2,10 +2,14 @@ package com.wingedsheep.ai.engine
 
 import com.wingedsheep.ai.engine.knowledge.GraveyardSynergy
 import com.wingedsheep.engine.core.ActivateAbility
+import com.wingedsheep.engine.core.CardsSelectedResponse
 import com.wingedsheep.engine.core.OrderedResponse
+import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
@@ -30,6 +34,44 @@ class LibraryCostAiTest : FunSpec({
     test("a cost paid from the graveyard rewards stocking it") {
         GraveyardSynergy.isPayoff(recycler) shouldBe true
         GraveyardSynergy.isPayoff(payer("Hand payment", Costs.PutFromHandOnTopOfLibrary())) shouldBe false
+    }
+
+    test("a blocked Battlefield Scrounger recycles three Forests and keeps lethal trample") {
+        val game = GameTestDriver().apply {
+            registerCards(TestCards.all)
+            initMirrorMatch(Deck.of("Forest" to 30))
+            passPriorityUntil(Step.PRECOMBAT_MAIN)
+        }
+        val me = game.player1
+        val opponent = game.player2
+        game.setLifeTotal(opponent, 5)
+        for (land in game.getHand(me)) {
+            game.replaceState(game.state.moveToZone(land, ZoneKey(me, Zone.HAND), ZoneKey(me, Zone.BATTLEFIELD)))
+        }
+        val scrounger = game.cardRegistry.requireCard("Battlefield Scrounger")
+        val attacker = game.putCreatureOnBattlefield(me, scrounger.name)
+        game.removeSummoningSickness(attacker)
+        val blocker = game.putCreatureOnBattlefield(opponent, "Raging Goblin")
+        game.putCardInGraveyard(me, "Brawn")
+        val forests = List(6) { game.putCardInGraveyard(me, "Forest") }
+        game.passPriorityUntil(Step.DECLARE_ATTACKERS)
+        game.declareAttackers(me, listOf(attacker), opponent).error shouldBe null
+        game.passPriorityUntil(Step.DECLARE_BLOCKERS)
+        game.declareBlockers(opponent, mapOf(blocker to listOf(attacker))).error shouldBe null
+        game.submit(ActivateAbility(me, attacker, scrounger.activatedAbilities.single().id)).error shouldBe null
+
+        val ai = AIPlayer.create(game.cardRegistry, me, AiProfile.LIVE)
+        val pick = ai.respondToDecision(game.state, game.pendingDecision!!) as CardsSelectedResponse
+        pick.selectedCards shouldBe forests.take(3)
+        game.submitDecision(me, pick).error shouldBe null
+        val order = ai.respondToDecision(game.state, game.pendingDecision!!) as OrderedResponse
+        order.orderedObjects shouldBe pick.selectedCards
+        game.submitDecision(me, order).error shouldBe null
+        game.state.getLibrary(me).takeLast(3) shouldBe order.orderedObjects
+        game.assertInGraveyard(me, "Brawn")
+        game.bothPass().error shouldBe null
+        game.state.projectedState.getPower(attacker) shouldBe 6
+        game.state.projectedState.hasKeyword(attacker, Keyword.TRAMPLE) shouldBe true
     }
 
     test("with no lands in play, arrange to draw a land before the spell") {

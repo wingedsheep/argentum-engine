@@ -949,6 +949,7 @@ object CardIntentAnalyzer {
             (if (reanimates) listOf(REANIMATE_FROM_A_GRAVEYARD) else emptyList()) +
             // Hour of Eternity's exile-and-copy pipeline: the single-card exile to use, below.
             (if (exilesChosenGraveyardTargetsToUse(effect, requirements)) listOf(RECAST_FROM_OUR_GRAVEYARD) else emptyList()) +
+            (if (exiledCardHitsSource(effect, requirements)) listOf(GRAVEYARD_HATE_LEAF) else emptyList()) +
             // Wildest Dreams' "return X target cards from your graveyard to your hand" pipeline.
             (if (returnsChosenGraveyardTargetsToHand(effect, requirements)) listOf(RECAST_FROM_OUR_GRAVEYARD) else emptyList()) +
             (if (recyclesChosenGraveyardTargets(effect, requirements)) {
@@ -1331,6 +1332,11 @@ object CardIntentAnalyzer {
         is PayCost.Atom -> when (val atom = cost.atom) {
             is CostAtom.PayLife -> LoseLifeEffect(atom.amount, payer)
             is CostAtom.Sacrifice -> ForceSacrificeEffect(atom.filter, atom.count, payer)
+            // An opponent who buys their way past a shield with cards from their own graveyard
+            // gives up those cards even when they can still attack.
+            is CostAtom.ExileFrom -> GRAVEYARD_HATE_LEAF.takeIf {
+                atom.zone == Zone.GRAVEYARD && !atom.anyPlayersZone && atom.count > 0
+            }
             else -> null
         }
         else -> null
@@ -1587,6 +1593,22 @@ object CardIntentAnalyzer {
         return exiles && usesTheExiledCard(leaves.flatMap { leaf ->
             if (leaf is ForEachEffect) EffectWalker.payoffLeaves(leaf.body) else listOf(leaf)
         })
+    }
+
+    /** A graveyard card deals its power to the activating creature. The exile is the payoff. */
+    internal fun exiledCardHitsSource(effect: Effect, requirements: List<TargetRequirement>): Boolean {
+        val steps = (effect as? CompositeEffect)?.effects ?: return false
+        if (steps.size != 3 || requirements.size != 1) return false
+        val gather = steps[0] as? GatherCardsEffect ?: return false
+        val target = (gather.source as? CardSource.Entity)?.entity ?: return false
+        val filter = slotOf(target, requirements)?.let(TargetPolarityAnalyzer::objectFilter) ?: return false
+        if (filter.zone != Zone.GRAVEYARD || TargetPolarityAnalyzer.ownGraveyardOnly(filter)) return false
+        val exile = steps[1] as? MoveCollectionEffect ?: return false
+        val damage = steps[2] as? DealDamageEffect ?: return false
+        val card = damage.damageSource as? EffectTarget.PipelineTarget ?: return false
+        return exile.from == gather.storeAs && exile.storeMovedAs == card.collectionName &&
+            (exile.destination as? CardDestination.ToZone)?.zone == Zone.EXILE && exile.faceDown == null &&
+            damage.target == EffectTarget.Self && damage.amount == DynamicAmount.EntityProperty(card, EntityNumericProperty.Power)
     }
 
     /**
@@ -2559,6 +2581,11 @@ object CardIntentAnalyzer {
             (leaf as? GatherCardsEffect)
                 ?.takeIf { (it.source as? CardSource.Entity)?.entity == EffectTarget.TriggeringEntity }?.storeAs
         }
+        // A returning Aura can gather itself, then check it is still in the graveyard.
+        // Only the matching output of that filter establishes this origin.
+        val self = leaves.mapNotNullTo(HashSet()) { leaf ->
+            (leaf as? GatherCardsEffect)?.takeIf { (it.source as? CardSource.Entity)?.entity == EffectTarget.Self }?.storeAs
+        }
         // Returning our commander to hand also recovers a card outside the hand without a draw.
         val command = closedCollections(leaves) { it is CardSource.FromZone && it.zone == Zone.COMMAND && it.player == Player.You }
         if (command.isNotEmpty() && leaves.any { it is MoveCollectionEffect && it.from in command &&
@@ -2570,7 +2597,7 @@ object CardIntentAnalyzer {
             val source = (leaf as? GatherCardsEffect)?.source as? CardSource.FromZone ?: return@mapNotNullTo null
             leaf.storeAs.takeIf { source.zone == Zone.EXILE && source.player == Player.You }
         }
-        if (ourGraveyard.isEmpty() && forOurBattlefield.isEmpty() && linkedExile.isEmpty() && triggeringCard.isEmpty() &&
+        if (ourGraveyard.isEmpty() && forOurBattlefield.isEmpty() && linkedExile.isEmpty() && triggeringCard.isEmpty() && self.isEmpty() &&
             ourExile.isEmpty()) return emptySet()
         fun closed(seed: MutableSet<String>): Set<String> {
             expandDerivedCollections(leaves, seed)
@@ -2583,7 +2610,7 @@ object CardIntentAnalyzer {
         val fromOurExile = closed(ourExile)
         // A graveyard check on a dead creature can be a separate filter before the move.
         val dead = leaves.filterIsInstance<FilterCollectionEffect>().filter {
-            it.from in triggeringCard && StatePredicate.InZone(Zone.GRAVEYARD) in it.filter.statePredicates
+            (it.from in triggeringCard || it.from in self) && StatePredicate.InZone(Zone.GRAVEYARD) in it.filter.statePredicates
         }.map { it.storeMatching }
         if (leaves.any { it is MoveCollectionEffect && it.from in dead &&
                 it.destination == CardDestination.ToZone(Zone.BATTLEFIELD) &&
