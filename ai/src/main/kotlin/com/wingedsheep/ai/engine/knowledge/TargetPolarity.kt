@@ -127,6 +127,7 @@ import com.wingedsheep.sdk.scripting.effects.SetLandTypeEffect
 import com.wingedsheep.sdk.scripting.effects.AddColorEffect
 import com.wingedsheep.sdk.scripting.effects.AddSubtypeEffect
 import com.wingedsheep.sdk.scripting.effects.AddCardTypeEffect
+import com.wingedsheep.sdk.scripting.effects.AddCreatureTypeEffect
 import com.wingedsheep.sdk.scripting.effects.ChangeColorEffect
 import com.wingedsheep.sdk.scripting.effects.ChangeColorToChosenEffect
 import com.wingedsheep.sdk.scripting.effects.SwitchPowerToughnessEffect
@@ -1354,9 +1355,10 @@ object TargetPolarityAnalyzer {
             val slot = slotOf(leaf.target, requirements) ?: continue
             if (perSlot[slot].isEmpty()) perSlot[slot] += TargetPolarity.FLEXIBLE
         }
+        // A creature type added to the animated permanent (Balduvian Frostwaker's Elemental) changes no side.
         for (slot in animateSlots(leaves, requirements)) {
             val alone = perSlot[slot].isEmpty() &&
-                leaves.none { it !is BecomeCreatureEffect && touchesOtherwise(it, requirements[slot], slot, definitions, source) }
+                leaves.none { it !is BecomeCreatureEffect && it !is AddCreatureTypeEffect && touchesOtherwise(it, requirements[slot], slot, definitions, source) }
             if (alone) perSlot[slot] += if (animatesNoncreature(requirements[slot])) TargetPolarity.BENEFICIAL else TargetPolarity.FLEXIBLE
         }
         for (slot in biteSources) {
