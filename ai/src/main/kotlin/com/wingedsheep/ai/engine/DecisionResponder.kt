@@ -1538,9 +1538,13 @@ class DecisionResponder(
             combatPlayedOut(state, DistributionResponse(decision.id, mapOf(target to damage)), playerId)
         fun cards(end: GameState) = end.getHand(playerId).size +
             end.getBattlefield().count { end.projectedState.getController(it) == playerId }
-        val taken = after(playerId) ?: return false
-        if (LifeDifferential.expendableLife(taken, playerId) <= 0 || taken.getEntity(playerId)?.has<PlayerLostComponent>() == true) return false
-        return after(creature)?.let { cards(taken) >= cards(it) } != false
+        try {
+            val taken = after(playerId) ?: return false
+            if (LifeDifferential.expendableLife(taken, playerId) <= 0 || taken.getEntity(playerId)?.has<PlayerLostComponent>() == true) return false
+            return after(creature)?.let { cards(taken) >= cards(it) } != false
+        } finally {
+            combatSimulator.forgetSimulations()
+        }
     }
 
     /**
