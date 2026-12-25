@@ -125,6 +125,23 @@ class TurnAndPermissionTest : RulesTest({
             bolt.zone shouldBe Zone.EXILE
             (you.life to opponent.life) shouldBe (20 to 20)
         }
+        rule("614.10a", "the next combat phase, then the one after that") {
+            repeat(2) { you.does(you) { Effects.SkipNextStepOrPhase(TurnPart.COMBAT_PHASE, it) } }
+            repeat(2) { you.does(Effects.AddCombatPhase) }
+            val bear = you.controls(creature(2, 2))
+            advanceTo(Step.DECLARE_ATTACKERS)
+            attack(bear)
+            combatDamage()
+            opponent.life shouldBe 18
+            advanceToNextTurn()
+            activePlayer shouldBe opponent
+        }
+        rule("614.10", "an added combat phase that is skipped does nothing at its beginning") {
+            you.does(Effects.AddCombatPhaseWithBeginningTrigger(gainLife()))
+            you.does(you) { Effects.SkipCombatPhases(it) }
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            you.life shouldBe 20
+        }
     }
 
     section("What a player can't do") {
@@ -161,6 +178,13 @@ class TurnAndPermissionTest : RulesTest({
             you.does(Effects.ProhibitTargeting(*TargetingKind.entries.toTypedArray()))
             illegal { opponent.casts(damageSpell(1), you) }
         }
+        fact("play this card, land or spell, until their next turn") {
+            for (card in listOf(land(), creature(1, 1))) {
+                val held = you.hasInGraveyard(card)
+                you.does(held) { Effects.ReturnToHand(it) then Effects.CantPlayCardsFromHand(it, Duration.UntilAffectedOwnersNextTurn) }
+                illegal { if (card.typeLine.isLand) you.plays(held) else you.casts(held) }
+            }
+        }
     }
 
     section("Loyalty abilities") {
@@ -192,6 +216,21 @@ class TurnAndPermissionTest : RulesTest({
             resolve()
             you.does(Effects.IncreaseSpellCosts(Amount.Fixed(1)))
             you.casts(bear, paying = "{2}")
+        }
+        fact("cost less, but not for others") {
+            you.does(Effects.ReduceSpellCosts(Filter.Any, Amount.Fixed(2)))
+            val trick = instant("{3}") { effect = gainLife() }
+            you.casts(trick, paying = "{1}")
+            illegal { opponent.casts(trick, paying = "{1}") }
+        }
+        rule("708.4", "cost less or more face down, if every spell or face-down ones do") {
+            val hidden = creature(5, 5, cost = "{9}") { morph = "{1}" }
+            you.does(Effects.ReduceSpellCosts(Filter.Instant, Amount.Fixed(2)))
+            illegal { you.casts(hidden, paying = "{1}") { copy(castFaceDown = true) } }
+            you.does(Effects.ReduceSpellCosts(Filter.Creature.faceDown(), Amount.Fixed(2)))
+            you.resolves(hidden, paying = "{1}") { copy(castFaceDown = true) }
+            you.does(Effects.IncreaseSpellCosts(Amount.Fixed(1)))
+            you.casts(hidden, paying = "{2}") { copy(castFaceDown = true) }
         }
         fact("cost nothing this turn") {
             you.does(Effects.GrantFreeCastThisTurn())

@@ -109,6 +109,11 @@ class ManaProductionTest : RulesTest({
             you.activates(explorer(Costs.UntapPermanents(1, Filter.Land), ManaColorSet.UntappedLand())) { copy(costPayment = costs(tapping = listOf(island))) }
             you.pool.blue shouldBe 1
         }
+        fact("none, from two lands that copy each other's colors") {
+            val pools = List(2) { you.controls(land { activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddManaOfColorLandsCouldProduce(LandControllerScope.YOU) } }) }
+            you.activates(pools[0])
+            (decision to you.floatingMana) shouldBe (null to 0)
+        }
     }
 
     section("Mana symbols") {
@@ -160,6 +165,10 @@ class ManaProductionTest : RulesTest({
             val bear = spendingItOn(creature(1, 1, cost = "{1}"))
             opponent.resolves(counterSpell, bear)
             bear.onBattlefield shouldBe true
+            you.does(bear) { Effects.ReturnToHand(it) }
+            you.casts(bear, paying = "{1}")
+            opponent.resolves(counterSpell, bear)
+            bear.inGraveyard shouldBe true
         }
         fact("it enters with counters") {
             making(ManaSpellRider.EntersWithCountersWhenSpent(creatures, count = DynamicAmounts.fixed(2)))
@@ -191,6 +200,15 @@ class ManaProductionTest : RulesTest({
                 resolve()
                 you.life shouldBe life
             }
+        }
+        fact("nothing for a spell of another kind") {
+            you.controls(land { activatedAbility {
+                cost = Costs.Tap; manaAbility = true
+                effect = Effects.AddColorlessMana(1, riders = setOf(ManaSpellRider.MakesSpellUncounterable(Filter.InstantOrSorcery)))
+            } }).let(you::activates)
+            val bear = you.casts(creature(2, 2, cost = "{1}"), paying = "")
+            opponent.does(bear) { Effects.CounterSpell() }
+            bear.inGraveyard shouldBe true
         }
     }
 
@@ -367,6 +385,19 @@ class ManaProductionTest : RulesTest({
             you.controls(static(SpendAnyManaTypeForActivatedAbilities(GroupFilter(Filter.Artifact), asThoughAnyColor = true)))
             you.activates(rock, paying = "{W}")
             illegal { you.activates(rock, index = 1, paying = "{W}") }
+        }
+        rule("609.4b", "only snow mana as any color") {
+            you.controls(static(MayPlayCardsFromExile(anything, spendAsAnyColor = ManaSpentAsAnyColor.SNOW)))
+            val snow = you.controls(land("Basic Snow Land — Forest"))
+            val exiled = you.hasInExile(spell(idle, "{B}"))
+            val colorless = you.hasInExile(spell(idle, "{C}"))
+            fun cast(card: Obj) = you.takes { CastSpell(it, card.id, paymentStrategy = PaymentStrategy.FromPool) }
+            you.addMana("{G}")
+            illegal { cast(exiled) }
+            you.activates(snow)
+            illegal { cast(colorless) }
+            cast(exiled)
+            you.floatingMana shouldBe 1
         }
         rule("609.4b", "white as any color, and the rest only as colorless") {
             you.controls(static(SpendManaAsColor(Color.WHITE, null, otherManaOnlyAsColorless = true)))

@@ -95,6 +95,7 @@ object MadnessGrants {
         // battlefield rather than the whole one is both the rule and the cheaper scan.
         val context = PredicateContext(controllerId = ownerId)
         for (permanentId in state.controlledBattlefield(ownerId)) {
+            if (state.projectedState.hasNoPrintedAbilities(permanentId)) continue
             val grant = state.getEntity(permanentId)
                 ?.get<GrantsMadnessToOwnedCardsComponent>() ?: continue
             for (filter in grant.filters) {

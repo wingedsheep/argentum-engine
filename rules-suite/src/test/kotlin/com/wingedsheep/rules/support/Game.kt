@@ -1,14 +1,19 @@
 package com.wingedsheep.rules.support
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.toEntityId
 import com.wingedsheep.engine.legalactions.LegalAction
+import com.wingedsheep.engine.mechanics.layers.Layer
+import com.wingedsheep.engine.mechanics.layers.SerializableModification
+import com.wingedsheep.engine.mechanics.layers.addFloatingEffect
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.DamageComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.PlayerComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
@@ -24,11 +29,17 @@ import com.wingedsheep.sdk.model.CardEntry
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AdditionalCostPayment
-import com.wingedsheep.sdk.tooling.CardValidator
+import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.tooling.CardValidator import com.wingedsheep.sdk.tooling.LintSeverity
 
 /** Something a spell or ability can point at: a [Seat] or an [Obj]. */
 sealed interface Target {
     val id: EntityId
+}
+
+/** The game is played with the [index]th permanent with only static abilities turned face down or stripped of its abilities. */
+class Without(val index: Int, val how: How) {
+    enum class How(val words: String) { LOST("lost its abilities"), FACE_DOWN("is face down") }
 }
 
 /** Thrown when the engine rejects an action. [Game.illegal] asserts on it. */
@@ -49,7 +60,23 @@ class Game(
     alsoExisting: List<CardDefinition> = emptyList(),
     /** Stops where players look at their opening hands and may still mulligan. */
     openingHands: Boolean = false,
+    /** Takes the abilities of one permanent away: see [Without]. */
+    private val without: Without? = null,
 ) {
+    /** Permanents with nothing but static abilities, in the order they were put onto the battlefield. */
+    internal val statics = mutableListOf<CardDefinition>()
+
+    internal fun placed(permanent: EntityId, card: CardDefinition) {
+        val script = card.script
+        if ((script.staticAbilities.isEmpty() && script.replacementEffects.isEmpty()) || script.triggeredAbilities.isNotEmpty() || script.activatedAbilities.isNotEmpty()) return
+        statics += card
+        if (without?.index != statics.lastIndex) return
+        when (without.how) {
+            Without.How.FACE_DOWN -> driver.addComponent(permanent, FaceDownComponent)
+            Without.How.LOST -> driver.replaceState(state.addFloatingEffect(Layer.ABILITY, SerializableModification.RemoveAllAbilities, setOf(permanent), Duration.Permanent, EffectContext(null, you.id)))
+        }
+    }
+
     val driver = GameTestDriver()
     val seats: List<Seat>
 
@@ -89,7 +116,7 @@ class Game(
 
     /** Makes [card] known to the game, and its vocabulary known to the coverage ledger. It has to be a card we'd ship. */
     fun register(card: CardDefinition) {
-        val errors = CardValidator.validate(card)
+        val errors = CardValidator.validate(card).filter { it.severity == LintSeverity.ERROR }
         check(errors.isEmpty()) { "Invalid test card: ${errors.joinToString { it.message }}" }
         Vocabulary.record(card)
         driver.registerCard(card)
@@ -98,6 +125,10 @@ class Game(
     fun submit(action: GameAction) {
         Vocabulary.record(action)
         check(decision == null || action is SubmitDecision || decision is SelectManaSourcesDecision) { "Answer the pending decision first: $decision" }
+        if (without != null) {
+            driver.submit(action).error?.let { throw IllegalMove(it) }
+            return
+        }
         val offers = move(action)?.takeUnless { action is CastSpell && action.targets.any(::isHiddenCard) }
             ?.let { wanted -> driver.legalActions(action.playerId).filter { it.affordable && move(it.action) == wanted } }
         val automatic = withAutomaticPayment(action)
@@ -105,17 +136,89 @@ class Game(
         val refusedFromLands = automatic?.let { tapping(it) }
         val cheat = cheating(action)
         val unpayable = offeredInVain(action, offers.orEmpty())
+        val amount = wrongAmount(action, offers.orEmpty())
+        val before = state
+        val forgeries = forgeries(action)
+        val claims = falseClaims(action)
         val result = driver.submit(action)
         result.error?.let {
             if (automatic == null || refused != null) checkNotOffered(action, offers.orEmpty(), it)
             throw IllegalMove("${action::class.simpleName}: $it")
         }
         if (offers != null) checkOffered(action, offers)
+        val after = state
+        if (after.turnNumber != before.turnNumber) leftOver(before, after)?.let { throw AssertionError("Still there on the next turn: $it") }
+        driver.replaceState(before)
+        val forged = forgeries.firstOrNull { (_, forgery) -> refusal(forgery) == null }
+        val claimed = claims.filter { (_, claim) -> claim !is CastSpell || choices(claim) == choices(action as CastSpell) || offers.orEmpty().none { (it.action as? CastSpell)?.let(::choices) == choices(claim) } }
+            .firstOrNull { (_, claim) -> driver.replaceState(before); driver.submit(claim).error == null && decision == null && state != after }
+        driver.replaceState(before)
+        val misjudged = misjudged(action)
+        driver.replaceState(after)
         if (refused != null) throw AssertionError("Automatic payment fails where paying by hand works: $refused for $action")
         if (refusedFromLands != null) throw AssertionError("Tapping lands fails where paying by hand works: $refusedFromLands for $action")
         if (unpayable != null) throw AssertionError("The engine offers a payment it refuses: $unpayable instead for $action")
+        if (forged != null) throw AssertionError("The engine accepts ${forged.first}: ${forged.second} for $action")
+        if (claimed != null) throw AssertionError("The engine believes a false claim, ${claimed.first}: ${claimed.second} for $action")
+        if (misjudged != null) throw AssertionError("$misjudged: $action")
+        offeredForNothing()?.let { throw AssertionError("The engine offers a move it refuses: $it") }
+        if (amount != null) throw AssertionError("The engine takes the wrong amount in payment, $amount, for $action")
         if (cheat != null) throw AssertionError("The engine lets a player pay with $cheat for $action")
     }
+
+    /**
+     * A move the engine offers with nothing left to choose, but then refuses. What a player still fills in
+     * themselves (targets, attackers, what to pay with) is not judged, and neither is passing.
+     */
+    private fun offeredForNothing(): String? {
+        if (decision != null || state.gameOver) return null
+        return driver.legalActions(state.priorityPlayerId ?: return null).filter(::isComplete).firstNotNullOfOrNull { offer ->
+            refusal(offer.action)?.let { "$it: ${offer.action}" }
+        }
+    }
+
+    private fun isComplete(offer: LegalAction) = with(offer) {
+        affordable && minX == 0 && action !is PassPriority && action !is DeclareAttackers && action !is DeclareBlockers &&
+            !requiresTargets && targetRequirements.isNullOrEmpty() && additionalCostInfo == null && modalEnumeration == null &&
+            !tapForPower && !hasTapForGeneric && !requiresForage && !hasConvoke && !hasDelve &&
+            // Mana that costs a sacrifice is paid by hand.
+            (manaCostString.isNullOrEmpty() || manaCostString == "{0}" || autoTapPreview != null)
+    }
+
+    /** Where the engine offers [action] but refuses it, or the other way round, once the situation is different. */
+    private fun misjudged(action: GameAction): String? {
+        val wanted = move(action)?.takeUnless { action is CastSpell && action.targets.any(::isHiddenCard) } ?: return null
+        val before = state
+        return situations(action).firstNotNullOfOrNull { (words, change) ->
+            driver.replaceState(change(before))
+            val offers = driver.legalActions(action.playerId).filter { it.affordable && move(it.action) == wanted }
+            val refused = refusal(action)
+            driver.replaceState(before)
+            when {
+                refused != null && offers.any { sameWay(it.action, action) && it.allowsTargetsOf(action) } -> "Offered $words, but refused ($refused)"
+                refused == null && offers.isEmpty() -> "Accepted $words, but not offered"
+                else -> null
+            }
+        }
+    }
+
+    /** Whether every target of [action] is among those this offer lists; one that lists none has them chosen later. */
+    private fun LegalAction.allowsTargetsOf(action: GameAction): Boolean {
+        val listed = targetsListed()
+        return listed.isEmpty() || targetsOf(action).all { it.toEntityId() in listed }
+    }
+
+    private fun LegalAction.targetsListed() = validTargets.orEmpty() + targetRequirements.orEmpty().flatMap { it.validTargets }
+
+    private fun targetsOf(action: GameAction) = when (action) {
+        is CastSpell -> action.targets
+        is ActivateAbility -> action.targets
+        else -> emptyList()
+    }
+
+    /** Whether both cast the card the same way: for the same kind of cost, from the same face. */
+    private fun sameWay(offered: GameAction, wanted: GameAction) = offered !is CastSpell || wanted !is CastSpell ||
+        offered.copy(targets = wanted.targets, xValue = wanted.xValue, paymentStrategy = wanted.paymentStrategy, alternativePayment = wanted.alternativePayment, additionalCostPayment = wanted.additionalCostPayment, chosenModes = wanted.chosenModes) == wanted
 
     /** Why the engine refuses [action], leaving the game as it was. */
     private fun refusal(action: GameAction): String? {
@@ -137,13 +240,25 @@ class Game(
             val once = List(used.size) { used.first() }.takeIf { used.size > 1 }
             val itself = (action as? CastSpell)?.let { used.drop(1) + it.cardId }?.takeIf { it != used }
             fun accepts(ids: List<EntityId>) = refusal(with(action, paying.replace(paid, ids))) == null
+            val wrongKind = notOfferedToPay(action, used.first())
             when {
+                wrongKind.any { pays(it, with(action, paying.replace(paid, used.drop(1) + it))) } -> "what the cost doesn't ask for"
                 accepts(twice) -> "the same thing once too often"
                 once != null && accepts(once) -> "the same thing every time"
                 itself != null && accepts(itself) -> "the very card it is cast from"
                 else -> "what an opponent has".takeIf { opponentsCopyOf(used.first(), action.playerId)?.let { pays(it, with(action, paying.replace(paid, used.drop(1) + it))) } == true }
             }.also { driver.replaceState(before) }
         }
+    }
+
+    /** What the player has in the same place as [paid], but isn't offered to pay the cost of [action] with. */
+    private fun notOfferedToPay(action: GameAction, paid: EntityId): List<EntityId> {
+        val offers = driver.legalActions(action.playerId).filter { move(it.action) == move(action) }.mapNotNull { it.additionalCostInfo }
+        val offered = offers.flatMap { listOf(it) + it.alsoRequired }
+            .flatMap { it.validSacrificeTargets + it.validTapTargets + it.validDiscardTargets + it.validBounceTargets + it.validExileTargets }
+        if (paid !in offered) return emptyList()
+        val place = zoneOf(paid) ?: return emptyList()
+        return state.getZone(place).filter { it !in offered && (place.zoneType != Zone.BATTLEFIELD || state.projectedState.getController(it) == action.playerId) }
     }
 
     /** Whether [action] can be taken and something happens to [theirs]; the engine may also ignore it and pay another way. */
@@ -188,18 +303,21 @@ class Game(
     /** A move the engine accepts has to be one it offers, with the same targets: that is all a player gets to choose from. */
     private fun checkOffered(action: GameAction, offers: List<LegalAction>) {
         if (offers.isEmpty()) throw AssertionError("The engine accepted a move it doesn't offer: $action")
-        val targets = when (action) {
-            is CastSpell -> action.targets
-            is ActivateAbility -> action.targets
-            else -> emptyList()
-        }
+        if (action is CastSpell && offers.none { way(it.action as CastSpell) == way(action) })
+            throw AssertionError("The engine accepted a way to cast that it doesn't offer: $action")
         checkPaymentOffered(action, offers)
-        val offered = offers.flatMap { offer -> offer.validTargets.orEmpty() + offer.targetRequirements.orEmpty().flatMap { it.validTargets } }
+        val offered = offers.flatMap { it.targetsListed() }
         if (offered.isEmpty()) return // its targets are chosen later, with its modes
-        targets.map { it.toEntityId() }.filter { it !in offered }.let {
+        targetsOf(action).map { it.toEntityId() }.filter { it !in offered }.let {
             if (it.isNotEmpty()) throw AssertionError("The engine accepted a target it doesn't offer: $it for $action")
         }
     }
+
+    /** Which face of the card is cast, and for which cost. */
+    private fun way(cast: CastSpell) = with(cast) { listOf(faceIndex, castFaceDown, castPrototyped, castFused, useWithoutPayingManaCost, useAlternativeCost, alternativeCostType) }
+
+    /** Everything a player chooses about a cast that the engine lists as an offer of its own. */
+    private fun choices(cast: CastSpell) = way(cast) + with(cast) { listOf(cardId, giftRecipient, declaredCostSlot, useFlashSacrifice, useOtherFixedCost) }
 
     /** What a cost was paid with has to be what the offer lets a player pick for it. */
     private fun checkPaymentOffered(action: GameAction, offers: List<LegalAction>) {
@@ -227,6 +345,34 @@ class Game(
         }
     }
 
+    /** An amount to pay that isn't the offered one, one too few or one too many, but accepted in place of what [action] pays. */
+    private fun wrongAmount(action: GameAction, offers: List<LegalAction>): String? {
+        val paid = payment(action) ?: return null
+        if (offers.size != 1 || refusal(action) != null) return null
+        val amounts = offers.mapNotNull { it.additionalCostInfo }.flatMap { listOf(it) + it.alsoRequired }
+            .filter { it.exileMinTotalWeight == 0 && !it.countIsX }
+            .flatMap {
+                listOf(
+                    it.validSacrificeTargets to it.sacrificeCount..it.sacrificeCount,
+                    it.validTapTargets to it.tapCount..it.tapCount,
+                    it.validDiscardTargets to it.discardCount..(it.discardMaxCount ?: it.discardCount),
+                    it.validBounceTargets to it.bounceCount..it.bounceCount,
+                    it.validExileTargets to it.exileMinCount..it.exileMaxCount,
+                )
+            }
+        return payments.firstNotNullOfOrNull { paying ->
+            val used = paying.list(paid).orEmpty().ifEmpty { return@firstNotNullOfOrNull null }
+            val (from, amount) = amounts.singleOrNull { (from, amount) -> amount.last > 0 && from.containsAll(used) } ?: return@firstNotNullOfOrNull null
+            val fewer = used.take(maxOf(0, amount.first - 1)).takeIf { it.isNotEmpty() && used.size >= amount.first }
+            val more = from.take(amount.last + 1).takeIf { it.size > amount.last }
+            listOfNotNull(fewer, more).firstNotNullOfOrNull { wrong ->
+                // The engine may also fill in the right amount itself, or leave out what is too much.
+                val taken = from.count { pays(it, with(action, paying.replace(paid, wrong))) }
+                "$taken instead of $amount".takeIf { taken > 0 && taken !in amount }
+            }
+        }
+    }
+
     private fun with(action: GameAction, payment: AdditionalCostPayment) = when (action) {
         is CastSpell -> action.copy(additionalCostPayment = payment)
         is ActivateAbility -> action.copy(costPayment = payment)
@@ -245,6 +391,9 @@ class Game(
      */
     private fun checkNotOffered(action: GameAction, offers: List<LegalAction>, why: String) {
         if ("mana" in why || "Cannot pay" in why) return
+        // Whatever else is chosen, a spell can't be cast at the wrong time, or while its condition isn't met.
+        if ("only be cast" in why || "ondition" in why) offers.firstOrNull { it.action is CastSpell && sameWay(it.action, action) && it.allowsTargetsOf(action) }
+            ?.let { throw AssertionError("The engine offers a way to cast that it refuses ($why): $it") }
         val targets = when (action) {
             is CastSpell -> action.targets.takeIf { action == CastSpell(action.playerId, action.cardId, action.targets, paymentStrategy = action.paymentStrategy) }
             is ActivateAbility -> action.targets.takeIf { action == ActivateAbility(action.playerId, action.sourceId, action.abilityId, action.targets, paymentStrategy = action.paymentStrategy) }
@@ -253,7 +402,7 @@ class Game(
         }
         if (targets == null || targets.size > 1) return
         val wrong = offers.filter { it.isPlain() && it.minTargets <= targets.size.coerceAtLeast(1) }.firstOrNull { offer ->
-            val offered = offer.validTargets.orEmpty() + offer.targetRequirements.orEmpty().flatMap { it.validTargets }
+            val offered = offer.targetsListed()
             if (targets.isEmpty()) offered.isEmpty() else targets.single().toEntityId() in offered
         }
         if (wrong != null) throw AssertionError("The engine offers a move it refuses ($why): $wrong")
@@ -377,6 +526,17 @@ class Game(
             is SelectCardsDecision ->
                 if (step == Step.CLEANUP) driver.autoResolveDecision() else error("Unanswered decision: $pending")
             else -> error("Unanswered decision: $pending")
+        }
+    }
+
+    /** Plays on to the next turn after a rule is done, as long as nobody has anything to decide: see [leftOver]. */
+    internal fun playOutTheTurn() {
+        val current = state.turnNumber
+        repeat(MAX_PASSES) {
+            if (state.gameOver || state.turnNumber != current) return
+            val undecided = decision != null && decision !is CombatResolutionDecision && !(decision is SelectCardsDecision && step == Step.CLEANUP)
+            if (undecided || (decision == null && state.priorityPlayerId == null)) return
+            try { passOnce() } catch (_: IllegalMove) { return } // somebody must attack, block or keep a hand first
         }
     }
 
@@ -560,6 +720,7 @@ class Seat(val game: Game, override val id: EntityId) : Target {
         if (!summoningSick) driver.removeSummoningSickness(id)
         card.startingLoyalty?.let { driver.addComponent(id, CountersComponent(mapOf(CounterType.LOYALTY to it))) }
         if (tapped) driver.tapPermanent(id)
+        game.placed(id, card)
         return game.obj(id)
     }
 

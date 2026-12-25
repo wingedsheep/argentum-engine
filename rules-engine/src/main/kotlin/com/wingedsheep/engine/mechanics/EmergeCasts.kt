@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics
 
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.registry.CardRegistry
@@ -10,7 +11,6 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GrantEmergeToOwnSpells
 import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 
@@ -89,7 +89,7 @@ object EmergeCasts {
         // Controlled view, so the grant follows whoever controls the granter (CR 109.5).
         for (permanentId in projected.staticAbilityHolders(state, cardRegistry)) {
             if (projected.getController(permanentId) != playerId) continue
-            val sourceDef = state.getEntity(permanentId)?.faceUpCardDefinition(cardRegistry) ?: continue
+            val sourceDef = state.functioningCardDefinition(permanentId, cardRegistry) ?: continue
             for (ability in sourceDef.script.staticAbilities) {
                 if (ability !is GrantEmergeToOwnSpells) continue
                 if (predicateEvaluator.matches(state, projected, cardId, ability.spellFilter, context)) {

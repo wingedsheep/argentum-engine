@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.legalactions.enumerators
 
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.legalactions.EnumerationContext
@@ -8,7 +9,6 @@ import com.wingedsheep.engine.mechanics.mana.AdditionalManaForCounters
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.scripting.AdditionalManaForEntryCounters
-import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 
 /**
  * Marks cast offers that may carry the optional "pay any amount of mana" additional cost of an
@@ -27,7 +27,7 @@ internal object AdditionalManaForCountersOffer {
         val playerId = context.playerId
         // Cheap gate: nothing to do unless the player controls a permanent printing the static.
         val anyGrant = state.projectedState.getBattlefieldControlledBy(playerId).any { id ->
-            state.faceUpCardDefinition(id, context.cardRegistry)?.script?.staticAbilities
+            state.functioningCardDefinition(id, context.cardRegistry)?.script?.staticAbilities
                 ?.any { it is AdditionalManaForEntryCounters } == true
         }
         if (!anyGrant) return actions

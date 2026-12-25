@@ -41,7 +41,7 @@ object LibrarySearchRestrictions {
         var ownLibrary = false
         for (entityId in state.getBattlefield()) {
             val marker = state.getEntity(entityId)?.get<ForbidsLibrarySearchComponent>() ?: continue
-            if (projected.hasLostAllAbilities(entityId)) continue
+            if (projected.hasNoPrintedAbilities(entityId)) continue
             val sourceController = projected.getController(entityId) ?: continue
             val ignored = hasIgnored(state, searcherId, entityId)
             for (prohibition in marker.prohibitions) {
@@ -66,7 +66,7 @@ object LibrarySearchRestrictions {
         val marker = state.getEntity(sourceId)?.get<ForbidsLibrarySearchComponent>() ?: return null
         if (sourceId !in state.getBattlefield()) return null
         val projected = state.projectedState
-        if (projected.hasLostAllAbilities(sourceId)) return null
+        if (projected.hasNoPrintedAbilities(sourceId)) return null
         val sourceController = projected.getController(sourceId) ?: return null
         if (hasIgnored(state, playerId, sourceId)) return null
         return marker.prohibitions.firstNotNullOfOrNull { prohibition ->

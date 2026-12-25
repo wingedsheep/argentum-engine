@@ -168,6 +168,14 @@ class AdditionalCostsTest : RulesTest({
             you.life shouldBe 24
             rider.zone shouldBe Zone.HAND
         }
+        rule("702.47a", "only onto a spell with the quality it names") {
+            val arcane = you.holds(instant("{5}", "Instant — Arcane", { splice("{1}") }) { effect = gainLife(3) })
+            val any = you.holds(instant("{5}", text = { keywordAbility(KeywordAbility.Splice(ManaCost.parse("{1}"), onto = null)) }) { effect = gainLife(5) })
+            illegal { you.casts(instant("{1}") { effect = gainLife(1) }, paying = "{2}") { copy(splicedCardIds = listOf(arcane.id)) } }
+            illegal { you.casts(creature(1, 1, cost = "{1}"), paying = "{2}") { copy(splicedCardIds = listOf(any.id)) } }
+            you.resolves(instant("{1}") { effect = gainLife(1) }, paying = "{2}") { copy(splicedCardIds = listOf(any.id)) }
+            you.life shouldBe 26
+        }
     }
 
     keyword("Gift") {
@@ -238,6 +246,20 @@ class AdditionalCostsTest : RulesTest({
             you.casts(goyf, paying = "{1}", with = via(AlternativeCostType.ESCAPE, costs(exiling = fuel)))
             resolve()
             goyf.onBattlefield shouldBe true
+        }
+        rule("118.9a", "its own alternative cost, or for nothing, but not both") {
+            val card = you.holds(instant("{5}", text = { selfAlternativeCost = SelfAlternativeCost(manaCost = ManaCost.parse("{1}")) }) { effect = gainLife() })
+            you.controls(static(MayCastWithoutPayingManaCost()))
+            illegal { you.casts(card, paying = "{1}") { copy(useWithoutPayingManaCost = true, useAlternativeCost = true, alternativeCostType = AlternativeCostType.SELF_ALTERNATIVE) } }
+            you.casts(card, paying = "") { copy(useWithoutPayingManaCost = true) }
+        }
+        fact("removing counters, each of which makes it cheaper") {
+            val titan = you.holds(creature(6, 6, cost = "{5}{G}") { additionalCost(Costs.additional.RemoveXCounters(counterType = CounterType.PLUS_ONE_PLUS_ONE, filter = GameObjectFilter.Creature, reductionPerCounter = 2)) })
+            val bear = you.controls(creature(1, 1)).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 3)
+            fun removing(count: Int): CastSpell.() -> CastSpell = { copy(xValue = count, additionalCostPayment = AdditionalCostPayment(distributedCounterRemovals = listOf(DistributedCounterRemoval(bear.id, CounterType.PLUS_ONE_PLUS_ONE.name, count)))) }
+            illegal { you.casts(titan, paying = "{1}{G}", with = removing(1)) }
+            you.casts(titan, paying = "{1}{G}", with = removing(2))
+            bear.counters() shouldBe 1
         }
     }
 })

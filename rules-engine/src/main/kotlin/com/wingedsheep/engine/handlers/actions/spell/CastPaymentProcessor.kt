@@ -37,7 +37,7 @@ import com.wingedsheep.sdk.scripting.effects.ManaSpellRider
  * @property consumedRiders Every [ManaSpellRider] carried by the mana actually spent on this
  *   payment (from both restricted floating mana and freshly-tapped sources). The caller applies
  *   each rider to the spell as it goes on the stack — e.g.
- *   [ManaSpellRider.MakesSpellUncounterable] stamps `CantBeCounteredComponent`. A **list**, not a
+ *   [ManaSpellRider.MakesSpellUncounterable] marks the spell on the stack uncounterable. A **list**, not a
  *   set: two rider-carrying mana spent on one spell must fire the rider twice (Pyromancer's
  *   Goggles copies the spell once per {R} spent), so identical riders must not be deduplicated.
  */

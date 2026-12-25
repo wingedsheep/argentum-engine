@@ -4,22 +4,22 @@ import com.wingedsheep.engine.core.*
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
-import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.costs.*
 import com.wingedsheep.sdk.scripting.effects.*
 import com.wingedsheep.sdk.scripting.events.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
 import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
-import com.wingedsheep.sdk.dsl.Targets
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
-import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
-import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 
 /** The last few words of a trigger that make it narrower or wider, each next to an event it leaves out. */
 class TriggerWordingTest : RulesTest({
@@ -173,6 +173,25 @@ class TriggerWordingTest : RulesTest({
         }
         fires("a player or their planeswalker is attacked", Triggers.anyPlayer.attacksAPlayer(attacked = Player.EachOpponent, includePlaneswalkers = true)) {
             yourAttack(you.controls(bear), defender = opponent.controls(planeswalker(5)))
+        }
+        rule("509.1h", "each player's own unblocked attackers, once, when that player has declared blockers", players = 3) {
+            val watching = enchantment { triggeredAbility { trigger = Triggers.you.isAttacked(unblocked = true); effect = gainLife() } }
+            opponent.controls(watching)
+            thirdPlayer.controls(watching)
+            val (first, second, third) = List(3) { you.controls(bear) }
+            attackEach(first to opponent, second to opponent, third to thirdPlayer)
+            val (guard, wall) = listOf(opponent, thirdPlayer).map { it.controls(creature(0, 9)) }
+            advanceTo(Step.DECLARE_BLOCKERS)
+            submit(DeclareBlockers(opponent.id, mapOf(guard.id to listOf(first.id))))
+            submit(DeclareBlockers(thirdPlayer.id, mapOf(wall.id to listOf(third.id))))
+            resolve()
+            (opponent.life to thirdPlayer.life) shouldBe (21 to 20)
+        }
+        fires("a creature of yours is blocked, once by however many", Triggers.a(mine).becomesBlocked()) {
+            val (one, two) = List(2) { you.controls(bear) }
+            val walls = List(3) { opponent.controls(creature(0, 9)) }
+            attack(one, two)
+            block(walls[0] to one, walls[1] to one)
         }
     }
 

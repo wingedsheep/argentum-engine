@@ -74,6 +74,46 @@ class TriggeredAbilitiesTest : RulesTest({
             you.resolves(treasure)
             (you.life to fish.inGraveyard) shouldBe (21 to true)
         }
+        rule("603.2d", "an additional time for one creature, as long as something is true") {
+            val herald = you.controls(artifact { activatedAbility {
+                cost = Costs.Tap
+                val creature = target(TargetFilter.CreatureYouControl)
+                effect = Effects.GrantStaticAbility(AdditionalSourceTriggers(sourceFilter = Filter.Any.sourceItself(), excludeSelf = false), creature, Duration.WhileSourceTapped("Herald"), gainsAbility = false)
+            } })
+            val bear = you.controls(creature(1, 1) { triggeredAbility { trigger = Triggers.you.gainsLife(); effect = Effects.GetEnergy(1) } })
+            you.activates(herald, bear)
+            resolve()
+            you.does(gainLife())
+            you.counters(CounterType.ENERGY) shouldBe 2
+            you.does(herald) { Effects.Untap(it) }
+            you.does(gainLife())
+            you.counters(CounterType.ENERGY) shouldBe 3
+            you.does(herald) { Effects.Tap(it) }
+            you.does(gainLife())
+            you.counters(CounterType.ENERGY) shouldBe 4
+        }
+        rule("603.8", "again after each time it resolves, for as long as its state is still true, but one at a time") {
+            you.controls(enchantment { stateTriggeredAbility { condition = Conditions.LifeAtMost(22); effect = gainLife() } })
+            you.casts(spell(Effects.Nothing))
+            stackSize shouldBe 2
+            repeat(2) {
+                resolveTop()
+                stackSize shouldBe 2
+            }
+            resolve()
+            you.life shouldBe 23
+        }
+        rule("603.10a", "leaving the battlefield looks back at what left together, being put into a graveyard from anywhere doesn't") {
+            fun both(watching: TriggerSpec) {
+                you.controls(creature(1, 1) { countsEach(watching) })
+                you.controls(creature(1, 1))
+                you.does(Effects.DestroyAll(Filter.Creature))
+            }
+            both(Triggers.another(Filter.Creature).dies())
+            you.counters(CounterType.ENERGY) shouldBe 1
+            both(Triggers.another(Filter.Creature).changesZone(to = Zone.GRAVEYARD))
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
     }
 
     section("Whether") {
@@ -202,6 +242,28 @@ class TriggeredAbilitiesTest : RulesTest({
             chooseTargetsEach(listOf(first), listOf(second))
             resolve()
             battlefield.count { it.isCreature } shouldBe 0
+        }
+        fact("\"another target\" isn't the creature itself") {
+            you.controls(creature(2, 2) {
+                triggeredAbility { trigger = Triggers.self.enters(); val it = target(TargetFilter.OtherCreatureYouControl); effect = Effects.Destroy(it) }
+            }).let { priest -> you.does(priest) { Effects.ReturnToHand(it) }; you.casts(priest); resolve(); decision shouldBe null; priest.onBattlefield shouldBe true }
+        }
+        fact("one picked at random is never asked for") {
+            repeat(2) { opponent.controls(creature(2, 2)) }
+            you.resolves(creature(3, 3) {
+                triggeredAbility { trigger = Triggers.self.enters(); val it = target(TargetFilter.CreatureOpponentControls, chooser = TargetChooser.Random); effect = Effects.Destroy(it) }
+            })
+            decision shouldBe null
+            opponent.creatures.size shouldBe 1
+        }
+        rule("608.2b", "gone by the time it resolves, so nothing happens at all") {
+            val bear = opponent.controls(creature(2, 2))
+            you.casts(creature(1, 1) { triggeredAbility { trigger = Triggers.self.enters(); val it = target(TargetFilter.CreatureOpponentControls); effect = Effects.Tap(it) then gainLife() } })
+            resolveTop()
+            if (decision is ChooseTargetsDecision) chooseTargets(bear)
+            opponent.does(bear) { Effects.Destroy(it) }
+            resolve()
+            you.life shouldBe 20
         }
     }
 

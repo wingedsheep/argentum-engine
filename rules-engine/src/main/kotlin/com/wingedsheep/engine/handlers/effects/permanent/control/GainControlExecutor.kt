@@ -58,6 +58,7 @@ class GainControlExecutor : EffectExecutor<GainControlEffect> {
             return EffectResult.success(state)
         }
 
+        if (targetId !in state.getBattlefield() && targetId !in state.stack) return EffectResult.success(state)
         if (!DesignationDurations.begins(state, effect.duration, context)) return EffectResult.success(state)
 
         val newControllerId = context.controllerId

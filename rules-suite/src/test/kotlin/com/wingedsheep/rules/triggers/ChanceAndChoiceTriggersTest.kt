@@ -57,6 +57,25 @@ class ChanceAndChoiceTriggersTest : RulesTest({
             combatDamage()
             you.counters(CounterType.ENERGY) shouldBe 2
         }
+        rule("603.2d", "but not for noncombat damage, nor while it has lost its abilities") {
+            val bear = you.controls(creature(2, 2) { countsEach(Triggers.self.dealsDamage(Recipient.AnyPlayer)) })
+            val doubler = you.controls(static(AdditionalDamageTriggers(Filter.Creature.youControl(), Recipient.AnyPlayer, DamageType.Combat)))
+            you.does(bear) { Effects.DealDamage(1, EffectTarget.PlayerRef(Player.EachOpponent), damageSource = it) }
+            you.counters(CounterType.ENERGY) shouldBe 1
+            you.does(doubler) { Effects.RemoveAllAbilities(it) }
+            attack(bear)
+            combatDamage()
+            you.counters(CounterType.ENERGY) shouldBe 2
+        }
+        rule("603.2d", "nor for damage from other creatures") {
+            val theirs = opponent.controls(creature(2, 2))
+            you.controls(enchantment { countsEach(Triggers.a(Filter.Creature).dealsCombatDamage(Recipient.AnyPlayer)) })
+            you.controls(static(AdditionalDamageTriggers(Filter.Creature.youControl(), Recipient.AnyPlayer, DamageType.Combat)))
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            attack(theirs)
+            combatDamage()
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
         rule("603.2d", "for damage dealt to your creatures, but not to theirs") {
             val yours = you.controls(creature(2, 5) { countsEach(Triggers.self.isDealtDamage()) })
             val theirs = opponent.controls(creature(2, 5) { countsEach(Triggers.self.isDealtDamage()) })

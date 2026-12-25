@@ -36,7 +36,7 @@ class CounterTest : RulesTest({
             you.does(frog) { Effects.Adapt(2, it) }
             frog.counters(plusOne) shouldBe 2
             you.does(frog) { Effects.AdaptAsThoughNoCounters(it) }
-            you.does(frog) { Effects.Adapt(2, it) }
+            repeat(2) { you.does(frog) { Effects.Adapt(2, it) } }
             frog.counters(plusOne) shouldBe 4
         }
         fact("up to a number of your choice, or up to a total") {
@@ -196,6 +196,47 @@ class CounterTest : RulesTest({
             if (decision != null) chooseOption(0)
             (others + donor + relic + theirs).map { it.counters(charge) } shouldBe listOf(1, 1, 1, 0, 0)
         }
+        fact("only on the ones that can have them") {
+            val (bear, sealed) = you.controls(creature(1, 1)) to you.controls(creature(1, 1) { flags(AbilityFlag.CANT_RECEIVE_COUNTERS) })
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.a(creatures).getsCounters(CounterType.PLUS_ONE_PLUS_ONE); effect = gainLife() } })
+            you.does(Effects.ForEachInGroup(Group(Filter.Creature), Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.IterationEntity)))
+            (bear.counters() to sealed.counters()) shouldBe (1 to 0)
+            you.life shouldBe 21
+        }
+        rule("614.12", "one more on this creature, but not on others, or as it enters itself") {
+            val mowu = you.resolves(creature(1, 1) {
+                replacementEffect(EntersWithCounters(count = 1, selfOnly = true))
+                replacementEffect(ModifyCounterPlacement(modifier = 1, appliesTo = EventPattern.CounterPlacementEvent(counterType = CounterType.PLUS_ONE_PLUS_ONE, recipient = Recipient.Self)))
+            })
+            val entered = mowu.counters()
+            val bear = you.controls(creature(1, 1))
+            for (it in listOf(mowu, bear)) you.does(it) { target -> Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, target) }
+            (mowu.counters() - entered to bear.counters()) shouldBe (2 to 1)
+        }
+        fact("adapting for {1} at least, when the ability costs {2} less") {
+            you.controls(static(ReduceActivatedAbilityCost(filter = Group(Filter.Creature.youControl()), amount = Amount.Fixed(2), manaFloor = 1)))
+            val (cheap, dear) = listOf("{2}", "{4}").map { price -> you.controls(creature(1, 1) { activatedAbility { cost = Costs.Mana(price); effect = Effects.Adapt(1) } }) }
+            illegal { you.activates(cheap) }
+            you.activates(cheap, paying = "{1}")
+            illegal { you.activates(dear, paying = "{1}") }
+            you.activates(dear, paying = "{2}")
+        }
+        rule("701.44a", "exploring puts none on a creature that can't have them") {
+            val pure = you.controls(creature(2, 2) { countsEach(Triggers.self.getsCounters()); staticAbility { ability = CantReceiveCounters(Group.source()) } })
+            val spell = you.hasOnTopOfLibrary(creature(1, 1))
+            you.does(pure) { Effects.Explore(it) }
+            if (decision is YesNoDecision) yes() else if (decision != null) chooseOption(0)
+            resolve()
+            (pure.stats to you.counters(CounterType.ENERGY)) shouldBe ((2 to 2) to 0)
+            spell.onBattlefield shouldBe false
+        }
+        rule("101.2", "on each of several creatures but the one that can't have them, and only the others got any") {
+            val (bear, pure) = you.controls(creature(1, 1)) to you.controls(creature(1, 1) { staticAbility { ability = CantReceiveCounters(Group.source()) } })
+            you.controls(enchantment { countsEach(Triggers.a(Filter.Creature).getsCounters(CounterType.PLUS_ONE_PLUS_ONE)) })
+            you.does(Effects.Pipeline { run(Effects.AddCountersToCollection(gather(CardSource.BattlefieldMatching(Filter.Creature)), CounterType.PLUS_ONE_PLUS_ONE)) })
+            resolve()
+            (listOf(bear, pure).map { it.counters() } to you.counters(CounterType.ENERGY)) shouldBe (listOf(1, 0) to 1)
+        }
     }
 
     section("Moving and removing them") {
@@ -288,6 +329,16 @@ class CounterTest : RulesTest({
             chooseNumber(2)
             you.tokens.size shouldBe 2
             hydra.counters(plusOne) shouldBe 1
+        }
+        fact("moved without asking when there is one kind and one counter, and not onto what can't have any") {
+            val from = you.controls(creature(1, 1)).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)
+            val onto = you.controls(creature(1, 1))
+            val sealed = you.controls(creature(1, 1, ) { flags(AbilityFlag.CANT_RECEIVE_COUNTERS) })
+            you.does(from, sealed) { one, other -> Effects.MoveCounters(CounterType.PLUS_ONE_PLUS_ONE, DynamicAmounts.fixed(1), one, other) }
+            (from.counters() to sealed.counters()) shouldBe (1 to 0)
+            you.does(from, onto) { one, other -> Effects.MoveCounterOfAnyKind(one, other) }
+            decision shouldBe null
+            (from.counters() to onto.counters()) shouldBe (0 to 1)
         }
     }
 })

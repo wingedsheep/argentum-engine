@@ -1232,7 +1232,14 @@ internal data class MutableProjectedValues(
 internal fun Modification.isAbilityGrant(): Boolean = this is Modification.GrantKeyword ||
     this is Modification.GrantKeywordOffBattlefield ||
     this is Modification.GrantStaticAbility || this is Modification.GrantUnprojectedAbility ||
-    this is Modification.GrantReplacementEffect
+    this is Modification.GrantReplacementEffect || this is Modification.GrantKeywordsOfCards ||
+    this is Modification.GrantProtectionFromColor || this is Modification.GrantProtectionFromCardType ||
+    this is Modification.GrantProtectionFromChosenColor || this is Modification.GrantProtectionFrom ||
+    this is Modification.GrantProtectionFromChosen || this is Modification.GrantProtectionFromControlledColors ||
+    this is Modification.GrantProtectionFromLinkedExiledCardTypes || this is Modification.GrantHexproofFrom ||
+    this is Modification.GrantHexproofFromOwnColors || this is Modification.GrantLandwalkFromChosen ||
+    this is Modification.GrantExileOnDeathAbility || this is Modification.ManaAbilitiesCostLife ||
+    this is Modification.PreventEnchantment
 
 /**
  * Whether this changes a rule of the game rather than a characteristic: what may, can't or must

@@ -110,6 +110,15 @@ class HistoryAmountTest : RulesTest({
             resolve()
             you.life shouldBe 22
         }
+        fact("+1/+1 counters you put on creatures you control, and no others") {
+            val (mine, theirs) = listOf(you, opponent).map { it.controls(creature(1, 1)) }
+            val rock = you.controls(artifact())
+            for (host in listOf(mine, theirs, rock)) for (kind in listOf(CounterType.PLUS_ONE_PLUS_ONE, CounterType.CHARGE)) {
+                you.does(host) { Effects.AddCounters(kind, 2, it) }
+            }
+            opponent.does(mine) { Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 5, it) }
+            count(DynamicAmounts.plusOneCountersPutOnYourCreaturesThisTurn()) shouldBe 2
+        }
         rule("702.140c", "times it mutated") {
             val host = you.controls(creature(1, 1))
             you.casts(creature(3, 3, cost = "{5}") {

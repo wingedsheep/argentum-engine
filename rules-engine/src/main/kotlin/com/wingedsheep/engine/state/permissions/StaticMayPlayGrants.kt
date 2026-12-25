@@ -1,15 +1,13 @@
 package com.wingedsheep.engine.state.permissions
 
+import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
 import com.wingedsheep.engine.state.components.battlefield.MayCastFromLinkedExileUsedThisTurnComponent
-import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.emblemStaticAbilitiesOf
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.sdk.core.Zone
@@ -140,14 +138,8 @@ internal object StaticMayPlayGrants {
         val grants = mutableListOf<Pair<EntityId, MayPlayCardsFromExile>>()
         val projected = state.projectedState
         for (granterId in state.getBattlefield()) {
-            val granter = state.getEntity(granterId) ?: continue
-            // A face-down permanent has no text, so it grants nothing (CR 708.2a).
-            if (granter.has<FaceDownComponent>()) continue
             if (projected.getController(granterId) != playerId) continue
-            val card = granter.get<CardComponent>() ?: continue
-            val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
-            val classLevel = granter.get<ClassLevelComponent>()?.currentLevel
-            for (ability in cardDef.script.effectiveStaticAbilities(classLevel)) {
+            for (ability in state.functioningPrintedStatics(granterId, cardRegistry)) {
                 if (ability !is MayPlayCardsFromExile) continue
                 grants.add(granterId to ability)
             }

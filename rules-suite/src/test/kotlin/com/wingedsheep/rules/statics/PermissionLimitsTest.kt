@@ -47,6 +47,12 @@ class PermissionLimitsTest : RulesTest({
             you.controls(static(MayCastFromGraveyard(anything, playsLands = true)))
             you.plays(soil)
         }
+        fact("lands from any graveyard") {
+            val theirs = opponent.hasInGraveyard(land())
+            you.controls(static(MayCastFromGraveyard(anything, playsLands = true, fromAnyGraveyard = true)))
+            you.plays(theirs)
+            (theirs.onBattlefield to theirs.controller) shouldBe (true to you)
+        }
         fact("exiled afterwards, or whenever it leaves the stack") {
             for ((exile, zones) in listOf(CastThisWayExile.INSTEAD_OF_GRAVEYARD to listOf(Zone.EXILE, Zone.HAND), CastThisWayExile.ON_ANY_STACK_EXIT to listOf(Zone.EXILE, Zone.EXILE))) {
                 val spells = List(2) {
@@ -83,6 +89,18 @@ class PermissionLimitsTest : RulesTest({
                 illegal { you.casts(two, paying = "{2}") }
                 you.does(granter) { Effects.Destroy(it) }
             }
+        }
+        rule("601.3", "Insects cast and lands played, but not cast, and no other spells") {
+            you.controls(enchantment {
+                staticAbility { ability = MayPlayLandsFromGraveyard }
+                staticAbility { ability = MayCastFromGraveyard(filter = Filter.Nonland.withSubtype("Insect")) }
+            })
+            val (beetle, beast, forest) = listOf(creature(1, 1, type = "Creature — Insect"), creature(1, 1, type = "Creature — Beast"), land()).map { you.hasInGraveyard(it) }
+            illegal { you.casts(beast) }
+            illegal { you.casts(forest) }
+            you.plays(forest)
+            you.resolves(beetle)
+            listOf(beetle, beast, forest).map { it.onBattlefield } shouldBe listOf(true, false, true)
         }
     }
 
@@ -288,6 +306,13 @@ class PermissionLimitsTest : RulesTest({
             opponent.does(search)
             decision shouldBe null
             opponent.hand.size shouldBe 0
+        }
+        rule("605.1a", "abilities with {T}, for mana too, on the enchanted creature alone") {
+            val elf = creature(1, 1) { activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddMana(Color.GREEN) } }
+            val (bound, free) = you.controls(elf) to you.controls(elf)
+            you.resolves(aura { staticAbility { ability = PreventActivatedAbilities(filter = Filter.Permanent.attachedToBySource(), tapSymbolOnly = true) } }, bound)
+            illegal { you.activates(bound) }
+            you.activates(free)
         }
     }
 

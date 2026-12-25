@@ -49,6 +49,19 @@ class ProtectionScopeTest : RulesTest({
         from("mana values of a size", ProtectionScope.ManaValue(ComparisonOperator.GTE, 3), kill("{3}"), kill("{2}"))
         from("mana values of a parity", ProtectionScope.ManaValueParity(Parity.ODD), kill("{3}"), kill("{2}"))
         from("mana values of the other parity", ProtectionScope.ManaValueParity(Parity.EVEN), kill("{2}"), kill("{3}"))
+        rule("702.16c", "Auras of that quality, which fall off") {
+            val auras = listOf(
+                ProtectionScope.Multicolored to ("{U}{G}" to "{U}"),
+                ProtectionScope.ManaValue(ComparisonOperator.GTE, 3) to ("{3}" to "{2}"),
+                ProtectionScope.ManaValueParity(Parity.ODD) to ("{3}" to "{2}"),
+            )
+            for ((scope, costs) in auras) {
+                val bear = opponent.controls(creature(1, 1))
+                val worn = costs.toList().map { you.resolves(aura(it), bear, paying = it) }
+                you.does(bear) { Effects.GrantStaticAbility(GrantProtectionFromToGroup(scope, Group.source()), it) }
+                worn.map { it.onBattlefield } shouldBe listOf(false, true)
+            }
+        }
         rule("702.16b", "permanents cast this turn") {
             val old = you.controls(mage())
             val new = you.resolves(mage())
@@ -63,6 +76,13 @@ class ProtectionScopeTest : RulesTest({
             val nazgul = opponent.controls(creature(1, 1) { keywordAbility(KeywordAbility.Protection(ProtectionScope.RingBearers)) })
             illegal { you.activates(bearer, nazgul) }
             you.activates(you.controls(mage()), nazgul)
+        }
+        rule("708.2", "mana values, of which a face-down creature has none, whatever its card costs") {
+            val hidden = you.casts(creature(3, 3, cost = "{5}", text = { keywordAbility(KeywordAbility.morph("{5}")) }), paying = "{3}") { copy(castFaceDown = true) }
+            resolve()
+            val knight = opponent.controls(creature(1, 9) { keywordAbility(KeywordAbility.Protection(ProtectionScope.ManaValue(ComparisonOperator.GTE, 3))) })
+            you.does(hidden, knight) { from, to -> Effects.DealDamage(Amount.Fixed(2), to, damageSource = from) }
+            knight.damage shouldBe 2
         }
     }
 

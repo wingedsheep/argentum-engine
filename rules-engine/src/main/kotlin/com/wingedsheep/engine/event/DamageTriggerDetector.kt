@@ -285,7 +285,7 @@ class DamageTriggerDetector(
                 val trigger = ability.trigger
                 if (trigger is EventPattern.DealsDamageEvent &&
                     trigger.recipient == Recipient.You && !trigger.batch &&
-                    ability.binding == TriggerBinding.ANY &&
+                    observes(ability, event, entry.entityId) &&
                     matcher.matchesDamageType(trigger.damageType, event) &&
                     matcher.matchesDamageSourceFilter(
                         trigger.sourceFilter, event, state, entry.controllerId, entry.entityId
@@ -397,7 +397,7 @@ class DamageTriggerDetector(
         controllerId: EntityId
     ) {
         val trigger = ability.trigger
-        if (trigger !is EventPattern.DealsDamageEvent || ability.binding != TriggerBinding.ANY) return
+        if (trigger !is EventPattern.DealsDamageEvent || !observes(ability, event, sourceId)) return
         // Batch ("one or more") observers fire once per event batch, not once per
         // damage event — handled by detectDamageObserverBatchTriggers.
         if (trigger.batch) return
@@ -478,11 +478,10 @@ class DamageTriggerDetector(
             for (ability in entry.abilities) {
                 val trigger = ability.trigger
                 if (trigger !is EventPattern.DealsDamageEvent || !trigger.batch) continue
-                if (ability.binding != TriggerBinding.ANY) continue
                 if (!isGeneralDamageObserver(ability)) continue
 
                 val matching = damageEvents.filter { event ->
-                    matcher.matchesDealsDamageTrigger(trigger, event, state, entry.controllerId, entry.entityId)
+                    observes(ability, event, entry.entityId) && matcher.matchesDealsDamageTrigger(trigger, event, state, entry.controllerId, entry.entityId)
                 }
                 val batches = if (trigger.perSource) matching.groupBy { it.sourceId }.values else listOf(matching)
                 for (batch in batches) {
@@ -544,6 +543,10 @@ class DamageTriggerDetector(
         }
     }
 }
+
+/** Whether [ability] watches damage dealt by others: "a creature …", or "another creature …" when [event] isn't its own. */
+internal fun observes(ability: TriggeredAbility, event: DamageDealtEvent, sourceId: EntityId): Boolean =
+    ability.binding == TriggerBinding.ANY || ability.binding == TriggerBinding.OTHER && event.sourceId != sourceId
 
 /** Which detector owns an ANY-bound [EventPattern.DealsDamageEvent] observer. */
 internal enum class DamageObserverBucket { ToYou, SubtypeToPlayer, General }

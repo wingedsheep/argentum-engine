@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.actions.ability
 
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.mechanics.mana.withSpendingColors
 import com.wingedsheep.engine.core.CardCycledEvent
 import com.wingedsheep.engine.core.CardsDiscardedEvent
@@ -40,7 +41,6 @@ import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import kotlin.reflect.KClass
 import com.wingedsheep.engine.core.Outcome
-import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 
 /**
  * Handler for the CycleCard action.
@@ -370,7 +370,7 @@ class CycleCardHandler(
 
     private fun isCyclingPrevented(state: GameState): Boolean {
         for (entityId in state.getBattlefield()) {
-            val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
+            val cardDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
             if (cardDef.script.staticAbilities.any { it is PreventCycling }) {
                 return true
             }

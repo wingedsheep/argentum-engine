@@ -69,6 +69,14 @@ class CastFromAnywhereTest : RulesTest({
         Shape("the back of a modal double-faced card", celebrant, "{1}", targets = true, face = "Silence") { copy(faceIndex = 0) },
     )
 
+    val conditional = instant("{1}") { castOnlyIf(Conditions.YouControl(Filter.Artifact.token())); effect = gainLife() }
+    fun Game.onlyWithAnArtifact(card: Obj, paying: String, with: CastSpell.() -> CastSpell) {
+        illegal { you.casts(card, paying = paying, with = with) }
+        you.does(Effects.CreateTreasure(1))
+        you.resolves(card, paying = paying, with = with)
+        you.life shouldBe 21
+    }
+
     fun both(first: CastSpell.() -> CastSpell, second: CastSpell.() -> CastSpell): CastSpell.() -> CastSpell = { first().second() }
 
     fun Section.castFrom(place: String, with: CastSpell.() -> CastSpell = { this }, free: Boolean = false, except: (Shape) -> Boolean = { false }, put: Game.(CardDefinition) -> Obj) {
@@ -79,6 +87,7 @@ class CastFromAnywhereTest : RulesTest({
             you.resolves(card, *targets, x = if ("{X}" in shape.paying) 2 else null, paying = if (free) "" else shape.paying, with = both(shape.with, with))
             you.life shouldBe 21
         }
+        rule("601.3", "$place: a spell with a condition, only while that is true") { onlyWithAnArtifact(put(conditional), if (free) "" else "{1}", with) }
     }
 
     /** Answers whatever the engine asks to cast a [shape] it found, until the spell has resolved. */
@@ -113,6 +122,21 @@ class CastFromAnywhereTest : RulesTest({
             })
             you.hasInGraveyard(shape).also { you.activates(vault, it); resolve() }
         }
+        rule("716.3", "for its Adventure alone, when that is all it says") {
+            val knight = you.controls(creature(3, 2, cost = "{1}") {
+                triggeredAbility {
+                    trigger = Triggers.self.dies()
+                    effect = Effects.Pipeline {
+                        run(Effects.GrantMayPlayFromExile(gather(CardSource.FromZone(Zone.GRAVEYARD, Player.You, Filter.Any.sourceItself())), castFaceIndex = 0))
+                    }
+                }
+                adventure("Whispers") { manaCost = "{2}"; typeLine = "Sorcery — Adventure"; spell { effect = gainLife() } }
+            })
+            you.resolves(destroySpell, knight)
+            illegal { you.casts(knight, paying = "{1}") }
+            you.resolves(knight, paying = "{2}") { copy(faceIndex = 0) }
+            (you.life to knight.zone) shouldBe (21 to Zone.EXILE)
+        }
     }
 
     section("For free") {
@@ -128,6 +152,34 @@ class CastFromAnywhereTest : RulesTest({
             you.hasOnTopOfLibrary(it)
         }
         castFrom("the hand", with = unpaid, free = true, except = priced) { you.controls(static(MayCastWithoutPayingManaCost(controllerOnly = true))); you.holds(it) }
+        rule("118.9a", "not for the card's own other cost as well") {
+            val mastery = instant("{3}{R}", text = { selfAlternativeCost = SelfAlternativeCost(ManaCost.parse("{R}")) }) {
+                effect = Effects.If(Conditions.SelfAlternativeCostWasPaid, gainLife(5), gainLife())
+            }
+            you.controls(static(MayCastWithoutPayingManaCost()))
+            val card = you.holds(mastery)
+            illegal { you.casts(card, paying = "{R}") { via(AlternativeCostType.SELF_ALTERNATIVE)().copy(useWithoutPayingManaCost = true) } }
+            you.resolves(card, paying = "") { copy(useWithoutPayingManaCost = true) }
+            you.life shouldBe 21
+        }
+        rule("601.3", "only by the player whose next spell was made free") {
+            you.does(Effects.GrantNextSpellFreeCast())
+            val theirs = opponent.holds(instant("{5}") { effect = gainLife() })
+            opponent.canCast(theirs) shouldBe false
+            illegal { opponent.casts(theirs, paying = "") { copy(useWithoutPayingManaCost = true) } }
+            you.resolves(you.holds(instant("{5}") { effect = gainLife() }), paying = "") { copy(useWithoutPayingManaCost = true) }
+            you.life shouldBe 21
+        }
+        rule("118.9", "with a card of the right color, exiled from hand") {
+            val will = instant("{3}{U}{U}", text = {
+                selfAlternativeCost = SelfAlternativeCost(ManaCost.parse("{0}"), additionalCosts = listOf(Costs.additional.ExileCards(count = 1, filter = Filter.Any.withColor(Color.BLUE), fromZone = CostZone.HAND)))
+            }) { effect = gainLife() }
+            val card = you.holds(will)
+            val (red, blue) = you.holds(creature(1, 1, cost = "{R}")) to you.holds(creature(1, 1, cost = "{U}"))
+            illegal { you.casts(card, paying = "", with = via(AlternativeCostType.SELF_ALTERNATIVE, costs(exiling = listOf(red)))) }
+            you.resolves(card, paying = "", with = via(AlternativeCostType.SELF_ALTERNATIVE, costs(exiling = listOf(blue))))
+            (you.life to blue.zone) shouldBe (21 to Zone.EXILE)
+        }
     }
 
     section("By a keyword for the card") {
@@ -152,6 +204,9 @@ class CastFromAnywhereTest : RulesTest({
                 you.canCast(card) shouldBe false
                 you.resolves(card, *targets, x = if ("{X}" in shape.paying) 2 else null, paying = shape.paying, with = both(shape.with, via(way)))
                 you.life shouldBe 21
+            }
+            rule("601.3", "$name: a spell with a condition, only while that is true") {
+                onlyWithAnArtifact(you.from(conditional.copy(keywordAbilities = listOf(keyword("{1}")))), "{1}", via(way))
             }
         }
         val instants = { it: Shape -> it.name != "an Aura" }
@@ -201,6 +256,16 @@ class CastFromAnywhereTest : RulesTest({
         castBy("a card found in a zone") {
             you.does(Effects.Pipeline { run(Effects.CastFromCollectionWithoutPayingCost(gather(CardSource.TopOfLibrary(Amount.Fixed(1))))) })
         }
+        rule("118.9", "a card with suspend, at once for its suspend cost") {
+            you.addMana("{1}")
+            val spell = you.holds(sorcery("{9}", text = { keywordAbility(KeywordAbility.suspend("{1}", 4)) }) { effect = gainLife() })
+            you.does(Effects.Pipeline { run(Effects.CastForSuspendCost(chooseUpTo(1, gather(Zone.HAND), filter = Filter.Any.withKeyword(Keyword.SUSPEND)))) })
+            choose(spell)
+            if (decision is YesNoDecision) yes()
+            resolve()
+            you.life shouldBe 21
+            (spell.inGraveyard to you.floatingMana) shouldBe (true to 0)
+        }
         castBy("a card found, for its cost") {
             you.addMana("{9}")
             you.does(Effects.Pipeline { run(Effects.CastFromCollection(gather(CardSource.TopOfLibrary(Amount.Fixed(1))))) })
@@ -216,6 +281,55 @@ class CastFromAnywhereTest : RulesTest({
                 you.resolves(card, *(if (shape.targets) arrayOf<Aim>(aim) else emptyArray()), paying = shape.paying, with = shape.with)
                 you.life shouldBe 41
             }
+        }
+        val picky = creature(1, 1, cost = "{1}", type = "Legendary Creature — Elf") {
+            spell { castOnlyIf(Conditions.YouControl(Filter.Artifact.token())) }
+            triggeredAbility { trigger = Triggers.self.enters(); effect = gainLife() }
+        }
+        rule("601.3", "a spell with a condition, only while that is true", format = Format.Commander(), commander = picky) {
+            val card = obj(state.getZone(you.id, Zone.COMMAND).single())
+            illegal { you.casts(card, paying = "{1}") }
+            you.does(Effects.CreateTreasure(1))
+            you.resolves(card, paying = "{1}")
+            you.life shouldBe 41
+        }
+        val shroud = creature(5, 5, cost = "{1}", type = "Legendary Creature — Angel") { commanderTaxLife = 2 }
+        rule("119.4", "a tax in life, only if you have it", format = Format.Commander(), commander = shroud) {
+            val card = obj(state.getZone(you.id, Zone.COMMAND).single())
+            you.resolves(card, paying = "{1}")
+            opponent.resolves(destroySpell, card)
+            yes()
+            you.does(Effects.SetLifeTotal(1))
+            illegal { you.casts(card, paying = "{1}") }
+            you.does(Effects.SetLifeTotal(3))
+            you.resolves(card, paying = "{1}")
+            you.life shouldBe 1
+        }
+    }
+
+    section("In another form, a spell with a condition") {
+        val withATreasure = Conditions.YouControl(Filter.Artifact.token())
+        fun Section.form(name: String, card: CardDefinition, from: Seat.(CardDefinition) -> Obj, paying: String, with: Game.() -> (CastSpell.() -> CastSpell)) =
+            rule("601.3", "$name, only while that is true") {
+                val spell = you.from(card)
+                val how = with()
+                illegal { you.casts(spell, paying = paying, with = how) }
+                you.does(Effects.CreateTreasure(1))
+                you.casts(spell, paying = paying, with = how)
+            }
+        form("with aftermath", card("Heads // Tails") {
+            layout = CardLayout.SPLIT
+            face("Heads") { manaCost = "{5}"; typeLine = "Instant"; spell { effect = gainLife() } }
+            face("Tails") { manaCost = "{1}"; typeLine = "Instant"; keywords(Keyword.AFTERMATH); spell { castOnlyIf(withATreasure); effect = gainLife() } }
+        }, Seat::hasInGraveyard, "{1}") { { copy(faceIndex = 1) } }
+        form("as an Adventure", creature(2, 1, cost = "{5}") {
+            adventure("Errand") { manaCost = "{1}"; typeLine = "Sorcery — Adventure"; spell { castOnlyIf(withATreasure); effect = gainLife() } }
+        }, Seat::holds, "{1}") { { copy(faceIndex = 0) } }
+        form("disturbed", CardDefinition.doubleFacedCreature(creature(1, 1, cost = "{5}") { disturb("{1}"); spell { castOnlyIf(withATreasure) } }, creature(3, 2, cost = "")), Seat::hasInGraveyard, "{1}") { via(AlternativeCostType.DISTURB) }
+        form("dashed", creature(3, 1, cost = "{5}") { dash = "{1}"; spell { castOnlyIf(withATreasure) } }, Seat::holds, "{1}") { via(AlternativeCostType.DASH) }
+        form("conspired", sorcery("{R}", text = { keywordAbility(KeywordAbility.Conspire) }) { castOnlyIf(withATreasure); effect = gainLife() }, Seat::holds, "{R}") {
+            val red = List(2) { you.controls(creature(1, 1, cost = "{R}")).id }
+            ({ copy(conspiredCreatures = red) })
         }
     }
 })

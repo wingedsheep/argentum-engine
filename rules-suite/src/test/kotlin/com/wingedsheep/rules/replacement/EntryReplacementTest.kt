@@ -4,23 +4,23 @@ import com.wingedsheep.engine.core.*
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
-import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.costs.*
 import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.events.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
 import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
-import com.wingedsheep.sdk.dsl.Targets
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
-import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
-import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
-import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 
 /** Replacement effects that change how, or as what, a permanent enters the battlefield. */
 class EntryReplacementTest : RulesTest({
@@ -34,11 +34,16 @@ class EntryReplacementTest : RulesTest({
             opponent.controls(replacing(PermanentsEnterTapped(entering(creatures))))
             you.resolves(bear).isTapped shouldBe true
             you.controls(replacing(EntersUntapped(entering(creatures))))
-            you.casts(bear).let { late ->
-                resolve()
-                if (decision != null) chooseOption(1)
-                late.onBattlefield shouldBe true
-            }
+            val late = you.casts(bear)
+            resolve()
+            late.isTapped shouldBe false
+        }
+        rule("614.1d", "untapped only while something is true") {
+            opponent.controls(replacing(PermanentsEnterTapped(entering(creatures))))
+            you.controls(replacing(EntersUntapped(entering(creatures), condition = Conditions.YouControl(Filter.Artifact))))
+            you.resolves(bear).isTapped shouldBe true
+            you.controls(artifact())
+            you.resolves(bear).isTapped shouldBe false
         }
         rule("614.1c", "with a keyword, or as something more") {
             you.controls(replacing(EntersWithKeywords(listOf(Keyword.HASTE))))
@@ -54,6 +59,14 @@ class EntryReplacementTest : RulesTest({
             choose(fuel[0], fuel[1])
             eater.counters() shouldBe 2
             fuel.map { it.zone } shouldBe listOf(Zone.EXILE, Zone.EXILE, Zone.GRAVEYARD)
+        }
+        rule("508.4", "tapped and attacking, tokens included") {
+            you.controls(replacing(PermanentsEnterTapped(entering(creatures.youControl()), attackDefender = EnteringAttackDefender.CONTROLLER_CHOOSES)))
+            attack(you.controls(bear))
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Elf")))
+            you.tokens.single().isTapped shouldBe true
+            combatDamage()
+            opponent.life shouldBe 17
         }
     }
 
@@ -83,8 +96,17 @@ class EntryReplacementTest : RulesTest({
         }
         fact("under another player's control") {
             you.controls(replacing(RedirectEntryController(entering(creatures))))
-            opponent.does(opponent.hasInGraveyard(bear)) { Effects.Move(it, Zone.BATTLEFIELD) }
-            you.creatures.size shouldBe 1
+            val taken = opponent.hasInGraveyard(bear)
+            opponent.does(taken) { Effects.Move(it, Zone.BATTLEFIELD) }
+            taken.controller shouldBe you
+        }
+        fact("under another player's control, a land they play included, which still uses up their land play") {
+            you.controls(replacing(RedirectEntryController(entering(Filter.Land))))
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            val (first, second) = List(2) { opponent.holds(land()) }
+            opponent.plays(first)
+            first.controller shouldBe you
+            illegal { opponent.plays(second) }
         }
         fact("and then its putter does something") {
             you.controls(replacing(PutOntoBattlefieldThen(gainLife(), Player.You, appliesTo = entering(creatures))))
@@ -109,6 +131,17 @@ class EntryReplacementTest : RulesTest({
             resolve()
             (clone.isTapped to bear.isTapped) shouldBe (false to true)
         }
+        rule("702.63a", "as a copy that has vanishing 3, unless what it copied has its own") {
+            val copier = creature(0, 1) { replacementEffect(EntersAsCopy(exceptions = CopyExceptions(numericKeywordsIfAbsent = listOf(KeywordAbility.Numeric(Keyword.VANISHING, 3))))) }
+            for ((model, counters) in listOf(creature(2, 2) to 3, creature(2, 2) { keywordAbility(KeywordAbility.vanishing(5)) } to 5)) {
+                val copied = you.controls(model)
+                val clone = you.casts(copier)
+                resolveTop()
+                choose(copied)
+                resolve()
+                clone.counters(CounterType.TIME) shouldBe counters
+            }
+        }
         rule("614.12", "taking the counters off any number of permanents you choose, for twice as many") {
             val (taken, spared, plain) = List(3) { opponent.controls(creature(1, 1)) }
             listOf(taken, spared).forEach { it.withCounters(CounterType.PLUS_ONE_PLUS_ONE, 2) }
@@ -121,6 +154,18 @@ class EntryReplacementTest : RulesTest({
             choose(taken, plain, relic)
             listOf(taken, spared, sin).map { it.counters() } shouldBe listOf(0, 2, 6)
             relic.counters(CounterType.CHARGE) shouldBe 0
+        }
+        rule("707.5", "it may be a copy, only while something is true, and never of itself") {
+            val giant = opponent.controls(creature(6, 6))
+            val raider = you.hasInGraveyard(creature(2, 2) { replacementEffect(EntersAsCopy(optional = true, condition = Conditions.YouAttackedThisTurn)) })
+            you.does(raider) { Effects.PutOntoBattlefield(it) }
+            (decision to raider.stats) shouldBe (null to (2 to 2))
+            you.does(raider) { Effects.Destroy(it) }
+            attack(you.controls(bear))
+            you.does(raider) { Effects.PutOntoBattlefield(it) }
+            pending<SelectCardsDecision>().options shouldNotContain raider.id
+            choose(giant)
+            raider.stats shouldBe (6 to 6)
         }
     }
 

@@ -50,6 +50,10 @@ class ActivationCostsTest : RulesTest({
             illegal { you.activates(fresh) }
             you.activates(fresh, index = 1)
             resolve()
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            illegal { you.activates(fresh) }
+            advanceTo(Step.UPKEEP, you)
+            you.activates(fresh)
         }
         rule("701.43a", "exert: it doesn't untap during your next untap step") {
             val glory = you.controls(creature(1, 1) { gainsLifeFor(Costs.Composite(Costs.Tap, Costs.Exert)) })
@@ -103,6 +107,51 @@ class ActivationCostsTest : RulesTest({
             you.activates(rock, paying = "{3}")
             gained()
         }
+        fact("any number of its counters, none included, but not more than it has") {
+            val battery = you.controls(artifact {
+                activatedAbility { cost = Costs.RemoveXCounters(counterType = CounterType.CHARGE, self = true); effect = Effects.GainLife(DynamicAmounts.xValue() + 1) }
+            }).withCounters(CounterType.CHARGE, 2)
+            illegal { you.activates(battery) { copy(xValue = 3) } }
+            you.activates(battery) { copy(xValue = 0) }
+            gained(1)
+            you.activates(battery) { copy(xValue = 2) }
+            gained(4)
+            battery.counters(CounterType.CHARGE) shouldBe 0
+        }
+        rule("708.2a", "nothing that is printed on it, while it is face down") {
+            val spy = you.controls(creature(2, 2) { keywordAbility(KeywordAbility.morph("{5}")); gainsLifeFor(Costs.Free) })
+            legal { you.activates(spy) }
+            you.does(spy) { Effects.TurnFaceDown(it) }
+            illegal { you.activates(spy) }
+        }
+        rule("613.7", "an ability it was given goes with the rest when it loses all abilities, and comes back after") {
+            val bear = you.controls(creature(1, 1))
+            you.does(bear) { Effects.GrantActivatedAbility(grantedActivatedAbility { cost = Costs.Free; effect = gainLife() }, it, Duration.Permanent) }
+            you.activates(bear)
+            gained()
+            you.does(bear) { Effects.RemoveAllAbilities(it) }
+            illegal { you.activates(bear) }
+            advanceToNextTurn()
+            you.activates(bear)
+            gained(2)
+        }
+        rule("702.26d", "nothing on its battlefield side once it has phased out, not even being sacrificed") {
+            val efreet = you.controls(creature(2, 1) { activatedAbility { cost = Costs.Free; effect = Effects.SacrificeTarget(EffectTarget.Self) } })
+            you.activates(efreet)
+            opponent.does(efreet) { Effects.PhaseOut(it) }
+            resolve()
+            advanceToNextTurn(); advanceToNextTurn()
+            efreet.onBattlefield shouldBe true
+        }
+        rule("107.3a", "none of its counters, for mana, when it has none to give") {
+            val battery = you.controls(artifact { activatedAbility {
+                cost = Costs.Composite(Costs.Tap, Costs.RemoveXCounters(counterType = CounterType.CHARGE, self = true))
+                manaAbility = true
+                effect = Effects.AddMana(Color.WHITE, DynamicAmounts.xValue() + 1)
+            } })
+            you.activates(battery) { copy(xValue = 0) }
+            you.pool.white shouldBe 1
+        }
     }
 
     section("Life, mana and the library") {
@@ -136,6 +185,25 @@ class ActivationCostsTest : RulesTest({
             you.resolves(spell(Effects.GetEnergy(3)))
             you.activates(reactor)
             you.counters(CounterType.ENERGY) shouldBe 1
+        }
+        rule("107.4f", "a Phyrexian symbol is mana or 2 life, if you may pay it") {
+            val souleater = you.controls(engine(Costs.Mana("{W/P}")))
+            you.activates(souleater, paying = "{W}")
+            gained()
+            you.activates(souleater)
+            gained(1 - 2 + 1)
+        }
+        rule("107.4f", "a Phyrexian symbol with life, but only a symbol it has and life there is") {
+            val siphon = you.controls(artifact { gainsLifeFor(Costs.Mana("{1}{R/P}")) })
+            val island = you.controls(land("Basic Land — Island"))
+            fun paying(vararg colors: Color): ActivateAbility.() -> ActivateAbility =
+                { copy(paymentStrategy = PaymentStrategy.Explicit(listOf(island.id), phyrexianLifePayments = colors.toList())) }
+            illegal { you.activates(siphon, with = paying(Color.BLUE)) }
+            you.does(Effects.LoseLife(19, EffectTarget.Controller))
+            illegal { you.activates(siphon, with = paying(Color.RED)) }
+            you.does(gainLife(9))
+            you.activates(siphon, with = paying(Color.RED))
+            (you.life to island.isTapped) shouldBe (8 to true)
         }
     }
 
@@ -189,9 +257,14 @@ class ActivationCostsTest : RulesTest({
         rule("701.61a", "foraging: three cards from your graveyard, or a Food") {
             val squirrel = you.controls(engine(Costs.Forage()))
             illegal { you.activates(squirrel) }
+            you.legalActions.any { it is ActivateAbility } shouldBe false
             val cards = List(3) { you.hasInGraveyard(land()) }
             you.activates(squirrel) { copy(costPayment = costs(exiling = cards)) }
             you.exile.size shouldBe 3
+            val food = you.does(Effects.CreateFood(1)).let { you.tokens.single() }
+            repeat(3) { you.hasInGraveyard(land()) }
+            you.activates(squirrel) { copy(costPayment = costs(sacrificing = listOf(food))) }
+            (food.onBattlefield to you.exile.size) shouldBe (false to 3)
         }
         fact("exiling the top card of your graveyard") {
             val (bottom, top) = List(2) { you.hasInGraveyard(land()) }
@@ -290,6 +363,65 @@ class ActivationCostsTest : RulesTest({
             resolve()
             chooseOption("Elf")
             you.activates(killer, index = 1)
+            gained()
+        }
+        fact("exiling a spell of yours, which then doesn't resolve") {
+            val elemental = you.controls(engine(Costs.ExileSpellYouControl(filter = Filter.InstantOrSorcery)))
+            val spell = you.casts(spell(gainLife(7)))
+            val theirs = opponent.casts(spell(Effects.Nothing))
+            illegal { you.activates(elemental) { copy(costPayment = costs(exiling = listOf(theirs))) } }
+            you.activates(elemental) { copy(costPayment = costs(exiling = listOf(spell))) }
+            gained()
+            spell.zone shouldBe Zone.EXILE
+        }
+        fact("tapping others with enough power among them") {
+            val troll = you.controls(creature(9, 9) { gainsLifeFor(Costs.TapPermanentsVariable(filter = creatures, minCount = 1, excludeSelf = true, xMeasure = VariableCostMeasure.TOTAL_POWER, minMeasure = 5)) })
+            val (two, three) = you.controls(creature(2, 2)) to you.controls(creature(3, 3))
+            illegal { you.activates(troll) { copy(costPayment = costs(choosing = listOf(two))) } }
+            illegal { you.activates(troll) { copy(costPayment = costs(choosing = listOf(troll))) } }
+            you.activates(troll) { copy(costPayment = costs(choosing = listOf(two, three))) }
+            gained()
+        }
+        fact("a counter of one of two kinds, and no other") {
+            val storm = you.controls(engine(Costs.RemoveCounters(allowedTypes = setOf(CounterType.PLUS_ONE_PLUS_ONE, CounterType.CHARGE))))
+            fun paying(from: Obj, type: CounterType): ActivateAbility.() -> ActivateAbility = { copy(costPayment = AdditionalCostPayment(distributedCounterRemovals = listOf(DistributedCounterRemoval(from.id, type.name, 1)))) }
+            val holder = you.controls(artifact()).withCounters(CounterType.CHARGE, 1).withCounters(CounterType.TIME, 1)
+            illegal { you.activates(storm, with = paying(holder, CounterType.TIME)) }
+            you.activates(storm, with = paying(holder, CounterType.CHARGE))
+            gained()
+            holder.counters(CounterType.CHARGE) shouldBe 0
+        }
+        rule("101.2", "an artifact sacrificed, but no artifact creature when creatures can't be sacrificed for it") {
+            opponent.controls(static(CantBeSacrificed(GroupFilter(creatures), CantBeSacrificed.Scope.CASTING_AND_ACTIVATION_COSTS)))
+            val outlet = you.controls(enchantment { gainsLifeFor(Costs.Sacrifice(Filter.Artifact)) })
+            val golem = you.controls(creature(1, 1, type = "Artifact Creature — Golem"))
+            illegal { you.activates(outlet) { copy(costPayment = costs(sacrificing = listOf(golem))) } }
+            val rock = you.controls(artifact())
+            illegal { you.activates(outlet) { copy(costPayment = costs(sacrificing = listOf(golem))) } }
+            you.activates(outlet) { copy(costPayment = costs(sacrificing = listOf(rock))) }
+            gained()
+        }
+        rule("602.2b", "an artifact sacrificed that leaves a target worth less than it") {
+            val welder = you.controls(creature(3, 3) { activatedAbility {
+                cost = Costs.SacrificePermanents(Filter.Artifact, maxCount = 1, xMeasure = VariableCostMeasure.TOTAL_MANA_VALUE)
+                val it = target(TargetFilter(Filter.Artifact.ownedByYou().manaValueLessThanX(), zone = Zone.GRAVEYARD))
+                effect = Effects.PutOntoBattlefieldFromGraveyard(it)
+            } })
+            val (two, four) = you.controls(artifact("{2}")) to you.hasInGraveyard(artifact("{3}"))
+            illegal { you.activates(welder, four) { copy(costPayment = costs(choosing = listOf(two))) } }
+            you.legalActions.none { it is ActivateAbility && it.sourceId == welder.id } shouldBe true
+            val five = you.controls(artifact("{5}"))
+            you.activates(welder, four) { copy(costPayment = costs(choosing = listOf(five))) }
+            resolve()
+            (four.zone to five.zone) shouldBe (Zone.BATTLEFIELD to Zone.GRAVEYARD)
+        }
+        rule("118.3", "a time counter of your own, on the battlefield or suspended, and of nobody else") {
+            val elemental = you.controls(creature(1, 1) { gainsLifeFor(Costs.RemoveCounters(counterType = CounterType.TIME, exileFilter = Filter.Any.suspended())) })
+            fun from(it: Obj): ActivateAbility.() -> ActivateAbility = { copy(costPayment = AdditionalCostPayment(distributedCounterRemovals = listOf(DistributedCounterRemoval(it.id, CounterType.TIME.name, 1)))) }
+            val (mine, theirs) = listOf(you, opponent).map { it.controls(artifact()).withCounters(CounterType.TIME, 2) }
+            val exiled = you.hasInExile(creature(1, 1)).withCounters(CounterType.TIME, 2)
+            listOf(theirs, exiled).forEach { illegal { you.activates(elemental, with = from(it)) } }
+            you.activates(elemental, with = from(mine))
             gained()
         }
     }

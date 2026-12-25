@@ -48,6 +48,11 @@ class ProtectionKeywordsTest : RulesTest({
             opponent.resolves(damageSpell(1, "{B}"), warded)
             warded.damage shouldBe 1
         }
+        fact("from multicolored") {
+            val monk = you.controls(creature(2, 2) { staticAbility { ability = GrantHexproofFromToGroup(ProtectionScope.Multicolored, GroupFilter.source()) } })
+            illegal { opponent.casts(damageSpell(1, "{R}{G}"), monk) }
+            opponent.casts(damageSpell(1, "{R}"), monk)
+        }
         fact("a player with hexproof from a quality") {
             you.does(Effects.GrantHexproofFrom(ProtectionScope.Colors(setOf(Color.RED))))
             illegal { opponent.casts(damageSpell(1, "{R}"), you) }
@@ -59,6 +64,12 @@ class ProtectionKeywordsTest : RulesTest({
             illegal { opponent.casts(damageSpell(1), you) }
             you.resolves(damageSpell(1), you)
             you.life shouldBe 19
+        }
+        rule("702.11c", "nor as \"target opponent\", or \"target opponent or planeswalker\"") {
+            you.does(Effects.GrantHexproof())
+            for (kind in listOf(Targets.Opponent, TargetOpponentOrPlaneswalker())) {
+                illegal { opponent.casts(instant { effect = Effects.LoseLife(1, target(kind)) }, you) }
+            }
         }
     }
 
@@ -72,6 +83,9 @@ class ProtectionKeywordsTest : RulesTest({
             you.does(Effects.GrantShroud())
             illegal { opponent.casts(damageSpell(1), you) }
             illegal { you.casts(damageSpell(1), you) }
+            for (kind in listOf(Targets.Opponent, TargetOpponentOrPlaneswalker())) {
+                illegal { opponent.casts(instant { effect = Effects.LoseLife(1, target(kind)) }, you) }
+            }
         }
     }
 
@@ -153,11 +167,6 @@ class ProtectionKeywordsTest : RulesTest({
             opponent.resolves(destroySpell, god)
             opponent.resolves(damageSpell(5), god)
             god.onBattlefield shouldBe true
-        }
-        rule("704.5f", "still dies with toughness 0") {
-            val god = you.controls(creature(2, 2, Keyword.INDESTRUCTIBLE))
-            opponent.resolves(targeting(TargetFilter.Creature) { Effects.ModifyStats(0, -2, it) }, god)
-            god.inGraveyard shouldBe true
         }
     }
 

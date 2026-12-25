@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
 import com.wingedsheep.sdk.scripting.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import io.kotest.matchers.shouldBe
 
 /** The combat phase itself: declaring, restrictions and requirements, and assigning damage. */
@@ -103,6 +104,15 @@ class CombatRulesTest : RulesTest({
             combatDamage()
             opponent.life shouldBe 19
         }
+        rule("509.1a", "only the player under attack blocks", players = 3) {
+            val bear = you.controls(creature(2, 2))
+            val (guard, bystander) = opponent.controls(creature(2, 2)) to thirdPlayer.controls(creature(2, 2))
+            attack(bear, defender = opponent)
+            advanceTo(Step.DECLARE_BLOCKERS)
+            illegal { submit(DeclareBlockers(thirdPlayer.id, mapOf(bystander.id to listOf(bear.id)))) }
+            illegal { submit(DeclareBlockers(opponent.id, mapOf(bystander.id to listOf(bear.id)))) }
+            block(guard to bear)
+        }
     }
 
     section("Combat damage") {
@@ -141,6 +151,10 @@ class CombatRulesTest : RulesTest({
             combatDamage()
             walker.counters(CounterType.LOYALTY) shouldBe 3
             opponent.life shouldBe 20
+            advanceToNextTurn(); advanceTo(Step.PRECOMBAT_MAIN, whose = you)
+            attack(bear, you.controls(creature(1, 1)), defender = walker)
+            combatDamage()
+            (walker.onBattlefield to opponent.life) shouldBe (false to 20)
         }
         rule("510.1a", "an effect can make a creature assign damage equal to its toughness") {
             you.controls(static(AssignDamageEqualToToughness(GroupFilter.AllCreaturesYouControl)))
@@ -148,6 +162,27 @@ class CombatRulesTest : RulesTest({
             attack(wall)
             combatDamage()
             opponent.life shouldBe 15
+        }
+        rule("510.2", "all of it at once: being dealt damage by two creatures triggers once") {
+            val ogre = you.controls(creature(3, 9) { countsEach(Triggers.self.isDealtDamage()) })
+            val pair = List(2) { opponent.controls(creature(0, 5)) } + opponent.controls(creature(2, 2)) + opponent.controls(creature(1, 1))
+            attack(ogre)
+            block(*pair.map { it to ogre }.toTypedArray())
+            advanceTo(Step.COMBAT_DAMAGE)
+            if (decision != null) assign((ogre to pair[0]) to 3)
+            combatDamage()
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
+        rule("510.1c", "two tramplers blocked by one creature share its lethal damage, and it divides its own between them") {
+            val (one, other) = List(2) { you.controls(creature(8, 4, Keyword.TRAMPLE)) }
+            val wall = opponent.controls(creature(5, 6) { staticAbility { ability = CanBlockAnyNumber() } })
+            attack(one, other)
+            block(wall to one, wall to other)
+            assign((one to wall) to 6, (one to opponent) to 2, (other to wall) to 0, (other to opponent) to 8)
+            assign((wall to one) to 1, (wall to other) to 4)
+            combatDamage()
+            (opponent.life to wall.inGraveyard) shouldBe (10 to true)
+            (one.damage to other.inGraveyard) shouldBe (1 to true)
         }
     }
 
@@ -158,6 +193,16 @@ class CombatRulesTest : RulesTest({
             opponent.resolves(targeting(TargetFilter.Creature) { Effects.GainControl(it) }, giant)
             combatDamage()
             (you.life to opponent.life) shouldBe (20 to 20)
+        }
+        rule("509.1h", "an attacker stays blocked when its last blocker leaves, until it leaves combat itself") {
+            val giant = you.controls(creature(4, 4))
+            val chump = opponent.controls(creature(1, 1))
+            attack(giant)
+            block(chump to giant)
+            you.does(chump) { Effects.Destroy(it) }
+            matching(StatePredicate.IsBlocked) shouldBe setOf(giant)
+            you.does(giant) { Effects.RemoveFromCombat(it) }
+            matching(StatePredicate.IsBlocked) shouldBe emptySet()
         }
         rule("506.4b", "tapping a blocker doesn't stop its damage") {
             val bear = you.controls(creature(2, 2))
@@ -180,6 +225,15 @@ class CombatRulesTest : RulesTest({
             attack(guard)
             combatDamage()
             opponent.life shouldBe 16
+        }
+        rule("500.8", "one added too late in the turn doesn't wait for the next") {
+            you.controls(enchantment { countsEach(Triggers.anyPlayer.beginningOf(Step.BEGIN_COMBAT)) })
+            advanceTo(Step.END, whose = you)
+            you.does(Effects.AddCombatPhase)
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            val before = you.counters(CounterType.ENERGY)
+            advanceTo(Step.END, whose = opponent)
+            you.counters(CounterType.ENERGY) - before shouldBe 1
         }
     }
 })

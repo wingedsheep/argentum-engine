@@ -1,5 +1,6 @@
 package com.wingedsheep.rules.support
 
+import com.wingedsheep.rules.coverage.Removal
 import com.wingedsheep.sdk.core.Format
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.core.Keyword
@@ -55,7 +56,7 @@ abstract class RulesTest(body: RulesTest.() -> Unit) : FunSpec() {
         commander: CardDefinition? = null,
         body: Game.() -> Unit,
     ) {
-        val rule = Rule(cr, behaviour, { Game(players, format, commander) }, body)
+        val rule = Rule(cr, behaviour, { Game(players, format, commander, without = it) }, body)
         test(rule.title) { rule.run() }
     }
 
@@ -72,7 +73,7 @@ abstract class RulesTest(body: RulesTest.() -> Unit) : FunSpec() {
             openingHands: Boolean = false,
             body: Game.() -> Unit,
         ) {
-            rules += Rule(cr, behaviour, { Game(players, format, commander, companion, openingHands = openingHands) }, body)
+            rules += Rule(cr, behaviour, { Game(players, format, commander, companion, openingHands = openingHands, without = it) }, body)
         }
 
         /** Something the engine's vocabulary means that no single rule states. */
@@ -84,18 +85,22 @@ abstract class RulesTest(body: RulesTest.() -> Unit) : FunSpec() {
             alsoExisting: List<CardDefinition> = emptyList(),
             body: Game.() -> Unit,
         ) {
-            rules += Rule(null, behaviour, { Game(players, format, commander, alsoExisting = alsoExisting) }, body)
+            rules += Rule(null, behaviour, { Game(players, format, commander, alsoExisting = alsoExisting, without = it) }, body)
         }
     }
 
     internal class Rule(
         cr: String?,
         behaviour: String,
-        private val game: () -> Game,
+        private val game: (Without?) -> Game,
         private val body: Game.() -> Unit,
     ) {
         val title = behaviour + cr?.let { " (CR $it)" }.orEmpty()
 
-        fun run() = game().body()
+        fun run() {
+            val game = game(null)
+            with(game) { body(); playOutTheTurn() }
+            Removal.check(game.statics) { game(it).body() }
+        }
     }
 }

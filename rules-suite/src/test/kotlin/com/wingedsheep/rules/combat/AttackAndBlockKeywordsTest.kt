@@ -118,6 +118,17 @@ class AttackAndBlockKeywordsTest : RulesTest({
             illegal { block() }
             block(bear to beast)
         }
+        fun Section.excused(words: String, by: Game.(Obj) -> Unit) = rule("509.1c", words) {
+            val beast = you.controls(creature(2, 2) { activatedAbility { cost = Costs.Free; val it = target(TargetFilter.Creature); effect = Effects.Provoke(it) } })
+            val bear = opponent.controls(creature(2, 2))
+            attack(beast)
+            you.activates(beast, bear)
+            resolve()
+            by(bear)
+            block()
+        }
+        excused("unless it was tapped since") { bear -> you.does(bear) { Effects.Tap(it) } }
+        excused("unless you control it by now") { bear -> you.does(bear) { Effects.GainControl(it) } }
     }
 
     keyword(Keyword.ANNIHILATOR) {
@@ -246,6 +257,13 @@ class AttackAndBlockKeywordsTest : RulesTest({
             illegal { block(theirs to zombie) }
             combatDamage()
             opponent.life shouldBe 18
+            zombie.inGraveyard shouldBe true
+        }
+        rule("122.1b", "a decayed counter gives it") {
+            val zombie = you.controls(creature(2, 2)).withCounters(CounterType.DECAYED, 1)
+            (zombie has Keyword.DECAYED) shouldBe true
+            attack(zombie)
+            combatDamage()
             zombie.inGraveyard shouldBe true
         }
     }

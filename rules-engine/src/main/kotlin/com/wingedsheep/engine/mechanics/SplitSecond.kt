@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics
 
+import com.wingedsheep.engine.state.components.stack.isFaceDownObject
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.CrewVehicle
@@ -14,7 +15,6 @@ import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.stack.SpellGrantedKeywordsComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.sdk.core.Keyword
@@ -76,7 +76,7 @@ object SplitSecond {
     ): Boolean {
         val container = state.getEntity(stackObjectId) ?: return false
         val spell = container.get<SpellOnStackComponent>() ?: return false
-        if (container.has<FaceDownComponent>()) return false
+        if (container.isFaceDownObject) return false
         if (container.get<SpellGrantedKeywordsComponent>()?.keywords?.contains(Keyword.SPLIT_SECOND.name) == true) {
             return true
         }

@@ -4,22 +4,23 @@ import com.wingedsheep.engine.core.*
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.dsl.Patterns
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
-import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.costs.*
 import com.wingedsheep.sdk.scripting.effects.*
 import com.wingedsheep.sdk.scripting.events.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
 import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
-import com.wingedsheep.sdk.dsl.Targets
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
-import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
-import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 
 /** What the game puts right by itself whenever a player would get priority, and how it ends. */
 class StateBasedActionsTest : RulesTest({
@@ -46,6 +47,16 @@ class StateBasedActionsTest : RulesTest({
             you.resolves(spell(Effects.LoseLife(20, EffectTarget.PlayerRef(Player.Each))))
             state.gameOver shouldBe true
             state.winnerId shouldBe null
+        }
+        rule("104.1", "ends the game, and nobody does anything after that") {
+            val card = you.holds(instant { effect = gainLife() })
+            you.does(Effects.LoseLife(20, EffectTarget.PlayerRef(Player.Each)))
+            illegal { you.casts(card) }
+        }
+        rule("104.2b", "not for an empty library if the same effect made you win") {
+            you.does(Patterns.Library.mill(you.library.size))
+            you.does(Effects.DrawCards(1) then Effects.WinGame())
+            (state.gameOver to state.winnerId) shouldBe (true to you.id)
         }
         rule("800.4a", "takes a player's permanents along, and gives back what they had borrowed", players = 3) {
             val mine = you.controls(creature(1, 1))
@@ -82,6 +93,11 @@ class StateBasedActionsTest : RulesTest({
                 you.resolves(destroySpell, lord)
                 bear.inGraveyard shouldBe true
             }
+        }
+        rule("704.5g", "aren't destroyed by their damage once they have stopped being creatures") {
+            val bear = opponent.controls(creature(2, 2))
+            you.does(bear) { Effects.DealDamage(2, it) then Effects.BecomeArtifact(it) }
+            (bear.zone to bear.isCreature) shouldBe (Zone.BATTLEFIELD to false)
         }
     }
 

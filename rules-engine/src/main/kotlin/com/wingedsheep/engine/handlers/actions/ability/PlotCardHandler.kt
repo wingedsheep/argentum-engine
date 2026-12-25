@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.actions.ability
 
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.mechanics.mana.withSpendingColors
 import com.wingedsheep.engine.core.CardPlottedEvent
 import com.wingedsheep.engine.core.ExecutionResult
@@ -31,7 +32,6 @@ import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.PlotFromTopOfLibrary
 import com.wingedsheep.sdk.scripting.conditions.SourcePlottedOnPriorTurn
 import kotlin.reflect.KClass
-import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 
 /**
  * Handler for the [PlotCard] special action (CR 718, Outlaws of Thunder Junction).
@@ -87,7 +87,7 @@ class PlotCardHandler(
         val library = state.getLibrary(action.playerId)
         if (library.firstOrNull() == action.cardId) {
             val filter = state.getBattlefield(action.playerId).asSequence()
-                .mapNotNull { state.faceUpCardDefinition(it, cardRegistry) }
+                .mapNotNull { state.functioningCardDefinition(it, cardRegistry) }
                 .flatMap { it.script.staticAbilities.asSequence() }
                 .filterIsInstance<PlotFromTopOfLibrary>()
                 .firstOrNull()?.filter

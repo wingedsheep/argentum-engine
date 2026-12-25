@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics
 
+import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
@@ -9,7 +10,6 @@ import com.wingedsheep.engine.handlers.effects.permanent.types.dfcBackFaceManaVa
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.permissions.activeMayPlayFor
-import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.player.FlashGrant
 import com.wingedsheep.engine.state.components.player.FlashGrantsComponent
@@ -22,7 +22,6 @@ import com.wingedsheep.sdk.scripting.CastSpellTypesFromTopOfLibrary
 import com.wingedsheep.engine.state.components.battlefield.CastFromTopOfLibraryUsesThisTurnComponent
 import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.effects.FlashGrantScope
-import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 
 /**
@@ -170,9 +169,7 @@ object FlashTypeGrants {
         // permanent "is treated as though it does not exist").
         for (entityId in state.projectedState.staticAbilityHolders(state, cardRegistry)) {
             val controllerId = state.projectedState.getController(entityId) ?: continue
-            val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
-            val classLevel = state.getEntity(entityId)?.get<ClassLevelComponent>()?.currentLevel
-            for (raw in cardDef.script.effectiveStaticAbilities(classLevel)) {
+            for (raw in state.functioningPrintedStatics(entityId, cardRegistry)) {
                 val top = (if (raw is ConditionalStaticAbility) raw.ability else raw) as? CastSpellTypesFromTopOfLibrary
                 if (top?.asThoughFlash == true && controllerId == casterId &&
                     state.getLibrary(casterId).firstOrNull() == spellCardId &&

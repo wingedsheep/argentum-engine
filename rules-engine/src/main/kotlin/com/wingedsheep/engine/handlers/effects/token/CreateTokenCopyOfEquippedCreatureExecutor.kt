@@ -107,7 +107,7 @@ class CreateTokenCopyOfEquippedCreatureExecutor(
         }
 
         val mintedEntry = MintedEntry(cardRegistry, predicateEvaluator)
-        mintedEntry.prepare(state, effect, context, controllerId, tokenCard, count = 1)?.let { return it }
+        mintedEntry.prepare(state, effect, context, controllerId, listOf(tokenCard))?.let { return it }
 
         val (tokenId, stateWithId) = state.newEntity()
         var newState = stateWithId

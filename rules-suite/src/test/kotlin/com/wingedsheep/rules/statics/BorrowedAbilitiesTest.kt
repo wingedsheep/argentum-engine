@@ -134,6 +134,14 @@ class BorrowedAbilitiesTest : RulesTest({
             })
             listOf(Keyword.FLYING, Keyword.TRAMPLE).map { k -> it has k } shouldBe listOf(true, false)
         }
+        fact("in exile, but none from a face-down card") {
+            opponent.hasInExile(creature(1, 1, Keyword.TRAMPLE))
+            val hidden = you.holds(creature(1, 1, Keyword.FLYING))
+            you.does(Effects.Pipeline { move(gather(Zone.HAND), CardDestination.ToZone(Zone.EXILE), faceDown = FaceDownMode.HIDDEN) })
+            hidden.zone shouldBe Zone.EXILE
+            val it = you.controls(soul(KeywordCardPool.CREATURE_CARDS_IN_EXILE))
+            listOf(Keyword.FLYING, Keyword.TRAMPLE).map { k -> it has k } shouldBe listOf(false, true)
+        }
         fun shifter() = soul(KeywordCardPool.OPPOSING_CREATURES_WITH_DIFFERENT_NAME, KeywordFamily.COLOR_PROTECTION)
         fact("creatures opponents control by another name") {
             val shifter = shifter()

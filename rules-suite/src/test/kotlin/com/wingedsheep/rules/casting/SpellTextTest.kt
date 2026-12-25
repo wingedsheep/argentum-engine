@@ -4,22 +4,22 @@ import com.wingedsheep.engine.core.*
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
-import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.costs.*
 import com.wingedsheep.sdk.scripting.effects.*
 import com.wingedsheep.sdk.scripting.events.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
 import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
-import com.wingedsheep.sdk.dsl.Targets
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
-import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
-import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 
 /** What a spell's own text can say about X, its modes, and where it goes. */
 class SpellTextTest : RulesTest({
@@ -33,6 +33,11 @@ class SpellTextTest : RulesTest({
             illegal { you.casts(bounded, x = 4) }
             you.resolves(bounded, x = 3)
             you.life shouldBe 23
+        }
+        rule("107.3b", "is 0 when it is cast free, unless it can't be 0") {
+            you.controls(static(MayCastWithoutPayingManaCost()))
+            illegal { you.casts(sorcery("{X}") { xMinimum = 1; effect = gainLife() }, paying = "") { copy(useWithoutPayingManaCost = true) } }
+            you.casts(sorcery("{X}") { effect = gainLife() }) { copy(useWithoutPayingManaCost = true) }
         }
         rule("107.3c", "is a value the text defines, not a choice") {
             repeat(2) { opponent.controls(bear) }
@@ -56,6 +61,28 @@ class SpellTextTest : RulesTest({
                 effect = Effects.GainLife(DynamicAmounts.xValue())
             }, x = 2, with = { copy(additionalCostPayment = costs(choosing = fodder.take(2))) })
             (you.life to you.creatures.size) shouldBe (22 to 1)
+        }
+        rule("107.3b", "at least 1 can't be cast for nothing, where X is 0") {
+            you.controls(static(MayCastWithoutPayingManaCost()))
+            val card = you.holds(instant("{X}") { xMinimum = 1; effect = Effects.GainLife(DynamicAmounts.xValue()) })
+            illegal { you.casts(card, paying = "") { copy(useWithoutPayingManaCost = true, xValue = 0) } }
+            you.casts(card, x = 2)
+        }
+        rule("107.3a", "at least 1 isn't offered with mana for only 0") {
+            repeat(2) { you.controls(land("Basic Land — Forest")) }
+            val card = you.holds(instant("{X}{G}{G}") { xMinimum = 1; effect = Effects.GainLife(DynamicAmounts.xValue()) })
+            you.canCast(card) shouldBe false
+            you.controls(land("Basic Land — Forest"))
+            you.canCast(card) shouldBe true
+        }
+        rule("107.3a", "is how many lands were returned to hand, and no more than there are") {
+            val swamps = List(2) { you.controls(land("Basic Land — Swamp")) }
+            val forest = you.controls(land("Basic Land — Forest"))
+            val harvest = sorcery(text = { additionalCost(Costs.additional.ReturnXToHand(Filter.Land.withSubtype("Swamp"))) }) { effect = Effects.GainLife(DynamicAmounts.xValue()) }
+            illegal { you.casts(harvest, x = 1) { copy(additionalCostPayment = costs(returning = listOf(forest))) } }
+            illegal { you.casts(harvest, x = 3) { copy(additionalCostPayment = costs(returning = swamps + forest)) } }
+            you.resolves(harvest, x = 2) { copy(additionalCostPayment = costs(returning = swamps)) }
+            (you.life to swamps.map { it.zone }.toSet()) shouldBe (22 to setOf(Zone.HAND))
         }
     }
 
@@ -92,6 +119,28 @@ class SpellTextTest : RulesTest({
             you.hand.size shouldBe 0
             you.resolves(named)
             you.hand.size shouldBe 2
+        }
+        rule("601.2i", "what was true as it was cast is still remembered by the permanent it becomes") {
+            val dragon = you.controls(creature(4, 4, type = "Creature — Dragon"))
+            you.casts(creature(2, 4) {
+                spell { captureAtCast("controlledDragon", Conditions.YouControl(Filter.Permanent.withSubtype("Dragon"))) }
+                triggeredAbility { trigger = Triggers.self.enters(); interveningIf = Conditions.CapturedAtCast("controlledDragon"); effect = gainLife() }
+            })
+            opponent.does(dragon) { Effects.Destroy(it) }
+            resolve()
+            you.life shouldBe 21
+        }
+        fact("counting the mana value of the other spells of the turn") {
+            you.resolves(spell(Effects.Nothing, "{3}"), paying = "{3}")
+            you.resolves(spell(Effects.GainLife(DynamicAmounts.totalManaValueOfSpellsCastThisTurn(excludeSelf = true)), "{1}"), paying = "{1}")
+            you.life shouldBe 23
+        }
+        rule("701.24a", "or shuffles itself away after a search, which is two shuffles") {
+            you.controls(enchantment { countsEach(Triggers.you.shufflesLibrary()) })
+            you.resolves(sorcery { effect = Patterns.Library.searchLibrary(Filter.Planeswalker); selfShuffleIntoLibrary() })
+            if (decision != null) choose()
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 2
         }
     }
 
@@ -258,6 +307,19 @@ class SpellTextTest : RulesTest({
             illegal { you.casts(grip, small) }
             you.resolves(grip, big).onBattlefield shouldBe true
         }
+        fact("a cast that names what the way it is cast doesn't have, or leaves out what it needs") {
+            val bear = opponent.controls(creature(2, 2))
+            val overloaded = you.holds(instant("{1}", text = { keywordAbility(KeywordAbility.overload("{2}")) }) {
+                val it = target(TargetFilter.Creature); effect = Effects.Destroy(it); overloadEffect = Effects.DestroyAll(Filter.Creature)
+            })
+            illegal { you.casts(overloaded, bear, paying = "{2}", with = via(AlternativeCostType.OVERLOAD)) }
+            legal { you.casts(overloaded, paying = "{2}", with = via(AlternativeCostType.OVERLOAD)) }
+            val emerging = you.holds(creature(5, 5, cost = "{6}") { keywordAbility(KeywordAbility.emerge("{5}")) })
+            illegal { you.casts(emerging, paying = "{5}", with = via(AlternativeCostType.EMERGE)) }
+            val escaping = you.holds(creature(1, 1, cost = "{5}") { keywordAbility(KeywordAbility.escape("{1}", Costs.additional.ExileOtherCards(1))) })
+            val fuel = you.hasInGraveyard(land())
+            illegal { you.casts(escaping, paying = "{1}", with = via(AlternativeCostType.ESCAPE, costs(exiling = listOf(fuel)))) }
+        }
     }
 
     section("Two-faced cards") {
@@ -277,6 +339,22 @@ class SpellTextTest : RulesTest({
             you.resolves(front)
             you.resolves(back, paying = "{1}", with = { copy(faceIndex = 0) })
             Triple(front.onBattlefield, back.zone, you.life) shouldBe Triple(true, Zone.GRAVEYARD, 21)
+        }
+        rule("702.102d", "fused halves are done in order, so the second sees what the first did") {
+            val card = you.holds(card("Turn // Burn") {
+                layout = CardLayout.SPLIT
+                keywords(Keyword.FUSE)
+                face("Turn") { manaCost = "{1}"; typeLine = "Instant"; spell { val it = target(TargetFilter.Creature); effect = Effects.SetBasePowerAndToughness(0, 1, it, Duration.EndOfTurn) } }
+                face("Burn") { manaCost = "{1}"; typeLine = "Instant"; spell { val it = target(Targets.Any); effect = Effects.DealDamage(1, it) } }
+            })
+            val giant = opponent.controls(creature(6, 6))
+            you.resolves(card, giant, giant, paying = "{2}") { copy(castFused = true) }
+            giant.inGraveyard shouldBe true
+        }
+        rule("712.9", "played as a land by its back face, which has its own way of entering") {
+            val grace = you.holds(CardDefinition.modalDoubleFacedLand(creature(2, 2, cost = "{3}"), land(text = { replacementEffect(EntersTapped()) })))
+            you.takes { PlayLand(it, grace.id, asBackFace = true) }
+            (grace.isCreature to grace.isTapped) shouldBe (false to true)
         }
     }
 })

@@ -85,6 +85,8 @@ class LegalActionEnumerator(
         playerId: EntityId,
         mode: EnumerationMode = EnumerationMode.FULL
     ): List<LegalAction> {
+        // The game is over (CR 104.1): the processor refuses every action.
+        if (state.gameOver) return emptyList()
         if (state.continuationStack.any { it is com.wingedsheep.engine.core.FinishForcedPlayContinuation } &&
             state.pendingDecision != null && (state.pendingDecision !is com.wingedsheep.engine.core.PlayCardDecision ||
                 state.pendingDecision?.playerId != playerId)) return emptyList()

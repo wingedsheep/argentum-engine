@@ -37,7 +37,7 @@ object LibrarySearchControl {
         for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
             if (!container.has<ControlsOpponentsLibrarySearchesComponent>()) continue
-            if (projected.hasLostAllAbilities(entityId)) continue
+            if (projected.hasNoPrintedAbilities(entityId)) continue
             val controller = projected.getController(entityId) ?: continue
             if (!state.isOpponentOf(searcherId, controller)) continue
             val timestamp = container.get<BattlefieldEntryTimestampComponent>()?.timestamp ?: 0L

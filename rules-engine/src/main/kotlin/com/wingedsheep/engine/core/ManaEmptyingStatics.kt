@@ -2,6 +2,7 @@ package com.wingedsheep.engine.core
 
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.DamageUtils
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
@@ -10,7 +11,6 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ConvertEmptyingMana
 import com.wingedsheep.sdk.scripting.LoseLifeForUnspentMana
 import com.wingedsheep.sdk.scripting.RetainUnspentColoredMana
-import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 
 /**
  * The [ConvertEmptyingMana] static that converts each player's would-be-lost mana, for every player
@@ -32,7 +32,7 @@ fun emptyingManaConversions(state: GameState, cardRegistry: CardRegistry): Map<E
     val projected = state.projectedState
     val result = mutableMapOf<EntityId, ConvertEmptyingMana>()
     for (entityId in state.getBattlefield()) {
-        val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
+        val cardDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
         val conversion = cardDef.script.staticAbilities.firstNotNullOfOrNull { it as? ConvertEmptyingMana } ?: continue
         val controller = projected.getController(entityId) ?: continue
         result.putIfAbsent(controller, conversion)
@@ -47,9 +47,8 @@ fun emptyingManaConversions(state: GameState, cardRegistry: CardRegistry): Map<E
  * into the per-player `retain` set alongside the turn-scoped [RetainUnspentManaComponent] marker.
  * Controller is read from projected state so a stolen Electro retains for its new controller.
  *
- * Sibling of [emptyingManaConversions]; both scan printed static abilities. A permanent
- * whose abilities are removed by a Layer-6 wipe would still be counted here — an accepted, shared
- * limitation, not modelled by either scan.
+ * Sibling of [emptyingManaConversions]; both scan the printed static abilities a
+ * permanent still has.
  */
 fun retainedColorsFromStatics(
     state: GameState,
@@ -60,7 +59,7 @@ fun retainedColorsFromStatics(
     val colors = mutableSetOf<Color>()
     for (entityId in state.getBattlefield()) {
         if (projected.getController(entityId) != playerId) continue
-        val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
+        val cardDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
         for (ability in cardDef.script.staticAbilities) {
             if (ability is RetainUnspentColoredMana) colors.add(ability.color)
         }
@@ -79,9 +78,8 @@ internal fun applyManaLoss(
     var current = after
     val sources by lazy(LazyThreadSafetyMode.NONE) {
         before.getBattlefield().count { id ->
-            val card = before.getEntity(id)?.faceUpCardDefinition(cardRegistry)
-            card?.script?.staticAbilities?.contains(LoseLifeForUnspentMana) == true &&
-                !before.projectedState.hasLostAllAbilities(id)
+            val card = before.functioningCardDefinition(id, cardRegistry)
+            card?.script?.staticAbilities?.contains(LoseLifeForUnspentMana) == true
         }
     }
     for (player in before.turnOrder) {

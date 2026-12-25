@@ -252,7 +252,7 @@ object EntersWithReplacements {
         val events = mutableListOf<GameEvent>()
         val entityName = newState.getEntity(entityId)?.get<CardComponent>()?.name ?: ""
 
-        // Vanishing N (CR 702.63a) — "this permanent enters with N time counters on it" is an
+        // Vanishing N (CR 702.63a), and fading N (CR 702.32a) with fade counters — "this permanent enters with N time counters on it" is an
         // ability of the keyword, not a line any vanishing card prints, so synthesize the
         // replacement from the printed `Vanishing N` and run it through the same path as an
         // authored one. Same `printed + listOfNotNull(synthetic)` shape as granted Riot's
@@ -263,7 +263,7 @@ object EntersWithReplacements {
             ?.let { Vanishing.entersWithCounters(it) }
         // [grantedReplacements]: enters-with effects the resolving spell gained on the stack
         // (CR 400.7a — Bloodlord of Vaasgoth's "it gains bloodthirst 3"), applied as its own.
-        val replacementEffects = cardDef.script.replacementEffects + listOfNotNull(vanishingEntry) +
+        val replacementEffects = cardDef.script.replacementEffects + listOfNotNull(vanishingEntry, com.wingedsheep.sdk.scripting.Fading.printedEntry(cardDef)) +
             grantedReplacements
 
         for ((index, effect) in replacementEffects.withIndex()) {

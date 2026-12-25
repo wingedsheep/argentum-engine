@@ -220,6 +220,18 @@ class PlayerEffectsTest : RulesTest({
             choose(cards[1])
             cards[1].zone shouldBe Zone.HAND
         }
+        rule("701.44a", "exploring with an empty library puts on a counter and reveals nothing") {
+            you.does(Patterns.Library.mill(you.library.size))
+            val scout = you.controls(creature(1, 1) { triggeredAbility { trigger = Triggers.self.explores(); effect = gainLife() } })
+            you.does(scout) { Effects.Explore(it) }
+            (scout.counters() to you.life) shouldBe (1 to 21)
+        }
+        fact("no cards, or no dice: nothing is asked and nothing happens") {
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.you.rollsDice(); effect = gainLife() } })
+            you.holds(land())
+            you.does(Effects.Discard(Amount.Fixed(0)) then Effects.RollDice(Amount.Fixed(0)))
+            (decision to you.life) shouldBe (null to 20)
+        }
     }
 
     section("Winning and losing") {
@@ -248,6 +260,31 @@ class PlayerEffectsTest : RulesTest({
             you.controls(creature(1, 1))
             you.does(Effects.PlaySubgame())
             you.battlefield shouldBe emptyList()
+        }
+        rule("730.3", "a subgame is lost by whoever has too few cards to start it, which costs them only what the effect says") {
+            opponent.does(Patterns.Library.mill(35))
+            you.does(Effects.PlaySubgame { losers -> Effects.ForEachPlayer(losers.asPlayers, Effects.LoseHalfLife(roundUp = true)) })
+            listOf(you.life, opponent.life) shouldBe listOf(20, 10)
+            opponent.library.size shouldBe 5
+        }
+        rule("728.5", "cards left out of the restart wait for it in exile, and are then put onto the battlefield") {
+            val karn = you.controls(artifact {
+                activatedAbility { cost = Costs.Free; val it = target(TargetFilter.Permanent); effect = Effects.ExileLinkedToSource(it) }
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.Pipeline {
+                        val kept = gather(CardSource.FromLinkedExile())
+                        run(Effects.RestartGame(exempt = kept, afterRestart = Effects.Pipeline { move(kept, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You)) }))
+                    }
+                }
+            })
+            val stolen = opponent.controls(creature(3, 3, name = "Stolen"))
+            you.activates(karn, stolen)
+            resolve()
+            you.activates(karn, index = 1)
+            resolve()
+            you.creatures.map { it.name } shouldBe listOf("Stolen")
+            attack(you.creatures.single())
         }
         rule("702.16j", "a player with protection from everything can't be targeted or dealt damage") {
             you.does(Effects.GrantPlayerProtection())
@@ -293,6 +330,15 @@ class PlayerEffectsTest : RulesTest({
             you.does(gainLife(3))
             you.life shouldBe 26
         }
+        rule("114.4", "an emblem's own activated ability, for its owner only") {
+            val ping = ActivatedAbility(AbilityId("ping"), cost = Costs.Free, effect = gainLife(), descriptionOverride = "Gain 1 life")
+            you.does(Effects.CreatePermanentEmblem(ownedActivatedAbilities = listOf(ping), emblemDescription = "An emblem"))
+            val activation = you.legalActions.filterIsInstance<ActivateAbility>().single()
+            illegal { opponent.takes { activation.copy(playerId = it) } }
+            you.takes { activation }
+            resolve()
+            you.life shouldBe 21
+        }
         fact("libraries exiled down to a total mana value") {
             val cards = listOf(4, 3, 2).map { opponent.hasOnTopOfLibrary(artifact("{$it}")) }.reversed()
             you.does(Effects.Pipeline {
@@ -327,6 +373,15 @@ class PlayerEffectsTest : RulesTest({
             resolve()
             you.does(opponent, bear) { player, it -> Effects.GrantProtectionFromPlayer(player, it) }
             illegal { opponent.casts(damageSpell(1), bear) }
+        }
+        rule("114.4", "an emblem that lends a targeted ability") {
+            you.resolves(instant { effect = Effects.CreatePermanentEmblem(
+                groupFilter = Group(Filter.Land.youControl()), emblemDescription = "An emblem",
+                grantedActivatedAbilities = listOf(grantedActivatedAbility { cost = Costs.Tap; val it = target(Targets.Any); effect = Effects.DealDamage(1, it) }),
+            ) })
+            you.activates(you.controls(land()), opponent)
+            resolve()
+            opponent.life shouldBe 19
         }
     }
 })

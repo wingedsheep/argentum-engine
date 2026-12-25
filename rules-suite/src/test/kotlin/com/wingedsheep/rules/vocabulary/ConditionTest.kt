@@ -18,6 +18,7 @@ import com.wingedsheep.sdk.dsl.Targets
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
 import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.rules.support.Target as Aim
 
 /** When each condition an ability can ask about is true, and when it isn't. */
 class ConditionTest : RulesTest({
@@ -266,11 +267,13 @@ class ConditionTest : RulesTest({
             holds(PermanentTypeEnteredBattlefieldThisTurn(CardType.ARTIFACT), by = opponent) shouldBe false
         }
         fact("a permanent entered face down, or was turned face up") {
+            opponent.resolves(targeting(TargetFilter.CardInGraveyard) { Effects.PutOntoBattlefieldUnderYourControl(it) }, opponent.hasInGraveyard(creature(1, 1)))
             val spy = you.casts(creature(5, 5, cost = "{6}") { keywordAbility(KeywordAbility.morph("{1}")) }, paying = "{3}") {
                 copy(castFaceDown = true)
             }
             resolve()
             holds(PermanentEnteredFaceDownThisTurn()) shouldBe true
+            holds(PermanentEnteredFaceDownThisTurn(), by = opponent) shouldBe false
             holds(PlayerTurnedPermanentFaceUpThisTurn(Player.You)) shouldBe false
             you.takes("{1}") { TurnFaceUp(it, spy.id, PaymentStrategy.FromPool) }
             holds(PlayerTurnedPermanentFaceUpThisTurn(Player.You)) shouldBe true
@@ -308,6 +311,16 @@ class ConditionTest : RulesTest({
             holds(PlayerCommittedCrimeThisTurn()) shouldBe false
             you.resolves(damageSpell(1), opponent)
             holds(PlayerCommittedCrimeThisTurn()) shouldBe true
+        }
+        rule("700.13", "a crime was committed, with an activated or triggered ability") {
+            fun gun(text: CardBuilder.() -> Unit) = you.controls(artifact(text = text))
+            val activated = gun { activatedAbility { cost = Costs.Free; effect = Effects.DealDamage(1, target(Targets.Any)) } }
+            val triggered = gun { triggeredAbility { trigger = Triggers.you.gainsLife(); effect = Effects.DealDamage(1, target(Targets.Any)) } }
+            fun crimes(event: (Aim) -> Unit) = listOf(you, opponent).map { event(it); resolve(); holds(PlayerCommittedCrimeThisTurn()) }
+            crimes { you.activates(activated, it) } shouldBe listOf(false, true)
+            advanceToNextTurn()
+            you.does(Effects.SacrificeTarget(EffectTarget.SpecificEntity(activated.id)))
+            crimes { you.resolves(spell(gainLife())); chooseTargets(it) } shouldBe listOf(false, true)
         }
         fact("exhaust abilities were activated") {
             val engine = you.controls(artifact { activatedAbility { cost = Costs.Free; isExhaust = true; effect = gainLife() } })
@@ -396,6 +409,11 @@ class ConditionTest : RulesTest({
             }
             gains(ManaSpentToCastIncludes(requiredWhite = 2), "{W}{W}") shouldBe 1
             gains(ManaSpentToCastIncludes(requiredWhite = 2), "{W}{U}") shouldBe 0
+            val each = mapOf(
+                "{U}" to ManaSpentToCastIncludes(requiredBlue = 1), "{B}" to ManaSpentToCastIncludes(requiredBlack = 1),
+                "{R}" to ManaSpentToCastIncludes(requiredRed = 1), "{G}" to ManaSpentToCastIncludes(requiredGreen = 1),
+            )
+            for ((color, condition) in each) (gains(condition, "{W}$color") to gains(condition, "{W}{W}")) shouldBe (1 to 0)
         }
         fact("without paying mana") {
             fun beast(cost: String) = creature(1, 1, cost = cost) {
@@ -427,6 +445,32 @@ class ConditionTest : RulesTest({
             you.casts(titan, paying = "{1}", with = via(AlternativeCostType.ESCAPE, costs(exiling = listOf(fresh))))
             resolve()
             you.life shouldBe 23
+            val hound = you.holds(creature(1, 1, cost = "{5}") {
+                mayhem("{1}")
+                triggeredAbility { trigger = Triggers.self.enters(); effect = asking(MayhemCostWasPaid) }
+            })
+            you.does(Effects.Discard(1))
+            if (decision is SelectCardsDecision) choose(hound)
+            you.resolves(hound, paying = "{1}", with = via(AlternativeCostType.MAYHEM))
+            you.life shouldBe 24
+        }
+        fact("from which zone, asked of the permanent") {
+            val zones = listOf(Zone.HAND to 1, Zone.GRAVEYARD to 10, Zone.LIBRARY to 100, Zone.EXILE to 1000)
+            val pilgrim = creature(1, 1) {
+                for ((zone, life) in zones) triggeredAbility { trigger = Triggers.self.enters(); effect = Effects.If(Conditions.WasCastFromZone(zone), gainLife(life)) }
+            }
+            listOf(MayCastFromGraveyard(Filter.Any), PlayLandsAndCastFilteredFromTopOfLibrary(Filter.Any), MayPlayCardsFromExile(Filter.Any)).forEach { you.controls(static(it)) }
+            for ((zone, life) in zones) {
+                val before = you.life
+                you.casts(when (zone) {
+                    Zone.HAND -> you.holds(pilgrim)
+                    Zone.GRAVEYARD -> you.hasInGraveyard(pilgrim)
+                    Zone.LIBRARY -> you.hasOnTopOfLibrary(pilgrim)
+                    else -> you.hasInExile(pilgrim)
+                })
+                resolve()
+                you.life - before shouldBe life
+            }
         }
         fact("by sneaking") {
             val attacker = you.controls(creature(1, 1))
@@ -464,6 +508,16 @@ class ConditionTest : RulesTest({
             you.life shouldBe 20
             you.resolves(lesson, paying = "{3}", with = { copy(wasWaterbendPaid = true) })
             you.life shouldBe 21
+        }
+        fact("with waterbending, remembered by the permanent for good") {
+            val bender = creature(1, 1, cost = "{1}") { waterbendCost(amount = 2, optional = true); activatedAbility { cost = Costs.Free; effect = asking(WaterbendWasPaid) } }
+            for (paid in listOf(false, true)) {
+                val cast = you.resolves(bender, paying = if (paid) "{3}" else "{1}", with = { copy(wasWaterbendPaid = paid) })
+                advanceTo(Step.POSTCOMBAT_MAIN)
+                you.activates(cast); resolve()
+                you.life shouldBe (if (paid) 21 else 20)
+                advanceToNextTurn(); advanceToNextTurn()
+            }
         }
         fact("by exiling a creature of a type") {
             val exchange = instant(text = { additionalCost(Costs.additional.ExileCards(1, creatureCard, fromZone = CostZone.BATTLEFIELD)) }) {

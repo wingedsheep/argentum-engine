@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.mana
 
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.core.ExecutionResult
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.PermanentTappedForManaEvent
@@ -29,7 +30,6 @@ import com.wingedsheep.sdk.scripting.BonusManaRecipient
 import com.wingedsheep.sdk.scripting.AdditionalManaOnTap
 import com.wingedsheep.sdk.scripting.DampLandManaProduction
 import com.wingedsheep.sdk.scripting.TappedForManaType
-import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 
 /**
  * Everything that happens *after* a mana ability's own effect has resolved: the Damping Sphere
@@ -173,7 +173,7 @@ class ManaAbilityResolutionPipeline(
             if (attachedTo?.targetId != sourceId) continue
 
             val card = container.get<CardComponent>() ?: continue
-            val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
+            val cardDef = currentState.functioningCardDefinition(entityId, cardRegistry) ?: continue
 
             // Check each static ability for AdditionalManaOnTap
             for (staticAbility in cardDef.script.staticAbilities) {
@@ -438,7 +438,7 @@ class ManaAbilityResolutionPipeline(
     private fun hasDampLandManaProduction(state: GameState): Boolean {
         for (playerId in state.turnOrder) {
             for (entityId in state.getBattlefield(playerId)) {
-                val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
+                val cardDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
                 if (cardDef.script.staticAbilities.any { it is DampLandManaProduction }) {
                     return true
                 }

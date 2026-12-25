@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.mechanics.stack
 
+import com.wingedsheep.engine.state.components.stack.isFaceDownObject
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownModeComponent
 import com.wingedsheep.sdk.dsl.Effects
@@ -33,7 +35,6 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GrantCantBeCountered
 import com.wingedsheep.sdk.scripting.effects.LibraryChoicePosition
 import com.wingedsheep.sdk.scripting.targets.*
-import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 
 /**
  * Removes a spell or ability from the stack without resolving it: countering (CR 701.6) — to the
@@ -767,7 +768,7 @@ class SpellCounterer(
     ): EntitySnapshot? {
         val card = container.get<CardComponent>() ?: return null
         val objectRef = state.objectRef(spellId)
-        if (container.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>()) {
+        if (container.isFaceDownObject) {
             return EntitySnapshot(
                 entityId = spellId,
                 objectRef = objectRef,
@@ -844,9 +845,9 @@ class SpellCounterer(
         container: ComponentContainer,
         counteringSourceId: EntityId?
     ): Boolean =
-        container.has<CantBeCounteredComponent>() ||
+        !container.isFaceDownObject &&
+            (container.has<CantBeCounteredComponent>() || ownConditionMakesUncounterable(state, spellId, container)) ||
             container.get<SpellOnStackComponent>()?.grantedCantBeCountered == true ||
-            ownConditionMakesUncounterable(state, spellId, container) ||
             isGrantedCantBeCountered(state, spellId, counteringSourceId)
 
     /**
@@ -866,7 +867,7 @@ class SpellCounterer(
     private fun isGrantedCantBeCountered(state: GameState, spellId: EntityId, counteringSourceId: EntityId?): Boolean {
         for (playerId in state.turnOrder) {
             for (entityId in state.getBattlefield(playerId)) {
-                val def = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
+                val def = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
                 val sourceControllerId =
                     state.getEntity(entityId)?.get<ControllerComponent>()?.playerId ?: playerId
                 val context = PredicateContext(controllerId = sourceControllerId, sourceId = entityId)
@@ -916,7 +917,7 @@ class SpellCounterer(
     private fun isAbilityGrantedCantBeCountered(state: GameState, abilityId: EntityId): Boolean {
         for (playerId in state.turnOrder) {
             for (entityId in state.getBattlefield(playerId)) {
-                val def = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
+                val def = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
                 val sourceControllerId =
                     state.getEntity(entityId)?.get<ControllerComponent>()?.playerId ?: playerId
                 val context = PredicateContext(controllerId = sourceControllerId, sourceId = entityId)

@@ -4,22 +4,22 @@ import com.wingedsheep.engine.core.*
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
-import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.costs.*
 import com.wingedsheep.sdk.scripting.effects.*
 import com.wingedsheep.sdk.scripting.events.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
 import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
-import com.wingedsheep.sdk.dsl.Targets
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
-import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
-import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 
 /** The narrower forms a trigger comes in: "one or more", "for the first time each turn", "exactly", "another", "from". */
 class TriggerFormsTest : RulesTest({
@@ -104,12 +104,77 @@ class TriggerFormsTest : RulesTest({
         }
     }
 
+    section("Another one, not itself") {
+        fun Section.another(words: String, trigger: ObjectTriggerSubject.() -> TriggerSpec, text: CardBuilder.() -> Unit = {}, event: Game.(Obj) -> Unit) = fact(words) {
+            val watcher = you.controls(creature(2, 2) { countsEach(Triggers.another(mine).trigger()); text() })
+            event(watcher)
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 0
+            event(you.controls(creature(2, 2, text = text)))
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
+        another("fights", { fights() }) { fighter -> you.does(fighter, opponent.controls(creature(0, 9))) { a, b -> Effects.Fight(a, b) } }
+        another("loses counters", { losesCounters() }) { bear ->
+            bear.withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)
+            you.does(bear) { Effects.RemoveAllCounters(it) }
+        }
+        another("becomes tapped", { becomesTapped() }) { bear -> you.does(bear) { Effects.Tap(it) } }
+        another("becomes untapped", { becomesUntapped() }) { bear -> you.does(bear) { Effects.Tap(it) then Effects.Untap(it) } }
+        another("becomes a target", { becomesTarget() }) { bear -> you.does(bear) { Effects.Tap(it) } }
+        another("explores", { explores() }) { bear -> you.does(bear) { Effects.Explore(it) } }
+        another("connives", { connives() }) { bear -> you.does(bear) { Effects.Connive(it) } }
+        another("deals damage", { dealsDamage() }) { bear -> you.does(bear) { Effects.DealDamage(Amount.Fixed(1), EffectTarget.PlayerRef(Player.EachOpponent), damageSource = it) } }
+        rule("608.2h", "an ability has what its Aura enchanted deal the damage, though both are gone") {
+            val host = you.controls(creature(2, 2, Keyword.INFECT))
+            val curse = you.resolves(aura {
+                activatedAbility { cost = Costs.Free; effect = Effects.DealDamage(1, EffectTarget.PlayerRef(Player.EachOpponent), damageSource = EffectTarget.EnchantedCreature) }
+            }, host)
+            you.activates(curse)
+            opponent.casts(destroySpell, host)
+            resolve()
+            (curse.inGraveyard to opponent.counters(CounterType.POISON)) shouldBe (true to 1)
+        }
+        another("deals damage to you", { dealsDamage(to = Recipient.You) }) { bear -> you.does(bear) { Effects.DealDamage(Amount.Fixed(1), EffectTarget.Controller, damageSource = it) } }
+        another("becomes saddled", { becomesSaddled() }) { bear -> you.does(bear) { Effects.BecomeSaddled(it) } }
+        another("becomes renowned", { becomesRenowned() }) { bear -> you.does(bear) { Effects.BecomeRenowned(it) } }
+        another("becomes monstrous", { becomesMonstrous() }) { bear -> you.does(bear) { Effects.BecomeMonstrous(it) } }
+        another("becomes crewed", { becomesCrewed() }, text = { keywordAbility(KeywordAbility.crew(1)) }) { ship ->
+            you.takes { CrewVehicle(it, ship.id, listOf(you.controls(creature(1, 1)).id)) }
+        }
+        another("is dealt damage", { isDealtDamage() }) { bear -> you.resolves(damageSpell(1), bear) }
+        fact("transforms") {
+            fun wolf() = you.controls(CardDefinition.doubleFacedPermanent(creature(1, 1) { countsEach(Triggers.another(mine).transforms()) }, creature(2, 2, cost = "") { countsEach(Triggers.another(mine).transforms()) }))
+            val (one, _) = wolf() to wolf()
+            you.does(one) { Effects.Transform(it) }
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
+    }
+
     section("Only sometimes") {
         fires("the first time each turn you gain life", Triggers.you.gainsLife(firstTimeEachTurn = true)) {
             repeat(2) { you.does(gainLife()) }
         }
         fires("the first time each turn you lose life", Triggers.you.losesLife(firstTimeEachTurn = true)) {
             repeat(2) { you.does(Effects.LoseLife(1, EffectTarget.Controller)) }
+        }
+        for ((words, trigger) in mapOf("gain" to Triggers.you.gainsLife(), "lose" to Triggers.you.losesLife())) {
+            rule("119.5", "you $words life by having your life total set") {
+                you.controls(enchantment { countsEach(trigger) })
+                val sequence = if (words == "gain") listOf(20 to 0, 10 to 0, 15 to 1) else listOf(20 to 0, 25 to 0, 15 to 1)
+                for ((total, triggered) in sequence) {
+                    you.does(Effects.SetLifeTotal(total))
+                    you.counters(CounterType.ENERGY) shouldBe triggered
+                }
+            }
+        }
+        rule("606.4", "loyalty counters are put on or removed, as the cost of an ability too") {
+            for ((change, trigger) in mapOf(1 to Triggers.self.getsCounters(CounterType.LOYALTY), -1 to Triggers.self.losesCounters(CounterType.LOYALTY))) {
+                val before = you.counters(CounterType.ENERGY)
+                you.activates(you.controls(planeswalker(3) { countsEach(trigger); loyaltyAbility(change) { effect = Effects.Nothing } }))
+                resolve()
+                you.counters(CounterType.ENERGY) shouldBe before + 1
+            }
         }
         fires("you lose exactly 2 life", Triggers.you.losesLife(exactly = 2)) {
             listOf(1, 2, 3).forEach { you.does(Effects.LoseLife(it, EffectTarget.Controller)) }
@@ -190,6 +255,12 @@ class TriggerFormsTest : RulesTest({
                 resolve()
             }
         }
+        fires("you activate an ability by spending three mana or more", Triggers.you.activatesAbility(minimumManaSpent = 3)) {
+            for (price in listOf("{2}", "{3}")) {
+                you.activates(you.controls(artifact { activatedAbility { cost = Costs.Mana(price); effect = gainLife() } }), paying = price)
+                resolve()
+            }
+        }
         fires("you activate an ability with {X} in its cost", Triggers.you.activatesAbility(requireXInCost = true)) {
             for (price in listOf("{X}", "{1}")) {
                 you.activates(you.controls(artifact { activatedAbility { cost = Costs.Mana(price); effect = gainLife() } }), x = if (price == "{X}") 1 else null, paying = "{1}")
@@ -246,6 +317,11 @@ class TriggerFormsTest : RulesTest({
         fires("a permanent entering triggers an ability of yours", Triggers.you.permanentEnteringTriggersAbility()) {
             you.resolves(creature(1, 1) { triggeredAbility { trigger = Triggers.self.enters(); effect = Effects.Nothing } })
         }
+        itself("it leaves, exiled to pay for a spell", Triggers.self.leaves()) {
+            you.resolves(instant(text = { additionalCost(Costs.additional.ExileCards(1, creatures, fromZone = CostZone.BATTLEFIELD)) }) { effect = gainLife() }) {
+                copy(additionalCostPayment = costs(exiling = listOf(you.creatures.single())))
+            }
+        }
         itself("it is sacrificed", Triggers.self.isSacrificed()) { you.does(Effects.SacrificeOwn(creatures)) }
         fact("this card is cycled") {
             you.takes { CycleCard(it, you.holds(land {
@@ -254,6 +330,36 @@ class TriggerFormsTest : RulesTest({
             }).id) }
             resolve()
             you.life shouldBe 21
+        }
+        rule("603.10a", "another creature dies, but not at the same time as this card") {
+            val scourge = creature(2, 2) {
+                triggeredAbility { trigger = Triggers.another(mine).dies(); triggerZones = setOf(Zone.GRAVEYARD); effect = gainLife() }
+            }
+            you.controls(scourge); you.controls(creature(1, 1))
+            you.does(Effects.DestroyAll(Filter.Creature))
+            you.life shouldBe 20
+            you.does(you.controls(creature(1, 1))) { Effects.Destroy(it) }
+            you.life shouldBe 21
+            // Nor does it see itself die.
+            you.does(you.controls(creature(2, 2) {
+                triggeredAbility { trigger = Triggers.a(mine).dies(); triggerZones = setOf(Zone.GRAVEYARD); effect = gainLife(5) }
+            })) { Effects.Destroy(it) }
+            you.life shouldBe 22
+        }
+        rule("400.7", "a card is sacrificed or cycled, but not when the same card is lost another way later") {
+            you.controls(enchantment { countsEach(Triggers.you.sacrifices(creatures)); countsEach(Triggers.you.cycles()) })
+            val bear = you.controls(creature(2, 2) { keywordAbility(KeywordAbility.cycling("{0}")) })
+            fun back(to: Zone) = you.resolves(targeting(TargetFilter.CardInGraveyard) { Effects.Move(it, to) }, bear)
+            you.does(Effects.SacrificeOwn(creatures))
+            back(Zone.BATTLEFIELD)
+            you.does(bear) { Effects.Destroy(it) }
+            you.counters(CounterType.ENERGY) shouldBe 1
+            back(Zone.HAND)
+            you.takes { CycleCard(it, bear.id) }
+            resolve()
+            back(Zone.HAND)
+            you.does(Patterns.Hand.discardHand())
+            you.counters(CounterType.ENERGY) shouldBe 2
         }
         fact("this card goes to a graveyard from a hand, not from the battlefield") {
             val card = creature(2, 2) {
@@ -267,6 +373,105 @@ class TriggerFormsTest : RulesTest({
             you.life shouldBe 20
             you.holds(card)
             you.does(Patterns.Hand.discardHand())
+            you.life shouldBe 21
+        }
+        fact("another creature is blocked, not itself") {
+            val chief = you.controls(creature(2, 2) { countsEach(Triggers.another(mine).becomesBlocked()) })
+            val grunt = you.controls(bear)
+            val walls = List(2) { opponent.controls(creature(0, 9)) }
+            attack(chief, grunt)
+            block(walls[0] to chief, walls[1] to grunt)
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
+        fact("another player gains control of it, and its old controller still gets the ability") {
+            val thief = you.controls(creature(2, 2) { countsEach(Triggers.a().controlChanges(ControlChangeDirection.LOST, toOpponent = true)) })
+            opponent.does(thief) { Effects.GainControl(it) }
+            (you.counters(CounterType.ENERGY) to opponent.counters(CounterType.ENERGY)) shouldBe (1 to 0)
+        }
+        fact("this card is discarded, not another one while it is on the battlefield") {
+            val skeleton = creature(2, 2) { triggeredAbility { trigger = Triggers.self.isDiscarded(); effect = gainLife() } }
+            you.controls(skeleton)
+            you.holds(land())
+            you.does(Patterns.Hand.discardHand())
+            you.life shouldBe 20
+            you.holds(skeleton)
+            you.does(Patterns.Hand.discardHand())
+            you.life shouldBe 21
+        }
+        fact("you discard, but an ability that works on the battlefield doesn't see its own card cycled") {
+            you.takes { CycleCard(it, you.holds(creature(1, 1) {
+                keywordAbility(KeywordAbility.cycling("{0}"))
+                countsEach(Triggers.you.discards(batch = true))
+            }).id) }
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 0
+        }
+        fact("this card returns from the graveyard to your hand, once, even if it is discarded right after") {
+            val lizard = you.hasInGraveyard(creature(2, 3) {
+                triggeredAbility { triggerZone = Zone.GRAVEYARD; trigger = Triggers.self.changesZone(from = Zone.GRAVEYARD, to = Zone.HAND); effect = gainLife() }
+            })
+            you.does(Patterns.Hand.discardHand())
+            you.does(lizard) { Effects.ReturnToHand(it) then Patterns.Hand.discardHand() }
+            (you.life to lizard.zone) shouldBe (21 to Zone.GRAVEYARD)
+            opponent.controls(static(LoseAllAbilities.cardsInGraveyards()))
+            you.does(lizard) { Effects.ReturnToHand(it) }
+            you.life shouldBe 21
+        }
+        fact("the enchanted creature's controller's upkeep, nobody else's") {
+            val bear = opponent.controls(bear)
+            you.resolves(aura { triggeredAbility { trigger = Triggers.attached.beginningOf(Step.UPKEEP); effect = gainLife() } }, bear)
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            you.life shouldBe 21
+            advanceTo(Step.PRECOMBAT_MAIN, whose = you)
+            you.life shouldBe 21
+        }
+        fact("cards are exiled from one of two zones, not from another") {
+            you.controls(enchantment { countsEach(Triggers.oneOrMore(creatures.youControl()).putIntoExile(setOf(Zone.BATTLEFIELD, Zone.GRAVEYARD), includeTokens = true)) })
+            for (card in listOf(you.holds(bear), you.hasInGraveyard(bear), you.controls(bear))) you.does(Effects.Move(EffectTarget.SpecificEntity(card.id), Zone.EXILE))
+            you.counters(CounterType.ENERGY) shouldBe 2
+        }
+        fact("a library is shuffled, once for each time it is told to be") {
+            opponent.controls(enchantment { triggeredAbility { trigger = Triggers.anOpponent.shufflesLibrary(); effect = gainLife() } })
+            you.resolves(instant { effect = Effects.ShuffleLibrary() then Effects.ShuffleIntoLibrary(EffectTarget.Self) })
+            opponent.life shouldBe 22
+        }
+        fact("it dies or leaves: once when it dies, though that is both") {
+            fun one() = you.controls(creature(2, 2) { countsEach(Triggers.or(Triggers.self.dies(), Triggers.self.leaves())) })
+            you.does(one()) { Effects.Destroy(it) }
+            you.counters(CounterType.ENERGY) shouldBe 1
+            you.does(one()) { Effects.Exile(it) }
+            you.counters(CounterType.ENERGY) shouldBe 2
+        }
+        fact("it enters or dies, not when it is exiled") {
+            fun one() = you.controls(creature(2, 2) { countsEach(Triggers.or(Triggers.self.enters(), Triggers.self.dies())) })
+            you.does(one()) { Effects.Destroy(it) }
+            you.counters(CounterType.ENERGY) shouldBe 1
+            you.does(one()) { Effects.Exile(it) }
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
+        fact("your opponents' sources damage you, and their sources damage your permanents, each its own ability") {
+            val theirs = Triggers.a(Filter.Any.opponentControls())
+            you.controls(enchantment {
+                countsEach(theirs.dealsDamage(Recipient.You))
+                countsEach(theirs.dealsDamage(Recipient.PermanentYouControl))
+            })
+            opponent.resolves(damageSpell(1), you)
+            you.counters(CounterType.ENERGY) shouldBe 1
+            opponent.resolves(damageSpell(1), you.controls(creature(1, 5)))
+            you.counters(CounterType.ENERGY) shouldBe 2
+        }
+        rule("113.6b", "nothing on the battlefield, if it works only from the graveyard") {
+            val ghoul = creature(2, 2) {
+                triggeredAbility { trigger = Triggers.you.beginningOf(Step.BEGIN_COMBAT); triggerZones = setOf(Zone.GRAVEYARD); effect = gainLife() }
+                triggeredAbility { trigger = Triggers.another(mine).leaves(); triggerZones = setOf(Zone.GRAVEYARD); effect = gainLife() }
+            }
+            val it = you.controls(ghoul)
+            you.does(you.controls(creature(1, 1))) { Effects.Destroy(it) }
+            advanceTo(Step.BEGIN_COMBAT); resolve()
+            you.life shouldBe 20
+            you.does(it) { Effects.Destroy(it) }
+            you.does(you.controls(creature(1, 1))) { Effects.Destroy(it) }
             you.life shouldBe 21
         }
     }

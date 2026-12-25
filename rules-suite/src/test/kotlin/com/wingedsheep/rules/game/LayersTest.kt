@@ -79,6 +79,47 @@ class LayersTest : RulesTest({
             you.controls(flying)
             (bear has Keyword.FLYING) shouldBe true
         }
+        // What the ability is, given to a group or by an Aura, and what shows that a creature has it.
+        fun dies() = TriggeredAbility.create(Triggers.self.dies(), gainLife())
+        fun hurt() = TriggeredAbility.create(Triggers.self.isDealtDamage(), gainLife())
+        val ward = WardCost.Mana("{2}")
+        val abilities = listOf<Triple<String, List<() -> StaticAbility>, Game.(Obj) -> Unit>>(
+            Triple("a dies trigger", listOf({ GrantTriggeredAbility(dies()) }, { GrantTriggeredAbility(dies(), Group(Filter.Creature)) })) { you.does(it) { bear -> Effects.Destroy(bear) } },
+            Triple("a damage trigger", listOf({ GrantTriggeredAbility(hurt()) }, { GrantTriggeredAbility(hurt(), Group(Filter.Creature)) })) { you.resolves(damageSpell(1), it) },
+            Triple("an activated ability", listOf(
+                { GrantActivatedAbility(grantedActivatedAbility { cost = Costs.Free; effect = gainLife() }) },
+                { GrantActivatedAbility(grantedActivatedAbility { cost = Costs.Free; effect = gainLife() }, Group(Filter.Creature)) },
+            )) {
+                if (runCatching { you.activates(it) }.isSuccess) resolve()
+            },
+            Triple("ward", listOf({ GrantWard(ward) }, { GrantWard(ward, Group(Filter.Creature)) })) {
+                opponent.casts(damageSpell(1), it)
+                resolve()
+                if (it.damage == 0) you.does(gainLife())
+            },
+        )
+        for ((what, given, use) in abilities) rule("613.7a", "$what, gained by an Aura or by every creature, is lost to a later loss and kept after an earlier one") {
+            for ((all, gives) in given.withIndex()) {
+                fun lifeAfter(vararg order: String): Int {
+                    val bear = you.controls(creature(2, 9))
+                    val sources = mutableListOf<Obj>()
+                    for (step in order) when {
+                        step == "loss" -> you.does(bear) { Effects.RemoveAllAbilities(it) }
+                        all == 1 -> sources += you.controls(enchantment { staticAbility { ability = gives() } })
+                        else -> sources += you.casts(aura { staticAbility { ability = gives() } }, bear).also { resolve() }
+                    }
+                    val before = you.life
+                    use(bear)
+                    val gained = you.life - before
+                    (sources + bear).filter { it.zone == Zone.BATTLEFIELD }.forEach { you.does(it) { gone -> Effects.Exile(gone) } }
+                    return gained
+                }
+                lifeAfter("gain") shouldBe 1
+                lifeAfter("gain", "loss") shouldBe 0
+                lifeAfter("loss", "gain") shouldBe 1
+                lifeAfter("loss", "gain", "loss") shouldBe 0
+            }
+        }
     }
 
     section("Dependency") {
@@ -93,6 +134,21 @@ class LayersTest : RulesTest({
             you.controls(static(GrantKeyword(Keyword.INDESTRUCTIBLE, Group(Filter.Land.withSubtype("Forest")))))
             you.controls(static(SetLandTypesForGroup(Group(Filter.Land), setOf("Forest"))))
             (swamp has Keyword.INDESTRUCTIBLE) shouldBe true
+        }
+        rule("613.7a", "a card in a graveyard gives nothing once it has lost its abilities there") {
+            val bear = you.controls(creature(2, 2))
+            you.hasInGraveyard(creature(2, 2) { staticAbility { activeZones = setOf(Zone.GRAVEYARD); ability = GrantKeyword(Keyword.HASTE, Group(Filter.Creature)) } })
+            (bear has Keyword.HASTE) shouldBe true
+            you.controls(static(LoseAllAbilities.cardsInGraveyards()))
+            (bear has Keyword.HASTE) shouldBe false
+        }
+        rule("613.8a", "one that asks for a keyword, or for no abilities, waits for one that gives a keyword") {
+            val bear = you.controls(creature(2, 2))
+            you.controls(static(GrantKeyword(Keyword.TRAMPLE, Group(Filter.Creature.withKeyword(Keyword.FLYING)))))
+            you.controls(static(GrantKeyword(Keyword.HASTE, Group(Filters.CreatureWithNoAbilities))))
+            (bear has Keyword.HASTE) shouldBe true
+            you.controls(static(GrantKeyword(Keyword.FLYING, Group(Filter.Creature))))
+            listOf(Keyword.FLYING, Keyword.TRAMPLE, Keyword.HASTE).map { bear has it } shouldBe listOf(true, true, false)
         }
         rule("613.8b", "effects that wait for each other apply in the order they came") {
             val lands = listOf("Forest", "Island").map { you.controls(land("Basic Land — $it", name = it)) }

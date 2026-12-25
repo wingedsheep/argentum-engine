@@ -485,7 +485,7 @@ class CostPaymentService(private val services: EngineServices) {
             val counters = container.get<CountersComponent>()
                 ?: return CostPaymentExecution(state, emptyList(), success = false)
             if (counterType != null) {
-                if (counters.getCount(counterType) < required) {
+                if (CounterRemovalPool.countersOn(newState, selfId, counterType) < required) {
                     return CostPaymentExecution(state, emptyList(), success = false)
                 }
                 newState = newState.updateEntity(selfId) { c ->
@@ -495,7 +495,7 @@ class CostPaymentService(private val services: EngineServices) {
                 remaining = 0
             } else {
                 var selfRemaining = required
-                for ((type, available) in counters.counters.filterValues { it > 0 }) {
+                for ((type, available) in CounterRemovalPool.removable(newState, selfId)) {
                     if (selfRemaining == 0) break
                     val toRemove = minOf(selfRemaining, available)
                     newState = newState.updateEntity(selfId) { c ->
@@ -532,9 +532,8 @@ class CostPaymentService(private val services: EngineServices) {
             for (entityId in candidates) {
                 if (remaining <= 0) break
                 val container = newState.getEntity(entityId) ?: continue
-                val counters = container.get<CountersComponent>() ?: continue
                 val name = container.get<CardComponent>()?.name ?: "Permanent"
-                for ((type, available) in counters.counters.entries.sortedByDescending { it.value }) {
+                for ((type, available) in CounterRemovalPool.removable(newState, entityId).entries.sortedByDescending { it.value }) {
                     if (!atom.accepts(type) || available <= 0) continue
                     val toRemove = minOf(remaining, available)
                     newState = newState.updateEntity(entityId) { c ->
@@ -1134,7 +1133,7 @@ class CostPaymentService(private val services: EngineServices) {
                 }
                 val counters = container.get<CountersComponent>()
                     ?: return CostPaymentExecution(state, emptyList(), success = false)
-                val available = counters.getCount(resolvedType)
+                val available = CounterRemovalPool.countersOn(newState, removal.entityId, resolvedType)
                 if (available < removal.count) {
                     return CostPaymentExecution(state, emptyList(), success = false)
                 }

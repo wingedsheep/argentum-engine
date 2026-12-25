@@ -168,7 +168,7 @@ class CreateTokenCopyOfChosenPermanentExecutor(
             )?.let { return it }
 
             val mintedEntry = cardRegistry?.let { MintedEntry(it, predicateEvaluator) }
-            mintedEntry?.prepare(state, effect, remembered, controllerId, tokenCard, count = 1)?.let { return it }
+            mintedEntry?.prepare(state, effect, remembered, controllerId, listOf(tokenCard))?.let { return it }
 
             val (tokenId, stateWithId) = state.newEntity()
 

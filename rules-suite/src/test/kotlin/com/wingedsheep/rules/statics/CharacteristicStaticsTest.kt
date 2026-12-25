@@ -95,6 +95,13 @@ class CharacteristicStaticsTest : RulesTest({
             bear.subtypes shouldBe setOf("Elf")
             matching(Filter.Any.withSubtype("Elf")) shouldContain buried
         }
+        rule("105.3", "a new color replaces the old ones, for a land that becomes a creature") {
+            val grove = you.controls(land())
+            you.does(grove) { Effects.ChangeColor(it, setOf(Color.BLACK), Duration.Permanent) }
+            you.does(Effects.Nothing)
+            you.controls(static(AnimateLandGroup(filter = Group(Filter.Land.youControl()), power = 1, toughness = 1, colors = setOf(Color.GREEN))))
+            (grove.colors to grove.stats) shouldBe (setOf("GREEN") to (1 to 1))
+        }
     }
 
     section("Lands") {
@@ -193,6 +200,44 @@ class CharacteristicStaticsTest : RulesTest({
             resolveTop()
             choose(chosen)
             ((chosen has Keyword.FLYING) to (other has Keyword.FLYING)) shouldBe (true to false)
+        }
+        rule("113.12", "\"can't have\" beats a grant that came first, until it is over") {
+            val bird = you.controls(creature(1, 1))
+            you.does(bird) { Effects.GrantKeyword(Keyword.FLYING, it, Duration.Permanent) }
+            val web = opponent.controls(static(RemoveKeywordStatic(Keyword.FLYING, Group(Filter.Creature), cantHaveOrGain = true)))
+            (bird has Keyword.FLYING) shouldBe false
+            you.does(web) { Effects.Destroy(it) }
+            (bird has Keyword.FLYING) shouldBe true
+        }
+        rule("113.6b", "from the graveyard, while something is true") {
+            you.hasInGraveyard(creature(2, 2) { staticAbility {
+                activeZones = setOf(Zone.GRAVEYARD)
+                condition = Conditions.YouControl(Filter.Land.withSubtype("Mountain"))
+                ability = GrantKeyword(Keyword.HASTE, Group(Filter.Creature.youControl()))
+            } })
+            val bear = you.controls(creature(2, 2))
+            (bear has Keyword.HASTE) shouldBe false
+            val mountain = you.controls(land("Basic Land — Mountain"))
+            (bear has Keyword.HASTE) shouldBe true
+            you.does(mountain) { Effects.Destroy(it) }
+            (bear has Keyword.HASTE) shouldBe false
+        }
+        rule("613.1f", "to others of its type that you control, not to itself, other types or theirs") {
+            fun soldier() = creature(1, 1, type = "Creature — Soldier")
+            val lord = you.controls(creature(2, 2, type = "Creature — Soldier") {
+                staticAbility { ability = ModifyStats(0, 1, Group(Filter.Creature.withSubtype("Soldier").youControl(), excludeSelf = true)) }
+            })
+            listOf(lord, you.controls(soldier()), you.controls(creature(1, 1, type = "Creature — Rat")), opponent.controls(soldier())).map { it.stats.second } shouldBe listOf(2, 2, 1, 1)
+        }
+        rule("613.7", "an activated ability is lost with all others, unless it is given afterwards") {
+            fun Game.ready(first: Boolean): Boolean {
+                val bear = you.controls(creature(1, 1))
+                val gives = { you.does(bear) { Effects.GrantActivatedAbility(grantedActivatedAbility { cost = Costs.Free; effect = gainLife() }, it, Duration.Permanent) } }
+                val takes = { you.does(bear) { Effects.RemoveAllAbilities(it, Duration.Permanent) } }
+                if (first) { gives(); takes() } else { takes(); gives() }
+                return you.legalActions.any { it is ActivateAbility && it.sourceId == bear.id }
+            }
+            (ready(first = true) to ready(first = false)) shouldBe (false to true)
         }
     }
 
@@ -313,6 +358,7 @@ class CharacteristicStaticsTest : RulesTest({
             you.controls(static(LegendRuleDoesNotApplyTo(creatures)))
             val bob = creature(1, 1, type = "Legendary Creature — Bear")
             repeat(2) { you.resolves(bob) }
+            decision shouldBe null
             you.creatures.size shouldBe 2
         }
         fact("cards can't enter the battlefield from graveyards") {
@@ -329,6 +375,14 @@ class CharacteristicStaticsTest : RulesTest({
             advanceTo(Step.PRECOMBAT_MAIN, opponent)
             advanceTo(Step.PRECOMBAT_MAIN, you)
             you.creatures shouldBe emptyList()
+        }
+        fact("lands or spells of a kind can't be played, by anyone, while others can") {
+            val swamp = Filter.Land.withSubtype("Swamp")
+            you.controls(enchantment {
+                staticAbility { ability = PlayersCantPlayLands(affected = Player.Each, landFilter = swamp) }
+            })
+            illegal { you.plays(you.holds(land("Basic Land — Swamp"))) }
+            you.plays(you.holds(land("Basic Land — Island")))
         }
     }
 })

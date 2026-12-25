@@ -4,22 +4,22 @@ import com.wingedsheep.engine.core.*
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
-import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.costs.*
 import com.wingedsheep.sdk.scripting.effects.*
 import com.wingedsheep.sdk.scripting.events.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
 import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
-import com.wingedsheep.sdk.dsl.Targets
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
-import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
-import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 
 /** Where two keywords or rules about permanents and spells meet. Each on its own is tested in its home. */
 class PermanentCombinationsTest : RulesTest({
@@ -91,6 +91,14 @@ class PermanentCombinationsTest : RulesTest({
             you.resolves(spell(Effects.DestroyAll(Filter.Creature), "{R}"), paying = "{R}")
             bear.inGraveyard shouldBe true
         }
+        rule("702.16e", "protection from a kind of spell prevents damage from one that doesn't target") {
+            val (monk, sage) = listOf(ProtectionScope.Spells, ProtectionScope.ColoredSpells).map { you.controls(creature(2, 2) { keywordAbility(KeywordAbility.Protection(it)) }) }
+            fun quake(cost: String) = opponent.resolves(spell(Patterns.Group.dealDamageToAll(1, Group.AllCreatures), cost))
+            quake("{R}")
+            (monk.damage to sage.damage) shouldBe (0 to 0)
+            quake("{1}")
+            (monk.damage to sage.damage) shouldBe (0 to 1)
+        }
     }
 
     section("Copies") {
@@ -105,6 +113,17 @@ class PermanentCombinationsTest : RulesTest({
             you.does(bear) { Effects.CreateTokenCopyOfTarget(it) }
             resolve()
             (you.tokens.single().stats to you.life) shouldBe ((2 to 2) to 21)
+        }
+        rule("704.5j", "the legend rule, except for one that an effect exempts for now") {
+            val legend = creature(2, 2, type = "Legendary Creature — Elf")
+            val first = you.controls(legend)
+            you.does(first) { Effects.GrantStaticAbility(LegendRuleDoesNotApplyTo(Filter.Creature.youControl()), it, Duration.EndOfTurn) }
+            val twins = listOf(first, you.resolves(legend))
+            twins.all { it.onBattlefield } shouldBe true
+            decision shouldBe null
+            advanceToDecision()
+            choose(twins[0])
+            twins.map { it.onBattlefield } shouldBe listOf(true, false)
         }
     }
 
@@ -121,6 +140,33 @@ class PermanentCombinationsTest : RulesTest({
             resolve()
             you.resolves(destroySpell, ghost)
             (ghost.inGraveyard to you.life) shouldBe (true to 20)
+        }
+        rule("708.2", "nor does what is printed on it change how it fights") {
+            fun hidden(text: CardBuilder.() -> Unit) = creature(3, 3, cost = "{5}") { keywordAbility(KeywordAbility.morph("{1}")); text() }
+            val snake = you.casts(hidden { keywordAbility(KeywordAbility.toxic(2)) }, paying = "{3}") { copy(castFaceDown = true) }
+            resolve()
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            val recluse = opponent.casts(hidden { staticAbility { ability = CantBlockUnless(Conditions.YouControl(Filter.Artifact)) } }, paying = "{3}") { copy(castFaceDown = true) }
+            resolve()
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            attack(snake)
+            combatDamage()
+            opponent.counters(CounterType.POISON) shouldBe 0
+            advanceToNextTurn(); advanceToNextTurn()
+            attack(snake)
+            block(recluse to snake)
+        }
+        rule("701.14b", "a creature that has stopped being one doesn't fight, or deal damage in a fight") {
+            val beast = you.controls(artifact())
+            you.does(beast) { Effects.BecomeCreature(it, 3, 3) }
+            val bear = opponent.controls(creature(2, 2))
+            you.casts(instant {
+                val (mine, theirs) = targets(TargetFilter.Permanent, count = 2)
+                effect = Effects.Fight(mine, theirs)
+            }, beast, bear)
+            opponent.does(beast) { Effects.BecomeArtifact(it) }
+            resolve()
+            (bear.onBattlefield to bear.damage) shouldBe (true to 0)
         }
     }
 })

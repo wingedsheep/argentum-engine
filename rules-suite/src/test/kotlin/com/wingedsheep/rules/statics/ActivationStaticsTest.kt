@@ -1,5 +1,6 @@
 package com.wingedsheep.rules.statics
 
+import com.wingedsheep.engine.core.CoinFlipEvent
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
@@ -124,6 +125,9 @@ class ActivationStaticsTest : RulesTest({
             you.activates(banner, commoner)
             resolve()
             matching(StatePredicate.IsEquipped) shouldBe setOf(lord)
+            // The restriction is an ability of the Equipment, and goes with it.
+            you.does(banner) { Effects.RemoveAllAbilities(it) then Effects.AttachTargetEquipmentToCreature(it, EffectTarget.SpecificEntity(commoner.id)) }
+            matching(StatePredicate.IsEquipped) shouldBe setOf(commoner)
         }
     }
 
@@ -137,6 +141,17 @@ class ActivationStaticsTest : RulesTest({
             val wall = you.controls(creature(0, 3) { staticAbility { ability = CrewSaddleContribution(CrewSaddleCharacteristic.TOUGHNESS) } })
             you.takes { CrewVehicle(it, ship.id, listOf(pilot.id)) }
             you.takes { CrewVehicle(it, ship.id, listOf(wall.id)) }
+        }
+        rule("602.2b", "crew and saddle cost more when activated abilities do") {
+            val (ship, horse) = you.controls(vehicle(1)) to you.controls(creature(3, 3) { keywordAbility(KeywordAbility.saddle(1)) })
+            val riders = List(2) { you.controls(creature(1, 1)) }
+            opponent.controls(static(IncreaseActivatedAbilityCost(Group(Filter.Any), Amount.Fixed(2))))
+            illegal { you.takes { CrewVehicle(it, ship.id, listOf(riders[0].id)) } }
+            you.takes("{2}") { CrewVehicle(it, ship.id, listOf(riders[0].id)) }
+            resolve()
+            illegal { you.takes { SaddleMount(it, horse.id, listOf(riders[1].id)) } }
+            you.takes("{2}") { SaddleMount(it, horse.id, listOf(riders[1].id)) }
+            you.floatingMana shouldBe 0
         }
         fact("a creature that can't crew may still saddle") {
             val (ship, horse) = you.controls(vehicle(2)) to you.controls(creature(1, 3) { keywordAbility(KeywordAbility.saddle(2)) })
@@ -242,6 +257,25 @@ class ActivationStaticsTest : RulesTest({
             val hidden = opponent.exile.single()
             listOf(you.sees(hidden), opponent.sees(hidden)) shouldBe listOf(true, false)
         }
+        rule("406.3", "your own hand, face down for the opponent's turn and back for yours") {
+            you.controls(artifact {
+                triggeredAbility {
+                    trigger = Triggers.anOpponent.beginningOf(Step.UPKEEP)
+                    effect = Effects.Pipeline { exile(gather(Zone.HAND), faceDown = FaceDownMode.HIDDEN, linkToSource = true) }
+                }
+                triggeredAbility {
+                    trigger = Triggers.you.beginningOf(Step.UPKEEP)
+                    effect = Effects.Pipeline { toHand(gather(CardSource.FromLinkedExile())) }
+                }
+            })
+            val bolt = you.holds(spell(gainLife()))
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            (bolt.zone to opponent.sees(bolt)) shouldBe (Zone.EXILE to false)
+            advanceTo(Step.DRAW, whose = you)
+            bolt.zone shouldBe Zone.HAND
+            you.resolves(bolt)
+            you.life shouldBe 21
+        }
     }
 
     section("Chosen as it enters, or lent to others") {
@@ -278,13 +312,27 @@ class ActivationStaticsTest : RulesTest({
             resolve()
             illegal { attack(you.controls(bear), defender = spark) }
         }
+        rule("601.2f", "abilities of the chosen creature cost less, and of nothing else") {
+            val (chosen, other) = List(2) { you.controls(creature(1, 1) { activatedAbility { cost = Costs.Mana("{2}"); effect = gainLife() } }) }
+            you.casts(enchantment {
+                replacementEffect(EntersWithChoice(ChoiceType.CREATURE_ON_BATTLEFIELD))
+                staticAbility { ability = ReduceActivatedAbilityCost(Group.chosenCreature(), Amount.Fixed(1)) }
+            })
+            resolve()
+            choose(chosen)
+            illegal { you.activates(other, paying = "{1}") }
+            you.activates(chosen, paying = "{1}")
+            resolve()
+            you.life shouldBe 21
+        }
     }
 
     section("Luck and dungeons") {
         rule("705.1", "flip two coins, ignore one") {
             you.controls(static(FlipAdditionalCoins(2)))
             you.does(Effects.FlipCoin(wonEffect = gainLife(), lostEffect = gainLife()))
-            if (decision is YesNoDecision) yes()
+            if (decision is YesNoDecision) yes() // two different sides: choose one
+            driver.events.filterIsInstance<CoinFlipEvent>().map { it.ignored } shouldContainExactlyInAnyOrder listOf(false, true)
             you.life shouldBe 21
         }
         rule("706.2", "roll an extra die, ignore the lowest") {
@@ -309,10 +357,11 @@ class ActivationStaticsTest : RulesTest({
             you.life shouldBe 17
         }
         rule("706.6", "roll three dice, ignore all but the highest") {
-            you.does(Effects.RollDice(count = Amount.Fixed(3), sides = 20, keepHighestOnly = true))
+            you.does(Effects.RollDice(count = Amount.Fixed(3), sides = 20, keepHighestOnly = true, storeTotalAs = "total") then Effects.GainLife(Amount.VariableReference("total")))
             val dice = driver.events.filterIsInstance<DieRolledEvent>()
             dice.size shouldBe 3
             dice.single { !it.ignored }.result shouldBe dice.maxOf { it.result }
+            you.life shouldBe 20 + dice.maxOf { it.result }
         }
         rule("901.9", "a planar die rolls no number, and an extra one is no extra die for anything else") {
             you.controls(static(RollAdditionalDice(planarOnly = true)))

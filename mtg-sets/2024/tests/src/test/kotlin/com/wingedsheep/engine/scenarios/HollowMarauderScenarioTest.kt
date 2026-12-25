@@ -4,7 +4,6 @@ import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.ChooseTargetsDecision
 import com.wingedsheep.engine.core.PaymentStrategy
 import com.wingedsheep.engine.core.SelectCardsDecision
-import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.otj.cards.HollowMarauder
@@ -146,7 +145,6 @@ class HollowMarauderScenarioTest : FunSpec({
             CastSpell(
                 playerId = me,
                 cardId = marauder,
-                targets = listOf(ChosenTarget.Player(opponent)),
                 paymentStrategy = PaymentStrategy.FromPool
             )
         )

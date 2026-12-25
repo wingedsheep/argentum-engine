@@ -54,6 +54,7 @@ import {
   getGrowthCounters,
   getFeatherCounters,
   getTimeCounters,
+  getFadeCounters,
   getCounterCount,
   PASSIVE_COUNTER_TYPES,
 } from '../board/shared'
@@ -2028,6 +2029,20 @@ function GameCardImpl({
         </div>
       )}
 
+      {/* Fade counter badge: counts down to its sacrifice, CR 702.32a */}
+      {battlefield && getFadeCounters(card) > 0 && (
+        <div style={{
+          ...styles.timeCounterBadge,
+          fontSize: responsive.badges.counterTextFontSize,
+          padding: responsive.badges.badgePadding,
+        }}>
+          <i className={`ms ms-${counterManaClass.FADE}`} style={{ fontSize: responsive.badges.counterIconFontSize }} />
+          <span style={{ fontWeight: 700 }}>
+            {getFadeCounters(card)}
+          </span>
+        </div>
+      )}
+
       {/* Feather counter badge (Soulcatchers' Aerie) */}
       {battlefield && getFeatherCounters(card) > 0 && (
         <div style={{
@@ -2920,6 +2935,8 @@ function GameCardImpl({
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: 2,
+                  // The kind goes on its own line: names like "charge" don't fit beside the buttons.
+                  flexWrap: 'wrap',
                 }}
               >
                 {showLabel && (
@@ -2930,9 +2947,9 @@ function GameCardImpl({
                       fontWeight: 700,
                       textTransform: 'uppercase',
                       letterSpacing: '0.04em',
-                      marginRight: 2,
-                      minWidth: responsive.isMobile ? 22 : 28,
-                      textAlign: 'right',
+                      flexBasis: '100%',
+                      lineHeight: 1.1,
+                      textAlign: 'center',
                       whiteSpace: 'nowrap',
                     }}
                   >

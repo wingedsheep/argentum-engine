@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.view.projection
 
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.sdk.scripting.ProtectionScope
 import com.wingedsheep.engine.state.components.identity.TextBoxExchangeComponent
 import com.wingedsheep.sdk.scripting.MustAttackDefender
@@ -1271,11 +1272,7 @@ internal class CardActiveEffectsProjector(
         seenDescriptions: MutableSet<String>
     ): List<ClientCardEffect> {
         val container = state.getEntity(entityId) ?: return emptyList()
-        // A face-down permanent has no printed abilities (CR 708.2a).
-        if (container.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>()) return emptyList()
-        val cardDefForRestrictions = container.get<CardComponent>()
-            ?.let { cardRegistry.getCard(it.cardDefinitionId) }
-            ?: return emptyList()
+        val cardDefForRestrictions = state.functioningCardDefinition(entityId, cardRegistry) ?: return emptyList()
         val restrictionController = state.projectedState.getController(entityId) ?: return emptyList()
         val effects = mutableListOf<ClientCardEffect>()
         for (ability in cardDefForRestrictions.script.staticAbilities) {

@@ -125,6 +125,17 @@ class CollectionTest : RulesTest({
             resolve()
             material.zone shouldBe Zone.HAND
         }
+        rule("702.66a", "cards exiled for delve, remembered by the creature they paid for") {
+            val whale = creature(3, 3, cost = "{2}") {
+                keywords(Keyword.DELVE)
+                activatedAbility { cost = Costs.Free; effect = Effects.Pipeline { toHand(gather(CardSource.FromLinkedExile())) } }
+            }
+            val (paid, other) = you.hasInGraveyard(land()) to you.hasInExile(land())
+            val cast = you.resolves(whale, paying = "{1}", with = { copy(alternativePayment = AlternativePaymentChoice(delvedCards = listOf(paid.id))) })
+            you.activates(cast)
+            resolve()
+            (paid.zone to other.zone) shouldBe (Zone.HAND to Zone.EXILE)
+        }
     }
 
     section("Where they are") {
@@ -328,6 +339,37 @@ class CollectionTest : RulesTest({
             gains("Artifact", "Enchantment") shouldBe 10
             gains("Artifact") shouldBe 1
             gains() shouldBe 0
+        }
+        fact("only what this very permanent exiled can be its target") {
+            val sage = you.controls(artifact {
+                activatedAbility { cost = Costs.Free; val it = target(TargetFilter.CardInGraveyard); effect = Effects.ExileLinkedToSource(it) }
+                activatedAbility { cost = Costs.Free; val it = target(TargetFilter(Filter.Any.exiledWithSource(), zone = Zone.EXILE)); effect = Effects.ReturnToHand(it) }
+            })
+            val (kept, other) = you.hasInGraveyard(creature(1, 1)) to you.hasInExile(creature(1, 1))
+            you.activates(sage, kept)
+            resolve()
+            illegal { you.activates(sage, other, index = 1) }
+            you.activates(sage, kept, index = 1)
+            resolve()
+            kept.zone shouldBe Zone.HAND
+        }
+        rule("701.21a", "all sacrificed together, except what can't be") {
+            val (bear, rooted) = you.controls(creature(1, 1)) to you.controls(creature(1, 1) { staticAbility { ability = CantBeSacrificed(Group.source()) } })
+            you.does(Effects.SacrificeAll(Filter.Creature))
+            (bear.inGraveyard to rooted.onBattlefield) shouldBe (true to true)
+        }
+        fact("one for each player, without asking a player who has just one") {
+            val (mine, theirs) = you.controls(creature(1, 1)) to opponent.controls(creature(1, 1))
+            val extra = opponent.controls(creature(2, 2))
+            you.casts(instant { effect = Effects.Pipeline {
+                val pool = gather(Filter.Creature)
+                val kept = chooseOnePerCategory(pool, listOf(Filter.Creature))
+                toHand(exclude(pool, kept))
+            } })
+            resolve()
+            pending<SelectCardsDecision>().playerId shouldBe opponent.id
+            choose(theirs)
+            listOf(mine, theirs, extra).map { it.zone } shouldBe listOf(Zone.BATTLEFIELD, Zone.BATTLEFIELD, Zone.HAND)
         }
     }
 

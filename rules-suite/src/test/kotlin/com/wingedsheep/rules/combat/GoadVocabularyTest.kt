@@ -55,6 +55,18 @@ class GoadVocabularyTest : RulesTest({
             resolve()
             you.counters(CounterType.ENERGY) shouldBe 1
         }
+        rule("701.15a", "by two players, until each of their next turns", players = 3) {
+            val bear = opponent.controls(creature(2, 2))
+            you.does(bear) { Effects.Goad(it) }
+            thirdPlayer.does(bear) { Effects.Goad(it) }
+            advanceTo(Step.DECLARE_ATTACKERS, whose = opponent)
+            illegal { attack() }
+            attack(bear, defender = you)
+            advanceTo(Step.UPKEEP, whose = thirdPlayer)
+            matching(Filter.Creature.goaded()) shouldBe setOf(bear)
+            advanceTo(Step.UPKEEP, whose = you)
+            matching(Filter.Creature.goaded()) shouldBe emptySet()
+        }
     }
 
     section("Whom it attacks") {

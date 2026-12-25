@@ -1,4 +1,6 @@
 package com.wingedsheep.engine.mechanics.mana
+import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.mechanics.forEachStackStatic
 import com.wingedsheep.engine.state.components.battlefield.chosenCreatureOf
 import com.wingedsheep.engine.state.components.battlefield.chosenSubtype
@@ -63,7 +65,6 @@ import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.toEntityId
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 
 /**
  * Calculates effective spell costs after applying cost reductions.
@@ -448,10 +449,7 @@ class CostCalculator(
         if (holders.isNotEmpty()) for (playerId in state.turnOrder) {
             for (entityId in state.getBattlefield(playerId)) {
                 if (entityId !in holders) continue
-                val container = state.getEntity(entityId) ?: continue
-                val permanentDef = container.faceUpCardDefinition(cardRegistry) ?: continue
-                val classLevel = container.get<ClassLevelComponent>()?.currentLevel
-                for (ability in permanentDef.script.effectiveStaticAbilities(classLevel)) {
+                    for (ability in state.functioningPrintedStatics(entityId, cardRegistry)) {
                     if (ability is ModifySpellCost) {
                         results += entityId to ability
                     }
@@ -2619,13 +2617,9 @@ class CostCalculator(
         }
         for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
-            val permanentDef = container.faceUpCardDefinition(cardRegistry) ?: continue
-            val statics = com.wingedsheep.engine.state.components.identity.RoomFaceStatics
-                .activeStaticAbilities(container, permanentDef)
-            for (ability in statics) {
+            for (ability in state.functioningPrintedStatics(entityId, cardRegistry)) {
                 if (ability is GrantAlternativeCastingCost) {
                     if (ability.controllerOnly && modifierController(state, entityId) != casterId) continue
-                    if (state.projectedState.hasLostAllAbilities(entityId)) continue
                     if (ability.duringYourTurnOnly && !state.isActiveTurnFor(casterId)) continue
                     if (ability.oncePerTurn &&
                         container.has<com.wingedsheep.engine.state.components.battlefield.MayCastWithoutPayingCostUsedThisTurnComponent>()
@@ -2676,8 +2670,7 @@ class CostCalculator(
         if (hasFreeCastRider(state, casterId, spellCardDef, castFromZone)) return true
         for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
-            val card = container.get<CardComponent>() ?: continue
-            val permanentDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
+            val permanentDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
             // Fold in unlocked Room-face statics (CR 709.5) so a face-level Warped Space is seen.
             for (ability in com.wingedsheep.engine.state.components.identity.RoomFaceStatics.activeStaticAbilities(container, permanentDef)) {
                 if (ability !is MayCastWithoutPayingManaCost) continue
@@ -2823,8 +2816,7 @@ class CostCalculator(
         var oncePerTurnCandidate: EntityId? = null
         for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
-            val card = container.get<CardComponent>() ?: continue
-            val permanentDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
+            val permanentDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
             // Fold in unlocked Room-face statics (CR 709.5) so a face-level Warped Space is seen.
             for (ability in com.wingedsheep.engine.state.components.identity.RoomFaceStatics.activeStaticAbilities(container, permanentDef)) {
                 if (ability !is MayCastWithoutPayingManaCost) continue

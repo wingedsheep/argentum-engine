@@ -121,7 +121,7 @@ class GatherCardsExecutor(
                     }
                 }
                 playerIds.flatMap { playerId ->
-                    state.getZone(ZoneKey(playerId, Zone.LIBRARY)).take(effectiveCounts.getValue(playerId))
+                    state.getZone(ZoneKey(playerId, Zone.LIBRARY)).take(effectiveCounts.getValue(playerId).coerceAtLeast(0))
                 }
             }
 

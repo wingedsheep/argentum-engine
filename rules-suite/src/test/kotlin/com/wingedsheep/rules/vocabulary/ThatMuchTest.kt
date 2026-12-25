@@ -162,6 +162,9 @@ class ThatMuchTest : RulesTest({
             sergeant.power shouldBe 0
             listOf("{2}", "{4}", "{1}").forEach { cost -> you.does(you.hasInGraveyard(artifact(cost))) { Effects.Exile(it) } }
             sergeant.power shouldBe 4
+            you.does(sergeant) { Effects.Move(it, Zone.HAND) }
+            you.resolves(sergeant)
+            sergeant.power shouldBe 0 // it is a new object
             advanceToNextTurn()
             sergeant.power shouldBe 0
         }

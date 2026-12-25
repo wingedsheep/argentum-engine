@@ -25,6 +25,7 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AbilityId
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.EventPattern
+import com.wingedsheep.sdk.scripting.Fading
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
 import com.wingedsheep.sdk.scripting.GrantWard
@@ -32,6 +33,7 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.TriggeredAbility
+import com.wingedsheep.sdk.scripting.Vanishing
 import com.wingedsheep.sdk.scripting.effects.WardCost
 import com.wingedsheep.sdk.scripting.effects.WardCounterEffect
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
@@ -156,6 +158,8 @@ class TriggerAbilityResolver(
         // projected keywords, so granted vanishing works and "loses all abilities" strips it.
         val vanishingAbilities =
             if (hasTriggeredKeyword) getVanishingTriggeredAbilities(entityId, cardDefinitionId, state, ownAbilities) else emptyList()
+        val fadingAbilities =
+            if (hasTriggeredKeyword) getFadingTriggeredAbilities(entityId, cardDefinitionId, state, ownAbilities) else emptyList()
 
         // Fabricate N (CR 702.123) — the enters-the-battlefield choice is intrinsic to the keyword,
         // printed on no card as a separate line. Same derivation shape as vanishing.
@@ -217,6 +221,7 @@ class TriggerAbilityResolver(
         grant(paradigmAbilities)
         grant(siegeAbilities)
         grant(vanishingAbilities)
+        grant(fadingAbilities)
         grant(fabricateAbilities)
         grant(renownAbilities)
         grant(bushidoAbilities)
@@ -725,18 +730,33 @@ class TriggerAbilityResolver(
         cardDefinitionId: String,
         state: GameState,
         ownAbilities: Boolean,
-    ): List<TriggeredAbility> {
+    ): List<TriggeredAbility> =
+        (0 until keywordInstances(Keyword.VANISHING, entityId, cardDefinitionId, state, ownAbilities, Vanishing::printedInstances))
+            .flatMap { listOf(Vanishing.upkeepCountdown(it), Vanishing.lastCounterSacrifice(it)) }
+
+    /** Fading N (CR 702.32a): the upkeep countdown, once per instance, found the same way as vanishing's. */
+    private fun getFadingTriggeredAbilities(
+        entityId: EntityId,
+        cardDefinitionId: String,
+        state: GameState,
+        ownAbilities: Boolean,
+    ): List<TriggeredAbility> =
+        (0 until keywordInstances(Keyword.FADING, entityId, cardDefinitionId, state, ownAbilities, Fading::printedInstances))
+            .map { Fading.upkeepCountdown(it) }
+
+    /** How many times the permanent has [keyword]: none unless it is projected, else printed plus granted. */
+    private fun keywordInstances(
+        keyword: Keyword,
+        entityId: EntityId,
+        cardDefinitionId: String,
+        state: GameState,
+        ownAbilities: Boolean,
+        printedInstances: (com.wingedsheep.sdk.model.CardDefinition) -> Int,
+    ): Int {
         val projected = state.projectedState
-        if (!projected.hasKeyword(entityId, com.wingedsheep.sdk.core.Keyword.VANISHING)) return emptyList()
-        val printed = if (!ownAbilities) 0 else
-            cardRegistry.getCard(cardDefinitionId)?.let(com.wingedsheep.sdk.scripting.Vanishing::printedInstances) ?: 0
-        val granted = projected.keywordGrantCount(entityId, com.wingedsheep.sdk.core.Keyword.VANISHING.name)
-        return (0 until maxOf(printed + granted, 1)).flatMap {
-            listOf(
-                com.wingedsheep.sdk.scripting.Vanishing.upkeepCountdown(it),
-                com.wingedsheep.sdk.scripting.Vanishing.lastCounterSacrifice(it),
-            )
-        }
+        if (!projected.hasKeyword(entityId, keyword)) return 0
+        val printed = if (!ownAbilities) 0 else cardRegistry.getCard(cardDefinitionId)?.let(printedInstances) ?: 0
+        return maxOf(printed + projected.keywordGrantCount(entityId, keyword.name), 1)
     }
 
     /**
@@ -998,7 +1018,7 @@ class TriggerAbilityResolver(
          * of these names, or one followed by a number for a granted `BUSHIDO_<n>` kind.
          */
         val TRIGGERED_KEYWORDS = listOf(
-            Keyword.FLANKING, Keyword.VANISHING, Keyword.FABRICATE, Keyword.RENOWN, Keyword.BUSHIDO,
+            Keyword.FLANKING, Keyword.VANISHING, Keyword.FADING, Keyword.FABRICATE, Keyword.RENOWN, Keyword.BUSHIDO,
             Keyword.RAMPAGE, Keyword.AFFLICT, Keyword.EXALTED, Keyword.MYRIAD, Keyword.INGEST,
         ).map { it.name }
     }

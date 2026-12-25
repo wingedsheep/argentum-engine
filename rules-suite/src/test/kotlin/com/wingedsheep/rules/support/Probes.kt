@@ -89,7 +89,6 @@ private fun Game.spellCostsAgree(filter: GameObjectFilter, by: Seat, direct: Set
 
 private fun Game.departuresAndArrivalsAgree(filter: GameObjectFilter, by: Seat, direct: Set<Obj>) {
     val before = state
-    /** What a departed permanent's last-known information can't tell, no such trigger asks. */
     val answerable = mutableSetOf<Obj>()
     for (permanent in battlefield) {
         val left = driver.services.zones.moveToZone(before, permanent.id, Zone.GRAVEYARD)
@@ -98,6 +97,9 @@ private fun Game.departuresAndArrivalsAgree(filter: GameObjectFilter, by: Seat, 
             left.state, lastKnown, filter, PredicateContext(controllerId = by.id), Zone.BATTLEFIELD,
         )
         if (answer != null) answerable += permanent
+        check(answer != null || filter.statePredicates.isEmpty() || notRememberedAfterLeaving.any { it in filter.toString() }) {
+            "Once ${permanent.name} has left, nobody knows whether it was $filter"
+        }
         check(answer == null || answer == permanent in direct) {
             "Once ${permanent.name} has left, whether it was $filter reads $answer"
         }
@@ -123,6 +125,17 @@ private fun Game.departuresAndArrivalsAgree(filter: GameObjectFilter, by: Seat, 
 }
 
 /** Words no static ability uses to pick its group: they are only read directly. */
+/**
+ * Words that compare a permanent with others, or with whoever asks. Its last-known information
+ * doesn't settle them, so they aren't asked of a permanent that left.
+ */
+private val notRememberedAfterLeaving = listOf(
+    "Greatest", "Least", "IsAttackingAlone", "IsAttackingAnOpponent", "IsAttackingPlayer(", "IsAttackingABattle", "IsAttackingYouOrYourPlaneswalkers",
+    "AttackedYouThisTurn", "BlockedOrWasBlockedSinceLastUpkeep", "BlockPaired", "ControllerMeets", "HasAttached", "AttachedTo(",
+    "AttachedToCardType", "IsProtectedBy", "IsPaired", "underYourControl=true", "ReceivedCounterThisTurn", "ControlledContinuouslySince",
+    "HasManaAbility", "HasActivatedAbilities",
+)
+
 private val notReadByStatics = listOf(
     "WithPermanentYouControl", "SharesNameWithYourCard", "HasLeastManaValueAmong", "HasManaAbility", "HasActivatedAbilities",
     "ControllerMeets", "BlockPairedWithMatchingThisTurn", "WasDealtDamageThisTurnBy", "IsPairedWith",

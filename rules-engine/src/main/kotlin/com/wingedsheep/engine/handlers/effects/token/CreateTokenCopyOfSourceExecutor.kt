@@ -139,7 +139,7 @@ class CreateTokenCopyOfSourceExecutor(
 
         val cappedCount = com.wingedsheep.engine.core.GameLimits.cappedTokenCount(count, "source-copy tokens")
         val mintedEntry = MintedEntry(cardRegistry, predicateEvaluator)
-        mintedEntry.prepare(state, effect, context, controllerId, tokenCard, firstIndex + cappedCount)?.let { return it }
+        mintedEntry.prepare(state, effect, context, controllerId, List(firstIndex + cappedCount) { tokenCard })?.let { return it }
         for (index in 0 until cappedCount) {
             val stateBeforeToken = newState
             val (tokenId, stateWithId) = newState.newEntity()

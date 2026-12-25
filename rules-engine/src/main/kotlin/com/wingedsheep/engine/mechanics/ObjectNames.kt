@@ -1,9 +1,9 @@
 package com.wingedsheep.engine.mechanics
 
+import com.wingedsheep.engine.state.components.stack.isFaceDownObject
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.roomDoors
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 
@@ -45,7 +45,7 @@ object ObjectNames {
     fun of(container: ComponentContainer, projectedName: String? = null): String? {
         val card = container.get<CardComponent>() ?: return null
         val spell = container.get<SpellOnStackComponent>()
-        if (container.has<FaceDownComponent>() || spell?.castFaceDown == true) return null
+        if (container.isFaceDownObject) return null
         spell?.faceName?.let { return it }
         projectedName?.takeIf { it.isNotBlank() && it != card.name }?.let { return it }
         val doors = container.roomDoors?.takeIf { container.has<ControllerComponent>() }

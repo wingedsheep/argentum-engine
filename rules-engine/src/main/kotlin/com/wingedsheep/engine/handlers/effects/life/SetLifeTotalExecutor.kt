@@ -70,15 +70,9 @@ class SetLifeTotalExecutor(
                 newState = written
                 if (writtenLife == currentLife) continue
 
-                val reason = if (newLife > currentLife) LifeChangeReason.LIFE_GAIN else LifeChangeReason.LIFE_LOSS
-                events.add(LifeChangedEvent(playerId, currentLife, newLife, reason,
+                events.add(LifeChangedEvent(playerId, currentLife, newLife, LifeChangeReason.LIFE_LOSS,
                     firstThisTurn = DamageUtils.isFirstLifeLossThisTurn(newState, playerId)))
-                if (newLife > currentLife) {
-                    newState = DamageUtils.markLifeGainedThisTurn(newState, playerId, newLife - currentLife)
-                }
-                if (newLife < currentLife) {
-                    newState = DamageUtils.markLifeLostThisTurn(newState, playerId, currentLife - newLife)
-                }
+                newState = DamageUtils.markLifeLostThisTurn(newState, playerId, currentLife - newLife)
             }
         }
 

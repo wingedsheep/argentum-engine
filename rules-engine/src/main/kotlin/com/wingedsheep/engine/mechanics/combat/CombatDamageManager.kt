@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.combat
 
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.core.GameLimits
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
@@ -210,7 +211,7 @@ internal class CombatDamageManager(
             if (!CombatStatusQueries.isUnblockedAttacker(state, attackerId, attackerContainer, projected::getController)) continue
             if (attackerContainer.get<DamageAssignmentComponent>() != null) continue
 
-            val cardDef = cardRegistry.getCard(attackerCard.cardDefinitionId) ?: continue
+            val cardDef = state.functioningCardDefinition(attackerId, cardRegistry) ?: continue
             if (cardDef.staticAbilities.none { it is AssignUnblockedCombatDamageToDefendingCreature }) continue
             if (!dealsDamageThisStep(state, projected, attackerId, firstStrike)) continue
             val attackerPower = CombatDamageUtils.getAssignedCombatDamage(state, projected, attackerId, cardRegistry, predicateEvaluator = predicateEvaluator)
@@ -252,7 +253,7 @@ internal class CombatDamageManager(
             val attackerCard = attackerContainer.get<CardComponent>() ?: continue
             // CR 708.2a: a face-down permanent has no abilities, so it can't divide freely.
             if (attackerContainer.has<FaceDownComponent>()) continue
-            val cardDef = cardRegistry.getCard(attackerCard.cardDefinitionId) ?: continue
+            val cardDef = state.functioningCardDefinition(attackerId, cardRegistry) ?: continue
             val hasDivideDamageFreely = cardDef.staticAbilities.any { it is DivideCombatDamageFreely }
             if (!hasDivideDamageFreely) continue
 
@@ -480,8 +481,8 @@ internal class CombatDamageManager(
             // DivideCombatDamageFreely (Butcher Orgg) keeps its own DistributeDecision pre-check —
             // but only when face up. A face-down permanent has no abilities (CR 708.2a), so it takes
             // part in the normal board here rather than being dropped from it.
-            if (!attackerContainer.has<FaceDownComponent>() &&
-                cardDef?.staticAbilities?.any { it is DivideCombatDamageFreely } == true) continue
+            if (state.functioningCardDefinition(attackerId, cardRegistry)
+                    ?.staticAbilities?.any { it is DivideCombatDamageFreely } == true) continue
             // Accepting a bypass fixes the whole assignment. Declining stores an empty marker
             // to suppress the yes/no prompt, but still permits the normal blocker division.
             if (attackerContainer.get<DamageAssignmentComponent>()?.assignments?.isNotEmpty() == true) continue

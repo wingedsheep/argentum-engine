@@ -410,9 +410,13 @@ class CreateTokenCopyOfTargetExecutor(
                 amountEvaluator.predicates
             )?.let { return it }
         }
-        val mintedEntry = cardRegistry?.takeIf { selfCopy == null && auraHostId == null }?.let { MintedEntry(it, amountEvaluator.predicates) }
+        val mintedEntry = cardRegistry?.takeIf { auraHostId == null }?.let { MintedEntry(it, amountEvaluator.predicates) }
+        // What each token enters as: itself, or what its own copy choice above made it.
+        val enteringCards = List(firstIndex + cappedCount) { index ->
+            context.entryCopies[EffectCopyEntry.mintedKey(index)]?.let { EffectCopyEntry.copiedIdentity(tokenCard, it) } ?: tokenCard
+        }
         mintedEntry?.prepare(
-            state, effect, context, controllerId, tokenCard, firstIndex + cappedCount, entersTapped = effect.tapped
+            state, effect, context, controllerId, enteringCards, entersTapped = effect.tapped
         )?.let { return it }
         // CR 508.4: "its controller chooses ... as it enters" — every copy's defender is settled
         // before the first one is created, one question per token. The answers re-run the whole
@@ -540,7 +544,7 @@ class CreateTokenCopyOfTargetExecutor(
             }
 
             newState = newState.withEntity(tokenId, container)
-            if (mintedEntry?.refused(newState, tokenId, controllerId, tokenCard, firstIndex + index, context) == true) {
+            if (mintedEntry?.refused(newState, tokenId, controllerId, entryCard, firstIndex + index, context) == true) {
                 newState = stateBeforeToken
                 continue
             }

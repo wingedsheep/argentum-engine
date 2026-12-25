@@ -54,7 +54,7 @@ class MoveCountersEachKindMissingExecutor(
 
         // Each kind present on the source that the destination does not already have.
         val kindsToMove = sourceCounters.counters
-            .filter { it.value > 0 && destCounters.getCount(it.key) == 0 && projected.canReceiveCounters(destinationId, it.key) }
+            .filter { it.value > 0 && destCounters.getCount(it.key) == 0 && projected.canRemoveCounters(sourceId, it.key) && projected.canReceiveCounters(destinationId, it.key) }
             .keys.toList()
 
         if (kindsToMove.isEmpty()) return EffectResult.success(state, emptyList())

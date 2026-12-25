@@ -34,5 +34,12 @@ class ConjureTest : RulesTest({
             opponent.resolves(destroySpell, bear)
             bear.inGraveyard shouldBe true
         }
+        fact("may put it onto the battlefield, where it enters like any other") {
+            register(creature(2, 2, name = "Conjured Pilgrim") { triggeredAbility { trigger = Triggers.self.enters(); effect = gainLife() } })
+            you.does(Effects.Conjure("Conjured Pilgrim", Zone.BATTLEFIELD, count = 2))
+            you.creatures.map { it.isToken } shouldBe listOf(false, false)
+            you.life shouldBe 22
+            illegal { attack(you.creatures.first()) }
+        }
     }
 })

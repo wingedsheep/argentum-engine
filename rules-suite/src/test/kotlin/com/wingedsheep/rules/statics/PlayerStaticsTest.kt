@@ -81,8 +81,11 @@ class PlayerStaticsTest : RulesTest({
             val rock = opponent.controls(artifact { activatedAbility { cost = Costs.Free; effect = gainLife() } })
             illegal { opponent.activates(rock) }
             you.controls(static(PlayersCantSearchLibraries()))
+            val watcher = you.controls(enchantment { countsEach(Triggers.anyPlayer.searchesLibrary()) })
             opponent.does(Patterns.Library.searchLibrary(Filter.Land))
             decision shouldBe null
+            watcher.onBattlefield shouldBe true
+            you.counters(CounterType.ENERGY) shouldBe 0
         }
         fact("abilities of some permanents can't be activated") {
             val rock = you.controls(artifact { activatedAbility { cost = Costs.Free; effect = gainLife() } })
@@ -109,6 +112,13 @@ class PlayerStaticsTest : RulesTest({
             you.controls(static(GrantAdditionalLandDrop()))
             repeat(2) { you.plays(you.holds(land())) }
             illegal { you.plays(you.holds(land())) }
+        }
+        rule("305.2", "an additional land drop only while something is true") {
+            you.controls(enchantment { staticAbility { condition = Conditions.YouControl(Filter.Artifact); ability = GrantAdditionalLandDrop() } })
+            you.plays(you.holds(land()))
+            illegal { you.plays(you.holds(land())) }
+            you.controls(artifact())
+            you.plays(you.holds(land()))
         }
         fact("spells that can't be countered") {
             you.controls(static(GrantCantBeCountered(creatures)))
@@ -238,10 +248,10 @@ class PlayerStaticsTest : RulesTest({
             pending<SelectCardsDecision>().minSelections shouldBe you.hand.size - 8
         }
         rule("402.2", "set to a number") {
-            repeat(3) { you.holds(land()) }
+            repeat(5) { you.holds(land()) }
             you.controls(static(SetMaximumHandSize(amount = Amount.Fixed(2))))
             advanceTo(Step.CLEANUP)
-            pending<SelectCardsDecision>().minSelections shouldBe 1
+            pending<SelectCardsDecision>().minSelections shouldBe 3
         }
     }
 
@@ -254,14 +264,18 @@ class PlayerStaticsTest : RulesTest({
         rule("502.3", "untapping during other players' untap steps") {
             val (creature, rock) = you.controls(bear, tapped = true) to you.controls(artifact(), tapped = true)
             you.controls(static(UntapFilteredDuringOtherUntapSteps(creatures)))
-            val seedborn = you.controls(artifact { staticAbility { ability = UntapSelfDuringOtherUntapSteps } }, tapped = true)
             advanceTo(Step.UPKEEP, opponent)
-            listOf(creature, rock, seedborn).map { it.isTapped } shouldBe listOf(false, true, false)
+            listOf(creature, rock).map { it.isTapped } shouldBe listOf(false, true)
             you.controls(static(UntapDuringOtherUntapSteps()))
             advanceTo(Step.UPKEEP, you)
             you.does(rock) { Effects.Tap(it) }
             advanceTo(Step.UPKEEP, opponent)
             rock.isTapped shouldBe false
+        }
+        rule("502.3", "untapping only itself then") {
+            val (itself, other) = you.controls(static(UntapSelfDuringOtherUntapSteps), tapped = true) to you.controls(bear, tapped = true)
+            advanceTo(Step.UPKEEP, opponent)
+            listOf(itself, other).map { it.isTapped } shouldBe listOf(false, true)
         }
         rule("502.3", "only so many untap, or counters come off instead") {
             val rocks = List(2) { you.controls(artifact(), tapped = true) }
@@ -315,8 +329,9 @@ class PlayerStaticsTest : RulesTest({
         fact("kept from step to step, one color or all, or turned into another") {
             val omnath = you.controls(static(RetainUnspentColoredMana(Color.GREEN)))
             you.addMana("{G}{R}")
+            opponent.addMana("{G}")
             advanceTo(Step.BEGIN_COMBAT)
-            listOf(you.pool.green, you.pool.red) shouldBe listOf(1, 0)
+            listOf(you.pool.green, you.pool.red, opponent.pool.green) shouldBe listOf(1, 0, 0)
             you.does(omnath) { Effects.Destroy(it) }
             val ozai = you.controls(static(ConvertEmptyingMana(Color.RED)))
             advanceTo(Step.POSTCOMBAT_MAIN)

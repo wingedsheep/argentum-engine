@@ -115,6 +115,13 @@ class PlayerReplacementTest : RulesTest({
             you.does(twoTokens)
             you.tokens.map { it.power } shouldBe listOf(7, 7, 1, 1)
         }
+        rule("614.1a", "yours alone, when each player makes one") {
+            you.controls(replacing(ReplaceTokenCreationWithToken(listOf(Effects.CreateToken(5, 5, creatureTypes = setOf("Dragon"))), appliesTo = EventPattern.TokenCreationEvent(controller = Player.You), optional = true)))
+            opponent.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Soldier"), controller = EffectTarget.PlayerRef(Player.Each)))
+            chooseOption(0)
+            resolve()
+            seats.map { seat -> seat.tokens.map { it.stats } } shouldBe listOf(listOf(5 to 5), listOf(1 to 1))
+        }
     }
 
     section("Life") {
@@ -126,6 +133,7 @@ class PlayerReplacementTest : RulesTest({
         life("gain twice as much", ModifyLifeGain(), gainLife(2), life = 24)
         life("gain none", PreventLifeGain(), gainLife(2), life = 20)
         life("gain something else", ReplaceLifeGainWith(Effects.LoseLife(1, EffectTarget.Controller)), gainLife(2), life = 19)
+        life("not be set higher, when they gain none", PreventLifeGain(), Effects.SetLifeTotal(30, EffectTarget.Controller), life = 20)
         life("lose twice as much", ModifyLifeLoss(2), Effects.LoseLife(2, EffectTarget.Controller), life = 16)
         fact("gain what radiation would take") {
             you.controls(replacing(GainLifeInsteadOfLosingLife(LifeLossOrigin.RADIATION)))
@@ -142,6 +150,14 @@ class PlayerReplacementTest : RulesTest({
             you.controls(replacing(LifeLossFloor()))
             opponent.resolves(damageSpell(30), you)
             you.life shouldBe 1
+        }
+        fact("never below 7 from damage, unless it was already") {
+            you.controls(replacing(LifeLossFloor(7)))
+            opponent.resolves(damageSpell(30), you)
+            you.life shouldBe 7
+            you.does(Effects.LoseLife(2, EffectTarget.Controller)) // losing life isn't damage
+            opponent.resolves(damageSpell(3), you)
+            you.life shouldBe 2
         }
         fact("something else rather than 0") {
             you.controls(replacing(ReplaceLifeReductionToZero(Effects.SetLifeTotal(7))))
@@ -169,6 +185,14 @@ class PlayerReplacementTest : RulesTest({
             you.does(opponent) { Effects.ExchangeLifeTotals(target = it) }
             listOf(you.life, opponent.life) shouldBe listOf(10, 10)
         }
+        rule("616.1", "from a lifelink spell too, in the order its controller picks") {
+            you.controls(replacing(ModifyLifeGain(multiplier = 2)))
+            you.controls(replacing(ModifyLifeGain(multiplier = 1, modifier = 1)))
+            you.resolves(instant(text = { keywords(Keyword.LIFELINK) }) { effect = Effects.DealDamage(3, EffectTarget.PlayerRef(Player.EachOpponent)) })
+            chooseOption(0)
+            resolve()
+            (opponent.life to you.life) shouldBe (17 to 27)
+        }
     }
 
     section("Drawing, discarding and searching") {
@@ -192,8 +216,8 @@ class PlayerReplacementTest : RulesTest({
             val prize = opponent.hasOnTopOfLibrary(bear)
             repeat(2) { opponent.hasOnTopOfLibrary(artifact()) }
             opponent.does(Patterns.Library.searchLibrary(creatures))
-            if (decision != null) choose()
-            prize.zone shouldBe Zone.LIBRARY
+            pending<SelectCardsDecision>().options shouldBe emptyList()
+            choose()
         }
         fact("something else, if you like, in your draw step") {
             you.controls(replacing(ReplaceDrawWith(gainLife(), optional = true, restrictions = listOf(Conditions.IsInStep(Step.DRAW)))))
@@ -204,6 +228,28 @@ class PlayerReplacementTest : RulesTest({
             advanceToDecision()
             yes()
             (you.life to you.hand.size) shouldBe (21 to 1)
+        }
+        rule("616.1", "two that draw one more while your hand is empty: only the first draw finds it empty") {
+            repeat(2) { you.controls(replacing(ReplaceDrawWith(Effects.DrawCards(2) then Effects.LoseLife(1, EffectTarget.Controller), restrictions = listOf(Conditions.EmptyHand)))) }
+            you.does(Patterns.Hand.discardHand())
+            you.does(Effects.DrawCards(1))
+            if (decision is ChooseOptionDecision) chooseOption(0)
+            (you.hand.size to you.life) shouldBe (3 to 18)
+        }
+        fact("something else only if two or more cards would be drawn at once") {
+            you.controls(replacing(ReplaceDrawWith(gainLife(), appliesTo = EventPattern.DrawCardsEvent(Player.EachOpponent, amount = 2))))
+            val hand = opponent.hand.size
+            opponent.does(Effects.DrawCards(1))
+            (opponent.hand.size to you.life) shouldBe (hand + 1 to 20)
+            opponent.does(Effects.DrawCards(2))
+            opponent.hand.size shouldBe hand + 1
+        }
+        rule("614.11", "the draw of the draw step goes to someone else") {
+            advanceTo(Step.UPKEEP, whose = opponent)
+            you.does(opponent) { Effects.ReplaceDrawsThisTurn(Effects.DrawCards(1), player = it) }
+            val (mine, theirs) = you.hand.size to opponent.hand.size
+            advanceTo(Step.PRECOMBAT_MAIN)
+            (you.hand.size - mine to opponent.hand.size - theirs) shouldBe (1 to 0)
         }
     }
 
@@ -245,6 +291,19 @@ class PlayerReplacementTest : RulesTest({
             you.does(Patterns.Mechanic.learn())
             yes()
             you.life shouldBe 21
+        }
+        rule("701.22a", "draw instead of scrying, without looking at anything") {
+            you.controls(replacing(ReplaceKeywordAction(replacementEffect = Effects.DrawCards(DynamicAmounts.xValue()), appliesTo = EventPattern.ScryEvent())))
+            val hand = you.hand.size
+            you.does(Effects.Scry(2))
+            (decision to you.hand.size) shouldBe (null to hand + 2)
+        }
+        rule("701.44a", "scry first, then explore") {
+            you.controls(replacing(ModifyKeywordAction(prefixEffect = Effects.Scry(1), appliesTo = EventPattern.ExploredEvent(filter = Filter.Creature.youControl()))))
+            val scout = you.controls(creature(1, 1))
+            you.does(scout) { Effects.Explore(it) }
+            decision shouldNotBe null
+            scout.counters() shouldBe 0
         }
     }
 

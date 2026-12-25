@@ -178,6 +178,23 @@ class EnteringChoicesTest : RulesTest({
             red.power shouldBe 1
             herald.onBattlefield shouldBe true
         }
+        rule("702.136a", "riot: a counter or haste, printed or given, however it enters, and haste if it can't have the counter") {
+            you.controls(static(GrantKeyword(Keyword.RIOT, Group(Filter.Creature.youControl()))))
+            val bear = you.hasInGraveyard(creature(2, 2))
+            you.does(bear) { Effects.PutOntoBattlefield(it) }
+            decision shouldNotBe null
+            chooseOption(0)
+            (bear.counters() to (bear has Keyword.HASTE)) shouldBe (1 to false)
+            fun riots(text: CardBuilder.() -> Unit = {}) = you.casts(creature(2, 2) { riot(); text() }).also { resolveTop() }
+            val twice = riots()
+            chooseOption(0)
+            chooseOption(1)
+            (twice.counters() to (twice has Keyword.HASTE)) shouldBe (1 to true)
+            you.does(Effects.DestroyAll(Filter.Enchantment))
+            val sealed = riots { flags(AbilityFlag.CANT_RECEIVE_COUNTERS) }
+            if (decision != null) chooseOption(0)
+            (sealed.counters() to (sealed has Keyword.HASTE)) shouldBe (0 to true)
+        }
     }
 
     section("What it copies") {
@@ -188,6 +205,17 @@ class EnteringChoicesTest : RulesTest({
             choose(body)
             resolve()
             (mimic.stats to body.zone) shouldBe ((4 to 5) to Zone.EXILE)
+        }
+        rule("303.4f", "an Aura, then attached to something it can enchant") {
+            val (host, other) = you.controls(creature(2, 2)) to you.controls(creature(2, 2))
+            val model = you.resolves(aura { staticAbility { ability = ModifyStats(1, 1) } }, host)
+            val copier = you.casts(enchantment { replacementEffect(EntersAsCopy(copyFilter = Filter.Enchantment)) })
+            resolveTop()
+            choose(model)
+            choose(other)
+            resolve()
+            copier.onBattlefield shouldBe true
+            listOf(host, other).map { it.stats } shouldBe listOf(3 to 3, 3 to 3)
         }
         rule("707.5", "a creature no more expensive than the mana spent on it") {
             val (cheap, dear) = listOf("{1}", "{4}").map { you.controls(creature(3, 3, cost = it)) }
@@ -223,6 +251,18 @@ class EnteringChoicesTest : RulesTest({
             choose(giant)
             shifter.stats shouldBe (7 to 7)
         }
+        rule("708.8", "as it is turned face up: another creature, and nothing enters") {
+            val herald = opponent.controls(creature(1, 4) { triggeredAbility { trigger = Triggers.self.enters(); effect = gainLife(5) } })
+            val shifter = you.casts(creature(0, 1, cost = "{2}") {
+                keywordAbility(KeywordAbility.morph("{2}"))
+                replacementEffect(EntersAsCopy(optional = true, alsoAsTurnedFaceUp = true))
+            }, paying = "{3}") { copy(castFaceDown = true) }
+            resolveTop()
+            you.takes("{2}") { TurnFaceUp(it, shifter.id) }
+            choose(herald)
+            resolve()
+            (shifter.stats to you.life) shouldBe ((1 to 4) to 20)
+        }
     }
 
     section("How others, or only itself, enter") {
@@ -233,6 +273,11 @@ class EnteringChoicesTest : RulesTest({
         }
         val yours = EventPattern.ZoneChangeEvent(filter = Filter.Creature.youControl(), to = Zone.BATTLEFIELD)
         others("others with a counter", EntersWithCounters(count = 1, otherOnly = true, appliesTo = yours)) { it.counters() == 1 }
+        rule("614.12", "with the counters it is given, not more by its own effect on others") {
+            you.controls(creature(1, 1) { replacementEffect(EntersWithCounters(count = 1, otherOnly = true, appliesTo = yours)) })
+            you.resolves(creature(1, 1) { replacementEffect(ModifyCounterPlacement()) }).counters() shouldBe 1
+            you.resolves(bear).counters() shouldBe 2
+        }
         others("others with counters for an amount", EntersWithDynamicCounters(count = DynamicAmounts.fixed(1), otherOnly = true, appliesTo = yours)) { it.counters() == 1 }
         others("others with an added type", EntersAs(characteristics = EntersWithCharacteristics.adding(Subtype("Mutant")), otherOnly = true, appliesTo = yours)) { "Mutant" in it.subtypes }
         rule("614.12", "only itself with a keyword, if kicked") {

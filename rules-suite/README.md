@@ -70,6 +70,10 @@ Every accepted move is also checked against what players are offered: the engine
 those targets, as affordable, and auto-pay must manage it wherever paying by hand did. A test that fails there has
 found a move a player could make but would never see. The other way round, a move the engine refuses must not have been
 on offer with that target.
+Every move on offer with nothing left to choose must be accepted too.
+
+A played move is also tried the way a cheating or outdated client would send it: naming other objects, someone else's,
+or ones that have since moved. The engine must refuse those.
 
 Every payment that is accepted is then tampered with: one thing named twice, the card being cast, something an
 opponent has. The engine must refuse each of those, or ignore it and take a legal payment instead.
@@ -78,3 +82,12 @@ What pays a cost must have been on offer for it, and anything else on offer must
 Each `matching(filter)` question is asked of every other reader the engine has for filters too: a static ability's
 group, "spells that ... cost less", last-known information, and "whenever a ... enters or leaves". They must all give
 the same answer.
+
+After each rule the turn is played out, and nothing that lasts "this turn" may outlive it.
+
+Each static ability on a permanent is also taken away (the permanent loses its abilities, or is turned face down) and
+the rule played again: what the ability did must stop. `coverage/Removal.kt` lists the few that rightly go on, each
+with the reason. A full run fails when an ability never stops in any rule.
+
+When something can be attempted in many ways, write a table and not a rule per way: see `CantBeatsCanTest` and
+`GoneByThenTest`.

@@ -1583,7 +1583,7 @@ data class GameState(
                 ?.get<com.wingedsheep.engine.state.components.battlefield.ForbidsLifeLossComponent>()
                 ?: return@any false
             val sourceController = projectedState.getController(entityId) ?: return@any false
-            !projectedState.hasLostAllAbilities(entityId) && marker.prohibitions.any { prohibition ->
+            !projectedState.hasNoPrintedAbilities(entityId) && marker.prohibitions.any { prohibition ->
                 seats.any { seat -> coversPlayer(prohibition.affected, seat, sourceController) }
             }
         }
@@ -1609,7 +1609,7 @@ data class GameState(
                 ?.get<com.wingedsheep.engine.state.components.battlefield.ForbidsPlayerCountersComponent>()
                 ?: return@any false
             val sourceController = projectedState.getController(entityId) ?: return@any false
-            !projectedState.hasLostAllAbilities(entityId) && marker.prohibitions.any { prohibition ->
+            !projectedState.hasNoPrintedAbilities(entityId) && marker.prohibitions.any { prohibition ->
                 (prohibition.counterType == null || prohibition.counterType == counterType) &&
                     coversPlayer(prohibition.affected, playerId, sourceController)
             }
@@ -1660,7 +1660,7 @@ data class GameState(
                 ?.get<com.wingedsheep.engine.state.components.battlefield.ForbidsLifePaymentForCostsComponent>()
                 ?: return@any false
             if (purpose == LifePaymentPurpose.ACTIVATE_MANA_ABILITY && marker.excludeManaAbilities) return@any false
-            !projectedState.hasLostAllAbilities(entityId)
+            !projectedState.hasNoPrintedAbilities(entityId)
         }
     }
 
@@ -1950,7 +1950,7 @@ data class GameState(
             ?.get<com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent>()
         if (component == null && !hasReplacementEffectGrants) return null
         val printed = component?.takeUnless {
-            projectedState.hasLostAllAbilities(entityId) || projectedState.isFaceDown(entityId)
+            projectedState.hasNoPrintedAbilities(entityId)
         }
         // A granted replacement survives a face-down holder and a removal applied before it in
         // Layer 6 (CR 613.7) — the projection already cleared the grants a later removal took.

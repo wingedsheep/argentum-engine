@@ -4,7 +4,7 @@ import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.PaymentStrategy
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
-import com.wingedsheep.engine.state.components.identity.CantBeCounteredComponent
+import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
@@ -102,7 +102,7 @@ class BoseijuWhoSheltersAllScenarioTest : FunSpec({
 
         val instant = d.putCardInHand(you, "Boseiju Test Insight")
         d.submit(CastSpell(playerId = you, cardId = instant, paymentStrategy = PaymentStrategy.FromPool)).error shouldBe null
-        d.state.getEntity(instant)!!.has<CantBeCounteredComponent>() shouldBe true
+        d.state.getEntity(instant)!!.get<SpellOnStackComponent>()?.grantedCantBeCountered shouldBe true
         val handBefore = d.state.getZone(you, Zone.HAND).size
 
         d.opponentCounters(you, opponent)
@@ -123,7 +123,7 @@ class BoseijuWhoSheltersAllScenarioTest : FunSpec({
         // The {C} is unrestricted — it pays for the creature — but the rider does not apply.
         val bear = d.putCardInHand(you, "Boseiju Test Bear")
         d.submit(CastSpell(playerId = you, cardId = bear, paymentStrategy = PaymentStrategy.FromPool)).error shouldBe null
-        d.state.getEntity(bear)!!.has<CantBeCounteredComponent>() shouldBe false
+        d.state.getEntity(bear)!!.get<SpellOnStackComponent>()?.grantedCantBeCountered shouldBe false
 
         d.opponentCounters(you, opponent)
 
@@ -142,7 +142,7 @@ class BoseijuWhoSheltersAllScenarioTest : FunSpec({
         d.submit(CastSpell(playerId = you, cardId = instant, paymentStrategy = PaymentStrategy.AutoPay)).error shouldBe null
 
         d.getLifeTotal(you) shouldBe 18
-        d.state.getEntity(instant)!!.has<CantBeCounteredComponent>() shouldBe true
+        d.state.getEntity(instant)!!.get<SpellOnStackComponent>()?.grantedCantBeCountered shouldBe true
     }
 
     test("auto-pay tapping Boseiju for a creature spell leaves it counterable") {
@@ -155,7 +155,7 @@ class BoseijuWhoSheltersAllScenarioTest : FunSpec({
         d.submit(CastSpell(playerId = you, cardId = bear, paymentStrategy = PaymentStrategy.AutoPay)).error shouldBe null
 
         d.getLifeTotal(you) shouldBe 18
-        d.state.getEntity(bear)!!.has<CantBeCounteredComponent>() shouldBe false
+        d.state.getEntity(bear)!!.get<SpellOnStackComponent>()?.grantedCantBeCountered shouldBe false
         d.state.getEntity(bear) shouldNotBe null
     }
 })

@@ -29,7 +29,6 @@ class SuiteCoverageTest : FunSpec({
         /** Keywords the engine attaches no behaviour to, each with the reason. */
         val NOTHING_TO_TEST = mapOf(
             Keyword.FATEFUL_BITE to "an ability word (CR 207.2c): italic flavour with no rules meaning",
-            Keyword.FADING to "not implemented: the SDK can name it, but there is no fade counter and no card has it",
         )
 
         /** Every [RulesTest] on the test classpath. */

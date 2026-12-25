@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.combat
 
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.handlers.effects.life.LifePaymentService
@@ -40,7 +41,6 @@ import com.wingedsheep.sdk.scripting.CantBlockUnless
 import com.wingedsheep.sdk.scripting.CantBlockUnlessCoBlocker
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
-import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 
 /**
  * Handles the declare blockers step of combat.
@@ -628,7 +628,7 @@ internal class BlockPhaseManager(
             mustBeBlockedIfAble.none { it.blockers != null || it.quota == BlockerQuota.EXACTLY_ONE } &&
             // Only the search below excludes optional costs from the maximum (CR 509.1c).
             state.getBattlefield().none { id ->
-                state.getEntity(id)?.faceUpCardDefinition(cardRegistry)?.staticAbilities?.any {
+                state.functioningCardDefinition(id, cardRegistry)?.staticAbilities?.any {
                     it is com.wingedsheep.sdk.scripting.BlockTax
                 } == true
             }) return null
@@ -1268,7 +1268,7 @@ internal class BlockPhaseManager(
         var capDescription = ""
         for (permId in state.getBattlefield()) {
             if (state.projectedState.hasLostAllAbilities(permId)) continue
-            val cardDef = state.getEntity(permId)?.faceUpCardDefinition(cardRegistry) ?: continue
+            val cardDef = state.functioningCardDefinition(permId, cardRegistry) ?: continue
             for (ability in cardDef.staticAbilities.filterIsInstance<BlockerCountLimit>()) {
                 if (cap == null || ability.maxBlockers < cap) {
                     cap = ability.maxBlockers

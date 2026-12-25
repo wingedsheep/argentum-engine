@@ -89,6 +89,8 @@ class SeveralTargetsTest : RulesTest({
             listOf(a, b) to listOf(a)
         }
         rule("608.2b", "a player who no longer fits is spared") {
+            val drain = instant { val it = target(TargetOpponent(restriction = Conditions.candidateLifeAtMost(19))); effect = Effects.LoseLife(1, it) }
+            illegal { you.casts(drain, opponent) }
             val doom = instant { val it = target(TargetPlayer(restriction = Conditions.candidateLifeAtMost(20))); effect = Effects.LoseLife(5, it) }
             you.casts(doom, opponent)
             opponent.does(gainLife())
@@ -177,6 +179,27 @@ class SeveralTargetsTest : RulesTest({
         rule("601.2c", "players count as other targets it has") {
             val players = TargetFilter.SpellOnStack.targetsOnly(Filter.Creature, includePlayers = true)
             you.casts(targeting(players) { gainLife() }, opponent.casts(damageSpell(1), you))
+        }
+        rule("601.2c", "an opponent's to choose are not the caster's") {
+            val (first, second) = opponent.controls(creature(2, 2)) to opponent.controls(creature(2, 2))
+            val edict = sorcery { val it = target(TargetFilter.CreatureOpponentControls, chooser = TargetChooser.ControllingOpponent); effect = Effects.Destroy(it) }
+            illegal { you.casts(edict, first) }
+            you.casts(edict)
+            chooseTargets(second)
+            resolve()
+            (first.zone to second.zone) shouldBe (Zone.BATTLEFIELD to Zone.GRAVEYARD)
+        }
+        rule("601.2c", "picked at random are nobody's choice") {
+            val pilot = you.controls(creature(0, 2) { activatedAbility {
+                cost = Costs.Free
+                val it = target(AnyTarget(chooser = TargetChooser.Random))
+                effect = Effects.DealDamage(1, it)
+            } })
+            illegal { you.activates(pilot, opponent) }
+            you.activates(pilot)
+            decision shouldBe null
+            resolve()
+            (you.life + opponent.life - pilot.damage) shouldBe 39
         }
     }
 })

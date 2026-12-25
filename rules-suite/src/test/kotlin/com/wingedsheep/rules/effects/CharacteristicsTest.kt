@@ -136,6 +136,20 @@ class CharacteristicsTest : RulesTest({
             you.resolves(creature(1, 1, type = "Creature — Rat"))
             you.life shouldBe 21
         }
+        rule("604.3", "a planeswalker that is a creature card everywhere but on the battlefield") {
+            val grist = planeswalker(3) { outsideBattlefieldCreature("Insect", 1, 1) }
+            val (held, buried) = you.holds(grist) to you.hasInGraveyard(grist)
+            val cast = you.casts(grist)
+            matching(Filter.Creature.withSubtype("Insect")) shouldBe setOf(held, buried, cast)
+            resolve()
+            cast.isCreature shouldBe false
+            matching(Filter.Creature.withSubtype("Insect")) shouldBe setOf(held, buried)
+        }
+        rule("205.3d", "no creature type for what isn't a creature, even if it becomes one later") {
+            val rock = you.controls(artifact())
+            you.does(rock) { Effects.AddCreatureType("Golem", it) }
+            rock.subtypes shouldBe emptySet()
+        }
     }
 
     section("Becoming something else") {
@@ -214,6 +228,50 @@ class CharacteristicsTest : RulesTest({
             (rock.name to (rock has Keyword.INDESTRUCTIBLE)) shouldBe ("Vitu-Ghazi" to true)
             you.does(Effects.MassAnimate(filter = Filter.Artifact.notCreature().youControl(), power = DynamicAmounts.fixed(2), toughness = DynamicAmounts.fixed(2), loseAllAbilities = false))
             (rock.isCreature to (rock has Keyword.INDESTRUCTIBLE)) shouldBe (true to true)
+        }
+        rule("702.73a", "a creature with every creature type, for as long as it is one") {
+            val vault = you.controls(land())
+            you.does(vault) { Effects.BecomeCreature(it, 2, 2, keywords = setOf(Keyword.CHANGELING)) }
+            (vault.stats to vault.subtypes.containsAll(setOf("Elf", "Merfolk"))) shouldBe ((2 to 2) to true)
+            advanceToNextTurn()
+            vault.subtypes.contains("Elf") shouldBe false
+        }
+        rule("704.5g", "damage marked on something that is no longer a creature doesn't destroy it") {
+            val totem = you.controls(artifact())
+            you.does(totem) { Effects.BecomeCreature(it, 2, 2, addTypes = setOf("CREATURE")) }
+            opponent.does(totem) { Effects.DealDamage(1, it) }
+            totem.onBattlefield shouldBe true
+        }
+        fact("an artifact and nothing more, or one with an ability of its own") {
+            val angel = opponent.controls(creature(4, 4, Keyword.FLYING))
+            you.does(angel) { Effects.BecomeArtifact(it, grantedStaticAbilities = listOf(ModifyStats(1, 1, Group(Filter.Creature.youControl())))) }
+            (angel.isCreature to (angel has Keyword.FLYING)) shouldBe (false to false)
+            opponent.controls(creature(1, 1)).stats shouldBe (2 to 2)
+        }
+        rule("613.7", "an ability gained before it loses all of them is lost too, one gained after isn't") {
+            val bear = you.controls(creature(2, 2))
+            fun gains(life: Int) = you.does(bear) { Effects.GrantTriggeredAbility(TriggeredAbility.create(trigger = Triggers.self.dies(), effect = gainLife(life)), it, Duration.Permanent) }
+            gains(1)
+            you.does(bear) { Effects.RemoveAllAbilities(it, Duration.Permanent) }
+            gains(3)
+            you.does(bear) { Effects.Destroy(it) }
+            you.life shouldBe 23
+        }
+        rule("604.2", "a creature that strips its own abilities no longer strengthens others") {
+            val captain = you.controls(creature(2, 2) {
+                staticAbility { ability = ModifyStats(1, 1, Group(Filter.Creature.youControl(), excludeSelf = true)) }
+                activatedAbility { cost = Costs.Free; effect = Effects.RemoveAllAbilities(EffectTarget.Self) }
+            })
+            val bear = you.controls(creature(2, 2))
+            bear.stats shouldBe (3 to 3)
+            you.activates(captain)
+            resolve()
+            bear.stats shouldBe (2 to 2)
+        }
+        rule("613.1f", "an artifact with a static ability of its own, given by what made it one") {
+            val (hero, bear) = List(2) { you.controls(creature(2, 2)) }
+            you.does(hero) { Effects.BecomeArtifact(it, grantedStaticAbilities = listOf(ModifyStats(1, 1, Group(Filter.Creature.youControl())))) }
+            (hero.isCreature to bear.stats) shouldBe (false to (3 to 3))
         }
     }
 
@@ -317,6 +375,12 @@ class CharacteristicsTest : RulesTest({
             illegal { opponent.casts(damageSpell(1, "{R}"), other) }
             opponent.casts(damageSpell(0, "{B}"), other)
         }
+        rule("702.16b", "protection from it for you") {
+            you.does(Effects.ChooseColorThen(Effects.GrantProtectionFromChosenColor(EffectTarget.Controller)))
+            chooseColor(Color.RED)
+            illegal { opponent.casts(damageSpell(1, "{R}"), you) }
+            opponent.casts(damageSpell(1, "{B}"), you)
+        }
         fact("protection from a card type of your choice, or from colorless") {
             val bear = you.controls(creature(2, 2))
             you.does(bear) { Effects.GrantProtectionFromChosenCardType(it) }
@@ -341,6 +405,22 @@ class CharacteristicsTest : RulesTest({
             you.activates(aura)
             resolve()
             elves.map { it.stats } shouldBe listOf(2 to 3, 2 to 3)
+        }
+        rule("611.2b", "an activated or static one, for as long as you control something, and not again after") {
+            val rock = you.controls(artifact())
+            val spy = you.controls(creature(2, 1) {
+                activatedAbility { cost = Costs.Free; val it = target(TargetFilter.Artifact)
+                    effect = Effects.GrantActivatedAbility(grantedActivatedAbility { cost = Costs.Free; effect = gainLife() }, it, Duration.WhileYouControlSource("Spy")) }
+            })
+            you.activates(spy, rock)
+            resolve()
+            you.activates(rock)
+            resolve()
+            you.life shouldBe 21
+            opponent.does(spy) { Effects.GainControl(it) }
+            illegal { you.activates(rock) }
+            you.does(spy) { Effects.GainControl(it) }
+            illegal { you.activates(rock) }
         }
     }
 
@@ -405,6 +485,16 @@ class CharacteristicsTest : RulesTest({
                 you.resolves(bird)
             }
             listOf(forever, now).map { it has Keyword.FLYING } shouldBe listOf(true, false)
+        }
+        fact("a triggered ability, for as long as a counter is on it") {
+            val mannequin = you.controls(creature(2, 2)).withCounters(CounterType.CHARGE, 1)
+            you.does(mannequin) { Effects.GrantTriggeredAbility(TriggeredAbility.create(trigger = Triggers.self.becomesTarget(), effect = gainLife()), it, Duration.WhileAffectedHasCounter(CounterType.CHARGE)) }
+            opponent.does(mannequin) { Effects.Tap(it) }
+            you.life shouldBe 21
+            you.does(mannequin) { Effects.RemoveCounters(CounterType.CHARGE, 1, it) }
+            you.life shouldBe 22
+            opponent.does(mannequin) { Effects.Untap(it) }
+            you.life shouldBe 22
         }
     }
 })

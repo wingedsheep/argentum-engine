@@ -67,7 +67,7 @@ data class SpellOnStackComponent(
     val entryKeywordGrants: List<EntryKeywordGrant> = emptyList(),
     /**
      * An effect made this stack object uncounterable — "target spell can't be countered" (Vexing
-     * Shusher, `MakeSpellUncounterableEffect`). Kept on the stack object rather than the card so it
+     * Shusher, `MakeSpellUncounterableEffect`), or the mana spent on it did (Cavern of Souls). Kept on the stack object rather than the card so it
      * ends when the spell leaves the stack (CR 400.7): a spell bounced to hand and recast is
      * counterable again. Not copied (CR 707.2): a copy of the spell is unprotected.
      */
@@ -898,3 +898,7 @@ data class EntryControllerComponent(val playerId: EntityId) : Component
  */
 @Serializable
 data class CipherEncodeChoiceComponent(val creatureId: EntityId) : Component
+
+/** A face-down permanent or card, or a spell cast face down: it has none of its card's abilities (CR 708.2). */
+val com.wingedsheep.engine.state.ComponentContainer.isFaceDownObject: Boolean
+    get() = has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>() || get<SpellOnStackComponent>()?.castFaceDown == true

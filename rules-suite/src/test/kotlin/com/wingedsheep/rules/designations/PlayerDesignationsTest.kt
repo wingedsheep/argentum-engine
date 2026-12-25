@@ -47,10 +47,32 @@ class PlayerDesignationsTest : RulesTest({
             hits(bear, you)
             listOf(you, opponent).map { it.isMonarch() } shouldBe listOf(false, true)
         }
+        fact("can be made impossible to win back this turn") {
+            you.does(opponent) { Effects.BecomeMonarch(it, barredUntilEndOfTurn = EffectTarget.Controller) }
+            you.does(Effects.BecomeMonarch())
+            opponent.isMonarch() shouldBe true
+            advanceToNextTurn()
+            you.does(Effects.BecomeMonarch())
+            you.isMonarch() shouldBe true
+        }
         rule("726.4", "leaves it to the active player on leaving the game", players = 3) {
             opponent.does(Effects.BecomeMonarch())
             opponent.does(Effects.LoseGame(EffectTarget.Controller))
             you.isMonarch() shouldBe true
+        }
+        fact("is still the monarch as every creature of one attack deals its damage") {
+            you.does(Effects.BecomeMonarch())
+            you.controls(enchantment { triggeredAbility {
+                trigger = Triggers.a(Filter.Creature).dealsCombatDamage(Recipient.You, batch = true)
+                triggerRestriction = Conditions.YouAreTheMonarch
+                effect = Effects.AddCountersToCollection(CollectionSlot.TriggerCaptured, CounterType.STUN)
+            } })
+            val bears = List(2) { opponent.controls(creature(1, 1)) }
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            attack(*bears.toTypedArray())
+            combatDamage()
+            opponent.isMonarch() shouldBe true
+            bears.map { it.counters(CounterType.STUN) } shouldBe listOf(1, 1)
         }
     }
 

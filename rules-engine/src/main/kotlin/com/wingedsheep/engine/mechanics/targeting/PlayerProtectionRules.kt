@@ -56,7 +56,8 @@ object PlayerProtectionRules {
             val container = state.getEntity(entityId) ?: return@any false
             // Projected controller: a stolen Absolute Virtue protects its thief, not the player it
             // was taken from — see [ControllerGrants.granterController].
-            if (ControllerGrants.granterController(state, entityId) != playerId) return@any false
+            if (ControllerGrants.granterController(state, entityId) != playerId ||
+                state.projectedState.hasNoPrintedAbilities(entityId)) return@any false
             container.get<GrantsControllerProtectionComponent>()?.grants
                 // Each scope carries its own "as long as …" gate, re-evaluated here on every read
                 // because the marker was stamped once, on entry — see [ControllerGrantMarker].

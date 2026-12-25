@@ -83,7 +83,8 @@ object HexproofSuppression {
     private fun suppressorsFor(state: GameState, projected: ProjectedState, casterId: EntityId, keyword: Keyword): Sequence<Suppressor> {
         val battlefield = state.getBattlefield()
         val printed = battlefield.asSequence().mapNotNull { suppressorId ->
-            if (projected.getController(suppressorId) != casterId) return@mapNotNull null
+            if (projected.getController(suppressorId) != casterId ||
+                projected.hasNoPrintedAbilities(suppressorId)) return@mapNotNull null
             val component = state.getEntity(suppressorId)
                 ?.get<SuppressesHexproofForGroupComponent>() ?: return@mapNotNull null
             if (keyword == Keyword.SHROUD) Suppressor(suppressorId, casterId, component.shroudFilters, emptyList())

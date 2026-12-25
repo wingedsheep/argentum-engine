@@ -103,6 +103,15 @@ class StackEffectsTest : RulesTest({
             you.does(other) { Effects.ReturnSpellOrPermanentToOwnersHand(it) }
             other.zone shouldBe Zone.HAND
         }
+        fact("returned to a hand where everyone knows it, until it is played face down") {
+            val spy = opponent.controls(creature(5, 5, cost = "{6}") { keywordAbility(KeywordAbility.morph("{1}")) })
+            you.does(spy) { Effects.ReturnToHand(it) }
+            you.sees(spy) shouldBe true
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            opponent.casts(spy, paying = "{3}") { copy(castFaceDown = true) }
+            resolve()
+            you.sees(spy) shouldBe false
+        }
         fact("each spell and ability an opponent has there, unless they pay") {
             val spell = opponent.casts(instant { effect = gainLife() })
             opponent.activates(opponent.controls(artifact { activatedAbility { cost = Costs.Free; effect = gainLife() } }))
@@ -200,6 +209,17 @@ class StackEffectsTest : RulesTest({
             you.casts(counter, obj(state.stack.last()))
             resolve()
             (mine.onBattlefield to wrecker.onBattlefield) shouldBe (true to false)
+        }
+        rule("608.2b", "a spell that targets a creature, unless that has stopped being one") {
+            val it = TargetFilter.SpellOnStack.targetsMatching(Filter.Creature)
+            for (stops in listOf(true, false)) {
+                val bear = you.controls(creature(2, 2))
+                val spell = you.casts(targeting(TargetFilter.Permanent) { t -> Effects.Tap(t) }, bear)
+                opponent.casts(targeting(it) { Effects.CounterSpell() }, spell)
+                if (stops) you.does(bear) { t -> Effects.BecomeArtifact(t) }
+                resolve()
+                bear.isTapped shouldBe stops
+            }
         }
     }
 
@@ -351,6 +371,28 @@ class StackEffectsTest : RulesTest({
             resolve()
             listOf(first, second, third).map { it.damage } shouldBe listOf(2, 0, 2)
         }
+        rule("707.10", "no copies at all when the count is zero") {
+            you.controls(enchantment { triggeredAbility {
+                trigger = Triggers.you.casts(Filter.InstantOrSorcery)
+                effect = Effects.CopyTargetSpell(EffectTarget.TriggeringEntity, copies = DynamicAmounts.spellsCastThisTurn(filter = Filter.InstantOrSorcery, beforeTriggeringSpell = true))
+            } })
+            val shock = instant { val it = target(Targets.Any); effect = Effects.DealDamage(1, it) }
+            you.casts(shock, opponent)
+            resolve()
+            opponent.life shouldBe 19
+            you.casts(shock, opponent)
+            while (stackSize > 0) if (decision is ChooseTargetsDecision) chooseTargets(opponent) else resolveTop()
+            opponent.life shouldBe 17
+        }
+        rule("707.10c", "one more copy may get new targets, though the first may not") {
+            you.controls(replacing(ModifyKeywordActionAmount(appliesTo = EventPattern.SpellCopiedEvent(), modifier = 1)))
+            val (one, other) = List(2) { opponent.controls(creature(0, 9)) }
+            val bolt = you.casts(damageSpell(3), one)
+            you.does(bolt) { Effects.CopyTargetSpell(it, mayChooseNewTargets = false) }
+            chooseTargets(other)
+            resolve()
+            listOf(one.damage, other.damage) shouldBe listOf(6, 3)
+        }
     }
 
     section("Retargeting") {
@@ -452,6 +494,17 @@ class StackEffectsTest : RulesTest({
             choose(second)
             resolve()
             listOf(first.zone, second.zone) shouldBe listOf(Zone.BATTLEFIELD, Zone.EXILE)
+        }
+        rule("608.2b", "a copy whose target is gone ceases to exist, and doesn't resolve") {
+            val bear = opponent.controls(creature(1, 1))
+            val bolt = you.casts(targeting(TargetFilter.Creature) { Effects.Exile(it) then gainLife() }, bear)
+            you.casts(targeting(TargetFilter.SpellOnStack) { Effects.CopyTargetSpell(it, mayChooseNewTargets = false) }, bolt)
+            resolveTop()
+            you.does(bear) { Effects.Destroy(it) }
+            resolve()
+            (you.life to bear.zone) shouldBe (20 to Zone.GRAVEYARD)
+            you.graveyard.count { it == bolt } shouldBe 1
+            stackSize shouldBe 0
         }
         fact("changed by whoever owns a chosen card") {
             opponent.hasOnTopOfLibrary(artifact("{5}"))

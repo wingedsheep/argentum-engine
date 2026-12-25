@@ -178,6 +178,30 @@ class CostModificationTest : RulesTest({
         lessFor("creatures you attacked with", Per.CreaturesThatAttackedThisTurn(yoursOnly = true), 1) {
             attack(you.controls(creature(1, 1))); combatDamage()
         }
+        rule("601.2f", "mode of a modal spell, only the one whose target makes it cheaper") {
+            val lure = you.controls(creature(1, 3) {
+                staticAbility { ability = ModifySpellCost(SpellCostTarget.AnyCaster(anything), CostModification.ReduceGenericBy(Per.FixedIfAnyTargetMatches(2, Filter.Any.sourceItself()))) }
+            })
+            val charm = instant("{3}") { modal(chooseCount = 1) {
+                mode("Tap") { val it = target(TargetFilter.Creature); effect = Effects.Tap(it) }
+                mode("Gain") { effect = gainLife() }
+            } }
+            val card = you.holds(charm)
+            illegal { you.casts(card, paying = "{1}") { copy(chosenModes = listOf(1)) } }
+            you.casts(card, lure, paying = "{1}") { copy(chosenModes = listOf(0), modeTargetsOrdered = listOf(listOf(chosenTarget(lure)))) }
+            resolve()
+            lure.isTapped shouldBe true
+        }
+        rule("601.2f", "target, which a mode without any doesn't get") {
+            you.controls(static(ModifySpellCost(SpellCostTarget.YouCast(anything), CostModification.ReduceGenericBy(Per.ChosenTargets()))))
+            val bear = you.controls(creature(1, 1))
+            val card = you.holds(instant("{2}") { modal(chooseCount = 1) {
+                mode("Tap") { val it = target(TargetFilter.Creature); effect = Effects.Tap(it) }
+                mode("Gain") { effect = gainLife() }
+            } })
+            illegal { you.casts(card, paying = "{1}") { copy(chosenModes = listOf(1)) } }
+            you.casts(card, bear, paying = "{1}") { copy(chosenModes = listOf(0), modeTargetsOrdered = listOf(listOf(chosenTarget(bear)))) }
+        }
     }
 
     section("Taxes and discounts on colored mana and life") {
@@ -221,6 +245,24 @@ class CostModificationTest : RulesTest({
             you.resolves(removal(CostModification.IncreaseGenericIfAnyTargetMatches(2, dragons)), dragon, paying = "{3}{B}")
             you.resolves(removal(CostModification.IncreaseGenericIfAnyTargetMatches(2, dragons)), bear, paying = "{1}{B}")
             you.resolves(removal(CostModification.ReduceColoredIfAnyTargetMatches("{B}", dragons)), dragon, paying = "{1}")
+        }
+        rule("702.35a", "madness for mana and life, however the card is discarded") {
+            val fiend = you.holds(creature(9, 4, cost = "{7}") { madness("{1}", payLife = 8) })
+            you.does(Effects.Discard(1))
+            resolve()
+            you.addMana("{1}")
+            yes()
+            resolve()
+            (fiend.onBattlefield to you.life) shouldBe (true to 12)
+        }
+        rule("118.7", "a colored symbol less for life, paid once and only for a spell it names") {
+            val source = you.controls(static(ModifySpellCost(SpellCostTarget.YouCast(Filter.Creature.withColor(Color.BLUE)), CostModification.ReduceColored("{U}"), optionalLifePayment = 2)))
+            fun paying(times: Int): CastSpell.() -> CastSpell = { copy(optionalCostPayments = List(times) { CostModifierPayment(source.id, 0) }) }
+            val (blue, red) = you.holds(creature(2, 2, cost = "{1}{U}{U}")) to you.holds(creature(1, 1, cost = "{R}"))
+            illegal { you.casts(blue, paying = "{1}", with = paying(2)) }
+            illegal { you.casts(red, paying = "{R}", with = paying(1)) }
+            you.casts(blue, paying = "{1}{U}", with = paying(1))
+            you.life shouldBe 18
         }
     }
 
@@ -272,6 +314,12 @@ class CostModificationTest : RulesTest({
             you.resolves(artifact("{3}"), paying = "{3}")
             you.controls(land())
             you.resolves(artifact("{3}"), paying = "{1}")
+        }
+        fact("cast a certain way, and no other") {
+            you.controls(static(ModifySpellCost(SpellCostTarget.YouCast(Filter.Any), CostModification.ReduceGeneric(2), castUsing = Keyword.DASH)))
+            val goblin = creature(1, 1, cost = "{2}{R}") { dash = "{2}{R}" }
+            illegal { you.casts(goblin, paying = "{R}") }
+            you.casts(goblin, paying = "{R}", with = via(AlternativeCostType.DASH))
         }
     }
 })

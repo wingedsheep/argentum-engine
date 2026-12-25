@@ -103,7 +103,7 @@ class NitaForumConciliatorTest : FunSpec({
         driver.findPermanent(me, "Savannah Lions") shouldBe null
 
         // Cast the borrowed instant (owner = opponent, controller = me) → Nita's trigger fires.
-        driver.castSpell(me, instant, listOf(opponent))
+        driver.castSpell(me, instant)
         run {
             repeat(25) {
                 val onBattlefield = driver.findPermanent(me, "Nita, Forum Conciliator")

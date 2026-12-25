@@ -99,5 +99,15 @@ class CostReductionTest : RulesTest({
             val prism = you.resolves(artifact("{2}") { keywords(Keyword.SUNBURST) }, paying = "{B}{R}")
             prism.counters(CounterType.CHARGE) shouldBe 2
         }
+        rule("614.12", "but not if it enters without its abilities") {
+            you.controls(static(LoseAllAbilities(GroupFilter.AllCreatures)))
+            you.resolves(creature(1, 1, Keyword.SUNBURST, cost = "{3}"), paying = "{W}{U}{1}").stats shouldBe (1 to 1)
+        }
+        rule("702.44b", "but not if it isn't cast") {
+            you.controls(creature(1, 1, Keyword.SUNBURST, cost = "{3}")).stats shouldBe (1 to 1)
+            val card = you.hasInGraveyard(creature(1, 1, Keyword.SUNBURST, cost = "{3}"))
+            you.does(card) { Effects.Move(it, Zone.BATTLEFIELD) }
+            card.stats shouldBe (1 to 1)
+        }
     }
 })

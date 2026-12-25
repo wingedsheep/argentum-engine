@@ -136,6 +136,49 @@ class CardFramesTest : RulesTest({
             combatDamage()
             siege.counters(CounterType.DEFENSE) shouldBe 1
         }
+        rule("506.4c", "that is gone leaves its attackers attacking nothing") {
+            val siege = you.resolves(permanent("Battle — Siege") { startingDefense = 5 })
+            val raider = you.controls(creature(2, 2))
+            val guard = opponent.controls(creature(0, 3))
+            attack(raider, defender = siege)
+            you.does(siege) { Effects.Destroy(it) }
+            block(guard to raider)
+            combatDamage()
+            (guard.damage to opponent.life) shouldBe (2 to 20)
+        }
+        rule("508.1a", "can't attack or block, even as a creature") {
+            val siege = you.resolves(permanent("Battle — Siege") { startingDefense = 5 })
+            you.does(siege) { Effects.BecomeCreature(it, 3, 3) }
+            siege.isCreature shouldBe true
+            illegal { attack(siege) }
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            you.does(siege) { Effects.BecomeCreature(it, 3, 3) }
+            val raider = opponent.controls(creature(2, 2))
+            attack(raider)
+            illegal { block(siege to raider) }
+        }
+        rule("310.12b", "without a back face is exiled when it is defeated, and stays there") {
+            val siege = you.resolves(permanent("Battle — Siege") { startingDefense = 1 })
+            you.does(siege) { Effects.DealDamage(1, it) }
+            resolve()
+            yes()
+            siege.zone shouldBe Zone.EXILE
+        }
+        rule("506.4c", "that changes hands is out of combat, so its attackers don't damage it or anyone") {
+            val siege = you.resolves(permanent("Battle — Siege") { startingDefense = 5 })
+            attack(you.controls(creature(2, 2)), defender = siege)
+            opponent.does(siege) { Effects.GainControl(it) }
+            combatDamage()
+            listOf(siege.counters(CounterType.DEFENSE), you.life, opponent.life) shouldBe listOf(5, 20, 20)
+        }
+        rule("506.4c", "that is gone takes no damage from attackers nobody blocked, and neither does its protector") {
+            val siege = you.resolves(permanent("Battle — Siege") { startingDefense = 5 })
+            val raider = you.controls(creature(2, 2))
+            attack(raider, defender = siege)
+            opponent.does(siege) { Effects.ReturnToHand(it) }
+            combatDamage()
+            (you.life to opponent.life) shouldBe (20 to 20)
+        }
     }
 
     section("Planeswalker") {

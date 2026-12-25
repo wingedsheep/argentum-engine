@@ -160,5 +160,27 @@ class DamageReplacementTest : RulesTest({
             combatDamage()
             troll.zone shouldBe Zone.GRAVEYARD
         }
+        rule("122.1c", "a shield counter stays when its controller has something else prevent the damage, and goes when nothing did") {
+            val shielded = opponent.controls(creature(2, 2)).withCounters(CounterType.SHIELD, 1)
+            opponent.does(shielded) { Effects.PreventNextDamage(Amount.Fixed(3), it) }
+            you.resolves(damageSpell(3), shielded)
+            chooseOption(1)
+            shielded.counters(CounterType.SHIELD) shouldBe 1
+            you.resolves(damageSpell(3), shielded)
+            (shielded.counters(CounterType.SHIELD) to shielded.damage) shouldBe (0 to 0)
+        }
+        rule("615.1", "by a shield you may use, which isn't asked about when it would prevent nothing") {
+            val pieces = DynamicAmounts.battlefield(Player.You, Filter.Artifact).count()
+            you.controls(replacing(PreventDamage(amount = pieces, appliesTo = EventPattern.DamageEvent(recipient = Recipient.You), optional = true)))
+            opponent.resolves(damageSpell(3), you)
+            (decision to you.life) shouldBe (null to 17)
+            repeat(2) { you.controls(artifact()) }
+            for ((answer, life) in listOf(true to 16, false to 13)) {
+                opponent.resolves(damageSpell(3), you)
+                if (answer) yes() else no()
+                resolve()
+                you.life shouldBe life
+            }
+        }
     }
 })

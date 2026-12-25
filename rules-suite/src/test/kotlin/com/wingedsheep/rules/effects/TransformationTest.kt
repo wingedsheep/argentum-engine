@@ -82,6 +82,23 @@ class TransformationTest : RulesTest({
             you.does(Effects.GainLife(unlocked))
             you.life shouldBe 23
         }
+        rule("709.5e", "a door is unlocked by its controller, at sorcery speed, and only while locked") {
+            val room = card("Hall // Vault") {
+                layout = CardLayout.SPLIT
+                face("Hall") { manaCost = "{1}"; typeLine = "Enchantment — Room" }
+                face("Vault") { manaCost = "{2}"; typeLine = "Enchantment — Room" }
+            }
+            val (mine, theirs) = listOf(you, opponent).map { seat ->
+                if (seat == opponent) advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+                seat.resolves(room, paying = "{1}") { copy(faceIndex = 0) }
+            }
+            fun Seat.unlocks(room: Obj, face: String, paying: String = "{2}") = takes(paying) { UnlockRoomDoor(it, room.id, RoomFaceId(face), PaymentStrategy.FromPool) }
+            illegal { you.unlocks(mine, "Vault") }
+            illegal { opponent.unlocks(mine, "Vault") }
+            illegal { opponent.unlocks(theirs, "Hall", "{1}") }
+            opponent.unlocks(theirs, "Vault")
+            illegal { opponent.unlocks(theirs, "Vault") }
+        }
         rule("723.3b", "a creature becomes unprepared") {
             val scholar = you.resolves(creature(1, 1) {
                 prepare("Quick Study") { manaCost = "{1}"; typeLine = "Instant"; spell { effect = gainLife() } }
@@ -210,6 +227,62 @@ class TransformationTest : RulesTest({
             opponent.resolves(destroySpell, troll)
             if (decision != null) choose(host)
             listOf(host.stats, troll.isCreature, troll has Keyword.TRAMPLE) shouldBe listOf(4 to 4, false, true)
+        }
+        rule("704.5m", "an Aura that enchants nothing goes to the graveyard, and so does one that came in with nobody to enchant") {
+            val host = you.controls(creature(2, 2))
+            val leash = you.resolves(aura { }, host)
+            you.does(host) { Effects.Move(it, Zone.HAND) }
+            leash.inGraveyard shouldBe true
+        }
+        rule("704.5n", "an Equipment that is no longer one comes off") {
+            val dagger = you.controls(CardDefinition.doubleFacedPermanent(equipment { staticAbility { ability = ModifyStats(2, 1) } }, land()))
+            val bear = you.controls(creature(1, 1))
+            you.does(dagger, bear) { equipment, on -> Effects.AttachTargetEquipmentToCreature(equipment, on) }
+            bear.stats shouldBe (3 to 2)
+            you.does(dagger) { Effects.Transform(it) }
+            (dagger.onBattlefield to bear.stats) shouldBe (true to (1 to 1))
+        }
+        rule("303.4b", "enchanting a creature card in a graveyard, and then the creature it brings back") {
+            val dance = aura(enchants = TargetFilter.CreatureInGraveyard) {
+                triggeredAbility {
+                    trigger = Triggers.self.enters()
+                    effect = Effects.Pipeline {
+                        val returned = gather(CardSource.FromZone(Zone.GRAVEYARD, Player.Each, Filter.Creature.attachedToBySource()))
+                        move(returned, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You))
+                        run(Effects.EnchantPutOntoBattlefield(returned))
+                    }
+                }
+                staticAbility { ability = ModifyStats(1, 1) }
+            }
+            val corpse = opponent.hasInGraveyard(creature(2, 2))
+            val spell = you.resolves(dance, corpse)
+            (corpse.controller to corpse.stats) shouldBe (you to (3 to 3))
+            you.does(corpse) { Effects.Destroy(it) }
+            spell.inGraveyard shouldBe true
+        }
+        rule("701.27a", "off the creature it equipped, as a land") {
+            val dagger = you.controls(CardDefinition.doubleFacedPermanent(equipment { staticAbility { ability = ModifyStats(2, 1) } }, land()))
+            val bear = you.controls(creature(2, 2))
+            you.activates(dagger, bear)
+            resolve()
+            bear.stats shouldBe (4 to 3)
+            you.does(dagger) { Effects.Transform(it) }
+            (bear.stats to dagger.isCreature) shouldBe ((2 to 2) to false)
+            matching(Filter.Land) shouldBe setOf(dagger)
+        }
+        rule("303.4g", "not at all, with nothing to enchant") {
+            val charm = you.hasInGraveyard(aura())
+            you.does(Effects.Pipeline { move(gather(Zone.GRAVEYARD), CardDestination.ToZone(Zone.BATTLEFIELD, Player.You)) })
+            charm.inGraveyard shouldBe true
+        }
+        rule("303.4f", "with a creature that enters together with it, which it therefore can't enchant") {
+            val (charm, corpse) = you.hasInGraveyard(aura()) to you.hasInGraveyard(creature(2, 2))
+            val bears = List(2) { you.controls(creature(2, 2)) }
+            you.does(Effects.Pipeline { move(gather(Zone.GRAVEYARD), CardDestination.ToZone(Zone.BATTLEFIELD, Player.You)) })
+            illegal { choose(corpse) }
+            choose(bears[0])
+            resolve()
+            (charm.onBattlefield to corpse.onBattlefield) shouldBe (true to true)
         }
     }
 

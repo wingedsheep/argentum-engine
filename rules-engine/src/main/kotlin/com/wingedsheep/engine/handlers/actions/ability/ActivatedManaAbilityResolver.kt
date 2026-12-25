@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.actions.ability
 
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.core.AbilityActivatedEvent
 import com.wingedsheep.engine.handlers.effects.mana.ManaProvenanceTracker
 import com.wingedsheep.engine.core.ActivateAbility
@@ -50,7 +51,6 @@ import com.wingedsheep.sdk.scripting.effects.AddOneManaOfEachColorAmongEffect
 import com.wingedsheep.engine.mechanics.mana.BorrowedManaAbilities
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.values.ManaColorSet
-import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 
 /**
  * Resolves a paid mana ability immediately, off the stack (CR 605.3): applies the mana
@@ -472,7 +472,7 @@ internal class ActivatedManaAbilityResolver(
             val container = state.getEntity(entityId) ?: continue
             val attachedTo = container.get<AttachedToComponent>()
             if (attachedTo?.targetId != sourceId) continue
-            val cardDef = container.faceUpCardDefinition(cardRegistry) ?: continue
+            val cardDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
             for (staticAbility in cardDef.script.staticAbilities) {
                 val o = staticAbility as? OverrideEnchantedLandManaColor ?: continue
                 override = o.color
@@ -501,7 +501,7 @@ internal class ActivatedManaAbilityResolver(
         var multiplier = 1
         for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
-            val cardDef = container.faceUpCardDefinition(cardRegistry) ?: continue
+            val cardDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
             for (staticAbility in cardDef.script.staticAbilities) {
                 val static = staticAbility as? MultiplyManaOnSourceTap ?: continue
                 if (static.multiplier <= 1) continue

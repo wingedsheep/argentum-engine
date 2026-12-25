@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.event
 
+import com.wingedsheep.engine.state.components.stack.isFaceDownObject
 import com.wingedsheep.engine.mechanics.monarch.MonarchService
 import com.wingedsheep.engine.state.components.player.CardsPutIntoGraveyardThisTurnComponent
 import com.wingedsheep.engine.core.ClassLevelChangedEvent
@@ -116,7 +117,7 @@ class TriggerDetector(
         damageObs: MutableList<TriggerIndex.IndexedEntity>,
     ) {
         val trigger = ability.trigger
-        if (trigger !is EventPattern.DealsDamageEvent || ability.binding != TriggerBinding.ANY) return
+        if (trigger !is EventPattern.DealsDamageEvent || ability.binding != TriggerBinding.ANY && ability.binding != TriggerBinding.OTHER) return
         // Every "… deals damage to you" observer goes to the damage-to-you index,
         // with or without a sourceFilter, and only there: that path binds the
         // damage *source* as the triggering entity ("…exile it", Farsight Mask), and
@@ -2946,7 +2947,7 @@ class TriggerDetector(
         val entityId = event.spellEntityId
         val container = state.getEntity(entityId) ?: return
         val cardComponent = container.get<CardComponent>() ?: return
-        if (container.has<FaceDownComponent>()) return
+        if (container.isFaceDownObject) return
 
         val abilities = abilityResolver.getTriggeredAbilities(entityId, cardComponent.cardDefinitionId, state, statics)
         val controllerId = event.casterId

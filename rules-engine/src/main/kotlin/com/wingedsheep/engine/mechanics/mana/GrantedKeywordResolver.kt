@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.mana
 
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -15,7 +16,6 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantKeywordToOwnSpells
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
-import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 
 /**
  * Resolves whether a spell being cast effectively has a given keyword, either because it is
@@ -65,7 +65,7 @@ class GrantedKeywordResolver(
         state: GameState, playerId: EntityId, cardDef: CardDefinition, spellId: EntityId
     ): String? {
         val source = findGrant(state, playerId, cardDef, Keyword.REPLICATE, spellId) ?: return null
-        val grant = state.getEntity(source)?.faceUpCardDefinition(cardRegistry)?.script?.staticAbilities
+        val grant = state.functioningCardDefinition(source, cardRegistry)?.script?.staticAbilities
             ?.filterIsInstance<GrantKeywordToOwnSpells>()?.firstOrNull { it.keyword == Keyword.REPLICATE }
         return grant?.keywordCost?.toString() ?: grant?.keywordParameter?.let { "{$it}" } ?: cardDef.manaCost.toString()
     }
@@ -125,7 +125,7 @@ class GrantedKeywordResolver(
             val container = state.getEntity(permanentId) ?: continue
             val controllerId = container.get<ControllerComponent>()?.playerId ?: continue
             if (controllerId != playerId) continue
-            val sourceDef = container.faceUpCardDefinition(cardRegistry) ?: continue
+            val sourceDef = state.functioningCardDefinition(permanentId, cardRegistry) ?: continue
             for (ability in sourceDef.script.staticAbilities) {
                 if (ability is GrantKeywordToOwnSpells &&
                     (keyword == null || ability.keyword == keyword) &&
@@ -168,7 +168,7 @@ class GrantedKeywordResolver(
             val container = state.getEntity(permanentId) ?: continue
             val controllerId = container.get<ControllerComponent>()?.playerId ?: continue
             if (controllerId != playerId) continue
-            val sourceDef = container.faceUpCardDefinition(cardRegistry) ?: continue
+            val sourceDef = state.functioningCardDefinition(permanentId, cardRegistry) ?: continue
             for (ability in sourceDef.script.staticAbilities) {
                 if (ability is GrantKeywordToOwnSpells &&
                     ability.keyword == keyword &&

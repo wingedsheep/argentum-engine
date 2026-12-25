@@ -61,6 +61,29 @@ class SpellKeywordsTest : RulesTest({
             resolve()
             opponent.activates(pinger)
         }
+        rule("702.61a", "only while its own condition gives it") {
+            val disaster = instant("{1}", text = {
+                keywordAbility(KeywordAbility.kicker("{1}"))
+                staticAbility { condition = Conditions.WasKicked; ability = GrantKeyword(Keyword.SPLIT_SECOND, com.wingedsheep.sdk.scripting.filters.unified.GroupFilter.source()) }
+            }) { effect = gainLife() }
+            val spell = you.casts(disaster, paying = "{1}")
+            opponent.casts(counterSpell, spell)
+            resolve()
+            val kicked = you.casts(disaster, paying = "{2}", with = paying(ChoiceSlot.KICKED))
+            illegal { opponent.casts(counterSpell, kicked) }
+        }
+        rule("708.2", "not while it is face down, nor anything else its text says") {
+            you.does(gainLife())
+            val spell = you.casts(creature(1, 1, Keyword.SPLIT_SECOND, Keyword.STORM, cost = "{5}") {
+                morph = "{1}"
+                cantBeCountered = true
+                triggeredAbility { trigger = Triggers.self.isCast(); effect = gainLife(5) }
+            }, paying = "{3}") { copy(castFaceDown = true) }
+            stackSize shouldBe 1
+            opponent.casts(counterSpell, spell)
+            resolve()
+            (spell.zone to you.life) shouldBe (Zone.GRAVEYARD to 21)
+        }
     }
 
     keyword(Keyword.FLASH) {
@@ -93,6 +116,16 @@ class SpellKeywordsTest : RulesTest({
             inHand.colors shouldBe setOf("RED", "WHITE")
             resolve()
             you.life shouldBe 31
+        }
+        for ((from, best) in listOf(Zone.HAND to 31, Zone.GRAVEYARD to 30)) rule("702.102a", "cast free from the ${from.name.lowercase()}, as ${if (from == Zone.HAND) "both halves too" else "one half only"}") {
+            val card = split(first = Keyword.FUSE).let { if (from == Zone.HAND) you.holds(it) else you.hasInGraveyard(it) }
+            you.does(Effects.Pipeline { run(Effects.CastFromCollectionWithoutPayingCost(chooseSpell(gather(from)))) })
+            if (decision is SelectCardsDecision) choose(card)
+            val ways = pending<ChooseOptionDecision>().options
+            ways shouldBe listOf("${card.name} (fused)", "Heads", "Tails").takeLast(if (from == Zone.HAND) 3 else 2)
+            chooseOption(if (from == Zone.HAND) ways.first() else ways.last())
+            resolve()
+            you.life shouldBe best
         }
     }
 

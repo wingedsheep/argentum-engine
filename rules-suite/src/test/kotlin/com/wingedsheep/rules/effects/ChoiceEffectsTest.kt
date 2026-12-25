@@ -202,6 +202,14 @@ class ChoiceEffectsTest : RulesTest({
             }
             (yours + theirs).map { it.onBattlefield } shouldBe listOf(false, true, false, true)
         }
+        fact("only another one, from a player without any") {
+            val theirs = List(2) { opponent.controls(creature(1, 1)) }
+            you.does(Effects.Pipeline { destroy(secretlyChooseControlledAndOther(gather(Filter.Creature))) })
+            choose(theirs[0]) // you have none of your own
+            choose(theirs[1]) // they choose their own, and there is no other
+            decision shouldBe null
+            theirs.map { it.onBattlefield } shouldBe listOf(false, false)
+        }
         fact("an opponent guesses a number you chose, and you can't choose that one again") {
             val trap = you.controls(enchantment {
                 activatedAbility {
@@ -230,6 +238,25 @@ class ChoiceEffectsTest : RulesTest({
             chooseOption("1")
             chooseNumber(1)
             (trap.onBattlefield to opponent.life) shouldBe (false to 17)
+        }
+        fact("nothing once every number was used") {
+            val trap = you.controls(enchantment {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.ChooseOpponent() then Effects.SecretNumbers(
+                        minValue = 1, maxValue = Amount.Fixed(1), participants = listOf(Player.You, Player.ChosenOpponent),
+                        guessUnusedNumber = true, matchedEffect = gainLife(),
+                    )
+                }
+            })
+            you.activates(trap)
+            resolve()
+            chooseOption("1")
+            chooseNumber(1)
+            you.life shouldBe 21
+            you.activates(trap)
+            resolve()
+            (decision to you.life) shouldBe (null to 21)
         }
         val villainy = Effects.VillainousChoice(
             listOf(EffectChoice("Lose 1 life", Effects.LoseLife(1, EffectTarget.PlayerRef(Player.EachOpponent))),
@@ -434,6 +461,7 @@ class ChoiceEffectsTest : RulesTest({
             val (bear, aura) = you.hasInGraveyard(creature(1, 1)) to you.hasInGraveyard(enchantment())
             illegal { you.activates(eye, paying = "{6}") { copy(costPayment = costs(exiling = listOf(bear, aura))) } }
             legal { you.activates(eye, paying = "{6}") { copy(costPayment = costs(exiling = listOf(bear, golems[0]))) } }
+            illegal { you.activates(eye, paying = "{6}") { copy(costPayment = costs(exiling = golems + bear)) } }
             you.activates(eye, paying = "{6}") { copy(costPayment = costs(exiling = golems)) }
             resolve()
             pending<ChooseOptionDecision>().options.toSet() shouldBe setOf("Artifact", "Creature")
@@ -442,6 +470,20 @@ class ChoiceEffectsTest : RulesTest({
             resolve()
             illegal { you.casts(artifact("{3}"), paying = "") { copy(useWithoutPayingManaCost = true) } }
             you.casts(creature(1, 1, cost = "{3}"), paying = "") { copy(useWithoutPayingManaCost = true) }
+        }
+        rule("608.2d", "not something impossible: nothing is asked when only one is left") {
+            val tithe = ChooseActionEffect(listOf(
+                EffectChoice("Sacrifice two lands", Effects.SacrificeOwn(Filter.Land, 2), FeasibilityCheck.ControlsPermanentMatching(Filter.Land, 2)),
+                EffectChoice("Lose 3 life", Effects.LoseLife(3, EffectTarget.Controller)),
+            ))
+            you.controls(land())
+            you.does(tithe)
+            (decision to you.life) shouldBe (null to 17)
+            you.controls(land())
+            you.does(tithe)
+            chooseOption(0)
+            resolve()
+            you.battlefield shouldBe emptyList()
         }
     }
 
@@ -521,6 +563,21 @@ class ChoiceEffectsTest : RulesTest({
             chooseOption(0)
             resolve()
             (you.life to you.floatingMana) shouldBe (21 to 0)
+        }
+        rule("608.2d", "but not with what you can't do: no such card in hand, or too few in the graveyard") {
+            you.holds(land())
+            you.does(Effects.ReflexiveTrigger(Patterns.Hand.discardCards(1, filter = Filter.Creature), optional = true) { effect = gainLife() })
+            // The question itself would tell an opponent what is in your hand, so it is still asked.
+            pending<YesNoDecision>().yesAvailable shouldBe false
+            no()
+            resolve()
+            val buried = List(3) { you.hasInGraveyard(land()) }
+            fun exiling() = Effects.May(Effects.IfYouDo(
+                Effects.Pipeline { exile(chooseExactly(count = 4, from = gather(Zone.GRAVEYARD, filter = Filter.Land), prompt = "Exile four", name = "four")) },
+                then = gainLife(), successCriterion = SuccessCriterion.CollectionNonEmpty("four", min = 4)))
+            you.does(exiling())
+            (decision to buried.count { it.inGraveyard }) shouldBe (null to 3)
+            you.life shouldBe 20
         }
     }
 })

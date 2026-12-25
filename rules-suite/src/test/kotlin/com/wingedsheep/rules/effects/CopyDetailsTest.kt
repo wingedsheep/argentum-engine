@@ -74,6 +74,15 @@ class CopyDetailsTest : RulesTest({
             you.does(model) { Effects.EachPermanentBecomesCopyOfTarget(it, filter = Group(creatures), excludeTarget = true) }
             other.stats shouldBe (3 to 3)
         }
+        rule("707.9a", "with trample, but only if it is a creature") {
+            val exceptions = CopyExceptions(conditional = listOf(CopyExceptions.IfCardType(CardType.CREATURE, CopyExceptions(addedKeywords = setOf(Keyword.TRAMPLE)))))
+            for ((original, tramples) in listOf(creature(3, 3) to true, artifact() to false)) {
+                val shifter = you.controls(bear)
+                you.casts(targeting(TargetFilter.Permanent) { Effects.EachPermanentBecomesCopyOfTarget(it, affected = EffectTarget.SpecificEntity(shifter.id), exceptions = exceptions) }, opponent.controls(original))
+                resolve()
+                (shifter has Keyword.TRAMPLE) shouldBe tramples
+            }
+        }
     }
 
     section("Token copies") {

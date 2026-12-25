@@ -138,6 +138,34 @@ class CostDetailsTest : RulesTest({
             resolve()
             (you.life to other.counters()) shouldBe (21 to 0)
         }
+        for ((whose, cost) in mapOf(
+            "its own" to Costs.RemoveCounterFromSelf(CounterType.STUN), "its own, of any kind" to Costs.RemoveCounterFromSelf(null),
+            "from a creature" to Costs.RemoveCounters(1, CounterType.STUN, Filter.Creature), "of any kind, from a creature" to Costs.RemoveCounters(1, null, Filter.Creature),
+        )) rule("118.3", "a stun counter, $whose, but not one that can't be removed") {
+            for (stuck in listOf(true, false)) {
+                val source = you.controls(creature(1, 1) { if (stuck) flags(AbilityFlag.CANT_REMOVE_STUN_COUNTERS); activatedAbility { this.cost = cost; effect = gainLife() } }).withCounters(CounterType.STUN, 1)
+                fun pay(count: Int) = you.activates(source) { copy(costPayment = AdditionalCostPayment(distributedCounterRemovals = listOf(DistributedCounterRemoval(source.id, CounterType.STUN.name, count)))) }
+                if (stuck) illegal { pay(1) } else {
+                    pay(1)
+                    resolve()
+                }
+                source.counters(CounterType.STUN) shouldBe if (stuck) 1 else 0
+            }
+            you.life shouldBe 21
+        }
+        fact("a counter of any kind from itself, and exactly one") {
+            val source = you.controls(engine(Costs.RemoveCounterFromSelf(null))).withCounters(CounterType.CHARGE, 2).withCounters(CounterType.STUN, 1)
+            fun pay(vararg counters: Pair<CounterType, Int>) = you.activates(source) { copy(costPayment = AdditionalCostPayment(distributedCounterRemovals = counters.map { (kind, n) -> DistributedCounterRemoval(source.id, kind.name, n) })) }
+            illegal { pay() }
+            illegal { pay(CounterType.CHARGE to 2) }
+            illegal { pay(CounterType.AGE to 1) }
+            pay(CounterType.CHARGE to 1)
+            listOf(CounterType.CHARGE, CounterType.STUN).map { source.counters(it) } shouldBe listOf(1, 1)
+            pay(CounterType.STUN to 1)
+            pay() // there's only one kind left
+            source.counters(CounterType.CHARGE) shouldBe 0
+            illegal { pay() }
+        }
         rule("701.9b", "a card discarded at random") {
             val source = you.controls(engine(Costs.DiscardAtRandom(1)))
             repeat(3) { you.holds(land()) }
@@ -190,6 +218,15 @@ class CostDetailsTest : RulesTest({
             you.activates(eater)
             resolve()
             (food.zone to other.zone) shouldBe (Zone.HAND to Zone.EXILE)
+        }
+        rule("702.167a", "materials for craft, where one that fits two of the kinds asked for counts as either") {
+            fun kind(type: String) = creature(1, 1, type = "Creature — $type")
+            val throne = you.controls(CardDefinition.doubleFacedPermanent(artifact { craft(listOf("Merfolk", "Pirate").map { Filter.Any.withSubtype(it) }, "{4}") }, artifact("")))
+            val (both, pirate) = you.controls(kind("Merfolk Pirate")) to you.controls(kind("Pirate"))
+            val second = you.controls(kind("Pirate"))
+            illegal { you.activates(throne, paying = "{4}") { copy(costPayment = costs(exiling = listOf(pirate, second))) } }
+            you.activates(throne, paying = "{4}") { copy(costPayment = costs(exiling = listOf(both, pirate))) }
+            listOf(both, pirate).map { it.zone }.toSet() shouldBe setOf(Zone.EXILE)
         }
     }
 
@@ -261,6 +298,15 @@ class CostDetailsTest : RulesTest({
             val culler = you.hasInGraveyard(creature(2, 2, cost = "{4}") { keywordAbility(KeywordAbility.Warp(ManaCost.parse("{1}"), additionalCost = Costs.additional.PayLife(2), fromGraveyard = true)) })
             you.casts(culler, paying = "{1}", with = via(AlternativeCostType.WARP))
             you.life shouldBe 18
+        }
+        fact("exiling the top black cards of your graveyard, not deeper ones") {
+            val dark = instant("{5}", text = { selfAlternativeCost = SelfAlternativeCost(manaCost = ManaCost.parse("{0}"),
+                additionalCosts = listOf(Costs.additional.ExileCards(count = 1, filter = Filter.Any.withColor(Color.BLACK), topOnly = true))) }) { effect = gainLife() }
+            val (deep, top) = List(2) { you.hasInGraveyard(creature(1, 1, cost = "{B}")) }
+            val white = you.hasInGraveyard(creature(1, 1, cost = "{W}"))
+            for (wrong in listOf(deep, white)) illegal { you.casts(dark, paying = "", with = via(AlternativeCostType.SELF_ALTERNATIVE, costs(exiling = listOf(wrong)))) }
+            you.resolves(dark, paying = "", with = via(AlternativeCostType.SELF_ALTERNATIVE, costs(exiling = listOf(top))))
+            you.life shouldBe 21
         }
     }
 })

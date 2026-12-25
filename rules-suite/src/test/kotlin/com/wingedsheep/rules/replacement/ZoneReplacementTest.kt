@@ -80,6 +80,38 @@ class ZoneReplacementTest : RulesTest({
             you.does(Effects.Discard(1))
             lost.zone shouldBe Zone.GRAVEYARD
         }
+        rule("707.10", "exiled unless it was cast: a copy of a creature spell isn't, nor is a token") {
+            val moonlight = replacing(RedirectZoneChange(newDestination = Zone.EXILE, appliesTo = EventPattern.ZoneChangeEvent(filter = Filter.Creature.notCast(), to = Zone.BATTLEFIELD)))
+            opponent.controls(moonlight)
+            val bear = you.casts(creature(2, 2))
+            you.does(bear) { Effects.CopyTargetSpell(it) }
+            resolve()
+            you.creatures shouldBe listOf(bear)
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Elf")))
+            you.creatures shouldBe listOf(bear)
+            you.does(Effects.CreateTreasure(1))
+            you.tokens.size shouldBe 1
+        }
+        rule("603.10a", "exiled by a permanent that dies along with them") {
+            you.controls(creature(3, 4) { replacementEffect(RedirectZoneChangeWith(
+                newDestination = Zone.EXILE, additionalEffect = gainLife(),
+                appliesTo = EventPattern.ZoneChangeEvent(filter = Filter.Creature.opponentControls(), from = Zone.BATTLEFIELD, to = Zone.GRAVEYARD),
+            )) })
+            val two = List(2) { opponent.controls(creature(1, 1)) }
+            you.does(Effects.DestroyAll(Filter.Creature))
+            (two.map { it.zone } to you.life) shouldBe (listOf(Zone.EXILE, Zone.EXILE) to 22)
+        }
+        rule("616.1", "creatures that die together with what exiles them, itself among them") {
+            you.controls(creature(3, 4) {
+                replacementEffect(RedirectZoneChangeWith(Zone.EXILE, additionalEffect = Effects.CreateToken(2, 2, creatureTypes = setOf("Zombie")), selfOnly = false,
+                    appliesTo = EventPattern.ZoneChangeEvent(filter = Filter.Creature.opponentControls().nontoken(), from = Zone.BATTLEFIELD, to = Zone.GRAVEYARD)))
+            })
+            val bears = List(3) { opponent.controls(creature(2, 2)) }
+            you.does(Effects.DestroyAll(Filter.Creature))
+            resolve()
+            bears.map { it.zone }.toSet() shouldBe setOf(Zone.EXILE)
+            you.tokens.size shouldBe 3
+        }
     }
 
     section("Itself") {
@@ -92,6 +124,20 @@ class ZoneReplacementTest : RulesTest({
             you.does(Effects.Pipeline { discard(gather(Zone.HAND)) })
             held.zone shouldBe Zone.LIBRARY
         }
+        fact("shuffled into its library when it is countered, or its target is gone") {
+            fun cast(at: Obj) = you.casts(instant(text = {
+                replacementEffect(RedirectZoneChange(Zone.LIBRARY, EventPattern.ZoneChangeEvent(to = Zone.GRAVEYARD), selfOnly = true, placement = ZonePlacement.Shuffled))
+            }) { val it = target(TargetFilter.Creature); effect = Effects.Tap(it) }, at)
+            val bear = you.controls(creature(2, 2))
+            you.controls(enchantment { countsEach(Triggers.you.shufflesLibrary()) })
+            val countered = cast(bear)
+            opponent.resolves(counterSpell, countered)
+            val aimless = cast(bear)
+            opponent.resolves(destroySpell, bear)
+            resolve()
+            listOf(countered, aimless).map { it.zone } shouldBe listOf(Zone.LIBRARY, Zone.LIBRARY)
+            you.counters(CounterType.ENERGY) shouldBe 2
+        }
         fact("if you like, as an ability it was given") {
             val slivers = List(2) { you.controls(creature(1, 1, type = "Creature — Sliver")) }
             you.controls(static(GrantReplacementEffect(
@@ -103,6 +149,11 @@ class ZoneReplacementTest : RulesTest({
             you.resolves(destroySpell, slivers[1])
             no()
             slivers.map { it.zone } shouldBe listOf(Zone.LIBRARY, Zone.GRAVEYARD)
+            // Whoever's effect grants it, the creature's controller decides and its owner's library gets it.
+            val theirs = opponent.controls(creature(1, 1, type = "Creature — Sliver"))
+            you.resolves(destroySpell, theirs)
+            yes()
+            opponent.library.first() shouldBe theirs
         }
         fact("a permanent that would die is exiled, and something else happens too") {
             val nexus = you.controls(creature(2, 2) {
@@ -113,6 +164,33 @@ class ZoneReplacementTest : RulesTest({
             opponent.resolves(destroySpell, nexus)
             nexus.zone shouldBe Zone.EXILE
             you.life shouldBe 21
+        }
+        rule("614.1a", "onto the battlefield if an opponent makes you discard it, but not if you do") {
+            val golem = creature(3, 3) {
+                replacementEffect(RedirectZoneChange(
+                    newDestination = Zone.BATTLEFIELD, selfOnly = true, requiredCause = ZoneChangeCause.DiscardedByOpponentEffect,
+                    appliesTo = EventPattern.ZoneChangeEvent(filter = Filter.Any, from = Zone.HAND, to = Zone.GRAVEYARD),
+                ))
+            }
+            you.does(Patterns.Hand.discardHand())
+            val mine = you.holds(golem)
+            you.does(Patterns.Hand.discardHand())
+            mine.inGraveyard shouldBe true
+            val forced = you.holds(golem)
+            opponent.does(you) { Effects.Discard(1, it) }
+            forced.onBattlefield shouldBe true
+        }
+        rule("614.12", "exiled instead of entering, unless mana was spent on it") {
+            val spawn = creature(3, 3, cost = "{3}") {
+                replacementEffect(RedirectZoneChange(
+                    newDestination = Zone.EXILE, selfOnly = true, appliesTo = EventPattern.ZoneChangeEvent(to = Zone.BATTLEFIELD),
+                    restrictions = listOf(Conditions.CompareAmounts(DynamicAmounts.manaSpentToCast(EffectTarget.Self), ComparisonOperator.EQ, 0)),
+                ))
+            }
+            val put = you.hasInGraveyard(spawn)
+            you.does(put) { Effects.PutOntoBattlefield(it) }
+            put.zone shouldBe Zone.EXILE
+            you.resolves(spawn, paying = "{3}").onBattlefield shouldBe true
         }
     }
 })

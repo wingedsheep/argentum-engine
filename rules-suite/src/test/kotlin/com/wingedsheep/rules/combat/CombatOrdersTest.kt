@@ -72,6 +72,15 @@ class CombatOrdersTest : RulesTest({
             illegal { attack(herald, defender = opponent) }
             attack(herald, defender = thirdPlayer)
         }
+        rule("508.1c", "not a player who won the roll against it, for this combat") {
+            val dragon = you.controls(creature(4, 4))
+            opponent.does(dragon) { Effects.GrantStaticAbility(CantAttackYou(coversPlaneswalkers = true), it, Duration.EndOfCombat, gainsAbility = false) }
+            you.does(Effects.AddCombatPhase)
+            illegal { attack(dragon) }
+            advanceTo(Step.END_COMBAT)
+            advanceTo(Step.BEGIN_COMBAT)
+            attack(dragon)
+        }
     }
 
     section("When it must attack") {
@@ -129,6 +138,16 @@ class CombatOrdersTest : RulesTest({
             illegal { block() }
             block(walls[1] to prey)
         }
+        rule("509.1c", "but nobody has to do what they can't, such as block a creature with flying") {
+            val hunter = you.controls(creature(3, 3, Keyword.FLYING))
+            val wall = opponent.controls(creature(0, 4))
+            you.does(hunter, wall) { attacker, blocker -> Effects.ForceBlock(blocker, attacker) }
+            attack(hunter)
+            advanceTo(Step.DECLARE_BLOCKERS)
+            block()
+            combatDamage()
+            opponent.life shouldBe 17
+        }
     }
 
     section("At a price") {
@@ -151,6 +170,29 @@ class CombatOrdersTest : RulesTest({
             opponent.controls(static(AttackTax(DynamicAmounts.fixed(1), coversPlaneswalkers = true)))
             attack(you.controls(bear), defender = walker)
             payMana("{1}")
+        }
+        rule("508.1h", "a tax in life, only for those attacking you, and only if they can pay") {
+            opponent.controls(static(AttackTax(Amount.Fixed(0), lifePerAttacker = 3)))
+            val walker = opponent.controls(planeswalker(9))
+            val bears = List(3) { you.controls(bear) }
+            attackEach(bears[0] to opponent, bears[1] to opponent, bears[2] to walker)
+            if (decision is YesNoDecision) yes()
+            you.life shouldBe 14
+        }
+        rule("119.4", "a tax in life can't be paid without enough of it") {
+            opponent.controls(static(AttackTax(Amount.Fixed(0), lifePerAttacker = 3)))
+            you.does(Effects.SetLifeTotal(5))
+            val bears = List(2) { you.controls(bear) }
+            illegal { attack(*bears.toTypedArray()); if (decision is YesNoDecision) yes() }
+        }
+        rule("508.1h", "a tax only while something is true, in colored mana too, for each attacking you") {
+            opponent.controls(static(AttackTax(manaPerAttacker = ManaCost.parse("{W}"), condition = Conditions.YouControl(Filter.Artifact))))
+            val walker = opponent.controls(planeswalker(9))
+            val bears = List(2) { you.controls(bear) }
+            legal { attackEach(bears[0] to opponent, bears[1] to walker) }
+            opponent.controls(artifact())
+            attackEach(bears[0] to opponent, bears[1] to walker)
+            payMana("{W}")
         }
         rule("508.1d", "returning an enchantment to hand") {
             val serpent = you.controls(creature(4, 4) { staticAbility { ability = CantAttackUnlessPermanentCost(Filter.Enchantment, action = AttackPermanentCostAction.RETURN_TO_HAND) } })
@@ -205,6 +247,14 @@ class CombatOrdersTest : RulesTest({
             advanceTo(Step.END_COMBAT); advanceTo(Step.BEGIN_COMBAT)
             illegal { attack(thirster, defender = opponent) }
             attack(thirster, defender = thirdPlayer)
+        }
+        rule("508.1h", "a tax that depends on the attacker, only for those attacking whoever asks for it", players = 3) {
+            opponent.controls(static(AttackTax(DynamicAmounts.propertyOf(EffectTarget.IterationEntity, EntityNumericProperty.Power))))
+            val (small, big) = you.controls(creature(1, 1)) to you.controls(creature(4, 4))
+            attackEach(small to opponent, big to thirdPlayer)
+            payMana("{1}")
+            combatDamage()
+            (opponent.life to thirdPlayer.life) shouldBe (19 to 16)
         }
     }
 

@@ -647,7 +647,7 @@ internal object TapPermanentsCostKind : SpellCostKind<CostAtom.TapPermanents> {
         val projected = state.projectedState
         if (cost.untaps) return "Untap costs are not supported on spells"
         val tapped = check.payment?.tappedPermanents ?: emptyList()
-        if (tapped.size < cost.count) {
+        if (tapped.size != cost.count) {
             return "You must tap ${cost.count} ${cost.filter.description}(s) to cast this spell"
         }
         val context = PredicateContext(controllerId = check.playerId)
@@ -1014,7 +1014,7 @@ internal object RevealFromHandCostKind : SpellCostKind<CostAtom.RevealFromHand> 
         val state = check.state
         val revealed = check.payment?.revealedCards ?: emptyList()
         val filterDesc = cost.filter.description
-        if (revealed.size < cost.count) {
+        if (revealed.size != cost.count) {
             return "You must reveal ${cost.count} $filterDesc from your hand to cast this spell"
         }
         val hand = state.getZone(ZoneKey(check.playerId, Zone.HAND))
@@ -1139,7 +1139,7 @@ internal object RemoveCountersCostKind : SpellCostKind<CostAtom.RemoveCounters> 
         }
         for ((key, demandedCount) in demanded) {
             val (entityId, counterType) = key
-            val actual = state.getEntity(entityId)?.get<CountersComponent>()?.getCount(counterType) ?: 0
+            val actual = CounterRemovalPool.countersOn(state, entityId, counterType)
             if (actual < demandedCount) {
                 return "Creature does not have $demandedCount ${counterType.printed} counters to remove"
             }

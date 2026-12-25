@@ -4,6 +4,8 @@ import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.dsl.Costs
+import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import io.kotest.matchers.shouldBe
 
@@ -145,6 +147,15 @@ class CombatDamageKeywordsTest : RulesTest({
             illegal { attack(bear) }
             attack(goblin)
             advanceTo(Step.DECLARE_BLOCKERS)
+        }
+        rule("702.10c", "and pay {T} costs, for mana too") {
+            for (mana in listOf(false, true)) {
+                fun elf(vararg keywords: Keyword) = you.controls(creature(1, 1, *keywords) {
+                    activatedAbility { cost = Costs.Tap; manaAbility = mana; effect = if (mana) Effects.AddColorlessMana(1) else gainLife() }
+                }, summoningSick = true)
+                illegal { you.activates(elf()) }
+                you.activates(elf(Keyword.HASTE))
+            }
         }
     }
 

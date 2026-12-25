@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.mana
 
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.mechanics.cost.ManaSymbolCosts
 import com.wingedsheep.engine.handlers.actions.ability.hasTapCost
 import com.wingedsheep.engine.mechanics.matchesStaticGroup
@@ -73,7 +74,6 @@ import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
-import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 import com.wingedsheep.sdk.scripting.effects.AddCountersEffect
 
 /**
@@ -2979,7 +2979,7 @@ class ManaSolver private constructor(
      */
     private fun hasDampLandManaProduction(state: GameState): Boolean {
         return state.projectedState.staticAbilityHolders(state, cardRegistry).any { entityId ->
-            val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry)
+            val cardDef = state.functioningCardDefinition(entityId, cardRegistry)
             cardDef?.script?.staticAbilities?.any { it is DampLandManaProduction } == true
         }
     }

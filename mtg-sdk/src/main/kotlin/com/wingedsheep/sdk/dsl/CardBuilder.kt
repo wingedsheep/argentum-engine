@@ -254,6 +254,7 @@ abstract class ScriptDeclarations internal constructor() : AbilityDeclarations()
             selfExileOnResolve = spell?.exilesOnResolve ?: false,
             selfLibraryPlacementOnResolve = spell?.libraryPlacementOnResolve,
             paradigm = spell?.isParadigm ?: false,
+            castRestrictions = spell?.restrictions ?: emptyList(),
         )
     }
 }
@@ -973,7 +974,6 @@ class CardBuilder(private val name: String) : ScriptDeclarations() {
             spellWaterbend = spellWaterbend,
             auraTarget = auraTarget,
             auraCastTarget = auraCastTarget,
-            castRestrictions = spellBuilder?.restrictions ?: emptyList(),
             castTimeCreatureTypeChoice = castTimeCreatureTypeChoice,
             cantBeCountered = cantBeCountered,
             cantBeCounteredIf = cantBeCounteredIf,
@@ -1320,6 +1320,20 @@ class SpellBuilder(declaredTargets: TargetList = TargetList()) : CardEffectBuild
     fun castOnlyIf(condition: Condition) {
         castRestrictions.add(CastRestriction.OnlyIfCondition(condition))
     }
+
+    /** Clauses set here that only [CardBuilder] reads, so a face must refuse them rather than drop them. */
+    internal val wholeCardClauses: List<String>
+        get() = listOfNotNull(
+            "xManaRestriction".takeIf { xManaRestriction.isNotEmpty() },
+            "xMaximum".takeIf { xMaximum != null },
+            "xMinimum".takeIf { xMinimum != 0 },
+            "xDefinedByOpponent".takeIf { xDefinedByOpponent != null },
+            "captureAtCast".takeIf { castTimeCaptures.isNotEmpty() },
+            "kickerEffect".takeIf { kickerEffect != null },
+            "cleaveEffect".takeIf { cleaveEffect != null },
+            "overloadEffect".takeIf { overloadEffect != null },
+            "returnTransformedFromGraveyard".takeIf { returnTransformedFromGraveyardMarker != null },
+        )
 
     internal val restrictions: List<CastRestriction>
         get() = castRestrictions.toList()
@@ -2189,6 +2203,7 @@ class CardFaceBuilder(private val name: String) : ScriptDeclarations() {
         require((spellBuilder?.exileTimeCounters ?: 0) == 0) {
             "$name: selfExile(timeCounters) is a whole-card clause (suspend), not supported on a face"
         }
+        spellBuilder?.wholeCardClauses?.let { require(it.isEmpty()) { "$name: $it not supported on a face" } }
         return CardFace(
             name = name,
             manaCost = ManaCost.parse(manaCost),

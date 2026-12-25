@@ -4,6 +4,7 @@ import com.wingedsheep.engine.core.*
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
 import com.wingedsheep.sdk.scripting.costs.*
@@ -13,7 +14,6 @@ import com.wingedsheep.sdk.scripting.filters.unified.*
 import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
-import com.wingedsheep.sdk.dsl.Targets
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
 
@@ -65,6 +65,17 @@ class DesignationKeywordsTest : RulesTest({
             advanceTo(Step.PRECOMBAT_MAIN, opponent)
             you.resolves(damageSpell(1), opponent)
             car.power shouldBe 3
+        }
+        rule("702.179b", "a player with no speed gets none by having it reduced, and nobody drops below the floor") {
+            val slower = Effects.ReduceSpeed()
+            fun speed() = count(DynamicAmounts.speed())
+            you.does(slower)
+            speed() shouldBe 0
+            you.controls(creature(1, 1) { startYourEngines() })
+            you.does(Effects.Nothing)
+            you.does(Effects.IncreaseSpeed(DynamicAmounts.fixed(1)))
+            repeat(2) { you.does(slower) }
+            speed() shouldBe 1
         }
     }
 

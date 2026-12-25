@@ -36,6 +36,17 @@ class UpkeepKeywordsTest : RulesTest({
         }
     }
 
+    keyword(Keyword.FADING) {
+        rule("702.32a", "is sacrificed when there is no counter left to remove") {
+            val blastoderm = you.resolves(creature(5, 5) { keywordAbility(KeywordAbility.fading(1)) })
+            blastoderm.counters(CounterType.FADE) shouldBe 1
+            myNextUpkeep()
+            (blastoderm.counters(CounterType.FADE) to blastoderm.onBattlefield) shouldBe (0 to true)
+            myNextUpkeep()
+            blastoderm.inGraveyard shouldBe true
+        }
+    }
+
     keyword(Keyword.CUMULATIVE_UPKEEP) {
         rule("702.24a", "costs one more each upkeep, or is sacrificed") {
             val halls = you.controls(enchantment { cumulativeUpkeep(ManaCost.parse("{1}")) })
@@ -72,6 +83,14 @@ class UpkeepKeywordsTest : RulesTest({
             advanceTo(Step.UPKEEP, you)
             resolve()
             paid.onBattlefield shouldBe true
+        }
+        rule("701.21a", "can't sacrifice it once someone else controls it") {
+            val goblin = you.resolves(creature(2, 1) { echo(ManaCost.parse("{2}")) })
+            advanceTo(Step.UPKEEP, opponent)
+            advanceTo(Step.UPKEEP, you)
+            opponent.does(goblin) { Effects.GainControl(it) }
+            resolve()
+            (goblin.controller to goblin.onBattlefield) shouldBe (opponent to true)
         }
     }
 

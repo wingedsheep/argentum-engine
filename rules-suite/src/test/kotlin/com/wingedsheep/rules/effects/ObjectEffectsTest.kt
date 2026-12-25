@@ -68,6 +68,41 @@ class ObjectEffectsTest : RulesTest({
             resolve()
             keeper.controller shouldBe thirdPlayer
         }
+        rule("611.2b", "for as long as you control something, which does nothing once that is over") {
+            fun thief() = creature(2, 2) { triggeredAbility {
+                trigger = Triggers.self.enters()
+                val it = target(TargetFilter.CreatureOpponentControls)
+                effect = Effects.GainControl(it, Duration.WhileYouControlSource("Thief"))
+            } }
+            val (bear, giant) = opponent.controls(creature(2, 2)) to opponent.controls(creature(5, 5))
+            val late = you.casts(thief())
+            resolveTop()
+            chooseTargets(bear)
+            opponent.does(late) { Effects.Destroy(it) }
+            resolve()
+            bear.controller shouldBe opponent
+            val back = you.casts(thief())
+            resolveTop()
+            chooseTargets(bear)
+            you.casts(targeting(TargetFilter.Creature) { Effects.Move(it, Zone.EXILE) then Effects.Move(it, Zone.BATTLEFIELD) }, back)
+            resolveTop()
+            chooseTargets(giant)
+            resolve()
+            (bear.controller to giant.controller) shouldBe (opponent to you)
+            opponent.does(back) { Effects.Destroy(it) }
+            giant.controller shouldBe opponent
+        }
+        rule("611.2b", "for as long as the Aura that brought it is attached") {
+            you.controls(enchantment { triggeredAbility {
+                trigger = Triggers.a(Filter.Enchantment.withSubtype("Aura")).becomesAttached(Filter.Creature.opponentControls(), controller = Player.You)
+                effect = Effects.GainControl(EffectTarget.AttachedToTriggeringPermanent, duration = Duration.WhileSourceAttachedToAffected)
+            } })
+            val bear = opponent.controls(creature(2, 2))
+            val charm = you.resolves(aura(), bear)
+            bear.controller shouldBe you
+            you.does(charm) { Effects.Destroy(it) }
+            bear.controller shouldBe opponent
+        }
     }
 
     section("Zones") {
@@ -168,6 +203,29 @@ class ObjectEffectsTest : RulesTest({
             val new = you.resolves(creature(1, 1))
             listOf(bears[0], new).map { it.onBattlefield } shouldBe listOf(false, true)
         }
+        rule("610.3b", "exiled until something leaves, which has already left: not at all") {
+            val bear = opponent.controls(creature(2, 2))
+            val jailer = you.casts(creature(1, 1) { triggeredAbility { trigger = Triggers.self.enters(); val it = target(TargetFilter.CreatureOpponentControls); effect = Effects.ExileUntilLeaves(it) } })
+            resolveTop()
+            chooseTargets(bear)
+            opponent.does(jailer) { Effects.Destroy(it) }
+            resolve()
+            bear.onBattlefield shouldBe true
+        }
+        rule("111.8", "destroyed together and returned, except the token") {
+            val bear = opponent.controls(creature(2, 2))
+            opponent.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Elf")))
+            val token = opponent.tokens.single()
+            you.casts(instant {
+                targets(TargetFilter.Creature, count = 2)
+                effect = Effects.Pipeline {
+                    val dead = moveTracked(gather(CardSource.ChosenTargets), CardDestination.ToZone(Zone.GRAVEYARD), moveType = MoveType.Destroy)
+                    move(dead, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You))
+                }
+            }, bear, token)
+            resolve()
+            you.battlefield shouldBe listOf(bear)
+        }
     }
 
     section("Status") {
@@ -256,6 +314,12 @@ class ObjectEffectsTest : RulesTest({
                 Effects.CreateToken(1, 1, creatureTypes = setOf("Soldier")), Effects.CreateToken(2, 2, creatureTypes = setOf("Knight"))))
             you.tokens.map { it.stats }.toSet() shouldBe setOf(1 to 1, 2 to 2)
         }
+        fact("a creature with as many counters as something counts") {
+            repeat(2) { you.controls(creature(1, 1)) }
+            val ooze = Effects.CreateToken(0, 0, creatureTypes = setOf("Ooze")) as CreateTokenEffect
+            you.does(ooze.copy(dynamicInitialCounters = mapOf(CounterType.PLUS_ONE_PLUS_ONE to DynamicAmounts.battlefield(Player.You, creatures).count())))
+            you.tokens.single().stats shouldBe (2 to 2)
+        }
         fact("a copy of a permanent you choose, or of the equipped creature") {
             val bear = you.controls(creature(3, 3))
             you.controls(creature(1, 1))
@@ -280,6 +344,39 @@ class ObjectEffectsTest : RulesTest({
             you.hasOnTopOfLibrary(land()).let { land ->
                 you.does(scout) { Effects.Explore(it) }
                 land.zone shouldBe Zone.HAND
+            }
+        }
+        rule("111.3", "with abilities of their own: for mana, static, and prowess") {
+            you.resolves(instant { effect = Effects.CreateToken(1, 1, creatureTypes = setOf("Elf"),
+                activatedAbilities = listOf(grantedActivatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddMana(Color.GREEN) }),
+                staticAbilities = listOf(ModifyStats(1, 0, Group(Filter.Creature.youControl(), excludeSelf = true)))) })
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Monk"), keywords = setOf(Keyword.PROWESS)))
+            val (elf, monk) = you.tokens
+            (monk.stats to elf.stats) shouldBe ((2 to 1) to (1 to 1))
+            advanceToNextTurn(); advanceToNextTurn()
+            you.activates(elf)
+            you.pool.green shouldBe 1
+            you.resolves(spell(Effects.Nothing), paying = "")
+            monk.stats shouldBe (3 to 2)
+        }
+        rule("614.1a", "a different token instead, for its controller only, when each player creates one") {
+            you.resolves(instant { effect = Effects.ForEachPlayer(Player.Each, Effects.CreateToken(1, 1, creatureTypes = setOf("Elf"))) })
+            seats.map { it.tokens.size } shouldBe listOf(1, 1)
+        }
+        rule("613.1f", "without the static ability they were made with, once they lose all abilities") {
+            you.resolves(instant { effect = Effects.CreateToken(1, 1, creatureTypes = setOf("Elf"),
+                staticAbilities = listOf(ModifyStats(1, 0, Group(Filter.Creature.youControl(), excludeSelf = true)))) })
+            val (elf, other) = you.tokens.single() to you.controls(creature(1, 1))
+            other.power shouldBe 2
+            you.does(elf) { Effects.RemoveAllAbilities(it) }
+            other.power shouldBe 1
+        }
+        rule("303.4g", "an Aura token isn't made for something it can't enchant") {
+            val (guarded, free) = List(2) { you.controls(land()) }
+            you.resolves(aura(enchants = TargetFilter.Land) { staticAbility { ability = PreventEnchantment(exceptSource = true, filter = Group.attachedCreature()) } }, guarded)
+            for ((plot, tokens) in listOf(guarded to 0, free to 1)) {
+                you.does(plot) { Effects.CreateAuraToken("Settlement", it) }
+                you.tokens.size shouldBe tokens
             }
         }
     }

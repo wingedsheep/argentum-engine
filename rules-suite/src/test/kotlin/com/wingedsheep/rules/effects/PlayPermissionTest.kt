@@ -249,6 +249,14 @@ class PlayPermissionTest : RulesTest({
             listOf(opponent.life, you.life) shouldBe listOf(21, 25)
             forest.isTapped shouldBe true
         }
+        fact("for its mana cost, less an amount") {
+            val spell = you.hasInGraveyard(instant("{5}") { effect = gainLife() })
+            you.addMana("{1}")
+            withGraveyard { run(Effects.CastFromCollection(it, costReduction = 4)) }
+            if (decision is SelectManaSourcesDecision) pay()
+            resolve()
+            (you.life to you.floatingMana) shouldBe (21 to 0)
+        }
         fact("for its mana cost, with mana of any type, or lands among them") {
             val spell = you.hasInGraveyard(instant("{G}") { effect = gainLife() })
             you.addMana("{R}")
@@ -345,6 +353,13 @@ class PlayPermissionTest : RulesTest({
             illegal { you.casts(card, paying = "{R}") }
             you.casts(card, paying = "") { copy(paymentStrategy = PaymentStrategy.AutoPay) }
         }
+        fact("a land played this way enters tapped, a spell doesn't") {
+            val cards = listOf(land(), artifact("{0}")).map { you.hasOnTopOfLibrary(it) }
+            you.does(Effects.Pipeline { val top = gather(CardSource.TopOfLibrary(2)); exile(top); run(Effects.GrantMayPlayFromExile(top, entersTapped = Filter.Land)) })
+            you.plays(cards[0])
+            you.resolves(cards[1])
+            cards.map { it.isTapped } shouldBe listOf(true, false)
+        }
     }
 
     section("Where the spell goes afterwards") {
@@ -409,6 +424,16 @@ class PlayPermissionTest : RulesTest({
             you.does(Effects.TapForManaPermanentsYouDontControl())
             you.activates(forest)
             (forest.isTapped to you.floatingMana) shouldBe (true to 1)
+        }
+        rule("514.2", "this turn, or for good") {
+            for (duration in listOf(Duration.EndOfTurn, Duration.Permanent))
+                you.does(Effects.GrantPlayerAction(Costs.pay.PayLife(1), gainLife(3), PlayerActionTiming.Instant, "Pay 1 life", duration = duration))
+            val actions = you.legalActions.filterIsInstance<TakePlayerAction>()
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            illegal { you.takes { actions.first() } }
+            you.takes { actions.last() }
+            resolve()
+            (actions.size to you.life) shouldBe (2 to 22)
         }
     }
 })

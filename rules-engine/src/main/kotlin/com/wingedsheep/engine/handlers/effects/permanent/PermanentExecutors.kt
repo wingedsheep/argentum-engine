@@ -189,7 +189,7 @@ class PermanentExecutors(
         AddSubtypeExecutor(),
         SetLandTypeExecutor(),
         AnimateLandExecutor(),
-        BecomeArtifactExecutor(staticAbilityHandler),
+        BecomeArtifactExecutor(),
         BecomeChosenManaColorExecutor(),
         BecomeCreatureExecutor(amountEvaluator = amountEvaluator),
         BecomeSaddledExecutor(),

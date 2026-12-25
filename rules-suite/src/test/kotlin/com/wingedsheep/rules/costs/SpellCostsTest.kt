@@ -4,20 +4,20 @@ import com.wingedsheep.engine.core.*
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
-import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.costs.*
 import com.wingedsheep.sdk.scripting.effects.*
 import com.wingedsheep.sdk.scripting.events.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
 import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
-import com.wingedsheep.sdk.dsl.Targets
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
-import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 
 /** What a spell asks for besides its mana cost, when it may be cast at all, and what "unless you pay" asks. */
 class SpellCostsTest : RulesTest({
@@ -131,6 +131,21 @@ class SpellCostsTest : RulesTest({
             resolve()
             (you.life to helper.isTapped) shouldBe (23 to true)
         }
+        fact("putting an opponent's exiled card into their graveyard") {
+            val processor = sorcery(text = { additionalCost(Costs.additional.PutFromExileIntoGraveyard()) }) { effect = gainLife() }
+            val theirs = opponent.hasInExile(land())
+            you.resolves(processor) { copy(additionalCostPayment = costs(exiling = listOf(theirs))) }
+            (theirs.inGraveyard to you.life) shouldBe (true to 21)
+        }
+        fact("nothing that doesn't fit, or can't be sacrificed") {
+            val card = you.holds(sorcery(text = { additionalCost(Costs.additional.SacrificePermanent(Filter.Creature)) }) { effect = gainLife() })
+            val (rock, bear) = you.controls(artifact()) to you.controls(creature(1, 1))
+            illegal { you.casts(card) { copy(additionalCostPayment = costs(sacrificing = listOf(rock))) } }
+            val sworn = you.controls(static(CantBeSacrificed(GroupFilter(Filter.Creature), CantBeSacrificed.Scope.CASTING_AND_ACTIVATION_COSTS)))
+            illegal { you.casts(card) { copy(additionalCostPayment = costs(sacrificing = listOf(bear))) } }
+            you.does(sworn) { Effects.Destroy(it) }
+            you.casts(card) { copy(additionalCostPayment = costs(sacrificing = listOf(bear))) }
+        }
     }
 
     section("Additional costs that choose or give") {
@@ -150,6 +165,15 @@ class SpellCostsTest : RulesTest({
             (you.life to bear.stats) shouldBe (20 to (4 to 4))
             you.resolves(spell, paying = "", with = { copy(additionalCostPayment = costs(blighting = listOf(bear))) })
             (you.life to bear.stats) shouldBe (21 to (2 to 2))
+        }
+        rule("701.68a", "blighting X, which the creature it paid for remembers") {
+            val bear = you.controls(creature(4, 4))
+            val imp = creature(1, 1) {
+                additionalCost(Costs.additional.BlightVariable())
+                triggeredAbility { trigger = Triggers.self.enters(); effect = Effects.GainLife(DynamicAmounts.castChoice(ChoiceSlot.BLIGHT_AMOUNT)) }
+            }
+            you.resolves(imp, with = { copy(additionalCostPayment = costs(blighting = listOf(bear)).copy(blightAmount = 2)) })
+            (you.life to bear.stats) shouldBe (22 to (2 to 2))
         }
         rule("701.68a", "blighting X, up to your greatest toughness") {
             val bear = you.controls(creature(4, 4))
@@ -176,6 +200,16 @@ class SpellCostsTest : RulesTest({
             you.resolves(costing(Costs.additional.OthersGainLife(3)))
             (you.life to opponent.life) shouldBe (21 to 23)
         }
+        rule("101.2", "any number of permanents, but only of the right kind and none that can't be sacrificed for it") {
+            val any = Costs.additional.SacrificePermanents(Filter.Creature, minCount = 1)
+            val (rock, bear) = you.controls(artifact()) to you.controls(creature(1, 1))
+            illegal { you.casts(costing(any)) { copy(additionalCostPayment = costs(choosing = listOf(rock))) } }
+            val sworn = you.controls(static(CantBeSacrificed(GroupFilter(Filter.Creature), CantBeSacrificed.Scope.CASTING_AND_ACTIVATION_COSTS)))
+            illegal { you.casts(costing(any)) { copy(additionalCostPayment = costs(choosing = listOf(bear))) } }
+            you.does(sworn) { Effects.Destroy(it) }
+            you.casts(costing(any)) { copy(additionalCostPayment = costs(choosing = listOf(bear))) }
+            bear.inGraveyard shouldBe true
+        }
     }
 
     section("When a spell may be cast") {
@@ -190,6 +224,13 @@ class SpellCostsTest : RulesTest({
             attack(bear)
             you.casts(limited { castOnlyDuring(Step.DECLARE_ATTACKERS) })
             you.casts(limited { castOnlyDuring(Phase.COMBAT) })
+        }
+        rule("205.4e", "a legendary instant or sorcery, only while you control a legendary creature or planeswalker") {
+            val card = you.holds(instant(type = "Legendary Instant") { effect = gainLife() })
+            you.controls(artifact())
+            illegal { you.casts(card) }
+            you.controls(creature(1, 1, type = "Legendary Creature — Elf"))
+            you.casts(card)
         }
     }
 
@@ -276,6 +317,12 @@ class SpellCostsTest : RulesTest({
             pay(tapping = helpers)
             resolve()
             other.inGraveyard shouldBe true
+        }
+        fact("what the player has no way to pay isn't asked for") {
+            val witch = you.controls(creature(3, 3) { keywordAbility(KeywordAbility.Ward(WardCost.Blight(2))) })
+            opponent.casts(targeting(TargetFilter.Creature) { Effects.Destroy(it) }, witch)
+            resolve()
+            (decision to witch.onBattlefield) shouldBe (null to true)
         }
     }
 

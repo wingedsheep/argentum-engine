@@ -90,6 +90,52 @@ class StackTest : RulesTest({
         rule("601.2c", "a spell can't be cast without a legal target") {
             illegal { you.casts(destroySpell) }
         }
+        rule("608.2b", "gone illegal by the time it resolves: shroud, another zone, or a condition no longer met") {
+            val bear = you.controls(creature(2, 2))
+            val spell = opponent.casts(targeting(TargetFilter.Creature) { Effects.Destroy(it) }, bear)
+            you.does(bear) { Effects.GrantKeyword(Keyword.SHROUD, it) }
+            resolve()
+            (bear.onBattlefield to spell.inGraveyard) shouldBe (true to true)
+            val card = opponent.hasInGraveyard(creature(1, 1))
+            opponent.casts(targeting(TargetFilter.CardInGraveyard) { Effects.ReturnToHand(it) then gainLife(5) }, card)
+            you.does(card) { Effects.Move(it, Zone.EXILE) }
+            resolve()
+            (card.zone to opponent.life) shouldBe (Zone.EXILE to 20)
+            val tapped = you.controls(creature(1, 1), tapped = true)
+            opponent.casts(targeting(TargetFilter.TappedCreature) { Effects.Destroy(it) }, tapped)
+            you.does(tapped) { Effects.Untap(it) }
+            resolve()
+            tapped.onBattlefield shouldBe true
+        }
+        rule("115.1", "a spell, when an ability is all there is") {
+            val rock = you.controls(artifact { activatedAbility { cost = Costs.Free; effect = gainLife() } })
+            val counter = opponent.holds(counterSpell)
+            you.activates(rock)
+            opponent.canCast(counter) shouldBe false
+            you.casts(spell(gainLife()))
+            opponent.canCast(counter) shouldBe true
+        }
+        rule("601.2i", "a card cast from an opponent's graveyard was cast from a graveyard") {
+            you.controls(static(MayCastFromGraveyard(Filter.Any, fromAnyGraveyard = true)))
+            val theirs = opponent.hasInGraveyard(creature(1, 1) { triggeredAbility { trigger = Triggers.self.enters(); interveningIf = Conditions.WasCastFromZone(Zone.GRAVEYARD); effect = gainLife() } })
+            you.casts(theirs)
+            resolve()
+            you.life shouldBe 21
+        }
+        rule("608.2b", "nothing, if what its words ask of the target is no longer so") {
+            val cat = you.controls(creature(2, 2))
+            val fight = targeting(TargetFilter(Filter.Creature.powerAtLeast(2))) { Effects.Destroy(it) }
+            opponent.casts(fight, cat)
+            you.does(cat) { Effects.ModifyStats(-1, 0, it) }
+            resolve()
+            cat.onBattlefield shouldBe true
+        }
+        rule("115.1", "on the battlefield or in a graveyard, both from the same words") {
+            val either = TargetFilter.Creature.or(TargetFilter.CreatureInGraveyard)
+            val (bear, corpse, rock) = Triple(opponent.controls(creature(2, 2)), opponent.hasInGraveyard(creature(1, 1)), opponent.controls(artifact()))
+            illegal { you.casts(targeting(either) { Effects.Exile(it) }, rock) }
+            listOf(bear, corpse).forEach { you.resolves(targeting(either) { Effects.Exile(it) }, it).inGraveyard shouldBe true; it.zone shouldBe Zone.EXILE }
+        }
     }
 
     section("Abilities") {
@@ -127,6 +173,25 @@ class StackTest : RulesTest({
             val rock = you.controls(artifact { activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddMana(Color.RED) } })
             you.activates(rock)
             (stackSize to you.pool.red) shouldBe (0 to 1)
+        }
+        rule("608.2b", "do nothing at all once their only target is gone") {
+            val sorin = you.controls(artifact { activatedAbility { cost = Costs.Free; val it = target(TargetFilter.Creature); effect = Effects.DealDamage(1, it) then gainLife() } })
+            val bear = opponent.controls(creature(1, 1))
+            you.activates(sorin, bear)
+            opponent.does(bear) { Effects.Destroy(it) }
+            resolve()
+            you.life shouldBe 20
+        }
+        rule("608.2h", "of a creature that no longer is one deal no damage by its power") {
+            val giant = you.controls(creature(4, 4) { activatedAbility {
+                cost = Costs.Free
+                val it = target(com.wingedsheep.sdk.dsl.Targets.Player)
+                effect = Effects.DealDamage(DynamicAmounts.sourcePower(), it)
+            } })
+            you.activates(giant, opponent)
+            you.does(giant) { Effects.BecomeArtifact(it) }
+            resolve()
+            (opponent.life to giant.isCreature) shouldBe (20 to false)
         }
     }
 })

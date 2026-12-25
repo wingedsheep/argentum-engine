@@ -27,6 +27,8 @@ class TapUntapExecutor : EffectExecutor<TapUntapEffect> {
     ): EffectResult {
         val targetId = context.resolveTarget(effect.target, state)
             ?: return EffectResult.error(state, "No valid target for tap/untap")
+        // A source that left before its ability resolved is a card elsewhere, with no tapped state (CR 400.7).
+        if (targetId !in state.getBattlefield()) return EffectResult.success(state)
 
         if (!effect.tap) {
             // Explicit "untap target" effect — pass projected = null so the

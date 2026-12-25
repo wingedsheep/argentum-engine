@@ -46,6 +46,18 @@ class TurnsToComeTest : RulesTest({
             advanceTo(Step.POSTCOMBAT_MAIN, whose = opponent)
             you.life shouldBe 20
         }
+        rule("614.10", "the next combat phase, when that is an additional one") {
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            val combats = you.controls(enchantment { countsEach(Triggers.anyPlayer.beginningOf(Step.BEGIN_COMBAT)) })
+            opponent.does(Effects.AddCombatPhase)
+            you.does(opponent) { Effects.SkipNextStepOrPhase(TurnPart.COMBAT_PHASE, it) }
+            advanceTo(Step.END)
+            combats.onBattlefield shouldBe true
+            you.counters(CounterType.ENERGY) shouldBe 1
+            advanceTo(Step.END, whose = you)
+            advanceTo(Step.END, whose = opponent)
+            you.counters(CounterType.ENERGY) shouldBe 3
+        }
         rule("614.10", "both main phases of this turn") {
             advanceTo(Step.UPKEEP, whose = opponent)
             you.controls(enchantment { countsEach(Triggers.anyPlayer.beginningOf(Step.PRECOMBAT_MAIN)); countsEach(Triggers.anyPlayer.beginningOf(Step.POSTCOMBAT_MAIN)) })
@@ -86,6 +98,53 @@ class TurnsToComeTest : RulesTest({
             you.activates(open, index = 1)
             resolve()
             listOf(freed, lost).map { it in opponent.battlefield } shouldBe listOf(true, false)
+        }
+        rule("614.10a", "the next two combat phases, when told to skip the next one twice") {
+            repeat(2) { you.does(opponent) { Effects.SkipNextStepOrPhase(TurnPart.COMBAT_PHASE, it) } }
+            you.controls(enchantment { countsEach(Triggers.anOpponent.beginningOf(Step.BEGIN_COMBAT)) })
+            for (combats in listOf(0, 0, 1)) {
+                advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+                advanceTo(Step.POSTCOMBAT_MAIN)
+                you.counters(CounterType.ENERGY) shouldBe combats
+                advanceTo(Step.PRECOMBAT_MAIN, whose = you)
+            }
+        }
+        rule("514.2", "ends with the turn: a creature saddled by an effect, and one more counter wherever counters go") {
+            val mount = you.controls(creature(3, 3) { countsEach(Triggers.self.becomesSaddled()) })
+            val counter: (EffectTarget) -> Effect = { Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, it) }
+            you.does(mount) { Effects.BecomeSaddled(it) then Effects.GrantCounterPlacementModifier() }
+            you.does(mount, counter)
+            mount.stats shouldBe (5 to 5)
+            matching(Filter.Creature.saddled()) shouldBe setOf(mount)
+            advanceTo(Step.UPKEEP)
+            matching(Filter.Creature.saddled()) shouldBe emptySet()
+            you.does(mount, counter)
+            mount.stats shouldBe (6 to 6)
+        }
+        rule("502.3", "its own next untap step, whoever controls the creature when it is told so") {
+            val wizard = you.controls(creature(0, 1) { activatedAbility {
+                cost = Costs.Tap
+                effect = gainLife() then Effects.SkipUntap(EffectTarget.Controller, Filter.Any.sourceItself(), lockedAtResolution = true)
+            } })
+            you.activates(wizard)
+            opponent.casts(targeting(TargetFilter.Creature) { Effects.GainControl(it, Duration.EndOfTurn) }, wizard)
+            resolve()
+            wizard.controller shouldBe opponent
+            for (tapped in listOf(true, false)) {
+                advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+                advanceTo(Step.PRECOMBAT_MAIN, whose = you)
+                wizard.isTapped shouldBe tapped
+            }
+        }
+        rule("614.10a", "both the extra combat phase and the one of the turn itself") {
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            you.controls(enchantment { countsEach(Triggers.anyPlayer.beginningOf(Step.BEGIN_COMBAT)) })
+            opponent.does(Effects.AddCombatPhase)
+            repeat(2) { you.does(opponent) { Effects.SkipNextStepOrPhase(TurnPart.COMBAT_PHASE, it) } }
+            advanceTo(Step.END)
+            you.counters(CounterType.ENERGY) shouldBe 0
+            advanceTo(Step.END, whose = you)
+            you.counters(CounterType.ENERGY) shouldBe 1
         }
     }
 
@@ -180,6 +239,13 @@ class TurnsToComeTest : RulesTest({
             if (decision != null) chooseTargets(victim)
             resolve()
             victim.isTapped shouldBe true
+        }
+        rule("603.12", "not at all, when there was nothing to sacrifice") {
+            val victim = opponent.controls(bear)
+            you.does(Effects.ReflexiveTrigger(Effects.SacrificeOwn(Filter.Artifact), optional = false) {
+                effect = Effects.Tap(target(TargetFilter.CreatureOpponentControls))
+            })
+            (decision to victim.isTapped) shouldBe (null to false)
         }
         rule("114.3", "forever, from an emblem") {
             you.resolves(instant { effect = Effects.CreateGlobalTriggeredAbility(grantedTriggeredAbility { trigger = Triggers.anyPlayer.draws(); effect = gainLife() }, emblem = true) })

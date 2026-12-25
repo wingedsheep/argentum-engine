@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
 import com.wingedsheep.sdk.scripting.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import io.kotest.matchers.shouldBe
 
 /** Where two combat keywords meet. A keyword on its own is tested in its home, never here. */
@@ -37,6 +38,16 @@ class CombatCombinationsTest : RulesTest({
             attack(rhino)
             block(god to rhino)
             illegal { assign((rhino to god) to 1, (rhino to opponent) to 4) }
+        }
+        rule("702.19f", "none is left over for a planeswalker that is gone, or for its controller") {
+            val rhino = you.controls(creature(5, 5, Keyword.TRAMPLE))
+            val walker = opponent.controls(planeswalker(3))
+            val wall = opponent.controls(creature(0, 9))
+            attack(rhino, defender = walker)
+            block(wall to rhino)
+            you.does(walker) { Effects.Destroy(it) }
+            combatDamage()
+            (wall.damage to opponent.life) shouldBe (5 to 20)
         }
         rule("702.19b", "damage already marked on the blocker counts towards lethal") {
             val rhino = you.controls(creature(5, 5, Keyword.TRAMPLE))
@@ -139,6 +150,20 @@ class CombatCombinationsTest : RulesTest({
             combatDamage()
             opponent.life shouldBe 18
         }
+        rule("702.2b", "deathtouch still kills when its damage is dealt as -1/-1 counters") {
+            for (form in listOf(Keyword.WITHER, Keyword.INFECT)) {
+                val wall = opponent.controls(creature(0, 9))
+                val snake = you.controls(creature(1, 9, form, Keyword.DEATHTOUCH))
+                you.does(snake, wall) { one, other -> Effects.Fight(one, other) }
+                wall.inGraveyard shouldBe true
+            }
+            val snake = you.controls(creature(1, 9, Keyword.WITHER, Keyword.DEATHTOUCH))
+            val wall = opponent.controls(creature(0, 9))
+            attack(snake)
+            block(wall to snake)
+            combatDamage()
+            wall.inGraveyard shouldBe true
+        }
         rule("702.80a", "wither shrinks the blocker before it deals regular damage") {
             val rat = you.controls(creature(2, 2, Keyword.FIRST_STRIKE, Keyword.WITHER))
             val giant = opponent.controls(creature(3, 5))
@@ -147,6 +172,23 @@ class CombatCombinationsTest : RulesTest({
             combatDamage()
             giant.stats shouldBe (1 to 3)
             rat.damage shouldBe 1
+        }
+        rule("701.19a", "a blocker that regenerates from first-strike damage has left combat, and strikes nobody") {
+            val knight = you.controls(creature(2, 2, Keyword.FIRST_STRIKE))
+            val troll = opponent.controls(creature(2, 2))
+            attack(knight)
+            block(troll to knight)
+            opponent.does(troll) { Effects.Regenerate(it) }
+            combatDamage()
+            (troll.onBattlefield to knight.damage) shouldBe (true to 0)
+        }
+        rule("702.7b", "a blocker whose attacker died to first strikes is still blocking, and can't be told to block again") {
+            val bear = you.controls(creature(2, 2))
+            val knight = opponent.controls(creature(2, 2, Keyword.FIRST_STRIKE))
+            attack(bear)
+            block(knight to bear)
+            advanceTo(Step.FIRST_STRIKE_COMBAT_DAMAGE)
+            (bear.inGraveyard to matching(StatePredicate.IsBlocking)) shouldBe (true to setOf(knight))
         }
     }
 
@@ -197,6 +239,15 @@ class CombatCombinationsTest : RulesTest({
                 effect = Effects.Fight(mine, theirs)
             }, snake, giant)
             giant.inGraveyard shouldBe true
+        }
+        rule("701.14b", "doesn't matter in a fight with something that has stopped being a creature") {
+            for (first in listOf(true, false)) {
+                val (snake, wall) = you.controls(creature(1, 1, Keyword.DEATHTOUCH)) to opponent.controls(creature(3, 9))
+                you.casts(instant { val a = target(TargetFilter.Permanent); val b = target(TargetFilter.Permanent); effect = Effects.Fight(a, b) }, snake, wall)
+                opponent.does(if (first) snake else wall) { Effects.BecomeArtifact(it, loseAllAbilities = false) }
+                resolve()
+                listOf(snake, wall).map { it.onBattlefield to it.damage } shouldBe List(2) { true to 0 }
+            }
         }
     }
 
