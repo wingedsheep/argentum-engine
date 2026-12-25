@@ -7,6 +7,7 @@ import type {
 } from '@/types'
 import { useResponsive } from '@/hooks/useResponsive.ts'
 import { getCardImageUrl } from '@/utils/cardImages.ts'
+import { combinedDamage } from '@/utils/combinedDamage.ts'
 import { Keyword } from '@/types/enums.ts'
 import { GameCard } from '@/components/game/card/GameCard.tsx'
 import { ResponsiveContext } from '@/components/game/board'
@@ -43,15 +44,6 @@ export function CombatResolutionBoard({ decision }: { decision: CombatResolution
 
   const sourceTotal = (sourceId: EntityId) =>
     decision.edges.filter((e) => e.sourceId === sourceId).reduce((sum, e) => sum + (amounts[e.id] ?? 0), 0)
-
-  // When several of the player's sources pile onto one creature (gang blocks, bipartite blocks,
-  // attacking bands) that creature appears as a target under multiple source rows. A single edge's
-  // amount then doesn't tell the whole story, so we surface the *combined* damage all the player's
-  // edges are assigning to that target and whether it collectively reaches lethal.
-  const targetEdgeCount = (targetId: EntityId) =>
-    myEdges.reduce((n, e) => (e.targetId === targetId ? n + 1 : n), 0)
-  const combinedOnTarget = (targetId: EntityId) =>
-    myEdges.reduce((sum, e) => (e.targetId === targetId ? sum + (amounts[e.id] ?? 0) : sum), 0)
 
   const ownsAnyEditable = decision.edges.some((e) => e.editableBy === playerId && e.maximum > 0)
 
@@ -229,13 +221,13 @@ export function CombatResolutionBoard({ decision }: { decision: CombatResolution
     const forced = sourceEdges.length === 1
     const amount = amounts[edge.id] ?? 0
     const isDrain = edge.isTrampleDrain
-    const atLethal = !isDrain && edge.lethal > 0 && amount >= edge.lethal
+    const atLethal = !isDrain && amount >= edge.lethal
     const arrow = isDrain ? 'trample →' : '→'
-    // Combined-damage hint: only meaningful when this creature is targeted by more than one of
-    // the player's edges (otherwise the per-edge amount already is the total).
-    const sharedTarget = !isDrain && targetEdgeCount(edge.targetId) > 1
-    const combined = sharedTarget ? combinedOnTarget(edge.targetId) : 0
-    const combinedAtLethal = sharedTarget && edge.lethal > 0 && combined >= edge.lethal
+    // When several sources pile onto one creature (gang blocks, attacking bands), the amount on one
+    // edge doesn't tell whether it is assigned lethal damage, which is what a trampler needs: show
+    // the total too. It counts what another player already assigned, though those rows aren't shown.
+    const combined = combinedDamage(decision, edge.targetId, amounts)
+    const sharedTarget = !isDrain && combined.sources > 1
     return (
       <div key={edge.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <span style={{ color: '#888', fontSize: responsive.fontSize.small, minWidth: 56, textAlign: 'right' }}>
@@ -255,8 +247,8 @@ export function CombatResolutionBoard({ decision }: { decision: CombatResolution
             </span>
           )}
           {sharedTarget && (
-            <span style={{ color: combinedAtLethal ? '#4ade80' : '#f59e0b', fontSize: responsive.fontSize.small, fontWeight: 600 }}>
-              combined: {combined}{edge.lethal > 0 ? ` / ${edge.lethal}` : ''}{combinedAtLethal ? ' ✓' : ''}
+            <span style={{ color: combined.lethal ? '#4ade80' : '#f59e0b', fontSize: responsive.fontSize.small, fontWeight: 600 }}>
+              combined: {combined.amount}{combined.lethalAt > 0 ? ` / ${combined.lethalAt}` : ''}{combined.lethal ? ' ✓' : ''}
             </span>
           )}
           {isDrain && (

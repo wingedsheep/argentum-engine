@@ -13418,7 +13418,10 @@ staticAbility {
   not strip — only the source losing its abilities ends it). Every lethal-damage read goes through
   `ProjectedState.lethalDamageThreshold` — the lethal-damage SBA (CR 704.5g), lethal damage in combat
   damage assignment (trample, CR 702.19b), and excess damage (CR 120.4a: `DamageUtils`, combat excess,
-  `EntityNumericProperty.ExcessMarkedDamage`, `TargetMarkedDamageExceedsToughness`). Under the rule a
+  `EntityNumericProperty.ExcessMarkedDamage`, `TargetMarkedDamageExceedsToughness`). What several sources
+  assign to one creature in a combat damage step is added up by `LethalDamageTally`: any of it from a source
+  with deathtouch is lethal for a trampler beside it too (CR 702.2c), and damage without deathtouch is
+  measured in full even for a deathtouch trampler. Under the rule a
   creature with 0 or less power still needs 1 damage marked; deathtouch and the 0-toughness SBA are
   unaffected.
 - `AssignCombatDamageAsUnblocked(filter = source(), optional = true)` — static: "you may have this creature assign its
