@@ -202,6 +202,14 @@ class ChoiceEffectsTest : RulesTest({
             }
             (yours + theirs).map { it.onBattlefield } shouldBe listOf(false, true, false, true)
         }
+        fact("only another one, from a player without any") {
+            val theirs = List(2) { opponent.controls(creature(1, 1)) }
+            you.does(Effects.Pipeline { destroy(secretlyChooseControlledAndOther(gather(Filter.Creature))) })
+            choose(theirs[0]) // you have none of your own
+            choose(theirs[1]) // they choose their own, and there is no other
+            decision shouldBe null
+            theirs.map { it.onBattlefield } shouldBe listOf(false, false)
+        }
         fact("an opponent guesses a number you chose, and you can't choose that one again") {
             val trap = you.controls(enchantment {
                 activatedAbility {
@@ -230,6 +238,25 @@ class ChoiceEffectsTest : RulesTest({
             chooseOption("1")
             chooseNumber(1)
             (trap.onBattlefield to opponent.life) shouldBe (false to 17)
+        }
+        fact("nothing once every number was used") {
+            val trap = you.controls(enchantment {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.ChooseOpponent() then Effects.SecretNumbers(
+                        minValue = 1, maxValue = Amount.Fixed(1), participants = listOf(Player.You, Player.ChosenOpponent),
+                        guessUnusedNumber = true, matchedEffect = gainLife(),
+                    )
+                }
+            })
+            you.activates(trap)
+            resolve()
+            chooseOption("1")
+            chooseNumber(1)
+            you.life shouldBe 21
+            you.activates(trap)
+            resolve()
+            (decision to you.life) shouldBe (null to 21)
         }
         val villainy = Effects.VillainousChoice(
             listOf(EffectChoice("Lose 1 life", Effects.LoseLife(1, EffectTarget.PlayerRef(Player.EachOpponent))),

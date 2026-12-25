@@ -93,6 +93,14 @@ class OnceEachTurnDiscountsTest : RulesTest({
             givePriorityTo(you)
             you.canCast(giant) shouldBe false
         }
+        fact("on your own turn only") {
+            you.controls(static(GrantAssist(duringYourTurnOnly = true)))
+            val trick = you.holds(instant("{2}{G}") { effect = gainLife() })
+            fun offered(): Boolean { you.addMana("{G}"); opponent.addMana("{2}"); givePriorityTo(you); return you.canCast(trick) }
+            offered() shouldBe true
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            offered() shouldBe false
+        }
         fact("with something for having been helped") {
             asksForHelp(GrantAssist(firstSpellOnly = true, duringYourTurnOnly = true, whenAssisted = gainLife()))
             chooseOption(1)

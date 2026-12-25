@@ -143,6 +143,14 @@ class PlayerReplacementTest : RulesTest({
             opponent.resolves(damageSpell(30), you)
             you.life shouldBe 1
         }
+        fact("never below 7 from damage, unless it was already") {
+            you.controls(replacing(LifeLossFloor(7)))
+            opponent.resolves(damageSpell(30), you)
+            you.life shouldBe 7
+            you.does(Effects.LoseLife(2, EffectTarget.Controller)) // losing life isn't damage
+            opponent.resolves(damageSpell(3), you)
+            you.life shouldBe 2
+        }
         fact("something else rather than 0") {
             you.controls(replacing(ReplaceLifeReductionToZero(Effects.SetLifeTotal(7))))
             opponent.resolves(damageSpell(30), you)

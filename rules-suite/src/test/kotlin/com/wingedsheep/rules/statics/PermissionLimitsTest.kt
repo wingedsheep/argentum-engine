@@ -47,6 +47,12 @@ class PermissionLimitsTest : RulesTest({
             you.controls(static(MayCastFromGraveyard(anything, playsLands = true)))
             you.plays(soil)
         }
+        fact("lands from any graveyard") {
+            val theirs = opponent.hasInGraveyard(land())
+            you.controls(static(MayCastFromGraveyard(anything, playsLands = true, fromAnyGraveyard = true)))
+            you.plays(theirs)
+            (theirs.onBattlefield to theirs.controller) shouldBe (true to you)
+        }
         fact("exiled afterwards, or whenever it leaves the stack") {
             for ((exile, zones) in listOf(CastThisWayExile.INSTEAD_OF_GRAVEYARD to listOf(Zone.EXILE, Zone.HAND), CastThisWayExile.ON_ANY_STACK_EXIT to listOf(Zone.EXILE, Zone.EXILE))) {
                 val spells = List(2) {

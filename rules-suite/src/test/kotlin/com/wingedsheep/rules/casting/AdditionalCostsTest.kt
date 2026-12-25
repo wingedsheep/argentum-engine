@@ -168,6 +168,14 @@ class AdditionalCostsTest : RulesTest({
             you.life shouldBe 24
             rider.zone shouldBe Zone.HAND
         }
+        rule("702.47a", "only onto a spell with the quality it names") {
+            val arcane = you.holds(instant("{5}", "Instant — Arcane", { splice("{1}") }) { effect = gainLife(3) })
+            val any = you.holds(instant("{5}", text = { keywordAbility(KeywordAbility.Splice(ManaCost.parse("{1}"), onto = null)) }) { effect = gainLife(5) })
+            illegal { you.casts(instant("{1}") { effect = gainLife(1) }, paying = "{2}") { copy(splicedCardIds = listOf(arcane.id)) } }
+            illegal { you.casts(creature(1, 1, cost = "{1}"), paying = "{2}") { copy(splicedCardIds = listOf(any.id)) } }
+            you.resolves(instant("{1}") { effect = gainLife(1) }, paying = "{2}") { copy(splicedCardIds = listOf(any.id)) }
+            you.life shouldBe 26
+        }
     }
 
     keyword("Gift") {

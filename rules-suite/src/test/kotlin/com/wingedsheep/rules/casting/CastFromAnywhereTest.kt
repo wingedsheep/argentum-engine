@@ -213,6 +213,16 @@ class CastFromAnywhereTest : RulesTest({
         castBy("a card found in a zone") {
             you.does(Effects.Pipeline { run(Effects.CastFromCollectionWithoutPayingCost(gather(CardSource.TopOfLibrary(Amount.Fixed(1))))) })
         }
+        rule("118.9", "a card with suspend, at once for its suspend cost") {
+            you.addMana("{1}")
+            val spell = you.holds(sorcery("{9}", text = { keywordAbility(KeywordAbility.suspend("{1}", 4)) }) { effect = gainLife() })
+            you.does(Effects.Pipeline { run(Effects.CastForSuspendCost(chooseUpTo(1, gather(Zone.HAND), filter = Filter.Any.withKeyword(Keyword.SUSPEND)))) })
+            choose(spell)
+            if (decision is YesNoDecision) yes()
+            resolve()
+            you.life shouldBe 21
+            (spell.inGraveyard to you.floatingMana) shouldBe (true to 0)
+        }
         castBy("a card found, for its cost") {
             you.addMana("{9}")
             you.does(Effects.Pipeline { run(Effects.CastFromCollection(gather(CardSource.TopOfLibrary(Amount.Fixed(1))))) })
@@ -272,6 +282,7 @@ class CastFromAnywhereTest : RulesTest({
         form("as an Adventure", creature(2, 1, cost = "{5}") {
             adventure("Errand") { manaCost = "{1}"; typeLine = "Sorcery — Adventure"; spell { castOnlyIf(withATreasure); effect = gainLife() } }
         }, Seat::holds, "{1}") { { copy(faceIndex = 0) } }
+        form("disturbed", CardDefinition.doubleFacedCreature(creature(1, 1, cost = "{5}") { disturb("{1}"); spell { castOnlyIf(withATreasure) } }, creature(3, 2, cost = "")), Seat::hasInGraveyard, "{1}") { via(AlternativeCostType.DISTURB) }
         form("dashed", creature(3, 1, cost = "{5}") { dash = "{1}"; spell { castOnlyIf(withATreasure) } }, Seat::holds, "{1}") { via(AlternativeCostType.DASH) }
         form("conspired", sorcery("{R}", text = { keywordAbility(KeywordAbility.Conspire) }) { castOnlyIf(withATreasure); effect = gainLife() }, Seat::holds, "{R}") {
             val red = List(2) { you.controls(creature(1, 1, cost = "{R}")).id }

@@ -25,6 +25,13 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 class TriggerLimitsTest : RulesTest({
 
     section("What its target may be") {
+        fact("another card in the graveyard than itself") {
+            val ghoul = you.controls(creature(1, 1) {
+                triggeredAbility { trigger = Triggers.self.dies(); effect = Effects.Move(target(TargetFilter.CreatureInYourGraveyard.other()), Zone.HAND) }
+            })
+            you.does(ghoul) { Effects.Destroy(it) }
+            (ghoul.inGraveyard to decision) shouldBe (true to null)
+        }
         rule("603.3d", "another card in the graveyard than the one that caused it") {
             you.controls(enchantment {
                 triggeredAbility {

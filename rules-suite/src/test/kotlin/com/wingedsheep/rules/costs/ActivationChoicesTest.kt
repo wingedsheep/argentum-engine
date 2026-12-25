@@ -131,6 +131,23 @@ class ActivationChoicesTest : RulesTest({
             repeat(2) { you.controls(bear) }
             you.activates(codex, paying = "{1}")
         }
+        fact("for something about its second target") {
+            val pit = you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Mana("{4}")
+                    val mine = target(TargetFilter.CreatureYouControl)
+                    val theirs = target(TargetFilter.CreatureOpponentControls)
+                    genericCostReduction = DynamicAmounts.targetPower(1)
+                    effect = Effects.Fight(mine, theirs)
+                }
+            })
+            val champion = you.controls(creature(1, 9))
+            val (small, large) = opponent.controls(creature(1, 9)) to opponent.controls(creature(3, 9))
+            illegal { you.activates(pit, champion, small, paying = "{1}") }
+            you.activates(pit, champion, large, paying = "{1}")
+            resolve()
+            champion.damage shouldBe 3
+        }
         fact("under a condition") {
             val codex = you.controls(artifact { activatedAbility { cost = Costs.Mana("{3}"); costsLessIf("{2}", Conditions.YouControl(Filter.Creature)); effect = gainLife() } })
             illegal { you.activates(codex, paying = "{1}") }
