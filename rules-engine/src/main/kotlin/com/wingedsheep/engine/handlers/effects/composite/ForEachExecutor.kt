@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.composite
 
+import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.handlers.effects.damage.DealDamageExecutor
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.core.EffectResult
@@ -488,6 +489,10 @@ class ForEachExecutor(
      */
     private fun readSourceColors(state: GameState, entityId: EntityId): Set<String> {
         if (state.getEntity(entityId)?.get<CardComponent>() == null) return emptySet()
+        // A spell cast face down is colorless (CR 708.2), and its colors would give the card away.
+        if (entityId !in state.getBattlefield() &&
+            state.spellOrLastKnown(entityId)?.get<SpellOnStackComponent>()?.castFaceDown == true
+        ) return emptySet()
         return state.projectedState.colorsOf(entityId)
     }
 

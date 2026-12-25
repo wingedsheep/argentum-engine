@@ -64,32 +64,45 @@ function CoinFlipAnimationCard({
   }
 
   const won = animation.won
+  // Green is good for the viewer: an opponent losing their flip reads LOST, in green.
+  const good = won === null ? null : animation.isOpponent ? !won : won
   const ignored = animation.ignored === true
 
   // An ignored coin is shown greyed out: it was really flipped, but nothing read its result, so it
   // must not read as a win or a loss the player actually got.
   const glowColor = ignored
     ? 'rgba(148, 163, 184, 0.35)'
-    : won
-      ? 'rgba(34, 197, 94, 0.5)'
-      : 'rgba(239, 68, 68, 0.5)'
-  const borderColor = ignored ? '#64748b' : won ? '#22c55e' : '#ef4444'
+    : good === null
+      ? 'rgba(234, 179, 8, 0.5)'
+      : good
+        ? 'rgba(34, 197, 94, 0.5)'
+        : 'rgba(239, 68, 68, 0.5)'
+  const borderColor = ignored ? '#64748b' : good === null ? '#ca8a04' : good ? '#22c55e' : '#ef4444'
   const bgColor = ignored
     ? 'rgba(100, 116, 139, 0.12)'
-    : won
-      ? 'rgba(34, 197, 94, 0.15)'
-      : 'rgba(239, 68, 68, 0.15)'
-  const textColor = ignored ? '#94a3b8' : won ? '#4ade80' : '#f87171'
-  const resultText = ignored ? (won ? 'HEADS' : 'TAILS') : won ? 'WON' : 'LOST'
+    : good === null
+      ? 'rgba(234, 179, 8, 0.15)'
+      : good
+        ? 'rgba(34, 197, 94, 0.15)'
+        : 'rgba(239, 68, 68, 0.15)'
+  const textColor = ignored ? '#94a3b8' : good === null ? '#facc15' : good ? '#4ade80' : '#f87171'
+  const resultText = ignored || won === null ? (animation.heads ? 'HEADS' : 'TAILS') : won ? 'WON' : 'LOST'
   const label = ignored
     ? `${animation.sourceName} — Ignored`
-    : `${animation.sourceName} — Coin flip ${won ? 'won' : 'lost'}`
+    : won === null
+      ? `${animation.sourceName} — Coin flip`
+      : `${animation.sourceName} — ${animation.isOpponent ? 'Opponent’s coin' : 'Coin'} flip ${won ? 'won' : 'lost'}`
 
   // Fan a simultaneous batch out horizontally so two coins from one Krark's Thumb flip do not land
   // on top of each other. A lone coin keeps the centred position it has always had.
   const laneCount = animation.laneCount ?? 1
   const laneIndex = animation.laneIndex ?? 0
-  const laneSpacing = 170
+  // One coin per age counter can outgrow the screen, so a long row closes up and its coins shrink.
+  const laneSpacing = Math.min(170, (window.innerWidth - 40) / laneCount)
+  const coinSize = laneCount > 1 ? Math.min(120, laneSpacing - 8) : 120
+  // Too narrow for a label per coin: they share one, on the middle coin.
+  const sharedLabel = laneCount > 1 && laneSpacing < 100
+  const showLabel = !sharedLabel || laneIndex === Math.floor((laneCount - 1) / 2)
   const laneOffset = (laneIndex - (laneCount - 1) / 2) * laneSpacing
 
   return (
@@ -122,8 +135,9 @@ function CoinFlipAnimationCard({
       {/* Coin circle */}
       <div
         style={{
-          width: 120,
-          height: 120,
+          width: coinSize,
+          height: coinSize,
+          flexShrink: 0,
           borderRadius: '50%',
           border: `3px solid ${borderColor}`,
           backgroundColor: bgColor,
@@ -136,10 +150,10 @@ function CoinFlipAnimationCard({
         <span
           style={{
             color: textColor,
-            fontSize: ignored ? 22 : 28,
+            fontSize: ((ignored || won === null ? 22 : 28) * coinSize) / 120,
             fontWeight: 800,
             fontFamily: 'Impact, sans-serif',
-            letterSpacing: 2,
+            letterSpacing: coinSize < 80 ? 0 : 2,
             textShadow: `0 0 10px ${glowColor}`,
           }}
         >
@@ -148,20 +162,25 @@ function CoinFlipAnimationCard({
       </div>
 
       {/* Source label */}
-      <div
+      {showLabel && <div
         style={{
-          backgroundColor: `${borderColor}dd`,
+          backgroundColor: sharedLabel ? '#475569dd' : `${borderColor}dd`,
           color: '#fff',
-          padding: '4px 12px',
           borderRadius: 4,
           fontSize: 13,
           fontWeight: 600,
-          whiteSpace: 'nowrap',
+          // In a row of coins the label wraps inside its own lane instead of running over the next one.
+          whiteSpace: laneCount > 1 && !sharedLabel ? 'normal' : 'nowrap',
+          maxWidth: laneCount > 1 && !sharedLabel ? laneSpacing - 10 : undefined,
+          boxSizing: 'border-box',
+          padding: '4px 12px',
+          ...(sharedLabel ? { position: 'absolute' as const, top: '100%', marginTop: 8 } : {}),
+          textAlign: 'center',
           boxShadow: '0 2px 8px rgba(0, 0, 0, 0.5)',
         }}
       >
-        {label}
-      </div>
+        {sharedLabel ? `${animation.sourceName} — ${animation.isOpponent ? 'Opponent’s coin' : 'Coin'} flips` : label}
+      </div>}
     </div>
   )
 }

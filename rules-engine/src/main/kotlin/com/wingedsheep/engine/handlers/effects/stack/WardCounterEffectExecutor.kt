@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.stack
 
+import com.wingedsheep.engine.mechanics.mana.pickOptions
 import com.wingedsheep.engine.state.LifePaymentPurpose
 
 import com.wingedsheep.engine.core.suspendForDecision
@@ -14,7 +15,6 @@ import com.wingedsheep.engine.core.DecisionContext
 import com.wingedsheep.engine.core.WardCostChoiceContinuation
 import com.wingedsheep.engine.core.DecisionPhase
 import com.wingedsheep.engine.core.EffectResult
-import com.wingedsheep.engine.mechanics.mana.directTapOption
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.core.SelectManaSourcesDecision
 import com.wingedsheep.engine.core.WaterbendPermanentChoice
@@ -32,7 +32,7 @@ import com.wingedsheep.sdk.scripting.CompelledAction
 import com.wingedsheep.engine.mechanics.mana.CostCalculator
 import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
-import com.wingedsheep.engine.mechanics.mana.isSatisfiedBy
+import com.wingedsheep.engine.mechanics.mana.sourcesForPicking
 import com.wingedsheep.engine.legalactions.TapForGenericPermanentData
 import com.wingedsheep.engine.mechanics.mana.TapForGeneric
 import com.wingedsheep.engine.legalactions.utils.CostEnumerationUtils
@@ -763,9 +763,8 @@ class WardCounterEffectExecutor(
             }
 
             val paymentContext = SpellPaymentContext.forResolutionCost(manaCost)
-            val sources = manaSolver.findAvailableManaSources(state, payingPlayerId, paymentContext)
-                .filter { it.restriction?.isSatisfiedBy(paymentContext) != false }
-            val sourceOptions = sources.mapNotNull { it.directTapOption() }
+            val sources = manaSolver.sourcesForPicking(state, payingPlayerId, paymentContext)
+            val sourceOptions = sources.pickOptions()
 
             val solution = manaSolver.solve(state, payingPlayerId, manaCost, spellContext = paymentContext)
             val autoPaySuggestion = solution?.sources?.map { it.entityId } ?: emptyList()

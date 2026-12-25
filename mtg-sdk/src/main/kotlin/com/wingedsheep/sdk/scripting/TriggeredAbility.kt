@@ -176,6 +176,12 @@ data class TriggeredAbility(
      * backup ability too (CR 707.2 — the copy copies the ability's text).
      */
     val isBackup: Boolean = false,
+    /**
+     * "This ability still resolves if its target becomes illegal" (Gilded Drake): an exception to
+     * CR 608.2b, under which an ability all of whose targets are illegal doesn't resolve. The
+     * illegal target is still not affected, so a part of [effect] that reads it does nothing.
+     */
+    val resolvesWithIllegalTargets: Boolean = false,
     /** Optional human-readable description that overrides the auto-generated one. */
     val descriptionOverride: String? = null
 ) : TextReplaceable<TriggeredAbility> {
@@ -296,6 +302,7 @@ data class TriggeredAbility(
             effectOncePerTurn: Boolean = false,
             triggersOnce: Boolean = false,
             isBackup: Boolean = false,
+            resolvesWithIllegalTargets: Boolean = false,
             descriptionOverride: String? = null,
             id: AbilityId = AbilityId.next(),
         ): TriggeredAbility =
@@ -316,6 +323,7 @@ data class TriggeredAbility(
                 effectOncePerTurn = effectOncePerTurn,
                 triggersOnce = triggersOnce,
                 isBackup = isBackup,
+                resolvesWithIllegalTargets = resolvesWithIllegalTargets,
                 descriptionOverride = descriptionOverride
             )
 
@@ -338,6 +346,7 @@ data class TriggeredAbility(
             effectOncePerTurn: Boolean = false,
             triggersOnce: Boolean = false,
             isBackup: Boolean = false,
+            resolvesWithIllegalTargets: Boolean = false,
             descriptionOverride: String? = null,
             id: AbilityId = AbilityId.next(),
         ): TriggeredAbility = create(
@@ -356,6 +365,7 @@ data class TriggeredAbility(
             effectOncePerTurn = effectOncePerTurn,
             triggersOnce = triggersOnce,
             isBackup = isBackup,
+            resolvesWithIllegalTargets = resolvesWithIllegalTargets,
             descriptionOverride = descriptionOverride,
             id = id,
         )

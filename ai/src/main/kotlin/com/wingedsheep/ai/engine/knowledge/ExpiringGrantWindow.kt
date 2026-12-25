@@ -38,6 +38,7 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality
 import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.ActivationRestriction
@@ -743,6 +744,13 @@ internal object ExpiringGrantWindow {
         /** The spell is an instant: a hexproof grant can wait for a target — see [nothingCanSpend]. */
         canWaitForATarget: Boolean = false,
     ): Boolean = effects.isNotEmpty() && effects.all { effect ->
+        // A one-turn grant is fixed to the permanents present at resolution. A tapped land can
+        // still pay a sacrifice cost. A land played afterwards cannot use this grant.
+        if (effect is GrantActivatedAbilityToGroupEffect && grantsSacrificeForMana(effect)) {
+            val members = groupMembers(state, state.projectedState, playerId, effect.filter, null, intents,
+                creaturesOnly = false) ?: return@all false
+            return@all members.none { SacrificeCostLegality.canSacrificeForCost(state, it) }
+        }
         if (effect is CantBlockGroupEffect && effect.duration == Duration.EndOfTurn &&
             isPlainBattlefieldGroup(effect.filter)
         ) {
@@ -1170,6 +1178,10 @@ internal object ExpiringGrantWindow {
         isPlainBattlefieldGroup(group) && group.baseFilter.anyOf.isEmpty() &&
             group.baseFilter.controllerPredicate == ControllerPredicate.ControlledByYou
 
+    private fun grantsSacrificeForMana(effect: GrantActivatedAbilityToGroupEffect): Boolean =
+        effect.duration == Duration.EndOfTurn && isOurPlainGroup(effect.filter) &&
+            effect.ability.isManaAbility && effect.ability.cost == AbilityCost.SacrificeSelf
+
     private fun isPlainNamedGroup(group: GroupFilter): Boolean =
         isPlainBattlefieldGroup(group) && group.baseFilter.anyOf.isEmpty() && group.baseFilter.controllerPredicate == null &&
             group.baseFilter.cardPredicates.any { it is com.wingedsheep.sdk.scripting.predicates.CardPredicate.NameEquals }
@@ -1319,6 +1331,7 @@ internal object ExpiringGrantWindow {
      * Read only by the AI card-reading audit (`just ai-reading-audit`); nothing decides on it.
      */
     fun hasExpiringReading(effect: Effect, creatureGrants: Boolean, source: CardDefinition? = null): Boolean {
+        if (effect is GrantActivatedAbilityToGroupEffect && grantsSacrificeForMana(effect)) return true
         if (!creatureGrants && effect is CantBlockGroupEffect && effect.duration == Duration.EndOfTurn &&
             isPlainBattlefieldGroup(effect.filter)
         ) return true
@@ -2166,6 +2179,14 @@ internal object ExpiringGrantWindow {
                 // Formation): the body runs once per declared target, each seeing it as
                 // `ContextTarget(0)`, so every chosen target gets the same grant — read as the
                 // single-target grant over all of them, the spell's chosen targets [affectedBy] reads.
+                // The named equivalent of the targets loop binds each chosen object as
+                // IterationEntity. Keep the group name when mapping a grant back to its slot.
+                leaf is ForEachEffect && leaf.space is IterationSpace.TargetsOf -> {
+                    val body = expiringPayoffs(leaf.body, readShrinks, source = source) ?: return null
+                    if (body.any { it.target != EffectTarget.IterationEntity }) return null
+                    val group = (leaf.space as IterationSpace.TargetsOf).group
+                    payoffs += body.map { it.copy(target = EffectTarget.BoundVariable(group)) }
+                }
                 leaf is ForEachEffect && leaf.space == IterationSpace.Targets -> {
                     val body = expiringPayoffs(leaf.body, readShrinks, source = source) ?: return null
                     if (body.any { it.target != EffectTarget.ContextTarget(0) }) return null

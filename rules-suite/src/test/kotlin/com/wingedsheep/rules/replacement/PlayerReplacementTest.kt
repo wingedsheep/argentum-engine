@@ -57,6 +57,18 @@ class PlayerReplacementTest : RulesTest({
             you.does(walker) { Effects.AddCounters(CounterType.LOYALTY, 1, it) }
             walker.counters(CounterType.LOYALTY) shouldBe 6
         }
+        rule("614.1a", "twice as many from effects, but not from counters put on as a cost") {
+            you.controls(replacing(ScaleCounterPlacement(
+                appliesTo = EventPattern.CounterPlacementEvent(counterType = null, recipient = Recipient.PermanentYouControl), effectsOnly = true,
+            )))
+            val bear = you.controls(bear)
+            you.does(bear) { Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, it, asCost = true) }
+            bear.counters() shouldBe 1
+            you.does(bear) { Effects.AddDynamicCounters(CounterType.PLUS_ONE_PLUS_ONE, Amount.Fixed(2), it, asCost = true) }
+            bear.counters() shouldBe 3
+            you.does(bear) { Effects.AddDynamicCounters(CounterType.PLUS_ONE_PLUS_ONE, Amount.Fixed(2), it) }
+            bear.counters() shouldBe 7
+        }
     }
 
     section("Tokens") {

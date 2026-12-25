@@ -29,6 +29,13 @@ class ChanceAndChoiceTriggersTest : RulesTest({
         fires("once for a coin, won or lost", Triggers.or(Triggers.you.flipsCoin(won = true), Triggers.you.flipsCoin(won = false))) {
             you.does(Effects.FlipCoin())
         }
+        fires("whenever you flip a coin, though it only came up heads or tails", Triggers.you.flipsCoin()) { you.does(Effects.FlipCoinHeadsOrTails()) }
+        rule("705.2", "nobody wins or loses a coin that only came up heads or tails") {
+            for (won in listOf(true, false)) you.controls(enchantment { countsEach(Triggers.you.flipsCoin(won = won)) })
+            you.does(Effects.FlipCoinHeadsOrTails(headsEffect = gainLife(), tailsEffect = gainLife()))
+            resolve()
+            (you.life to you.counters(CounterType.ENERGY)) shouldBe (21 to 0)
+        }
         fires("whenever you choose at random", Triggers.you.makesRandomChoice()) {
             repeat(2) { you.holds(land()) }
             you.does(Effects.Pipeline { discard(chooseRandom(1, gather(Zone.HAND))) })

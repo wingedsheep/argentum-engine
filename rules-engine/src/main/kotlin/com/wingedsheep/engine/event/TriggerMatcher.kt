@@ -607,7 +607,7 @@ class TriggerMatcher(
                 event.randomChoice && matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId)
             is EventPattern.CoinFlippedEvent ->
                 event is com.wingedsheep.engine.core.CoinFlipEvent && !event.ignored &&
-                    (trigger.won == null || trigger.won == event.won) &&
+                    (trigger.won == null || if (trigger.won == true) event.won else event.lost) &&
                     matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId)
             is EventPattern.DieRolledEvent -> matchesDieRolledEvent(trigger, event, sourceId, controllerId, state)
             is EventPattern.KeywordCostPaidEvent -> matchesKeywordCostPaidEvent(trigger, binding, event, sourceId, controllerId, state)

@@ -290,6 +290,8 @@ class DamageCalculator(
                 if (effect !is PreventDamage) continue
                 // A "you may prevent" depends on its controller's answer; don't over-assign for it.
                 if (effect.optional) continue
+                // Nor is it known which recipient a pooled prevention will be spent on.
+                if (effect.pooledPerSource) continue
 
                 val damageEvent = effect.appliesTo
                 if (damageEvent !is com.wingedsheep.sdk.scripting.EventPattern.DamageEvent) continue

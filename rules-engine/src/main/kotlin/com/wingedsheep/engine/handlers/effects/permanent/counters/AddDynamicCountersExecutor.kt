@@ -49,7 +49,7 @@ class AddDynamicCountersExecutor(
 
         val modifiedCount = ReplacementEffectUtils.applyCounterPlacementModifiers(
             state, targetId, counterType, count, placerId = context.controllerId,
-            predicateEvaluator = amountEvaluator.predicates, byEffect = true
+            predicateEvaluator = amountEvaluator.predicates, byEffect = !effect.asCost
         )
 
         // Every placement was replaced away (a capped player already locked out this turn, or a

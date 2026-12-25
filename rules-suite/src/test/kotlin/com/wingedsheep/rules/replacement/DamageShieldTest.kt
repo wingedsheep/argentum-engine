@@ -276,4 +276,150 @@ class DamageShieldTest : RulesTest({
             (it.damage to it.counters(CounterType.CHARGE)) shouldBe (2 to 3)
         }
     }
+
+    section("Preventing an amount of each creature's combat damage to you and your creatures") {
+        fun cover(amount: Int) = PreventDamage(
+            Amount.Fixed(amount), pooledPerSource = true, appliesTo = EventPattern.DamageEvent(
+                recipient = Recipient.AnyOf(listOf(Recipient.You, Recipient.CreatureYouControl)),
+                source = Filter.Creature, damageType = DamageType.Combat,
+            ),
+        )
+
+        /** Answers each question about "n damage" with how much of it to prevent. */
+        fun Game.divide(vararg shares: Pair<Int, Int>) {
+            advanceToDecision()
+            val left = shares.toMap().toMutableMap()
+            while (decision is ChooseNumberDecision && left.values.sum() > 0) {
+                val asked = pending<ChooseNumberDecision>()
+                asked.playerId shouldBe you.id
+                val damage = left.keys.single { "'s $it damage" in asked.prompt }
+                chooseNumber(left.remove(damage)!!)
+            }
+        }
+
+        /** The opponent's 9/9 trampler assigns 3 and 2 to your blockers and 4 to you. */
+        fun Game.trample(vararg keywords: Keyword): List<Obj> {
+            val rhino = opponent.controls(creature(9, 9, Keyword.TRAMPLE, *keywords))
+            val big = you.controls(creature(0, 3))
+            val small = you.controls(creature(0, 2))
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            attack(rhino)
+            block(big to rhino, small to rhino)
+            assign(rhino to big to 3, rhino to small to 2, rhino to you to 4)
+            return listOf(big, small)
+        }
+
+        rule("615.10", "applies to every creature separately, without a question") {
+            you.controls(replacing(cover(2)))
+            val attackers = listOf(1, 4).map { opponent.controls(creature(it, it)) }.toTypedArray()
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            attack(*attackers)
+            combatDamage()
+            you.life shouldBe 18
+        }
+        rule("615.10", "applies in both combat damage steps") {
+            you.controls(replacing(cover(2)))
+            val attacker = opponent.controls(creature(3, 3, Keyword.DOUBLE_STRIKE))
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            attack(attacker)
+            combatDamage()
+            you.life shouldBe 18
+        }
+        fact("is divided by you among everything a creature damages, before any damage is dealt") {
+            you.controls(replacing(cover(3)))
+            val (big, small) = trample()
+            pending<ChooseNumberDecision>()
+            (you.life to big.damage) shouldBe (20 to 0)
+            divide(3 to 1, 2 to 0, 4 to 2)
+            listOf(big.damage, small.zone, you.life) shouldBe listOf(2, Zone.GRAVEYARD, 18)
+        }
+        fact("can all be spent on one recipient") {
+            you.controls(replacing(cover(3)))
+            val (big, small) = trample()
+            divide(3 to 0, 2 to 0, 4 to 3)
+            listOf(big.zone, small.zone, you.life) shouldBe listOf(Zone.GRAVEYARD, Zone.GRAVEYARD, 19)
+        }
+        fact("needs no division when it covers all the damage") {
+            you.controls(replacing(cover(9)))
+            val (big, small) = trample()
+            combatDamage()
+            listOf(big.damage, small.damage, you.life) shouldBe listOf(0, 0, 20)
+        }
+        fact("needs no division when something else prevents all the damage") {
+            you.controls(replacing(cover(3)))
+            you.controls(replacing(PreventDamage(appliesTo = EventPattern.DamageEvent(damageType = DamageType.Combat))))
+            val (big, small) = trample()
+            combatDamage()
+            listOf(big.damage, small.damage, you.life) shouldBe listOf(0, 0, 20)
+        }
+        fact("reduces what blockers deal to your attackers, together for one that blocks two") {
+            you.controls(replacing(cover(3)))
+            val attackers = List(2) { you.controls(creature(1, 9)) }
+            val blocker = opponent.controls(creature(6, 9) { staticAbility { ability = CanBlockAnyNumber() } })
+            attack(*attackers.toTypedArray())
+            block(blocker to attackers[0], blocker to attackers[1])
+            assign(blocker to attackers[0] to 4, blocker to attackers[1] to 2)
+            divide(4 to 2, 2 to 1)
+            attackers.map { it.damage } shouldBe listOf(2, 1)
+            combatDamage()
+            blocker.damage shouldBe 2
+        }
+        fact("leaves noncombat damage alone") {
+            you.controls(replacing(cover(3)))
+            val pinger = opponent.controls(creature(2, 2))
+            opponent.does(pinger, you) { a, p -> Effects.DealDamage(2, p, damageSource = a) }
+            you.life shouldBe 18
+        }
+        rule("615.12", "does nothing against damage that can't be prevented") {
+            you.controls(replacing(cover(3)))
+            you.controls(replacing(DamageCantBePrevented()))
+            val (big, small) = trample()
+            combatDamage()
+            listOf(big.zone, small.zone, you.life) shouldBe listOf(Zone.GRAVEYARD, Zone.GRAVEYARD, 16)
+        }
+        rule("616.1f", "applies once for each such effect") {
+            you.controls(replacing(cover(1)))
+            you.controls(replacing(cover(2)))
+            val attackers = listOf(2, 5).map { opponent.controls(creature(it, it)) }.toTypedArray()
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            attack(*attackers)
+            combatDamage()
+            you.life shouldBe 18
+        }
+        rule("616.1f", "divides each such effect on its own") {
+            repeat(2) { you.controls(replacing(cover(1))) }
+            val (_, small) = trample()
+            divide(3 to 0, 2 to 1)
+            divide(3 to 0, 1 to 0, 4 to 1)
+            (small.damage to you.life) shouldBe (1 to 17)
+        }
+        rule("616.1", "is ordered by you against another prevention on one of the recipients") {
+            you.controls(replacing(cover(3)))
+            you.controls(replacing(PreventDamage(Amount.Fixed(1), appliesTo = EventPattern.DamageEvent(recipient = Recipient.You))))
+            val (big, _) = trample()
+            pending<ChooseOptionDecision>().playerId shouldBe you.id
+            chooseOption("prevent 1 damage")
+            // Trample's 4 to you is 3 now, like the damage to the bigger blocker.
+            while (decision is ChooseNumberDecision) chooseNumber(if ("to you" in pending<ChooseNumberDecision>().prompt) 3 else 0)
+            (big.zone to you.life) shouldBe (Zone.GRAVEYARD to 20)
+        }
+        rule("614.5", "isn't applied again to damage redirected to you afterwards") {
+            you.controls(replacing(cover(2)))
+            val guard = you.controls(creature(0, 9) { replacementEffect(RedirectDamage(EffectTarget.Controller, EventPattern.DamageEvent(recipient = Recipient.Self))) })
+            val attacker = opponent.controls(creature(5, 5))
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            attack(attacker)
+            block(guard to attacker)
+            advanceToDecision()
+            chooseOption("prevent")
+            combatDamage()
+            (guard.damage to you.life) shouldBe (0 to 17)
+        }
+        fact("prevents nothing at 0") {
+            you.controls(replacing(cover(0)))
+            val (big, small) = trample()
+            combatDamage()
+            listOf(big.zone, small.zone, you.life) shouldBe listOf(Zone.GRAVEYARD, Zone.GRAVEYARD, 16)
+        }
+    }
 })

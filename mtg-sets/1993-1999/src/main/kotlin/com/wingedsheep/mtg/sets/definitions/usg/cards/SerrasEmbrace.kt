@@ -39,7 +39,7 @@ val SerrasEmbrace = card("Serra's Embrace") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "47"
         artist = "Terese Nielsen"
-        flavorText = "\"Lifted beyond herself, for that battle Brindri was an angel of light and fury.\"\n—Song of All, canto 524"
+        flavorText = "\"Lifted beyond herself, for that battle Brindri was an angel of light and fury.\"\n—*Song of All*, canto 524"
         imageUri = "https://cards.scryfall.io/normal/front/1/4/145c3ebd-7a67-4606-8427-f3b91ab26b84.jpg"
     }
 }

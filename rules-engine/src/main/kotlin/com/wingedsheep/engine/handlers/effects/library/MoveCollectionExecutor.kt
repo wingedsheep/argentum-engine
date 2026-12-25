@@ -1388,6 +1388,10 @@ class MoveCollectionExecutor(
             }
         }
 
+        if (destZone == Zone.LIBRARY && destination.placement != ZonePlacement.Shuffled) {
+            newState = newState.keepLibraryTopGrantsSince(state)
+        }
+
         // Handle shuffled placement — shuffle every affected library once after all cards are placed.
         // Per-card owner routing means a single MoveCollection can deposit cards in multiple libraries
         // (e.g., target opponent shuffles permanents they control but don't own).

@@ -23,7 +23,7 @@ export function PlayerTargetingUI({
   return (
     <DraggableBanner className={styles.sideBannerTarget}>
       <div className={styles.bannerTitle}>
-        Choose Target
+        Choose a Player
       </div>
       <div className={styles.prompt}>
         {decision.prompt}

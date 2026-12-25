@@ -582,6 +582,7 @@ class BeginningPhaseManager(
         // "untap each creature that became tapped for the first time this turn" filter that matched
         // everything would untap the whole board.
         StatePredicate.BecameTappedOnlyOnceThisTurn -> false
+        is StatePredicate.CanReceiveCounter -> projected.canReceiveCounters(entityId, predicate.counterType)
         is StatePredicate.HasCounter -> {
             val countersComponent = container.get<CountersComponent>()
             countersComponent != null && countersComponent.getCount(predicate.counterType) >= predicate.minCount

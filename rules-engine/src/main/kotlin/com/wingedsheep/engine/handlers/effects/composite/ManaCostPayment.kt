@@ -13,11 +13,16 @@ import com.wingedsheep.engine.mechanics.mana.TapForManaRiders
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
+import com.wingedsheep.engine.mechanics.mana.SpentMana
+import com.wingedsheep.engine.mechanics.mana.payPartialRewarding
+import com.wingedsheep.engine.mechanics.mana.solveRewarding
+import com.wingedsheep.engine.mechanics.mana.spentMana
 import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.engine.mechanics.mana.ManaSource
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
+import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.model.EntityId
 
@@ -32,6 +37,9 @@ import com.wingedsheep.sdk.model.EntityId
  * The payment is judged against [paymentContext]: restricted mana pays it only when its restriction
  * admits a cost of these symbols ("costs that contain {C}"). A caller whose printed cost says more than
  * [cost] does — it is a cumulative upkeep, or [cost] is a chosen {X} — passes its own.
+ *
+ * [rewardedColors] pay the generic part first ([rewardingVariants]). The mana spent is published as
+ * [EffectResult.updatedManaPaid].
  */
 fun payManaCostFromPool(
     state: GameState,
@@ -41,6 +49,7 @@ fun payManaCostFromPool(
     predicateEvaluator: PredicateEvaluator,
     effectExecutor: (GameState, Effect, EffectContext) -> EffectResult,
     paymentContext: SpellPaymentContext = SpellPaymentContext.forResolutionCost(cost),
+    rewardedColors: Set<Color> = emptySet(),
 ): EffectResult {
     val playerEntity = state.getEntity(player)
         ?: return EffectResult.error(state, "Paying player not found")
@@ -61,14 +70,14 @@ fun payManaCostFromPool(
         snowColorless = manaPoolComponent.snowColorless
     ).withSpendingColors(state, player)
 
-    val partialResult = manaPool.payPartial(cost, paymentContext)
+    val partialResult = manaPool.payPartialRewarding(cost, paymentContext, rewardedColors)
     val remainingCost = partialResult.remainingCost
     var currentState = state
     val events = mutableListOf<GameEvent>()
 
     val solution = if (remainingCost.isEmpty()) null else
         ManaSolver(cardRegistry, predicateEvaluator = predicateEvaluator)
-            .solve(currentState, player, remainingCost, spellContext = paymentContext)
+            .solveRewarding(currentState, player, remainingCost, paymentContext, rewardedColors)
             ?: return EffectResult.error(state, "Cannot pay mana cost")
     if (solution != null) {
         for (source in solution.sources) {
@@ -103,8 +112,9 @@ fun payManaCostFromPool(
 
     // The solver paid what the floating mana didn't, counting everything its sources make (a land's
     // second mana, an Aura's bonus). Only what it left over still has to reach the pool.
-    val newPool = if (solution != null) partialResult.newPool else manaPool.pay(cost, paymentContext)
-        ?: return EffectResult.error(state, "Cannot pay mana cost")
+    val newPool = if (solution != null || rewardedColors.isNotEmpty()) partialResult.newPool
+        else manaPool.pay(cost, paymentContext) ?: return EffectResult.error(state, "Cannot pay mana cost")
+    val spent = SpentMana.between(manaPool, newPool) + (solution?.spentMana(state) ?: SpentMana())
 
     currentState = currentState.updateEntity(player) { container ->
         container.with(
@@ -123,7 +133,7 @@ fun payManaCostFromPool(
         )
     }
 
-    return EffectResult.success(currentState, events)
+    return EffectResult.success(currentState, events).copy(updatedManaPaid = spent)
 }
 
 /**

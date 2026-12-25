@@ -50,6 +50,8 @@ data class EffectResult(
      * pause reports the moves made before it. Merged with any the caller authorises from [events].
      */
     val updatedPermittedMoves: List<com.wingedsheep.engine.handlers.PermittedObjectMove> = emptyList(),
+    /** The mana this step spent on a cost it asked for; see [com.wingedsheep.engine.handlers.PipelineState.manaPaid]. */
+    val updatedManaPaid: com.wingedsheep.engine.mechanics.mana.SpentMana? = null,
 ) {
     /** The rejection's message, or null when the effect was not rejected. */
     val error: String? get() = (outcome as? Outcome.Rejected)?.reason?.message

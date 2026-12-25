@@ -958,14 +958,19 @@ data class SelectManaSourcesDecision(
      * set it, and the client shows its Mana | 2 Life toggles only when it is set.
      */
     val phyrexianLifePayable: Boolean = false,
+    /**
+     * Set when the engine checked that auto-pay can pay this, which [autoPaySuggestion] can't always
+     * show: floating mana may cover it all, or auto-pay may need a source that can't be picked.
+     */
+    val autoPaySucceeds: Boolean = false,
 ) : PendingDecision {
     /**
-     * Whether `autoPay = true` can pay this: the solver found sources, the whole cost goes to
+     * Whether `autoPay = true` can pay this: it was checked ([autoPaySucceeds]), the solver found sources, the whole cost goes to
      * life (Norn's Annex's {W/P} with no white source), which leaves no sources to suggest, or no
      * mana is owed at all (Heat Wave's life-only block tax).
      */
     val autoPayable: Boolean
-        get() = autoPaySuggestion.isNotEmpty() || suggestedPhyrexianLifePayments.isNotEmpty() || requiredCost.isEmpty()
+        get() = autoPaySucceeds || autoPaySuggestion.isNotEmpty() || suggestedPhyrexianLifePayments.isNotEmpty() || requiredCost.isEmpty()
 }
 
 /**

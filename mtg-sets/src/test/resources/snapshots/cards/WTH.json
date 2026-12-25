@@ -229,67 +229,73 @@
                         {
                             "type": "Gated",
                             "gate": {
-                                "type": "Gate.MayDecide",
-                                "prompt": "Pay cumulative upkeep (Put a -1/-1 counter on this creature for each age counter), or sacrifice this permanent?"
-                            },
-                            "then": {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "Gated",
-                                        "gate": {
-                                            "type": "Gate.WhenCondition",
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Any",
+                                    "conditions": [
+                                        {
+                                            "type": "Not",
                                             "condition": {
-                                                "type": "Compare",
-                                                "left": {
-                                                    "type": "EntityProperty",
-                                                    "entity": "Self",
-                                                    "numericProperty": {
-                                                        "type": "CounterCount",
-                                                        "counterType": "AGE"
-                                                    }
-                                                },
-                                                "operator": "GT",
-                                                "right": {
-                                                    "type": "Fixed",
-                                                    "amount": 0
+                                                "type": "EntityMatches",
+                                                "entity": "Self",
+                                                "filter": {
+                                                    "statePredicates": [
+                                                        {
+                                                            "type": "HasCounter",
+                                                            "counterType": "AGE"
+                                                        }
+                                                    ]
                                                 }
                                             }
                                         },
-                                        "then": {
-                                            "type": "Gated",
-                                            "gate": {
-                                                "type": "Gate.DoAction",
-                                                "action": {
-                                                    "type": "AddDynamicCounters",
-                                                    "counterType": "MINUS_ONE_MINUS_ONE",
-                                                    "amount": {
-                                                        "type": "EntityProperty",
-                                                        "entity": "Self",
-                                                        "numericProperty": {
-                                                            "type": "CounterCount",
-                                                            "counterType": "AGE"
-                                                        }
-                                                    },
-                                                    "target": "Self"
-                                                },
-                                                "successCriterion": "SuccessCriterion.CountersAdded"
-                                            },
-                                            "then": {
-                                                "type": "Composite",
-                                                "effects": []
-                                            },
-                                            "otherwise": {
-                                                "type": "SacrificeTarget",
-                                                "target": "Self"
+                                        {
+                                            "type": "EntityMatches",
+                                            "entity": "Self",
+                                            "filter": {
+                                                "statePredicates": [
+                                                    {
+                                                        "type": "CanReceiveCounter",
+                                                        "counterType": "MINUS_ONE_MINUS_ONE"
+                                                    }
+                                                ]
                                             }
                                         }
-                                    },
-                                    {
-                                        "type": "EmitKeywordCostPaidEvent",
-                                        "keyword": "CUMULATIVE_UPKEEP"
-                                    }
-                                ]
+                                    ]
+                                }
+                            },
+                            "then": {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.MayDecide",
+                                    "prompt": "Pay cumulative upkeep (Put a -1/-1 counter on this creature for each age counter), or sacrifice this permanent?"
+                                },
+                                "then": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "AddDynamicCounters",
+                                            "counterType": "MINUS_ONE_MINUS_ONE",
+                                            "amount": {
+                                                "type": "EntityProperty",
+                                                "entity": "Self",
+                                                "numericProperty": {
+                                                    "type": "CounterCount",
+                                                    "counterType": "AGE"
+                                                }
+                                            },
+                                            "target": "Self",
+                                            "asCost": true
+                                        },
+                                        {
+                                            "type": "EmitKeywordCostPaidEvent",
+                                            "keyword": "CUMULATIVE_UPKEEP"
+                                        }
+                                    ]
+                                },
+                                "otherwise": {
+                                    "type": "SacrificeTarget",
+                                    "target": "Self"
+                                }
                             },
                             "otherwise": {
                                 "type": "SacrificeTarget",

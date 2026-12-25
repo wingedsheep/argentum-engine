@@ -2367,9 +2367,26 @@ data class ConditionalOnCollectionEffect(
 data class GrantPlayWithoutPayingCostEffect(
     val from: String,
     val expiry: MayPlayExpiry = MayPlayExpiry.EndOfTurn,
-    val ownerControls: Boolean = false
+    val ownerControls: Boolean = false,
+    /**
+     * The one card in [from] is played from where it is, on top of your library: "Until end of turn,
+     * for as long as that card remains on top of your library, play with the top card of your library
+     * revealed and you may play that card without paying its mana cost" (Temporal Aperture). Reveals
+     * the top card and gives the permission too, so no separate play grant is needed. It ends for
+     * good the first time another card is on top or the library is shuffled, and it is only printed
+     * for a turn, so [expiry] must be [MayPlayExpiry.EndOfTurn].
+     */
+    val fromLibraryTop: Boolean = false
 ) : Effect {
+    init {
+        require(!fromLibraryTop || (expiry == MayPlayExpiry.EndOfTurn && !ownerControls)) {
+            "A free play from the top of the library lasts until end of turn and belongs to the effect's controller"
+        }
+    }
+
     override val description: String = when {
+        fromLibraryTop -> "Until end of turn, for as long as that card remains on top of your library, play with " +
+            "the top card of your library revealed and you may play that card without paying its mana cost"
         ownerControls && expiry == MayPlayExpiry.EndOfTurn ->
             "Until end of turn, its owner may play that card without paying its mana cost"
         ownerControls -> "Its owner may play that card without paying its mana cost ${expiry.description}"

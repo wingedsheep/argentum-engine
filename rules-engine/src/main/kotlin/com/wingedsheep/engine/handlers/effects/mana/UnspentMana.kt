@@ -23,7 +23,7 @@ internal fun ManaPoolComponent.withUnspentMana(solution: ManaSolution, beforeTap
         }
         // Mana from a snow source floats as snow mana (CR 107.4h).
         if (entry.snow) pool = pool.markSnow(color, entry.amount)
-        if (!entry.countsTowardSpent && entry.sourceId != null) {
+        if (entry.ofSource && entry.sourceId != null) {
             val tag = ManaProvenanceTracker.sourceTag(beforeTaps, entry.sourceId)
             pool = if (entry.restriction == null) pool.copy(manaUnits = pool.manaUnits + List(entry.amount) { ManaUnit(color, tag) })
             else pool.withRestrictedProvenance(tag, entry.amount)

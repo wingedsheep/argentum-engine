@@ -94,7 +94,9 @@ internal class AbilityResolver(
                 resolution = context,
                 targetingAttachmentHost = targetsComponent.targetingAttachmentHost,
             )
-            if (validTargets.isEmpty()) {
+            // "This ability still resolves if its target becomes illegal" (Gilded Drake).
+            val resolvesAnyway = abilityComponent.resolvingTriggeredAbility?.resolvesWithIllegalTargets == true
+            if (validTargets.isEmpty() && !resolvesAnyway) {
                 // Fizzle - remove ability entity
                 return abilityFizzled(
                     state, abilityId, abilityComponent.sourceId, abilityComponent.description,

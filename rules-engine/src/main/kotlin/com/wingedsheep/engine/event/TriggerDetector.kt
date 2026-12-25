@@ -442,7 +442,13 @@ class TriggerDetector(
                     else if (attachedDeparture) deathAndLeaveDetector.hostDeparture(event, battlefieldDepartures)
                     else null
                 val eventContext = (triggeringZoneEvent
-                    ?.let { destructionContext(pending.ability.trigger, it, TriggerContext.fromEvent(it)) }
+                    ?.let {
+                        // A damage-death trigger already captured both the dying object and the
+                        // damaging host. Rebuilding from the zone event loses the second object.
+                        val context = if (it === event && pending.triggerContext.damageSourceId != null)
+                            pending.triggerContext else TriggerContext.fromEvent(it)
+                        destructionContext(pending.ability.trigger, it, context)
+                    }
                     ?: pending.triggerContext)
                     .let { ctx ->
                         // "When this enters, if it was kicked, …" — freeze the source's own

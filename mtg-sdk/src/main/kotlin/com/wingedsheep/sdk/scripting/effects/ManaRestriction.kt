@@ -590,20 +590,26 @@ sealed interface ManaRestriction {
      * cost, an "unless that player pays {2}" tax, a cost demanded while something resolves,
      * turning a permanent face up. Modelling it as `AnyOf(CardTypeSpellsOrAbilitiesOnly(…),
      * AbilityActivationOnly)` covers only the first of those and silently rejects the rest.
+     *
+     * With no [cardTypes] nothing is excepted: "This mana can't be spent to cast spells" (Thran
+     * Turbine). Write that as [CannotCastSpells], so an accidentally empty set stands out.
      */
     @SerialName("CannotCastSpellsOtherThan")
     @Serializable
     data class CannotCastSpellsOtherThan(
         val cardTypes: Set<com.wingedsheep.sdk.core.CardType>
     ) : ManaRestriction {
-        init {
-            require(cardTypes.isNotEmpty()) { "CannotCastSpellsOtherThan needs at least one card type" }
-        }
-
-        override val description: String =
+        override val description: String = if (cardTypes.isEmpty())
+            "This mana can't be spent to cast spells"
+        else
             "This mana can't be spent to cast a non${
                 cardTypes.joinToString("/") { it.displayName.lowercase() }
             } spell"
+    }
+
+    companion object {
+        /** "This mana can't be spent to cast spells" (Thran Turbine). Every other spend stays legal. */
+        val CannotCastSpells: ManaRestriction = CannotCastSpellsOtherThan(emptySet())
     }
 
     /**

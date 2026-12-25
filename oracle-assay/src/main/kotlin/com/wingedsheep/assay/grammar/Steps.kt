@@ -910,7 +910,8 @@ object Steps {
                                 filter = GameObjectFilter.Creature,
                                 count = 1,
                                 target = EffectTarget.Controller,
-                            )
+                            ),
+                            hasWinner = false,
                         )
                     ),
                 )

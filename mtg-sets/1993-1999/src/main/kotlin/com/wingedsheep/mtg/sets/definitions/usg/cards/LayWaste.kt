@@ -18,7 +18,7 @@ val LayWaste = card("Lay Waste") {
     manaCost = "{3}{R}"
     colorIdentity = "R"
     typeLine = "Sorcery"
-    oracleText = "Destroy target land.\nCycling {2}"
+    oracleText = "Destroy target land.\nCycling {2} ({2}, Discard this card: Draw a card.)"
 
     spell {
         val t = target(TargetFilter.Land)

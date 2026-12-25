@@ -154,6 +154,7 @@ class ForEachCapturedControllerExecutor(
                 updatedSacrificedPermanents = stored.updatedSacrificedPermanents + result.updatedSacrificedPermanents,
                 updatedDepartedPermanents = stored.updatedDepartedPermanents + result.updatedDepartedPermanents,
                 updatedPermittedMoves = stored.updatedPermittedMoves + result.updatedPermittedMoves,
+                updatedManaPaid = result.updatedManaPaid ?: stored.updatedManaPaid,
             )
         }
 
