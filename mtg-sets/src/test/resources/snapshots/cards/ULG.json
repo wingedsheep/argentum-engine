@@ -1383,7 +1383,8 @@
                     "amount": {
                         "type": "Fixed",
                         "amount": 10
-                    }
+                    },
+                    "target": "Controller"
                 }
             }
         ]
@@ -7031,7 +7032,8 @@
                     "amount": {
                         "type": "Fixed",
                         "amount": 1
-                    }
+                    },
+                    "target": "Controller"
                 }
             }
         ]

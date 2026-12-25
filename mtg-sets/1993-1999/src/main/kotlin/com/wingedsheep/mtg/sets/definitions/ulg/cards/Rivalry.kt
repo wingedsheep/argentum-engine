@@ -22,7 +22,7 @@ val Rivalry = card("Rivalry") {
         trigger = Triggers.anyPlayer.beginningOf(Step.UPKEEP)
         interveningIf = Conditions.PlayerHasMost(
             Player.ActivePlayer, DynamicAmounts.battlefield(Player.You, GameObjectFilter.Land).count(), includeTies = false
-         )
+        )
         effect = Effects.DealDamage(2, EffectTarget.PlayerRef(Player.ActivePlayer))
     }
 

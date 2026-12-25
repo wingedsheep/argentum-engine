@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val TetheredSkirge = card("Tethered Skirge") {
     manaCost = "{2}{B}"
@@ -19,7 +20,7 @@ val TetheredSkirge = card("Tethered Skirge") {
 
     triggeredAbility {
         trigger = Triggers.self.becomesTarget()
-        effect = Effects.LoseLife(1)
+        effect = Effects.LoseLife(1, EffectTarget.Controller)
     }
 
     metadata {

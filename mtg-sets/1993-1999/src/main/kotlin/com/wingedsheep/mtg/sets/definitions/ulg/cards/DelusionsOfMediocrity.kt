@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val DelusionsOfMediocrity = card("Delusions of Mediocrity") {
     manaCost = "{3}{U}"
@@ -19,7 +20,7 @@ val DelusionsOfMediocrity = card("Delusions of Mediocrity") {
 
     triggeredAbility {
         trigger = Triggers.self.leaves()
-        effect = Effects.LoseLife(10)
+        effect = Effects.LoseLife(10, EffectTarget.Controller)
     }
 
     metadata {
