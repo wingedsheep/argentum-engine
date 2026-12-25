@@ -713,7 +713,9 @@ class DecisionResponder(
         // "keep the best" ranking below read our attackers as cards in hand and fed it our mana Elf.
         if (max == 1 && choosesAttackerToBlock(state, decision)) {
             val none = if (min == 0) listOf(emptyList<EntityId>()) else emptyList()
-            return (none + options.take(OPPONENT_PICK_SIMULATION_CAP).map { listOf(it) })
+            // The biggest attackers are the fights worth looking at when there are too many to simulate.
+            val biggest = options.sortedByDescending { state.projectedState.getPower(it) ?: 0 }.take(OPPONENT_PICK_SIMULATION_CAP)
+            return (none + biggest.map { listOf(it) })
                 .map { CardsSelectedResponse(decision.id, it) }
                 .maxBy { evaluateChoice(state, simulator.simulateDecision(state, it), playerId) }
         }

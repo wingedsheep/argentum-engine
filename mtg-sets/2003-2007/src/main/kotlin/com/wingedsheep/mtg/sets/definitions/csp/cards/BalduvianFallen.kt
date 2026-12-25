@@ -11,7 +11,6 @@ import com.wingedsheep.sdk.dsl.cumulativeUpkeep
 import com.wingedsheep.sdk.dsl.plus
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
-import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.values.ManaPayment
 
 val BalduvianFallen = card("Balduvian Fallen") {
@@ -32,7 +31,7 @@ val BalduvianFallen = card("Balduvian Fallen") {
         effect = Effects.ModifyStats(
             power = DynamicAmounts.manaOfColorSpent(Color.BLACK, ManaPayment.KEYWORD_COST) +
                 DynamicAmounts.manaOfColorSpent(Color.RED, ManaPayment.KEYWORD_COST),
-            toughness = DynamicAmount.Fixed(0),
+            toughness = DynamicAmounts.fixed(0),
             target = EffectTarget.Self
         )
         description = "Whenever this creature's cumulative upkeep is paid, it gets +1/+0 until end of turn for " +

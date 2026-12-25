@@ -744,6 +744,9 @@ class SacrificeAndPayContinuationResumer(
             services.zones,
             state, inner.playerId, continuation.manaCost, response, continuation.availableSources, services
         )
+        if (!floated.paid && ManaPaymentWindow.isHandPicked(response)) {
+            return ExecutionResult.error(state, "Selected sources cannot pay the cost")
+        }
         if (!floated.paid) return executePayOrSufferConsequence(floated.state, inner, checkForMore)
 
         // Settle directly rather than re-entering the yes-branch: that would notice a short

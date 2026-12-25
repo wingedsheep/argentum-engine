@@ -811,11 +811,14 @@ sealed interface ClientEvent {
     @SerialName("coinFlipped")
     data class CoinFlipped(
         val playerId: EntityId,
-        val heads: Boolean,
         /** Whether the flipper won; null when nobody wins or loses this flip (heads/tails only, or [ignored]). */
         val won: Boolean?,
         val sourceId: EntityId,
         val sourceName: String,
+        /** The side. Logs saved before this field existed carried it as [won]. */
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault
+        val heads: Boolean = won == true,
         val isYours: Boolean? = null,
         /** True when a "flip N coins and ignore all but one" replacement discarded this flip
          *  (Krark's Thumb). The coin was really flipped, so it is shown, but its result was not

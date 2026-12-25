@@ -655,7 +655,7 @@ function processStateUpdate(
       id: `coin-${event.sourceId}-${Date.now()}-${index}`,
       sourceName: event.sourceName,
       heads: event.heads,
-      won: event.won === null ? null : isOpponent ? !event.won : event.won,
+      won: event.won,
       isOpponent,
       startTime: Date.now() + index * 200,
       ignored: event.ignored ?? false,
@@ -751,6 +751,8 @@ function processStateUpdate(
     interactionEpoch: msg.interactionEpoch ?? null,
     legalActions: msg.legalActions.map((action) => ({ ...action, interactionEpoch: msg.interactionEpoch ?? null })),
     pendingDecision: autoAnswer ? null : msg.pendingDecision ?? null,
+    // An open card menu sits above the decision UI, so a new question closes it.
+    ...(msg.pendingDecision && msg.pendingDecision.id !== state.pendingDecision?.id ? { selectedCardId: null } : {}),
     autoAnswerPending: autoAnswer != null,
     opponentDecisionStatus: msg.opponentDecisionStatus ?? null,
     nextStopPoint: msg.nextStopPoint ?? null,

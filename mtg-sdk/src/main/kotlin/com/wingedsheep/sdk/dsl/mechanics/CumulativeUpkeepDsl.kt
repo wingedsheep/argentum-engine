@@ -106,7 +106,8 @@ private fun upkeepAbility(
 
 /**
  * Nonmana cumulative upkeep. [cost] describes the entire payment, evaluated after adding
- * the age counter. An unaffordable [canPay] skips the offer. [whenUnpaid] goes on the stack
+ * the age counter. An unaffordable [canPay] skips the offer; with no age counters (Solemnity) there is
+ * nothing to pay, so it isn't asked. [whenUnpaid] goes on the stack
  * separately, so the permanent has already been sacrificed when players can respond.
  */
 fun CardBuilder.cumulativeUpkeep(
@@ -129,7 +130,10 @@ fun CardBuilder.cumulativeUpkeep(
             prompt = "Pay cumulative upkeep ($costText for each age counter), or sacrifice this permanent?",
         )
         effect = Effects.AddCounters(CounterType.AGE, 1, EffectTarget.Self) then
-            (canPay?.let { Effects.If(it, offer, unpaid) } ?: offer)
+            (canPay?.let {
+                val nothingToPay = Conditions.Not(Conditions.SourceHasCounter(CounterType.AGE))
+                Effects.If(Conditions.Any(nothingToPay, it), offer, unpaid)
+            } ?: offer)
         description = "Cumulative upkeep—$costText."
     }
 }

@@ -17942,8 +17942,7 @@ MacCready, Lamplight Mayor (granted).
   Optional `canPay` checks whether the entire cost can be paid after the age counter is added.
   When players choose something for each counter, `Effects.Repeat` that choice and its payment (Wall of Shards:
   "An opponent gains 1 life", with `Conditions.PlayerCanGainLife` as both `canPay` and the choice's restriction).
-  `canPay` must also hold with no age counters (Solemnity stops them), when there's nothing to pay: a count compared
-  with `>= age` already does, otherwise add `Conditions.Not(Conditions.SourceHasCounter(CounterType.AGE))`.
+  With no age counters (Solemnity stops them) there's nothing to pay, so the helper skips `canPay`.
   Optional `whenUnpaid` creates a separate trigger after sacrifice (Thought Lash).
 - `Echo` — "Echo [cost] (At the beginning of your upkeep, if this came under your control since the beginning of
   your last upkeep, sacrifice it unless you pay its echo cost.)" (CR 702.30). Display-only keyword; wire it with the

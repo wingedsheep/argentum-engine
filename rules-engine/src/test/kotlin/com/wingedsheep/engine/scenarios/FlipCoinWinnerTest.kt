@@ -18,7 +18,9 @@ import com.wingedsheep.sdk.scripting.effects.Effect
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldEndWith
+import kotlinx.serialization.json.Json
 
 /** Which flips are won or lost: a flip that only cares about heads or tails is neither (CR 705.2). */
 class FlipCoinWinnerTest : FunSpec({
@@ -130,5 +132,14 @@ class FlipCoinWinnerTest : FunSpec({
         shown(flip.copy(hasWinner = false, heads = false)).won shouldBe null
         shown(flip.copy(hasWinner = false, heads = false)).description shouldBe "You flipped a coin (Coin) — tails"
         shown(flip.copy(ignored = true)).description shouldBe "You flipped a coin (Coin) — heads, ignored"
+    }
+
+    test("a flip logged before the side was recorded still loads, and the side is always sent") {
+        for (won in listOf(true, false)) {
+            val old = """{"type":"coinFlipped","playerId":"p","won":$won,"sourceId":"s","sourceName":"Coin"}"""
+            val event = Json.decodeFromString<ClientEvent>(old) as ClientEvent.CoinFlipped
+            event.heads shouldBe won
+            Json.encodeToString<ClientEvent>(event) shouldContain "\"heads\":$won"
+        }
     }
 })

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.combat
 
+import com.wingedsheep.engine.mechanics.mana.pickOptions
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.mechanics.mana.ManaPool
@@ -581,16 +582,7 @@ internal class AttackPhaseManager(
         // still activate them inside the payment window (CR 605.3a), as ManaPaymentWindow does.
         val sources = manaSolver.findAvailableManaSources(state, attackingPlayer)
             .filter { it.entityId !in reserved && it.tapPermanentsSubCost == null }
-        val sourceOptions = sources.map { source ->
-            com.wingedsheep.engine.core.ManaSourceOption(
-                entityId = source.entityId,
-                name = source.name,
-                producesColors = source.producesColors,
-                producesColorless = source.producesColorless,
-                requiresSacrifice = source.requiresSacrifice,
-                manaAmount = source.manaAmount,
-            )
-        }
+        val sourceOptions = sources.pickOptions()
         // A Phyrexian pip (Norn's Annex's {W/P}) may be paid with 2 life (CR 107.4f): suggest the
         // fewest life payments that leave the rest payable, and the sources for that rest.
         val suggestedLife = manaSolver.choosePhyrexianLifePayments(

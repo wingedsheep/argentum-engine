@@ -207,16 +207,7 @@ object DamageReplacementChain {
                 } }
             } else firstChoices.map { 0 to it }
             if (actions.isEmpty()) { final += pending.removeFirst(); continue }
-            // A prevention pooled per source touches only that source's damage, so several sources
-            // don't make its order a choice unless something else applies to the same damage.
-            val settled = if (!sharedShield) null else actions.firstOrNull { (_, option) ->
-                option.allocation?.once == true && orderIsIrrelevant(
-                    allChoices.map { it.second }.filter { options -> options.any { it.allocation?.key == option.allocation.key } })
-            }?.let { pool ->
-                // Damage prevented in full anyway needs no division.
-                actions.firstOrNull { (index, option) -> option.commute == PREVENT_ALL &&
-                    available(pending[index]).any { it.allocation?.key == pool.second.allocation!!.key } } ?: pool
-            }
+            val settled = if (sharedShield) settledPool(actions, allChoices.map { it.second }) { available(pending[it]) } else null
             val picked = if (settled != null) settled else if (actions.size == 1 || !sharedShield && actions.first().second.commute != null &&
                 actions.all { commutes(it.second.commute, actions.first().second.commute) }) actions.first() else {
                 val options = actions.map { (index, option) ->
@@ -259,7 +250,6 @@ object DamageReplacementChain {
                 // Allocate a shared finite resource against the whole current event before any
                 // other replacement can alter its capacities. Each recipient chooses its sources.
                 val resource = selected.allocation
-                if (resource.once) spentAllocations += resource.key
                 val batch = listOf(current) + pending.toList()
                 val declined = mutableMapOf<Int, String>()
                 val eligible = batch.indices.mapNotNull { i ->
@@ -283,38 +273,11 @@ object DamageReplacementChain {
                     }
                 }.toMap()
                 val slots = eligible.keys.toList()
-                val capacity = slots.sumOf { batch[it].damage.amount.toLong() }
-                val total = minOf(resource.capacity.toLong(), capacity).toInt()
-                var remaining = total
-                val allocations = mutableMapOf<Int, Int>()
-                for ((position, slot) in slots.withIndex()) {
-                    val incoming = batch[slot].damage
-                    val laterCapacity = slots.drop(position + 1).sumOf { batch[it].damage.amount.toLong() }
-                    val minimum = (remaining.toLong() - laterCapacity).coerceAtLeast(0).toInt()
-                    val maximum = minOf(remaining, incoming.amount)
-                    val allocation = if (minimum == maximum) minimum else {
-                        val prefix = selected.key + ":allocation:" + slot + ":"
-                        val answer = state.damageReplacementChoices.getOrNull(choiceIndex)
-                        if (answer == null) {
-                            val decider = decider(damage)
-                            val sourceName = sourceName(working, incoming)
-                            val recipientName = if (incoming.targetId == decider) "you" else name(working, incoming.targetId)
-                            return publish(Result.Ask(state, { id -> ChooseNumberDecision(
-                                id = id, playerId = decider,
-                                prompt = "${resource.verb} how much of $sourceName's ${incoming.amount} damage to $recipientName? $remaining remains to assign.",
-                                context = DecisionContext(sourceId = selected.host, phase = DecisionPhase.RESOLUTION),
-                                minValue = minimum, maxValue = maximum
-                            ) }, choiceIndex.toString(), emptyList(), maximum, prefix, minimum))
-                        }
-                        choiceIndex++
-                        val value = answer.removePrefix(prefix).toInt()
-                        require(answer.startsWith(prefix) && value in minimum..maximum)
-                        value
-                    }
-                    allocations[slot] = allocation
-                    remaining -= allocation
-                }
-                check(remaining == 0)
+                val division = divide(state, working, selected, resource, batch.map { it.damage }, slots, decider(damage), choiceIndex)
+                division.question?.let { return publish(it) }
+                val allocations = division.shares
+                choiceIndex = division.choiceIndex
+                if (resource.once) spentAllocations += resource.key
                 pending.clear()
                 for ((index, item) in batch.withIndex()) {
                     val allocated = allocations[index]
@@ -392,6 +355,69 @@ object DamageReplacementChain {
             covered.all { options -> options.all { it.commute == PREVENT_POOLED } } ||
             covered.all { options -> options.any { it.commute == PREVENT_ALL } &&
                 options.all { it.commute == PREVENT_POOLED || it.commute in PREVENTIONS } }
+
+    /**
+     * The pooled prevention that can apply next without asking, if any. It touches only one source's
+     * damage, so several sources don't make its order a choice unless something else applies to the
+     * same damage. Damage prevented in full anyway goes first and needs no division.
+     */
+    private fun settledPool(
+        actions: List<Pair<Int, Candidate>>, choices: List<List<Candidate>>, available: (Int) -> List<Candidate>
+    ): Pair<Int, Candidate>? {
+        val pool = actions.firstOrNull { (_, option) ->
+            option.allocation?.once == true &&
+                orderIsIrrelevant(choices.filter { options -> options.any { it.allocation?.key == option.allocation.key } })
+        } ?: return null
+        val key = pool.second.allocation!!.key
+        return actions.firstOrNull { (index, option) ->
+            option.commute == PREVENT_ALL && available(index).any { it.allocation?.key == key }
+        } ?: pool
+    }
+
+    /** The [shares] of an allocation by instance index, or the [question] still open about one of them. */
+    private class Division(val question: Result.Ask? = null, val shares: Map<Int, Int> = emptyMap(), val choiceIndex: Int = 0)
+
+    /**
+     * Divides [resource] among the instances of [batch] at [slots], replaying the recorded answers
+     * from [firstChoice] on. [decider] is asked only where more than one share is possible.
+     */
+    private fun divide(
+        state: GameState, working: GameState, selected: Candidate, resource: Allocation,
+        batch: List<Instance>, slots: List<Int>, decider: EntityId, firstChoice: Int
+    ): Division {
+        var choiceIndex = firstChoice
+        val capacity = slots.sumOf { batch[it].amount.toLong() }
+        var remaining = minOf(resource.capacity.toLong(), capacity).toInt()
+        val shares = mutableMapOf<Int, Int>()
+        for ((position, slot) in slots.withIndex()) {
+            val incoming = batch[slot]
+            val laterCapacity = slots.drop(position + 1).sumOf { batch[it].amount.toLong() }
+            val minimum = (remaining.toLong() - laterCapacity).coerceAtLeast(0).toInt()
+            val maximum = minOf(remaining, incoming.amount)
+            val share = if (minimum == maximum) minimum else {
+                val prefix = selected.key + ":allocation:" + slot + ":"
+                val answer = state.damageReplacementChoices.getOrNull(choiceIndex)
+                if (answer == null) {
+                    val left = remaining
+                    val recipientName = if (incoming.targetId == decider) "you" else name(working, incoming.targetId)
+                    return Division(Result.Ask(state, { id -> ChooseNumberDecision(
+                        id = id, playerId = decider,
+                        prompt = "${resource.verb} how much of ${sourceName(working, incoming)}'s ${incoming.amount} damage to $recipientName? $left remains to assign.",
+                        context = DecisionContext(sourceId = selected.host, phase = DecisionPhase.RESOLUTION),
+                        minValue = minimum, maxValue = maximum
+                    ) }, choiceIndex.toString(), emptyList(), maximum, prefix, minimum))
+                }
+                choiceIndex++
+                val value = answer.removePrefix(prefix).toInt()
+                require(answer.startsWith(prefix) && value in minimum..maximum)
+                value
+            }
+            shares[slot] = share
+            remaining -= share
+        }
+        check(remaining == 0)
+        return Division(shares = shares, choiceIndex = choiceIndex)
+    }
 
     private const val PREVENT_ALL = "prevent-all"
     private const val PREVENT_FIXED = "prevent-fixed"

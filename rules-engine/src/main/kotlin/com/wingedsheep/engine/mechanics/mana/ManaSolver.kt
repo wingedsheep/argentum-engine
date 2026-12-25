@@ -184,6 +184,10 @@ data class ManaSource(
      * Colors not present in this map can be produced for free (or not at all).
      */
     val colorActivationManaCost: Map<Color, Int> = emptyMap(),
+    /** [colorActivationManaCost] for colorless mana: what the cheapest ability making it costs. */
+    val colorlessActivationManaCost: Int = 0,
+    /** Whether [compositeBonusMana] comes from an ability with a mana cost (a Signet's second color). */
+    val compositeBonusOwesMana: Boolean = false,
     /**
      * Life required to produce each color, from the *cheapest* ability producing that color.
      * Covers both pain modeled as a cost atom (Starting Town's "{T}, Pay 1 life: Add one mana
@@ -340,6 +344,13 @@ data class ManaSolution(
      * own ability made. Payment paths that route every unit through the pool add these first.
      */
     val reservedSnowBonus: List<BonusManaEntry> = emptyList(),
+    /**
+     * What the sources tapped only to pay another source's activation cost (a filter land's {1}) made
+     * beyond the one mana that paid it. Not in [manaProduced]; the unspent part is in [remainingBonusMana].
+     */
+    val activationPayerExcess: Map<EntityId, ManaProduction> = emptyMap(),
+    /** Bonus mana, one entry a unit, that paid an activation cost and so wasn't spent on the cost itself. */
+    val activationCostMana: List<BonusManaEntry> = emptyList(),
 )
 
 /** [solution]'s [ManaSolution.reservedSnowBonus], added to this pool as snow mana. */
@@ -692,16 +703,22 @@ class ManaSolver private constructor(
         }
 
         // Helper to spend one bonus mana of any color for a generic cost. Same FIFO
-        // policy as [spendBonusMana].
-        fun spendAnyBonusMana(notFrom: EntityId? = null): Boolean {
+        // policy as [spendBonusMana]. For the activation cost of source [activating], its own
+        // bonus mana doesn't qualify, and the unit isn't spent on the cost being solved.
+        val activationCostMana = mutableListOf<BonusManaEntry>()
+        fun spendAnyBonusMana(activating: EntityId? = null): Boolean {
             val idx = bonusManaPool.indexOfFirst {
-                it.amount > 0 && (notFrom == null || it.sourceId != notFrom) && it.restriction?.paysGeneric != false
+                it.amount > 0 && (activating == null || it.sourceId != activating) && it.restriction?.paysGeneric != false
             }
             if (idx < 0) return false
             val entry = bonusManaPool[idx]
             // A "different colors" unit paying generic still has to be some color; commit its fallback.
             bonusManaPool[idx] = if (entry.excludedColors.isNotEmpty()) commitDifferentColorUnit(entry, entry.color)
                 else entry.copy(amount = entry.amount - 1)
+            if (activating != null) {
+                activationCostMana += entry.copy(amount = 1)
+                return true
+            }
             // Generic paid from extra aura bonus mana counts its fixed color (mirroring
             // ManaPool.payPartial, where colored mana spent on generic still tracks as that color).
             // An any-color bonus has no color committed at solve time, so it stays uncounted here.
@@ -1090,30 +1107,32 @@ class ManaSolver private constructor(
         //     flow to the bonus pool and remains available for the generic pass.
         val billed = mutableSetOf<EntityId>()
         fun activationCostOf(source: ManaSource): Int =
-            usedColor[source.entityId]?.let { source.colorActivationManaCost[it] } ?: 0
+            usedColor[source.entityId].let { if (it == null) source.colorlessActivationManaCost else source.colorActivationManaCost[it] ?: 0 }
 
         // Settles the activation cost of every source tapped so far, including sources tapped to
         // pay an earlier one. Re-run after each tap in the passes below: a source pulled in by the
         // generic pass owes its {1} too. Its own bonus mana never pays it.
+        val activationPayers = mutableListOf<ManaSource>()
         fun settleActivationCosts(): Boolean {
             while (true) {
                 val next = usedSources.firstOrNull { it.entityId !in billed } ?: return true
                 billed.add(next.entityId)
                 var owed = activationCostOf(next)
                 while (owed > 0) {
-                    if (spendAnyBonusMana(notFrom = next.entityId)) {
+                    if (spendAnyBonusMana(activating = next.entityId)) {
                         owed--
                         continue
                     }
                     // Prefer a payer that owes nothing itself, then the usual tap priority.
                     val payer = remainingSources.minWithOrNull(
                         compareBy<ManaSource>(
-                            { src -> src.producesColors.firstOrNull()?.let { src.colorActivationManaCost[it] } ?: 0 },
+                            { src -> src.producesColors.firstOrNull().let { if (it == null) src.colorlessActivationManaCost else src.colorActivationManaCost[it] ?: 0 } },
                             { src -> calculateTapPriority(src, handRequirements, availableSourcesByColor) },
                         )
                     ) ?: return false
                     // Tap for activation cost; attribute any excess to bonus pool.
                     useSource(payer, payer.producesColors.firstOrNull())
+                    activationPayers += payer
                     owed--
                 }
             }
@@ -1227,15 +1246,6 @@ class ManaSolver private constructor(
             genericRemaining--
         }
 
-        // A List, not a Set: multiplicity is load-bearing. Two rider-carrying sources spent on
-        // one spell fire the rider twice (Pyromancer's Goggles: "That many copies will be
-        // created"), so identical riders must not collapse.
-        val consumedRiders: List<ManaSpellRider> = usedSources.flatMap { source ->
-            val production = manaProduced[source.entityId] ?: return@flatMap emptyList()
-            val color = production.color
-                ?: return@flatMap if (production.colorless > 0) source.colorlessRiders.toList() else emptyList()
-            source.colorRiders[color]?.toList() ?: emptyList()
-        }
         // Every unit a snow source makes is snow mana (CR 107.4h): it pays a {S} once floated and
         // counts toward "if {S} was spent".
         for (source in usedSources) {
@@ -1266,16 +1276,42 @@ class ManaSolver private constructor(
             usedSources,
             manaProduced,
             floatingBonus,
-            consumedRiders,
+            ridersSpent(usedSources, manaProduced),
             xRestrictedManaSpent = xRestrictedSpent,
             bonusManaSpentByColor = bonusManaSpentByColor,
             bonusSnowManaSpent = bonusSnowSpent,
             bonusSnowColorsSpent = bonusSnowColors,
+            activationPayerExcess = activationExcess(activationPayers, usedColor, differentColorPicks),
+            activationCostMana = activationCostMana,
         )
     }
 
     // Stages of [solveOnce], kept out of its body so it stays below HotSpot's 8000-byte limit for
     // JIT compilation (see MethodSizeTest).
+
+    /**
+     * The riders on the mana [solveOnce] took from [used]. A List, not a Set: two rider-carrying sources
+     * spent on one spell fire the rider twice (Pyromancer's Goggles: "That many copies will be created").
+     */
+    private fun ridersSpent(used: List<ManaSource>, produced: Map<EntityId, ManaProduction>): List<ManaSpellRider> =
+        used.flatMap { source ->
+            val production = produced[source.entityId] ?: return@flatMap emptyList()
+            val color = production.color
+                ?: return@flatMap if (production.colorless > 0) source.colorlessRiders.toList() else emptyList()
+            source.colorRiders[color]?.toList() ?: emptyList()
+        }
+
+    private fun activationExcess(
+        payers: List<ManaSource>, usedColor: Map<EntityId, Color?>, picks: Map<EntityId, List<Color>>,
+    ): Map<EntityId, ManaProduction> =
+        payers.associate { it.entityId to excessOf(it, usedColor[it.entityId], picks[it.entityId].orEmpty()) }
+
+    /** What a tap of [source] for [color] makes beyond its first mana; [picks] are a "different colors" tap's others. */
+    private fun excessOf(source: ManaSource, color: Color?, picks: List<Color>): ManaProduction = when {
+        color == null -> ManaProduction(colorless = (source.amountFor(null) - 1).coerceAtLeast(0))
+        source.differentColors -> ManaProduction(color, amount = 0, extraColors = picks.groupingBy { it }.eachCount())
+        else -> ManaProduction(color, amount = (source.amountFor(color) - 1).coerceAtLeast(0))
+    }
 
     /** The untapped sources [solveOnce] may tap on its own for this payment. */
     private fun autoPaySources(
@@ -1343,6 +1379,7 @@ class ManaSolver private constructor(
         // 1 life: Add one mana of any color" instead of its free "{T}: Add {C}".
         fun coloredExtraCost(color: Color): Int =
             (source.colorPainCost[color] ?: 0) + (source.colorActivationManaCost[color] ?: 0)
+        val colorlessExtraCost = source.colorlessPainCost + source.colorlessActivationManaCost
         // Ties on extra cost go to the kind that yields the most mana per tap (a Forest with a
         // granted "{T}: Add {C}{C}" pays generic with {C}{C}, not {G}).
         val cheapestColor = source.availableColorsFor(spellContext)
@@ -1356,8 +1393,8 @@ class ManaSolver private constructor(
         return when {
             cheapestColor == null -> null
             !source.producesColorless || !source.paysGenericWith(null) -> cheapestColor
-            coloredExtraCost(cheapestColor) > source.colorlessPainCost -> null
-            coloredExtraCost(cheapestColor) == source.colorlessPainCost &&
+            coloredExtraCost(cheapestColor) > colorlessExtraCost -> null
+            coloredExtraCost(cheapestColor) == colorlessExtraCost &&
                 minOf(source.amountFor(null), genericRemaining) >
                 minOf(source.amountFor(cheapestColor), genericRemaining) -> null
             else -> cheapestColor
@@ -1644,6 +1681,31 @@ class ManaSolver private constructor(
         return found.sources
     }
 
+    /** Whether each of [abilities] is a plain {T} for fixed mana ([ManaSource.exactIndependentTap]). */
+    private fun tapsIndependently(
+        abilities: List<ActivatedAbility>, state: GameState, entityId: EntityId, playerId: EntityId, spellContext: SpellPaymentContext?,
+    ): Boolean = abilities.isNotEmpty() && abilities.all { ability ->
+        ability.cost == AbilityCost.Tap && ability.restrictions.isEmpty() &&
+            ability.targetRequirements.isEmpty() &&
+            isIndependentFixedMana(ability.effect) &&
+            // Without a context, aggregation can pair one ability's amount or
+            // colorless output with another ability's unrestricted production.
+            (spellContext != null || extractManaRestriction(ability.effect, state, entityId, playerId).let {
+                it == null || it == ManaRestriction.AnySpend
+            })
+    }
+
+    /** A land with no mana ability of its own to read: it makes one colorless mana (Wastes). */
+    private fun colorlessLand(entityId: EntityId, name: String, isBasicLand: Boolean, hasNonManaAbilities: Boolean) = ManaSource(
+        entityId = entityId,
+        name = name,
+        producesColors = emptySet(),
+        producesColorless = true,
+        isBasicLand = isBasicLand,
+        isLand = true,
+        hasNonManaAbilities = hasNonManaAbilities,
+    )
+
     /** [dependsOnPayment] is false when any payment, or none, would find these same [sources]. */
     private class ManaSourceSearch(val sources: List<ManaSource>, val dependsOnPayment: Boolean)
 
@@ -1850,6 +1912,8 @@ class ManaSolver private constructor(
             // across the abilities producing each — see ManaSource.colorPainCost.
             val perColorPainCost = mutableMapOf<Color, Int>()
             var cheapestColorlessPain = Int.MAX_VALUE
+            var cheapestColorlessActivation = Int.MAX_VALUE
+            var compositeBonusOwesMana = false
             // Set when a mana ability was skipped purely because its dynamic amount is zero right
             // now. It gates the land fallback below: such a land is not a colorless source.
             var hadDryManaAbility = false
@@ -1877,6 +1941,7 @@ class ManaSolver private constructor(
                 if (landSubtypeSeedColorless) {
                     producesColorless = true
                     cheapestColorlessPain = 0
+                    cheapestColorlessActivation = 0
                 }
                 anyAbilityHasNoPainCost = true
                 anyAcceptedWithoutSac = true
@@ -2081,6 +2146,7 @@ class ManaSolver private constructor(
                 // colorsRequiringSacrifice / tapPermanentsSubCost; the extra leaves are dropped here.
                 val abilityIsAutoPayable = !abilityRequiresSacrifice && abilityTapPermanentsSubCost == null
                 if (abilityIsAutoPayable && ability.effect is CompositeEffect && manaEffect is AddManaEffect) {
+                    if (abilityActivationManaCost > 0) compositeBonusOwesMana = true
                     var seenPrimary = false
                     for (leaf in (ability.effect as CompositeEffect).effects) {
                         when (leaf) {
@@ -2146,6 +2212,7 @@ class ManaSolver private constructor(
                             producesColorless = true
                             colorlessRiders.addAll(effect.riders)
                             cheapestColorlessPain = minOf(cheapestColorlessPain, abilityPainAmount)
+                            cheapestColorlessActivation = minOf(cheapestColorlessActivation, abilityActivationManaCost)
                         }
                         combinedColors.addAll(producible)
                         effectColors.addAll(producible)
@@ -2194,6 +2261,7 @@ class ManaSolver private constructor(
                 }
                 if (manaEffect is AddColorlessManaEffect) {
                     cheapestColorlessPain = minOf(cheapestColorlessPain, abilityPainAmount)
+                    cheapestColorlessActivation = minOf(cheapestColorlessActivation, abilityActivationManaCost)
                 }
 
                 // Record which colors this ability can produce without sacrifice.
@@ -2316,6 +2384,10 @@ class ManaSolver private constructor(
                     colorlessRiders = colorlessRiders.toSet(),
                     colorRestrictions = restrictedColors,
                     colorActivationManaCost = colorActivationCosts,
+                    colorlessActivationManaCost = if (producesColorless && cheapestColorlessActivation != Int.MAX_VALUE) {
+                        cheapestColorlessActivation
+                    } else 0,
+                    compositeBonusOwesMana = compositeBonusOwesMana,
                     colorPainCost = colorPainCosts,
                     colorlessPainCost = if (producesColorless && cheapestColorlessPain != Int.MAX_VALUE) {
                         cheapestColorlessPain
@@ -2325,17 +2397,7 @@ class ManaSolver private constructor(
                     hasContextSensitiveAbilities = hasMixedRestrictions,
                     tapPermanentsSubCost = tapPermanentsSubCost,
                     exactIndependentTap = staticGrantedManaAbilities.isEmpty() &&
-                        rawManaAbilities.isNotEmpty() && rawManaAbilities.all { ability ->
-                        ability.cost == AbilityCost.Tap && ability.restrictions.isEmpty() &&
-                            ability.targetRequirements.isEmpty() &&
-                            isIndependentFixedMana(ability.effect) &&
-                            // Without a context, aggregation can pair one ability's amount or
-                            // colorless output with another ability's unrestricted production.
-                            (spellContext != null || extractManaRestriction(
-                                ability.effect, state, entityId, playerId).let {
-                                it == null || it == ManaRestriction.AnySpend
-                            })
-                    },
+                        tapsIndependently(rawManaAbilities, state, entityId, playerId, spellContext),
                 )
             }
 
@@ -2359,19 +2421,7 @@ class ManaSolver private constructor(
             // question from this one, and not one to settle silently here.
             if (hadDryManaAbility || hadUnpayableLifeAbility) return@mapNotNull null
 
-            ManaSource(
-                entityId = entityId,
-                name = card.name,
-                producesColors = emptySet(),
-                producesColorless = true,
-                isBasicLand = isBasicLand,
-                isLand = true,
-                isCreature = false,
-                hasNonManaAbilities = hasNonManaAbilities,
-                hasPainCost = false,
-                painAmount = 0,
-                canAttack = false
-            )
+            colorlessLand(entityId, card.name, isBasicLand, hasNonManaAbilities)
         }.mapNotNull { withLifeTax(state, playerId, it) }.map { source -> augmentWithAuraBonusMana(state, source, playerId, manaStatics) }
             .map { source -> augmentWithSourceTapBonusMana(state, source, playerId, manaStatics) }
             // After the bonus augmentations, and touching only `manaAmount`: a multiplier scales the

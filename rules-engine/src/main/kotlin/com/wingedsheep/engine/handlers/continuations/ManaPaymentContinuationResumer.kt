@@ -1,4 +1,9 @@
 package com.wingedsheep.engine.handlers.continuations
+
+import com.wingedsheep.engine.mechanics.mana.floatingMana
+import com.wingedsheep.engine.mechanics.mana.PickedManaSources
+import com.wingedsheep.engine.mechanics.mana.withTapBonuses
+import com.wingedsheep.engine.mechanics.mana.pickOptions
 import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.mechanics.mana.ManaAbilityLifeCost
 import com.wingedsheep.sdk.dsl.Patterns
@@ -20,7 +25,6 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.activeManaSpendingScope
 import com.wingedsheep.engine.state.forcedPlayFor
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
-import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
@@ -87,10 +91,8 @@ class ManaPaymentContinuationResumer(
         }
         val decision = services.manaSolver.findAvailableManaSources(state, player, continuation.paymentContext)
             .filter { it.entityId !in continuation.excludedSources && it.tapPermanentsSubCost == null &&
-                (continuation.paymentContext == null || it.restriction?.isSatisfiedBy(continuation.paymentContext) != false) }.map { source ->
-            ManaSourceOption(source.entityId, source.name, source.producesColors, source.producesColorless,
-                requiresSacrifice = source.requiresSacrifice, manaAmount = source.manaAmount)
-        }
+                (continuation.paymentContext == null || it.restriction?.isSatisfiedBy(continuation.paymentContext) != false) }
+            .pickOptions()
         val floated = com.wingedsheep.engine.mechanics.mana.ManaPaymentWindow.floatSelectedMana(
             services.zones, state, player, continuation.cost, response, decision, services,
             excludeSources = continuation.excludedSources, spellContext = continuation.paymentContext,
@@ -210,17 +212,7 @@ class ManaPaymentContinuationResumer(
             // Need to tap sources — show mana source selection UI
             val manaSolver = services.manaSolver
             val sources = manaSolver.findAvailableManaSources(state, playerId)
-            val sourceOptions = sources.map { source ->
-                ManaSourceOption(
-                    entityId = source.entityId,
-                    name = source.name,
-                    producesColors = source.producesColors,
-                    producesColorless = source.producesColorless,
-                    requiresSacrifice = source.requiresSacrifice,
-                    manaAmount = source.manaAmount,
-                    requiresTappingAnotherPermanent = source.tapPermanentsSubCost != null
-                )
-            }
+            val sourceOptions = sources.pickOptions()
 
             val solution = manaSolver.solve(state, playerId, partialResult.remainingCost)
             val autoPaySuggestion = solution?.sources?.map { it.entityId } ?: emptyList()
@@ -882,22 +874,19 @@ class ManaPaymentContinuationResumer(
                 for ((_, production) in solution.manaProduced) {
                     currentPool = currentPool.addProduction(production)
                 }
-                // A composite tap's extra fixed colors (Timeless Lotus) aren't in manaProduced.
-                for (source in solution.sources) {
-                    for ((color, amount) in source.compositeBonusMana) currentPool = currentPool.add(color, amount)
-                }
+                currentPool = currentPool.withTapBonuses(solution, effectiveCost)
             } else {
                 when (val manual = tapManualSelection(
-                    currentState, currentPool, continuation.availableSources, response.selectedSources,
+                    currentState, remainingCost, null, continuation.availableSources, response.selectedSources,
                     playerId, events,
                     resume = continuation.copy(manaCost = effectiveCost, waterbend = false)
                 )) {
                     null -> return ExecutionResult.error(state, "Selected source is not a valid mana source")
                     is ManualSelection.AwaitingSubCost -> return manual.pause
                     is ManualSelection.Tapped -> {
-                        currentState = manual.result.state
-                        currentPool = manual.result.pool
-                        events.addAll(manual.result.events)
+                        currentState = manual.state
+                        currentPool = currentState.floatingMana(playerId)
+                        events.addAll(manual.events)
                     }
                 }
             }
@@ -1153,17 +1142,7 @@ class ManaPaymentContinuationResumer(
         val manaSolver = services.manaSolver
         val sources = manaSolver.findAvailableManaSources(state, playerId, paymentContext)
             .filter { it.restriction?.isSatisfiedBy(paymentContext) != false }
-        val sourceOptions = sources.map { source ->
-            ManaSourceOption(
-                entityId = source.entityId,
-                name = source.name,
-                producesColors = source.producesColors,
-                producesColorless = source.producesColorless,
-                requiresSacrifice = source.requiresSacrifice,
-                manaAmount = source.manaAmount,
-                requiresTappingAnotherPermanent = source.tapPermanentsSubCost != null
-            )
-        }
+        val sourceOptions = sources.pickOptions()
 
         val solution = manaSolver.solve(state, playerId, partialResult.remainingCost, spellContext = paymentContext)
         val autoPaySuggestion = solution?.sources?.map { it.entityId } ?: emptyList()
@@ -1291,22 +1270,19 @@ class ManaPaymentContinuationResumer(
                 for ((_, production) in solution.manaProduced) {
                     currentPool = currentPool.addProduction(production)
                 }
-                // A composite tap's extra fixed colors (Timeless Lotus) aren't in manaProduced.
-                for (source in solution.sources) {
-                    for ((color, amount) in source.compositeBonusMana) currentPool = currentPool.add(color, amount)
-                }
+                currentPool = currentPool.withTapBonuses(solution, effectiveCost, paymentContext)
             } else {
                 when (val manual = tapManualSelection(
-                    currentState, currentPool, continuation.availableSources, response.selectedSources,
+                    currentState, remainingCost, paymentContext, continuation.availableSources, response.selectedSources,
                     playerId, events,
                     resume = continuation.copy(manaCost = effectiveCost, waterbend = false)
                 )) {
                     null -> return ExecutionResult.error(state, "Selected source is not a valid mana source")
                     is ManualSelection.AwaitingSubCost -> return manual.pause
                     is ManualSelection.Tapped -> {
-                        currentState = manual.result.state
-                        currentPool = manual.result.pool
-                        events.addAll(manual.result.events)
+                        currentState = manual.state
+                        currentPool = currentState.floatingMana(playerId)
+                        events.addAll(manual.events)
                     }
                 }
             }
@@ -1480,8 +1456,8 @@ class ManaPaymentContinuationResumer(
 
     /** Outcome of [tapManualSelection]. */
     private sealed interface ManualSelection {
-        /** Every selected source was tapped; the caller pays from [result]'s pool. */
-        data class Tapped(val result: ManualSourceTapResult) : ManualSelection
+        /** Every selected source was tapped, and its mana floats in the payer's pool. */
+        data class Tapped(val state: GameState, val events: List<GameEvent>) : ManualSelection
         /** The selection includes a tap-permanents sub-cost source; the engine paused to ask for it. */
         data class AwaitingSubCost(val pause: ExecutionResult) : ManualSelection
     }
@@ -1498,11 +1474,12 @@ class ManaPaymentContinuationResumer(
      * the pause so nothing is dropped. On [ManualSelection.Tapped] they are *not* included — the
      * caller still owns them.
      *
-     * @return null when the selection names a source that isn't on the offered menu.
+     * @return null when the selection names a source that isn't on the offered menu, or no longer pays.
      */
     private fun tapManualSelection(
         state: GameState,
-        pool: ManaPool,
+        cost: ManaCost,
+        paymentContext: SpellPaymentContext?,
         availableSources: List<ManaSourceOption>,
         selectedSourceIds: List<EntityId>,
         playerId: EntityId,
@@ -1513,18 +1490,13 @@ class ManaPaymentContinuationResumer(
         val (subCostSources, otherSources) = selectedSourceIds.partition { id ->
             sourceMap[id]?.requiresTappingAnotherPermanent == true
         }
-        val manual = applyManualSourceSelection(
-            state, pool, availableSources, otherSources, fallbackControllerId = playerId
-        ) ?: return null
-        if (subCostSources.isEmpty()) return ManualSelection.Tapped(manual)
-
-        val floated = manual.state.updateEntity(playerId) { container ->
-            container.with(manual.pool.toComponent())
-        }
+        val (tapped, tapEvents) = PickedManaSources(services, state, playerId, cost, paymentContext)
+            .tap(otherSources, availableSources) ?: return null
+        if (subCostSources.isEmpty()) return ManualSelection.Tapped(tapped, tapEvents)
         return ManualSelection.AwaitingSubCost(
             promptForTapPermanentsSubCost(
-                floated,
-                priorEvents + manual.events,
+                tapped,
+                priorEvents + tapEvents,
                 payingPlayerId = playerId,
                 pendingSubCostSources = subCostSources,
                 availableSources = availableSources,
@@ -1541,88 +1513,6 @@ class ManaPaymentContinuationResumer(
         manaUnits = manaUnits,
         snowColorless = snowColorless
     )
-
-    /**
-     * Applies a player's manual mana-source selection: taps each source (sacrificing
-     * those with [ManaSourceOption.requiresSacrifice] — e.g. Treasure tokens) and
-     * adds the produced mana to [pool]. For tap+sacrifice sources we route the zone
-     * move through [ZoneTransitionService] so dies/leaves triggers and Food trackers
-     * stay consistent with [com.wingedsheep.engine.handlers.CostHandler]'s payment of
-     * the same cost.
-     *
-     * For "any color" producers (treasures' `AddAnyColorMana`) the resumer picks the
-     * first listed color; for paying generic costs (ward {N}, may-pay {N}) any color
-     * suffices.
-     *
-     * @return null when [selectedSourceIds] references a source not in [availableSources].
-     */
-    private data class ManualSourceTapResult(
-        val state: GameState,
-        val pool: ManaPool,
-        val events: List<GameEvent>
-    )
-
-    private fun applyManualSourceSelection(
-        state: GameState,
-        pool: ManaPool,
-        availableSources: List<ManaSourceOption>,
-        selectedSourceIds: List<EntityId>,
-        fallbackControllerId: EntityId
-    ): ManualSourceTapResult? {
-        val sourceMap = availableSources.associateBy { it.entityId }
-        // A composite tap ("{T}: Add {W}{U}{B}{R}{G}") adds its extra fixed colors too; the
-        // option only carries the primary one.
-        val compositeExtras = services.manaSolver.findAvailableManaSources(state, fallbackControllerId)
-            .associate { it.entityId to it.compositeBonusMana }
-        var currentState = state
-        var currentPool = pool
-        val events = mutableListOf<GameEvent>()
-
-        for (sourceId in selectedSourceIds) {
-            val source = sourceMap[sourceId] ?: return null
-
-            if (source.requiresSacrifice) {
-                val sourceController = currentState.getEntity(sourceId)
-                    ?.get<ControllerComponent>()?.playerId
-                    ?: fallbackControllerId
-                // Emit a TappedEvent for parity with the tap sub-cost on the ability
-                // (some triggers care about "becomes tapped"), then sacrifice. The
-                // permanent is about to leave the battlefield so we skip setting
-                // TappedComponent on it.
-                events.add(
-                    TappedEvent(
-                        sourceId,
-                        source.name,
-                        firstThisTurn = isFirstTapThisTurn(currentState, sourceId)
-                    )
-                )
-                val preState = ZoneTransitionService
-                    .trackPermanentSacrifice(currentState, listOf(sourceId), sourceController)
-                val transition = services.zones.moveToZone(
-                    preState, sourceId, Zone.GRAVEYARD
-                )
-                currentState = transition.state
-                events.add(PermanentsSacrificedEvent(sourceController, listOf(sourceId)))
-                events.addAll(transition.events)
-                permanentTappedForManaEvent(currentState, sourceId, fallbackControllerId, setOfNotNull(source.producesColors.firstOrNull()))
-                    ?.let(events::add)
-            } else {
-                val (tappedState, tapEvents) = services.manaAbilitySideEffectExecutor.tapForManaPayingLife(currentState, sourceId, fallbackControllerId, ManaAbilityLifeCost.creditedProduction(source.producesColors, source.manaAmount))
-                currentState = tappedState
-                events.addAll(tapEvents)
-            }
-
-            if (source.producesColors.isNotEmpty()) {
-                val color = source.producesColors.first()
-                currentPool = currentPool.add(color).let { if (ManaProvenanceTracker.isSnowSource(currentState, sourceId)) it.markSnow(color, 1) else it }
-            } else if (source.producesColorless) {
-                currentPool = currentPool.addColorless(1).let { if (ManaProvenanceTracker.isSnowSource(currentState, sourceId)) it.markSnow(null, 1) else it }
-            }
-            for ((color, amount) in compositeExtras[sourceId].orEmpty()) currentPool = currentPool.add(color, amount)
-        }
-
-        return ManualSourceTapResult(currentState, currentPool, events)
-    }
 
     /**
      * Resolves the [com.wingedsheep.engine.mechanics.mana.TapPermanentsSubCost] for [sourceId]

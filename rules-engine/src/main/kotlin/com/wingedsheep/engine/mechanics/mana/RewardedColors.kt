@@ -55,14 +55,16 @@ internal fun ManaSolver.solveRewarding(
     excludeSources: Set<EntityId> = emptySet(),
 ): ManaSolution? {
     if (colors.isNotEmpty()) {
-        val cannotPayGeneric = findAvailableManaSources(state, playerId, context)
+        val sources = findAvailableManaSources(state, playerId, context)
+        val cannotPayGeneric = sources
             .filter { source ->
                 source.restriction?.paysGeneric == false || source.colorRestrictions.values.any { !it.paysGeneric }
             }
             .map { it.entityId }
         cost.rewardingVariants(colors).takeWhile { it !== cost }
             .firstNotNullOfOrNull {
-                solve(state, playerId, it, excludeSources = excludeSources + cannotPayGeneric, spellContext = context)
+                solve(state, playerId, it, excludeSources = excludeSources + cannotPayGeneric, spellContext = context,
+                    precomputedSources = sources)
             }
             ?.let { return it }
     }
@@ -71,17 +73,18 @@ internal fun ManaSolver.solveRewarding(
 
 /** The mana this solution spent on its cost, leaving out what floats. [beforeTaps] still has the sources. */
 internal fun ManaSolution.spentMana(beforeTaps: GameState): SpentMana {
-    // A multi-mana source's whole output is in manaProduced, and its excess in remainingBonusMana.
-    val excess = remainingBonusMana.filter { !it.countsTowardSpent }
+    // A multi-mana source's whole output is in manaProduced (or activationPayerExcess), its excess in
+    // remainingBonusMana, and what another source's activation cost took of it in activationCostMana.
+    val unspent = (remainingBonusMana + activationCostMana).filter { !it.countsTowardSpent }
     var spent = SpentMana()
     val units = mutableListOf<com.wingedsheep.engine.state.components.player.ManaSourceTag>()
-    for ((sourceId, production) in manaProduced) {
+    for ((sourceId, production) in manaProduced + activationPayerExcess) {
         if (production.color == null) spent = spent.plus(null, production.colorless)
         for ((color, amount) in production.coloredAmounts) spent = spent.plus(color, amount)
-        val used = production.total - excess.filter { it.sourceId == sourceId }.sumOf { it.amount }
+        val used = production.total - unspent.filter { it.sourceId == sourceId }.sumOf { it.amount }
         if (used > 0) units += List(used) { ManaProvenanceTracker.sourceTag(beforeTaps, sourceId) }
     }
-    for (entry in excess) spent = spent.plus(if (entry.colorless) null else entry.color, -entry.amount)
+    for (entry in unspent) spent = spent.plus(if (entry.colorless) null else entry.color, -entry.amount)
     for ((color, amount) in bonusManaSpentByColor) spent = spent.plus(color, amount)
     return spent.nonNegative().copy(provenance = SpentManaProvenance.ofUnits(units))
 }

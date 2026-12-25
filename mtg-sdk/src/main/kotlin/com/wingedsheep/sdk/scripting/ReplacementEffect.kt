@@ -1494,9 +1494,10 @@ data class PreventDamage(
         } else if (amount is DynamicAmount.Fixed) {
             append("${amount.amount} of that damage")
         } else {
-            append("X of that damage, where X is ${amount.description}")
+            append("X of that damage")
         }
-        if (pooledPerSource) append(", divided among those recipients as their controller chooses")
+        if (pooledPerSource) append(", divided as the affected player chooses")
+        if (amount != null && amount !is DynamicAmount.Fixed) append(", where X is ${amount.description}")
         onPrevented?.let { append(". ${it.description.replaceFirstChar { c -> c.uppercase() }}") }
     }
 

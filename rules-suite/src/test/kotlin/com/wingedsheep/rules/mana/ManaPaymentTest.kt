@@ -54,7 +54,55 @@ class ManaPaymentTest : RulesTest({
     fun mountain() = land("Basic Land — Mountain", name = "Peak")
     fun forest() = land("Basic Land — Forest", name = "Grove")
 
+    /** "{1}, {T}: Add {B}{R}", after any [free] ability. */
+    fun filter(free: Effect? = null) = artifact {
+        if (free != null) activatedAbility { this.cost = Costs.Tap; effect = free; manaAbility = true }
+        activatedAbility {
+            this.cost = Costs.Composite(Costs.Mana("{1}"), Costs.Tap)
+            effect = Effects.AddMana(Color.BLACK) then Effects.AddMana(Color.RED)
+            manaAbility = true
+        }
+    }
+    fun growth(color: Color?) = aura(enchants = TargetFilter.Land) {
+        staticAbility { ability = AdditionalManaOnTap(color, DynamicAmounts.fixed(1), anyColor = color == null) }
+    }
+
     for ((what, ask) in asks) section("Asked $what") {
+        rule("602.2b", "a source with a mana cost of its own isn't tapped for nothing") {
+            val forest = you.controls(forest())
+            val filter = you.controls(filter())
+            val gotIt = ask()
+            if (decision is YesNoDecision) yes()
+            pending<SelectManaSourcesDecision>().availableSources.map { it.entityId } shouldBe listOf(forest.id)
+            illegal { payWith(filter) }
+            illegal { payWith(filter, forest) }
+            you.activates(forest)
+            you.activates(filter)
+            pay()
+            gotIt() shouldBe true
+            listOf(forest, filter).all { it.isTapped } shouldBe true
+            you.floatingMana shouldBe 0
+        }
+        rule("602.2b", "picked, it makes only what a tap alone makes") {
+            val sources = listOf(you.controls(filter(free = Effects.AddColorlessMana(1))), you.controls(mountain()))
+            val gotIt = ask()
+            if (decision is YesNoDecision) yes()
+            illegal { payWith(sources[0]) }
+            payWith(*sources.toTypedArray())
+            gotIt() shouldBe true
+            you.floatingMana shouldBe 0
+        }
+        for ((aura, color) in mapOf("red" to Color.RED, "any color" to null)) for (picked in listOf(true, false)) {
+            rule("605.4a", "an enchanted land's extra mana of $aura pays too, ${if (picked) "picked" else "tapped for you"}") {
+                val forest = you.controls(forest())
+                you.resolves(growth(color), forest)
+                val gotIt = ask()
+                if (decision is YesNoDecision) yes()
+                if (picked) payWith(forest) else pay()
+                gotIt() shouldBe true
+                you.floatingMana shouldBe 0
+            }
+        }
         rule("605.3a", "lands are tapped for you, or the ones you pick") {
             fun paidBy(pay: (List<Obj>) -> Unit): Boolean {
                 val lands = listOf(you.controls(forest()), you.controls(mountain()))
@@ -85,6 +133,19 @@ class ManaPaymentTest : RulesTest({
             declineToPay()
             gotIt() shouldBe false
             forests.any { it.isTapped } shouldBe false
+        }
+    }
+
+    section("Paid for you") {
+        rule("602.2b", "a source with a mana cost of its own has it paid too, unlike when picked") {
+            val sources = listOf(you.controls(forest()), you.controls(filter()))
+            val gotIt = asks.getValue("for an effect that offers something")()
+            if (decision is YesNoDecision) yes()
+            pending<SelectManaSourcesDecision>().autoPayable shouldBe true
+            pay()
+            gotIt() shouldBe true
+            sources.all { it.isTapped } shouldBe true
+            you.floatingMana shouldBe 0
         }
     }
 })

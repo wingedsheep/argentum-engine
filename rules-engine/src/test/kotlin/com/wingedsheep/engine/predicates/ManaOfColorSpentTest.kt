@@ -100,8 +100,10 @@ class ManaOfColorSpentTest : FunSpec({
         }
     }
 
-    test("a keyword cost's payment is known only to its trigger, so it is context-scoped") {
-        contextScopedReferenceIn(DynamicAmounts.manaOfColorSpent(Color.RED, ManaPayment.KEYWORD_COST)) shouldBe "KEYWORD_COST"
+    test("a keyword cost's or activation's payment is known only to its ability, so it is context-scoped") {
+        for (payment in listOf(ManaPayment.KEYWORD_COST, ManaPayment.ACTIVATION)) {
+            contextScopedReferenceIn(DynamicAmounts.manaOfColorSpent(Color.RED, payment)) shouldBe payment.name
+        }
     }
 
     test("it reads the source entity, so the projector need not treat it as context-scoped") {

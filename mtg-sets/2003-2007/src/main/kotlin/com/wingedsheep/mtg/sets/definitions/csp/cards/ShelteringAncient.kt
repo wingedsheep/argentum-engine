@@ -23,14 +23,10 @@ val ShelteringAncient = card("Sheltering Ancient") {
     keywords(Keyword.TRAMPLE)
 
     val recipient = GameObjectFilter.Creature.opponentControls().canReceiveCounter(CounterType.PLUS_ONE_PLUS_ONE)
-    // One such creature is enough: it may be chosen for every counter. With no age counters
-    // (Solemnity) there's nothing to pay.
+    // One such creature is enough: it may be chosen for every counter.
     cumulativeUpkeep(
         costText = "Put a +1/+1 counter on a creature an opponent controls",
-        canPay = Conditions.Any(
-            Conditions.Not(Conditions.SourceHasCounter(CounterType.AGE)),
-            Conditions.OpponentControls(recipient)
-        ),
+        canPay = Conditions.OpponentControls(recipient),
         cost = Effects.Repeat(DynamicAmounts.countersOnSelf(CounterType.AGE), Effects.Pipeline {
             val chosen = chooseExactly(
                 1,

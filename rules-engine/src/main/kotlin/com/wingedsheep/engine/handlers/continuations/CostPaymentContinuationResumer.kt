@@ -240,6 +240,9 @@ class CostPaymentContinuationResumer(
             services.zones,
             state, inner.payerId, continuation.manaCost, response, continuation.availableSources, services
         )
+        if (!floated.paid && ManaPaymentWindow.isHandPicked(response)) {
+            return ExecutionResult.error(state, "Selected sources cannot pay the cost")
+        }
         if (!floated.paid) return declined(floated.state, inner, checkForMore)
 
         val execution = paymentService.performPayment(

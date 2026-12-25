@@ -30,10 +30,7 @@ val Aboroth = card("Aboroth") {
             asCost = true
         ),
         costText = "Put a -1/-1 counter on this creature",
-        canPay = Conditions.Any(
-            Conditions.Not(Conditions.SourceHasCounter(CounterType.AGE)),
-            Conditions.SourceMatches(GameObjectFilter.Any.canReceiveCounter(CounterType.MINUS_ONE_MINUS_ONE))
-        )
+        canPay = Conditions.SourceMatches(GameObjectFilter.Any.canReceiveCounter(CounterType.MINUS_ONE_MINUS_ONE))
     )
 
     metadata {

@@ -24,13 +24,9 @@ val WallOfShards = card("Wall of Shards") {
     keywords(Keyword.DEFENDER, Keyword.FLYING)
 
     // One opponent who can gain life is enough: the same one may be chosen for every counter.
-    // With no age counters (Solemnity) there's nothing to pay.
     cumulativeUpkeep(
         costText = "An opponent gains 1 life",
-        canPay = Conditions.Any(
-            Conditions.Not(Conditions.SourceHasCounter(CounterType.AGE)),
-            Conditions.PlayerCanGainLife(Player.AnOpponent)
-        ),
+        canPay = Conditions.PlayerCanGainLife(Player.AnOpponent),
         cost = Effects.Repeat(DynamicAmounts.countersOnSelf(CounterType.AGE), Effects.Pipeline {
             val opponent = selectTarget(
                 TargetOpponent(restriction = Conditions.PlayerCanGainLife(Player.Candidate)),
