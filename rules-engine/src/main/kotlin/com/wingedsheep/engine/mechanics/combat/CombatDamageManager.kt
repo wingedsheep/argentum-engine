@@ -474,8 +474,12 @@ internal class CombatDamageManager(
      * - it has 2+ blockers and one of them has banding, so the defending player must divide the
      *   damage (CR 702.22j), or
      * - one of its blockers also blocks another attacker (a bipartite blocker), so that blocker's
-     *   own damage division (CR 510.1c / 702.22k) needs to surface even if no single attacker
+     *   own damage division (CR 510.1d / 702.22k) needs to surface even if no single attacker
      *   would otherwise require a manual choice.
+     *
+     * A blocker that blocks two or more attackers is on the board whether or not any of them is:
+     * attackers that assign as though unblocked, or assign nothing, leave it its own division
+     * (CR 510.1d).
      */
     private fun checkCombatResolutionBoard(
         state: GameState,
@@ -558,37 +562,55 @@ internal class CombatDamageManager(
             )
         }
 
-        if (candidates.isEmpty()) return null
-        return emitCombatResolutionDecision(state, projected, candidates, firstStrike)
+        val dividingBlockers = state.findEntitiesWith<BlockingComponent>().filter { (blockerId, blocking) ->
+            blockerId in battlefield &&
+                blocking.blockedAttackerIds.count { it in battlefield } >= 2 &&
+                state.getEntity(blockerId)?.has<DamageAssignmentComponent>() != true &&
+                dealsDamageThisStep(state, projected, blockerId, firstStrike) &&
+                CombatDamageUtils.getAssignedCombatDamage(
+                    state, projected, blockerId, cardRegistry, predicateEvaluator = predicateEvaluator) > 0
+        }.map { it.first }
+
+        if (candidates.isEmpty() && dividingBlockers.isEmpty()) return null
+        return emitCombatResolutionDecision(state, projected, candidates, dividingBlockers, firstStrike)
     }
 
     private fun emitCombatResolutionDecision(
         state: GameState,
         projected: ProjectedState,
         candidates: List<PlanCandidate>,
+        dividingBlockers: List<EntityId>,
         firstStrike: Boolean,
     ): ExecutionResult {
         val battlefield = state.getBattlefield()
-        val activePlayerId = state.activePlayerId ?: candidates.first().chooser
-        val blockerIds = candidates.flatMap { it.liveBlockers }.toSet()
+        val blockerIds = candidates.flatMap { it.liveBlockers }.toSet() + dividingBlockers
         val defenderIds = candidates.map { it.attackingComponent.defenderId }.toSet()
 
-        val attackerNodes = candidates.map { c ->
-            val container = state.getEntity(c.attackerId)
+        // An attacker with nothing to choose is still a node, without edges of its own, when a
+        // blocker divides damage among it and another: whoever chooses needs to see what it can take.
+        val candidateIds = candidates.map { it.attackerId }
+        val onlyDamaged = blockerIds.asSequence()
+            .mapNotNull { state.getEntity(it)?.get<BlockingComponent>()?.blockedAttackerIds?.takeIf { ids -> ids.size >= 2 } }
+            .flatten().filter { it in battlefield && it !in candidateIds }.distinct()
+        val attackerNodes = (candidateIds + onlyDamaged).mapNotNull { attackerId ->
+            val container = state.getEntity(attackerId) ?: return@mapNotNull null
+            val attacking = container.get<AttackingComponent>() ?: return@mapNotNull null
+            val candidate = candidates.find { it.attackerId == attackerId }
             ResolutionAttacker(
-                id = c.attackerId,
-                name = c.attackerName,
-                power = projected.getPower(c.attackerId) ?: c.availablePower,
-                toughness = projected.getToughness(c.attackerId) ?: 0,
-                hasTrample = c.hasTrample,
-                hasDeathtouch = projected.hasKeyword(c.attackerId, Keyword.DEATHTOUCH),
-                hasFirstStrike = projected.hasKeyword(c.attackerId, Keyword.FIRST_STRIKE),
-                hasDoubleStrike = projected.hasKeyword(c.attackerId, Keyword.DOUBLE_STRIKE),
-                dealsDamageThisStep = true,
-                bandId = c.attackingComponent.bandId,
-                attackedDefenderId = c.attackingComponent.defenderId,
-                blockedByIds = c.liveBlockers,
-                markedDamage = container?.get<DamageComponent>()?.amount ?: 0,
+                id = attackerId,
+                name = container.get<CardComponent>()?.name ?: return@mapNotNull null,
+                power = projected.getPower(attackerId) ?: candidate?.availablePower ?: 0,
+                toughness = projected.getToughness(attackerId) ?: 0,
+                hasTrample = projected.hasKeyword(attackerId, Keyword.TRAMPLE),
+                hasDeathtouch = projected.hasKeyword(attackerId, Keyword.DEATHTOUCH),
+                hasFirstStrike = projected.hasKeyword(attackerId, Keyword.FIRST_STRIKE),
+                hasDoubleStrike = projected.hasKeyword(attackerId, Keyword.DOUBLE_STRIKE),
+                dealsDamageThisStep = dealsDamageThisStep(state, projected, attackerId, firstStrike),
+                bandId = attacking.bandId,
+                attackedDefenderId = attacking.defenderId,
+                blockedByIds = candidate?.liveBlockers
+                    ?: container.get<BlockedComponent>()?.blockerIds.orEmpty().filter { it in battlefield },
+                markedDamage = container.get<DamageComponent>()?.amount ?: 0,
             )
         }
 
@@ -678,7 +700,7 @@ internal class CombatDamageManager(
             }
         }
 
-        // Blocker -> attacker edges for any blocker that blocks 2+ attackers (CR 510.1c). Seed the
+        // Blocker -> attacker edges for any blocker that blocks 2+ attackers (CR 510.1d). Seed the
         // running pending-damage map with the attacker-side amounts so successive blockers see what
         // each attacker is already taking (Ironfist crossover).
         val pendingDamage = mutableMapOf<EntityId, Int>()
@@ -692,7 +714,7 @@ internal class CombatDamageManager(
             val defaultChooser = projected.getController(blocker.id) ?: continue
             val chooser = CombatDamageUtils.combatDamageChooser(
                 state, projected, blocker.id, CombatDamageUtils.CombatSide.BLOCKER,
-                defaultChooser = defaultChooser, activePlayerId = activePlayerId,
+                defaultChooser = defaultChooser, activePlayerId = state.activePlayerId ?: defaultChooser,
             )
             val orderedTargets = blocker.orderedAttackers.filter { it in battlefield }
             if (orderedTargets.isEmpty()) continue
@@ -732,10 +754,12 @@ internal class CombatDamageManager(
 
         // Names here are the real card names; per-viewer face-down masking is applied downstream at
         // delivery time (DecisionMasker), since this one decision graph is shown to both choosers.
-        val prompt = if (candidates.size == 1) {
-            "Assign ${candidates[0].attackerName}'s ${candidates[0].availablePower} combat damage"
-        } else {
-            "Assign combat damage for ${candidates.size} attackers"
+        // DecisionMasker hides a face-down name here only for a lone attacker, so name no other.
+        val single = candidates.singleOrNull()?.takeIf { attackerNodes.size == 1 }
+        val prompt = when {
+            single != null -> "Assign ${single.attackerName}'s ${single.availablePower} combat damage"
+            candidates.size > 1 -> "Assign combat damage for ${candidates.size} attackers"
+            else -> "Assign combat damage"
         }
         val continuation = CombatResolutionContinuation(
             firstStrike = firstStrike,
@@ -748,8 +772,8 @@ internal class CombatDamageManager(
                     playerId = choosers.first(),
                     prompt = prompt,
                     context = DecisionContext(
-                        sourceId = candidates.firstOrNull()?.attackerId,
-                        sourceName = if (candidates.size == 1) candidates[0].attackerName else "Combat damage",
+                        sourceId = candidates.firstOrNull()?.attackerId ?: blockerNodes.firstOrNull()?.id,
+                        sourceName = single?.attackerName ?: "Combat damage",
                         phase = DecisionPhase.COMBAT,
                     ),
                     firstStrike = firstStrike,

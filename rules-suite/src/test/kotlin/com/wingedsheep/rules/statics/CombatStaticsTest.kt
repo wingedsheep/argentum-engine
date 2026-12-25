@@ -350,6 +350,35 @@ class CombatStaticsTest : RulesTest({
             combatDamage()
             listOf(attacker.damage, opponent.life, you.life) shouldBe listOf(3, 20, 20)
         }
+        /** A creature blocking two attackers, neither of which leaves anything to choose about its own damage. */
+        fun Section.dividesItsOwn(words: String, attacker: CardDefinition, given: Game.() -> Unit = {}) = rule("510.1d", words) {
+            val (one, other) = List(2) { you.controls(attacker) }
+            val blocker = opponent.controls(having(CanBlockAnyNumber(), power = 5, toughness = 9))
+            attack(one, other)
+            block(blocker to one, blocker to other)
+            advanceToDecision()
+            given()
+            val asked = pending<CombatResolutionDecision>()
+            (asked.playerId to asked.attackers.map { it.toughness }) shouldBe (opponent.id to listOf(9, 9))
+            assign(blocker to one to 1, blocker to other to 4)
+            combatDamage()
+            (one.damage to other.damage) shouldBe (1 to 4)
+        }
+        dividesItsOwn("a blocker still divides its own among attackers that go past it", having(past, toughness = 9))
+        dividesItsOwn("or that may, and do", having(AssignCombatDamageAsUnblocked(), toughness = 9)) { repeat(2) { yes() } }
+        dividesItsOwn("or that have no power", creature(0, 9))
+        dividesItsOwn("or that assign no combat damage", creature(3, 9) { flags(AbilityFlag.ASSIGNS_NO_COMBAT_DAMAGE) })
+        dividesItsOwn("or that divide theirs freely", having(DivideCombatDamageFreely(), toughness = 9)) { repeat(2) { distribute(opponent to 3) } }
+        rule("510.4", "or that have already dealt theirs, in the first combat damage step") {
+            val (one, other) = List(2) { you.controls(creature(2, 9, Keyword.FIRST_STRIKE)) }
+            val blocker = opponent.controls(having(CanBlockAnyNumber(), power = 5, toughness = 9))
+            attack(one, other)
+            block(blocker to one, blocker to other)
+            advanceTo(Step.COMBAT_DAMAGE)
+            assign(blocker to one to 1, blocker to other to 4)
+            combatDamage()
+            listOf(one, other, blocker).map { it.damage } shouldBe listOf(1, 4, 4)
+        }
         rule("113.12", "that a creature assigns this way isn't an ability it can lose, and ends with the turn") {
             val attacker = you.controls(creature(3, 9))
             val wall = opponent.controls(creature(0, 9))
