@@ -146,6 +146,10 @@ export interface CastSpellAction {
   readonly beamMeUpSource?: EntityId | null
   /** Server-selected escape cost; echoed unchanged with the cast action. */
   readonly escapeAbility?: { readonly cost: unknown; readonly additionalCost?: unknown } | null
+  /** Server-selected flashback payment, echoed unchanged with the cast action. */
+  readonly flashbackAbility?: { readonly cost: unknown; readonly additionalCost?: unknown; readonly minimumXValue?: number } | null
+  /** Server-selected harmonize payment, echoed unchanged with the cast action. */
+  readonly harmonizeAbility?: { readonly cost: unknown } | null
   /**
    * Which optional additional cost this cast declares (the server's `ChoiceSlot` name — "KICKED"
    * for kicker/multikicker/offspring, "BARGAINED" for bargain), or absent when none. The server

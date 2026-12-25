@@ -31,6 +31,7 @@ import com.wingedsheep.sdk.scripting.CompositeStaticAbility
 import com.wingedsheep.sdk.scripting.CostModification
 import com.wingedsheep.sdk.scripting.IncreaseActivatedAbilityCost
 import com.wingedsheep.sdk.scripting.PreventActivatedAbilities
+import com.wingedsheep.sdk.scripting.GraveyardPlayRule
 import com.wingedsheep.sdk.scripting.MayCastFromGraveyard
 import com.wingedsheep.sdk.scripting.MayCastSelfFromZones
 import com.wingedsheep.sdk.scripting.MayCastWithoutPayingManaCost
@@ -4801,6 +4802,11 @@ object CardIntentAnalyzer {
                 setOf(IntentTag.HIDDEN_INFO)
             } else if (ability is com.wingedsheep.sdk.scripting.PlayFromHandOf && bansAnOpponent(ability.handOwner)) {
                 setOf(IntentTag.DRAW)
+            } else if (ability is GraveyardPlayRule) {
+                when (ability.mode) {
+                    GraveyardPlayRule.Mode.OTHERS_AS_OWN -> setOf(IntentTag.RECURSION)
+                    GraveyardPlayRule.Mode.PROHIBIT_OWN -> setOf(IntentTag.GRAVEYARD_HATE)
+                }
             }
             // "You may cast a creature spell from your graveyard this turn" (Chainer, Nightmare Adept;
             // Liliana, Untouched by Death; Bilbo, Thief in the Night, who holds it himself): the

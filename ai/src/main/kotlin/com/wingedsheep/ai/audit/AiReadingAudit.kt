@@ -112,6 +112,7 @@ import com.wingedsheep.sdk.scripting.effects.Chooser
 import com.wingedsheep.sdk.scripting.effects.SelectFromCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.GrantFlashToSpellsEffect
 import com.wingedsheep.sdk.scripting.effects.GrantCastCreaturesFromGraveyardWithForageEffect
+import com.wingedsheep.sdk.scripting.GraveyardPlayRule
 import com.wingedsheep.sdk.scripting.effects.GrantStaticAbilityEffect
 import com.wingedsheep.sdk.scripting.effects.GrantActivatedAbilityToGroupEffect
 import com.wingedsheep.sdk.scripting.effects.GrantLoyaltyActivationPermissionEffect
@@ -1068,6 +1069,11 @@ object AiReadingAudit {
             val forageCastSpentWithCast = expiring is GrantCastCreaturesFromGraveyardWithForageEffect ||
                 (expiring is GrantStaticAbilityEffect && expiring.target == EffectTarget.Controller &&
                     expiring.ability is com.wingedsheep.sdk.scripting.MayCastFromGraveyard)
+            // Preventing the other players from playing their graveyard cards for the turn
+            // accompanies access to those cards. Strategist weighs the newly legal plays.
+            val ridesOnGraveyardAccess = expiring is GrantStaticAbilityEffect &&
+                (expiring.ability as? GraveyardPlayRule)?.mode == GraveyardPlayRule.Mode.PROHIBIT_OWN &&
+                leaves.any { it is GrantStaticAbilityEffect && ExpiringGrantWindow.spentOnTheCastItGrants(it) }
             // Abeyance locks abilities for the same player and window as its casting restriction.
             val ridesOnCastLock = expiring is GrantStaticAbilityEffect &&
                 expiring.ability is com.wingedsheep.sdk.scripting.PlayersCantActivateAbilities &&
@@ -1127,7 +1133,7 @@ object AiReadingAudit {
             // animates and leaves with it at cleanup, so it is timed as the animation is.
             val ridesOnAnimation = expiring is GrantActivatedAbilityEffect &&
                 leaves.any { it is BecomeCreatureEffect && it.duration == Duration.EndOfTurn && it.target == expiring.target && isRead(it) }
-            if (isRead(leaf) || ridesOnRemoval || ridesOnCopy || spentWithCast || flashSpentWithCast || forageCastSpentWithCast || colourOnly || ridesOnGrant || ridesOnSelfGrant || ridesOnAnimation || ridesOnCounter || ridesOnDamage || ridesOnDividedDamage || ridesOnCastLock) {
+            if (isRead(leaf) || ridesOnRemoval || ridesOnCopy || spentWithCast || flashSpentWithCast || forageCastSpentWithCast || colourOnly || ridesOnGrant || ridesOnSelfGrant || ridesOnAnimation || ridesOnCounter || ridesOnDamage || ridesOnDividedDamage || ridesOnCastLock || ridesOnGraveyardAccess) {
                 sink += Finding(
                     Check.TIMING, read = true, reason = "knows when to spend this until-end-of-turn effect",
                     effectType = label, step = step(leaves, leaf)?.index?.plus(1), stepText = stepText(leaf),

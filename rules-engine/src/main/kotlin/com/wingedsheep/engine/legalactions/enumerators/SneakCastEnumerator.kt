@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.legalactions.enumerators
 
+import com.wingedsheep.engine.mechanics.GraveyardPlay
 import com.wingedsheep.engine.legalactions.surfacedRequirements
 import com.wingedsheep.engine.handlers.TargetingSourceType
 import com.wingedsheep.engine.core.AlternativeCostType
@@ -124,8 +125,10 @@ class SneakCastEnumerator : ActionEnumerator {
         // "creature cards in your graveyard have sneak {cost}" grant, their graveyard creature
         // cards are castable for that granted cost. Purely additive — the hand loop above (printed
         // Sneak) is unchanged.
-        if (SneakWindow.graveyardSneakGrantCost(state, playerId, context.cardRegistry) != null) {
-            for (cardId in state.getGraveyard(playerId)) {
+        if (GraveyardPlay.includesOthers(state, playerId) ||
+            SneakWindow.graveyardSneakGrantCost(state, playerId, context.cardRegistry) != null
+        ) {
+            for (cardId in context.graveyardForPlay) {
                 val graveyardSneakCost = SneakWindow.graveyardSneakGrantCost(
                     state, playerId, context.cardRegistry, cardId
                 ) ?: continue

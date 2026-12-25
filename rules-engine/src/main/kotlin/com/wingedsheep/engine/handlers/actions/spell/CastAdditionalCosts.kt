@@ -15,10 +15,8 @@ import com.wingedsheep.engine.mechanics.MadnessGrants
 import com.wingedsheep.engine.mechanics.mana.CostCalculator
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.MadnessComponent
-import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.engine.state.components.identity.PlayWithAdditionalCostComponent
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.scripting.AdditionalCost
@@ -138,7 +136,9 @@ class CastAdditionalCosts(
             if (action.altAllows(AlternativeCostType.FLASHBACK) &&
                 zoneResolver.hasFlashbackPermission(state, action.playerId, action.cardId)
             ) {
-                FlashbackGrants.effectiveFlashback(state, action.cardId, cardDef, action.playerId, cardRegistry, predicateEvaluator)
+                FlashbackGrants.effectiveFlashback(
+                    state, action.cardId, cardDef, action.playerId, cardRegistry, predicateEvaluator, action.flashbackAbility
+                )
                     ?.additionalCost
                     ?.let { add(it) }
             }
@@ -180,14 +180,20 @@ class CastAdditionalCosts(
         zoneResolver.findLinkedExileGranter(state, action.playerId, action.cardId)
             ?.additionalCost?.let { add(it) }
 
-        // Self-referential MayCastSelfFromZones grant's additional cost (e.g. Alien Symbiosis'
-        // "by discarding a card")
-        zoneResolver.findMayCastSelfFromZoneAbility(state, action.playerId, action.cardId, action)
-            ?.additionalCost?.let { add(it) }
-
-        // A graveyard-cast grant's additional cost (Six's continuous retrace: "discard a land card"),
-        // owed only when that grant is the permission the cast goes through.
-        zoneResolver.graveyardGrantAdditionalCost(state, action)?.let { add(it) }
+        // Only the permission selected for the cast can add a cost. In particular a
+        // creature cast through another route doesn't forage for Osteomancer Adept.
+        val card = state.getEntity(action.cardId)?.get<CardComponent>()
+        val route = card?.let { zoneResolver.graveyardCastRoute(state, action, it) }
+        when (route) {
+            null, CastSourceRoute.SELF_ZONE_PERMISSION ->
+                zoneResolver.findMayCastSelfFromZoneAbility(state, action.playerId, action.cardId, action)
+                    ?.additionalCost?.let { add(it) }
+            CastSourceRoute.GRAVEYARD_PERMISSION -> if (card != null) {
+                zoneResolver.selectedGraveyardGrant(state, action, card)?.additionalCost?.let { add(it) }
+            }
+            CastSourceRoute.FORAGE_FROM_GRAVEYARD -> add(AdditionalCost.Forage)
+            else -> Unit
+        }
 
         // Gwenom: pay-life additional cost for a spell cast from the top of the library.
         zoneResolver.topOfLibraryAlternativeGrant(state, action.playerId, action.cardId)
@@ -196,18 +202,5 @@ class CastAdditionalCosts(
         // Falco Spara: a costed cast-from-top permission's additional cost ("by removing a counter
         // from a creature you control"), owed only when it is the permission the cast goes through.
         zoneResolver.topOfLibraryGrantAdditionalCost(state, action.playerId, action.cardId)?.let { add(it) }
-
-        // Osteomancer Adept: a creature cast from a graveyard "by foraging in addition to paying
-        // their other costs". Owed beside the printed costs, so a Food sacrificed for it is told
-        // apart from a creature the spell's own "sacrifice a creature" takes (Bayou Groff).
-        if (isForageCast(state, action)) add(AdditionalCost.Forage)
     }
-
-    /** Whether [action] casts a creature card from its graveyard through a forage permission. */
-    fun isForageCast(state: GameState, action: CastSpell): Boolean {
-        val card = state.getEntity(action.cardId)?.get<CardComponent>() ?: return false
-        return zoneResolver.hasMayCastCreaturesFromGraveyardWithForage(state, action.playerId, action.cardId, card) &&
-            action.cardId in state.getZone(ZoneKey(action.playerId, Zone.GRAVEYARD))
-    }
-
 }

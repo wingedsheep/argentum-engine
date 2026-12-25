@@ -1169,8 +1169,8 @@ data class PlayFromHandOf(
  *   cast (and any alternative cost the card offers).
  * @property alternativeManaCost The mana paid instead of the card's mana cost when cast through
  *   this permission; null = the card's own mana cost.
- * @property exileCastThisWay Where an instant or sorcery cast through this permission goes instead
- *   of its owner's graveyard; [CastThisWayExile.NONE] = no rider.
+ * @property exileCastThisWay Which destinations are replaced by exile when an instant or sorcery
+ *   cast through this permission leaves the stack.
  * @property costModification The cost change a cast through this permission is priced with; null =
  *   none.
  */
@@ -1216,6 +1216,8 @@ data class MayCastSelfFromZones(
             CastThisWayExile.NONE -> {}
             CastThisWayExile.INSTEAD_OF_GRAVEYARD ->
                 append(" If you cast this card this way and it would be put into your graveyard, exile it instead.")
+            CastThisWayExile.INSTEAD_OF_ANY_GRAVEYARD ->
+                append(" If you cast this card this way and it would be put into a graveyard, exile it instead.")
             CastThisWayExile.ON_ANY_STACK_EXIT ->
                 append(" If you cast this card this way, exile it instead of putting it anywhere else any time it would leave the stack.")
         }

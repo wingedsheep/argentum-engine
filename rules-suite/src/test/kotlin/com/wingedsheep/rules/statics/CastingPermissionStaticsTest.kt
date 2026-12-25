@@ -117,6 +117,589 @@ class CastingPermissionStaticsTest : RulesTest({
         }
     }
 
+    section("Graveyard play rules") {
+        val borrow = Effects.GrantStaticAbility(GraveyardPlayRule(GraveyardPlayRule.Mode.OTHERS_AS_OWN), EffectTarget.Controller)
+        val prohibit = Effects.ForEachPlayer(
+            Player.EachOtherPlayer,
+            Effects.GrantStaticAbility(GraveyardPlayRule(GraveyardPlayRule.Mode.PROHIBIT_OWN), EffectTarget.Controller),
+        )
+        val flashback = instant("{3}", text = { keywordAbility(KeywordAbility.flashback("{1}")) }) { effect = gainLife() }
+
+        fact("a player can use flashback in another graveyard only for its flashback cost") {
+            val card = opponent.hasInGraveyard(flashback)
+            illegal { you.casts(card, paying = "{1}", with = via(AlternativeCostType.FLASHBACK)) }
+            you.does(prohibit then borrow)
+            illegal { opponent.casts(card, paying = "{1}", with = via(AlternativeCostType.FLASHBACK)) }
+            illegal { you.casts(card, paying = "{3}") }
+            illegal { you.casts(card, paying = "", with = via(AlternativeCostType.FLASHBACK)) }
+            you.resolves(card, paying = "{1}", with = via(AlternativeCostType.FLASHBACK))
+            you.life shouldBe 21
+            opponent.graveyard shouldNotContain card
+            opponent.exile shouldContain card
+        }
+
+        fact("a separate permission can cast a card with flashback normally without exiling it") {
+            val card = opponent.hasInGraveyard(flashback)
+            you.controls(static(MayCastFromGraveyard(Filter.Instant)))
+            you.does(borrow)
+            you.resolves(card, paying = "{3}")
+            opponent.graveyard shouldContain card
+            you.resolves(card, paying = "{1}", with = via(AlternativeCostType.FLASHBACK))
+            opponent.exile shouldContain card
+        }
+
+        fact("a creature can reduce the harmonize cost, never an ordinary graveyard cast") {
+            val singer = you.controls(bear)
+            val tap = AlternativePaymentChoice(harmonizeCreature = singer.id)
+            val song = instant("{2}{U}", text = { keywordAbility(KeywordAbility.harmonize("{4}{U}")) }) { effect = gainLife() }
+            val card = opponent.hasInGraveyard(song)
+            you.controls(static(MayCastFromGraveyard(Filter.Instant)))
+            you.does(borrow)
+            illegal { you.casts(card, paying = "{U}") { copy(alternativePayment = tap) } }
+            you.resolves(card, paying = "{2}{U}")
+            opponent.graveyard shouldContain card
+            singer.isTapped shouldBe false
+            you.resolves(card, paying = "{2}{U}") {
+                via(AlternativeCostType.HARMONIZE)().copy(alternativePayment = tap)
+            }
+            singer.isTapped shouldBe true
+            opponent.exile shouldContain card
+        }
+
+        fact("an unnamed flashback cast of a spell with overload still needs and affects only its target") {
+            val card = opponent.hasInGraveyard(instant("{1}{U}", text = {
+                keywordAbility(KeywordAbility.overload("{6}{U}"))
+            }) {
+                val victim = target(TargetFilter.CreatureOpponentControls)
+                effect = Effects.ReturnToHand(victim)
+                overloadEffect = Patterns.Group.returnAllToHand(Group(Filter.Creature.opponentControls()))
+            })
+            opponent.controls(static(GraveyardCardsHaveCastKeyword(GraveyardCastKeyword.Flashback, Filter.Instant)))
+            val first = opponent.controls(bear)
+            val second = opponent.controls(bear)
+            you.does(borrow)
+            you.addMana("{1}{U}")
+            val legacy = CastSpell(you.id, card.id, useAlternativeCost = true, paymentStrategy = PaymentStrategy.FromPool)
+            driver.submit(legacy).error shouldNotBe null
+            driver.submit(legacy.copy(targets = listOf(chosenTarget(first)))).error shouldBe null
+            resolve()
+            opponent.hand shouldContain first
+            second.onBattlefield shouldBe true
+            opponent.exile shouldContain card
+        }
+
+        fact("an unnamed alternative cast can tap a creature only when it pays harmonize") {
+            val singer = you.controls(bear)
+            val tap = AlternativePaymentChoice(harmonizeCreature = singer.id)
+            val card = opponent.hasInGraveyard(instant("{2}{U}", text = {
+                keywordAbility(KeywordAbility.harmonize("{4}{U}"))
+            }) { effect = gainLife() })
+            you.does(borrow)
+            val both = opponent.hasInGraveyard(instant("{2}{U}", text = {
+                keywordAbility(KeywordAbility.flashback("{4}{U}"))
+                keywordAbility(KeywordAbility.harmonize("{4}{U}"))
+            }) { effect = gainLife() })
+            you.addMana("{2}{U}")
+            // The first applicable cost on the dual-keyword card is flashback.
+            driver.submit(CastSpell(
+                you.id, both.id, useAlternativeCost = true, paymentStrategy = PaymentStrategy.FromPool, alternativePayment = tap,
+            )).error shouldNotBe null
+            singer.isTapped shouldBe false
+            // An older client can request an alternative cost without naming the keyword.
+            driver.submit(CastSpell(
+                you.id, card.id, useAlternativeCost = true, paymentStrategy = PaymentStrategy.FromPool, alternativePayment = tap,
+            )).error shouldBe null
+            singer.isTapped shouldBe true
+            resolve()
+            opponent.exile shouldContain card
+        }
+
+        fact("a graveyard permission's life payment is owed even if the request omits it") {
+            val card = opponent.hasInGraveyard(instant("{1}") { effect = gainLife(2) })
+            you.controls(static(MayCastFromGraveyard(Filter.Instant, lifeCost = 1)))
+            you.does(borrow)
+            illegal { you.casts(card, paying = "{1}") }
+            illegal { you.casts(card, paying = "{1}") { copy(graveyardLifeCost = 2) } }
+            you.casts(card, paying = "{1}") { copy(graveyardLifeCost = 1) }
+            you.life shouldBe 19
+            resolve()
+            you.life shouldBe 21
+        }
+
+        fact("only a cast through the forage permission owes forage and gets a finality counter") {
+            val self = creature(2, 1, cost = "{1}") {
+                staticAbility { ability = MayCastSelfFromZones(listOf(Zone.GRAVEYARD)) }
+            }
+            val first = opponent.hasInGraveyard(self)
+            val second = opponent.hasInGraveyard(self)
+            you.does(borrow)
+            you.does(Effects.GrantCastCreaturesFromGraveyardWithForage())
+            val fuel = List(3) { you.hasInGraveyard(land()) }
+            you.resolves(first, paying = "{1}")
+            first.counters(CounterType.FINALITY) shouldBe 0
+            you.graveyard shouldContainAll fuel
+            val forage = driver.legalActions(you.id).mapNotNull { it.action as? CastSpell }
+                .single { it.cardId == second.id && it.graveyardCastRider?.forage == true }
+            you.resolves(second, paying = "{1}") {
+                copy(graveyardCastRider = forage.graveyardCastRider, additionalCostPayment = costs(exiling = fuel))
+            }
+            second.counters(CounterType.FINALITY) shouldBe 1
+            you.exile shouldContainAll fuel
+        }
+
+        fact("a self-cast and an escape cast leave the per-type creature permission unspent") {
+            you.controls(static(MayPlayPermanentsFromGraveyard))
+            you.does(borrow)
+            val self = opponent.hasInGraveyard(creature(2, 1, cost = "{1}") {
+                staticAbility { ability = MayCastSelfFromZones(listOf(Zone.GRAVEYARD)) }
+            })
+            val escape = opponent.hasInGraveyard(creature(3, 3, cost = "{4}") {
+                keywordAbility(KeywordAbility.escape("{1}", Costs.additional.ExileOtherCards(1)))
+            })
+            val fuel = you.hasInGraveyard(land())
+            you.resolves(self, paying = "{1}")
+            you.resolves(escape, paying = "{1}", with = via(AlternativeCostType.ESCAPE, costs(exiling = listOf(fuel))))
+            you.resolves(opponent.hasInGraveyard(bear), paying = "{2}")
+            illegal { you.casts(you.hasInGraveyard(bear), paying = "{2}") }
+        }
+
+        fact("paying a self-cast tax leaves the per-type allowance for another creature") {
+            you.controls(static(MayPlayPermanentsFromGraveyard))
+            you.does(borrow)
+            val self = opponent.hasInGraveyard(creature(2, 1, cost = "{2}") {
+                staticAbility {
+                    ability = MayCastSelfFromZones(
+                        listOf(Zone.GRAVEYARD), costModification = CostModification.IncreaseGeneric(1),
+                    )
+                }
+            })
+            you.resolves(self, paying = "{3}")
+            you.resolves(opponent.hasInGraveyard(bear), paying = "{2}")
+            illegal { you.casts(you.hasInGraveyard(bear), paying = "{2}") }
+        }
+
+        fact("playing cards milled with permission keeps the per-type creature and land allowances") {
+            you.controls(static(GrantAdditionalLandDrop()))
+            you.controls(static(MayPlayPermanentsFromGraveyard))
+            you.does(borrow)
+            val first = you.hasOnTopOfLibrary(bear)
+            val soil = you.hasOnTopOfLibrary(land())
+            you.does(Effects.Pipeline {
+                val milled = gather(CardSource.TopOfLibrary(2))
+                toGraveyard(milled)
+                run(Effects.GrantMayPlayFromExile(milled))
+            })
+            you.resolves(first, paying = "{2}")
+            you.plays(soil)
+            you.resolves(opponent.hasInGraveyard(bear), paying = "{2}")
+            you.plays(opponent.hasInGraveyard(land()))
+        }
+
+        fact("a per-type permission follows a change of control for both spells and lands") {
+            val source = you.controls(static(MayPlayPermanentsFromGraveyard))
+            val spell = opponent.hasInGraveyard(bear)
+            val soil = opponent.hasInGraveyard(land())
+            you.does(borrow)
+            opponent.does(source) { Effects.GainControl(it) }
+            illegal { you.casts(spell, paying = "{2}") }
+            illegal { you.plays(soil) }
+            val theirs = opponent.controls(static(MayPlayPermanentsFromGraveyard))
+            you.does(theirs) { Effects.GainControl(it) }
+            you.resolves(spell, paying = "{2}")
+            you.plays(soil)
+            illegal { you.casts(you.hasInGraveyard(bear), paying = "{2}") }
+        }
+
+        fact("a temporary graveyard cast permission follows control of the permanent with the grant") {
+            val source = you.controls(artifact())
+            val spell = opponent.hasInGraveyard(bear)
+            you.does(borrow)
+            you.does(source) { Effects.GrantStaticAbility(MayCastFromGraveyard(creatures), it) }
+            opponent.does(source) { Effects.GainControl(it) }
+            illegal { you.casts(spell, paying = "{2}") }
+            val theirs = opponent.controls(artifact())
+            opponent.does(theirs) { Effects.GrantStaticAbility(MayCastFromGraveyard(creatures), it) }
+            you.does(theirs) { Effects.GainControl(it) }
+            you.resolves(spell, paying = "{2}")
+        }
+
+        fact("a per-type cast uses just the chosen type and checks that the card has it") {
+            you.controls(static(MayPlayPermanentsFromGraveyard))
+            you.does(borrow)
+            val card = opponent.hasInGraveyard(creature(2, 1, type = "Artifact Creature — Bear"))
+            val types = you.legalActions.filterIsInstance<CastSpell>().filter { it.cardId == card.id }
+                .mapNotNull { it.graveyardCastRider?.permanentType }
+            types shouldContainExactlyInAnyOrder listOf(CardType.CREATURE, CardType.ARTIFACT)
+            illegal {
+                you.casts(card) { copy(graveyardCastRider = GraveyardCastRiderSelection(permanentType = CardType.ENCHANTMENT)) }
+            }
+            you.resolves(card) { copy(graveyardCastRider = GraveyardCastRiderSelection(permanentType = CardType.ARTIFACT)) }
+            you.resolves(you.hasInGraveyard(bear), paying = "{2}")
+            illegal { you.casts(you.hasInGraveyard(artifact())) }
+        }
+
+        fact("a kicked cast in another graveyard names the chosen type allowance or life payment") {
+            you.controls(static(MayPlayPermanentsFromGraveyard))
+            you.controls(static(MayCastFromGraveyard(creatures)))
+            you.controls(static(MayCastFromGraveyard(creatures, lifeCost = 1)))
+            you.does(borrow)
+            val card = opponent.hasInGraveyard(creature(2, 1, type = "Artifact Creature — Bear", name = "Tin Bear") {
+                keywordAbility(KeywordAbility.kicker("{1}"))
+            })
+            you.addMana("{1}")
+            val choices = driver.legalActions(you.id).mapNotNull { offer ->
+                val cast = offer.action as? CastSpell ?: return@mapNotNull null
+                if (!offer.affordable || cast.cardId != card.id || cast.declaredCostSlot != ChoiceSlot.KICKED) return@mapNotNull null
+                Triple(cast.graveyardCastRider?.permanentType, cast.graveyardLifeCost, offer.description)
+            }
+            choices shouldContainExactlyInAnyOrder listOf(
+                Triple(CardType.ARTIFACT, 0, "Cast Tin Bear (use artifact allowance) (Kicked)"),
+                Triple(CardType.CREATURE, 0, "Cast Tin Bear (use creature allowance) (Kicked)"),
+                Triple(null, 0, "Cast Tin Bear (Kicked)"),
+                Triple(null, 1, "Cast Tin Bear (pay 1 life) (Kicked)"),
+            )
+        }
+
+        fact("ordinary and kicked graveyard offers distinguish the spell's exile conditions") {
+            for (rider in CastThisWayExile.entries) {
+                you.controls(static(MayCastFromGraveyard(Filter.Instant, oncePerTurn = true, exileCastThisWay = rider)))
+            }
+            you.does(borrow)
+            val card = opponent.hasInGraveyard(instant("{R}", text = {
+                keywordAbility(KeywordAbility.kicker("{4}"))
+            }) { effect = gainLife() })
+            you.addMana("{4}{R}")
+            val offers = driver.legalActions(you.id).mapNotNull { offer ->
+                val cast = offer.action as? CastSpell ?: return@mapNotNull null
+                if (cast.cardId != card.id || !offer.affordable) return@mapNotNull null
+                Triple(cast.graveyardCastRider?.exileCastThisWay, cast.declaredCostSlot, offer.description)
+            }
+            val plain = "Cast ${card.name}"
+            offers shouldContainExactlyInAnyOrder listOf(
+                CastThisWayExile.NONE to plain,
+                CastThisWayExile.INSTEAD_OF_GRAVEYARD to "$plain (exile it instead of putting it into your graveyard)",
+                CastThisWayExile.INSTEAD_OF_ANY_GRAVEYARD to "$plain (exile it instead of putting it into a graveyard)",
+                CastThisWayExile.ON_ANY_STACK_EXIT to "$plain (exile it whenever it leaves the stack)",
+            ).flatMap { (rider, label) ->
+                listOf(Triple(rider, null, label), Triple(rider, ChoiceSlot.KICKED, "$label (Kicked)"))
+            }
+        }
+
+        for ((chosen, destination) in listOf(
+            CastThisWayExile.NONE to Zone.GRAVEYARD,
+            CastThisWayExile.INSTEAD_OF_GRAVEYARD to Zone.GRAVEYARD,
+            CastThisWayExile.INSTEAD_OF_ANY_GRAVEYARD to Zone.EXILE,
+            CastThisWayExile.ON_ANY_STACK_EXIT to Zone.EXILE,
+        )) {
+            rule("609.4", "an opponent's spell goes to $destination and spends only the $chosen permission") {
+                for (rider in CastThisWayExile.entries) {
+                    you.controls(static(MayCastFromGraveyard(
+                        Filter.Instant, oncePerTurn = true, exileCastThisWay = rider,
+                        topOnly = rider == CastThisWayExile.INSTEAD_OF_ANY_GRAVEYARD,
+                    )))
+                }
+                you.does(borrow)
+                val card = opponent.hasInGraveyard(spell(gainLife()))
+                you.resolves(card) { copy(graveyardCastRider = GraveyardCastRiderSelection(exileCastThisWay = chosen)) }
+                you.life shouldBe 21
+                (if (destination == Zone.EXILE) opponent.exile else opponent.graveyard) shouldContain card
+
+                val next = opponent.hasInGraveyard(spell(gainLife()))
+                val remaining = you.legalActions.filterIsInstance<CastSpell>().filter { it.cardId == next.id }
+                remaining.map { it.graveyardCastRider?.exileCastThisWay } shouldContainExactlyInAnyOrder
+                    (CastThisWayExile.entries - chosen)
+            }
+        }
+
+        rule("609.4", "a self-cast replacement naming your graveyard leaves another owner's graveyard alone") {
+            val card = instant("{3}", text = {
+                staticAbility {
+                    ability = MayCastSelfFromZones(
+                        listOf(Zone.GRAVEYARD), alternativeManaCost = ManaCost.parse("{U}"),
+                        exileCastThisWay = CastThisWayExile.INSTEAD_OF_GRAVEYARD,
+                    )
+                }
+            }) { effect = gainLife() }
+            you.does(borrow)
+            val theirs = opponent.hasInGraveyard(card)
+            val own = you.hasInGraveyard(card)
+            you.resolves(theirs, paying = "{U}", with = via(AlternativeCostType.SELF_ZONE))
+            you.resolves(own, paying = "{U}", with = via(AlternativeCostType.SELF_ZONE))
+            opponent.graveyard shouldContain theirs
+            you.exile shouldContain own
+        }
+
+        fact("paying life for a surveilled spell leaves only its kicker to pay in mana") {
+            you.controls(static(MayCastFromGraveyard(
+                Filter.Any.surveilledThisTurn(), additionalCost = Costs.additional.PayLifeEqualToManaValueOfSpell,
+            )))
+            val card = you.hasOnTopOfLibrary(instant("{R}", text = {
+                keywordAbility(KeywordAbility.kicker("{4}"))
+            }) { effect = Effects.If(Conditions.WasKicked, gainLife(4), gainLife()) })
+            you.does(Effects.Surveil(1))
+            choose(card)
+            if (decision != null) choose()
+            you.addMana("{4}")
+            val offer = driver.legalActions(you.id).single {
+                val cast = it.action as? CastSpell ?: return@single false
+                cast.cardId == card.id && cast.declaredCostSlot == ChoiceSlot.KICKED && it.affordable
+            }
+            offer.manaCostString shouldBe "{4}"
+            driver.submit((offer.action as CastSpell).copy(paymentStrategy = PaymentStrategy.FromPool)).error shouldBe null
+            you.life shouldBe 19
+            you.floatingMana shouldBe 0
+            resolve()
+            you.life shouldBe 23
+        }
+
+        fact("an unlimited graveyard land play leaves the per-type land permission unspent") {
+            you.controls(static(GrantAdditionalLandDrop()))
+            you.controls(static(MayPlayPermanentsFromGraveyard))
+            val unlimited = you.controls(static(MayPlayLandsFromGraveyard))
+            you.does(borrow)
+            you.plays(opponent.hasInGraveyard(land()))
+            you.does(unlimited) { Effects.Exile(it) }
+            you.plays(you.hasInGraveyard(land()))
+        }
+
+        fact("a harmonized spell cast out of another graveyard is exiled even if countered") {
+            val card = opponent.hasInGraveyard(instant("{3}", text = { keywordAbility(KeywordAbility.harmonize("{1}")) }) {
+                effect = gainLife()
+            })
+            you.does(borrow)
+            illegal { you.casts(card, paying = "{3}") }
+            you.casts(card, paying = "{1}", with = via(AlternativeCostType.HARMONIZE))
+            opponent.resolves(counterSpell, card)
+            opponent.exile shouldContain card
+        }
+
+        fact("no general cast or activation permission and no loss of the owner's activated abilities") {
+            val card = opponent.hasInGraveyard(artifact {
+                activatedAbility { cost = Costs.Free; activateFromZone = Zone.GRAVEYARD; effect = gainLife() }
+            })
+            you.does(prohibit then borrow)
+            illegal { you.casts(card) }
+            illegal { you.activates(card) }
+            opponent.activates(card)
+            resolve()
+            opponent.life shouldBe 21
+            opponent.graveyard shouldContain card
+        }
+
+        fact("a keyword granted to the actual graveyard can be used by another caster") {
+            val card = opponent.hasInGraveyard(spell(gainLife(), "{1}"))
+            val grant = static(GraveyardCardsHaveCastKeyword(GraveyardCastKeyword.Flashback, Filter.Instant))
+            you.controls(grant)
+            you.does(borrow)
+            illegal { you.casts(card, paying = "{1}", with = via(AlternativeCostType.FLASHBACK)) }
+            opponent.controls(grant)
+            you.resolves(card, paying = "{1}", with = via(AlternativeCostType.FLASHBACK))
+            opponent.exile shouldContain card
+        }
+
+        fun choosing(ability: KeywordAbility.Flashback): CastSpell.() -> CastSpell = {
+            copy(useAlternativeCost = true, alternativeCostType = AlternativeCostType.FLASHBACK, flashbackAbility = ability)
+        }
+
+        fact("printed and granted flashback costs in another graveyard are separate choices") {
+            val card = opponent.hasInGraveyard(instant("{R}", text = {
+                keywordAbility(KeywordAbility.flashback("{4}{R}"))
+            }) { effect = gainLife() })
+            val grant = opponent.controls(static(GraveyardCardsHaveCastKeyword(GraveyardCastKeyword.Flashback, Filter.Instant)))
+            you.does(borrow)
+            val printed = KeywordAbility.Flashback(ManaCost.parse("{4}{R}"))
+            val granted = KeywordAbility.Flashback(ManaCost.parse("{R}"))
+            legal {
+                you.addMana("{4}{R}")
+                val offers = driver.legalActions(you.id).mapNotNull { it.action as? CastSpell }
+                    .filter { it.cardId == card.id }.mapNotNull { it.flashbackAbility }
+                offers shouldContainExactlyInAnyOrder listOf(printed, granted)
+            }
+            illegal { you.casts(card, paying = "{R}", with = choosing(printed)) }
+            illegal { you.casts(card, paying = "", with = choosing(granted.copy(cost = ManaCost.parse("{0}")))) }
+            legal { you.resolves(card, paying = "{4}{R}", with = choosing(printed)) }
+            legal { you.resolves(card, paying = "{R}", with = choosing(granted)) }
+            you.does(grant) { Effects.Destroy(it) }
+            illegal { you.casts(card, paying = "{4}{R}", with = choosing(granted)) }
+            you.resolves(card, paying = "{4}{R}", with = choosing(printed))
+            opponent.exile shouldContain card
+        }
+
+        fact("the chosen flashback supplies its own additional cost and minimum X") {
+            val printed = KeywordAbility.Flashback(ManaCost.parse("{X}{R}"), Costs.additional.PayLife(1), minimumXValue = 1)
+            val granted = KeywordAbility.Flashback(printed.cost)
+            val card = you.hasInGraveyard(instant("{X}{R}", text = { keywordAbility(printed) }) { effect = gainLife() })
+            repeat(2) { you.does(card) { Effects.GrantFlashback(it) } }
+            legal {
+                you.addMana("{1}{R}")
+                val offers = driver.legalActions(you.id).filter { (it.action as? CastSpell)?.cardId == card.id }
+                offers.map { it.minX } shouldContainExactlyInAnyOrder listOf(0, 1)
+            }
+            illegal { you.casts(card, x = 0, paying = "{R}", with = choosing(printed)) }
+            illegal { you.casts(card, x = 0, paying = "{R}", with = choosing(printed.copy(minimumXValue = 0))) }
+            legal {
+                you.resolves(card, x = 1, paying = "{1}{R}", with = choosing(printed))
+                you.life shouldBe 20
+            }
+            you.resolves(card, x = 0, paying = "{R}", with = choosing(granted))
+            you.life shouldBe 21
+        }
+
+        fact("printed and granted harmonize in another graveyard each have their own price") {
+            val printed = KeywordAbility.Harmonize(ManaCost.parse("{4}{U}"))
+            val granted = KeywordAbility.Harmonize(ManaCost.parse("{2}{U}"))
+            val card = opponent.hasInGraveyard(sorcery("{2}{U}", text = { keywordAbility(printed) }) { effect = gainLife() })
+            you.does(borrow)
+            fun choosingSong(cost: KeywordAbility.Harmonize): CastSpell.() -> CastSpell = {
+                via(AlternativeCostType.HARMONIZE)().copy(harmonizeAbility = cost)
+            }
+            illegal { you.casts(card, paying = "{4}{U}", with = choosingSong(granted)) }
+            repeat(2) { opponent.does(card) { Effects.GrantHarmonize(it) } }
+            legal {
+                you.addMana("{4}{U}")
+                val offers = driver.legalActions(you.id).filter { (it.action as? CastSpell)?.cardId == card.id }
+                offers.map { (it.action as CastSpell).harmonizeAbility to it.manaCostString } shouldContainExactlyInAnyOrder
+                    listOf(printed to "{4}{U}", granted to "{2}{U}")
+            }
+            illegal { you.casts(card, paying = "{2}{U}", with = choosingSong(printed)) }
+            legal { you.resolves(card, paying = "{4}{U}", with = choosingSong(printed)) }
+            val singer = you.controls(bear)
+            you.resolves(card, paying = "{U}") {
+                choosingSong(granted)().copy(alternativePayment = AlternativePaymentChoice(harmonizeCreature = singer.id))
+            }
+            singer.isTapped shouldBe true
+            opponent.exile shouldContain card
+        }
+
+        fact("each flashback cost in another graveyard can be kicked and keeps its targets") {
+            val card = opponent.hasInGraveyard(instant("{R}", text = {
+                keywordAbility(KeywordAbility.flashback("{2}{R}"))
+                keywordAbility(KeywordAbility.kicker("{4}"))
+            }) {
+                val aim = target(Targets.Any)
+                effect = Effects.If(Conditions.WasKicked, Effects.DealDamage(4, aim), Effects.DealDamage(2, aim))
+            })
+            opponent.controls(static(GraveyardCardsHaveCastKeyword(GraveyardCastKeyword.Flashback, Filter.Instant)))
+            you.does(borrow)
+            you.addMana("{6}{R}")
+            val kicked = driver.legalActions(you.id).filter {
+                val cast = it.action as? CastSpell ?: return@filter false
+                cast.cardId == card.id && cast.declaredCostSlot == ChoiceSlot.KICKED && it.affordable
+            }
+            kicked.map { (it.action as CastSpell).flashbackAbility?.cost.toString() to it.manaCostString } shouldContainExactlyInAnyOrder
+                listOf("{2}{R}" to "{6}{R}", "{R}" to "{4}{R}")
+            val cheaper = kicked.single { it.manaCostString == "{4}{R}" }
+            cheaper.validTargets.orEmpty() shouldContain opponent.id
+            val cast = cheaper.action as CastSpell
+            cast.alternativeCostType shouldBe AlternativeCostType.FLASHBACK
+            val aim = com.wingedsheep.engine.state.components.stack.ChosenTarget.Player(opponent.id)
+            driver.submit(cast.copy(targets = listOf(aim), paymentStrategy = PaymentStrategy.FromPool)).error shouldBe null
+            you.floatingMana shouldBe 2
+            resolve()
+            opponent.life shouldBe 16
+            opponent.exile shouldContain card
+        }
+
+        fact("a kicked harmonize offer can still tap one creature to pay the total cost") {
+            val singer = you.controls(bear)
+            val card = opponent.hasInGraveyard(instant("{5}{U}", text = {
+                keywordAbility(KeywordAbility.harmonize("{1}{U}"))
+                keywordAbility(KeywordAbility.kicker("{2}"))
+            }) { effect = Effects.If(Conditions.WasKicked, gainLife(4), gainLife()) })
+            you.does(borrow)
+            you.addMana("{1}{U}")
+            val offer = driver.legalActions(you.id).single {
+                val cast = it.action as? CastSpell ?: return@single false
+                cast.cardId == card.id && cast.declaredCostSlot == ChoiceSlot.KICKED && it.affordable
+            }
+            offer.hasHarmonize shouldBe true
+            offer.manaCostString shouldBe "{3}{U}"
+            val tap = AlternativePaymentChoice(harmonizeCreature = singer.id)
+            driver.submit((offer.action as CastSpell).copy(alternativePayment = tap, paymentStrategy = PaymentStrategy.FromPool)).error shouldBe null
+            resolve()
+            singer.isTapped shouldBe true
+            you.life shouldBe 24
+            opponent.exile shouldContain card
+        }
+
+        fact("escape can use a card arriving later, but its cost still comes from the caster's graveyard") {
+            you.does(borrow)
+            val card = opponent.hasInGraveyard(creature(3, 3, cost = "{4}") {
+                keywordAbility(KeywordAbility.escape("{1}", Costs.additional.ExileOtherCards(1)))
+            })
+            val theirs = opponent.hasInGraveyard(land())
+            val ours = you.hasInGraveyard(land())
+            illegal { you.casts(card, paying = "{1}", with = via(AlternativeCostType.ESCAPE, costs(exiling = listOf(theirs)))) }
+            you.resolves(card, paying = "{1}", with = via(AlternativeCostType.ESCAPE, costs(exiling = listOf(ours))))
+            you.exile shouldContain ours
+            opponent.graveyard shouldContain theirs
+            card.controller shouldBe you
+            card.owner shouldBe opponent
+        }
+
+        fact("a land needs a land permission and still uses the normal land drop") {
+            you.does(borrow)
+            val card = opponent.hasInGraveyard(land())
+            illegal { you.plays(card) }
+            you.controls(static(MayPlayLandsFromGraveyard))
+            you.plays(card)
+            card.controller shouldBe you
+            card.owner shouldBe opponent
+            opponent.graveyard shouldNotContain card
+            illegal { you.plays(you.holds(land())) }
+        }
+
+        fact("the top of each graveyard is distinct and the grant has one shared allowance") {
+            you.controls(static(MayCastFromGraveyard(creatures, oncePerTurn = true, topOnly = true)))
+            you.does(borrow)
+            val own = you.hasInGraveyard(bear)
+            val (bottom, top) = List(2) { opponent.hasInGraveyard(bear) }
+            illegal { you.casts(bottom, paying = "{2}") }
+            legal { you.casts(own, paying = "{2}") }
+            you.resolves(top, paying = "{2}")
+            top.controller shouldBe you
+            illegal { you.casts(own, paying = "{2}") }
+        }
+
+        fact("a prohibition beats separate permissions, spares other zones and expires at cleanup") {
+            opponent.does(prohibit)
+            you.controls(static(MayCastFromGraveyard(Filter.Nonland, fromAnyGraveyard = true)))
+            you.controls(static(MayPlayLandsFromGraveyard))
+            val land = you.hasInGraveyard(land())
+            val card = you.hasInGraveyard(bear)
+            illegal { you.casts(card, paying = "{2}") }
+            illegal { you.plays(land) }
+            you.resolves(you.holds(bear), paying = "{2}")
+            you.resolves(opponent.hasInGraveyard(bear), paying = "{2}")
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            advanceTo(Step.PRECOMBAT_MAIN, whose = you)
+            you.resolves(card, paying = "{2}")
+            you.plays(land)
+        }
+
+        fact("a prohibition also overrides a direct play permission on the card") {
+            val land = you.hasInGraveyard(land())
+            val card = you.hasInGraveyard(bear)
+            you.does(Effects.Pipeline {
+                run(Effects.GrantMayPlayFromExile(gather(CardSource.FromZone(Zone.GRAVEYARD, Player.You))))
+            })
+            legal { you.plays(land) }
+            legal { you.casts(card, paying = "{2}") }
+            opponent.does(prohibit)
+            illegal { you.plays(land) }
+            illegal { you.casts(card, paying = "{2}") }
+        }
+
+        fact("treating other graveyards as one's own ends at cleanup too") {
+            val card = opponent.hasInGraveyard(flashback)
+            you.does(borrow)
+            legal { you.casts(card, paying = "{1}", with = via(AlternativeCostType.FLASHBACK)) }
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            illegal { you.casts(card, paying = "{1}", with = via(AlternativeCostType.FLASHBACK)) }
+            opponent.resolves(card, paying = "{1}", with = via(AlternativeCostType.FLASHBACK))
+        }
+    }
+
     section("Keywords for cards in the graveyard") {
         fun Section.lends(words: String, ability: StaticAbility, setUp: Game.(Obj) -> CastSpell.() -> CastSpell) = fact(words) {
             val granter = you.controls(static(ability))

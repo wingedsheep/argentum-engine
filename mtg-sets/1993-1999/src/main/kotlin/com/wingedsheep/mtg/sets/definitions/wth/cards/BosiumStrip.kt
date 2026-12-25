@@ -22,7 +22,7 @@ val BosiumStrip = card("Bösium Strip") {
             MayCastFromGraveyard(
                 filter = GameObjectFilter.InstantOrSorcery,
                 topOnly = true,
-                exileCastThisWay = CastThisWayExile.INSTEAD_OF_GRAVEYARD
+                exileCastThisWay = CastThisWayExile.INSTEAD_OF_ANY_GRAVEYARD
             ),
             target = EffectTarget.Controller
         )

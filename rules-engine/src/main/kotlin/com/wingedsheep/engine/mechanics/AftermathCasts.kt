@@ -36,13 +36,12 @@ object AftermathCasts {
     fun isAftermath(face: CardFace): Boolean = Keyword.AFTERMATH in face.keywords
 
     /**
-     * The aftermath half [action] would cast from [playerId]'s own graveyard, or null when the
-     * action doesn't name one or the card isn't there. "Your graveyard" (CR 702.127a): only the
-     * owner may cast it this way, and only from their own graveyard.
+     * The aftermath half [action] would cast from a graveyard [playerId] may treat as their
+     * own for this play, or null when the action doesn't name one or the card isn't there.
      */
     fun graveyardCastFace(state: GameState, playerId: EntityId, cardDef: CardDefinition?, action: CastSpell): CardFace? {
         if (!isAftermathFace(cardDef, action.faceIndex)) return null
-        if (action.cardId !in state.getGraveyard(playerId)) return null
+        if (!GraveyardPlay.contains(state, playerId, action.cardId)) return null
         // Yixlid Jailer: a card in a graveyard has lost this permission.
         if (state.projectedState.hasLostAbilitiesInGraveyard(action.cardId)) return null
         return cardDef?.cardFaces?.getOrNull(action.faceIndex ?: return null)

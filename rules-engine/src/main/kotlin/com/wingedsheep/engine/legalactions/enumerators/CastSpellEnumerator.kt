@@ -4047,6 +4047,8 @@ internal fun priceKickedCast(
     declaredSlot: ChoiceSlot?,
     kickedManaCost: ManaCost?,
     fromZone: com.wingedsheep.sdk.core.Zone? = null,
+    baseCost: ManaCost = cardDef.manaCost,
+    castUsing: Keyword? = null,
 ): KickedCastPricing {
     val state = context.state
     val playerId = context.playerId
@@ -4054,8 +4056,9 @@ internal fun priceKickedCast(
     val targetReqs = script.kickerTargetRequirements.ifEmpty { script.targetRequirements } +
         listOfNotNull(script.castAuraTarget)
     val basePricing = context.costCalculator.withOptionalPayments(emptyList()).priceByTargets(
-        state, cardDef, playerId, cardId, requirements = targetReqs.ifEmpty { null },
+        state, cardDef, playerId, cardId, baseCost = baseCost, requirements = targetReqs.ifEmpty { null },
         withTable = !context.skipAutoTapPreview, fromZone = fromZone, declaredCostSlot = declaredSlot,
+        castUsing = castUsing,
     )
     fun kicked(baseCost: ManaCost): ManaCost = context.costCalculator.applyOptionalPayments(
         state, cardDef, playerId, if (kickedManaCost != null) baseCost + kickedManaCost else baseCost,

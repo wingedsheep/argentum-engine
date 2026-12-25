@@ -32,7 +32,8 @@ class LaquatussDisdainScenarioTest : ScenarioTestBase() {
                 .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                 .build()
 
-            val flashback = game.castSpellFromGraveyard(2, "Dreams of Laguna")
+            val opponentHandBefore = game.handSize(2)
+            val flashback = game.castSpellFromGraveyard(2, "Dreams of Laguna", viaFlashback = true)
             withClue("Flashback-casting Dreams of Laguna should succeed: ${flashback.error}") {
                 flashback.error shouldBe null
             }
@@ -45,8 +46,10 @@ class LaquatussDisdainScenarioTest : ScenarioTestBase() {
             }
             game.resolveStack()
 
-            withClue("Dreams of Laguna is countered") {
-                game.isInGraveyard(2, "Dreams of Laguna") shouldBe true
+            withClue("Dreams of Laguna is countered before the draw, and flashback exiles it") {
+                game.handSize(2) shouldBe opponentHandBefore
+                game.isInGraveyard(2, "Dreams of Laguna") shouldBe false
+                game.isInExile(2, "Dreams of Laguna") shouldBe true
             }
             withClue("Laquatus's Disdain draws a card (hand: -1 for the Disdain, +1 drawn)") {
                 game.handSize(1) shouldBe handBefore

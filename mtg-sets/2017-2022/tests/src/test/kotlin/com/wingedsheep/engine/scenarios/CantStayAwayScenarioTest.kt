@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.AlternativeCostType
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
@@ -82,7 +83,11 @@ class CantStayAwayScenarioTest : ScenarioTestBase() {
                 val spell = game.findCardsInGraveyard(1, "Can't Stay Away").first()
                 val bears = game.findCardsInGraveyard(1, "Grizzly Bears").first()
                 game.execute(
-                    CastSpell(game.player1Id, spell, listOf(ChosenTarget.Card(bears, game.player1Id, Zone.GRAVEYARD)))
+                    CastSpell(
+                        game.player1Id, spell, listOf(ChosenTarget.Card(bears, game.player1Id, Zone.GRAVEYARD)),
+                        useAlternativeCost = true,
+                        alternativeCostType = AlternativeCostType.FLASHBACK,
+                    )
                 ).error shouldBe null
                 game.resolveStack()
 

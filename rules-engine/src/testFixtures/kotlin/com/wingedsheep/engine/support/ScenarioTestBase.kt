@@ -693,12 +693,15 @@ abstract class ScenarioTestBase : FunSpec() {
         }
 
         /**
-         * Cast a spell by name from a player's graveyard (for cards with MayCastSelfFromZones).
+         * Cast a spell from this player's graveyard. Announce flashback automatically only when
+         * it is the sole cast offered for this card. With competing permissions, default to the
+         * ordinary cost. Set [viaFlashback] to select either route explicitly.
          */
         fun castSpellFromGraveyard(
             playerNumber: Int,
             spellName: String,
-            targetId: EntityId? = null
+            targetId: EntityId? = null,
+            viaFlashback: Boolean? = null,
         ): ExecutionResult {
             val playerId = if (playerNumber == 1) player1Id else player2Id
             val graveyard = state.getGraveyard(playerId)
@@ -712,7 +715,15 @@ abstract class ScenarioTestBase : FunSpec() {
                 emptyList()
             }
 
-            return execute(CastSpell(playerId, cardId, targets))
+            val flashback = viaFlashback ?: (getLegalActions(playerNumber)
+                .mapNotNull { it.action as? CastSpell }
+                .singleOrNull { it.cardId == cardId }
+                ?.alternativeCostType == AlternativeCostType.FLASHBACK)
+            return execute(CastSpell(
+                playerId, cardId, targets,
+                useAlternativeCost = flashback,
+                alternativeCostType = if (flashback) AlternativeCostType.FLASHBACK else null,
+            ))
         }
 
         /**

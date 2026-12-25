@@ -182,10 +182,9 @@ data class CastSpell(
      * part of casting), exactly as [alternativeCostType] does for alternative costs.
      *
      * `null` means "unspecified" — the handler falls back to its rider-preferring auto-pick. The
-     * graveyard-cast enumerator always stamps it (the chosen permission's entry rider, possibly the
-     * no-rider `GraveyardCastRiderSelection()`); hand-constructed actions and the forage path (whose
-     * finality counter comes from `MayCastCreaturesFromGraveyardWithForageComponent`, not a
-     * `MayCastFromGraveyard` grant) leave it null.
+     * graveyard-cast enumerator stamps the chosen grant's rider (possibly the no-rider
+     * `GraveyardCastRiderSelection()`), forage permission or per-type allowance so those offers
+     * remain distinct from the card's own cast permission.
      */
     val graveyardCastRider: GraveyardCastRiderSelection? = null,
     /**
@@ -251,6 +250,10 @@ data class CastSpell(
     val beamMeUpSource: EntityId? = null,
     /** The selected escape cost, echoed from a legal action and checked against current abilities. */
     val escapeAbility: com.wingedsheep.sdk.scripting.KeywordAbility.Escape? = null,
+    /** The selected flashback cost. The server verifies the complete cost against live grants. */
+    val flashbackAbility: com.wingedsheep.sdk.scripting.KeywordAbility.Flashback? = null,
+    /** The selected harmonize payment, checked against the card's live abilities. */
+    val harmonizeAbility: com.wingedsheep.sdk.scripting.KeywordAbility.Harmonize? = null,
     /**
      * How many of [targets] each of the spell's target requirements owns, in requirement order —
      * the boundaries between its instances of the word "target" (CR 601.2c), which a flat list loses
@@ -318,6 +321,10 @@ data class GraveyardCastRiderSelection(
     /** A permanent played under this permission is exiled if it would leave the battlefield. */
     val exileOnLeave: Boolean = false,
     val entersTapped: Boolean = false,
+    /** Use the permission that requires foraging and gives the creature a finality counter. */
+    val forage: Boolean = false,
+    /** Spend a per-type graveyard play allowance for this permanent type. */
+    val permanentType: com.wingedsheep.sdk.core.CardType? = null,
 )
 
 /**

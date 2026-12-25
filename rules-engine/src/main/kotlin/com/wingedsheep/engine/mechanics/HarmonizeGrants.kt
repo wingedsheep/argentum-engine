@@ -7,8 +7,7 @@ import com.wingedsheep.sdk.scripting.KeywordAbility
 
 /**
  * Single source of truth for "does this card have harmonize, and at what cost?" — used by every
- * harmonize read site (the cast-from-graveyard enumerator, the cast handler, the
- * alternative-payment handler, and the stack resolver's exile-on-resolution clause).
+ * harmonize read site in the cast-from-graveyard enumerator, cast and alternative-payment handlers.
  *
  * Harmonize (CR 702.180) can be either printed on the card ([KeywordAbility.Harmonize] in the
  * card's keyword abilities) or granted at runtime to a specific card entity (Songcrafter Mage:
@@ -18,30 +17,34 @@ import com.wingedsheep.sdk.scripting.KeywordAbility
  */
 object HarmonizeGrants {
 
-    /**
-     * The effective harmonize ability for [cardId], or null if it has none. A printed harmonize
-     * on [cardDef] wins; otherwise the most recently granted runtime harmonize for this entity is
-     * returned (a later grant overrides an earlier one for the same card). [castAs] is the half being
-     * offered, which prices a harmonize costing the card's mana cost.
-     */
-    fun effectiveHarmonize(
+    /** Distinct payments, printed first and then newest grant first, as for flashback. */
+    fun availableHarmonize(
         state: GameState,
         cardId: EntityId,
         cardDef: CardDefinition?,
         castAs: CardDefinition? = null,
-    ): KeywordAbility.Harmonize? {
-        // "Cards in graveyards lose all abilities" (Yixlid Jailer) takes the printed one, and any
-        // grant it postdates; a later grant is kept (CR 613.7).
+    ): List<KeywordAbility.Harmonize> = buildList<KeywordAbility.Harmonize> {
         val projected = state.projectedState
-        cardDef?.takeUnless { projected.hasLostAbilitiesInGraveyard(cardId) }?.keywordAbilities
-            ?.firstOrNull { it is KeywordAbility.Harmonize }
-            ?.let { return it as KeywordAbility.Harmonize }
-
-        return state.grantedKeywordAbilities
-            .lastOrNull {
-                it.entityId == cardId && it.ability is KeywordAbility.Harmonize &&
-                    !projected.graveyardGrantLost(cardId, it.timestamp)
+        if (!projected.hasLostAbilitiesInGraveyard(cardId)) {
+            for (ability in cardDef?.keywordAbilities.orEmpty()) {
+                if (ability is KeywordAbility.Harmonize) add(ability)
             }
-            ?.abilityFor(state, cardDef, castAs) as KeywordAbility.Harmonize?
-    }
+        }
+        // A later grant survives an effect that removed the card's abilities in the graveyard.
+        for (grant in state.grantedKeywordAbilities.asReversed()) {
+            if (grant.entityId == cardId && grant.ability is KeywordAbility.Harmonize &&
+                !projected.graveyardGrantLost(cardId, grant.timestamp)) {
+                (grant.abilityFor(state, cardDef, castAs) as? KeywordAbility.Harmonize)?.let { add(it) }
+            }
+        }
+    }.let { if (it.size < 2) it else it.distinct() }
+
+    /** A cast without an explicit payment keeps its old default. A selected cost must still exist. */
+    fun effectiveHarmonize(
+        state: GameState,
+        cardId: EntityId,
+        cardDef: CardDefinition?,
+        selected: KeywordAbility.Harmonize? = null,
+    ): KeywordAbility.Harmonize? = availableHarmonize(state, cardId, cardDef)
+        .firstOrNull { selected == null || it == selected }
 }

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.AlternativeCostType
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
@@ -71,11 +72,12 @@ class LaughingMadScenarioTest : ScenarioTestBase() {
             val discard = game.findCardsInHand(1, "Forest").first()
 
             game.execute(
-                // Casting from the graveyard auto-applies the flashback alternative cost; the
-                // discard additional cost still applies ("its flashback cost and any additional costs").
+                // The discard is still owed when paying the flashback cost.
                 CastSpell(
                     playerId = game.player1Id,
                     cardId = laughingMad,
+                    useAlternativeCost = true,
+                    alternativeCostType = AlternativeCostType.FLASHBACK,
                     targets = emptyList(),
                     additionalCostPayment = AdditionalCostPayment(discardedCards = listOf(discard))
                 )

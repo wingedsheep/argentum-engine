@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.legalactions.utils
 
+import com.wingedsheep.engine.mechanics.GraveyardPlay
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
@@ -48,6 +49,7 @@ object LandDropUtils {
         conditionEvaluator: ConditionEvaluator,
         landCardId: EntityId? = null
     ): Boolean {
+        if (landCardId != null && GraveyardPlay.prohibited(state, playerId, landCardId)) return true
         if (state.getEntity(playerId)?.has<CantPlayLandsComponent>() == true) return true
         val projected = state.projectedState
         for (entityId in state.getBattlefield()) {

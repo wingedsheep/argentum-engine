@@ -3,6 +3,8 @@ package com.wingedsheep.ai.engine
 import com.wingedsheep.ai.audit.AiReadingAudit
 import com.wingedsheep.ai.engine.knowledge.CardIntent
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
+import com.wingedsheep.ai.engine.knowledge.SynergyAxes
+import com.wingedsheep.ai.engine.knowledge.SynergyAxis
 import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.CastSpell
@@ -12,14 +14,19 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.mtg.sets.definitions.jud.cards.ShamansTrance
+import com.wingedsheep.mtg.sets.definitions.ody.cards.Firebolt
 import com.wingedsheep.mtg.sets.definitions.pip.cards.DesdemonaFreedomsEdge
 import com.wingedsheep.mtg.sets.definitions.sos.cards.Flashback
 import com.wingedsheep.mtg.sets.definitions.tdm.cards.SongcrafterMage
 import com.wingedsheep.mtg.sets.definitions.tsp.cards.DralnuLichLord
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.model.Deck
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -102,6 +109,39 @@ class GrantedFlashbackCastAiTest : FunSpec({
             withClue("$name: $reading") { reading.flags shouldBe emptyList() }
             CardIntentAnalyzer.analyze(card).tags shouldContain IntentTag.RECURSION
         }
+    }
+
+    test("the AI opens another graveyard for a lethal flashback and casts it") {
+        val d = GameTestDriver().apply {
+            registerCards(TestCards.all + listOf(ShamansTrance, Firebolt))
+            initMirrorMatch(Deck.of("Divination" to 40), skipMulligans = true, startingPlayer = 0)
+            passPriorityUntil(Step.PRECOMBAT_MAIN)
+        }
+        repeat(8) { d.putPermanentOnBattlefield(d.player1, "Mountain") }
+        val access = d.putCardInHand(d.player1, ShamansTrance.name)
+        val burn = d.putCardInGraveyard(d.player2, Firebolt.name)
+        d.setLifeTotal(d.player2, 2)
+        val ai = AIPlayer.create(d.cardRegistry, d.player1, AiProfile.LIVE)
+        val grant = ai.chooseAction(d.state)
+        (grant as? CastSpell)?.cardId shouldBe access
+        d.submitSuccess(grant)
+        d.bothPass()
+        val cast = ai.chooseAction(d.state)
+        (cast as? CastSpell)?.cardId shouldBe burn
+        d.submitSuccess(cast)
+        d.bothPass()
+        d.getLifeTotal(d.player2) shouldBe 0
+    }
+
+    test("using other graveyards reads as recursion and denial without rewarding self-mill") {
+        val card = ShamansTrance
+        val tags = CardIntentAnalyzer.analyze(card).tags
+        tags shouldContain IntentTag.RECURSION
+        tags shouldContain IntentTag.GRAVEYARD_HATE
+        SynergyAxes.of(card).rewards shouldNotContain SynergyAxis.GRAVEYARD
+        AiReadingAudit.read(card).flags shouldBe emptyList()
+        val blank = card.copy(name = "Blank graveyard spell", script = card.script.copy(spellEffect = Effects.Nothing))
+        LimitedCardRater.heuristicRate(card) shouldBeGreaterThan LimitedCardRater.heuristicRate(blank)
     }
 
     test("Dralnu's repeatable flashback grant is priced in play like the trigger twin's recursion") {

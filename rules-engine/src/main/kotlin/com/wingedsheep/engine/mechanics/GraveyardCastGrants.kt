@@ -5,17 +5,65 @@ import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.battlefield.GraveyardPlayPermissionUsedComponent
 import com.wingedsheep.engine.state.components.battlefield.controlledActiveStaticAbilities
+import com.wingedsheep.engine.state.components.battlefield.liveStaticAbilities
+import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GraveyardCardsHaveCastKeyword
+import com.wingedsheep.sdk.scripting.GraveyardPlayRule
 import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.MayPlayPermanentsFromGraveyard
 import com.wingedsheep.sdk.scripting.StaticAbility
 
 /**
+ * Interpret "your graveyard" only while locating a card to play. No permission is created
+ * here. Costs, activated abilities, zone changes and the origin of a spell use the real zones.
+ */
+object GraveyardPlay {
+    private fun holds(state: GameState, playerId: EntityId, mode: GraveyardPlayRule.Mode): Boolean =
+        state.projectedState.liveStaticGrants.any {
+            it.entityId == playerId && (it.ability as? GraveyardPlayRule)?.mode == mode
+        }
+
+    fun includesOthers(state: GameState, playerId: EntityId): Boolean =
+        holds(state, playerId, GraveyardPlayRule.Mode.OTHERS_AS_OWN)
+
+    /** Apply this independently of how the play is authorized, even during resolution. */
+    internal fun prohibited(state: GameState, playerId: EntityId, cardId: EntityId): Boolean =
+        holds(state, playerId, GraveyardPlayRule.Mode.PROHIBIT_OWN) && cardId in state.getGraveyard(playerId)
+
+    internal fun contains(state: GameState, playerId: EntityId, cardId: EntityId): Boolean =
+        cardId in state.getGraveyard(playerId) || (includesOthers(state, playerId) &&
+            state.turnOrder.any { it != playerId && cardId in state.getGraveyard(it) })
+
+    /** A per-type allowance follows the permanent's current controller, and its use stays on the source. */
+    internal fun permissionSource(
+        state: GameState, playerId: EntityId, typeName: String, cardRegistry: CardRegistry,
+    ): EntityId? = state.controlledBattlefield(playerId).firstOrNull { id ->
+        val source = state.getEntity(id) ?: return@firstOrNull false
+        val definition = source.faceUpCardDefinition(cardRegistry) ?: return@firstOrNull false
+        definition.liveStaticAbilities(state, id).any { it is MayPlayPermanentsFromGraveyard } &&
+            source.get<GraveyardPlayPermissionUsedComponent>()?.hasUsedType(typeName) != true
+    }
+
+    /** Keep each graveyard's ordering independent, including for top-card permissions. */
+    internal fun cards(state: GameState, playerId: EntityId, fromAny: Boolean = false, topOnly: Boolean = false): List<EntityId> {
+        fun candidates(owner: EntityId): List<EntityId> {
+            val cards = state.getGraveyard(owner)
+            return if (topOnly) cards.takeLast(1) else cards
+        }
+        return if (fromAny || includesOthers(state, playerId)) state.turnOrder.flatMap(::candidates)
+        else candidates(playerId)
+    }
+}
+
+/**
  * The battlefield graveyard-cast grants ([GraveyardCardsHaveCastKeyword], `GraveyardCardsHaveEscape`)
- * [controllerId] holds that reach [cardId] right now — the one scan [FlashbackGrants],
+ * that reach [cardId] when [controllerId] proposes a cast — the one scan [FlashbackGrants],
  * [MayhemGrants], [EscapeCasts] and [BeamMeUp] share, so a grant behaves the same whichever keyword
  * it carries.
  *
@@ -41,19 +89,22 @@ object GraveyardCastGrants {
         crossinline yourTurnOnly: (T) -> Boolean,
         castAs: CardDefinition? = null,
     ): Sequence<Pair<EntityId, T>> {
-        val yourTurn = state.isActiveTurnFor(controllerId)
+        // A static granting keywords to cards *in* a graveyard applies before asking who
+        // can play them. A different player casting a card doesn't move it into their yard.
+        val owner = state.getEntity(cardId)?.get<CardComponent>()?.ownerId ?: controllerId
+        val yourTurn = state.isActiveTurnFor(owner)
         // Built on first use: most calls find no grant, and this runs per card per enumeration.
         val judged by lazy(LazyThreadSafetyMode.NONE) {
             if (castAs == null) state else FlashTypeGrants.proposedFace(state, cardId, printed = null, castAs)
         }
-        return state.controlledActiveStaticAbilities(controllerId, cardRegistry, predicateEvaluator.conditions) { it is T }
+        return state.controlledActiveStaticAbilities(owner, cardRegistry, predicateEvaluator.conditions) { it is T }
             .mapNotNull { (sourceId, ability) -> (ability as? T)?.let { sourceId to it } }
             .filter { (_, grant) -> yourTurn || !yourTurnOnly(grant) }
             .filterNot { (sourceId, _) -> state.projectedState.graveyardGrantFromLost(cardId, sourceId) }
             .filter { (sourceId, grant) ->
                 predicateEvaluator.matches(
                     judged, state.projectedState, cardId, filterOf(grant),
-                    PredicateContext(sourceId = sourceId, controllerId = controllerId),
+                    PredicateContext(sourceId = sourceId, controllerId = owner),
                 )
             }
     }

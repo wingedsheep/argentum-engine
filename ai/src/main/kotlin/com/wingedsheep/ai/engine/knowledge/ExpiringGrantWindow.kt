@@ -3,6 +3,7 @@ package com.wingedsheep.ai.engine.knowledge
 import com.wingedsheep.engine.handlers.effects.composite.asConditional
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.BlockTax
+import com.wingedsheep.sdk.scripting.GraveyardPlayRule
 import com.wingedsheep.sdk.scripting.MayCastFromGraveyard
 import com.wingedsheep.sdk.scripting.RedirectZoneChange
 import com.wingedsheep.sdk.scripting.RemoveKeywordStatic
@@ -2625,6 +2626,8 @@ internal object ExpiringGrantWindow {
     fun spentOnTheCastItGrants(effect: Effect): Boolean = when (effect) {
         is ForEachEffect -> effect.space is IterationSpace.Collection &&
             EffectWalker.leaves(effect.body).singleOrNull()?.let(::spentOnTheCastItGrants) == true
+        is GrantStaticAbilityEffect -> effect.duration == Duration.EndOfTurn && effect.target == EffectTarget.Controller &&
+            (effect.ability as? GraveyardPlayRule)?.mode == GraveyardPlayRule.Mode.OTHERS_AS_OWN
         is GrantFlashbackEffect -> effect.duration == Duration.EndOfTurn
         is com.wingedsheep.sdk.scripting.effects.GrantHarmonizeEffect -> effect.duration == Duration.EndOfTurn
         is com.wingedsheep.sdk.scripting.effects.GrantEscapeEffect -> effect.duration == Duration.EndOfTurn
