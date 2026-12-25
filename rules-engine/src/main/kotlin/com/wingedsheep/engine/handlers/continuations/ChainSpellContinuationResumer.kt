@@ -160,7 +160,10 @@ class ChainSpellContinuationResumer(
                 services.zones, state, continuation.copyControllerId, manaCost, response,
                 continuation.availableSources, services
             )
-            // Declined (or a submission that doesn't add up): no copy.
+            if (!floated.paid && ManaPaymentWindow.isHandPicked(response)) {
+                return ExecutionResult.error(state, "Selected sources cannot pay the cost")
+            }
+            // Declined, or auto-pay can't pay it: no copy.
             if (!floated.paid) return checkForMore(floated.state, floated.events)
             return payManaAndPresentTargets(
                 floated.state, floated.events, continuation.copyControllerId, manaCost,

@@ -403,8 +403,8 @@ data class DivideCombatDamageFreely(
  * source's controller (Zilortha, Apex of Ikoria — "for each non-Human creature you control, you may
  * have that creature assign its combat damage as though it weren't blocked").
  *
- * [optional] false means the creature simply does so, and nobody is asked at combat damage. Use it
- * where the choice was already made: "you may have this creature assign its combat damage this turn
+ * [optional] false means the creature simply does so, and nobody is asked at combat damage: it is what
+ * the printed text says (Outmaneuver), or the choice was already made: "you may have this creature assign its combat damage this turn
  * as though it weren't blocked" (Gurzigost) is decided as the ability resolves.
  */
 @SerialName("AssignCombatDamageAsUnblocked")

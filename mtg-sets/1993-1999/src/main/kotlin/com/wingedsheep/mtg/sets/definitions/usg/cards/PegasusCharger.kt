@@ -29,7 +29,7 @@ val PegasusCharger = card("Pegasus Charger") {
         rarity = Rarity.COMMON
         collectorNumber = "30"
         artist = "Val Mayerik"
-        flavorText = "\"The clouds came alive and dove to the earth! Hooves flashed among the dark army, who fled before the spectacle of fury.\"\n—Song of All, canto 211"
+        flavorText = "\"The clouds came alive and dove to the earth! Hooves flashed among the dark army, who fled before the spectacle of fury.\"\n—*Song of All*, canto 211"
         imageUri = "https://cards.scryfall.io/normal/front/d/6/d62a5287-25ec-4e13-9e39-1c87a4052c4d.jpg"
     }
 }

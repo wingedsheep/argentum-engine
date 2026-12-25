@@ -178,6 +178,17 @@ sealed interface Duration {
     }
 
     /**
+     * Ends as soon as any player finishes casting a creature spell (CR 601.2i), before anything that
+     * triggers on the cast and even if the spell is countered. A spell cast face down is a creature
+     * spell. Floating effects and every kind of granted ability honour it.
+     */
+    @SerialName("UntilCreatureSpellCast")
+    @Serializable
+    data object UntilCreatureSpellCast : Duration {
+        override val description = "until a player casts a creature spell"
+    }
+
+    /**
      * Effect lasts while the source permanent is on the battlefield.
      * Example: Anthem effects, equipment bonuses
      */

@@ -248,12 +248,16 @@ internal class AffectsFilterResolver(
      * on (CR 613.8a); see [keywordsReadBy] and [readsAbilityPresence].
      */
     fun isAbilityDependentFilter(filter: AffectsFilter): Boolean =
-        keywordsReadBy(filter).isNotEmpty() || readsAbilityPresence(filter) || readsManaAbility(filter)
+        keywordsReadBy(filter).isNotEmpty() || readsAbilityPresence(filter) || readsFinishedAbilities(filter)
 
-    /** "Each creature you control with a mana ability" (Raggadragga), settled once Layer 6 is done. */
-    private fun readsManaAbility(filter: AffectsFilter): Boolean {
+    /**
+     * "Each creature you control with a mana ability" (Raggadragga) and "each that can have counters put
+     * on it", settled once Layer 6 is done.
+     */
+    private fun readsFinishedAbilities(filter: AffectsFilter): Boolean {
         fun reads(p: StatePredicate): Boolean = when (p) {
             StatePredicate.HasManaAbility -> true
+            is StatePredicate.CanReceiveCounter -> true
             is StatePredicate.And -> p.predicates.any(::reads)
             is StatePredicate.Or -> p.predicates.any(::reads)
             is StatePredicate.Not -> reads(p.predicate)
@@ -950,6 +954,11 @@ internal class AffectsFilterResolver(
         StatePredicate.HasGreatestManaValueAmongAllCreatures ->
             hasGreatestManaValueAmongAllCreaturesInProjection(state, entityId, container, projectedValues)
         StatePredicate.HasLeastPower -> hasLeastPowerInProjection(state, entityId, container, projectedValues)
+        is StatePredicate.CanReceiveCounter -> {
+            val keywords = projectedValues[entityId]?.keywords.orEmpty()
+            com.wingedsheep.sdk.core.AbilityFlag.CANT_RECEIVE_COUNTERS.name !in keywords &&
+                ProjectedState.cantReceiveCountersKeyword(predicate.counterType) !in keywords
+        }
         StatePredicate.HasAnyCounter -> {
             val counters = container.get<CountersComponent>()
             counters != null && counters.counters.values.any { it > 0 }

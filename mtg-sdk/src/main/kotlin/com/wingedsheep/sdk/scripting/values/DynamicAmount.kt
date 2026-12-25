@@ -1179,7 +1179,7 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
         val subtype: com.wingedsheep.sdk.core.Subtype,
         val payment: ManaPayment = ManaPayment.CAST,
     ) : DynamicAmount {
-        override val description: String = "the amount of mana from a ${subtype.value} spent to ${if (payment == ManaPayment.CAST) "cast this" else "activate this ability"}"
+        override val description: String = "the amount of mana from a ${subtype.value} spent ${payment.describe(cast = "to cast this")}"
     }
 
     /**
@@ -1194,11 +1194,18 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
      * source entity's recorded payment (a cast trigger's own snapshot first), so it resolves while
      * the spell is on the stack, as the permanent enters, and in its enters trigger; a permanent put
      * onto the battlefield without being cast spent no mana, so this is 0 for it.
+     *
+     * [payment] reads another recorded payment instead: "for each {B} or {R} spent this way" on a
+     * "whenever this creature's cumulative upkeep is paid" trigger (Balduvian Fallen) is
+     * [ManaPayment.KEYWORD_COST], once per color.
      */
     @SerialName("ManaOfColorSpent")
     @Serializable
-    data class ManaOfColorSpent(val color: Color) : DynamicAmount {
-        override val description: String = "the amount of {${color.symbol}} spent to cast this"
+    data class ManaOfColorSpent(
+        val color: Color,
+        val payment: ManaPayment = ManaPayment.CAST,
+    ) : DynamicAmount {
+        override val description: String = "the amount of {${color.symbol}} spent ${payment.describe(cast = "to cast this")}"
     }
 
     /**
@@ -1241,7 +1248,7 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
     data class DistinctColorsManaSpent(
         val payment: ManaPayment = ManaPayment.CAST,
     ) : DynamicAmount {
-        override val description: String = "the number of colors of mana spent to ${if (payment == ManaPayment.CAST) "cast this spell" else "activate this ability"}"
+        override val description: String = "the number of colors of mana spent ${payment.describe(cast = "to cast this spell")}"
     }
 
     /**
@@ -2702,4 +2709,20 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
 
 /** Which independently recorded cost supplies a mana provenance amount. */
 @Serializable
-enum class ManaPayment { CAST, ACTIVATION }
+enum class ManaPayment {
+    CAST,
+    ACTIVATION,
+
+    /**
+     * "Spent this way" on a `keywordCostPaid` trigger: the payment that triggered it. Only a
+     * cumulative upkeep paid in mana records one; anywhere else this reads 0.
+     */
+    KEYWORD_COST;
+
+    /** Completes "mana spent …". */
+    internal fun describe(cast: String): String = when (this) {
+        CAST -> cast
+        ACTIVATION -> "to activate this ability"
+        KEYWORD_COST -> "this way"
+    }
+}

@@ -3,6 +3,7 @@ package com.wingedsheep.sdk.dsl
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.EmitKeywordCostPaidEventEffect
 import com.wingedsheep.sdk.scripting.conditions.Condition
+import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
@@ -44,13 +45,17 @@ private val upkeepPaid = EmitKeywordCostPaidEventEffect(Keyword.CUMULATIVE_UPKEE
  * The full mana cost is paid at once, including mixed costs such as {U}{R}. A choice of colors
  * ("cumulative upkeep {W} or {U}") is one hybrid pip, so the choice is made separately for each age
  * counter (CR 702.24a); pass the printed wording as [costText].
+ *
+ * [rewardedColors] are colors another ability counts among the mana spent ("for each {B} or {R} spent
+ * this way", Balduvian Fallen), read with `ManaPayment.KEYWORD_COST`: the payer then picks the sources.
  */
 fun CardBuilder.cumulativeUpkeep(
     cost: ManaCost,
     costText: String = cost.toString(),
+    rewardedColors: Set<Color> = emptySet(),
     whenUnpaid: (TargetedEffectBuilder.(ageCounters: DynamicAmount) -> Unit)? = null
 ) {
-    triggeredAbilities += cumulativeUpkeepAbility(cost, costText, whenUnpaid)
+    triggeredAbilities += cumulativeUpkeepAbility(cost, costText, rewardedColors, whenUnpaid)
     keywordSet.add(Keyword.CUMULATIVE_UPKEEP)
 }
 
@@ -58,6 +63,7 @@ fun CardBuilder.cumulativeUpkeep(
 fun cumulativeUpkeepAbility(
     cost: ManaCost,
     costText: String = cost.toString(),
+    rewardedColors: Set<Color> = emptySet(),
     whenUnpaid: (TargetedEffectBuilder.(ageCounters: DynamicAmount) -> Unit)? = null
 ): TriggeredAbility {
     require(cost.cmc > 0 && cost.symbols.all {
@@ -76,7 +82,7 @@ fun cumulativeUpkeepAbility(
         })
     }
     return upkeepAbility(
-        cost = Effects.PayDynamicMana(age, costPerUnit = cost, cumulativeUpkeep = true),
+        cost = Effects.PayDynamicMana(age, costPerUnit = cost, cumulativeUpkeep = true, rewardedColors = rewardedColors),
         prompt = "Pay cumulative upkeep ($costText for each age counter), or sacrifice this permanent?",
         text = "Cumulative upkeep $costText (At the beginning of your upkeep, put an age counter on " +
             "this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)",
@@ -100,7 +106,8 @@ private fun upkeepAbility(
 
 /**
  * Nonmana cumulative upkeep. [cost] describes the entire payment, evaluated after adding
- * the age counter. An unaffordable [canPay] skips the offer. [whenUnpaid] goes on the stack
+ * the age counter. An unaffordable [canPay] skips the offer; with no age counters (Solemnity) there is
+ * nothing to pay, so it isn't asked. [whenUnpaid] goes on the stack
  * separately, so the permanent has already been sacrificed when players can respond.
  */
 fun CardBuilder.cumulativeUpkeep(
@@ -123,7 +130,10 @@ fun CardBuilder.cumulativeUpkeep(
             prompt = "Pay cumulative upkeep ($costText for each age counter), or sacrifice this permanent?",
         )
         effect = Effects.AddCounters(CounterType.AGE, 1, EffectTarget.Self) then
-            (canPay?.let { Effects.If(it, offer, unpaid) } ?: offer)
+            (canPay?.let {
+                val nothingToPay = Conditions.Not(Conditions.SourceHasCounter(CounterType.AGE))
+                Effects.If(Conditions.Any(nothingToPay, it), offer, unpaid)
+            } ?: offer)
         description = "Cumulative upkeep—$costText."
     }
 }

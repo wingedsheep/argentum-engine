@@ -2468,6 +2468,8 @@ const passiveCounterPalette: Record<string, CounterBadgePalette> = {
   WIND: { bg: 'rgba(20, 60, 55, 0.95)', border: 'rgba(120, 220, 200, 0.6)', color: '#9ce0d0' },
   NEST: { bg: 'rgba(25, 55, 25, 0.95)', border: 'rgba(120, 200, 110, 0.65)', color: '#a8e090', glow: 'rgba(120, 200, 110, 0.55)' },
   PAGE: { bg: 'rgba(35, 30, 55, 0.95)', border: 'rgba(160, 150, 220, 0.65)', color: '#bcb4e8', glow: 'rgba(160, 150, 220, 0.5)' },
+  PETAL: { bg: 'rgba(70, 25, 50, 0.95)', border: 'rgba(240, 150, 200, 0.65)', color: '#f7c0dc', glow: 'rgba(240, 150, 200, 0.5)' },
+  SOOT: { bg: 'rgba(28, 28, 30, 0.95)', border: 'rgba(150, 150, 155, 0.65)', color: '#d0d0d4', glow: 'rgba(150, 150, 155, 0.4)' },
   HOOFPRINT: { bg: 'rgba(46, 38, 26, 0.95)', border: 'rgba(210, 180, 120, 0.65)', color: '#e2c894', glow: 'rgba(210, 180, 120, 0.5)' },
   INCARNATION: { bg: 'rgba(30, 30, 30, 0.95)', border: 'rgba(230, 230, 230, 0.65)', color: '#f0f0f0', glow: 'rgba(230, 230, 230, 0.5)' },
   MANNEQUIN: { bg: 'rgba(38, 32, 44, 0.95)', border: 'rgba(180, 160, 200, 0.65)', color: '#cfc0dc', glow: 'rgba(180, 160, 200, 0.5)' },

@@ -36,7 +36,7 @@ val SanguineGuard = card("Sanguine Guard") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "155"
         artist = "Kev Walker"
-        flavorText = "\"Father of Machines! Your filigree gaze carves us, and the scars dance upon our grateful flesh.\"\n—Phyrexian Scriptures"
+        flavorText = "\"Father of Machines! Your filigree gaze carves us, and the scars dance upon our grateful flesh.\"\n—*Phyrexian Scriptures*"
         imageUri = "https://cards.scryfall.io/normal/front/5/c/5c33fbb0-f49d-4b4d-804d-84b03e0daf4d.jpg"
     }
 }

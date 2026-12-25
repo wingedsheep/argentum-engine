@@ -1708,6 +1708,9 @@ class TriggeredAbilityBuilder(declaredTargets: TargetList = TargetList()) : Card
      * effect; the flag lets "becomes the target of a backup ability" see it. See
      * [com.wingedsheep.sdk.scripting.TriggeredAbility.isBackup]. */
     var isBackup: Boolean = false
+    /** "This ability still resolves if its target becomes illegal" (Gilded Drake). See
+     * [com.wingedsheep.sdk.scripting.TriggeredAbility.resolvesWithIllegalTargets]. */
+    var resolvesWithIllegalTargets: Boolean = false
     /** Optional human-readable description that overrides the auto-generated one. */
     var description: String? = null
 
@@ -1760,6 +1763,7 @@ class TriggeredAbilityBuilder(declaredTargets: TargetList = TargetList()) : Card
             effectOncePerTurn = effectOncePerTurn,
             triggersOnce = triggersOnce,
             isBackup = isBackup,
+            resolvesWithIllegalTargets = resolvesWithIllegalTargets,
             descriptionOverride = description
         )
     }

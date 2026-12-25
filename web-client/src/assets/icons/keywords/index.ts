@@ -172,6 +172,8 @@ export const counterManaClass: Record<string, string> = {
   WIND: 'counter-vortex',
   NEST: 'counter-fungus',
   PAGE: 'counter-lore',
+  PETAL: 'counter-devotion',
+  SOOT: 'counter-flame',
   HOOFPRINT: 'counter-arrow',
   MANNEQUIN: 'counter-charge',
   AWAKENING: 'counter-flood',

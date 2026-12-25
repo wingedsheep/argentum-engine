@@ -57,8 +57,11 @@ class AddCountersExecutor(
             context.resolveTarget(effect.target, state)
         } ?: return EffectResult.error(state, "No valid target for counters")
 
-        // "Put a counter on this creature" after it was sacrificed to pay for it: its card in the graveyard isn't one.
-        if (effect.target == EffectTarget.Self && state.logicalZone(targetId)?.zoneType == Zone.GRAVEYARD) {
+        // "Put a counter on this creature" after it was sacrificed to pay for it, or after it traded with
+        // the creature it damaged (Vampiric Embrace): its card in the graveyard isn't one.
+        if ((effect.target == EffectTarget.Self || effect.target == EffectTarget.DamageSource) &&
+            state.logicalZone(targetId)?.zoneType == Zone.GRAVEYARD
+        ) {
             return EffectResult.success(state, emptyList())
         }
 
@@ -77,7 +80,7 @@ class AddCountersExecutor(
         // Apply counter placement replacement effects (e.g., Hardened Scales)
         val replacedCount = ReplacementEffectUtils.applyCounterPlacementModifiers(
             state, targetId, counterType, effect.count, placerId = context.controllerId,
-            predicateEvaluator = predicateEvaluator, byEffect = true
+            predicateEvaluator = predicateEvaluator, byEffect = !effect.asCost
         )
 
         val modifiedCount = if (totalLimit == null) replacedCount else

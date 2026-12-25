@@ -205,8 +205,8 @@ class FlipAdditionalCoinsTest : FunSpec({
             .events.filterIsInstance<CoinFlipEvent>()
 
         // Unanimous is exactly why nothing was asked.
-        flips.map { it.won }.distinct().size shouldBe 1
-        flips.single { !it.ignored }.won shouldBe flips.first().won
+        flips.map { it.heads }.distinct().size shouldBe 1
+        flips.single { !it.ignored }.heads shouldBe flips.first().heads
     }
 
     test("a mixed batch asks the flipper which result to keep") {
@@ -256,7 +256,7 @@ class FlipAdditionalCoinsTest : FunSpec({
         flips.size shouldBe 10
         flips.count { !it.ignored } shouldBe 5
         // The published tally counts the kept coins only.
-        result.updatedStoredNumbers["heads"] shouldBe flips.count { !it.ignored && it.won }
+        result.updatedStoredNumbers["heads"] shouldBe flips.count { !it.ignored && it.heads }
     }
 
     test("flipping zero coins under a Thumb still flips nothing") {

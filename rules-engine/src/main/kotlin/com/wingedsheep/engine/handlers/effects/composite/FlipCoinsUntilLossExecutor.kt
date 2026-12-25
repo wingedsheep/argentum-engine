@@ -91,6 +91,7 @@ class FlipCoinsUntilLossExecutor(
                 count = 1,
                 sourceId = context.sourceId,
                 cardRegistry = cardRegistry,
+                hasWinner = true,
             )
 
             return when (resolution) {

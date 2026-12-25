@@ -206,6 +206,37 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
 
+    "Urza's Saga models all ten color pairs without gold signposts" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("usg"))
+
+        synergies.setName shouldBe "Urza's Saga"
+        synergies.archetypes.map { it.name } shouldContainExactly listOf(
+            "Air Patrol",
+            "Cycling and Revival",
+            "Goblins for the Ghoul",
+            "Echo Attack",
+            "Returning Auras",
+            "Pestilence Control",
+            "Crab and Study",
+            "Graveyard Harvest",
+            "First Strike",
+            "Untapped Mana",
+        )
+        synergies.archetypes.map { it.colors.toSet() } shouldContainExactly listOf(
+            setOf(Color.WHITE, Color.BLUE),
+            setOf(Color.BLUE, Color.BLACK),
+            setOf(Color.BLACK, Color.RED),
+            setOf(Color.RED, Color.GREEN),
+            setOf(Color.GREEN, Color.WHITE),
+            setOf(Color.WHITE, Color.BLACK),
+            setOf(Color.BLUE, Color.RED),
+            setOf(Color.BLACK, Color.GREEN),
+            setOf(Color.RED, Color.WHITE),
+            setOf(Color.GREEN, Color.BLUE),
+        )
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
     "Rise of the Eldrazi models seven colour-pair plans from its mechanics, none tribal" {
         val synergies = requireNotNull(SetArchetypes.getForSet("roe"))
 

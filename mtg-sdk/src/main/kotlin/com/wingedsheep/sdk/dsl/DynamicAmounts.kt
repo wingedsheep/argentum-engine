@@ -160,9 +160,10 @@ object DynamicAmounts {
 
     /**
      * The amount of [color] mana spent to cast this, across the whole cost. "For each {U}{U} spent
-     * to cast it" is `manaOfColorSpent(Color.BLUE) / 2`.
+     * to cast it" is `manaOfColorSpent(Color.BLUE) / 2`. [payment] reads another recorded cost.
      */
-    fun manaOfColorSpent(color: Color): DynamicAmount = DynamicAmount.ManaOfColorSpent(color)
+    fun manaOfColorSpent(color: Color, payment: ManaPayment = ManaPayment.CAST): DynamicAmount =
+        DynamicAmount.ManaOfColorSpent(color, payment)
 
     /** Mana from a [subtype] source spent on the named cast or activation payment. */
     fun manaSpentFromSubtype(

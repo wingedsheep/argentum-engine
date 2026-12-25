@@ -912,7 +912,7 @@ class Strategist(
     ): List<GameState> {
         if (!coinFlipsWeighBothSides || resolved !is SimulationResult.Terminal) return emptyList()
         fun flips(result: SimulationResult) =
-            result.events.filterIsInstance<CoinFlipEvent>().filterNot { it.ignored }.map { it.won }
+            result.events.filterIsInstance<CoinFlipEvent>().filterNot { it.ignored }.map { it.heads }
         val first = flips(resolved)
         if (first.isEmpty()) return emptyList()
         var rng = state.rng

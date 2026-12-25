@@ -370,5 +370,43 @@ class SpellCostsTest : RulesTest({
             if (decision is YesNoDecision) yes() else pay()
             (leak.onBattlefield to you.floatingMana) shouldBe (true to 0)
         }
+        val payOrLeave = enchantment {
+            activatedAbility {
+                cost = Costs.Free
+                val it = target(TargetFilter.Permanent)
+                effect = Effects.GrantTriggeredAbility(
+                    TriggeredAbility.create(
+                        Triggers.you.beginningOf(Step.UPKEEP),
+                        Effects.PayOrSuffer(Costs.pay.OwnManaCost, suffer = Effects.SacrificeTarget(EffectTarget.Self))
+                    ), it, Duration.Permanent
+                )
+            }
+        }
+        fun Game.taxed(permanent: Obj) {
+            you.activates(you.controls(payOrLeave), permanent)
+            resolve()
+            advanceTo(Step.UPKEEP, opponent)
+            advanceTo(Step.UPKEEP, you)
+            resolve()
+        }
+        rule("118.6", "an object with no mana cost can't have it paid") {
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Elf")))
+            taxed(you.tokens.single())
+            decision shouldBe null
+            you.tokens shouldBe emptyList()
+        }
+        rule("708.2a", "nor can a face-down creature") {
+            val spy = you.controls(creature(2, 2, cost = "{0}") { keywordAbility(KeywordAbility.morph("{1}")) })
+            you.does(spy) { Effects.TurnFaceDown(it) }
+            taxed(spy)
+            decision shouldBe null
+            spy.inGraveyard shouldBe true
+        }
+        fact("a mana cost of {0} can be paid") {
+            val ornithopter = you.controls(creature(0, 2, cost = "{0}"))
+            taxed(ornithopter)
+            if (decision is YesNoDecision) yes() else if (decision != null) pay()
+            ornithopter.onBattlefield shouldBe true
+        }
     }
 })

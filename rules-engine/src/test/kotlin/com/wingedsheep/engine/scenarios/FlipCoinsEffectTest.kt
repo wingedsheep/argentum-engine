@@ -18,7 +18,7 @@ import io.kotest.matchers.shouldBe
  */
 class FlipCoinsEffectTest : FunSpec({
 
-    test("flips exactly N coins and stores the number of heads (= won flips)") {
+    test("flips exactly N coins and stores the number of heads") {
         val driver = GameTestDriver()
         driver.registerCards(TestCards.all)
         driver.initMirrorMatch(deck = Deck.of("Island" to 40))
@@ -34,9 +34,9 @@ class FlipCoinsEffectTest : FunSpec({
         result.error shouldBe null
         // One coin-flip event per flip.
         result.events.filterIsInstance<CoinFlipEvent>().size shouldBe 5
-        // Stored heads equals the number of won flips actually emitted.
-        val wonCount = result.events.filterIsInstance<CoinFlipEvent>().count { it.won }
-        result.updatedStoredNumbers["heads"] shouldBe wonCount
+        // Stored heads equals the number of heads actually emitted.
+        val headsCount = result.events.filterIsInstance<CoinFlipEvent>().count { it.heads }
+        result.updatedStoredNumbers["heads"] shouldBe headsCount
     }
 
     test("flipping zero coins stores zero heads and emits no events") {

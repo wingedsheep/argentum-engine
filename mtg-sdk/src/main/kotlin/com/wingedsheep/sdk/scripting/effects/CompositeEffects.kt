@@ -1230,10 +1230,13 @@ data class AnyPlayerMayPayEffect(
  * Flip a coin. Execute one effect if you win, another if you lose.
  * "Flip a coin. If you win the flip, [wonEffect]. If you lose the flip, [lostEffect]."
  *
- * Used for cards like Skittish Valesk, Goblin Bomb, Mana Clash, etc.
+ * Used for cards like Skittish Valesk, Goblin Bomb, etc.
  *
  * @property wonEffect The effect that happens if the player wins the flip (null = nothing)
  * @property lostEffect The effect that happens if the player loses the flip (null = nothing)
+ * @property hasWinner False when the text cares only about heads or tails ("if the coin comes up
+ *   heads"): nobody wins or loses such a flip (CR 705.2), [wonEffect] is the heads branch and
+ *   [lostEffect] the tails branch.
  */
 @SerialName("FlipCoin")
 @Serializable
@@ -1241,15 +1244,18 @@ data class FlipCoinEffect(
     val wonEffect: Effect? = null,
     val lostEffect: Effect? = null,
     /** Who flips, and so wins or loses. In a loop over players "you" is [Player.ControllerOfSource]. */
-    val flipper: EffectTarget = EffectTarget.Controller
+    val flipper: EffectTarget = EffectTarget.Controller,
+    val hasWinner: Boolean = true
 ) : Effect {
     override val description: String = buildString {
         append("Flip a coin.")
         if (wonEffect != null) {
-            append(" If you win the flip, ${wonEffect.description.replaceFirstChar { it.lowercase() }}.")
+            append(if (hasWinner) " If you win the flip, " else " If the coin comes up heads, ")
+            append("${wonEffect.description.replaceFirstChar { it.lowercase() }}.")
         }
         if (lostEffect != null) {
-            append(" If you lose the flip, ${lostEffect.description.replaceFirstChar { it.lowercase() }}.")
+            append(if (hasWinner) " If you lose the flip, " else " If the coin comes up tails, ")
+            append("${lostEffect.description.replaceFirstChar { it.lowercase() }}.")
         }
     }
 
@@ -1265,7 +1271,8 @@ data class FlipCoinEffect(
  * Flip two coins. Execute different effects based on the combined outcome.
  * "Flip two coins. If both are heads, [bothHeadsEffect]. If both are tails, [bothTailsEffect]."
  *
- * Used for cards like Two-Headed Giant where two coins determine the outcome.
+ * Used for cards like Two-Headed Giant where two coins determine the outcome. Only the sides
+ * matter, so nobody wins or loses these flips (CR 705.2).
  *
  * @property bothHeadsEffect Effect if both coins are heads (null = nothing)
  * @property bothTailsEffect Effect if both coins are tails (null = nothing)
@@ -1304,7 +1311,7 @@ data class FlipTwoCoinsEffect(
  *
  * The general "flip N coins and count the heads" primitive (CR 705). Unlike [FlipCoinEffect]
  * (one coin, branch on win/lose) and [FlipTwoCoinsEffect] (two coins, branch on the combined
- * outcome), this neither branches nor wins/loses — it just tallies heads — so it composes with
+ * outcome), this neither branches nor has a winner (CR 705.2) — it just tallies heads — so it composes with
  * any count-consuming effect. Each flip emits its own coin-flip event.
  *
  * Used by Ral Zarek, Guest Lecturer's ultimate ("Flip five coins. Target opponent skips their

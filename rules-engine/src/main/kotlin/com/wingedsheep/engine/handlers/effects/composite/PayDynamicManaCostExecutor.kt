@@ -53,7 +53,8 @@ class PayDynamicManaCostExecutor(
             state, playerId, cost, cardRegistry,
             predicateEvaluator = dynamicAmountEvaluator.predicates,
             effectExecutor = effectExecutor,
-            paymentContext = SpellPaymentContext.forResolutionCost(cost, effect.cumulativeUpkeep)
+            paymentContext = SpellPaymentContext.forResolutionCost(cost, effect.cumulativeUpkeep),
+            rewardedColors = effect.rewardedColors
         )
     }
 

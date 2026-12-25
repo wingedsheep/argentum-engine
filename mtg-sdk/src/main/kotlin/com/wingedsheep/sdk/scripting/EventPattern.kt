@@ -4007,7 +4007,10 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         override val description: String = "${player.description} discards, selects targets, or chooses modes at random"
     }
 
-    /** An actual coin toss, ignoring extra results discarded by replacement effects. */
+    /**
+     * An actual coin toss, ignoring extra results discarded by replacement effects. A flip that only
+     * cares about heads or tails is neither won nor lost (CR 705.2), so it matches only a null [won].
+     */
     @SerialName("CoinFlippedEvent")
     @Serializable
     data class CoinFlippedEvent(val player: Player, val won: Boolean? = null) : EventPattern {

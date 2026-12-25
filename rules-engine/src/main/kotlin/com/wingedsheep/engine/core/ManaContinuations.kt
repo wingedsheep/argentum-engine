@@ -138,7 +138,14 @@ data class MayPayManaSelectionContinuation(
      * gate (Waterbending Lesson: "discard a card unless you waterbend {2}"). Null for a plain
      * optional payment where declining simply does nothing.
      */
-    val otherwise: Effect? = null
+    val otherwise: Effect? = null,
+    /**
+     * The colors a payoff counts, preferred wherever the engine picks the mana
+     * ([com.wingedsheep.sdk.scripting.effects.PayDynamicManaCostEffect.rewardedColors]).
+     */
+    val rewardedColors: Set<Color> = emptySet(),
+    /** Whether mana restricted to cumulative upkeep costs may pay this. */
+    val cumulativeUpkeep: Boolean = false
 ) : AnswerContinuation
 
 /**

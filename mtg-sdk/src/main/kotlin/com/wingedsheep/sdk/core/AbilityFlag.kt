@@ -14,6 +14,14 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 enum class AbilityFlag(val displayName: String) {
+    /**
+     * On a player: that player, not the attacking player, divides the combat damage of each blocked
+     * creature attacking them among its blockers (Defensive Formation). Unlike a banding blocker
+     * (CR 702.22j) it needs no particular blocker and covers every creature attacking that player. A
+     * creature attacking a planeswalker they control or a battle they protect isn't attacking them,
+     * so its controller still assigns.
+     */
+    DEFENDER_ASSIGNS_ATTACKER_DAMAGE("You assign the combat damage of creatures attacking you"),
     ADDITIONAL_VILLAINOUS_CHOICE("Opponents face each villainous choice an additional time"),
     MAY_VOTE_AGAIN("While voting, you may vote an additional time"),
     ATTACKER_CHOOSES_BLOCKERS("The attacking player chooses how each creature blocks"),

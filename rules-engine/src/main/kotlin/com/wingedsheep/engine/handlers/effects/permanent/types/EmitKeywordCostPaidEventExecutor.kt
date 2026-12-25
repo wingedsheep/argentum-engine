@@ -25,7 +25,7 @@ class EmitKeywordCostPaidEventExecutor : EffectExecutor<EmitKeywordCostPaidEvent
     ): EffectResult {
         val permanentId = context.resolveTarget(EffectTarget.Self, state) ?: return EffectResult.success(state)
         return EffectResult.success(
-            state, listOf(KeywordCostPaidEvent(permanentId, effect.keyword, context.controllerId))
+            state, listOf(KeywordCostPaidEvent(permanentId, effect.keyword, context.controllerId, context.pipeline.manaPaid))
         )
     }
 }

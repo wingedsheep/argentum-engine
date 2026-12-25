@@ -125,6 +125,69 @@
     ]
 }
 
+// Allosaurus Rider
+{
+    "name": "Allosaurus Rider",
+    "manaCost": "{5}{G}{G}",
+    "typeLine": "Creature — Elf Warrior",
+    "oracleText": "You may exile two green cards from your hand rather than pay this spell's mana cost.\nAllosaurus Rider's power and toughness are each equal to 1 plus the number of lands you control.",
+    "creatureStats": {
+        "power": {
+            "type": "DynamicWithOffset",
+            "source": {
+                "type": "AggregateBattlefield",
+                "player": "You",
+                "filter": "land"
+            },
+            "offset": 1
+        },
+        "toughness": {
+            "type": "DynamicWithOffset",
+            "source": {
+                "type": "AggregateBattlefield",
+                "player": "You",
+                "filter": "land"
+            },
+            "offset": 1
+        }
+    },
+    "script": {
+        "selfAlternativeCost": {
+            "manaCost": "{0}",
+            "additionalCosts": [
+                {
+                    "type": "AdditionalAtom",
+                    "atom": {
+                        "type": "AtomExileFrom",
+                        "zone": "Hand",
+                        "filter": "green",
+                        "count": 2
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "101",
+        "rarity": "RARE",
+        "artist": "Daren Bader",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/0/e0f3ba39-5b4d-4a7c-9215-7e349aecbeb3.jpg?1783943333",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "Paying the alternative cost doesn't change when you can cast the spell. A creature spell you cast this way, for example, can still only be cast during your main phase while the stack is empty."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "You can't exile a card from your hand to pay for itself. At the time you would pay costs, that card is on the stack, not in your hand."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Arctic Flats
 {
     "name": "Arctic Flats",
@@ -280,6 +343,351 @@
     ]
 }
 
+// Arcum Dagsson
+{
+    "name": "Arcum Dagsson",
+    "manaCost": "{3}{U}",
+    "typeLine": "Legendary Creature — Human Artificer",
+    "oracleText": "{T}: Target artifact creature's controller sacrifices it. That player may search their library for a noncreature artifact card, put it onto the battlefield, then shuffle.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Arcum Dagsson:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "SacrificeTarget",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "sacrificedByItsController": true
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": {
+                                    "type": "ControllerOf",
+                                    "targetDescription": "the sacrificed creature"
+                                }
+                            },
+                            "body": {
+                                "type": "Gated",
+                                "gate": "Gate.MayDecide",
+                                "then": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "GatherCards",
+                                            "source": {
+                                                "type": "FromZone",
+                                                "zone": "Library",
+                                                "filter": {
+                                                    "cardPredicates": [
+                                                        "IsArtifact",
+                                                        {
+                                                            "type": "Not",
+                                                            "predicate": "IsCreature"
+                                                        }
+                                                    ]
+                                                }
+                                            },
+                                            "storeAs": "searchable",
+                                            "search": true
+                                        },
+                                        {
+                                            "type": "SelectFromCollection",
+                                            "from": "searchable",
+                                            "selection": {
+                                                "type": "ChooseUpTo",
+                                                "count": {
+                                                    "type": "Fixed",
+                                                    "amount": 1
+                                                }
+                                            },
+                                            "storeSelected": "found",
+                                            "prompt": "Search your library for an artifact non-creature card to put onto the battlefield",
+                                            "selectedLabel": "Put onto the battlefield"
+                                        },
+                                        {
+                                            "type": "MoveCollection",
+                                            "from": "found",
+                                            "destination": {
+                                                "type": "ToZone",
+                                                "zone": "Battlefield"
+                                            }
+                                        },
+                                        "ShuffleLibrary",
+                                        "EmitLibrarySearchedEvent"
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "artifact creature"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{T}: Target artifact creature's controller sacrifices it. That player may search their library for a noncreature artifact card, put it onto the battlefield, then shuffle."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "27",
+        "rarity": "RARE",
+        "artist": "Pete Venters",
+        "flavorText": "\"Artifice sundered the world. It shall not again wreak such sorrow.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/d/dd9d3ce7-53db-4808-88bc-03c120211f81.jpg?1783943364",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "Arcum Dagsson's ability targets an artifact creature, not the player who controls it."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "If the target artifact creature is an illegal target by the time Arcum's ability tries to resolve, the ability won't resolve. No player searches their library. If the target is legal but not sacrificed (most likely because of an effect such as that of Sigarda, Host of Herons), its controller does search their library for a noncreature artifact card."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "Any triggered abilities that trigger when the creature is sacrificed will be put onto the stack at the same time as any triggered abilities that trigger when the noncreature artifact enters the battlefield."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Aurochs Herd
+{
+    "name": "Aurochs Herd",
+    "manaCost": "{5}{G}",
+    "typeLine": "Creature — Aurochs",
+    "oracleText": "Trample\nWhen this creature enters, you may search your library for an Aurochs card, reveal it, put it into your hand, then shuffle.\nWhenever this creature attacks, it gets +1/+0 until end of turn for each other attacking Aurochs.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Aurochs Herd:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Library",
+                                    "filter": "Aurochs"
+                                },
+                                "storeAs": "searchable",
+                                "search": true
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "searchable",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeSelected": "found",
+                                "prompt": "Search your library for an Aurochs card to put into your hand",
+                                "selectedLabel": "Put into your hand"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "found",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Hand"
+                                },
+                                "revealed": true
+                            },
+                            "ShuffleLibrary",
+                            "EmitLibrarySearchedEvent"
+                        ]
+                    }
+                }
+            },
+            {
+                "id": "Aurochs Herd:2",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "AggregateBattlefield",
+                        "player": "Each",
+                        "filter": "permanent Aurochs attacking",
+                        "excludeSelf": true
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "103",
+        "artist": "Darrell Riche",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/7/d757b3ad-b808-4506-934e-727e065f66c1.jpg?1783943332"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Balduvian Fallen
+{
+    "name": "Balduvian Fallen",
+    "manaCost": "{3}{B}",
+    "typeLine": "Creature — Zombie",
+    "oracleText": "Cumulative upkeep {1} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)\nWhenever this creature's cumulative upkeep is paid, it gets +1/+0 until end of turn for each {B} or {R} spent this way.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 5
+    },
+    "keywords": [
+        "CUMULATIVE_UPKEEP"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Balduvian Fallen:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "AGE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.MayPay",
+                                "cost": {
+                                    "type": "PayDynamicManaCost",
+                                    "amount": {
+                                        "type": "EntityProperty",
+                                        "entity": "Self",
+                                        "numericProperty": {
+                                            "type": "CounterCount",
+                                            "counterType": "AGE"
+                                        }
+                                    },
+                                    "cumulativeUpkeep": true,
+                                    "rewardedColors": [
+                                        "BLACK",
+                                        "RED"
+                                    ]
+                                }
+                            },
+                            "then": {
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            },
+                            "descriptionOverride": "Pay cumulative upkeep ({1} for each age counter), or sacrifice this permanent?"
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield"
+                    ]
+                },
+                "descriptionOverride": "Cumulative upkeep {1} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)"
+            },
+            {
+                "id": "Balduvian Fallen:2",
+                "trigger": {
+                    "type": "KeywordCostPaidEvent",
+                    "keyword": "CUMULATIVE_UPKEEP"
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Add",
+                        "left": {
+                            "type": "ManaOfColorSpent",
+                            "color": "BLACK",
+                            "payment": "KEYWORD_COST"
+                        },
+                        "right": {
+                            "type": "ManaOfColorSpent",
+                            "color": "RED",
+                            "payment": "KEYWORD_COST"
+                        }
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": "Self"
+                },
+                "descriptionOverride": "Whenever this creature's cumulative upkeep is paid, it gets +1/+0 until end of turn for each {B} or {R} spent this way."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "51",
+        "rarity": "UNCOMMON",
+        "artist": "Dave Kendall",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/a/6a52b952-6e3b-403b-b355-2af47a282ab6.jpg?1783943352",
+        "rulings": [
+            {
+                "date": "2008-10-01",
+                "text": "Paying cumulative upkeep is always optional. If it’s not paid, the permanent with cumulative upkeep is sacrificed. Partial payments of the total cumulative upkeep cost can’t be made. For example, if a permanent with “cumulative upkeep {1}” has three age counters on it when its cumulative upkeep ability triggers, it gets another age counter and then its controller chooses to either pay {4} or sacrifice the permanent."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
+    ]
+}
+
 // Balduvian Frostwaker
 {
     "name": "Balduvian Frostwaker",
@@ -382,6 +790,351 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Balduvian Rage
+{
+    "name": "Balduvian Rage",
+    "manaCost": "{X}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Target attacking creature gets +X/+0 until end of turn.\nDraw a card at the beginning of the next turn's upkeep.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ModifyStats",
+                    "powerModifier": "XValue",
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "CreateDelayedTrigger",
+                    "step": "UPKEEP",
+                    "effect": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "timing": "NextTurn"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature attacking"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "76",
+        "rarity": "UNCOMMON",
+        "artist": "John Matson",
+        "flavorText": "\"Let your heartbeat be the thunder in the valley. Let your swords be the lightning on the peaks.\"\n—Lothar Lovisason, Balduvian chieftain",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/7/6716c980-bd89-4297-a843-9c3e18178b47.jpg?1783943343",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "If the target creature is an illegal target by the time Balduvian Rage tries to resolve, the spell won't resolve. You won't draw a card next turn."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Balduvian Warlord
+{
+    "name": "Balduvian Warlord",
+    "manaCost": "{3}{R}",
+    "typeLine": "Creature — Human Barbarian",
+    "oracleText": "{T}: Remove target blocking creature from combat. Creatures it was blocking that hadn't become blocked by another creature this combat become unblocked, then it blocks an attacking creature of your choice. Activate only during the declare blockers step.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Balduvian Warlord:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "RemoveFromCombat",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "unblockSoleBlockedAttackers": true
+                        },
+                        {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "BattlefieldMatching",
+                                        "group": {
+                                            "baseFilter": {
+                                                "cardPredicates": [
+                                                    "IsCreature"
+                                                ],
+                                                "statePredicates": [
+                                                    {
+                                                        "type": "IsAttackingDefenderOf",
+                                                        "reference": {
+                                                            "type": "BoundVariable",
+                                                            "name": "t0"
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "storeAs": "gathered0"
+                                },
+                                {
+                                    "type": "SelectFromCollection",
+                                    "from": "gathered0",
+                                    "selection": {
+                                        "type": "ChooseExactly",
+                                        "count": {
+                                            "type": "Fixed",
+                                            "amount": 1
+                                        }
+                                    },
+                                    "storeSelected": "selected1",
+                                    "prompt": "Choose an attacking creature for the creature to block.",
+                                    "useTargetingUI": true
+                                },
+                                {
+                                    "type": "BecomeBlocking",
+                                    "blocker": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    },
+                                    "attacker": {
+                                        "type": "PipelineTarget",
+                                        "collectionName": "selected1"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature blocking"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "restrictions": [
+                    {
+                        "type": "DuringStep",
+                        "step": "DECLARE_BLOCKERS"
+                    }
+                ],
+                "descriptionOverride": "{T}: Remove target blocking creature from combat. Creatures it was blocking that hadn't become blocked by another creature this combat become unblocked, then it blocks an attacking creature of your choice."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "77",
+        "rarity": "UNCOMMON",
+        "artist": "Paolo Parente",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/3/a3286dbd-c8b8-45cb-98e4-d572289f2c14.jpg?1783943344",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "Balduvian Warlord’s ability may be activated during any player’s turn."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "The targeted creature that’s removed from combat may then block the attacking creature that it was originally blocking. If so, that creature will no longer be unblocked."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "If an attacking creature becomes unblocked this way and remains unblocked, it will deal its combat damage to the defending player. Abilities that say “When this creature attacks and isn’t blocked” won’t trigger."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "If the targeted creature has a “When this creature blocks” ability, it will trigger when Balduvian Warlord’s ability resolves and the creature blocks again."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "If an attacking creature has an ability that triggers “When this creature becomes blocked,” it triggers when a creature blocks it due to the Warlord’s ability only if it was unblocked at that point."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "If an attacking creature has a “When this creature becomes blocked by [a creature]” ability, it triggers when a creature blocks it due to the Warlord’s ability."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "The attacking creature will become unblocked only if the targeted creature was the only one that blocked it this combat, even if all the other creatures that were blocking it are no longer on the battlefield or are no longer blocking it (even those removed with other Balduvian Warlords’ abilities)."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Blizzard Specter
+{
+    "name": "Blizzard Specter",
+    "manaCost": "{2}{U}{B}",
+    "typeLine": "Snow Creature — Specter",
+    "oracleText": "Flying\nWhenever this creature deals combat damage to a player, choose one —\n• That player returns a permanent they control to its owner's hand.\n• That player discards a card.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Blizzard Specter:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "Modal",
+                    "modes": [
+                        {
+                            "effect": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "BattlefieldMatching",
+                                            "group": {
+                                                "baseFilter": "permanent"
+                                            },
+                                            "player": "TriggeringPlayer"
+                                        },
+                                        "storeAs": "gathered0"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered0",
+                                        "selection": {
+                                            "type": "ChooseExactly",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "chooser": "TriggeringPlayer",
+                                        "storeSelected": "selected1",
+                                        "prompt": "Return a permanent you control to its owner's hand",
+                                        "useTargetingUI": true
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "selected1",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Hand",
+                                            "player": "TriggeringPlayer"
+                                        }
+                                    }
+                                ],
+                                "descriptionOverride": "That player returns a permanent they control to its owner's hand."
+                            },
+                            "description": "That player returns a permanent they control to its owner's hand"
+                        },
+                        {
+                            "effect": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Hand",
+                                            "player": "TriggeringPlayer"
+                                        },
+                                        "storeAs": "hand"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "hand",
+                                        "selection": {
+                                            "type": "ChooseExactly",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "chooser": "TriggeringPlayer",
+                                        "storeSelected": "discarded",
+                                        "prompt": "Choose 1 card to discard"
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "discarded",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Graveyard",
+                                            "player": "TriggeringPlayer"
+                                        },
+                                        "moveType": "Discard"
+                                    }
+                                ]
+                            },
+                            "description": "That player discards a card"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "126",
+        "rarity": "UNCOMMON",
+        "artist": "Hideaki Takamura",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/9/d925746c-4bba-4d50-aeee-3a3bfd165a2e.jpg?1783943324",
+        "rulings": [
+            {
+                "date": "2017-11-17",
+                "text": "You choose the mode when you put Blizzard Specter’s triggered ability on the stack. Blizzard Specter’s second mode may be chosen even if the player’s hand is empty."
+            },
+            {
+                "date": "2017-11-17",
+                "text": "If Blizzard Specter’s first mode is chosen, the player who was dealt damage chooses the permanent to return to hand when the ability resolves. A permanent with hexproof or protection from black may be chosen this way."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK"
     ]
 }
 
@@ -709,6 +1462,58 @@
             {
                 "date": "2006-07-15",
                 "text": "If a permanent is enchanted with an Aura such as Confiscate when Brooding Saurian’s ability resolves, the enchanted permanent’s owner will regain control of it. The Aura will not be removed. The Aura will still be controlled by its owner, but its effect will be overridden."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Bull Aurochs
+{
+    "name": "Bull Aurochs",
+    "manaCost": "{1}{G}",
+    "typeLine": "Creature — Aurochs",
+    "oracleText": "Trample\nWhenever this creature attacks, it gets +1/+0 until end of turn for each other attacking Aurochs.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Bull Aurochs:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "AggregateBattlefield",
+                        "player": "Each",
+                        "filter": "permanent Aurochs attacking",
+                        "excludeSelf": true
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "107",
+        "artist": "Kev Walker",
+        "flavorText": "The aurochs herd is content to graze—until the bull provides the dissenting urge to charge.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/d/2d59bd4a-006b-4dd8-ab33-d931196f3a8a.jpg?1783943331",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "Abilities of Aurochs care about other creatures that have creature type Aurochs, which includes (but is not limited to) the Ice Age card named Aurochs."
             }
         ]
     },
@@ -1116,6 +1921,156 @@
     ]
 }
 
+// Cover of Winter
+{
+    "name": "Cover of Winter",
+    "manaCost": "{2}{W}",
+    "typeLine": "Snow Enchantment",
+    "oracleText": "Cumulative upkeep {S} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it. {S} can be paid with one mana from a snow source.)\nIf a creature would deal combat damage to you and/or one or more creatures you control, prevent X of that damage, where X is the number of age counters on this enchantment.\n{S}: Put an age counter on this enchantment.",
+    "keywords": [
+        "CUMULATIVE_UPKEEP"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Cover of Winter:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "AGE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.MayPay",
+                                "cost": {
+                                    "type": "PayDynamicManaCost",
+                                    "amount": {
+                                        "type": "EntityProperty",
+                                        "entity": "Self",
+                                        "numericProperty": {
+                                            "type": "CounterCount",
+                                            "counterType": "AGE"
+                                        }
+                                    },
+                                    "costPerUnit": "{S}",
+                                    "cumulativeUpkeep": true
+                                }
+                            },
+                            "then": {
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            },
+                            "descriptionOverride": "Pay cumulative upkeep ({S} for each age counter), or sacrifice this permanent?"
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield"
+                    ]
+                },
+                "descriptionOverride": "Cumulative upkeep {S} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)"
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Cover of Winter:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{S}"
+                    }
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "AGE",
+                    "count": 1,
+                    "target": "Self"
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "PreventDamage",
+                "amount": {
+                    "type": "EntityProperty",
+                    "entity": "Self",
+                    "numericProperty": {
+                        "type": "CounterCount",
+                        "counterType": "AGE"
+                    }
+                },
+                "appliesTo": {
+                    "type": "DamageEvent",
+                    "recipient": {
+                        "type": "RecipientAnyOf",
+                        "options": [
+                            {
+                                "type": "RecipientPlayer",
+                                "player": "You"
+                            },
+                            {
+                                "type": "RecipientObject",
+                                "filter": "creature ctrl:you"
+                            }
+                        ]
+                    },
+                    "source": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ]
+                    },
+                    "damageType": "DamageCombat"
+                },
+                "pooledPerSource": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "3",
+        "rarity": "RARE",
+        "artist": "Wayne Reynolds",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/1/91d9bb89-d8f8-4dff-8b94-3f7b8aa8f299.jpg?1783943373",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "Cover of Winter's replacement effect prevents combat damage creatures would deal to you and to attacking or blocking creatures you control."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "If multiple creatures would deal combat damage to you and your creatures at the same time, this prevents X of the damage that would be dealt by each of them. This prevention is applied creature by creature. For example, if Cover of Winter has two age counters and you're being attacked by an unblocked 1/1 and an unblocked 4/4, this will prevent 2 of the combat damage that would be dealt by each one. All damage from the 1/1 is prevented and 2 damage from the 4/4 is prevented, meaning you're dealt 2 damage."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "If a creature has double strike, Cover of Winter prevents X of the combat damage it would deal during each combat damage step."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "If a creature's combat damage is assigned to multiple recipients (for example, if it has trample and is blocked by two creatures, and damage is assigned to each of those creatures and to you), you decide how to divide the prevention effect. You may prevent damage that would be dealt to the first creature, the second creature, and/or you, as long as the total amount of that creature's damage that would be prevented is X."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Cryoclasm
 {
     "name": "Cryoclasm",
@@ -1455,6 +2410,75 @@
     ]
 }
 
+// Diamond Faerie
+{
+    "name": "Diamond Faerie",
+    "manaCost": "{2}{G}{W}{U}",
+    "typeLine": "Snow Creature — Faerie",
+    "oracleText": "Flying\n{1}{S}: Snow creatures you control get +1/+1 until end of turn. ({S} can be paid with one mana from a snow source.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Diamond Faerie:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}{S}"
+                    }
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    "IsSnow"
+                                ],
+                                "controllerPredicate": "ControlledByYou"
+                            }
+                        }
+                    },
+                    "body": {
+                        "type": "ModifyStats",
+                        "powerModifier": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "toughnessModifier": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "target": "IterationEntity"
+                    }
+                },
+                "descriptionOverride": "{1}{S}: Snow creatures you control get +1/+1 until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "128",
+        "rarity": "RARE",
+        "artist": "Heather Hudson",
+        "flavorText": "\"That such delicate creatures could become so powerful in the embrace of winter is yet more proof that I am right.\"\n—Heidar, Rimewind master",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/0/0072cf13-284b-4fb8-ab2c-b2e15388a30a.jpg?1783943324"
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "WHITE",
+        "BLUE"
+    ]
+}
+
 // Disciple of Tevesh Szat
 {
     "name": "Disciple of Tevesh Szat",
@@ -1701,6 +2725,89 @@
     "colorIdentityOverride": [
         "GREEN",
         "RED"
+    ]
+}
+
+// Feast of Flesh
+{
+    "name": "Feast of Flesh",
+    "manaCost": "{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Feast of Flesh deals X damage to target creature and you gain X life, where X is 1 plus the number of cards named Feast of Flesh in all graveyards.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Add",
+                        "left": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "right": {
+                            "type": "AggregateZone",
+                            "player": "Each",
+                            "zone": "Graveyard",
+                            "filter": {
+                                "cardPredicates": [
+                                    {
+                                        "type": "NameEquals",
+                                        "name": "Feast of Flesh"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Add",
+                        "left": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "right": {
+                            "type": "AggregateZone",
+                            "player": "Each",
+                            "zone": "Graveyard",
+                            "filter": {
+                                "cardPredicates": [
+                                    {
+                                        "type": "NameEquals",
+                                        "name": "Feast of Flesh"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "56",
+        "artist": "Volkan Baǵa",
+        "flavorText": "\"Starving an army that feeds on its enemies is a sound strategy.\"\n—Garza Zol, plague queen",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/d/2d344791-5d5c-40c5-99c7-931954ea39d1.jpg?1783943351"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -1956,6 +3063,227 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Frostweb Spider
+{
+    "name": "Frostweb Spider",
+    "manaCost": "{2}{G}",
+    "typeLine": "Snow Creature — Spider",
+    "oracleText": "Reach (This creature can block creatures with flying.)\nWhenever this creature blocks a creature with flying, put a +1/+1 counter on this creature at end of combat.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 3
+    },
+    "keywords": [
+        "REACH"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Frostweb Spider:1",
+                "trigger": {
+                    "type": "BlockEvent",
+                    "attackerFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "HasKeyword",
+                                "keyword": "FLYING"
+                            }
+                        ]
+                    }
+                },
+                "effect": {
+                    "type": "CreateDelayedTrigger",
+                    "step": "END_COMBAT",
+                    "effect": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 1,
+                        "target": "Self"
+                    }
+                },
+                "descriptionOverride": "Whenever this creature blocks a creature with flying, put a +1/+1 counter on this creature at end of combat."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "109",
+        "artist": "Greg Hildebrandt",
+        "flavorText": "Its white webs glitter, mimicking the frost on the tree's branches.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/8/48574974-bdbb-40e8-916a-44c54b08b501.jpg?1783943330",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "If Frostweb Spider blocks a creature with flying that’s just powerful enough to kill it, it will die before it can get the +1/+1 counter."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "If Frostweb Spider somehow blocks more than one creature with flying during the same combat, its ability will trigger multiple times."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Fury of the Horde
+{
+    "name": "Fury of the Horde",
+    "manaCost": "{5}{R}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "You may exile two red cards from your hand rather than pay this spell's mana cost.\nUntap all creatures that attacked this turn. After this main phase, there is an additional combat phase followed by an additional main phase.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    "AttackedThisTurn"
+                                ]
+                            }
+                        }
+                    },
+                    "body": {
+                        "type": "TapUntap",
+                        "target": "IterationEntity",
+                        "tap": false
+                    }
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "IsInPhase",
+                            "phases": [
+                                "PRECOMBAT_MAIN",
+                                "POSTCOMBAT_MAIN"
+                            ],
+                            "yoursOnly": false
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            "AddCombatPhase",
+                            "AddMainPhase"
+                        ]
+                    }
+                }
+            ]
+        },
+        "selfAlternativeCost": {
+            "manaCost": "{0}",
+            "additionalCosts": [
+                {
+                    "type": "AdditionalAtom",
+                    "atom": {
+                        "type": "AtomExileFrom",
+                        "zone": "Hand",
+                        "filter": "red",
+                        "count": 2
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "81",
+        "rarity": "RARE",
+        "artist": "Stephen Tappin",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/3/f3223ef9-787a-40ac-8ab2-79ac75664aa2.jpg?1783943340",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "If it's somehow not a main phase when Fury of the Horde resolves, all it does is untap all creatures that attacked that turn. No new phases are created."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "Paying the alternative cost doesn't change when you can cast the spell. A creature spell you cast this way, for example, can still only be cast during your main phase while the stack is empty."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "You can't exile a card from your hand to pay for itself. At the time you would pay costs, that card is on the stack, not in your hand."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Garza Zol, Plague Queen
+{
+    "name": "Garza Zol, Plague Queen",
+    "manaCost": "{4}{U}{B}{R}",
+    "typeLine": "Legendary Creature — Vampire Noble",
+    "oracleText": "Flying, haste\nWhenever a creature dealt damage by Garza Zol this turn dies, put a +1/+1 counter on Garza Zol.\nWhenever Garza Zol deals combat damage to a player, you may draw a card.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "FLYING",
+        "HASTE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Garza Zol, Plague Queen:1",
+                "trigger": "CreatureDealtDamageBySourceDiesEvent",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 1,
+                    "target": "Self"
+                }
+            },
+            {
+                "id": "Garza Zol, Plague Queen:2",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "129",
+        "rarity": "RARE",
+        "artist": "Darrell Riche",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/5/3570143b-183b-4ae2-8806-3d0c4cd7406e.jpg?1783943323"
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK",
+        "RED"
     ]
 }
 
@@ -2250,6 +3578,57 @@
     ]
 }
 
+// Goblin Furrier
+{
+    "name": "Goblin Furrier",
+    "manaCost": "{1}{R}",
+    "typeLine": "Creature — Goblin Warrior",
+    "oracleText": "Prevent all damage that this creature would deal to snow creatures.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "PreventDamage",
+                "appliesTo": {
+                    "type": "DamageEvent",
+                    "recipient": {
+                        "type": "RecipientObject",
+                        "filter": {
+                            "cardPredicates": [
+                                "IsCreature",
+                                "IsSnow"
+                            ]
+                        }
+                    },
+                    "source": {
+                        "statePredicates": [
+                            "IsSource"
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "82",
+        "artist": "Warren Mahy",
+        "flavorText": "Clambering up and over the powdery slope, the goblin chanced upon a small furry thing. There they regarded each other: the goblin and his new pair of earmuffs.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/f/4f8ec9c1-da73-44fb-9e30-5279a7ed4e7e.jpg?1783943342",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "If a spell or ability is cast or activated that would have Goblin Furrier deal damage to a snow creature, and Goblin Furrier leaves the battlefield before it resolves, the damage won’t be prevented."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Goblin Rimerunner
 {
     "name": "Goblin Rimerunner",
@@ -2304,6 +3683,120 @@
         "artist": "Christopher Rush",
         "flavorText": "Rimerunners set off avalanches to immobilize foes as well as to create more challenging slopes.",
         "imageUri": "https://cards.scryfall.io/normal/front/0/2/0254a437-5240-40ca-bf7b-d30b95942bf5.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Greater Stone Spirit
+{
+    "name": "Greater Stone Spirit",
+    "manaCost": "{4}{R}{R}",
+    "typeLine": "Creature — Elemental Spirit",
+    "oracleText": "This creature can't be blocked by creatures with flying.\n{2}{R}: Until end of turn, target creature gets +0/+2 and gains \"{R}: This creature gets +1/+0 until end of turn.\"",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Greater Stone Spirit:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}{R}"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ModifyStats",
+                            "powerModifier": {
+                                "type": "Fixed",
+                                "amount": 0
+                            },
+                            "toughnessModifier": {
+                                "type": "Fixed",
+                                "amount": 2
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "GrantActivatedAbility",
+                            "ability": {
+                                "id": "Greater Stone Spirit:1",
+                                "cost": {
+                                    "type": "CostAtomWrapper",
+                                    "atom": {
+                                        "type": "AtomMana",
+                                        "cost": "{R}"
+                                    }
+                                },
+                                "effect": {
+                                    "type": "ModifyStats",
+                                    "powerModifier": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    },
+                                    "toughnessModifier": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    },
+                                    "target": "Self"
+                                }
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "CantBeBlockedBy",
+                "blockerFilter": {
+                    "cardPredicates": [
+                        "IsCreature",
+                        {
+                            "type": "HasKeyword",
+                            "keyword": "FLYING"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "84",
+        "rarity": "UNCOMMON",
+        "artist": "Yokota Katsumi",
+        "flavorText": "Having charted their way up the difficult face, the two mountaineers had to contend with the mountain's decision to stand up.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/7/77697b16-7faa-400d-a865-732c8b0d3d41.jpg?1783943339",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "After Greater Stone Spirit’s activated ability is activated, the affected creature gains an activated ability that only that creature’s controller can activate."
+            }
+        ]
     },
     "colorIdentityOverride": [
         "RED"
@@ -2683,29 +4176,49 @@
                             "gate": {
                                 "type": "Gate.WhenCondition",
                                 "condition": {
-                                    "type": "Compare",
-                                    "left": {
-                                        "type": "AggregateBattlefield",
-                                        "player": "Each",
-                                        "filter": {
-                                            "cardPredicates": [
-                                                "IsLand"
-                                            ],
-                                            "controllerPredicate": {
-                                                "type": "ControllerNot",
-                                                "predicate": "ControlledByYou"
+                                    "type": "Any",
+                                    "conditions": [
+                                        {
+                                            "type": "Not",
+                                            "condition": {
+                                                "type": "EntityMatches",
+                                                "entity": "Self",
+                                                "filter": {
+                                                    "statePredicates": [
+                                                        {
+                                                            "type": "HasCounter",
+                                                            "counterType": "AGE"
+                                                        }
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "type": "Compare",
+                                            "left": {
+                                                "type": "AggregateBattlefield",
+                                                "player": "Each",
+                                                "filter": {
+                                                    "cardPredicates": [
+                                                        "IsLand"
+                                                    ],
+                                                    "controllerPredicate": {
+                                                        "type": "ControllerNot",
+                                                        "predicate": "ControlledByYou"
+                                                    }
+                                                }
+                                            },
+                                            "operator": "GTE",
+                                            "right": {
+                                                "type": "EntityProperty",
+                                                "entity": "Self",
+                                                "numericProperty": {
+                                                    "type": "CounterCount",
+                                                    "counterType": "AGE"
+                                                }
                                             }
                                         }
-                                    },
-                                    "operator": "GTE",
-                                    "right": {
-                                        "type": "EntityProperty",
-                                        "entity": "Self",
-                                        "numericProperty": {
-                                            "type": "CounterCount",
-                                            "counterType": "AGE"
-                                        }
-                                    }
+                                    ]
                                 }
                             },
                             "then": {
@@ -3184,6 +4697,143 @@
     ]
 }
 
+// Into the North
+{
+    "name": "Into the North",
+    "manaCost": "{1}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Search your library for a snow land card, put it onto the battlefield tapped, then shuffle.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Library",
+                        "filter": {
+                            "cardPredicates": [
+                                "IsLand",
+                                "IsSnow"
+                            ]
+                        }
+                    },
+                    "storeAs": "searchable",
+                    "search": true
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "searchable",
+                    "selection": {
+                        "type": "ChooseUpTo",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "storeSelected": "found",
+                    "prompt": "Search your library for a land snow card to put onto the battlefield tapped",
+                    "selectedLabel": "Put onto the battlefield tapped"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "found",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Battlefield",
+                        "placement": "Tapped"
+                    }
+                },
+                "ShuffleLibrary",
+                "EmitLibrarySearchedEvent"
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "111",
+        "artist": "Richard Sardinha",
+        "flavorText": "\"Our border lands fall under the grip of Heidar's second winter. Go forth and reclaim them for Yavimaya.\"\n—Kaysa, elder druid of the Juniper Order",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/9/79cea55d-8ef3-44a5-894e-967f1e97fc02.jpg?1783943330"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Jokulmorder
+{
+    "name": "Jokulmorder",
+    "manaCost": "{4}{U}{U}{U}",
+    "typeLine": "Creature — Leviathan",
+    "oracleText": "Trample\nThis creature enters tapped.\nWhen this creature enters, sacrifice it unless you sacrifice five lands.\nThis creature doesn't untap during your untap step.\nWhenever you play an Island, you may untap this creature.",
+    "creatureStats": {
+        "power": 12,
+        "toughness": 12
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "flags": [
+        "DOESNT_UNTAP"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Jokulmorder:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomSacrifice",
+                            "filter": "land",
+                            "count": 5
+                        }
+                    },
+                    "suffer": "SacrificeSelf"
+                }
+            },
+            {
+                "id": "Jokulmorder:2",
+                "trigger": "LandPlayedEvent",
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "TapUntap",
+                        "target": "Self",
+                        "tap": false
+                    }
+                },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "TriggeringEntity",
+                    "filter": "land Island"
+                },
+                "descriptionOverride": "Whenever you play an Island, you may untap this creature."
+            }
+        ],
+        "replacementEffects": [
+            "EntersTapped"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "37",
+        "rarity": "RARE",
+        "artist": "Mark Zug",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/8/a8bd1c2f-dab8-4f22-9400-a0e45618757a.jpg?1783943358"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Juniper Order Ranger
 {
     "name": "Juniper Order Ranger",
@@ -3279,45 +4929,65 @@
                             "gate": {
                                 "type": "Gate.WhenCondition",
                                 "condition": {
-                                    "type": "Compare",
-                                    "left": {
-                                        "type": "Divide",
-                                        "numerator": {
-                                            "type": "Subtract",
-                                            "left": {
-                                                "type": "AggregateZone",
-                                                "player": "Each",
-                                                "zone": "Graveyard"
-                                            },
-                                            "right": {
-                                                "type": "CountPlayersWith",
-                                                "scope": "Each",
-                                                "condition": {
-                                                    "type": "NumberMatches",
-                                                    "amount": {
-                                                        "type": "AggregateZone",
-                                                        "player": "You",
-                                                        "zone": "Graveyard"
-                                                    },
-                                                    "property": "Odd"
+                                    "type": "Any",
+                                    "conditions": [
+                                        {
+                                            "type": "Not",
+                                            "condition": {
+                                                "type": "EntityMatches",
+                                                "entity": "Self",
+                                                "filter": {
+                                                    "statePredicates": [
+                                                        {
+                                                            "type": "HasCounter",
+                                                            "counterType": "AGE"
+                                                        }
+                                                    ]
                                                 }
                                             }
                                         },
-                                        "denominator": {
-                                            "type": "Fixed",
-                                            "amount": 2
-                                        },
-                                        "roundUp": false
-                                    },
-                                    "operator": "GTE",
-                                    "right": {
-                                        "type": "EntityProperty",
-                                        "entity": "Self",
-                                        "numericProperty": {
-                                            "type": "CounterCount",
-                                            "counterType": "AGE"
+                                        {
+                                            "type": "Compare",
+                                            "left": {
+                                                "type": "Divide",
+                                                "numerator": {
+                                                    "type": "Subtract",
+                                                    "left": {
+                                                        "type": "AggregateZone",
+                                                        "player": "Each",
+                                                        "zone": "Graveyard"
+                                                    },
+                                                    "right": {
+                                                        "type": "CountPlayersWith",
+                                                        "scope": "Each",
+                                                        "condition": {
+                                                            "type": "NumberMatches",
+                                                            "amount": {
+                                                                "type": "AggregateZone",
+                                                                "player": "You",
+                                                                "zone": "Graveyard"
+                                                            },
+                                                            "property": "Odd"
+                                                        }
+                                                    }
+                                                },
+                                                "denominator": {
+                                                    "type": "Fixed",
+                                                    "amount": 2
+                                                },
+                                                "roundUp": false
+                                            },
+                                            "operator": "GTE",
+                                            "right": {
+                                                "type": "EntityProperty",
+                                                "entity": "Self",
+                                                "numericProperty": {
+                                                    "type": "CounterCount",
+                                                    "counterType": "AGE"
+                                                }
+                                            }
                                         }
-                                    }
+                                    ]
                                 }
                             },
                             "then": {
@@ -3560,6 +5230,159 @@
     ]
 }
 
+// Karplusan Minotaur
+{
+    "name": "Karplusan Minotaur",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Creature — Minotaur Warrior",
+    "oracleText": "Cumulative upkeep—Flip a coin. (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)\nWhenever you win a coin flip, this creature deals 1 damage to any target.\nWhenever you lose a coin flip, this creature deals 1 damage to any target of an opponent's choice.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "CUMULATIVE_UPKEEP"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Karplusan Minotaur:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "AGE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.MayDecide",
+                                "prompt": "Pay cumulative upkeep (Flip a coin for each age counter), or sacrifice this permanent?"
+                            },
+                            "then": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "RepeatDynamicTimes",
+                                        "amount": {
+                                            "type": "EntityProperty",
+                                            "entity": "Self",
+                                            "numericProperty": {
+                                                "type": "CounterCount",
+                                                "counterType": "AGE"
+                                            }
+                                        },
+                                        "body": "FlipCoin"
+                                    },
+                                    {
+                                        "type": "EmitKeywordCostPaidEvent",
+                                        "keyword": "CUMULATIVE_UPKEEP"
+                                    }
+                                ]
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            }
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield"
+                    ]
+                },
+                "descriptionOverride": "Cumulative upkeep—Flip a coin."
+            },
+            {
+                "id": "Karplusan Minotaur:2",
+                "trigger": {
+                    "type": "CoinFlippedEvent",
+                    "player": "You",
+                    "won": true
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "AnyTarget",
+                    "id": "t0"
+                }
+            },
+            {
+                "id": "Karplusan Minotaur:3",
+                "trigger": {
+                    "type": "CoinFlippedEvent",
+                    "player": "You",
+                    "won": false
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "AnyTarget",
+                    "id": "t1",
+                    "chooser": "Opponent"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "86",
+        "rarity": "RARE",
+        "artist": "Wayne England",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/6/963f45d7-ce84-47af-ae1c-727172a31f0f.jpg?1783943339",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "The coin flip rules have changed. You now win or lose a flip only if *you* flipped the coin. If your opponent loses a flip, that no longer means that you win that flip. Only coin flips caused by cards that say “win” and/or “lose” anywhere on them have a winner or loser."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "If a spell or ability uses a coin flip to determine what happens on a heads result versus a tails result, the flipping player doesn’t call “heads” or “tails.” Such flips have no winner or loser."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "When Karplusan Minotaur’s cumulative upkeep ability resolves, you either flip a number of coins equal to the number of age counters on it, or you sacrifice it. Once you start to flip, you can’t stop; you must continue until all flips are made. If you flip, you call heads or tails for each flip. Each time you’re right, the Minotaur’s second ability triggers. Each time you’re wrong, the Minotaur’s third ability triggers. The triggers wait until after you’re done flipping, then they all go on the stack in whatever order you choose. Each may have a different target."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "The Minotaur’s last two abilities will trigger whenever you win or lose any coin flip. For example, if you cast Stitch in Time, one of the Minotaur’s abilities will trigger."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Karplusan Strider
 {
     "name": "Karplusan Strider",
@@ -3611,6 +5434,54 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Karplusan Wolverine
+{
+    "name": "Karplusan Wolverine",
+    "manaCost": "{R}",
+    "typeLine": "Snow Creature — Wolverine Beast",
+    "oracleText": "Whenever this creature becomes blocked, you may have it deal 1 damage to any target.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Karplusan Wolverine:1",
+                "trigger": "BecomesBlockedEvent",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "AnyTarget",
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "87",
+        "artist": "Greg Hildebrandt",
+        "flavorText": "\"They're not easily trained. Fortunately, they already know how to kill.\"\n—Lovisa Coldeyes, Balduvian chieftain",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/0/602610ce-8f42-4a1d-8f6e-92424d9d637c.jpg?1783943339"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -3826,6 +5697,64 @@
         "artist": "Carl Critchlow",
         "flavorText": "\"I listen to people. He sniffs the wind. And we both sense something big coming. Something very big.\"",
         "imageUri": "https://cards.scryfall.io/normal/front/b/d/bd641b1d-dab8-415b-9655-09e033df761d.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Kjeldoran War Cry
+{
+    "name": "Kjeldoran War Cry",
+    "manaCost": "{1}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Creatures you control get +X/+X until end of turn, where X is 1 plus the number of cards named Kjeldoran War Cry in all graveyards.",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": {
+                "type": "IterationSpace.Group",
+                "filter": {
+                    "baseFilter": "creature ctrl:you"
+                }
+            },
+            "body": {
+                "type": "ModifyStats",
+                "powerModifier": {
+                    "type": "Add",
+                    "left": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "right": {
+                        "type": "AggregateZone",
+                        "player": "Each",
+                        "zone": "Graveyard",
+                        "filter": "name:Kjeldoran War Cry"
+                    }
+                },
+                "toughnessModifier": {
+                    "type": "Add",
+                    "left": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "right": {
+                        "type": "AggregateZone",
+                        "player": "Each",
+                        "zone": "Graveyard",
+                        "filter": "name:Kjeldoran War Cry"
+                    }
+                },
+                "target": "IterationEntity"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "13",
+        "artist": "Michael Phillippi",
+        "flavorText": "King Darien's breath crystallized and fell to the frozen battlefield, but its command carried true to all soldiers of New Argive.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/2/320b2b02-a3ff-4f68-93e6-8539d7caa005.jpg?1783943369"
     },
     "colorIdentityOverride": [
         "WHITE"
@@ -4118,6 +6047,58 @@
         "artist": "John Avon",
         "flavorText": "Ice exploded into steam in its wake, hissing like a thousand serpents hailing their blazing master.",
         "imageUri": "https://cards.scryfall.io/normal/front/f/6/f6b4f4b6-51cd-4ae0-9585-82ad964853ba.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Lovisa Coldeyes
+{
+    "name": "Lovisa Coldeyes",
+    "manaCost": "{3}{R}{R}",
+    "typeLine": "Legendary Creature — Human",
+    "oracleText": "Each creature that's a Barbarian, a Warrior, or a Berserker gets +2/+2 and has haste.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "CompositeStaticAbility",
+                "abilities": [
+                    {
+                        "type": "ModifyStats",
+                        "powerBonus": 2,
+                        "toughnessBonus": 2,
+                        "filter": {
+                            "baseFilter": "creature Barbarian|Warrior|Berserker"
+                        }
+                    },
+                    {
+                        "type": "GrantKeyword",
+                        "keyword": "HASTE",
+                        "filter": {
+                            "baseFilter": "creature Barbarian|Warrior|Berserker"
+                        }
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "90",
+        "rarity": "RARE",
+        "artist": "Brian Snõddy",
+        "flavorText": "\"I lead my horde to the northwest. I won't return until the ice wizards fall and their fiendish contraptions are crushed!\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/1/b11bdd7d-0b85-4b63-89c9-9e865c680bd4.jpg?1783943338",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "Each creature with at least one of those subtypes gets +2/+2 from Lovisa Coldeyes’ ability, regardless of how many of those subtypes it has. For example, a 3/3 Mistform Ultimus would become 5/5, not 9/9."
+            }
+        ]
     },
     "colorIdentityOverride": [
         "RED"
@@ -4636,6 +6617,61 @@
     "colorIdentityOverride": []
 }
 
+// Mystic Melting
+{
+    "name": "Mystic Melting",
+    "manaCost": "{3}{G}",
+    "typeLine": "Instant",
+    "oracleText": "Destroy target artifact or enchantment.\nDraw a card at the beginning of the next turn's upkeep.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                {
+                    "type": "CreateDelayedTrigger",
+                    "step": "UPKEEP",
+                    "effect": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "timing": "NextTurn"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "artifact|enchantment"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "114",
+        "rarity": "UNCOMMON",
+        "artist": "Chippy",
+        "flavorText": "The sun-hot glow radiated from the druids, leaving scattered metal in steaming pools as it passed.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/f/bf4ff91d-acc1-4be7-a327-58fcb036b452.jpg?1783943329"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Ohran Viper
 {
     "name": "Ohran Viper",
@@ -4702,6 +6738,63 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Ohran Yeti
+{
+    "name": "Ohran Yeti",
+    "manaCost": "{3}{R}",
+    "typeLine": "Snow Creature — Yeti",
+    "oracleText": "{2}{S}: Target snow creature gains first strike until end of turn. ({S} can be paid with one mana from a snow source.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Ohran Yeti:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}{S}"
+                    }
+                },
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "FIRST_STRIKE",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    "IsSnow"
+                                ]
+                            }
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "93",
+        "artist": "Wayne Reynolds",
+        "flavorText": "When a snowdrift shows you its eyes, it's already too late.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/d/8d6cfa21-75b1-4380-b0fc-a7450699660f.jpg?1783943336"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -5470,6 +7563,188 @@
     ]
 }
 
+// Rimehorn Aurochs
+{
+    "name": "Rimehorn Aurochs",
+    "manaCost": "{4}{G}",
+    "typeLine": "Snow Creature — Aurochs",
+    "oracleText": "Trample\nWhenever this creature attacks, it gets +1/+0 until end of turn for each other attacking Aurochs.\n{2}{S}: Target creature blocks target creature this turn if able. ({S} can be paid with one mana from a snow source.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Rimehorn Aurochs:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "AggregateBattlefield",
+                        "player": "Each",
+                        "filter": "permanent Aurochs attacking",
+                        "excludeSelf": true
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": "Self"
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Rimehorn Aurochs:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}{S}"
+                    }
+                },
+                "effect": {
+                    "type": "ForceBlock",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "attacker": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    },
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t1"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "118",
+        "rarity": "UNCOMMON",
+        "artist": "Brian Despain",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/8/3844b3f8-2d42-4265-b2dd-fa888492efff.jpg?1783943326",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "If the first creature targeted by Rimehorn Aurochs can’t block the second targeted creature (for example, because the second creature has flying and the first doesn’t, or because both creatures are controlled by the same player), the ability does nothing and the first creature is free to block whichever creature its controller chooses, or block no creatures at all."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "Abilities of Aurochs care about other creatures that have creature type Aurochs, which includes (but is not limited to) the Ice Age card named Aurochs."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Rimescale Dragon
+{
+    "name": "Rimescale Dragon",
+    "manaCost": "{5}{R}{R}",
+    "typeLine": "Snow Creature — Dragon",
+    "oracleText": "Flying\n{2}{S}: Tap target creature and put an ice counter on it. ({S} can be paid with one mana from a snow source.)\nCreatures with ice counters on them don't untap during their controllers' untap steps.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Rimescale Dragon:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}{S}"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "TapUntap",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "AddCounters",
+                            "counterType": "ICE",
+                            "count": 1,
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "DOESNT_UNTAP",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            {
+                                "type": "HasCounter",
+                                "counterType": "ICE"
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "95",
+        "rarity": "RARE",
+        "artist": "Jeff Easley",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/1/113d0342-0ba2-46b0-bda5-6a9fe4dcad3e.jpg?1783943335"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Rimewind Cryomancer
 {
     "name": "Rimewind Cryomancer",
@@ -5910,6 +8185,163 @@
     ]
 }
 
+// Rune Snag
+{
+    "name": "Rune Snag",
+    "manaCost": "{1}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Counter target spell unless its controller pays {2} plus an additional {2} for each card named Rune Snag in each graveyard.",
+    "script": {
+        "spellEffect": {
+            "type": "Counter",
+            "condition": {
+                "type": "CounterCondition.UnlessPaysDynamic",
+                "amount": {
+                    "type": "Add",
+                    "left": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "right": {
+                        "type": "Multiply",
+                        "amount": {
+                            "type": "AggregateZone",
+                            "player": "Each",
+                            "zone": "Graveyard",
+                            "filter": "name:Rune Snag"
+                        },
+                        "multiplier": 2
+                    }
+                }
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {},
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "46",
+        "artist": "Dave Dorman",
+        "flavorText": "\"Concentration is key. Without it, a mage conjures nothing but a splitting headache.\"\n—Zur the Enchanter",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/5/45b6cadf-1974-47c8-98d8-ba413486c3b5.jpg?1783943355"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Scrying Sheets
+{
+    "name": "Scrying Sheets",
+    "manaCost": "",
+    "typeLine": "Snow Land",
+    "oracleText": "{T}: Add {C}.\n{1}{S}, {T}: Look at the top card of your library. If that card is snow, you may reveal it and put it into your hand. ({S} can be paid with one mana from a snow source.)",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Scrying Sheets:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddColorlessMana",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Scrying Sheets:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}{S}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "gathered0",
+                            "filter": {
+                                "cardPredicates": [
+                                    "IsSnow"
+                                ]
+                            },
+                            "storeMatching": "matching1"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "matching1",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected2",
+                            "selectedLabel": "Reveal and put into your hand",
+                            "remainderLabel": "Leave on top of your library"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected2",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            },
+                            "revealed": true,
+                            "revealToSelf": false
+                        }
+                    ]
+                },
+                "descriptionOverride": "{1}{S}, {T}: Look at the top card of your library. If that card is snow, you may reveal it and put it into your hand."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "149",
+        "rarity": "RARE",
+        "artist": "Thomas M. Baxa",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/9/19e95422-c6fe-4750-916b-43bf22ae193a.jpg?1783943315",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "If the card isn’t snow, you can’t reveal it. If the card is snow, you don’t have to reveal it. An unrevealed card stays on top of your library."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
+}
+
 // Sek'Kuar, Deathkeeper
 {
     "name": "Sek'Kuar, Deathkeeper",
@@ -5960,6 +8392,207 @@
     "colorIdentityOverride": [
         "BLACK",
         "RED",
+        "GREEN"
+    ]
+}
+
+// Sheltering Ancient
+{
+    "name": "Sheltering Ancient",
+    "manaCost": "{1}{G}",
+    "typeLine": "Creature — Treefolk",
+    "oracleText": "Trample\nCumulative upkeep—Put a +1/+1 counter on a creature an opponent controls. (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "TRAMPLE",
+        "CUMULATIVE_UPKEEP"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Sheltering Ancient:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "AGE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Any",
+                                    "conditions": [
+                                        {
+                                            "type": "Not",
+                                            "condition": {
+                                                "type": "EntityMatches",
+                                                "entity": "Self",
+                                                "filter": {
+                                                    "statePredicates": [
+                                                        {
+                                                            "type": "HasCounter",
+                                                            "counterType": "AGE"
+                                                        }
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "type": "Exists",
+                                            "player": "EachOpponent",
+                                            "zone": "Battlefield",
+                                            "filter": {
+                                                "cardPredicates": [
+                                                    "IsCreature"
+                                                ],
+                                                "statePredicates": [
+                                                    {
+                                                        "type": "CanReceiveCounter",
+                                                        "counterType": "PLUS_ONE_PLUS_ONE"
+                                                    }
+                                                ],
+                                                "controllerPredicate": "ControlledByOpponent"
+                                            }
+                                        }
+                                    ]
+                                }
+                            },
+                            "then": {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.MayDecide",
+                                    "prompt": "Pay cumulative upkeep (Put a +1/+1 counter on a creature an opponent controls for each age counter), or sacrifice this permanent?"
+                                },
+                                "then": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "RepeatDynamicTimes",
+                                            "amount": {
+                                                "type": "EntityProperty",
+                                                "entity": "Self",
+                                                "numericProperty": {
+                                                    "type": "CounterCount",
+                                                    "counterType": "AGE"
+                                                }
+                                            },
+                                            "body": {
+                                                "type": "Composite",
+                                                "effects": [
+                                                    {
+                                                        "type": "GatherCards",
+                                                        "source": {
+                                                            "type": "BattlefieldMatching",
+                                                            "group": {
+                                                                "baseFilter": {
+                                                                    "cardPredicates": [
+                                                                        "IsCreature"
+                                                                    ],
+                                                                    "statePredicates": [
+                                                                        {
+                                                                            "type": "CanReceiveCounter",
+                                                                            "counterType": "PLUS_ONE_PLUS_ONE"
+                                                                        }
+                                                                    ],
+                                                                    "controllerPredicate": "ControlledByOpponent"
+                                                                }
+                                                            }
+                                                        },
+                                                        "storeAs": "gathered0"
+                                                    },
+                                                    {
+                                                        "type": "SelectFromCollection",
+                                                        "from": "gathered0",
+                                                        "selection": {
+                                                            "type": "ChooseExactly",
+                                                            "count": {
+                                                                "type": "Fixed",
+                                                                "amount": 1
+                                                            }
+                                                        },
+                                                        "storeSelected": "selected1",
+                                                        "prompt": "Choose a creature an opponent controls to put a +1/+1 counter on",
+                                                        "useTargetingUI": true
+                                                    },
+                                                    {
+                                                        "type": "AddCounters",
+                                                        "counterType": "PLUS_ONE_PLUS_ONE",
+                                                        "count": 1,
+                                                        "target": {
+                                                            "type": "PipelineTarget",
+                                                            "collectionName": "selected1"
+                                                        },
+                                                        "asCost": true
+                                                    }
+                                                ]
+                                            }
+                                        },
+                                        {
+                                            "type": "EmitKeywordCostPaidEvent",
+                                            "keyword": "CUMULATIVE_UPKEEP"
+                                        }
+                                    ]
+                                },
+                                "otherwise": {
+                                    "type": "SacrificeTarget",
+                                    "target": "Self"
+                                }
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            }
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield"
+                    ]
+                },
+                "descriptionOverride": "Cumulative upkeep—Put a +1/+1 counter on a creature an opponent controls."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "121",
+        "rarity": "UNCOMMON",
+        "artist": "Pete Venters",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/1/d16535ae-6e03-4992-9459-d31626a3222e.jpg?1783943326",
+        "rulings": [
+            {
+                "date": "2008-10-01",
+                "text": "Paying cumulative upkeep is always optional. If it’s not paid, the permanent with cumulative upkeep is sacrificed. Partial payments of the total cumulative upkeep cost can’t be made. For example, if a permanent with “cumulative upkeep {1}” has three age counters on it when its cumulative upkeep ability triggers, it gets another age counter and then its controller chooses to either pay {4} or sacrifice the permanent."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "If no opponent controls a creature, you can’t pay the upkeep and must sacrifice Sheltering Ancient."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "You may choose a different creature to put each counter on, but you can also choose the same creature multiple times. The creatures don’t have to be controlled by the same opponent."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "Creatures that can’t be the target of abilities can have +1/+1 counters put on them by Sheltering Ancient’s cumulative upkeep ability because it doesn’t target them. The same is true for creatures with protection from green or protection from any other quality Sheltering Ancient has."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
         "GREEN"
     ]
 }
@@ -6056,6 +8689,146 @@
     ]
 }
 
+// Soul Spike
+{
+    "name": "Soul Spike",
+    "manaCost": "{5}{B}{B}",
+    "typeLine": "Instant",
+    "oracleText": "You may exile two black cards from your hand rather than pay this spell's mana cost.\nSoul Spike deals 4 damage to any target and you gain 4 life.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 4
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 4
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            }
+        ],
+        "selfAlternativeCost": {
+            "manaCost": "{0}",
+            "additionalCosts": [
+                {
+                    "type": "AdditionalAtom",
+                    "atom": {
+                        "type": "AtomExileFrom",
+                        "zone": "Hand",
+                        "filter": "black",
+                        "count": 2
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "70",
+        "rarity": "RARE",
+        "artist": "Wayne England",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/b/4b14b97d-122b-453a-9e5f-129404f96440.jpg?1783943346",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "You can't exile a card from your hand to pay for itself. At the time you would pay costs, that card is on the stack, not in your hand."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Sound the Call
+{
+    "name": "Sound the Call",
+    "manaCost": "{2}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Create a 1/1 green Wolf creature token. It has \"This token gets +1/+1 for each card named Sound the Call in each graveyard.\"",
+    "script": {
+        "spellEffect": {
+            "type": "CreateToken",
+            "power": 1,
+            "toughness": 1,
+            "colors": [
+                "GREEN"
+            ],
+            "creatureTypes": [
+                "Wolf"
+            ],
+            "imageUri": "https://cards.scryfall.io/normal/front/e/0/e07312b9-f3c1-4e36-88fc-b29cde581eb6.jpg?1785497932",
+            "staticAbilities": [
+                {
+                    "type": "GrantDynamicStats",
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    },
+                    "powerBonus": {
+                        "type": "AggregateZone",
+                        "player": "Each",
+                        "zone": "Graveyard",
+                        "filter": {
+                            "cardPredicates": [
+                                {
+                                    "type": "NameEquals",
+                                    "name": "Sound the Call"
+                                }
+                            ]
+                        }
+                    },
+                    "toughnessBonus": {
+                        "type": "AggregateZone",
+                        "player": "Each",
+                        "zone": "Graveyard",
+                        "filter": {
+                            "cardPredicates": [
+                                {
+                                    "type": "NameEquals",
+                                    "name": "Sound the Call"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "123",
+        "artist": "Jim Nelson",
+        "flavorText": "\"If you call the wolves, ensure you have a worthy hunt, or you may become the hunted.\"\n—Taaveti of Kelsinko, elvish hunter",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/e/ae586221-c13c-4f4e-83ae-9b1ab0aeae61.jpg?1783943324",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "If Sound the Call resolves while all graveyards are empty, first a 1/1 token is created, then the Sound the Call card is put into your graveyard, which makes the token 2/2. Although the token is momentarily 1/1, state-based actions aren't checked until after the Sound the Call card used to create the token is in a graveyard. For example, if Night of Souls' Betrayal is on the battlefield, the Wolf will momentarily be 0/0. By the time state-based actions are checked, it will be 1/1, so it will remain on the battlefield."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Squall Drifter
 {
     "name": "Squall Drifter",
@@ -6113,6 +8886,109 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Stalking Yeti
+{
+    "name": "Stalking Yeti",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Snow Creature — Yeti",
+    "oracleText": "When this creature enters, if it's on the battlefield, it deals damage equal to its power to target creature an opponent controls and that creature deals damage equal to its power to this creature.\n{2}{S}: Return this creature to its owner's hand. Activate only as a sorcery. ({S} can be paid with one mana from a snow source.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Stalking Yeti:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "EntityProperty",
+                                "entity": "Self",
+                                "numericProperty": "Power"
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "damageSource": "Self"
+                        },
+                        {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "EntityProperty",
+                                "entity": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "numericProperty": "Power"
+                            },
+                            "target": "Self",
+                            "damageSource": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature ctrl:opponent"
+                    },
+                    "id": "t0"
+                },
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield"
+                    ]
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Stalking Yeti:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}{S}"
+                    }
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": "Self",
+                    "destination": "Hand"
+                },
+                "timing": "SorcerySpeed"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "98",
+        "rarity": "UNCOMMON",
+        "artist": "Brian Snõddy",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/a/4af53d0b-ac60-4519-a6f4-c67899bcfdd6.jpg?1783943335",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "If either Stalking Yeti or the targeted creature is no longer on the battlefield when the \"enters\" triggered ability resolves, the ability does nothing."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -6302,6 +9178,73 @@
         "artist": "Michael Sutfin",
         "flavorText": "\"Heidar has forced the sun into hiding, but it has not forgotten us.\"",
         "imageUri": "https://cards.scryfall.io/normal/front/b/d/bde59b0e-c75e-455b-b375-e0dac430a6d1.jpg?1783943367"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Sunscour
+{
+    "name": "Sunscour",
+    "manaCost": "{5}{W}{W}",
+    "typeLine": "Sorcery",
+    "oracleText": "You may exile two white cards from your hand rather than pay this spell's mana cost.\nDestroy all creatures.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "BattlefieldMatching",
+                        "group": {
+                            "baseFilter": "creature"
+                        }
+                    },
+                    "storeAs": "destroyAll_gathered"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "destroyAll_gathered",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard"
+                    },
+                    "moveType": "Destroy"
+                }
+            ]
+        },
+        "selfAlternativeCost": {
+            "manaCost": "{0}",
+            "additionalCosts": [
+                {
+                    "type": "AdditionalAtom",
+                    "atom": {
+                        "type": "AtomExileFrom",
+                        "zone": "Hand",
+                        "filter": "white",
+                        "count": 2
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "19",
+        "rarity": "RARE",
+        "artist": "Jim Murray",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/4/44c726db-a30a-4e76-9fbf-ec6d5cd7a1ba.jpg?1783943367",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "Paying the alternative cost doesn't change when you can cast the spell. A creature spell you cast this way, for example, can still only be cast during your main phase while the stack is empty."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "You can't exile a card from your hand to pay for itself. At the time you would pay costs, that card is on the stack, not in your hand."
+            }
+        ]
     },
     "colorIdentityOverride": [
         "WHITE"
@@ -7030,6 +9973,112 @@
     ]
 }
 
+// Swift Maneuver
+{
+    "name": "Swift Maneuver",
+    "manaCost": "{1}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Prevent the next 2 damage that would be dealt to any target this turn.\nDraw a card at the beginning of the next turn's upkeep.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "PreventDamageShield",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    }
+                },
+                {
+                    "type": "CreateDelayedTrigger",
+                    "step": "UPKEEP",
+                    "effect": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "timing": "NextTurn"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "21",
+        "artist": "Michael Sutfin",
+        "flavorText": "Darien's call to Yavimaya would have fallen red to the snow had it not been for the agility of the aesthir.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/f/1f97ef40-9d07-47fa-ad4b-45f26f7351c9.jpg?1783943366"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Tamanoa
+{
+    "name": "Tamanoa",
+    "manaCost": "{R}{G}{W}",
+    "typeLine": "Creature — Spirit",
+    "oracleText": "Whenever a noncreature source you control deals damage, you gain that much life.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Tamanoa:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "sourceFilter": "noncreature ctrl:you"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "ContextProperty",
+                        "key": "TRIGGER_DAMAGE_AMOUNT"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "132",
+        "rarity": "RARE",
+        "artist": "rk post",
+        "flavorText": "When Freyalise spoke the World Spell, the tamanoa rose to bring a new morning to Terisiare.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/d/6d32955b-cbf6-429b-9513-17ca75d4ec2c.jpg?1783943322",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "A noncreature source is a source that doesn’t have the type creature. If a creature card that’s not on the battlefield deals damage (for example, a cycled Gempalm Incinerator), Tamanoa’s ability won’t trigger."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "Tamanoa’s ability triggers no matter who the recipient of the damage is: another player, a creature, or even you. If a noncreature source you control deals damage to you that drops your life total to 0 or less, you’ll lose the game before Tamanoa’s ability can resolve."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "GREEN",
+        "WHITE"
+    ]
+}
+
 // Thermal Flux
 {
     "name": "Thermal Flux",
@@ -7278,6 +10327,136 @@
     ]
 }
 
+// Tresserhorn Skyknight
+{
+    "name": "Tresserhorn Skyknight",
+    "manaCost": "{5}{B}{B}",
+    "typeLine": "Creature — Zombie Knight",
+    "oracleText": "Flying\nPrevent all damage that would be dealt to this creature by creatures with first strike.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "PreventDamage",
+                "appliesTo": {
+                    "type": "DamageEvent",
+                    "recipient": {
+                        "type": "RecipientObject",
+                        "filter": {
+                            "statePredicates": [
+                                "IsSource"
+                            ]
+                        }
+                    },
+                    "source": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "HasKeyword",
+                                "keyword": "FIRST_STRIKE"
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "73",
+        "rarity": "UNCOMMON",
+        "artist": "Dan Dos Santos",
+        "flavorText": "Kjeldorans who fled battle were exiled to the wastes. Those who strayed near Tresserhorn were pressed into service in Haakon's army.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/8/b852d9f9-069d-419a-b8d1-db30c72aaac6.jpg?1783943345",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "Damage that would be dealt to Tresserhorn Skyknight by creatures with double strike is dealt as normal."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "All damage (not just combat damage and not just first-strike combat damage) that would be dealt to Tresserhorn Skyknight by creatures with first strike is prevented."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Ursine Fylgja
+{
+    "name": "Ursine Fylgja",
+    "manaCost": "{4}{W}",
+    "typeLine": "Creature — Spirit Bear",
+    "oracleText": "This creature enters with four healing counters on it.\nRemove a healing counter from this creature: Prevent the next 1 damage that would be dealt to this creature this turn.\n{2}{W}: Put a healing counter on this creature.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Ursine Fylgja:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomRemoveCounters",
+                        "counterType": "HEALING",
+                        "self": true
+                    }
+                },
+                "effect": {
+                    "type": "PreventDamageShield",
+                    "target": "Self",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            },
+            {
+                "id": "Ursine Fylgja:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}{W}"
+                    }
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "HEALING",
+                    "count": 1,
+                    "target": "Self"
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "counterType": "HEALING",
+                "count": 4,
+                "selfOnly": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "22",
+        "rarity": "UNCOMMON",
+        "artist": "Yokota Katsumi",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/a/1ad7c141-2e20-4891-93a8-1cf309d3b979.jpg?1783943365"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Vanish into Memory
 {
     "name": "Vanish into Memory",
@@ -7477,21 +10656,41 @@
                             "gate": {
                                 "type": "Gate.WhenCondition",
                                 "condition": {
-                                    "type": "Compare",
-                                    "left": {
-                                        "type": "AggregateZone",
-                                        "player": "You",
-                                        "zone": "Hand"
-                                    },
-                                    "operator": "GTE",
-                                    "right": {
-                                        "type": "EntityProperty",
-                                        "entity": "Self",
-                                        "numericProperty": {
-                                            "type": "CounterCount",
-                                            "counterType": "AGE"
+                                    "type": "Any",
+                                    "conditions": [
+                                        {
+                                            "type": "Not",
+                                            "condition": {
+                                                "type": "EntityMatches",
+                                                "entity": "Self",
+                                                "filter": {
+                                                    "statePredicates": [
+                                                        {
+                                                            "type": "HasCounter",
+                                                            "counterType": "AGE"
+                                                        }
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "type": "Compare",
+                                            "left": {
+                                                "type": "AggregateZone",
+                                                "player": "You",
+                                                "zone": "Hand"
+                                            },
+                                            "operator": "GTE",
+                                            "right": {
+                                                "type": "EntityProperty",
+                                                "entity": "Self",
+                                                "numericProperty": {
+                                                    "type": "CounterCount",
+                                                    "counterType": "AGE"
+                                                }
+                                            }
                                         }
-                                    }
+                                    ]
                                 }
                             },
                             "then": {
@@ -7594,6 +10793,166 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Wall of Shards
+{
+    "name": "Wall of Shards",
+    "manaCost": "{1}{W}",
+    "typeLine": "Snow Creature — Wall",
+    "oracleText": "Defender, flying\nCumulative upkeep—An opponent gains 1 life. (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 8
+    },
+    "keywords": [
+        "DEFENDER",
+        "FLYING",
+        "CUMULATIVE_UPKEEP"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Wall of Shards:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "AGE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Any",
+                                    "conditions": [
+                                        {
+                                            "type": "Not",
+                                            "condition": {
+                                                "type": "EntityMatches",
+                                                "entity": "Self",
+                                                "filter": {
+                                                    "statePredicates": [
+                                                        {
+                                                            "type": "HasCounter",
+                                                            "counterType": "AGE"
+                                                        }
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "type": "PlayerCanGainLife",
+                                            "player": "AnOpponent"
+                                        }
+                                    ]
+                                }
+                            },
+                            "then": {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.MayDecide",
+                                    "prompt": "Pay cumulative upkeep (An opponent gains 1 life for each age counter), or sacrifice this permanent?"
+                                },
+                                "then": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "RepeatDynamicTimes",
+                                            "amount": {
+                                                "type": "EntityProperty",
+                                                "entity": "Self",
+                                                "numericProperty": {
+                                                    "type": "CounterCount",
+                                                    "counterType": "AGE"
+                                                }
+                                            },
+                                            "body": {
+                                                "type": "Composite",
+                                                "effects": [
+                                                    {
+                                                        "type": "SelectTarget",
+                                                        "requirement": {
+                                                            "type": "TargetOpponent",
+                                                            "restriction": {
+                                                                "type": "PlayerCanGainLife",
+                                                                "player": "Candidate"
+                                                            }
+                                                        },
+                                                        "storeAs": "target0",
+                                                        "nonTargeting": true,
+                                                        "prompt": "Choose an opponent to gain 1 life"
+                                                    },
+                                                    {
+                                                        "type": "GainLife",
+                                                        "amount": {
+                                                            "type": "Fixed",
+                                                            "amount": 1
+                                                        },
+                                                        "target": {
+                                                            "type": "PipelineTarget",
+                                                            "collectionName": "target0"
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        },
+                                        {
+                                            "type": "EmitKeywordCostPaidEvent",
+                                            "keyword": "CUMULATIVE_UPKEEP"
+                                        }
+                                    ]
+                                },
+                                "otherwise": {
+                                    "type": "SacrificeTarget",
+                                    "target": "Self"
+                                }
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            }
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield"
+                    ]
+                },
+                "descriptionOverride": "Cumulative upkeep—An opponent gains 1 life."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "23",
+        "rarity": "UNCOMMON",
+        "artist": "Alex Horley-Orlandelli",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/8/884ee8d8-4c0d-4e44-8321-bccd18195693.jpg?1783943364",
+        "rulings": [
+            {
+                "date": "2008-10-01",
+                "text": "Paying cumulative upkeep is always optional. If it’s not paid, the permanent with cumulative upkeep is sacrificed. Partial payments of the total cumulative upkeep cost can’t be made. For example, if a permanent with “cumulative upkeep {1}” has three age counters on it when its cumulative upkeep ability triggers, it gets another age counter and then its controller chooses to either pay {4} or sacrifice the permanent."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "When paying Wall of Shards’ cumulative upkeep, you may choose a different opponent for each age counter, or you can choose the same opponent multiple times."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -7707,6 +11066,113 @@
     "colorIdentityOverride": [
         "RED",
         "GREEN"
+    ]
+}
+
+// Woolly Razorback
+{
+    "name": "Woolly Razorback",
+    "manaCost": "{2}{W}{W}",
+    "typeLine": "Creature — Boar Beast",
+    "oracleText": "This creature enters with three ice counters on it.\nAs long as this creature has an ice counter on it, prevent all combat damage it would deal and it has defender.\nWhenever this creature blocks, remove an ice counter from it.",
+    "creatureStats": {
+        "power": 7,
+        "toughness": 7
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Woolly Razorback:1",
+                "trigger": "BlockEvent",
+                "effect": {
+                    "type": "RemoveCounters",
+                    "counterType": "ICE",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": "Self"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "DEFENDER",
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": {
+                        "statePredicates": [
+                            {
+                                "type": "HasCounter",
+                                "counterType": "ICE"
+                            }
+                        ]
+                    }
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "counterType": "ICE",
+                "count": 3,
+                "selfOnly": true
+            },
+            {
+                "type": "PreventDamage",
+                "restrictions": [
+                    {
+                        "type": "EntityMatches",
+                        "entity": "Self",
+                        "filter": {
+                            "statePredicates": [
+                                {
+                                    "type": "HasCounter",
+                                    "counterType": "ICE"
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "appliesTo": {
+                    "type": "DamageEvent",
+                    "source": {
+                        "statePredicates": [
+                            "IsSource"
+                        ]
+                    },
+                    "damageType": "DamageCombat"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "25",
+        "rarity": "RARE",
+        "artist": "Richard Sardinha",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/5/95ed6354-161e-496e-9ac7-74432f9b0818.jpg?1783943364",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "Having an ice counter on Woolly Razorback doesn’t prevent combat damage that would be dealt to it."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "The third time Woolly Razorback blocks, its last ice counter will be removed, meaning the combat damage it deals that combat won’t be prevented."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 

@@ -1304,6 +1304,18 @@ sealed interface StatePredicate {
             else "with $minCount or more ${counterType.printed} counters"
     }
 
+    /**
+     * [counterType] counters can be put on it: no "can't have counters put on it" effect, all-kinds
+     * (Solemnity) or for that kind (Blightbeetle), applies. A cost that puts a counter on something
+     * can only be paid with such an object (CR 614.17b). An effect needs no such filter: it simply
+     * places nothing.
+     */
+    @SerialName("CanReceiveCounter")
+    @Serializable
+    data class CanReceiveCounter(val counterType: CounterType) : Entity {
+        override val description: String = "that can have ${counterType.printed} counters put on it"
+    }
+
     /** Has any counter of any type */
     @SerialName("HasAnyCounter")
     @Serializable

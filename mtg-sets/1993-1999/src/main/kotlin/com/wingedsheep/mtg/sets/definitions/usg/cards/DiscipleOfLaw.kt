@@ -20,7 +20,7 @@ val DiscipleOfLaw = card("Disciple of Law") {
     typeLine = "Creature — Human Cleric"
     power = 1
     toughness = 2
-    oracleText = "Protection from red\nCycling {2}"
+    oracleText = "Protection from red\nCycling {2} ({2}, Discard this card: Draw a card.)"
 
     keywordAbility(KeywordAbility.Protection(ProtectionScope.Color(Color.RED)))
     keywordAbility(KeywordAbility.cycling("{2}"))

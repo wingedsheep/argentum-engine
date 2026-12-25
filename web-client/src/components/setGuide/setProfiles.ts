@@ -274,6 +274,24 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Rampage', inPlay: 'A creature with rampage gets a bonus for each blocker beyond the first.' },
     ],
   },
+  USG: {
+    tagline: 'Which enchantment will wake up first?',
+    setting: 'Urza searches for allies and weapons across Dominaria and Serra’s Realm as he prepares for war with Phyrexia.',
+    gameplay: 'Some enchantments spring to life when an opponent casts a spell. Echo creatures come down early, then ask for a second payment on your next upkeep. Cycling helps you find the land to pay it.',
+    tips: [
+      'Check the opposing Opal enchantments before casting a creature. You may give your opponent a new blocker.',
+      'Leave an Island untapped with Horseshoe Crab and Hermetic Study to deal another point of damage.',
+      'Keep cycling lands in hand when you have enough mana. You can trade them for a new card at the end of the opposing turn.',
+    ],
+    tryIf: 'enchantments, cycling lands and tricky combat',
+    power: 5, speed: 3, complexity: 4,
+    themes: ['aggro', 'flyers', 'bigThings'],
+    mechanics: [
+      { name: 'Echo', inPlay: 'On your first upkeep after gaining control of the permanent, pay its echo cost or sacrifice it.' },
+      { name: 'Cycling', inPlay: 'Pay the cycling cost and discard the card to draw a new one.' },
+      { name: 'Sleeping enchantments', inPlay: 'Opal, Veiled and Hidden enchantments become creatures when their conditions are met.' },
+    ],
+  },
   EXO: {
     tagline: 'How much would you pay to cast that spell again?',
     setting: 'The Weatherlight crew flees the Stronghold with the rescued captives as the portal out of Rath draws near.',

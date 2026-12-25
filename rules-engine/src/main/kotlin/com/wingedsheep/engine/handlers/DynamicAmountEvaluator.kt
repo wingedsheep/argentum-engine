@@ -358,6 +358,8 @@ class DynamicAmountEvaluator(
                     context.sourceId?.let { ManaSpentReader.distinctColorsSpent(state, it) } ?: 0
                 com.wingedsheep.sdk.scripting.values.ManaPayment.ACTIVATION ->
                     context.manaSpent?.distinctColors ?: 0
+                com.wingedsheep.sdk.scripting.values.ManaPayment.KEYWORD_COST ->
+                    context.triggerContext?.keywordCostManaSpent?.distinctColors ?: 0
             }
 
             is DynamicAmount.ManaSpentFromSubtype -> when (amount.payment) {
@@ -365,14 +367,21 @@ class DynamicAmountEvaluator(
                     context.sourceId?.let { ManaSpentReader.subtypeSpent(state, it, amount.subtype) } ?: 0
                 com.wingedsheep.sdk.scripting.values.ManaPayment.ACTIVATION ->
                     context.manaSpent?.provenance?.bySubtype?.get(amount.subtype) ?: 0
+                com.wingedsheep.sdk.scripting.values.ManaPayment.KEYWORD_COST ->
+                    context.triggerContext?.keywordCostManaSpent?.provenance?.bySubtype?.get(amount.subtype) ?: 0
             }
 
             // Same snapshot-then-entity read as SnowManaSpent: a cast trigger outlives the spell.
-            is DynamicAmount.ManaOfColorSpent -> context.sourceId?.let { sourceId ->
-                context.triggerContext?.takeIf { it.triggeringEntityId == sourceId }?.selfCastManaSpent
-                    ?.let { ManaSpentReader.colorSpent(it, amount.color) }
-                    ?: ManaSpentReader.colorSpent(state, sourceId, amount.color)
-            } ?: 0
+            is DynamicAmount.ManaOfColorSpent -> when (amount.payment) {
+                com.wingedsheep.sdk.scripting.values.ManaPayment.CAST -> context.sourceId?.let { sourceId ->
+                    context.triggerContext?.takeIf { it.triggeringEntityId == sourceId }?.selfCastManaSpent
+                        ?.let { ManaSpentReader.colorSpent(it, amount.color) }
+                        ?: ManaSpentReader.colorSpent(state, sourceId, amount.color)
+                } ?: 0
+                com.wingedsheep.sdk.scripting.values.ManaPayment.ACTIVATION -> context.manaSpent?.of(amount.color) ?: 0
+                com.wingedsheep.sdk.scripting.values.ManaPayment.KEYWORD_COST ->
+                    context.triggerContext?.keywordCostManaSpent?.of(amount.color) ?: 0
+            }
 
             // A cast trigger carries its own payment snapshot (it outlives the spell object);
             // otherwise the source's stack component or cast record holds it.

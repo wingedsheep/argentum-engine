@@ -93,6 +93,17 @@ class AutomaticPaymentTest : RulesTest({
             you.resolves(spell, paying = "", with = auto)
             you.life shouldBe 21
         }
+        fact("counts for as much as its counters make X") {
+            val petals = DynamicAmounts.countersOn(EffectTarget.Self, CounterType.CHARGE)
+            you.controls(artifact { activatedAbility {
+                xDefinedAs = petals
+                cost = Costs.Composite(Costs.Tap, Costs.SacrificeSelf)
+                manaAbility = true
+                effect = Effects.AddAnyColorMana(DynamicAmounts.xValue())
+            } }).withCounters(CounterType.CHARGE, 3)
+            you.canCast(you.holds(gaining("{W}{W}{W}"))) shouldBe true
+            you.canCast(you.holds(gaining("{W}{W}{W}{W}"))) shouldBe false
+        }
     }
 
     section("Mana for some things only") {

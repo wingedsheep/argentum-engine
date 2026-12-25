@@ -45,6 +45,7 @@ val Duress = card("Duress") {
         rarity = Rarity.COMMON
         collectorNumber = "132"
         artist = "Lawrence Snelly"
+        flavorText = "\"We decide who is worthy of our works.\"\n—Gix, Yawgmoth praetor"
         imageUri = "https://cards.scryfall.io/normal/front/c/a/ca367f49-0f4a-4b7f-8104-851893fbcd8a.jpg?1562937711"
     }
 }

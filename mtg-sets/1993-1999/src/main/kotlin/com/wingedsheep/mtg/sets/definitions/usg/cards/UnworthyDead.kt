@@ -33,7 +33,7 @@ val UnworthyDead = card("Unworthy Dead") {
         rarity = Rarity.COMMON
         collectorNumber = "163"
         artist = "Carl Critchlow"
-        flavorText = "\"Great Yawgmoth moves across the seas of shard and bone and rust. We exalt him in life, in death, and in between.\"\n—Phyrexian Scriptures"
+        flavorText = "\"Great Yawgmoth moves across the seas of shard and bone and rust. We exalt him in life, in death, and in between.\"\n—*Phyrexian Scriptures*"
         imageUri = "https://cards.scryfall.io/normal/front/0/f/0f42c561-1762-43c4-a539-0cf9a5ce7f4f.jpg"
     }
 }
