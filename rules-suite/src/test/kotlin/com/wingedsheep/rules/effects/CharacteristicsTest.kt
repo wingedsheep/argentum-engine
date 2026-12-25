@@ -228,6 +228,32 @@ class CharacteristicsTest : RulesTest({
             opponent.does(totem) { Effects.DealDamage(1, it) }
             totem.onBattlefield shouldBe true
         }
+        fact("an artifact and nothing more, or one with an ability of its own") {
+            val angel = opponent.controls(creature(4, 4, Keyword.FLYING))
+            you.does(angel) { Effects.BecomeArtifact(it, grantedStaticAbilities = listOf(ModifyStats(1, 1, Group(Filter.Creature.youControl())))) }
+            (angel.isCreature to (angel has Keyword.FLYING)) shouldBe (false to false)
+            opponent.controls(creature(1, 1)).stats shouldBe (2 to 2)
+        }
+        rule("702.12b", "an ability gained before it loses all of them is lost too, one gained after isn't") {
+            val bear = you.controls(creature(2, 2))
+            fun gains(life: Int) = you.does(bear) { Effects.GrantTriggeredAbility(TriggeredAbility.create(trigger = Triggers.self.dies(), effect = gainLife(life)), it, Duration.Permanent) }
+            gains(1)
+            you.does(bear) { Effects.RemoveAllAbilities(it, Duration.Permanent) }
+            gains(3)
+            you.does(bear) { Effects.Destroy(it) }
+            you.life shouldBe 23
+        }
+        rule("604.2", "a creature that strips its own abilities no longer strengthens others") {
+            val captain = you.controls(creature(2, 2) {
+                staticAbility { ability = ModifyStats(1, 1, Group(Filter.Creature.youControl(), excludeSelf = true)) }
+                activatedAbility { cost = Costs.Free; effect = Effects.RemoveAllAbilities(EffectTarget.Self) }
+            })
+            val bear = you.controls(creature(2, 2))
+            bear.stats shouldBe (3 to 3)
+            you.activates(captain)
+            resolve()
+            bear.stats shouldBe (2 to 2)
+        }
     }
 
     section("Power and toughness") {

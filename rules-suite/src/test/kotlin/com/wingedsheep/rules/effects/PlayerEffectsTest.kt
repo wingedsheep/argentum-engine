@@ -343,5 +343,14 @@ class PlayerEffectsTest : RulesTest({
             you.does(opponent, bear) { player, it -> Effects.GrantProtectionFromPlayer(player, it) }
             illegal { opponent.casts(damageSpell(1), bear) }
         }
+        rule("114.4", "an emblem that lends a targeted ability") {
+            you.resolves(instant { effect = Effects.CreatePermanentEmblem(
+                groupFilter = Group(Filter.Land.youControl()), emblemDescription = "An emblem",
+                grantedActivatedAbilities = listOf(grantedActivatedAbility { cost = Costs.Tap; val it = target(Targets.Any); effect = Effects.DealDamage(1, it) }),
+            ) })
+            you.activates(you.controls(land()), opponent)
+            resolve()
+            opponent.life shouldBe 19
+        }
     }
 })

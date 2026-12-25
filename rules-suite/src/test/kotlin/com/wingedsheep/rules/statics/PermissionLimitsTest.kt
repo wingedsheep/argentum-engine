@@ -295,6 +295,13 @@ class PermissionLimitsTest : RulesTest({
             decision shouldBe null
             opponent.hand.size shouldBe 0
         }
+        rule("605.1a", "abilities with {T}, for mana too, on the enchanted creature alone") {
+            val elf = creature(1, 1) { activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddMana(Color.GREEN) } }
+            val (bound, free) = you.controls(elf) to you.controls(elf)
+            you.resolves(aura { staticAbility { ability = PreventActivatedAbilities(filter = Filter.Permanent.attachedToBySource(), tapSymbolOnly = true) } }, bound)
+            illegal { you.activates(bound) }
+            you.activates(free)
+        }
     }
 
     section("Activation costs") {

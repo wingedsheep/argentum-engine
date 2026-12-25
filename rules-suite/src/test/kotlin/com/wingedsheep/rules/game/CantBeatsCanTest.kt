@@ -203,5 +203,17 @@ class CantBeatsCanTest : RulesTest({
             illegal { you.casts(card, paying = "", with = withLife) }
             you.casts(card, paying = "{B}")
         }
+        fact("a keyword another permanent gives them, unless it was given later") {
+            val giver = enchantment { staticAbility {
+                ability = GrantActivatedAbility(grantedActivatedAbility { cost = Costs.Free; activateFromZone = Zone.GRAVEYARD; effect = gainLife() }, Group(Filter.Creature.ownedByYou()), recipientZone = Zone.GRAVEYARD)
+            } }
+            you.controls(giver)
+            val card = you.hasInGraveyard(creature(1, 1))
+            legal { you.activates(card) }
+            opponent.controls(gravekeeper)
+            illegal { you.activates(card) }
+            you.controls(giver)
+            you.activates(card)
+        }
     }
 })

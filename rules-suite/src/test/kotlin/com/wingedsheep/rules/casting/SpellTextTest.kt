@@ -4,22 +4,22 @@ import com.wingedsheep.engine.core.*
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
-import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.costs.*
 import com.wingedsheep.sdk.scripting.effects.*
 import com.wingedsheep.sdk.scripting.events.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
 import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
-import com.wingedsheep.sdk.dsl.Targets
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
-import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
-import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 
 /** What a spell's own text can say about X, its modes, and where it goes. */
 class SpellTextTest : RulesTest({
@@ -262,6 +262,19 @@ class SpellTextTest : RulesTest({
             advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
             illegal { you.casts(grip, small) }
             you.resolves(grip, big).onBattlefield shouldBe true
+        }
+        fact("a cast that names what the way it is cast doesn't have, or leaves out what it needs") {
+            val bear = opponent.controls(creature(2, 2))
+            val overloaded = you.holds(instant("{1}", text = { keywordAbility(KeywordAbility.overload("{2}")) }) {
+                val it = target(TargetFilter.Creature); effect = Effects.Destroy(it); overloadEffect = Effects.DestroyAll(Filter.Creature)
+            })
+            illegal { you.casts(overloaded, bear, paying = "{2}", with = via(AlternativeCostType.OVERLOAD)) }
+            legal { you.casts(overloaded, paying = "{2}", with = via(AlternativeCostType.OVERLOAD)) }
+            val emerging = you.holds(creature(5, 5, cost = "{6}") { keywordAbility(KeywordAbility.emerge("{5}")) })
+            illegal { you.casts(emerging, paying = "{5}", with = via(AlternativeCostType.EMERGE)) }
+            val escaping = you.holds(creature(1, 1, cost = "{5}") { keywordAbility(KeywordAbility.escape("{1}", Costs.additional.ExileOtherCards(1))) })
+            val fuel = you.hasInGraveyard(land())
+            illegal { you.casts(escaping, paying = "{1}", with = via(AlternativeCostType.ESCAPE, costs(exiling = listOf(fuel)))) }
         }
     }
 

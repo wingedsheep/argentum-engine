@@ -65,9 +65,7 @@ data class ContinuousEffectData(
      * to apply — and reuse it in every later layer, and keep applying even if the source loses the
      * generating ability in Layer 6. Null for single-layer abilities, which need no grouping.
      */
-    val groupId: String? = null,
-    /** The permanent was given this ability by an effect, so it keeps it while face down (CR 708.2). */
-    val gained: Boolean = false
+    val groupId: String? = null
 ) {
     val layer: Layer get() = modification.layer
     val sublayer: Sublayer? get() = modification.sublayer

@@ -269,14 +269,9 @@ class StateProjector {
             layer7Effects = resorted
         }
 
-        // Collect sources that generate RemoveAllAbilities effects. These sources (e.g., Humility)
-        // should not have their own effects suppressed even when they themselves lose abilities,
-        // because their continuous effects are self-sustaining (removing the ability that removes
-        // abilities would create a paradox).
-        val removeAllAbilitiesSources = sortedEffects
-            .filter { it.modification is Modification.RemoveAllAbilities }
-            .mapTo(HashSet()) { it.sourceId }
-        // The Layer-6 checks below exempt only *static* removers (Humility): a creature that
+        // Static removers (e.g., Humility) should not have their own effects suppressed even when
+        // they themselves lose abilities, because their continuous effects are self-sustaining
+        // (removing the ability that removes abilities would create a paradox). A creature that
         // stripped its own abilities with a resolved ability is no paradox and loses them all.
         val staticRemoveAllAbilitiesSources = sortedEffects
             .filter { it.modification is Modification.RemoveAllAbilities && it.fromStaticAbility }
@@ -352,7 +347,6 @@ class StateProjector {
             if ((effect.modification as? Modification.RemoveAllAbilities)?.rulesTextOnly == false &&
                 effect.fromStaticAbility && !startedBeforeAbility && !gainedAfterRemoval(effect) &&
                 projectedValues[effect.sourceId]?.lostAllAbilities == true) {
-                removeAllAbilitiesSources -= effect.sourceId
                 staticRemoveAllAbilitiesSources -= effect.sourceId
                 continue
             }
@@ -425,7 +419,7 @@ class StateProjector {
         // Re-resolve affected entities for Layer 7 effects that depend on subtypes, controller, or creature type.
         // Also suppress effects from sources that lost all abilities in Layer 6 (Rule 613: Humility
         // removing a lord's abilities means its continuous effects no longer apply in Layer 7).
-        // Exception: sources that themselves generate RemoveAllAbilities are exempt — their effects
+        // Exception: sources whose static ability is the RemoveAllAbilities are exempt — their effects
         // are self-sustaining (e.g., Humility's own P/T-setting effect persists).
         val resolvedLayer7Effects = layer7Effects.mapNotNull { rawEffect ->
             val effect = applyControllerGate(rawEffect, projectedValues)
@@ -453,7 +447,7 @@ class StateProjector {
             if (!startedBeforeAbility && fromStrippedGraveyardCard(effect)) return@mapNotNull null
             val sourceProjected = projectedValues[effect.sourceId]
             if (effect.fromStaticAbility && sourceProjected != null && sourceProjected.lostAllAbilities &&
-                effect.sourceId !in removeAllAbilitiesSources && !startedBeforeAbility && !gainedAfterRemoval(effect)) {
+                effect.sourceId !in staticRemoveAllAbilitiesSources && !startedBeforeAbility && !gainedAfterRemoval(effect)) {
                 return@mapNotNull null
             }
 
@@ -1078,10 +1072,9 @@ class StateProjector {
                 val textReplacement = TextChanges.merge(globalText, container.get<TextReplacementComponent>())
                 val sourceTimestamp = container.get<com.wingedsheep.engine.state.components.battlefield.TimestampComponent>()?.timestamp
                     ?: state.timestamp
-                val faceDown = container.has<FaceDownComponent>()
-                for (effect in continuousEffectComponent.effects) {
-                    // A permanent turned face down has none of its card's abilities (CR 708.2).
-                    if (faceDown && !effect.gained) continue
+                // A permanent turned face down has none of its card's abilities (CR 708.2).
+                val ownEffects = if (container.has<FaceDownComponent>()) emptyList() else continuousEffectComponent.effects
+                for (effect in ownEffects) {
                     val effectiveFilter = if (textReplacement != null && effect.affectsFilter != null) {
                         effect.affectsFilter.applyTextReplacement(textReplacement)
                     } else {

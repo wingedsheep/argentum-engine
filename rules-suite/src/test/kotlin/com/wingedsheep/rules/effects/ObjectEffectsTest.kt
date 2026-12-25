@@ -312,5 +312,18 @@ class ObjectEffectsTest : RulesTest({
                 land.zone shouldBe Zone.HAND
             }
         }
+        rule("111.4", "with abilities of their own: for mana, static, and prowess") {
+            you.resolves(instant { effect = Effects.CreateToken(1, 1, creatureTypes = setOf("Elf"),
+                activatedAbilities = listOf(grantedActivatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddMana(Color.GREEN) }),
+                staticAbilities = listOf(ModifyStats(1, 0, Group(Filter.Creature.youControl(), excludeSelf = true)))) })
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Monk"), keywords = setOf(Keyword.PROWESS)))
+            val (elf, monk) = you.tokens
+            (monk.stats to elf.stats) shouldBe ((2 to 1) to (1 to 1))
+            advanceToNextTurn(); advanceToNextTurn()
+            you.activates(elf)
+            you.pool.green shouldBe 1
+            you.resolves(spell(Effects.Nothing), paying = "")
+            monk.stats shouldBe (3 to 2)
+        }
     }
 })

@@ -1,13 +1,13 @@
 package com.wingedsheep.engine.handlers.effects.permanent.types
 
 import com.wingedsheep.engine.core.EffectResult
+import com.wingedsheep.engine.core.StaticAbilityGrantedEvent
 import com.wingedsheep.engine.event.GrantedActivatedAbility
+import com.wingedsheep.engine.event.GrantedStaticAbility
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
-import com.wingedsheep.engine.mechanics.layers.ContinuousEffectSourceComponent
 import com.wingedsheep.engine.mechanics.layers.Layer
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
-import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
 import com.wingedsheep.engine.mechanics.layers.addFloatingEffect
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.sdk.scripting.effects.BecomeArtifactEffect
@@ -28,18 +28,11 @@ import kotlin.reflect.KClass
  * Silencer's returned card is a bare Treasure whose only functional ability is the granted sac-for-
  * mana ability.
  *
- * [BecomeArtifactEffect.grantedStaticAbilities] take a different route, because a static ability
- * has to *project* to do anything (an attached-creature `ModifyStats` must reach Layer 7c of the
- * equipped creature). They are lowered to [ContinuousEffectData] and appended to the permanent's
- * own [ContinuousEffectSourceComponent] — the same channel a printed static ability uses. That
- * placement is what makes them survive the ability wipe: [StateProjector] exempts a source from
- * `lostAllAbilities` suppression when that source is itself the origin of the RemoveAllAbilities
- * effect, which the permanent being transformed here always is. The Irencrag gaining
- * "Equipped creature gets +3/+3" while losing its printed mana ability rides on exactly that.
+ * [BecomeArtifactEffect.grantedStaticAbilities] are recorded in [GameState.grantedStaticAbilities]
+ * dated after the wipe, whoever did the transforming: The Irencrag gains "Equipped creature gets
+ * +3/+3" while losing its printed mana ability.
  */
-class BecomeArtifactExecutor(
-    private val staticAbilityHandler: StaticAbilityHandler
-) : EffectExecutor<BecomeArtifactEffect> {
+class BecomeArtifactExecutor : EffectExecutor<BecomeArtifactEffect> {
 
     override val effectType: KClass<BecomeArtifactEffect> = BecomeArtifactEffect::class
 
@@ -136,26 +129,23 @@ class BecomeArtifactExecutor(
             ).tick()
         }
 
-        // Grant static abilities by appending to the permanent's own continuous-effect source list,
-        // so they project through the layer system like printed statics do. Group ids are namespaced
-        // per grant: `toGroupedEffectData` numbers them by list index, which would otherwise collide
-        // with the ids already baked from the card definition (CR 613.6 locks an affected set per
-        // group id, so a collision would silently fuse two unrelated multi-layer abilities).
-        if (effect.grantedStaticAbilities.isNotEmpty()) {
-            val container = newState.getEntity(targetId)
-            if (container != null) {
-                val existing = container.get<ContinuousEffectSourceComponent>()?.effects ?: emptyList()
-                val namespace = "granted${existing.size}"
-                val granted = staticAbilityHandler
-                    .lowerToContinuousEffectData(effect.grantedStaticAbilities)
-                    .map { data -> data.copy(groupId = data.groupId?.let { "$namespace-$it" }, gained = true) }
-                newState = newState.withEntity(
-                    targetId,
-                    container.with(ContinuousEffectSourceComponent(existing + granted))
+        // Granted statics are gained after the wipe above, so they survive it (CR 613.7a), and end
+        // with [duration], like any other static ability a permanent is given.
+        newState = newState.tick()
+        val gainedAt = newState.timestamp
+        newState = newState.copy(
+            grantedStaticAbilities = newState.grantedStaticAbilities + effect.grantedStaticAbilities.map { ability ->
+                GrantedStaticAbility(
+                    entityId = targetId,
+                    ability = ability,
+                    duration = effect.duration,
+                    sourceId = context.sourceId,
+                    controllerId = context.controllerId,
+                    layerTimestamp = gainedAt
                 )
             }
-        }
+        ).tick()
 
-        return EffectResult.success(newState)
+        return EffectResult.success(newState, effect.grantedStaticAbilities.map { StaticAbilityGrantedEvent(targetId) })
     }
 }

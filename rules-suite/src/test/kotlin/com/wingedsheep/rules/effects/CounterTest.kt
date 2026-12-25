@@ -196,6 +196,13 @@ class CounterTest : RulesTest({
             if (decision != null) chooseOption(0)
             (others + donor + relic + theirs).map { it.counters(charge) } shouldBe listOf(1, 1, 1, 0, 0)
         }
+        fact("only on the ones that can have them") {
+            val (bear, sealed) = you.controls(creature(1, 1)) to you.controls(creature(1, 1) { flags(AbilityFlag.CANT_RECEIVE_COUNTERS) })
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.a(creatures).getsCounters(CounterType.PLUS_ONE_PLUS_ONE); effect = gainLife() } })
+            you.does(Effects.ForEachInGroup(Group(Filter.Creature), Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.IterationEntity)))
+            (bear.counters() to sealed.counters()) shouldBe (1 to 0)
+            you.life shouldBe 21
+        }
     }
 
     section("Moving and removing them") {

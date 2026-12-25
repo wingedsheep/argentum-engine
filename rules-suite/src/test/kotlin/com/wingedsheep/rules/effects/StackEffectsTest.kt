@@ -365,12 +365,13 @@ class StackEffectsTest : RulesTest({
                 trigger = Triggers.you.casts(Filter.InstantOrSorcery)
                 effect = Effects.CopyTargetSpell(EffectTarget.TriggeringEntity, copies = DynamicAmounts.spellsCastThisTurn(filter = Filter.InstantOrSorcery, beforeTriggeringSpell = true))
             } })
-            you.casts(spell(gainLife()))
+            val shock = instant { val it = target(Targets.Any); effect = Effects.DealDamage(1, it) }
+            you.casts(shock, opponent)
             resolve()
-            you.life shouldBe 21
-            you.casts(spell(gainLife()))
-            resolve()
-            you.life shouldBe 23
+            opponent.life shouldBe 19
+            you.casts(shock, opponent)
+            while (stackSize > 0) if (decision is ChooseTargetsDecision) chooseTargets(opponent) else resolveTop()
+            opponent.life shouldBe 17
         }
     }
 

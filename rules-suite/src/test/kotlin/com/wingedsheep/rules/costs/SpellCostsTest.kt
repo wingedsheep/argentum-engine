@@ -4,20 +4,20 @@ import com.wingedsheep.engine.core.*
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
-import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.costs.*
 import com.wingedsheep.sdk.scripting.effects.*
 import com.wingedsheep.sdk.scripting.events.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
 import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
-import com.wingedsheep.sdk.dsl.Targets
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
-import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 
 /** What a spell asks for besides its mana cost, when it may be cast at all, and what "unless you pay" asks. */
 class SpellCostsTest : RulesTest({
@@ -136,6 +136,15 @@ class SpellCostsTest : RulesTest({
             val theirs = opponent.hasInExile(land())
             you.resolves(processor) { copy(additionalCostPayment = costs(exiling = listOf(theirs))) }
             (theirs.inGraveyard to you.life) shouldBe (true to 21)
+        }
+        fact("nothing that doesn't fit, or can't be sacrificed") {
+            val card = you.holds(sorcery(text = { additionalCost(Costs.additional.SacrificePermanent(Filter.Creature)) }) { effect = gainLife() })
+            val (rock, bear) = you.controls(artifact()) to you.controls(creature(1, 1))
+            illegal { you.casts(card) { copy(additionalCostPayment = costs(sacrificing = listOf(rock))) } }
+            val sworn = you.controls(static(CantBeSacrificed(GroupFilter(Filter.Creature), CantBeSacrificed.Scope.CASTING_AND_ACTIVATION_COSTS)))
+            illegal { you.casts(card) { copy(additionalCostPayment = costs(sacrificing = listOf(bear))) } }
+            you.does(sworn) { Effects.Destroy(it) }
+            you.casts(card) { copy(additionalCostPayment = costs(sacrificing = listOf(bear))) }
         }
     }
 
