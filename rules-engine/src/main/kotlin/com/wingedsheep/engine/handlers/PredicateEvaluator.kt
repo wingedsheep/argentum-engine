@@ -2570,8 +2570,8 @@ class PredicateEvaluator(
                 container.has<AttackedThisCombatComponent>()
             }
 
-            StatePredicate.BlockedOrWasBlockedSinceLastUpkeep ->
-                state.blocksSinceUpkeep[context?.controllerId ?: return false]?.get(entityId)?.let { state.isCurrentObject(it) } == true
+            is StatePredicate.CombatSinceYourLastUpkeep ->
+                com.wingedsheep.engine.core.ControlHistory.didSinceLastUpkeep(state, context?.controllerId, entityId, predicate.deeds)
             StatePredicate.BlockedThisTurn -> {
                 container.has<BlockedThisTurnComponent>()
             }

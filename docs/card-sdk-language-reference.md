@@ -9872,9 +9872,15 @@ work for abilities-on-stack (which carry no `CardComponent`).
   predicate keeps matching after the partner has left the battlefield — an embalmed Zombie token
   included — or stopped matching. State predicates in `partner` that a snapshot can't answer fail
   closed. Cleared at end-of-turn cleanup. Distinct from the combat-only `IsBlocking`/`IsBlocked`.
-- `StatePredicate.BlockedOrWasBlockedSinceLastUpkeep` checks whether this object has blocked or
-  become blocked since the querying player's previous upkeep. During that player's upkeep the
-  history includes the intervening turns. Leaving and returning starts a new object (Wiitigo).
+- `StatePredicate.CombatSinceYourLastUpkeep(deeds: Set<CombatDeed>)` (filter builder
+  `didSinceYourLastUpkeep(vararg deeds)`) — this object did any of `deeds` since **your** last upkeep,
+  whoever controls it: `ATTACKED, BLOCKED` (Shape of the Wiitigo, over
+  `Conditions.EnchantedPermanentMatches`), `BLOCKED, WAS_BLOCKED` (Wiitigo). "You" is the querying
+  ability's controller, so an Aura on an opponent's creature counts by the Aura controller's upkeeps.
+  During your upkeep it covers everything since your previous upkeep step; a skipped upkeep doesn't
+  end the window, an additional one does. `ATTACKED` needs a declaration and `BLOCKED` a declaration
+  or a `BecomeBlocking` effect: a creature put onto the battlefield attacking or blocking did neither
+  (CR 508.4, 509.4). Leaving and returning starts a new object.
 - `GameObjectFilter.Any.wasBlockedThisTurn()` uses `BlockPairedWithMatchingThisTurn(Any, BLOCKED_BY)`
   for an attacker that became blocked. The departure snapshot preserves this history for a dies
   trigger, including a creature that survived combat and died later that turn (Fyndhorn Druid).

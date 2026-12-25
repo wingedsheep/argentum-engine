@@ -237,7 +237,8 @@ class StateFilterTest : RulesTest({
             matching(It.AttackedThisTurn) shouldBe setOf(blocked, loose)
             matching(It.AttackedYouThisTurn, by = opponent) shouldBe setOf(blocked, loose)
             matching(It.BlockedThisTurn) shouldBe setOf(blocker)
-            matching(It.BlockedOrWasBlockedSinceLastUpkeep) shouldBe setOf(blocker, blocked)
+            matching(It.CombatSinceYourLastUpkeep(setOf(CombatDeed.BLOCKED, CombatDeed.WAS_BLOCKED))) shouldBe setOf(blocker, blocked)
+            matching(It.CombatSinceYourLastUpkeep(setOf(CombatDeed.ATTACKED, CombatDeed.BLOCKED)), by = opponent) shouldBe setOf(blocked, loose, blocker)
             matching(It.BlockPairedWithEntity(EffectTarget.Self, BlockDirection.BLOCKED), blocked) shouldBe setOf(blocker)
             matching(It.BlockPairedWithMatchingThisTurn(Filter.Any.withSubtype("Elf"))) shouldBe setOf(blocker)
             (home in matching(It.AttackedThisTurn)) shouldBe false

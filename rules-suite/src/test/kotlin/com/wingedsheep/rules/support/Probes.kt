@@ -131,7 +131,7 @@ private fun Game.departuresAndArrivalsAgree(filter: GameObjectFilter, by: Seat, 
  */
 private val notRememberedAfterLeaving = listOf(
     "Greatest", "Least", "IsAttackingAlone", "IsAttackingAnOpponent", "IsAttackingPlayer(", "IsAttackingABattle", "IsAttackingYouOrYourPlaneswalkers",
-    "AttackedYouThisTurn", "BlockedOrWasBlockedSinceLastUpkeep", "BlockPaired", "ControllerMeets", "HasAttached", "AttachedTo(",
+    "AttackedYouThisTurn", "CombatSinceYourLastUpkeep", "BlockPaired", "ControllerMeets", "HasAttached", "AttachedTo(",
     "AttachedToCardType", "IsProtectedBy", "IsPaired", "underYourControl=true", "ReceivedCounterThisTurn", "ControlledContinuouslySince",
     "HasManaAbility", "HasActivatedAbilities",
 )
