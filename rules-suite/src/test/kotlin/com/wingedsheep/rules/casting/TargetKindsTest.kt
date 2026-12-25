@@ -96,5 +96,16 @@ class TargetKindsTest : RulesTest({
                 you.life - before shouldBe 2
             }
         }
+        rule("115.1", "on the battlefield or in a graveyard, or one of each") {
+            val exiling = instant {
+                target(TargetObject(count = 2, filter = TargetFilter.Creature.or(TargetFilter.CreatureInGraveyard)))
+                effect = Effects.ForEachTarget(Effects.Exile(EffectTarget.ContextTarget(0)))
+            }
+            val (bear, corpse) = opponent.controls(creature(2, 2)) to opponent.hasInGraveyard(creature(2, 2))
+            val (rock, scroll) = opponent.controls(artifact()) to opponent.hasInGraveyard(artifact())
+            for (wrong in listOf(rock, scroll)) illegal { you.casts(exiling, bear, wrong) }
+            you.resolves(exiling, bear, corpse)
+            listOf(bear, corpse).map { it.zone } shouldBe listOf(Zone.EXILE, Zone.EXILE)
+        }
     }
 })

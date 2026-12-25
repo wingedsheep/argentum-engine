@@ -164,6 +164,13 @@ class CardFramesTest : RulesTest({
             yes()
             siege.zone shouldBe Zone.EXILE
         }
+        rule("506.4c", "that changes hands is out of combat, so its attackers don't damage it or anyone") {
+            val siege = you.resolves(permanent("Battle — Siege") { startingDefense = 5 })
+            attack(you.controls(creature(2, 2)), defender = siege)
+            opponent.does(siege) { Effects.GainControl(it) }
+            combatDamage()
+            listOf(siege.counters(CounterType.DEFENSE), you.life, opponent.life) shouldBe listOf(5, 20, 20)
+        }
         rule("506.4c", "that is gone takes no damage from attackers nobody blocked, and neither does its protector") {
             val siege = you.resolves(permanent("Battle — Siege") { startingDefense = 5 })
             val raider = you.controls(creature(2, 2))

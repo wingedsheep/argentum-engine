@@ -108,6 +108,16 @@ class EquipmentAndVehicleKeywordsTest : RulesTest({
             you.creatures.single().stats shouldBe (4 to 4)
             material.zone shouldBe Zone.EXILE
         }
+        rule("702.167a", "takes exactly as many materials as it says") {
+            val landmark = you.controls(CardDefinition.doubleFacedPermanent(
+                frontFace = artifact { craft(GameObjectFilter.Artifact, "{2}", count = 2) },
+                backFace = creature(4, 4, cost = "", type = "Artifact Creature — Golem"),
+            ))
+            val materials = List(3) { you.hasInGraveyard(artifact()) }
+            for (count in listOf(1, 3)) illegal {
+                you.activates(landmark, paying = "{2}") { copy(costPayment = costs(exiling = materials.take(count))) }
+            }
+        }
     }
 
     keyword(Keyword.COMPLEATED) {

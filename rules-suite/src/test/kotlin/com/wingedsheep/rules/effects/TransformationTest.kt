@@ -270,6 +270,11 @@ class TransformationTest : RulesTest({
             (bear.stats to dagger.isCreature) shouldBe ((2 to 2) to false)
             matching(Filter.Land) shouldBe setOf(dagger)
         }
+        rule("303.4g", "not at all, with nothing to enchant") {
+            val charm = you.hasInGraveyard(aura())
+            you.does(Effects.Pipeline { move(gather(Zone.GRAVEYARD), CardDestination.ToZone(Zone.BATTLEFIELD, Player.You)) })
+            charm.inGraveyard shouldBe true
+        }
         rule("303.4f", "with a creature that enters together with it, which it therefore can't enchant") {
             val (charm, corpse) = you.hasInGraveyard(aura()) to you.hasInGraveyard(creature(2, 2))
             val bears = List(2) { you.controls(creature(2, 2)) }

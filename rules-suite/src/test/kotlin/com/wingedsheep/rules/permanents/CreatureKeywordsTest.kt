@@ -46,6 +46,13 @@ class CreatureKeywordsTest : RulesTest({
             fast.stats shouldBe (2 to 2)
             (fast has Keyword.HASTE) shouldBe true
         }
+        rule("702.136a", "gives haste if the counter was chosen but none could be put on it") {
+            you.controls(replacing(ModifyCounterPlacement(modifier = -1)))
+            val ogre = you.casts(creature(2, 2) { riot() })
+            resolve()
+            chooseOption("counter")
+            (ogre.stats to (ogre has Keyword.HASTE)) shouldBe ((2 to 2) to true)
+        }
     }
 
     keyword(Keyword.UNLEASH) {
