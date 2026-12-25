@@ -151,6 +151,20 @@ class CombatTriggersTest : RulesTest({
             combatDamage()
         }
         itself("it is dealt damage", Triggers.self.isDealtDamage(), times = 1) { opponent.resolves(damageSpell(1), it) }
+        fact("an Aura can put a counter on the creature that dealt the damage") {
+            val attacker = you.controls(creature(2, 2))
+            val blocker = opponent.controls(creature(1, 1))
+            you.resolves(aura {
+                triggeredAbility {
+                    trigger = Triggers.attached.damagedCreatureDies()
+                    effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.DamageSource)
+                }
+            }, attacker)
+            attack(attacker)
+            block(blocker to attacker)
+            combatDamage()
+            attacker.counters(CounterType.PLUS_ONE_PLUS_ONE) shouldBe 1
+        }
         itself("a creature it damaged this turn dies", Triggers.self.damagedCreatureDies()) {
             val blocker = opponent.controls(creature(0, 5))
             attack(it)

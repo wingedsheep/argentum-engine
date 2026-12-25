@@ -970,7 +970,22 @@ data class GameState(
         val contents = inserted.getZone(key).toMutableList()
         contents.remove(entityId)
         contents.add(index.coerceIn(0, contents.size), entityId)
-        return inserted.copy(zones = inserted.zones + (key to contents))
+        return inserted.copy(zones = inserted.zones + (key to contents)).checkLibraryTop(key)
+    }
+
+    private fun checkLibraryTop(key: ZoneKey): GameState {
+        if (key.zoneType != Zone.LIBRARY || grantedStaticAbilities.isEmpty()) return this
+        val top = getZone(key).firstOrNull()
+        return if (grantedStaticAbilities.any {
+                it.entityId == key.ownerId && it.whileLibraryTop != null && it.whileLibraryTop != top
+            }) endLibraryTopGrants(key.ownerId) else this
+    }
+
+    fun endLibraryTopGrants(playerId: EntityId): GameState {
+        if (grantedStaticAbilities.none { it.entityId == playerId && it.whileLibraryTop != null }) return this
+        return copy(grantedStaticAbilities = grantedStaticAbilities.filterNot {
+            it.entityId == playerId && it.whileLibraryTop != null
+        })
     }
 
     fun objectRef(entityId: EntityId): ObjectRef? =
@@ -1063,7 +1078,7 @@ data class GameState(
     fun reorderZone(key: ZoneKey, orderedIds: List<EntityId>): GameState {
         require(orderedIds.size == orderedIds.toSet().size &&
             orderedIds.size == getZone(key).size && orderedIds.toSet() == getZone(key).toSet())
-        return copy(zones = zones + (key to orderedIds))
+        return copy(zones = zones + (key to orderedIds)).checkLibraryTop(key)
     }
 
     /**
@@ -1072,7 +1087,7 @@ data class GameState(
     fun removeFromZone(key: ZoneKey, entityId: EntityId): GameState {
         val current = zones[key] ?: return this
         val unlinked = if (key.zoneType == Zone.EXILE && entityId in current) forgetExileLinks(entityId) else this
-        return unlinked.copy(zones = unlinked.zones + (key to current - entityId))
+        return unlinked.copy(zones = unlinked.zones + (key to current - entityId)).checkLibraryTop(key)
     }
 
     /**

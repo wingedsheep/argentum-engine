@@ -92,6 +92,10 @@ object CostAtomAmounts {
             !hasCommander(state, payerId) -> UNPRICEABLE
             else -> predicateEvaluator.commanderColorIdentity(state, payerId)?.size ?: UNPRICEABLE
         }
+        is DynamicAmount.Divide -> when {
+            amount != CostAtom.PayLife.HALF_LIFE_ROUNDED_UP || payerId == null -> UNPRICEABLE
+            else -> (state.lifeTotal(payerId).coerceAtLeast(0) + 1) / 2
+        }
         // A counter-scaled price is evaluated as the ability is activated, before its own
         // effects can change the counter total. A missing source cannot make the price free.
         is DynamicAmount.EntityProperty, is DynamicAmount.Multiply -> when {

@@ -4918,8 +4918,9 @@ object Effects {
      */
     fun ExchangeControl(
         target1: EffectTarget,
-        target2: EffectTarget
-    ): Effect = ExchangeControlEffect(target1, target2)
+        target2: EffectTarget,
+        sacrificeSourceOnFailure: Boolean = false
+    ): Effect = ExchangeControlEffect(target1, target2, sacrificeSourceOnFailure)
 
     /**
      * Exchange the text boxes of two permanents (CR 701.12h) — each one's rules text becomes the
@@ -5539,8 +5540,9 @@ object Effects {
     fun GrantPlayWithoutPayingCost(
         from: CollectionSlot,
         expiry: MayPlayExpiry = MayPlayExpiry.EndOfTurn,
-        ownerControls: Boolean = false
-    ): Effect = GrantPlayWithoutPayingCostEffect(from.key, expiry, ownerControls)
+        ownerControls: Boolean = false,
+        fromLibraryTop: Boolean = false
+    ): Effect = GrantPlayWithoutPayingCostEffect(from.key, expiry, ownerControls, fromLibraryTop)
 
     /** Casting the cards in [from] this turn requires [additionalCost]. */
     fun GrantPlayWithAdditionalCost(from: CollectionSlot, additionalCost: AdditionalCost): Effect =

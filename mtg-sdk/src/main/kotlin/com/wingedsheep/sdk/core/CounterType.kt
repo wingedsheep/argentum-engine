@@ -293,6 +293,8 @@ value class CounterType(val name: String) {
          * count to reduce an activated ability's cost. No inherent rule.
          */
         val PAGE = CounterType("PAGE")
+        val PETAL = CounterType("PETAL")
+        val SOOT = CounterType("SOOT")
         val DESCENT = CounterType("DESCENT")
         val ROPE = CounterType("ROPE")
 
@@ -1239,6 +1241,8 @@ value class CounterType(val name: String) {
             WIND,
             NEST,
             PAGE,
+            PETAL,
+            SOOT,
             DESCENT,
             ROPE,
             HOOFPRINT,

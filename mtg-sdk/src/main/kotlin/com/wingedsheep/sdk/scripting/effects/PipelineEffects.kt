@@ -2367,9 +2367,12 @@ data class ConditionalOnCollectionEffect(
 data class GrantPlayWithoutPayingCostEffect(
     val from: String,
     val expiry: MayPlayExpiry = MayPlayExpiry.EndOfTurn,
-    val ownerControls: Boolean = false
+    val ownerControls: Boolean = false,
+    /** Only for as long as this card stays on top of the grantee's library this turn. */
+    val fromLibraryTop: Boolean = false
 ) : Effect {
     override val description: String = when {
+        fromLibraryTop -> "Play with that card revealed and you may play it for free while it stays on top this turn"
         ownerControls && expiry == MayPlayExpiry.EndOfTurn ->
             "Until end of turn, its owner may play that card without paying its mana cost"
         ownerControls -> "Its owner may play that card without paying its mana cost ${expiry.description}"

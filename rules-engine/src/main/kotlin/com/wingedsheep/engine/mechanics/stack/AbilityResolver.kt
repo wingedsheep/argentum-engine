@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.stack
 
+import com.wingedsheep.sdk.scripting.effects.ExchangeControlEffect
 import com.wingedsheep.engine.event.withoutDepartedCaptures
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.core.*
@@ -94,7 +95,9 @@ internal class AbilityResolver(
                 resolution = context,
                 targetingAttachmentHost = targetsComponent.targetingAttachmentHost,
             )
-            if (validTargets.isEmpty()) {
+            // An exchange with an explicit failure clause resolves even with no legal targets.
+            val exchange = abilityComponent.effect as? ExchangeControlEffect
+            if (validTargets.isEmpty() && exchange?.sacrificeSourceOnFailure != true) {
                 // Fizzle - remove ability entity
                 return abilityFizzled(
                     state, abilityId, abilityComponent.sourceId, abilityComponent.description,

@@ -93,9 +93,9 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
             require(amount is DynamicAmount.Fixed && amount.amount >= 0 ||
                 amount is DynamicAmount.CommanderColorIdentityCount && amount.player == Player.You ||
                 amount is DynamicAmount.Aggregate && amount.aggregation == Aggregation.COUNT && amount.player == Player.You ||
-                sourceCounterPrice(amount) != null) {
+                amount == HALF_LIFE_ROUNDED_UP || sourceCounterPrice(amount) != null) {
                 "Life costs require a nonnegative fixed amount, your commanders' color-identity count, " +
-                    "a count of your own objects, or a price per counter on the source"
+                    "a count of your own objects, half your life rounded up, or a price per counter on the source"
             }
         }
 
@@ -104,6 +104,7 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
 
         override val description: String get() = when (amount) {
             is DynamicAmount.Fixed -> "pay ${amount.amount} life"
+            HALF_LIFE_ROUNDED_UP -> "pay half your life, rounded up"
             // "the number of cards in your hand" -> "pay 1 life for each card in your hand"
             is DynamicAmount.Aggregate -> "pay 1 life for each " + amount.description.removePrefix("the number of ")
                 .replaceFirst(DynamicAmount.pluralize(amount.filter.description), amount.filter.description.ifEmpty { "card" })
@@ -114,6 +115,10 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
         }
 
         companion object {
+            val HALF_LIFE_ROUNDED_UP = DynamicAmount.Divide(
+                DynamicAmount.LifeTotal(Player.You), DynamicAmount.Fixed(2), roundUp = true
+            )
+
             /** A price per counter on the source. Targets and resolution-only amounts cannot be priced. */
             fun sourceCounterPrice(amount: DynamicAmount): Pair<Int, EntityNumericProperty.CounterCount>? {
                 val factor = (amount as? DynamicAmount.Multiply)?.multiplier ?: 1

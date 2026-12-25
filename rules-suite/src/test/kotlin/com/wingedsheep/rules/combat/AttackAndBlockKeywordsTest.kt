@@ -11,6 +11,21 @@ import io.kotest.matchers.shouldBe
 
 /** Keywords that do something when a creature attacks, blocks, becomes blocked or connects. */
 class AttackAndBlockKeywordsTest : RulesTest({
+    section("Combat damage assignment") {
+        rule("510.1c", "the defending player can divide an attacker's damage freely between blockers") {
+            opponent.controls(enchantment { flags(AbilityFlag.DEFENDER_ASSIGNS_ATTACKER_DAMAGE) })
+            val attacker = you.controls(creature(4, 6))
+            val (first, second) = List(2) { opponent.controls(creature(1, 3)) }
+            attack(attacker)
+            block(first to attacker, second to attacker)
+            advanceToDecision()
+            decision!!.playerId shouldBe opponent.id
+            assign((attacker to first) to 2, (attacker to second) to 2)
+            combatDamage()
+            first.onBattlefield shouldBe true
+            second.onBattlefield shouldBe true
+        }
+    }
 
     keyword(Keyword.EXALTED) {
         rule("702.83b", "a creature attacking alone gets +1/+1 for each instance you control") {

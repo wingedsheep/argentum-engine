@@ -177,6 +177,13 @@ sealed interface Duration {
         override val description = ""
     }
 
+    /** Ends as soon as any player finishes casting a creature spell, even if it is countered. */
+    @SerialName("UntilCreatureSpellCast")
+    @Serializable
+    data object UntilCreatureSpellCast : Duration {
+        override val description = "until a player casts a creature spell"
+    }
+
     /**
      * Effect lasts while the source permanent is on the battlefield.
      * Example: Anthem effects, equipment bonuses

@@ -596,11 +596,10 @@ sealed interface ManaRestriction {
     data class CannotCastSpellsOtherThan(
         val cardTypes: Set<com.wingedsheep.sdk.core.CardType>
     ) : ManaRestriction {
-        init {
-            require(cardTypes.isNotEmpty()) { "CannotCastSpellsOtherThan needs at least one card type" }
-        }
-
-        override val description: String =
+        // No exception means no spell may be cast. Other costs remain payable.
+        override val description: String = if (cardTypes.isEmpty())
+            "This mana can't be spent to cast spells"
+        else
             "This mana can't be spent to cast a non${
                 cardTypes.joinToString("/") { it.displayName.lowercase() }
             } spell"

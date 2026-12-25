@@ -14,6 +14,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 enum class AbilityFlag(val displayName: String) {
+    DEFENDER_ASSIGNS_ATTACKER_DAMAGE("You assign the combat damage of creatures attacking you"),
     ADDITIONAL_VILLAINOUS_CHOICE("Opponents face each villainous choice an additional time"),
     MAY_VOTE_AGAIN("While voting, you may vote an additional time"),
     ATTACKER_CHOOSES_BLOCKERS("The attacking player chooses how each creature blocks"),

@@ -338,6 +338,16 @@ internal class SpellCaster(
             .copy(priorityPassedBy = emptySet())
         val objectOnStack = newState.objectRef(cardId)
 
+        // CR 601.2i. The duration ends on casting, before cast triggers or priority.
+        if ((newState.floatingEffects.any { it.duration == Duration.UntilCreatureSpellCast } ||
+                newState.grantedStaticAbilities.any { it.duration == Duration.UntilCreatureSpellCast }) &&
+            (castFaceDown || newState.getEntity(cardId)?.get<CardComponent>()?.typeLine?.isCreature == true)
+        ) {
+            newState = newState.copy(
+                floatingEffects = newState.floatingEffects.filterNot { it.duration == Duration.UntilCreatureSpellCast },
+                grantedStaticAbilities = newState.grantedStaticAbilities.filterNot { it.duration == Duration.UntilCreatureSpellCast }
+            )
+        }
         newState = consumeCastPermissions(newState, cardId, casterId, castFaceDown, freeCast)
         // The spell is a new object (CR 400.7): it is no longer the card its owner discarded this turn
         // (Mayhem's gate, Shadow of the Grave's filter), wherever it resolves to.

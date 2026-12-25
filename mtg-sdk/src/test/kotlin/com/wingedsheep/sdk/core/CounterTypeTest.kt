@@ -34,6 +34,8 @@ class CounterTypeTest : DescribeSpec({
             CounterType.FETCH.printed shouldBe "fetch"
             CounterType.FURY.printed shouldBe "fury"
             CounterType.SLUMBER.printed shouldBe "slumber"
+            CounterType.PETAL.printed shouldBe "petal"
+            CounterType.SOOT.printed shouldBe "soot"
             CounterType.SPITE.printed shouldBe "spite"
             CounterType.STRIFE.printed shouldBe "strife"
             CounterType.THEFT.printed shouldBe "theft"
@@ -176,7 +178,7 @@ class CounterTypeTest : DescribeSpec({
 
     private companion object {
         /** Kinds named after `object Counters` was retired, so they have no legacy constant. */
-        val NEW_KINDS = setOf(CounterType.DESPAIR, CounterType.INCARNATION, CounterType.FORESHADOW, CounterType.BLOODLINE, CounterType.INVITATION, CounterType.IMPOSTOR, CounterType.DEVOTION,
+        val NEW_KINDS = setOf(CounterType.PETAL, CounterType.SOOT, CounterType.DESPAIR, CounterType.INCARNATION, CounterType.FORESHADOW, CounterType.BLOODLINE, CounterType.INVITATION, CounterType.IMPOSTOR, CounterType.DEVOTION,
             CounterType.CAGE, CounterType.FETCH, CounterType.FURY, CounterType.SLUMBER, CounterType.SPITE, CounterType.STRIFE,
             CounterType.THEFT, CounterType.TRAINING, CounterType.MIRE, CounterType.COLLECTION,
             CounterType.REPRIEVE, CounterType.BOUNTY, CounterType.HIT, CounterType.CORPSE, CounterType.BRICK,

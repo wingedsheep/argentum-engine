@@ -55,5 +55,7 @@ data class GrantedStaticAbility(
     /** Turn floor for a grant waiting for the affected player's next turn. */
     val startsAfterTurn: Int? = null,
     /** For [Duration.WhileControlledByController]: the player whose control of [entityId] keeps the grant alive. */
-    val whileControlledBy: EntityId? = null
+    val whileControlledBy: EntityId? = null,
+    /** A player grant that ends the first time this card leaves the top of their library. */
+    val whileLibraryTop: EntityId? = null
 )
