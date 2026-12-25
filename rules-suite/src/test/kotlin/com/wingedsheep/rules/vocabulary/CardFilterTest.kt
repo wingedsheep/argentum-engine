@@ -237,6 +237,16 @@ class CardFilterTest : RulesTest({
             (onCreature in could) shouldBe true
             (onLand in could) shouldBe false
         }
+        fact("a returning Aura may enchant a shrouded creature but not one protected from it") {
+            val redAura = you.hasInGraveyard(aura(cost = "{R}"))
+            val shrouded = opponent.controls(creature(2, 2, Keyword.SHROUD))
+            you.controls(creature(2, 2) {
+                keywordAbility(KeywordAbility.Protection(ProtectionScope.Color(Color.RED)))
+            })
+            you.controls(land())
+            you.hasInGraveyard(creature(2, 2))
+            matching(Filter.Any.couldHost(EffectTarget.Self), source = redAura) shouldBe setOf(shrouded)
+        }
         fact("sharing a name with any permanent, or a card in your graveyard, itself included") {
             val twin = artifact()
             val theirs = opponent.controls(twin)

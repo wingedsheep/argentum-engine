@@ -8650,6 +8650,9 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
   `EquipmentAttachRestriction` (`AttachmentMover.couldAttachCard`). Never targeting legality; "you" in a
   restriction is the evaluating controller. Any other card never matches.
   Known gap: a host that has left the battlefield is judged by its current card, not last-known info.
+- `.couldHost(attachment)` tests the same attachment rules in reverse. Infectious Rage gathers
+  `GameObjectFilter.Creature.couldHost(EffectTarget.Self)` before choosing a random creature.
+  Shroud allows attachment here, while protection from the Aura excludes a candidate.
 - `.powerEqualsX()` — `compareNumericProperty(POWER, EQ, XValue)`: projected power **exactly equal** to the X
   chosen for the source spell/ability — the power analogue of `.manaValueEqualsX()`. Available on both the
   object-filter builders and on `TargetFilter`. Used by an X-cost activated ability that targets "a creature

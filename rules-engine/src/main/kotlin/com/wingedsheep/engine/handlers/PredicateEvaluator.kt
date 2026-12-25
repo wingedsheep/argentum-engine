@@ -1226,10 +1226,16 @@ class PredicateEvaluator(
             // enchant restriction off its definition and evaluates it against the referenced
             // permanent — the same reading the enchant SBA uses. Fails closed with no registry.
             is CardPredicate.CouldAttachTo -> {
-                val hostId = resolveEntity(state, predicate.reference, context, projected) ?: return false
+                val ref = resolveEntity(state, predicate.reference, context, projected) ?: return false
                 val registry = cardRegistry ?: return false
+                if (predicate.candidateIsHost && projectedValues == null) return false
+                val attachmentId = if (predicate.candidateIsHost) ref else entityId
+                val hostId = if (predicate.candidateIsHost) entityId else ref
+                val attachment = if (predicate.candidateIsHost) {
+                    state.getEntity(ref)?.get<CardComponent>() ?: return false
+                } else card
                 com.wingedsheep.engine.handlers.effects.permanent.attachments.AttachmentMover.couldAttachCard(
-                    state, this, registry, entityId, card, hostId,
+                    state, this, registry, attachmentId, attachment, hostId,
                     controllerId = context?.controllerId ?: return false
                 )
             }
@@ -2680,7 +2686,7 @@ class PredicateEvaluator(
 
             // Aura state — "enchanted". Mirrors IsEquipped over the Aura subtype instead of
             // Equipment, so a permanent carrying only Equipment (or only counters) is not enchanted.
-            StatePredicate.IsEnchanted -> matchesIsEnchanted(state, container)
+            StatePredicate.IsEnchanted -> matchesIsEnchanted(container, projected)
 
             // Aura state scoped by who controls the Aura — "enchanted by Auras you control"
             // (Archon of the Wild Rose). "You" is this evaluation's controller.
@@ -3178,13 +3184,13 @@ class PredicateEvaluator(
     }
 
     private fun matchesIsEnchanted(
-        state: GameState,
         container: ComponentContainer,
+        projected: ProjectedState,
     ): Boolean {
         val attachments = container.get<AttachmentsComponent>()
         if (attachments == null || attachments.attachedIds.isEmpty()) return false
         return attachments.attachedIds.any { attachId ->
-            state.getEntity(attachId)?.get<CardComponent>()?.typeLine?.isAura == true
+            projected.hasSubtype(attachId, Subtype.AURA.value)
         }
     }
 
@@ -3201,8 +3207,7 @@ class PredicateEvaluator(
         // and matching every Aura would silently widen the filter.
         val you = context?.controllerId ?: return false
         return attachments.attachedIds.any { attachId ->
-            val aura = state.getEntity(attachId) ?: return@any false
-            if (aura.get<CardComponent>()?.typeLine?.isAura != true) return@any false
+            if (!projected.hasSubtype(attachId, Subtype.AURA.value)) return@any false
             val auraController = projected.getController(attachId) ?: return@any false
             auraControllerMatches(state, auraController, predicate, you, context)
         }
