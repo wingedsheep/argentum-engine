@@ -352,5 +352,13 @@ class ObjectEffectsTest : RulesTest({
             you.resolves(instant { effect = Effects.ForEachPlayer(Player.Each, Effects.CreateToken(1, 1, creatureTypes = setOf("Elf"))) })
             seats.map { it.tokens.size } shouldBe listOf(1, 1)
         }
+        rule("613.1f", "without the static ability they were made with, once they lose all abilities") {
+            you.resolves(instant { effect = Effects.CreateToken(1, 1, creatureTypes = setOf("Elf"),
+                staticAbilities = listOf(ModifyStats(1, 0, Group(Filter.Creature.youControl(), excludeSelf = true)))) })
+            val (elf, other) = you.tokens.single() to you.controls(creature(1, 1))
+            other.power shouldBe 2
+            you.does(elf) { Effects.RemoveAllAbilities(it) }
+            other.power shouldBe 1
+        }
     }
 })

@@ -160,5 +160,14 @@ class DamageReplacementTest : RulesTest({
             combatDamage()
             troll.zone shouldBe Zone.GRAVEYARD
         }
+        rule("122.1c", "a shield counter stays when its controller has something else prevent the damage, and goes when nothing did") {
+            val shielded = opponent.controls(creature(2, 2)).withCounters(CounterType.SHIELD, 1)
+            opponent.does(shielded) { Effects.PreventNextDamage(Amount.Fixed(3), it) }
+            you.resolves(damageSpell(3), shielded)
+            chooseOption(1)
+            shielded.counters(CounterType.SHIELD) shouldBe 1
+            you.resolves(damageSpell(3), shielded)
+            (shielded.counters(CounterType.SHIELD) to shielded.damage) shouldBe (0 to 0)
+        }
     }
 })

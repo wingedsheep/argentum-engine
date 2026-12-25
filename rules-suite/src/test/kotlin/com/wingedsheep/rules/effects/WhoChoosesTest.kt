@@ -149,6 +149,13 @@ class WhoChoosesTest : RulesTest({
             opponent.creatures.size shouldBe 1
             soft.onBattlefield shouldBe false
         }
+        rule("608.2d", "nobody, when there is none to choose, and the rest still happens") {
+            you.does(Effects.Pipeline {
+                run(Effects.Destroy(selectTarget(TargetObject(filter = TargetFilter.Creature)).asTarget))
+                run(gainLife())
+            })
+            (decision to you.life) shouldBe (null to 21)
+        }
     }
 
     section("The order cards go in") {
