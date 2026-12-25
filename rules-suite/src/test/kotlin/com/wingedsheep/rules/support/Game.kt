@@ -155,7 +155,27 @@ class Game(
         if (unpayable != null) throw AssertionError("The engine offers a payment it refuses: $unpayable instead for $action")
         if (forged != null) throw AssertionError("The engine accepts ${forged.first}: ${forged.second} for $action")
         if (misjudged != null) throw AssertionError("$misjudged: $action")
+        offeredForNothing()?.let { throw AssertionError("The engine offers a move it refuses: $it") }
         if (cheat != null) throw AssertionError("The engine lets a player pay with $cheat for $action")
+    }
+
+    /**
+     * A move the engine offers with nothing left to choose, but then refuses. What a player still fills in
+     * themselves (targets, attackers, what to pay with) is not judged, and neither is passing.
+     */
+    private fun offeredForNothing(): String? {
+        if (decision != null || state.gameOver) return null
+        return driver.legalActions(state.priorityPlayerId ?: return null).filter(::isComplete).firstNotNullOfOrNull { offer ->
+            refusal(offer.action)?.let { "$it: ${offer.action}" }
+        }
+    }
+
+    private fun isComplete(offer: LegalAction) = with(offer) {
+        affordable && action !is PassPriority && action !is DeclareAttackers && action !is DeclareBlockers &&
+            !requiresTargets && targetRequirements.isNullOrEmpty() && additionalCostInfo == null && modalEnumeration == null &&
+            !tapForPower && !hasTapForGeneric && !requiresForage && !hasConvoke && !hasDelve &&
+            // Mana that costs a sacrifice is paid by hand.
+            (manaCostString.isNullOrEmpty() || manaCostString == "{0}" || autoTapPreview != null)
     }
 
     /** Where the engine offers [action] but refuses it, or the other way round, once the situation is different. */

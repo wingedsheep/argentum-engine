@@ -189,6 +189,7 @@ class ActivationCostsTest : RulesTest({
         rule("701.61a", "foraging: three cards from your graveyard, or a Food") {
             val squirrel = you.controls(engine(Costs.Forage()))
             illegal { you.activates(squirrel) }
+            you.legalActions.any { it is ActivateAbility } shouldBe false
             val cards = List(3) { you.hasInGraveyard(land()) }
             you.activates(squirrel) { copy(costPayment = costs(exiling = cards)) }
             you.exile.size shouldBe 3
