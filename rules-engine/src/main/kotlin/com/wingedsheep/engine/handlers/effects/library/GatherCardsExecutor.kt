@@ -138,7 +138,10 @@ class GatherCardsExecutor(
                 val playerIds = resolvePlayers(source.player, context, state)
                     ?: return EffectResult.error(state, "Could not resolve player for GatherCards")
                 val allCards = if (source.zone == Zone.STACK) {
+                    // What is resolving stays on the stack until it has finished (CR 608.2n).
+                    val resolving = if (source.excludeResolving) context.programOrigin?.resolving?.entityId else null
                     state.stack.filter { id ->
+                        if (id == resolving) return@filter false
                         val objectOnStack = state.getEntity(id) ?: return@filter false
                         val spell = objectOnStack.get<SpellOnStackComponent>()
                         val controller = spell?.casterId

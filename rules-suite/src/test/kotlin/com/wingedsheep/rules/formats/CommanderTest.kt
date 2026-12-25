@@ -142,5 +142,30 @@ class CommanderTest : RulesTest({
             combatDamage()
             opponent.life shouldBe 36
         }
+        commander("903.3", "may be all that some mana can be spent on") {
+            you.does(Effects.AddMana(Color.GREEN, 2, ManaRestriction.CommanderSpellsOnly))
+            val pretender = you.holds(creature(7, 7, cost = "{1}{G}", type = "Legendary Creature — Elf"))
+            fun cast(card: Obj) = you.takes { CastSpell(it, card.id, paymentStrategy = PaymentStrategy.FromPool) }
+            illegal { cast(pretender) }
+            cast(commander())
+            you.floatingMana shouldBe 0
+        }
+        commander("903.4", "protects from the colors outside its color identity") {
+            you.controls(static(GrantProtectionFromControlledColors(qualities = ProtectionQualities.MISSING_COMMANDER_COLORS, filter = Group(Filter.Creature.youControl()))))
+            val bear = you.controls(creature(2, 9))
+            for (color in "WUBR") illegal { opponent.casts(damageSpell(1, "{$color}"), bear) }
+            opponent.resolves(damageSpell(1, "{G}"), bear)
+            bear.damage shouldBe 1
+        }
+        val piper = creature(3, 3, cost = "{5}", type = "Legendary Creature — Shapeshifter") { chooseCommanderColor = true }
+        rule("903.4", "is the color chosen for it before the game, wherever it is", format = Format.Commander(), commander = piper) {
+            val piper = commander()
+            piper.colors.size shouldBe 1
+            val color = piper.colors
+            count(DynamicAmounts.commanderColorIdentityCount()) shouldBe 1
+            you.resolves(piper, paying = "{5}")
+            piper.colors shouldBe color
+            you.controls(piper.printed).colors shouldBe emptySet()
+        }
     }
 })

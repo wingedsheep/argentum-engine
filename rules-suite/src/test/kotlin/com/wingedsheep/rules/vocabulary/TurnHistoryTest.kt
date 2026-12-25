@@ -99,6 +99,14 @@ class TurnHistoryTest : RulesTest({
             combatDamage()
             count(DynamicAmounts.creaturesAttackedThisCombat()) shouldBe 0
         }
+        tallies("creatures that dealt combat damage to a player, gone or not", TurnTracker.CREATURES_DEALT_COMBAT_DAMAGE_TO_PLAYER to 2) {
+            val (hits, dies) = List(2) { you.controls(bear) }
+            val blocked = you.controls(bear)
+            attack(hits, dies, blocked)
+            block(opponent.controls(creature(0, 9)) to blocked)
+            combatDamage()
+            you.does(dies) { Effects.Destroy(it) }
+        }
     }
 
     section("Permanents coming and going") {
@@ -170,6 +178,9 @@ class TurnHistoryTest : RulesTest({
             you.controls(land())
             tallies.map { count(Amount.TurnTracking(Player.You, it)) } shouldBe listOf(hand, 1)
         }
+        tallies("creature cards leaving a graveyard", TurnTracker.CREATURE_CARDS_LEFT_GRAVEYARD to 1, TurnTracker.CARDS_LEFT_GRAVEYARD to 2) {
+            listOf(bear, land()).forEach { card -> you.does(you.hasInGraveyard(card)) { Effects.Exile(it) } }
+        }
     }
 
     section("Odds and ends") {
@@ -193,6 +204,10 @@ class TurnHistoryTest : RulesTest({
             readings() shouldBe listOf(0, 0)
             advanceToNextTurn()
             readings() shouldBe listOf(1, 1)
+        }
+        tallies("abilities activated in a graveyard, not on the battlefield", TurnTracker.GRAVEYARD_ABILITIES_ACTIVATED to 1) {
+            you.activates(you.hasInGraveyard(creature(1, 1) { activatedAbility { cost = Costs.Free; activateFromZone = Zone.GRAVEYARD; effect = Effects.Nothing } }))
+            you.activates(you.controls(artifact { activatedAbility { cost = Costs.Free; effect = Effects.Nothing } }))
         }
     }
 })

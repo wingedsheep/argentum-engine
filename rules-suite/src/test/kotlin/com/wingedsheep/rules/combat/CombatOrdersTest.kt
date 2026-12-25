@@ -63,6 +63,15 @@ class CombatOrdersTest : RulesTest({
             illegal { attack(hunter, defender = you) }
             attack(hunter, defender = gideon)
         }
+        rule("508.1d", "an opponent with the most life, or any of them if they are tied", players = 3) {
+            val herald = you.controls(creature(2, 2) { staticAbility { ability = MustAttack(defender = MustAttackDefender.OpponentWithMostLife) } })
+            you.life = 30
+            illegal { attack() }
+            for (tied in listOf(opponent, thirdPlayer)) legal { attack(herald, defender = tied) }
+            thirdPlayer.life = 21
+            illegal { attack(herald, defender = opponent) }
+            attack(herald, defender = thirdPlayer)
+        }
     }
 
     section("When it must attack") {
@@ -86,6 +95,18 @@ class CombatOrdersTest : RulesTest({
             advanceTo(Step.PRECOMBAT_MAIN, whose = you)
             illegal { attack() }
             attack(mine)
+        }
+        rule("508.1d", "one player, this turn and until the end of your next", players = 3) {
+            val mine = you.controls(bear)
+            you.does(mine, thirdPlayer) { creature, player -> Effects.MarkMustAttackThroughYourNextTurn(creature, player) }
+            repeat(2) {
+                illegal { attack() }
+                illegal { attack(mine, defender = opponent) }
+                attack(mine, defender = thirdPlayer)
+                theirTurn()
+                advanceTo(Step.PRECOMBAT_MAIN, whose = you)
+            }
+            attack()
         }
     }
 
@@ -152,6 +173,38 @@ class CombatOrdersTest : RulesTest({
             you.controls(static(CantAttackUnless(Conditions.Not(Conditions.YouControl(anything)), filter = Group(creatures), coversPlaneswalkers = false)))
             illegal { attack(hunter) }
             attack(hunter, defender = walker)
+        }
+        rule("508.1d", "a tax to attack your planeswalkers, but not you") {
+            val walker = opponent.controls(planeswalker(3))
+            opponent.controls(static(AttackTax(DynamicAmounts.fixed(1), coversPlaneswalkers = true, coversPlayer = false)))
+            val raider = you.controls(bear)
+            legal {
+                attack(raider)
+                decision shouldBe null
+            }
+            attack(raider, defender = walker)
+            payMana("{1}")
+        }
+        rule("508.1c", "it can't attack your battles either", players = 3) {
+            val siege = you.casts(permanent("Battle — Siege") { startingDefense = 3 })
+            resolveTop()
+            chooseOption(1) // protected by the third player
+            val vow = you.controls(static(CantAttackYou(Group(creatures), coversBattles = true)))
+            val vowed = opponent.controls(bear)
+            theirTurn()
+            illegal { attack(vowed, defender = siege) }
+            you.does(vow) { Effects.Destroy(it) }
+            attack(vowed, defender = siege)
+        }
+        rule("508.1c", "it can't attack the same player twice in a turn", players = 3) {
+            val thirster = you.controls(creature(6, 6) {
+                staticAbility { ability = CantAttackYou(previouslyAttackedThisTurn = true) }
+                triggeredAbility { trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer); effect = Effects.Untap(EffectTarget.Self) then Effects.AddCombatPhase }
+            })
+            attack(thirster, defender = opponent)
+            advanceTo(Step.END_COMBAT); advanceTo(Step.BEGIN_COMBAT)
+            illegal { attack(thirster, defender = opponent) }
+            attack(thirster, defender = thirdPlayer)
         }
     }
 
@@ -244,6 +297,22 @@ class CombatOrdersTest : RulesTest({
             advanceTo(Step.END_COMBAT); advanceTo(Step.BEGIN_COMBAT)
             attack(celebrant)
             decision shouldBe null
+        }
+        rule("506.4", "a creature joins an attack against the player its ability's source attacks", players = 3) {
+            val shuttle = you.controls(creature(1, 1) {
+                triggeredAbility {
+                    trigger = Triggers.self.attacks()
+                    val stowaway = target(TargetFilter.CreatureYouControl)
+                    effect = Effects.ReselectAttackDefender(stowaway, AttackAssignment.JOIN_AGAINST_DEFENDING_PLAYER)
+                }
+            })
+            val stowaway = you.controls(creature(5, 5), tapped = true)
+            attack(shuttle, defender = thirdPlayer)
+            chooseTargets(stowaway)
+            resolve()
+            decision shouldBe null
+            combatDamage()
+            seats.map { it.life } shouldBe listOf(20, 20, 14)
         }
     }
 

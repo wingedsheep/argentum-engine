@@ -55,6 +55,27 @@ class CastingPermissionStaticsTest : RulesTest({
             you.takes("{2}") { PlotCard(it, top.id, PaymentStrategy.FromPool) }
             top.zone shouldBe Zone.EXILE
         }
+        fact("one land or spell each turn, and something happens when it's played that way") {
+            you.controls(enchantment {
+                staticAbility { ability = PlayLandsAndCastFilteredFromTopOfLibrary(Filter.Artifact, oncePerTurn = true) }
+                triggeredAbility {
+                    trigger = Triggers.or(Triggers.you.casts(requires = setOf(SpellCastPredicate.CastFromZone(Zone.LIBRARY))), Triggers.you.playsLandFrom(Zone.LIBRARY))
+                    triggerRestriction = Conditions.TriggeringCardPlayedWithSourcePermission
+                    effect = gainLife()
+                }
+            })
+            you.controls(static(CastSpellTypesFromTopOfLibrary(creatures)))
+            you.resolves(you.hasOnTopOfLibrary(bear), paying = "{2}")
+            you.life shouldBe 20
+            you.plays(you.hasOnTopOfLibrary(land()))
+            resolve()
+            you.life shouldBe 21
+            illegal { you.casts(you.hasOnTopOfLibrary(artifact())) }
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            advanceTo(Step.PRECOMBAT_MAIN, whose = you)
+            you.resolves(you.hasOnTopOfLibrary(artifact()))
+            you.life shouldBe 22
+        }
     }
 
     section("From the graveyard") {
@@ -265,6 +286,17 @@ class CastingPermissionStaticsTest : RulesTest({
             val spell = spell(gainLife(), "{B}{B}")
             illegal { you.casts(spell, paying = "{B}{B}", with = { copy(additionalCostPayment = costs(sacrificing = fodder.take(1))) }) }
             you.casts(spell, paying = "{B}{B}", with = { copy(additionalCostPayment = costs(sacrificing = fodder)) })
+        }
+        rule("702.51a", "convoke, for only the first spell each turn") {
+            you.controls(static(GrantKeywordToOwnSpells(Keyword.CONVOKE, firstEachTurn = true)))
+            fun convoke() = you.controls(creature(1, 1)).let { helper ->
+                you.resolves(bear, paying = "{1}", with = { copy(alternativePayment = AlternativePaymentChoice(convokedCreatures = mapOf(helper.id to ConvokePayment()))) })
+            }
+            convoke()
+            illegal { convoke() }
+            advanceToNextTurn()
+            advanceToNextTurn()
+            convoke()
         }
     }
 

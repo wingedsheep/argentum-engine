@@ -7747,7 +7747,8 @@
                                 "source": {
                                     "type": "FromZone",
                                     "zone": "Stack",
-                                    "stackSpells": false
+                                    "stackSpells": false,
+                                    "excludeResolving": true
                                 },
                                 "storeAs": "gathered1"
                             },

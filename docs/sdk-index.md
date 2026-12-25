@@ -326,7 +326,7 @@ Families:
 - `CardSource.FromLinkedExile(count: Int?)`
 - `CardSource.FromMultipleZones(zones: List<Zone>, player: Player, filter: GameObjectFilter)` — Cards from multiple zones matching an optional filter.
 - `CardSource.FromVariable(variableName: String)` — Read cards from a previously stored collection variable.
-- `CardSource.FromZone(zone: Zone, player: Player, filter: GameObjectFilter, excludeSacrificedThisWay: Boolean, stackSpells: Boolean?)` — Cards from a specific zone matching an optional filter.
+- `CardSource.FromZone(zone: Zone, player: Player, filter: GameObjectFilter, excludeSacrificedThisWay: Boolean, stackSpells: Boolean?, excludeResolving: Boolean)` — Cards from a specific zone matching an optional filter.
 - `CardSource.LastKnownCombatPairedWithSource` — The creatures that were blocking, or blocked by, the effect's source at the moment the source last left the battlefield (CR 509 combat pairing, captured as last-known information).
 - `CardSource.LastKnownEquipmentAttachedToSource` — The Equipment that was attached to the effect's source the moment a self-sacrifice / self-exile cost moved it off the battlefield (CR 113.7a last-known information).
 - `CardSource.SacrificedThisWay` — The cards the permanents sacrificed "this way" became, in whatever public zone each went to — read from the same `EffectContext.sacrificedPermanents` snapshots that com.wingedsheep.sdk.scripting.va…

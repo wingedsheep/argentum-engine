@@ -29,7 +29,7 @@ val UlalekFusedAtrocity = card("Ulalek, Fused Atrocity") {
         trigger = Triggers.you.casts(GameObjectFilter.Any.withSubtype("Eldrazi"))
         effect = Effects.MayPay(ManaCost.parse("{C}{C}"), Effects.Pipeline {
             val spells = gather(CardSource.FromZone(Zone.STACK, Player.You, stackSpells = true))
-            val abilities = gather(CardSource.FromZone(Zone.STACK, Player.You, stackSpells = false))
+            val abilities = gather(CardSource.FromZone(Zone.STACK, Player.You, stackSpells = false, excludeResolving = true))
             run(Effects.ForEachInCollection(spells, Effects.CopyTargetSpell(EffectTarget.IterationEntity)))
             run(Effects.ForEachInCollection(abilities, Effects.CopyTargetSpellOrAbility(EffectTarget.IterationEntity)))
         })

@@ -6577,7 +6577,7 @@ with cards):
 | Builder verb | Serializes to |
 |---|---|
 | `triggerCaptured` (a slot, not a step — the collection the engine already seeded for a batch trigger; see below) | — |
-| `gather(zone, player = Player.You, filter = GameObjectFilter.Any, name?)` → gather matching cards from one zone. The player identifies the source. A later selection sets its own chooser. | `gather(CardSource.FromZone(zone, player, filter), name = name)` |
+| `gather(zone, player = Player.You, filter = GameObjectFilter.Any, name?)` → gather matching cards from one zone. `CardSource.FromZone(Zone.STACK, …)` also takes `stackSpells = true/false` (spells, or activated and triggered abilities) and `excludeResolving = true` for "all **other** …", which leaves out the ability doing the gathering (**Ulalek, Fused Atrocity**). The player identifies the source. A later selection sets its own chooser. | `gather(CardSource.FromZone(zone, player, filter), name = name)` |
 | `gather(source, revealed?, search?, lookAudience?)` / `gather(filter, player?, …)` (battlefield shorthand) | `GatherCardsEffect` |
 | `impulse(count?, expiry?, player?, name?)` → the cards from the top of that player's library | Gather, exile and grant that player permission to play those cards. Defaults to one card for you until end of turn. Accepts an integer or dynamic count. |
 | `mill(count, player?)` → the milled cards | `GatherCardsEffect(TopOfLibrary(isMill))` + `MoveCollectionEffect(→ graveyard)` |

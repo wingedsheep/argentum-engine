@@ -34,7 +34,7 @@ class DeckBuildingTest : RulesTest({
         CommanderEligibility.canPair(first, legend("Loner")) shouldBe false
     }
 
-    section("Two commanders") {
+    keyword(Keyword.PARTNER) {
         pair("partner", legend("One", KeywordAbility.partner()), legend("Two", KeywordAbility.partner()))
         pair("partner—a shared quality", legend("One", KeywordAbility.partnerNamed("Survivors")), legend("Two", KeywordAbility.partnerNamed("Survivors")))
         pair("partner with a named card", legend("One", KeywordAbility.partnerWith("Two")), legend("Two", KeywordAbility.partnerWith("One")))
@@ -42,6 +42,29 @@ class DeckBuildingTest : RulesTest({
         pair("Doctor's companion", legend("One", KeywordAbility.doctorsCompanion()), legend("Two", type = "Legendary Creature — Time Lord Doctor"))
         rule("702.124f", "partner abilities of different kinds don't go together") {
             CommanderEligibility.canPair(legend("One", KeywordAbility.partner()), legend("Two", KeywordAbility.partnerNamed("Survivors"))) shouldBe false
+        }
+        rule("702.124a", "both must be able to lead a deck, and they must be different cards") {
+            val one = legend("One", KeywordAbility.partner())
+            CommanderEligibility.canPair(one, one) shouldBe false
+            CommanderEligibility.canPair(one, legend("Two", KeywordAbility.partner(), type = "Creature — Hero")) shouldBe false
+        }
+        rule("702.124c", "a deck they lead has the colors of both") {
+            val pair = listOf("{R}", "{U}").map { creature(2, 2, cost = it, type = "Legendary Creature — Hero") { keywordAbility(KeywordAbility.partner()) } }
+            CommanderEligibility.identityOf(pair) shouldBe setOf(Color.RED, Color.BLUE)
+        }
+    }
+
+    section("A commander's own rules for its deck") {
+        fun Game.leader(rule: CommanderDeckRule) = creature(2, 2, type = "Legendary Creature — Hero") { commanderDeckRule = rule }.also { register(it) }
+        rule("903.5b", "a creature type may be of any color, and a changeling has every type") {
+            val rule = leader(CommanderDeckRule(offIdentity = Filter.BasicLand or Filter.Any.withSubtype("Angel"))).script.commanderDeckRule!!
+            val cards = listOf(creature(4, 4, type = "Creature — Angel"), creature(1, 1, Keyword.CHANGELING), land("Basic Land — Swamp"), creature(1, 1), land())
+            cards.map(rule::ignoresIdentity) shouldBe listOf(true, true, true, false, false)
+        }
+        rule("903.5a", "a deck of any size isn't a deck of any color") {
+            val angels = Filter.Any.withSubtype("Angel")
+            listOf(CommanderDeckRule(noMaximumSize = true), CommanderDeckRule(noMaximumSize = true, offIdentity = angels), CommanderDeckRule(offIdentity = angels))
+                .map { CommanderEligibility.identityException(leader(it)) } shouldBe listOf(null, "RELAXED", "RELAXED")
         }
     }
 

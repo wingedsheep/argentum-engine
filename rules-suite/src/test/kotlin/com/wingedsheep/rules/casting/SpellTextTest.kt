@@ -247,6 +247,17 @@ class SpellTextTest : RulesTest({
             illegal { you.casts(ambusher) }
             you.resolves(ambusher, paying = "", with = via(AlternativeCostType.SELF_ALTERNATIVE)).onBattlefield shouldBe true
         }
+        rule("601.3b", "flash for an Aura, if it targets the right thing") {
+            val grip = permanent("Enchantment — Aura") {
+                auraTarget = TargetObject(filter = TargetFilter.Creature)
+                conditionalFlash = Conditions.TargetMatchesFilter(Filter.Creature.powerAtLeast(4))
+            }
+            val (small, big) = you.controls(creature(3, 3)) to you.controls(creature(4, 4))
+            legal { you.resolves(grip, small).onBattlefield shouldBe true }
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            illegal { you.casts(grip, small) }
+            you.resolves(grip, big).onBattlefield shouldBe true
+        }
     }
 
     section("Two-faced cards") {

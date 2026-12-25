@@ -74,6 +74,19 @@ class TurnsToComeTest : RulesTest({
             you.does(cell) { Effects.Destroy(it) }
             (prisoner in opponent.battlefield && prisoner.isTapped) shouldBe true
         }
+        rule("702.26a", "phased out until an ability brings it back, not merely until this leaves") {
+            fun cell() = you.controls(enchantment {
+                activatedAbility { cost = Costs.Free; val it = target(TargetFilter.Creature); effect = Effects.PhaseOutUntilLeaves(it, returnsByAbility = true) }
+                activatedAbility { cost = Costs.Free; effect = Effects.PhaseInLinkedToSource() }
+            })
+            fun imprisoned(cell: Obj) = opponent.controls(bear).also { you.activates(cell, it); resolve() }
+            val (open, broken) = cell() to cell()
+            val (freed, lost) = imprisoned(open) to imprisoned(broken)
+            you.does(broken) { Effects.Destroy(it) }
+            you.activates(open, index = 1)
+            resolve()
+            listOf(freed, lost).map { it in opponent.battlefield } shouldBe listOf(true, false)
+        }
     }
 
     section("Extra turns") {
@@ -195,6 +208,16 @@ class TurnsToComeTest : RulesTest({
             you.counters(CounterType.ENERGY) shouldBe 0
             advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
             you.counters(CounterType.ENERGY) shouldBe 1
+        }
+        rule("614.11", "four instead of one, but only the first time each turn, and not in your draw step") {
+            you.controls(replacing(ReplaceDrawWith(Effects.DrawCards(4), appliesTo = EventPattern.DrawEvent(Player.You, firstInDrawStep = DrawStepFirstCard.EXCLUDED, firstOutsideNormalDraw = true))))
+            fun drawn(event: () -> Any?): Int { val before = you.hand.size; event(); return you.hand.size - before }
+            val one = { you.does(Effects.DrawCards(1)) }
+            List(2) { drawn(one) } shouldBe listOf(4, 1)
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            List(2) { drawn(one) } shouldBe listOf(4, 1)
+            drawn { advanceTo(Step.PRECOMBAT_MAIN, whose = you) } shouldBe 1
+            drawn(one) shouldBe 4
         }
     }
 

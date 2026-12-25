@@ -2100,22 +2100,28 @@ class CostCalculator(
             ?.spellSubtypes(casterId, cardDef.characteristicTypeLine.isCreature, ownSubtypes(cardDef)),
         spellId?.let(state.projectedState::crossZoneGrantedCardTypes).orEmpty()
             .mapNotNullTo(mutableSetOf()) { name -> CardType.entries.firstOrNull { it.name == name } },
-        spellStat(state, cardDef.creatureStats?.power, casterId, spellId),
-        spellStat(state, cardDef.creatureStats?.toughness, casterId, spellId),
+        spellStat(state, cardDef.creatureStats?.power, casterId, spellId, power = true),
+        spellStat(state, cardDef.creatureStats?.toughness, casterId, spellId, power = false),
         spellId,
         casterId,
     )
 
-    /** A `*` is worked out for a spell as for a permanent: its defining ability works in every zone (CR 604.3). */
-    private fun spellStat(state: GameState, stat: CharacteristicValue?, casterId: EntityId, spellId: EntityId?): Int? {
+    /**
+     * A `*` is worked out for a spell as for a permanent: its defining ability works in every zone
+     * (CR 604.3). Bonuses that reach the caster's creature spells count too (The Muckslinger Gang).
+     */
+    private fun spellStat(
+        state: GameState, stat: CharacteristicValue?, casterId: EntityId, spellId: EntityId?, power: Boolean
+    ): Int? {
         fun counted(amount: DynamicAmount) =
             dynamicAmountEvaluator.evaluate(state, amount, EffectContext(sourceId = spellId, controllerId = casterId))
-        return when (stat) {
-            null -> null
+        val own = when (stat) {
+            null -> return null
             is CharacteristicValue.Fixed -> stat.value
             is CharacteristicValue.Dynamic -> counted(stat.source)
             is CharacteristicValue.DynamicWithOffset -> counted(stat.source) + stat.offset
         }
+        return own + (spellId?.let { state.projectedState.spellStatBonus(casterId, it, power) } ?: 0)
     }
 
     /** Printed subtypes, and every creature type when the card has Changeling (CR 702.73a). */

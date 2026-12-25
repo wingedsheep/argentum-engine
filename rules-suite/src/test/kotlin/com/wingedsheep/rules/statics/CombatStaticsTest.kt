@@ -227,6 +227,13 @@ class CombatStaticsTest : RulesTest({
             advanceTo(Step.PRECOMBAT_MAIN, you)
             glory.isTapped shouldBe true
         }
+        rule("508.1d", "opponents must attack someone with something", players = 3) {
+            val brute = opponent.controls(vanilla)
+            you.controls(static(OpponentsMustAttackYou(anyDefender = true)))
+            advanceTo(Step.BEGIN_COMBAT, opponent)
+            illegal { attack() }
+            attack(brute, defender = thirdPlayer)
+        }
     }
 
     section("Combat damage") {
@@ -297,6 +304,17 @@ class CombatStaticsTest : RulesTest({
             you.controls(static(NoncombatDamageBonus(2)))
             you.resolves(damageSpell(1), opponent)
             opponent.life shouldBe 17
+        }
+        fact("a noncombat bonus for other sources only, whomever they damage") {
+            val pinger = you.controls(artifact {
+                staticAbility { ability = NoncombatDamageBonus(2, excludeSelf = true, opponentsOnly = false) }
+                activatedAbility { cost = Costs.Free; val it = target(Targets.Any); effect = Effects.DealDamage(1, it) }
+            })
+            you.activates(pinger, opponent)
+            resolve()
+            opponent.life shouldBe 19
+            you.resolves(damageSpell(1), you)
+            you.life shouldBe 17
         }
     }
 })

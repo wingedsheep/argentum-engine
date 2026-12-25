@@ -76,5 +76,21 @@ class IfYouDoTest : RulesTest({
                 you.life shouldBe life
             }
         }
+        rule("701.6a", "an ability was countered") {
+            for ((counters, gained) in listOf(true to 0, false to 5)) {
+                val before = you.life
+                you.activates(you.controls(artifact { activatedAbility { cost = Costs.Free; effect = gainLife(5) } }))
+                you.resolves(instant {
+                    target(TargetFilter.SpellOrAbilityOnStack)
+                    effect = Effects.IfYouDo(
+                        Effects.If(Conditions.YouControl(if (counters) Filter.Artifact else Filter.Land), Effects.CounterAbility()),
+                        Effects.LoseLife(1, EffectTarget.PlayerRef(Player.EachOpponent)),
+                        successCriterion = SuccessCriterion.Performed(Action.COUNTERED_ABILITY),
+                    )
+                }, obj(state.stack.last()))
+                you.life - before shouldBe gained
+                opponent.life shouldBe 19
+            }
+        }
     }
 })

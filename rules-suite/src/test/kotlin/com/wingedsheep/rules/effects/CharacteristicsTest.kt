@@ -395,5 +395,16 @@ class CharacteristicsTest : RulesTest({
             attack(musician)
             illegal { block(wall to musician) }
         }
+        fact("a keyword it keeps perpetually, wherever it goes") {
+            val (forever, now) = List(2) { you.controls(creature(1, 1)) }
+            you.does(forever) { Effects.GrantKeywordPerpetually(Keyword.FLYING, it) }
+            you.does(now) { Effects.GrantKeyword(Keyword.FLYING, it, Duration.Permanent) }
+            listOf(forever, now).map { it has Keyword.FLYING } shouldBe listOf(true, true)
+            for (bird in listOf(forever, now)) {
+                you.does(bird) { Effects.ReturnToHand(it) }
+                you.resolves(bird)
+            }
+            listOf(forever, now).map { it has Keyword.FLYING } shouldBe listOf(true, false)
+        }
     }
 })

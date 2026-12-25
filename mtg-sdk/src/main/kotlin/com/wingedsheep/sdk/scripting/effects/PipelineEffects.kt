@@ -158,7 +158,9 @@ sealed interface CardSource {
         val filter: GameObjectFilter = GameObjectFilter.Companion.Any,
         val excludeSacrificedThisWay: Boolean = false,
         /** Restrict a stack gather to spells (true) or activated and triggered abilities (false). */
-        val stackSpells: Boolean? = null
+        val stackSpells: Boolean? = null,
+        /** For a stack gather, "all **other** …": leaves out the spell or ability that is resolving (Ulalek). */
+        val excludeResolving: Boolean = false
     ) : CardSource {
         override val description: String = buildString {
             // The battlefield is not anyone's zone: its cards are permanents a player controls.
@@ -166,6 +168,7 @@ sealed interface CardSource {
             if (scope != null) append(filter.permanentNounPhrase(plural = true, scope))
             else append("${cardsPhrase(filter)} in ${player.possessive} ${zone.noun}")
             if (excludeSacrificedThisWay) append(" other than one sacrificed this way")
+            if (excludeResolving) append(" other than this")
         }
     }
 

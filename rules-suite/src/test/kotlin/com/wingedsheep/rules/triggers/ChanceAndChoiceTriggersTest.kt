@@ -33,6 +33,12 @@ class ChanceAndChoiceTriggersTest : RulesTest({
             repeat(2) { you.holds(land()) }
             you.does(Effects.Pipeline { discard(chooseRandom(1, gather(Zone.HAND))) })
         }
+        fact("whenever a die shows its highest number, whatever is added to it") {
+            you.controls(enchantment { countsEach(Triggers.you.rollsDie(highestNatural = true)) })
+            you.does(Effects.RollDice(Amount.Fixed(20), sides = 2, modifier = Amount.Fixed(1)))
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe driver.events.filterIsInstance<DieRolledEvent>().count { it.natural == 2 }
+        }
     }
 
     section("Votes") {

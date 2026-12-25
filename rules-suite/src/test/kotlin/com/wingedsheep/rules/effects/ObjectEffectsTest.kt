@@ -231,6 +231,14 @@ class ObjectEffectsTest : RulesTest({
             if (decision != null) choose(bear)
             bear.power shouldBe 3
         }
+        fact("moved at random onto another creature, without asking") {
+            val bears = List(3) { you.controls(creature(1, 1)) }
+            val sword = you.controls(equipment { staticAbility { ability = ModifyStats(2, 0) } })
+            you.does(sword, bears[0]) { e, c -> Effects.AttachTargetEquipmentToCreature(e, c) }
+            you.does(sword) { Effects.AttachToChosenHost(it, random = true) }
+            decision shouldBe null
+            (bears[0].power to bears.sumOf { it.power!! }) shouldBe (1 to 5)
+        }
     }
 
     section("Tokens") {

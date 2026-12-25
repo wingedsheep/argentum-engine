@@ -357,6 +357,15 @@ class StateFilterTest : RulesTest({
             matching(It.WasCast(nthSpellThisTurn = 2)) shouldBe setOf(plain)
             matching(It.HasSingleTarget) shouldBe setOf(bolt)
         }
+        fact("a spell with targets, however many") {
+            val bears = List(2) { opponent.controls(creature(1, 1)) }
+            val volley = you.casts(instant { targets(TargetFilter.Creature, count = 2); effect = gainLife() }, *bears.toTypedArray())
+            val plain = you.casts(spell(gainLife()))
+            matching(It.HasTargets) shouldBe setOf(volley)
+            val counter = targeting(TargetFilter.SpellOrAbilityOnStack.withTargets()) { Effects.Nothing }
+            illegal { you.casts(counter, plain) }
+            you.casts(counter, volley)
+        }
         fact("exiled by you, or with this permanent") {
             val lens = you.resolves(artifact {
                 triggeredAbility {

@@ -224,5 +224,14 @@ class CopyDetailsTest : RulesTest({
             you.does(Effects.CreateTreasure(2))
             you.tokens.size shouldBe 4
         }
+        rule("111.4", "a land creature, which taps for mana if its land type says so") {
+            you.does(Effects.CreateToken(1, 1, colors = setOf(Color.GREEN), creatureTypes = setOf("Forest", "Dryad"), landToken = true))
+            val dryad = you.tokens.single()
+            matching(Filter.Creature and Filter.Land) shouldBe setOf(dryad)
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            advanceTo(Step.PRECOMBAT_MAIN, whose = you)
+            you.activates(dryad)
+            you.pool.green shouldBe 1
+        }
     }
 })

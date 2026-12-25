@@ -486,6 +486,16 @@ class ProjectedState(
         }
     }
 
+    /**
+     * The part of the bonus [casterId]'s spells get, for what looks at the spell [spellId] is becoming
+     * while it may still sit in the zone it is cast from. The spell-side twin of [spellSubtypes].
+     */
+    internal fun spellStatBonus(casterId: EntityId, spellId: EntityId, power: Boolean): Int =
+        outsideStats.sumOf {
+            if (it.playerId != casterId || !it.includeControlledSpells || !it.eligible(baseState, spellId)) 0
+            else if (power) it.power else it.toughness
+        }
+
     private fun creatureStatOutsideBattlefield(entityId: EntityId, power: Boolean): Int? {
         if (creatureStatBonus(entityId, power) == 0) return null
         // The same calculation as target predicates, including characteristic-defining abilities,
