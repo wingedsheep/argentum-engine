@@ -84,6 +84,14 @@ class UpkeepKeywordsTest : RulesTest({
             resolve()
             paid.onBattlefield shouldBe true
         }
+        rule("701.21a", "can't sacrifice it once someone else controls it") {
+            val goblin = you.resolves(creature(2, 1) { echo(ManaCost.parse("{2}")) })
+            advanceTo(Step.UPKEEP, opponent)
+            advanceTo(Step.UPKEEP, you)
+            opponent.does(goblin) { Effects.GainControl(it) }
+            resolve()
+            (goblin.controller to goblin.onBattlefield) shouldBe (opponent to true)
+        }
     }
 
     keyword(Keyword.LEVEL_UP) {

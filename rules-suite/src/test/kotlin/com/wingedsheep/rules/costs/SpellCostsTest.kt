@@ -191,6 +191,16 @@ class SpellCostsTest : RulesTest({
             you.resolves(costing(Costs.additional.OthersGainLife(3)))
             (you.life to opponent.life) shouldBe (21 to 23)
         }
+        rule("101.2", "any number of permanents, but only of the right kind and none that can't be sacrificed for it") {
+            val any = Costs.additional.SacrificePermanents(Filter.Creature, minCount = 1)
+            val (rock, bear) = you.controls(artifact()) to you.controls(creature(1, 1))
+            illegal { you.casts(costing(any)) { copy(additionalCostPayment = costs(choosing = listOf(rock))) } }
+            val sworn = you.controls(static(CantBeSacrificed(GroupFilter(Filter.Creature), CantBeSacrificed.Scope.CASTING_AND_ACTIVATION_COSTS)))
+            illegal { you.casts(costing(any)) { copy(additionalCostPayment = costs(choosing = listOf(bear))) } }
+            you.does(sworn) { Effects.Destroy(it) }
+            you.casts(costing(any)) { copy(additionalCostPayment = costs(choosing = listOf(bear))) }
+            bear.inGraveyard shouldBe true
+        }
     }
 
     section("When a spell may be cast") {

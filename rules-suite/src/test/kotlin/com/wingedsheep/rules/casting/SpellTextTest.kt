@@ -119,6 +119,13 @@ class SpellTextTest : RulesTest({
             you.resolves(spell(Effects.GainLife(DynamicAmounts.totalManaValueOfSpellsCastThisTurn(excludeSelf = true)), "{1}"), paying = "{1}")
             you.life shouldBe 23
         }
+        rule("701.24a", "or shuffles itself away after a search, which is two shuffles") {
+            you.controls(enchantment { countsEach(Triggers.you.shufflesLibrary()) })
+            you.resolves(sorcery { effect = Patterns.Library.searchLibrary(Filter.Planeswalker); selfShuffleIntoLibrary() })
+            if (decision != null) choose()
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 2
+        }
     }
 
     section("Instead, if another cost was paid") {

@@ -101,6 +101,17 @@ class ZoneReplacementTest : RulesTest({
             you.does(Effects.DestroyAll(Filter.Creature))
             (two.map { it.zone } to you.life) shouldBe (listOf(Zone.EXILE, Zone.EXILE) to 22)
         }
+        rule("616.1", "creatures that die together with what exiles them, itself among them") {
+            you.controls(creature(3, 4) {
+                replacementEffect(RedirectZoneChangeWith(Zone.EXILE, additionalEffect = Effects.CreateToken(2, 2, creatureTypes = setOf("Zombie")), selfOnly = false,
+                    appliesTo = EventPattern.ZoneChangeEvent(filter = Filter.Creature.opponentControls().nontoken(), from = Zone.BATTLEFIELD, to = Zone.GRAVEYARD)))
+            })
+            val bears = List(3) { opponent.controls(creature(2, 2)) }
+            you.does(Effects.DestroyAll(Filter.Creature))
+            resolve()
+            bears.map { it.zone }.toSet() shouldBe setOf(Zone.EXILE)
+            you.tokens.size shouldBe 3
+        }
     }
 
     section("Itself") {

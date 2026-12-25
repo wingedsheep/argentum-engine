@@ -99,6 +99,28 @@ class TurnsToComeTest : RulesTest({
             resolve()
             listOf(freed, lost).map { it in opponent.battlefield } shouldBe listOf(true, false)
         }
+        rule("614.10a", "the next two combat phases, when told to skip the next one twice") {
+            repeat(2) { you.does(opponent) { Effects.SkipNextStepOrPhase(TurnPart.COMBAT_PHASE, it) } }
+            you.controls(enchantment { countsEach(Triggers.anOpponent.beginningOf(Step.BEGIN_COMBAT)) })
+            for (combats in listOf(0, 0, 1)) {
+                advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+                advanceTo(Step.POSTCOMBAT_MAIN)
+                you.counters(CounterType.ENERGY) shouldBe combats
+                advanceTo(Step.PRECOMBAT_MAIN, whose = you)
+            }
+        }
+        rule("514.2", "ends with the turn: a creature saddled by an effect, and one more counter wherever counters go") {
+            val mount = you.controls(creature(3, 3) { countsEach(Triggers.self.becomesSaddled()) })
+            val counter: (EffectTarget) -> Effect = { Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, it) }
+            you.does(mount) { Effects.BecomeSaddled(it) then Effects.GrantCounterPlacementModifier() }
+            you.does(mount, counter)
+            mount.stats shouldBe (5 to 5)
+            matching(Filter.Creature.saddled()) shouldBe setOf(mount)
+            advanceTo(Step.UPKEEP)
+            matching(Filter.Creature.saddled()) shouldBe emptySet()
+            you.does(mount, counter)
+            mount.stats shouldBe (6 to 6)
+        }
     }
 
     section("Extra turns") {

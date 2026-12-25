@@ -116,7 +116,7 @@ class CantBeatsCanTest : RulesTest({
             val fodder = you.controls(pawn)
             for (cost in listOf(Costs.additional.SacrificePermanent(creatures), Costs.additional.SacrificePermanents(creatures, minCount = 1))) {
                 val feast = you.holds(instant(text = { additionalCost(cost) }) { effect = gainLife() })
-                illegal { you.casts(feast) { copy(additionalCostPayment = costs(sacrificing = listOf(fodder))) } }
+                illegal { you.casts(feast) { copy(additionalCostPayment = costs(sacrificing = listOf(fodder), choosing = listOf(fodder))) } }
             }
         }
         rule("101.2", "to emerge") {

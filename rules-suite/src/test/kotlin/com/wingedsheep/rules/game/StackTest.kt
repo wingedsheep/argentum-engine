@@ -122,6 +122,20 @@ class StackTest : RulesTest({
             resolve()
             you.life shouldBe 21
         }
+        rule("608.2b", "nothing, if what its words ask of the target is no longer so") {
+            val cat = you.controls(creature(2, 2))
+            val fight = targeting(TargetFilter(Filter.Creature.powerAtLeast(2))) { Effects.Destroy(it) }
+            opponent.casts(fight, cat)
+            you.does(cat) { Effects.ModifyStats(-1, 0, it) }
+            resolve()
+            cat.onBattlefield shouldBe true
+        }
+        rule("115.1", "on the battlefield or in a graveyard, both from the same words") {
+            val either = TargetFilter.Creature.or(TargetFilter.CreatureInGraveyard)
+            val (bear, corpse, rock) = Triple(opponent.controls(creature(2, 2)), opponent.hasInGraveyard(creature(1, 1)), opponent.controls(artifact()))
+            illegal { you.casts(targeting(either) { Effects.Exile(it) }, rock) }
+            listOf(bear, corpse).forEach { you.resolves(targeting(either) { Effects.Exile(it) }, it).inGraveyard shouldBe true; it.zone shouldBe Zone.EXILE }
+        }
     }
 
     section("Abilities") {
@@ -167,6 +181,17 @@ class StackTest : RulesTest({
             opponent.does(bear) { Effects.Destroy(it) }
             resolve()
             you.life shouldBe 20
+        }
+        rule("608.2h", "of a creature that no longer is one deal no damage by its power") {
+            val giant = you.controls(creature(4, 4) { activatedAbility {
+                cost = Costs.Free
+                val it = target(com.wingedsheep.sdk.dsl.Targets.Player)
+                effect = Effects.DealDamage(DynamicAmounts.sourcePower(), it)
+            } })
+            you.activates(giant, opponent)
+            you.does(giant) { Effects.BecomeArtifact(it) }
+            resolve()
+            (opponent.life to giant.isCreature) shouldBe (20 to false)
         }
     }
 })

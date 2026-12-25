@@ -164,6 +164,14 @@ class CardFramesTest : RulesTest({
             yes()
             siege.zone shouldBe Zone.EXILE
         }
+        rule("506.4c", "that is gone takes no damage from attackers nobody blocked, and neither does its protector") {
+            val siege = you.resolves(permanent("Battle — Siege") { startingDefense = 5 })
+            val raider = you.controls(creature(2, 2))
+            attack(raider, defender = siege)
+            opponent.does(siege) { Effects.ReturnToHand(it) }
+            combatDamage()
+            (you.life to opponent.life) shouldBe (20 to 20)
+        }
     }
 
     section("Planeswalker") {
