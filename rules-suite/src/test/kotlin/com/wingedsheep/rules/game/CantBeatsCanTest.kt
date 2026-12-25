@@ -4,24 +4,24 @@ import com.wingedsheep.engine.core.*
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.rules.support.Target as Aim
 import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.core.Format
 import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
-import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.costs.*
 import com.wingedsheep.sdk.scripting.effects.*
 import com.wingedsheep.sdk.scripting.events.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
 import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
-import com.wingedsheep.sdk.dsl.Targets
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
-import com.wingedsheep.sdk.core.Format
-import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
-import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 
 /** "Can't" beats "can" (CR 101.2) by whatever route something is attempted: every route is tried against each prohibition. */
 class CantBeatsCanTest : RulesTest({
@@ -194,6 +194,14 @@ class CantBeatsCanTest : RulesTest({
             you.holds(instant(text = { triggeredAbility { trigger = Triggers.self.isDiscarded(); effect = gainLife() } }) { effect = gainLife(5) })
             you.does(Effects.Discard(1))
             you.life shouldBe 20
+        }
+        rule("119.8", "a player who can't pay life can still pay a Phyrexian symbol with mana") {
+            val card = you.holds(instant("{B/P}") { effect = gainLife(3) })
+            val withLife: CastSpell.() -> CastSpell = { copy(paymentStrategy = PaymentStrategy.Explicit(emptyList(), phyrexianLifePayments = listOf(Color.BLACK))) }
+            legal { you.casts(card, paying = "", with = withLife) }
+            opponent.controls(static(PlayersCantPayLifeForCosts()))
+            illegal { you.casts(card, paying = "", with = withLife) }
+            you.casts(card, paying = "{B}")
         }
     }
 })

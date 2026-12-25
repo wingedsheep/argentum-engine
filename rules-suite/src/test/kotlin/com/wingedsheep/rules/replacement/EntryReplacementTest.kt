@@ -4,23 +4,23 @@ import com.wingedsheep.engine.core.*
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
-import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.costs.*
 import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.events.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
 import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
-import com.wingedsheep.sdk.dsl.Targets
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
-import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
-import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
-import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 
 /** Replacement effects that change how, or as what, a permanent enters the battlefield. */
 class EntryReplacementTest : RulesTest({
@@ -59,6 +59,14 @@ class EntryReplacementTest : RulesTest({
             choose(fuel[0], fuel[1])
             eater.counters() shouldBe 2
             fuel.map { it.zone } shouldBe listOf(Zone.EXILE, Zone.EXILE, Zone.GRAVEYARD)
+        }
+        rule("508.4", "tapped and attacking, tokens included") {
+            you.controls(replacing(PermanentsEnterTapped(entering(creatures.youControl()), attackDefender = EnteringAttackDefender.CONTROLLER_CHOOSES)))
+            attack(you.controls(bear))
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Elf")))
+            you.tokens.single().isTapped shouldBe true
+            combatDamage()
+            opponent.life shouldBe 17
         }
     }
 
@@ -146,6 +154,18 @@ class EntryReplacementTest : RulesTest({
             choose(taken, plain, relic)
             listOf(taken, spared, sin).map { it.counters() } shouldBe listOf(0, 2, 6)
             relic.counters(CounterType.CHARGE) shouldBe 0
+        }
+        rule("707.5", "it may be a copy, only while something is true, and never of itself") {
+            val giant = opponent.controls(creature(6, 6))
+            val raider = you.hasInGraveyard(creature(2, 2) { replacementEffect(EntersAsCopy(optional = true, condition = Conditions.YouAttackedThisTurn)) })
+            you.does(raider) { Effects.PutOntoBattlefield(it) }
+            (decision to raider.stats) shouldBe (null to (2 to 2))
+            you.does(raider) { Effects.Destroy(it) }
+            attack(you.controls(bear))
+            you.does(raider) { Effects.PutOntoBattlefield(it) }
+            pending<SelectCardsDecision>().options shouldNotContain raider.id
+            choose(giant)
+            raider.stats shouldBe (6 to 6)
         }
     }
 

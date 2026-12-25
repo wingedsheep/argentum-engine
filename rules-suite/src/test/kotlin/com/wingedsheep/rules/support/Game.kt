@@ -233,13 +233,25 @@ class Game(
             val once = List(used.size) { used.first() }.takeIf { used.size > 1 }
             val itself = (action as? CastSpell)?.let { used.drop(1) + it.cardId }?.takeIf { it != used }
             fun accepts(ids: List<EntityId>) = refusal(with(action, paying.replace(paid, ids))) == null
+            val wrongKind = notOfferedToPay(action, used.first())
             when {
+                wrongKind.any { pays(it, with(action, paying.replace(paid, used.drop(1) + it))) } -> "what the cost doesn't ask for"
                 accepts(twice) -> "the same thing once too often"
                 once != null && accepts(once) -> "the same thing every time"
                 itself != null && accepts(itself) -> "the very card it is cast from"
                 else -> "what an opponent has".takeIf { opponentsCopyOf(used.first(), action.playerId)?.let { pays(it, with(action, paying.replace(paid, used.drop(1) + it))) } == true }
             }.also { driver.replaceState(before) }
         }
+    }
+
+    /** What the player has in the same place as [paid], but isn't offered to pay the cost of [action] with. */
+    private fun notOfferedToPay(action: GameAction, paid: EntityId): List<EntityId> {
+        val offers = driver.legalActions(action.playerId).filter { move(it.action) == move(action) }.mapNotNull { it.additionalCostInfo }
+        val offered = offers.flatMap { listOf(it) + it.alsoRequired }
+            .flatMap { it.validSacrificeTargets + it.validTapTargets + it.validDiscardTargets + it.validBounceTargets + it.validExileTargets }
+        if (paid !in offered) return emptyList()
+        val place = zoneOf(paid) ?: return emptyList()
+        return state.getZone(place).filter { it !in offered && (place.zoneType != Zone.BATTLEFIELD || state.projectedState.getController(it) == action.playerId) }
     }
 
     /** Whether [action] can be taken and something happens to [theirs]; the engine may also ignore it and pay another way. */

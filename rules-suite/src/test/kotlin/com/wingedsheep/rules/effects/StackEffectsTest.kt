@@ -360,6 +360,18 @@ class StackEffectsTest : RulesTest({
             resolve()
             listOf(first, second, third).map { it.damage } shouldBe listOf(2, 0, 2)
         }
+        rule("707.10", "no copies at all when the count is zero") {
+            you.controls(enchantment { triggeredAbility {
+                trigger = Triggers.you.casts(Filter.InstantOrSorcery)
+                effect = Effects.CopyTargetSpell(EffectTarget.TriggeringEntity, copies = DynamicAmounts.spellsCastThisTurn(filter = Filter.InstantOrSorcery, beforeTriggeringSpell = true))
+            } })
+            you.casts(spell(gainLife()))
+            resolve()
+            you.life shouldBe 21
+            you.casts(spell(gainLife()))
+            resolve()
+            you.life shouldBe 23
+        }
     }
 
     section("Retargeting") {

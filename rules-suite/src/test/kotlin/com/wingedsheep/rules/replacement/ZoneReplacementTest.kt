@@ -128,5 +128,20 @@ class ZoneReplacementTest : RulesTest({
             nexus.zone shouldBe Zone.EXILE
             you.life shouldBe 21
         }
+        rule("614.1a", "onto the battlefield if an opponent makes you discard it, but not if you do") {
+            val golem = creature(3, 3) {
+                replacementEffect(RedirectZoneChange(
+                    newDestination = Zone.BATTLEFIELD, selfOnly = true, requiredCause = ZoneChangeCause.DiscardedByOpponentEffect,
+                    appliesTo = EventPattern.ZoneChangeEvent(filter = Filter.Any, from = Zone.HAND, to = Zone.GRAVEYARD),
+                ))
+            }
+            you.does(Patterns.Hand.discardHand())
+            val mine = you.holds(golem)
+            you.does(Patterns.Hand.discardHand())
+            mine.inGraveyard shouldBe true
+            val forced = you.holds(golem)
+            opponent.does(you) { Effects.Discard(1, it) }
+            forced.onBattlefield shouldBe true
+        }
     }
 })

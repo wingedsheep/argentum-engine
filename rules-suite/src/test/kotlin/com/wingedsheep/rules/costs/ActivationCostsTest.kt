@@ -107,6 +107,34 @@ class ActivationCostsTest : RulesTest({
             you.activates(rock, paying = "{3}")
             gained()
         }
+        fact("any number of its counters, none included, but not more than it has") {
+            val battery = you.controls(artifact {
+                activatedAbility { cost = Costs.RemoveXCounters(counterType = CounterType.CHARGE, self = true); effect = Effects.GainLife(DynamicAmounts.xValue() + 1) }
+            }).withCounters(CounterType.CHARGE, 2)
+            illegal { you.activates(battery) { copy(xValue = 3) } }
+            you.activates(battery) { copy(xValue = 0) }
+            gained(1)
+            you.activates(battery) { copy(xValue = 2) }
+            gained(4)
+            battery.counters(CounterType.CHARGE) shouldBe 0
+        }
+        rule("708.2a", "nothing that is printed on it, while it is face down") {
+            val spy = you.controls(creature(2, 2) { keywordAbility(KeywordAbility.morph("{5}")); gainsLifeFor(Costs.Free) })
+            legal { you.activates(spy) }
+            you.does(spy) { Effects.TurnFaceDown(it) }
+            illegal { you.activates(spy) }
+        }
+        rule("613.7", "an ability it was given goes with the rest when it loses all abilities, and comes back after") {
+            val bear = you.controls(creature(1, 1))
+            you.does(bear) { Effects.GrantActivatedAbility(grantedActivatedAbility { cost = Costs.Free; effect = gainLife() }, it, Duration.Permanent) }
+            you.activates(bear)
+            gained()
+            you.does(bear) { Effects.RemoveAllAbilities(it) }
+            illegal { you.activates(bear) }
+            advanceToNextTurn()
+            you.activates(bear)
+            gained(2)
+        }
     }
 
     section("Life, mana and the library") {
@@ -140,6 +168,13 @@ class ActivationCostsTest : RulesTest({
             you.resolves(spell(Effects.GetEnergy(3)))
             you.activates(reactor)
             you.counters(CounterType.ENERGY) shouldBe 1
+        }
+        rule("107.4f", "a Phyrexian symbol is mana or 2 life, if you may pay it") {
+            val souleater = you.controls(engine(Costs.Mana("{W/P}")))
+            you.activates(souleater, paying = "{W}")
+            gained()
+            you.activates(souleater)
+            gained(1 - 2 + 1)
         }
     }
 
@@ -300,6 +335,15 @@ class ActivationCostsTest : RulesTest({
             chooseOption("Elf")
             you.activates(killer, index = 1)
             gained()
+        }
+        fact("exiling a spell of yours, which then doesn't resolve") {
+            val elemental = you.controls(engine(Costs.ExileSpellYouControl(filter = Filter.InstantOrSorcery)))
+            val spell = you.casts(spell(gainLife(7)))
+            val theirs = opponent.casts(spell(Effects.Nothing))
+            illegal { you.activates(elemental) { copy(costPayment = costs(exiling = listOf(theirs))) } }
+            you.activates(elemental) { copy(costPayment = costs(exiling = listOf(spell))) }
+            gained()
+            spell.zone shouldBe Zone.EXILE
         }
     }
 

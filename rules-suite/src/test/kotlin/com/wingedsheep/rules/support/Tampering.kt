@@ -3,6 +3,7 @@ package com.wingedsheep.rules.support
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.player.CantCastSpellsComponent
+import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.EntityId
@@ -94,8 +95,26 @@ internal fun Game.forgeries(action: GameAction): List<Pair<String, GameAction>> 
                     answer("a number too low", given.copy(number = it.minValue - 1))
                     answer("a number too high", given.copy(number = it.maxValue + 1))
                 }
-                is ModesChosenResponse -> answer("a mode that isn't there", given.copy(selectedModes = given.selectedModes + -1))
-                is TargetsResponse -> answer("a target that isn't there", given.copy(selectedTargets = given.selectedTargets + (0 to listOf(nobody))))
+                is ModesChosenResponse -> {
+                    answer("a mode that isn't there", given.copy(selectedModes = given.selectedModes + -1))
+                    given.selectedModes.firstOrNull()?.let { mode -> answer("too many modes", given.copy(selectedModes = List((asked as ChooseModeDecision).maxModes + 1) { mode })) }
+                }
+                is TargetsResponse -> {
+                    answer("a target that isn't there", given.copy(selectedTargets = given.selectedTargets + (0 to listOf(nobody))))
+                    (asked as ChooseTargetsDecision).targetRequirements.forEach { wanted ->
+                        fun targets(what: String, ids: List<EntityId>) = answer(what, given.copy(selectedTargets = given.selectedTargets + (wanted.index to ids)))
+                        val chosen = given.selectedTargets[wanted.index].orEmpty()
+                        val legal = asked.legalTargetsFor(wanted.index, given.selectedTargets)
+                        if (chosen.isNotEmpty() && chosen.size < wanted.maxTargets) targets("the same target twice", chosen + chosen.first())
+                        if (wanted.minTargets > 0) targets("too few targets", chosen.take(wanted.minTargets - 1))
+                        if (legal.size > wanted.maxTargets) targets("too many targets", legal.take(wanted.maxTargets + 1))
+                    }
+                }
+                is ColorChosenResponse -> (asked as ChooseColorDecision).let {
+                    (Color.entries - it.availableColors).firstOrNull()?.let { color -> answer("a color that isn't offered", given.copy(color = color, colors = if (given.colors.isEmpty()) given.colors else listOf(color))) }
+                    if (it.minColors > 1) answer("too few colors", given.copy(colors = given.colors.take(it.minColors - 1)))
+                }
+                is YesNoResponse -> if (!(asked as YesNoDecision).yesAvailable) answer("yes to what can't be done", given.copy(choice = true))
                 is CardsSelectedResponse -> {
                     answer("a card that isn't there", given.copy(selectedCards = given.selectedCards + nobody))
                     given.selectedCards.firstOrNull()?.let { answer("the same card twice", given.copy(selectedCards = given.selectedCards + it)) }

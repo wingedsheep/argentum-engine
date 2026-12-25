@@ -4,22 +4,22 @@ import com.wingedsheep.engine.core.*
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
-import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.costs.*
 import com.wingedsheep.sdk.scripting.effects.*
 import com.wingedsheep.sdk.scripting.events.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
 import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
-import com.wingedsheep.sdk.dsl.Targets
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
-import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
-import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 
 /** The narrower forms a trigger comes in: "one or more", "for the first time each turn", "exactly", "another", "from". */
 class TriggerFormsTest : RulesTest({
@@ -324,6 +324,11 @@ class TriggerFormsTest : RulesTest({
             you.life shouldBe 20
             you.does(you.controls(creature(1, 1))) { Effects.Destroy(it) }
             you.life shouldBe 21
+            // Nor does it see itself die.
+            you.does(you.controls(creature(2, 2) {
+                triggeredAbility { trigger = Triggers.a(mine).dies(); triggerZones = setOf(Zone.GRAVEYARD); effect = gainLife(5) }
+            })) { Effects.Destroy(it) }
+            you.life shouldBe 22
         }
         rule("400.7", "a card is sacrificed or cycled, but not when the same card is lost another way later") {
             you.controls(enchantment { countsEach(Triggers.you.sacrifices(creatures)); countsEach(Triggers.you.cycles()) })
@@ -352,6 +357,49 @@ class TriggerFormsTest : RulesTest({
             you.life shouldBe 20
             you.holds(card)
             you.does(Patterns.Hand.discardHand())
+            you.life shouldBe 21
+        }
+        fact("another creature is blocked, not itself") {
+            val chief = you.controls(creature(2, 2) { countsEach(Triggers.another(mine).becomesBlocked()) })
+            val grunt = you.controls(bear)
+            val walls = List(2) { opponent.controls(creature(0, 9)) }
+            attack(chief, grunt)
+            block(walls[0] to chief, walls[1] to grunt)
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
+        fact("another player gains control of it, and its old controller still gets the ability") {
+            val thief = you.controls(creature(2, 2) { countsEach(Triggers.a().controlChanges(ControlChangeDirection.LOST, toOpponent = true)) })
+            opponent.does(thief) { Effects.GainControl(it) }
+            (you.counters(CounterType.ENERGY) to opponent.counters(CounterType.ENERGY)) shouldBe (1 to 0)
+        }
+        fact("this card is discarded, not another one while it is on the battlefield") {
+            val skeleton = creature(2, 2) { triggeredAbility { trigger = Triggers.self.isDiscarded(); effect = gainLife() } }
+            you.controls(skeleton)
+            you.holds(land())
+            you.does(Patterns.Hand.discardHand())
+            you.life shouldBe 20
+            you.holds(skeleton)
+            you.does(Patterns.Hand.discardHand())
+            you.life shouldBe 21
+        }
+        fact("you discard, but an ability that works on the battlefield doesn't see its own card cycled") {
+            you.takes { CycleCard(it, you.holds(creature(1, 1) {
+                keywordAbility(KeywordAbility.cycling("{0}"))
+                countsEach(Triggers.you.discards(batch = true))
+            }).id) }
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 0
+        }
+        fact("this card returns from the graveyard to your hand, once, even if it is discarded right after") {
+            val lizard = you.hasInGraveyard(creature(2, 3) {
+                triggeredAbility { triggerZone = Zone.GRAVEYARD; trigger = Triggers.self.changesZone(from = Zone.GRAVEYARD, to = Zone.HAND); effect = gainLife() }
+            })
+            you.does(Patterns.Hand.discardHand())
+            you.does(lizard) { Effects.ReturnToHand(it) then Patterns.Hand.discardHand() }
+            (you.life to lizard.zone) shouldBe (21 to Zone.GRAVEYARD)
+            opponent.controls(static(LoseAllAbilities.cardsInGraveyards()))
+            you.does(lizard) { Effects.ReturnToHand(it) }
             you.life shouldBe 21
         }
     }
