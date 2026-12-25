@@ -144,12 +144,14 @@ internal class CombatDamageManager(
     /**
      * Fix the assignment of every blocked attacker that assigns its combat damage as though it
      * weren't blocked with no choice left to make: all of it to what it's attacking (CR 510.1b).
+     * One that may divide its damage freely still has that choice, as it would unblocked.
      */
     private fun assignRequiredAsUnblocked(state: GameState, firstStrike: Boolean): GameState {
         val projected = state.projectedState
         return state.findEntitiesWith<AttackingComponent>().fold(state) { current, (attackerId, attacking) ->
             val damage = undecidedBlockedDamage(state, projected, attackerId, firstStrike)
-            if (damage == null || unblockedAssignment(state, projected, attackerId) != UnblockedAssignment.REQUIRED) current
+            if (damage == null || unblockedAssignment(state, projected, attackerId) != UnblockedAssignment.REQUIRED ||
+                freeDivisionTargets(state, projected, attackerId, attacking).size > 1) current
             else current.updateEntity(attackerId) {
                 it.with(DamageAssignmentComponent(mapOf(attacking.defenderId to damage)))
             }
@@ -179,6 +181,42 @@ internal class CombatDamageManager(
     // face-up source's battlefield-scoped one, or by an effect; the helper handles all of them.
     private fun unblockedAssignment(state: GameState, projected: ProjectedState, attackerId: EntityId) =
         CombatDamageUtils.assignsAsThoughUnblocked(state, projected, attackerId, cardRegistry, predicateEvaluator)
+
+    /**
+     * What an attacker with [DivideCombatDamageFreely] (Butcher Orgg) may divide its combat damage
+     * among: what it's attacking and any number of creatures the defending player controls, whether
+     * or not they block it. Empty when it can't divide freely.
+     */
+    private fun freeDivisionTargets(
+        state: GameState,
+        projected: ProjectedState,
+        attackerId: EntityId,
+        attacking: AttackingComponent,
+    ): List<EntityId> {
+        val attacker = state.getEntity(attackerId) ?: return emptyList()
+        // CR 708.2a: a face-down permanent has no abilities, so it can't divide freely.
+        if (attacker.has<FaceDownComponent>()) return emptyList()
+        val cardDef = state.functioningCardDefinition(attackerId, cardRegistry) ?: return emptyList()
+        if (cardDef.staticAbilities.none { it is DivideCombatDamageFreely }) return emptyList()
+
+        // CR 509.1h / 510.1c: a creature that was blocked but has no creatures still blocking it
+        // assigns no combat damage, so there is nothing to divide — unless it assigns as though it
+        // weren't blocked. BlockedComponent outlives the blockers, so that is distinct from never
+        // having been blocked.
+        val blockers = attacker.get<BlockedComponent>()?.blockerIds
+        if (blockers != null && blockers.none { it in state.getBattlefield() } &&
+            unblockedAssignment(state, projected, attackerId) != UnblockedAssignment.REQUIRED
+        ) return emptyList()
+
+        // "Creatures they control" means the defending player's (CR 508.5): for a battle, its
+        // protector's, not its controller's. An attacker whose planeswalker or battle left
+        // combat has only those creatures to divide among (CR 506.4c).
+        val defendingPlayer = CombatDefenders.defendingPlayerOf(state, attacking.defenderId)
+        val creatures = state.getBattlefield().filter { entityId ->
+            projected.getController(entityId) == defendingPlayer && projected.isCreature(entityId)
+        }
+        return if (AttackedPermanents.hasLiveTarget(state, attacking)) creatures + attacking.defenderId else creatures
+    }
 
     private fun assignAndDealCombatDamage(state: GameState, firstStrike: Boolean): ExecutionResult {
         val projected = state.projectedState
@@ -279,12 +317,6 @@ internal class CombatDamageManager(
         for ((attackerId, attackingComponent) in attackers) {
             val attackerContainer = state.getEntity(attackerId) ?: continue
             val attackerCard = attackerContainer.get<CardComponent>() ?: continue
-            // CR 708.2a: a face-down permanent has no abilities, so it can't divide freely.
-            if (attackerContainer.has<FaceDownComponent>()) continue
-            val cardDef = state.functioningCardDefinition(attackerId, cardRegistry) ?: continue
-            val hasDivideDamageFreely = cardDef.staticAbilities.any { it is DivideCombatDamageFreely }
-            if (!hasDivideDamageFreely) continue
-
             if (!dealsDamageThisStep(state, projected, attackerId, firstStrike)) continue
 
             val attackerPower = CombatDamageUtils.getAssignedCombatDamage(state, projected, attackerId, cardRegistry, predicateEvaluator = predicateEvaluator)
@@ -292,43 +324,14 @@ internal class CombatDamageManager(
 
             if (attackerContainer.get<DamageAssignmentComponent>() != null) continue
 
-            val blockedBy = attackerContainer.get<BlockedComponent>()
-            val defenderId = attackingComponent.defenderId
-
-            // CR 509.1h / 510.1c: a creature that was blocked but has no creatures still blocking
-            // it as the combat damage step begins assigns no combat damage (Butcher Orgg has no
-            // trample). The BlockedComponent persists with its blocker list cleared once the
-            // blockers leave, so "blocked with no live blocker" is distinct from "never blocked"
-            // (blockedBy == null). In that case the divide-freely ability never applies, so skip
-            // the decision entirely and let the normal pipeline assign nothing.
-            if (blockedBy != null) {
-                val liveBlockers = blockedBy.blockerIds.filter { it in state.getBattlefield() }
-                if (liveBlockers.isEmpty()) {
-                    continue
-                }
-            }
-
-            // Otherwise (unblocked, or blocked by at least one live creature) the damage may be
-            // divided freely among the defending player and ANY number of creatures they control —
-            // not just the creatures blocking Butcher Orgg.
-            // "Creatures they control" means the defending player's (CR 508.5): for a battle, its
-            // protector's, not its controller's. An attacker whose planeswalker or battle left
-            // combat has only those creatures to divide among (CR 506.4c).
-            val defendingPlayer = CombatDefenders.defendingPlayerOf(state, defenderId)
-            val targets = mutableListOf<EntityId>()
-            val defendingCreatures = state.getBattlefield().filter { entityId ->
-                projected.getController(entityId) == defendingPlayer && projected.isCreature(entityId)
-            }
-            targets.addAll(defendingCreatures)
-            if (AttackedPermanents.hasLiveTarget(state, attackingComponent)) targets.add(defenderId)
-
+            val targets = freeDivisionTargets(state, projected, attackerId, attackingComponent)
             if (targets.size <= 1) continue
 
             val attackingPlayer = projected.getController(attackerId) ?: continue
 
             val continuation = DamageAssignmentContinuation(
                 attackerId = attackerId,
-                defendingPlayerId = defenderId,
+                defendingPlayerId = attackingComponent.defenderId,
                 firstStrike = firstStrike
             )
             return state.suspendForDecision(

@@ -423,6 +423,24 @@ class CombatStaticsTest : RulesTest({
             combatDamage()
             listOf(blocker.damage, bystander.damage, 20 - opponent.life) shouldBe listOf(1, 1, 2)
         }
+        rule("510.1b", "divided as you choose by one that also assigns as though it weren't blocked, with its blocker gone or not") {
+            for (gone in listOf(false, true)) {
+                val attacker = you.controls(having(DivideCombatDamageFreely(), power = 4, toughness = 9))
+                val (blocker, bystander) = List(2) { opponent.controls(creature(0, 9)) }
+                val before = opponent.life
+                sendsPast(attacker)
+                yes()
+                attack(attacker)
+                block(blocker to attacker)
+                if (gone) you.resolves(destroySpell, blocker)
+                advanceToDecision()
+                distribute(bystander to 1, opponent to 3)
+                combatDamage()
+                listOf(blocker.damage, bystander.damage, before - opponent.life) shouldBe listOf(0, 1, 3)
+                advanceTo(Step.PRECOMBAT_MAIN, opponent)
+                advanceTo(Step.PRECOMBAT_MAIN, you)
+            }
+        }
         fact("dealt to a creature by an unblocked attacker") {
             val attacker = you.controls(having(AssignUnblockedCombatDamageToDefendingCreature()))
             val idle = opponent.controls(creature(0, 9))
