@@ -4,6 +4,7 @@ import com.wingedsheep.engine.mechanics.layers.StateProjector
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.fem.cards.TourachsChant
+import com.wingedsheep.mtg.sets.definitions.hou.cards.Solemnity
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.Deck
 import io.kotest.assertions.withClue
@@ -70,5 +71,24 @@ class TourachsChantScenarioTest : FunSpec({
             projected.getPower(warrior) shouldBe 1
             projected.getToughness(warrior) shouldBe 2
         }
+    }
+
+    test("a creature that can't have counters put on it can't pay") {
+        val driver = createDriver()
+        driver.registerCard(Solemnity)
+        driver.initMirrorMatch(deck = Deck.of("Forest" to 40), startingLife = 20)
+
+        val alice = driver.activePlayer!!
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+        driver.putPermanentOnBattlefield(alice, "Tourach's Chant")
+        driver.putPermanentOnBattlefield(alice, "Solemnity")
+        driver.putCreatureOnBattlefield(alice, "Elvish Warrior")
+
+        val forest = driver.putCardInHand(alice, "Forest")
+        driver.playLand(alice, forest).outcome shouldBe Outcome.Done
+        driver.bothPass()
+
+        driver.pendingDecision shouldBe null
+        driver.getLifeTotal(alice) shouldBe 17
     }
 })

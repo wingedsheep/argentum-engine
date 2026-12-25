@@ -473,6 +473,7 @@ class EffectAndTriggerContinuationResumer(
         } else if (response !is YesNoResponse) {
             return ExecutionResult.error(state, "Expected yes/no response for gated effect")
         } else if (response.choice) {
+            openRewardedManaPayment(services, state, continuation)?.let { return it }
             when (val gate = continuation.gate) {
                 is Gate.MayDecide -> continuation.then
                 is Gate.MayPay ->

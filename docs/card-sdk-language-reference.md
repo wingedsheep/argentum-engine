@@ -1896,7 +1896,7 @@ serialized shape; the facade for each is:
 | `EachPermanentBecomesCopyOfTargetEffect` | `Effects.EachPermanentBecomesCopyOfTarget` |
 | `EachPlayerDiscardsOrLoseLifeEffect` | `Effects.EachPlayerDiscardsOrLosesLife` |
 | `EnchantPutOntoBattlefieldEffect` | `Effects.EnchantPutOntoBattlefield(from, filter)` |
-| `FlipCoinEffect` | `Effects.FlipCoin` |
+| `FlipCoinEffect` | `Effects.FlipCoin` / `Effects.FlipCoinHeadsOrTails` |
 | `FlipTwoCoinsEffect` | `Effects.FlipTwoCoins` |
 | `ForEachEffect` | `Effects.ForEachTarget(body)` / `Effects.ForEachPlayer(players, body)` |
 | `ForEachInCollectionEffect` | `Effects.ForEachInCollection(CollectionSlot.CreatedTokens \| TriggerCaptured, effect)` |
@@ -3089,7 +3089,8 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   Jade Orb of Dragonkind): the counters are owed to the spell (`SpellOnStackComponent.additionalEntryCounters`)
   and given to the permanent as it enters, so counter-placement replacements (Hardened Scales) apply then
   (CR 122.6). A countered spell carries none into its next zone, and a copy of the spell owes none
-  (CR 707.2). `AddDynamicCounters` behaves the same.
+  (CR 707.2). `AddDynamicCounters` behaves the same. `asCost = true` (both) when the counters pay a cost
+  ("Cumulative upkeep—Put a -1/-1 counter on this creature"): Doubling Season's "if an effect would put" skips them.
 - `Adapt(amount, target = Self)` (`AdaptEffect`) — adapt N (CR 701.46a): if the permanent has no +1/+1
   counters as this resolves, put N +1/+1 counters on it. Always spell adapt this way, never as an `If` over
   `AddCounters` — `AdaptAsThoughNoCounters` shields can only see a real adapt. Placement goes through the
@@ -3556,6 +3557,9 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   controller (`Player.You`). `costPerUnit` is the mana paid for each unit of `amount`, all in one payment: `{1}`
   by default (generic mana), `{G}` for "pay {G} for each wind counter" (Cyclone), or a mixed cost such as `{U}{R}`
   (Firestorm Hellkite). Affordability and the prompt label honor it.
+  `rewardedColors` (at most two) are colors a payoff counts: after "yes" to the `MayPay`, the payer picks which sources
+  to tap, and floating mana, auto-pay and any-color sources pay generic mana with those colors first. A `MayPay`
+  whose cost combines this with another effect keeps the preference but auto-taps.
   This is the building block for **"pay {N} for each X"** templating — pair it with a
   pipeline selection and read the selection size via `DynamicAmount.Multiply(DynamicAmount.VariableReference("<collection>_count"), N)`
   — and for **"that player pays"** on each-player triggers (`payer = Player.TriggeringPlayer`, the only effect that
@@ -4465,6 +4469,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   The locked filter can reference a named target. **Samite Alchemist** uses
   `Effects.SkipUntap(EffectTarget.Controller, GameObjectFilter.Any.withStatePredicate(StatePredicate.IsEntity(creature)), lockedAtResolution = true)`
   to hold that one creature during your next untap step.
+- `Effects.FlipCoin(wonEffect, lostEffect, flipper = Controller)` / `Effects.FlipCoinHeadsOrTails(headsEffect, tailsEffect, flipper = Controller)` (`FlipCoinEffect`, `hasWinner` true / false) — flip one coin and branch. Pick by the printed text: "if you win/lose the flip" is `FlipCoin`, "if the coin comes up heads/tails" is `FlipCoinHeadsOrTails` (**Molten Sentry**, **Goblin Assassin**). Nobody wins or loses a heads-or-tails flip (CR 705.2), so it never fires `flipsCoin(won = true/false)`; `FlipCoins` and `FlipTwoCoins` look only at the side too and behave the same. A `WinCoinFlips` replacement still turns any of them into a won flip (CR 705.3).
 - `Effects.FlipCoins(count, storeHeadsAs = "heads")` (`FlipCoinsEffect`) — flip `count` coins and store the number of heads under `storeHeadsAs` in the pipeline (`storedNumbers`) so a later sub-effect in the same composite can scale off it via `DynamicAmount.VariableReference`. The general "flip N coins, count heads" primitive (CR 705); unlike `FlipCoinEffect` (branch on win/lose) and `FlipTwoCoinsEffect` (branch on combined outcome) it only tallies. Each flip emits a `CoinFlipEvent`. **Ral Zarek, Guest Lecturer**'s ultimate composes `FlipCoins(5, "heads")` then `SkipNextTurn(target, count = VariableReference("heads"))`.
 - `Effects.FlipCoinsUntilLoss(storeWinsAs = "wins", mayStop = true)` (`FlipCoinsUntilLossEffect`) — `FlipCoins`'s open-ended sibling: flip one coin at a time until the flipper *loses* a flip or answers "stop flipping", then store how many flips they won under `storeWinsAs`. `mayStop = false` is the mandatory form, "flip a coin until you lose a flip" with no stop option: a won flip is followed straight away by the next one, no prompt, and only a lost flip (or the backstop below) ends the run. The run length is discovered rather than given, and the order within an iteration is flip → check → ask, so the stop question only ever follows a *won* flip ("after each flip, you choose whether to continue flipping"). Losing the first flip stores 0, and since an unread pipeline number reads as 0, a card gating payoffs on "if you win one or more flips" needs no separate "this has no effect" branch — that sentence *is* the absence of every payoff. Deliberately **not** a `RepeatWhile` over `FlipCoinEffect`: a repeat condition is asked unconditionally after each body (so it can't stop *because* a flip was lost) and the repeat loop restarts each iteration from the pristine pre-loop context (so a running tally couldn't survive the prompt). The tally rides `FlipCoinsUntilLossContinuation` instead and is published once, when the run ends. Unlike `FlipCoins`, where the whole batch is one flip event, each coin here is its own flip — so a "the first time you flip one or more coins each turn" replacement (Edgar, King of Figaro) covers only the first coin. Bounded by `GameLimits.MAX_COIN_FLIPS_PER_EFFECT` as a backstop against a forced-win static plus an always-continue automated answer. **Fiery Gambit** composes `FlipCoinsUntilLoss("fieryGambitWins")` with three cumulative `Gate.WhenCondition(Compare(VariableReference("fieryGambitWins"), GTE, Fixed(n)))` tiers. **Mirror March** composes `FlipCoinsUntilLoss("mirrorMarchWins", mayStop = false)` then `CreateTokenCopyOfTarget(TriggeringEntity, count = VariableReference("mirrorMarchWins"), addedKeywords = {HASTE}, exileAtStep = END)` — zero wins creates no tokens.
 - `flipOntoBattlefield(filter)` (pipeline step, `FlipOntoBattlefieldEffect(storeTouchedAs, filter)`) — the dexterity flip
@@ -8904,6 +8909,10 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
   any kind, or none at all. `.withoutCounters()` is `StatePredicate.Not(HasAnyCounter)` for "with no
   counters on it" (Heartless Act). All three are also on `TargetFilter`
   (`TargetFilter.Creature.withoutCounters()`).
+- `.canReceiveCounter(type)` (`StatePredicate.CanReceiveCounter`) — `type` counters can be put on it: neither an all-kinds
+  prohibition (Solemnity, Blossombind) nor one for that kind (Blightbeetle) applies. For costs that put counters on
+  something, in both the choice and `canPay`, since such a cost can't be paid otherwise (CR 614.17b): Sheltering
+  Ancient, Aboroth. `CostAtom.PutCountersOnSelf` / `PutCountersOnPermanent` check it themselves.
 - `.receivedCounterThisTurn(counterType = null, placedByController = false)` — one or more counters were
   **put on** the permanent this turn; backed by `StatePredicate.ReceivedCounterThisTurn`. The
   counter-history counterpart of `.wasDealtDamageThisTurn()`: the facts are recorded at *placement* time on
@@ -15065,7 +15074,8 @@ staticAbility {
   controller's coin flips come up heads / are won. `firstFlipEachTurn = true` restricts it to the
   controller's *first* coin-flip event each turn (Edgar, King of Figaro — "the first time you flip
   one or more coins each turn, those coins come up heads and you win those flips"); `false` forces
-  every coin flip the controller makes. Heads is modeled as a won flip, so this forces the win. Not a
+  every coin flip the controller makes. Heads is modeled as a won flip, so this forces the win, also of a
+  heads-or-tails flip nobody would otherwise win. Not a
   Rule 613 continuous effect — the coin-flip executors query it via `CoinFlipModifiers`, and a
   per-player `FlippedCoinsThisTurnComponent` (cleared at cleanup) tracks the "first each turn" gate.
 - `FlipAdditionalCoins(coinsPerFlip = 2)` — the other coin-flip replacement (CR 614.1a — an "instead" effect is a replacement effect): each coin the
@@ -17935,6 +17945,9 @@ MacCready, Lamplight Mayor (granted).
   For a printed choice such as "Cumulative upkeep {G} or {W}", pass one hybrid pip and the printed wording:
   `cumulativeUpkeep(ManaCost.parse("{G/W}"), costText = "{G} or {W}")`. The color is chosen separately for each
   age counter (Arctic Nishoba).
+  When another ability counts the colors spent, name one or two of them:
+  `cumulativeUpkeep(ManaCost.parse("{1}"), rewardedColors = setOf(Color.BLACK, Color.RED))` (Balduvian Fallen). The
+  payer then picks which sources to tap, and the trigger reads `manaOfColorSpent(color, ManaPayment.KEYWORD_COST)`.
   For a token, pair `Keyword.CUMULATIVE_UPKEEP` with
   `triggeredAbilities = listOf(cumulativeUpkeepAbility(ManaCost.parse("{G}")))` (Splintering Wind).
   For a separate targeted trigger when the mana cost goes unpaid, supply
@@ -17948,6 +17961,9 @@ MacCready, Lamplight Mayor (granted).
   For other nonmana payments, use `cumulativeUpkeep(cost: Effect, costText, whenUnpaid, canPay)`.
   Build `cost` for the whole payment from `DynamicAmounts.countersOnSelf(CounterType.AGE)`.
   Optional `canPay` checks whether the entire cost can be paid after the age counter is added.
+  When players choose something for each counter, `Effects.Repeat` that choice and its payment (Wall of Shards:
+  "An opponent gains 1 life", with `Conditions.PlayerCanGainLife` as both `canPay` and the choice's restriction).
+  With no age counters (Solemnity stops them) there's nothing to pay, so the helper skips `canPay`.
   Optional `whenUnpaid` creates a separate trigger after sacrifice (Thought Lash).
 - `Echo` — "Echo [cost] (At the beginning of your upkeep, if this came under your control since the beginning of
   your last upkeep, sacrifice it unless you pay its echo cost.)" (CR 702.30). Display-only keyword; wire it with the
@@ -19038,6 +19054,10 @@ answer it and would silently return `false`.
   entry point for any "if amount X (relation) amount Y" intervening-if or static gate. Used by Taii
   Wakeen, Perfect Shot's intervening-if: `CompareAmounts(ContextProperty(TRIGGER_DAMAGE_AMOUNT), EQ,
   ContextProperty(TRIGGER_RECIPIENT_TOUGHNESS))`.
+- `PlayerCanGainLife(player = Player.You)` — no "can't gain life" effect applies to `player`, so a cost that has
+  them gain life can be paid (CR 119.7). A "gains no life instead" replacement (Sulfuric Vortex) leaves it true.
+  A plural player is existential (`Player.AnOpponent` = "some opponent can"); `Player.Candidate` restricts a
+  player choice. Resolution only: false in a static ability's condition. Wall of Shards.
 - `PlayerHasMost(player, amount, includeTies = true)` — `player` has the most of `amount` among the
   players still in the game: the "max over every player" check a binary `CompareAmounts` can't express.
   `amount` is measured **once per player** with `Player.You` rebound to that player (the
@@ -20338,13 +20358,18 @@ forbids `DynamicAmount.X` in card definitions.
   spent to activate the *resolving ability* instead, read off its own saved payment and never the
   source's cast record — Paragon of Modernity's "if exactly three colors of mana were spent to
   activate this ability" is `Compare(colorsOfManaSpent(ACTIVATION) == 3)`. 0 for a triggered ability.
-- `ManaOfColorSpent(color)` — how much mana of one `color` was spent to cast the current spell, across
+- `ManaOfColorSpent(color, payment = ManaPayment.CAST)` — how much mana of one `color` was spent to cast the current spell, across
   the whole cost (generic and `{X}` included, unlike `ManaSpentOnX`). "**For each {U}{U} spent to cast
   it**" (The Brothers' War — Bladecoil Serpent, Clay Champion) is this halved, rounded down:
   `DynamicAmounts.manaOfColorSpent(Color.BLUE) / 2`. Same source-entity read as `SnowManaSpent` (a cast
   trigger's own payment snapshot first), so it resolves on the stack, as the permanent enters
   (`EntersWithDynamicCounters`) and in its enters trigger; 0 for a permanent that wasn't cast. For a
   yes/no "if {W}{W} was spent" use the `ManaSpentToCastIncludes` condition instead.
+  `payment = ManaPayment.ACTIVATION` reads the resolving ability's own payment, and
+  `payment = ManaPayment.KEYWORD_COST` the payment a `keywordCostPaid` trigger watched: "for each {B} or {R} spent
+  this way" is `manaOfColorSpent(BLACK, KEYWORD_COST) + manaOfColorSpent(RED, KEYWORD_COST)` (Balduvian Fallen).
+  Only a cumulative upkeep paid in mana records one (not echo); 0 everywhere else, so `KEYWORD_COST` can't be used in
+  a continuously re-evaluated amount. The two siblings with a `payment` axis accept it too.
 - `ManaSpentFromSubtype(subtype, payment = ManaPayment.CAST)` — how many mana units produced by a source with `subtype` were spent
   to cast the current spell. Bat Colony's "create a 1/1 black Bat with flying **for each mana from a
   Cave spent to cast it**" is `ManaSpentFromSubtype(Subtype.CAVE)`. Like `DistinctColorsManaSpent`, it
@@ -22541,6 +22566,14 @@ The priority groups are (CR 616.1a–f):
   DynamicAmounts.battlefield(Player.You, GameObjectFilter.Permanent.withSubtype("Cleric")).count(),
   appliesTo = DamageEvent(recipient = Recipient.AnyPlayer), optional = true)`. Combat-damage
   assignment doesn't count on an optional prevention.
+  `pooledPerSource = true` makes `amount` one total for **each source's** simultaneous damage instead of
+  one per recipient — "if a creature would deal combat damage to you **and/or** one or more creatures you
+  control, prevent X of that damage". When X doesn't cover all of a source's damage and it hits several
+  recipients, the affected player divides it, one number per recipient; otherwise nothing is asked.
+  Cover of Winter: `PreventDamage(amount = DynamicAmounts.countersOnSelf(CounterType.AGE), appliesTo =
+  DamageEvent(recipient = Recipient.AnyOf(listOf(Recipient.You, Recipient.CreatureYouControl)), source =
+  GameObjectFilter.Creature, damageType = DamageType.Combat), pooledPerSource = true)`. Requires an
+  `amount`; not combinable with `optional` or `onPrevented`.
   Combat and effect damage use the same `DamageReplacementChain`. The affected player (or the
   affected permanent's current controller) chooses the next applicable replacement or prevention
   effect. Each ability applies at most once to an instance, including its redirected descendants;
@@ -25664,7 +25697,7 @@ For Willie Lumpkin, Postman, grant `CantAttackYou` to the affected player for `D
 
 ### Final Fantasy Commander interactions
 
-- `Triggers.you.flipsCoin(won = true)` matches each coin flip you win. Pass `false` for losses or omit `won` for either result. The event ignores discarded outcomes from effects that replace a flip with several flips. The player who flipped is `Player.TriggeringPlayer`. Setzer uses this trigger independently of the Vehicle damage ability that flips a coin.
+- `Triggers.you.flipsCoin(won = true)` matches each coin flip you win. Pass `false` for losses or omit `won` for any flip. A heads-or-tails flip (`FlipCoinHeadsOrTails`, `FlipCoins`, `FlipTwoCoins`) is neither won nor lost, so only the form without `won` sees it. The event ignores discarded outcomes from effects that replace a flip with several flips. The player who flipped is `Player.TriggeringPlayer`. Setzer uses this trigger independently of the Vehicle damage ability that flips a coin.
 - `Effects.CreatePredefinedToken("The Blackjack")` creates the legendary 3/3 Vehicle artifact with flying and crew 2. `CounterType.CELL` is a cell counter with no inherent effect.
 - `EntersWithChoice(ChoiceType.CREATURE_ON_BATTLEFIELD, permanentFilter = filter, mayChooseNothing = true, anyNumber = true)` lets a player choose any subset of the matching permanents as an object enters. With `EntersRemovingCounters(filter, CounterType.PLUS_ONE_PLUS_ONE, chosenOnly = true, multiplier = 2)`, the entrant gets two counters for each counter actually removed from those permanents. Without a choice restriction, removal applies to all matches. The default multiplier is one.
 - `GameObjectFilter.Creature.inCollection(exiled)` limits a reflexive trigger's targets to members of a pipeline collection. Combine it with the target zone so that an earlier card in exile cannot be chosen for Espers to Magicite.

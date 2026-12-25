@@ -1029,7 +1029,7 @@ class BatchTriggerSubject internal constructor(
 class PlayerTriggerSubject internal constructor(private val player: Player) {
     fun makesRandomChoice(): TriggerSpec = spec(EventPattern.RandomChoiceEvent(player))
 
-    /** A coin flip, optionally restricted to one outcome. */
+    /** A coin flip, optionally only one won or lost. A heads-or-tails flip is neither, so it matches only `won = null`. */
     fun flipsCoin(won: Boolean? = null): TriggerSpec =
         spec(EventPattern.CoinFlippedEvent(player, won))
 

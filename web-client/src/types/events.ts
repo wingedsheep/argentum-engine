@@ -469,7 +469,9 @@ export interface CardFlippedOntoBattlefieldEvent {
 export interface CoinFlippedEvent {
   readonly type: 'coinFlipped'
   readonly playerId: EntityId
-  readonly won: boolean
+  readonly heads: boolean
+  /** Whether the flipper won; null when nobody wins or loses this flip (heads/tails only, or ignored). */
+  readonly won: boolean | null
   readonly sourceId: EntityId
   readonly sourceName: string
   /**

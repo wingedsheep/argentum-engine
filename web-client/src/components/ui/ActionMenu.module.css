@@ -11,7 +11,8 @@
   bottom: 140px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: var(--z-modal);
+  /* Over the combat arrows, which would otherwise cross the card and its buttons mid-combat. */
+  z-index: calc(var(--z-combat) + 2);
   pointer-events: auto;
 }
 

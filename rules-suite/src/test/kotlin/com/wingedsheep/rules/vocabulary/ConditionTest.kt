@@ -172,6 +172,16 @@ class ConditionTest : RulesTest({
         }
     }
 
+    section("What players can do") {
+        rule("119.7", "who can gain life") {
+            holds(PlayerCanGainLife(Player.You)) shouldBe true
+            you.controls(replacing(PreventLifeGain()))
+            holds(PlayerCanGainLife(Player.You)) shouldBe false
+            holds(PlayerCanGainLife(Player.AnOpponent)) shouldBe true
+            holds(PlayerCanGainLife(Player.AnOpponent), by = opponent) shouldBe false
+        }
+    }
+
     section("Targets") {
         fact("what the target is") {
             val tapped = you.controls(creature(1, 1, name = "twin"), tapped = true)

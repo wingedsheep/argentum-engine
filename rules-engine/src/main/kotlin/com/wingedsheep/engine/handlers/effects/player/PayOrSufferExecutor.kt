@@ -487,8 +487,8 @@ class PayOrSufferExecutor(
 
     /**
      * Handle a put-counters cost — the player picks one permanent they control to take the
-     * counters, or declines and suffers. A player with no matching permanent can't pay at all, so
-     * the suffer effect runs without a prompt.
+     * counters, or declines and suffers. A player with no matching permanent that can take them
+     * can't pay at all (CR 614.17b), so the suffer effect runs without a prompt.
      */
     private fun handlePutCountersCost(
         state: GameState,
@@ -499,7 +499,9 @@ class PayOrSufferExecutor(
         sourceName: String,
         controllerId: EntityId
     ): EffectResult {
-        val validPermanents = findValidPermanentsOnBattlefield(state, controllerId, cost.filter, null, context)
+        val validPermanents = findValidPermanentsOnBattlefield(
+            state, controllerId, cost.filter.canReceiveCounter(cost.counterType), null, context
+        )
         if (validPermanents.isEmpty()) {
             return executeSufferEffect(state, effect.suffer, context)
         }
@@ -1220,7 +1222,9 @@ class PayOrSufferExecutor(
                 // Unpayable with nothing to put the counter on — which is exactly the punisher
                 // clause's teeth: a player with no creatures takes the damage.
                 is CostAtom.PutCountersOnPermanent ->
-                    findValidPermanentsOnBattlefield(state, playerId, atom.filter, null, context).isNotEmpty()
+                    findValidPermanentsOnBattlefield(
+                        state, playerId, atom.filter.canReceiveCounter(atom.counterType), null, context
+                    ).isNotEmpty()
                 is CostAtom.RevealChosenOpponent, is CostAtom.RevealNotedCreatureType -> false
                 is CostAtom.Unattach -> false
                 is CostAtom.SacrificeAll -> false

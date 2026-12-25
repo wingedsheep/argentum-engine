@@ -62,6 +62,7 @@ import com.wingedsheep.engine.state.components.identity.MorphDataComponent
 import com.wingedsheep.engine.state.components.identity.PutIntoGraveyardThisTurnComponent
 import com.wingedsheep.engine.state.components.identity.DrawnThisTurnComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
+import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
@@ -427,6 +428,8 @@ class PredicateEvaluator(
             StatePredicate.IsEquipped -> snapshot.wasEquipped
             is StatePredicate.HasCounter -> (snapshot.counters[predicate.counterType] ?: 0) >= predicate.minCount
             StatePredicate.HasAnyCounter -> snapshot.totalCounters > 0
+            is StatePredicate.CanReceiveCounter -> AbilityFlag.CANT_RECEIVE_COUNTERS.name !in snapshot.keywords &&
+                ProjectedState.cantReceiveCountersKeyword(predicate.counterType) !in snapshot.keywords
             StatePredicate.CreatedBySource -> context.sourceId?.let { it == snapshot.createdBy }
             StatePredicate.SharesNameWithSpellCastThisTurn ->
                 com.wingedsheep.engine.handlers.predicates.sharesNameWithSpellCastThisTurn(state, snapshot.name)
@@ -2670,6 +2673,7 @@ class PredicateEvaluator(
                 val countersComponent = container.get<CountersComponent>()
                 countersComponent != null && countersComponent.getCount(predicate.counterType) >= predicate.minCount
             }
+            is StatePredicate.CanReceiveCounter -> projected.canReceiveCounters(entityId, predicate.counterType)
             StatePredicate.HasAnyCounter -> {
                 val countersComponent = container.get<CountersComponent>()
                 countersComponent != null && countersComponent.counters.values.any { it > 0 }

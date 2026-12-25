@@ -811,18 +811,21 @@ sealed interface ClientEvent {
     @SerialName("coinFlipped")
     data class CoinFlipped(
         val playerId: EntityId,
-        val won: Boolean,
+        /** Whether the flipper won; null when nobody wins or loses this flip (heads/tails only, or [ignored]). */
+        val won: Boolean?,
         val sourceId: EntityId,
         val sourceName: String,
+        /** The side. Logs saved before this field existed carried it as [won]. */
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault
+        val heads: Boolean = won == true,
         val isYours: Boolean? = null,
         /** True when a "flip N coins and ignore all but one" replacement discarded this flip
          *  (Krark's Thumb). The coin was really flipped, so it is shown, but its result was not
          *  used — the log says so rather than reporting a win the player never got. */
         val ignored: Boolean = false,
         override val description: String = when {
-            ignored && isYours == true -> "You flipped a coin ($sourceName) — ${if (won) "heads" else "tails"}, ignored"
-            ignored && isYours == false -> "Opponent flipped a coin ($sourceName) — ${if (won) "heads" else "tails"}, ignored"
-            ignored -> "Flipped a coin ($sourceName) — ${if (won) "heads" else "tails"}, ignored"
+            won == null -> "${if (isYours == true) "You flipped" else if (isYours == false) "Opponent flipped" else "Flipped"} a coin ($sourceName) — ${if (heads) "heads" else "tails"}${if (ignored) ", ignored" else ""}"
             isYours == true -> "You flipped a coin ($sourceName) — ${if (won) "you won" else "you lost"}"
             isYours == false -> "Opponent flipped a coin ($sourceName) — ${if (won) "they won" else "they lost"}"
             else -> "Flipped a coin ($sourceName) — ${if (won) "won" else "lost"}"
@@ -1729,7 +1732,8 @@ object ClientEventTransformer {
 
             is CoinFlipEvent -> ClientEvent.CoinFlipped(
                 playerId = event.playerId,
-                won = event.won,
+                heads = event.heads,
+                won = event.won.takeIf { event.hasWinner && !event.ignored },
                 sourceId = event.sourceId,
                 sourceName = event.sourceName,
                 isYours = event.playerId == viewingPlayerId,

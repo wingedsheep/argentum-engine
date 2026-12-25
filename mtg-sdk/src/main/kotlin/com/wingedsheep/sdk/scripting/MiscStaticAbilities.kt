@@ -2062,7 +2062,8 @@ data class RevealFirstDrawEachTurn(
 /**
  * The controller wins the coin flips they make — their flips "come up heads and you win those
  * flips" (CR 705.3, an effect that dictates the result of a flip). Heads is modeled as a won flip
- * throughout the coin-flip plumbing, so this simply forces every affected flip to a win.
+ * throughout the coin-flip plumbing, so this simply forces every affected flip to a win — even a
+ * heads-or-tails flip that nobody would otherwise win.
  *
  * Queried by the coin-flip executors ([com.wingedsheep] `FlipCoinExecutor` / `FlipTwoCoinsExecutor` /
  * `FlipCoinsExecutor`) via `CoinFlipModifiers`; it is not a Rule 613 continuous effect, so it maps to

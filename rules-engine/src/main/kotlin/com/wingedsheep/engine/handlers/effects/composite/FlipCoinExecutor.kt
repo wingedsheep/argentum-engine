@@ -44,6 +44,7 @@ class FlipCoinExecutor(
             count = 1,
             sourceId = context.sourceId,
             cardRegistry = cardRegistry,
+            hasWinner = effect.hasWinner,
         )
 
         return when (resolution) {

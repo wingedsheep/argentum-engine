@@ -995,7 +995,10 @@ class CostPaymentService(private val services: EngineServices) {
                 // cost — CostHandler owns its selection, and [canAfford] already reports it
                 // unaffordable as a PayCost, so it has no domain on this path.
                 is CostAtom.PutCountersOnPermanent ->
-                    controlledMatching(state, payerId, atom.filter, sourceId = sourceId, predicateEvaluator = predicateEvaluator)
+                    controlledMatching(
+                        state, payerId, atom.filter.canReceiveCounter(atom.counterType),
+                        sourceId = sourceId, predicateEvaluator = predicateEvaluator
+                    )
                 is CostAtom.PayPlayerCounters, is CostAtom.Mana, is CostAtom.PayLife, is CostAtom.Mill,
                 is CostAtom.ExileTopOfLibrary,
                 is CostAtom.PutCountersOnSelf, is CostAtom.VariablePermanents, is CostAtom.SacrificeAll,

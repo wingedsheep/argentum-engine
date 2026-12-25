@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.stack
 
+import com.wingedsheep.engine.mechanics.mana.pickOptions
 import com.wingedsheep.engine.state.LifePaymentPurpose
 
 import com.wingedsheep.engine.core.suspendForDecision
@@ -14,7 +15,6 @@ import com.wingedsheep.engine.core.DecisionContext
 import com.wingedsheep.engine.core.WardCostChoiceContinuation
 import com.wingedsheep.engine.core.DecisionPhase
 import com.wingedsheep.engine.core.EffectResult
-import com.wingedsheep.engine.core.ManaSourceOption
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.core.SelectManaSourcesDecision
 import com.wingedsheep.engine.core.WaterbendPermanentChoice
@@ -761,17 +761,7 @@ class WardCounterEffectExecutor(
             }
 
             val sources = manaSolver.findAvailableManaSources(state, payingPlayerId)
-            val sourceOptions = sources.map { source ->
-                ManaSourceOption(
-                    entityId = source.entityId,
-                    name = source.name,
-                    producesColors = source.producesColors,
-                    producesColorless = source.producesColorless,
-                    requiresSacrifice = source.requiresSacrifice,
-                    manaAmount = source.manaAmount,
-                    requiresTappingAnotherPermanent = source.tapPermanentsSubCost != null
-                )
-            }
+            val sourceOptions = sources.pickOptions()
 
             val solution = manaSolver.solve(state, payingPlayerId, manaCost)
             val autoPaySuggestion = solution?.sources?.map { it.entityId } ?: emptyList()

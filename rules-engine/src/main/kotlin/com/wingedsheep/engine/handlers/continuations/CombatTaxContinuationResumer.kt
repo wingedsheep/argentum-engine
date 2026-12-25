@@ -1,8 +1,9 @@
 package com.wingedsheep.engine.handlers.continuations
 
-import com.wingedsheep.engine.mechanics.mana.ManaAbilityLifeCost
+import com.wingedsheep.engine.mechanics.mana.PickedManaSources
+import com.wingedsheep.engine.mechanics.mana.floatingMana
+import com.wingedsheep.engine.mechanics.mana.withTapBonuses
 import com.wingedsheep.engine.mechanics.mana.withSpendingColors
-import com.wingedsheep.engine.handlers.effects.mana.ManaProvenanceTracker
 import com.wingedsheep.engine.core.AttackTaxManaSelectionContinuation
 import com.wingedsheep.engine.core.BlockTaxManaSelectionContinuation
 import com.wingedsheep.engine.core.DecisionResponse
@@ -315,27 +316,17 @@ class CombatTaxContinuationResumer(
                 for ((_, production) in solution.manaProduced) {
                     pool = pool.addProduction(production)
                 }
+                pool = pool.withTapBonuses(solution, manaOwed)
             } else {
                 val sourceMap = availableSources.associateBy { it.entityId }
-                for (sourceId in response.selectedSources) {
-                    val source = sourceMap[sourceId] ?: return null
-                    if (source.requiresSacrifice || source.requiresTappingAnotherPermanent) {
-                        // Combat-tax payment doesn't support sac / sub-cost sources yet — fall back
-                        // to returning null so the caller errors with a clear message.
-                        return null
-                    }
-                    val (tappedState, tapEvents) = services.manaAbilitySideEffectExecutor.tapForManaPayingLife(currentState, sourceId, playerId, ManaAbilityLifeCost.creditedProduction(source.producesColors, source.manaAmount))
-                    currentState = tappedState
-                    events.addAll(tapEvents)
-                    pool = when {
-                        source.producesColors.isNotEmpty() -> source.producesColors.first().let { color ->
-                            pool.add(color).let { if (ManaProvenanceTracker.isSnowSource(currentState, sourceId)) it.markSnow(color, 1) else it }
-                        }
-                        source.producesColorless ->
-                            pool.addColorless(1).let { if (ManaProvenanceTracker.isSnowSource(currentState, sourceId)) it.markSnow(null, 1) else it }
-                        else -> pool
-                    }
-                }
+                // Combat-tax payment doesn't support sac / sub-cost sources yet — fall back to returning
+                // null so the caller errors with a clear message.
+                if (response.selectedSources.any { sourceMap[it]?.requiresSacrifice != false || sourceMap[it]?.requiresTappingAnotherPermanent != false }) return null
+                val (tappedState, tapEvents) = PickedManaSources(services, currentState, playerId, remainingCost, context = null)
+                    .tap(response.selectedSources, availableSources) ?: return null
+                currentState = tappedState
+                events.addAll(tapEvents)
+                pool = currentState.floatingMana(playerId)
             }
         }
 

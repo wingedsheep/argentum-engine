@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.combat
 
+import com.wingedsheep.engine.mechanics.mana.pickOptions
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
@@ -1775,16 +1776,7 @@ internal class BlockPhaseManager(
         // still activate them inside the payment window (CR 605.3a), as ManaPaymentWindow does.
         val sources = manaSolver.findAvailableManaSources(state, payingPlayer)
             .filter { it.tapPermanentsSubCost == null }
-        val sourceOptions = sources.map { source ->
-            com.wingedsheep.engine.core.ManaSourceOption(
-                entityId = source.entityId,
-                name = source.name,
-                producesColors = source.producesColors,
-                producesColorless = source.producesColorless,
-                requiresSacrifice = source.requiresSacrifice,
-                manaAmount = source.manaAmount,
-            )
-        }
+        val sourceOptions = sources.pickOptions()
         val solution = manaSolver.solve(state, payingPlayer, manaCost)
         val autoPaySuggestion = solution?.sources?.map { it.entityId } ?: emptyList()
 

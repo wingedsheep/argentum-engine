@@ -2580,10 +2580,11 @@ object Effects {
     ): Effect = com.wingedsheep.sdk.scripting.effects.SetGroupCreatureSubtypesEffect(subtypes, filter, duration)
 
     /**
-     * Add counters.
+     * Add counters. [asCost] marks them as paying a cost, which Doubling Season's "if an effect
+     * would put" doesn't see.
      */
-    fun AddCounters(counterType: CounterType, count: Int, target: EffectTarget): Effect =
-        AddCountersEffect(counterType, count, target)
+    fun AddCounters(counterType: CounterType, count: Int, target: EffectTarget, asCost: Boolean = false): Effect =
+        AddCountersEffect(counterType, count, target, asCost)
 
     /**
      * Adapt [amount] (CR 701.46a): if [target] has no +1/+1 counters on it, put [amount] +1/+1
@@ -2603,8 +2604,12 @@ object Effects {
     /**
      * Add a dynamic number of counters.
      */
-    fun AddDynamicCounters(counterType: CounterType, amount: DynamicAmount, target: EffectTarget): Effect =
-        AddDynamicCountersEffect(counterType, amount, target)
+    fun AddDynamicCounters(
+        counterType: CounterType,
+        amount: DynamicAmount,
+        target: EffectTarget,
+        asCost: Boolean = false
+    ): Effect = AddDynamicCountersEffect(counterType, amount, target, asCost)
 
     /**
      * Put a player-chosen number (0 up to [max]) of a single kind of counter on a target.
@@ -3348,14 +3353,16 @@ object Effects {
      * resolution, in one payment, optionally from a player other than the controller. The dynamic twin of a flat [PayManaCostEffect]; the building block
      * for "pay {N} for each X" templating (e.g. `PayDynamicMana(DynamicAmount.Multiply(
      * DynamicAmount.VariableReference("chosen_count"), 4), Player.TriggeringPlayer)`).
+     * [rewardedColors] are the colors a payoff counts, so the payer picks the mana.
      */
     fun PayDynamicMana(
         amount: DynamicAmount,
         payer: Player = Player.You,
         costPerUnit: ManaCost = com.wingedsheep.sdk.scripting.effects.PayDynamicManaCostEffect.GENERIC_UNIT,
-        cumulativeUpkeep: Boolean = false
-    ): Effect =
-        com.wingedsheep.sdk.scripting.effects.PayDynamicManaCostEffect(amount, payer, costPerUnit, cumulativeUpkeep)
+        cumulativeUpkeep: Boolean = false,
+        rewardedColors: Set<Color> = emptySet()
+    ): Effect = com.wingedsheep.sdk.scripting.effects.PayDynamicManaCostEffect(
+        amount, payer, costPerUnit, cumulativeUpkeep, rewardedColors)
 
     /**
      * "Pay [cost] up to [upTo] times" (or "any number of times" when [upTo] is null) — a
@@ -5391,7 +5398,15 @@ object Effects {
         wonEffect: Effect? = null, lostEffect: Effect? = null, flipper: EffectTarget = EffectTarget.Controller
     ): Effect = com.wingedsheep.sdk.scripting.effects.FlipCoinEffect(wonEffect, lostEffect, flipper)
 
-    /** Flip two coins: [bothHeadsEffect], [bothTailsEffect], or [mixedEffect] (Two-Headed Giant). */
+    /**
+     * Flip a coin and look only at the side: "if the coin comes up heads/tails" (Molten Sentry). Nobody
+     * wins or loses this flip (CR 705.2), so use [FlipCoin] whenever the card says "win" or "lose".
+     */
+    fun FlipCoinHeadsOrTails(
+        headsEffect: Effect? = null, tailsEffect: Effect? = null, flipper: EffectTarget = EffectTarget.Controller
+    ): Effect = com.wingedsheep.sdk.scripting.effects.FlipCoinEffect(headsEffect, tailsEffect, flipper, hasWinner = false)
+
+    /** Flip two coins: [bothHeadsEffect], [bothTailsEffect], or [mixedEffect] (Two-Headed Giant). Nobody wins or loses them. */
     fun FlipTwoCoins(
         bothHeadsEffect: Effect? = null,
         bothTailsEffect: Effect? = null,
@@ -7438,7 +7453,7 @@ object Effects {
      * Flip [count] coins and store the number that came up heads under [storeHeadsAs] in the
      * pipeline, so a later sub-effect in the same composite can scale off it via
      * [DynamicAmount.VariableReference]. The general "flip N coins, count heads" primitive
-     * (Ral Zarek, Guest Lecturer's ultimate).
+     * (Ral Zarek, Guest Lecturer's ultimate). Nobody wins or loses these flips (CR 705.2).
      */
     fun FlipCoins(count: Int, storeHeadsAs: String = "heads"): Effect =
         com.wingedsheep.sdk.scripting.effects.FlipCoinsEffect(count, storeHeadsAs)

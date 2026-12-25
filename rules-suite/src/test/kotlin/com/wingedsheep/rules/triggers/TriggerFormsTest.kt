@@ -95,6 +95,14 @@ class TriggerFormsTest : RulesTest({
             repeat(2) { you.hasInGraveyard(land()) }
             you.does(Effects.Pipeline { move(gather(Zone.GRAVEYARD, filter = Filter.Land), CardDestination.ToZone(Zone.BATTLEFIELD, Player.You)) })
         }
+        fires("a noncreature source you control deals damage, once for all it damages at the same time", Triggers.a(Filter.Noncreature.youControl()).dealsDamage(), theirs = 1) {
+            repeat(2) { opponent.controls(creature(0, 9)) }
+            you.resolves(spell(Patterns.Group.dealDamageToAll(2, Group(Filter.Creature.opponentControls()))))
+            opponent.resolves(spell(Patterns.Group.dealDamageToAll(2, Group(Filter.Creature.youControl()))))
+            attack(you.controls(bear))
+            block()
+            combatDamage()
+        }
         fires("are dealt exactly 2 damage by one source, for each source", Triggers.a(anything.youControl()).dealsDamage(exactly = 2, perSource = true), times = 3) {
             repeat(2) { opponent.controls(creature(0, 9)) }
             you.resolves(spell(Patterns.Group.dealDamageToAll(2, Group(Filter.Creature.opponentControls()))))
