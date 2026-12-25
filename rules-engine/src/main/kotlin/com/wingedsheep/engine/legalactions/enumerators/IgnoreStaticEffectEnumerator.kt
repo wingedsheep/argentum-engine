@@ -9,14 +9,9 @@ import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.state.components.identity.CardComponent
 
 /**
- * Enumerates the CR 116.2d special action: pay a static ability's opt-out cost to ignore that
- * permanent's effect until end of turn (Leonin Arbiter's {2}). For an Aura the player
- * chooses the payment from one offer. The action names a legal selection by default.
- *
- * One offer per battlefield permanent whose prohibition binds the player and that they haven't
- * paid for yet this turn ([StaticEffectOptOuts.ignoreCost] answers both), any time they have
- * priority. Like the companion action, it is listed even when the cost can't be paid, marked
- * unaffordable.
+ * Enumerates the CR 116.2d special action to ignore a permanent's effect until end of turn.
+ * Card payments offer a single picker with a legal default selection. Mana payments, such as
+ * Leonin Arbiter's {2}, are listed even when the player can't afford them.
  */
 class IgnoreStaticEffectEnumerator : ActionEnumerator {
 
@@ -28,7 +23,9 @@ class IgnoreStaticEffectEnumerator : ActionEnumerator {
         // Every permanent, not only the player's own: an opponent's Leonin Arbiter binds them too.
         for (sourceId in state.getBattlefield()) {
             val name = state.getEntity(sourceId)?.get<CardComponent>()?.name ?: continue
-            val payment = StaticEffectOptOuts.cardPayment(state, playerId, sourceId, context.cardRegistry)
+            val payment = StaticEffectOptOuts.cardPayment(
+                state, playerId, sourceId, context.cardRegistry, context.conditionEvaluator
+            )
             if (payment != null) {
                 result += LegalAction(
                     actionType = "IgnoreStaticEffect",

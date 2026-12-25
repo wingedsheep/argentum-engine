@@ -776,8 +776,11 @@ class TriggerMatcher(
             // that can't be countered, or one Guile exiles instead, emits no SpellCounteredEvent.
             is EventPattern.CounterSpellEvent -> {
                 event is com.wingedsheep.engine.core.SpellCounteredEvent &&
-                    event.countererId != null &&
-                    matchesPlayer(state, trigger.counterer, event.countererId, controllerId, sourceId)
+                    (trigger.caster?.let { caster ->
+                        event.casterId != null && matchesPlayer(state, caster, event.casterId, controllerId, sourceId)
+                    } ?: true) &&
+                    (trigger.counterer == Player.Each ||
+                        event.countererId != null && matchesPlayer(state, trigger.counterer, event.countererId, controllerId, sourceId))
             }
             // Batching trigger — handled in detectLibraryToGraveyardBatchTriggers
             is EventPattern.CardsPutIntoGraveyardFromLibraryEvent -> false

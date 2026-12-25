@@ -61,6 +61,7 @@ Abomination, Irradiated Brute
 Abomination, Terrifying Titan
 Abomination, World Ravager
 Aboroth
+About Face
 Abrade
 Abraded Bluffs
 Abrupt Decay
@@ -815,6 +816,7 @@ Angel's Grace
 Angel's Herald
 Angel's Mercy
 Angel's Tomb
+Angel's Trumpet
 Angelfire Crusader
 Angelfire Ignition
 Angelheart Protector
@@ -923,6 +925,7 @@ Antagonize
 Anthem of Champions
 Anthousa, Setessan Hero
 Anthropede
+Anthroplasm
 Anthropological Mission
 Anti-Magic Aura	polarity: Aura>GrantKeyword; polarity: Aura>PreventEnchantment
 Anti-Venom, Horrifying Healer
@@ -1512,6 +1515,7 @@ Auntie's Snitch
 Aura Blast
 Aura Extraction
 Aura Finesse
+Aura Flux
 Aura Fracture
 Aura Gnarlid
 Aura Graft
@@ -3005,6 +3009,7 @@ Boulderbranch Golem
 Boulderfall
 Bounce Off
 Bouncer's Beatdown
+Bouncing Beebles
 Bound by Moonsilver
 Bound in Gold
 Bound in Silence
@@ -3222,6 +3227,7 @@ Bring to Light
 Bring to Trial
 Bringer of the Last Gift
 Brink of Disaster
+Brink of Madness
 Brion Stoutarm
 Brisela, Voice of Nightmares
 Bristlebane Battler
@@ -3967,6 +3973,7 @@ Cerulean Drake
 Cerulean Sphinx
 Cerulean Wisps
 Cerulean Wyvern
+Cessation
 Ceta Disciple
 Cetacean Ops
 Ceti Eel
@@ -5597,6 +5604,7 @@ Damning Verdict
 Damocles Base, Sword of Kang
 Dampen Thought
 Dampening Pulse
+Damping Engine
 Damping Field
 Damping Matrix
 Damping Sphere
@@ -6069,6 +6077,8 @@ Defenders of Humanity
 Defenestrate
 Defenestrated Phantom
 Defense Force Aggressor
+Defense Grid
+Defense of the Heart
 Defensive Formation
 Defensive Maneuvers
 Defensive Stance
@@ -6127,6 +6137,7 @@ Delta Bloodflies
 Deluge
 Deluge Virtuoso
 Deluge of Doom
+Delusions of Mediocrity
 Deluxe Dragster
 Delver of Secrets
 Delver's Torch
@@ -6212,6 +6223,7 @@ Depthshaker Titan
 Deputy of Acquittals
 Deputy of Detention
 Deranged Assistant
+Deranged Hermit
 Deranged Outcast
 Deranged Whelp
 Derelict Attic // Widow's Walk
@@ -7824,6 +7836,7 @@ Enforcer Griffin
 Engine Rat
 Engineered Explosives
 Engineered Might
+Engineered Plague
 Engulf the Shore
 Engulfing Eruption
 Engulfing Slagwurm
@@ -9761,6 +9774,7 @@ Gandalf, Wandering Wizard
 Gandalf, Westward Voyager
 Gandalf, White Rider
 Gang of Devils
+Gang of Elk
 Gangly Stompling
 Gangrenous Goliath
 Gangrenous Zombies
@@ -10009,6 +10023,7 @@ Ghitu Fire-Eater
 Ghitu Firebreathing
 Ghitu Journeymage
 Ghitu Lavarunner
+Ghitu Slinger
 Ghitu War Cry
 Ghor-Clan Rampager
 Ghor-Clan Wrecker
@@ -10784,6 +10799,7 @@ Grandmother Goby
 Grandmother Sengir
 Granger Guildmage
 Granite Gargoyle
+Granite Grip
 Granite Shard
 Granite Witness
 Granitic Titan
@@ -11415,6 +11431,7 @@ Harm's Way
 Harmattan Efreet
 Harmless Assault
 Harmless Offering
+Harmonic Convergence
 Harmonic Prodigy
 Harmonic Sliver
 Harmonious Archon
@@ -11838,6 +11855,7 @@ Hidden Ancients
 Hidden Cataract
 Hidden Courtyard
 Hidden Dragonslayer
+Hidden Gibbons
 Hidden Grotto
 Hidden Guerrillas
 Hidden Herbalists
@@ -12054,6 +12072,7 @@ Hope Against Hope
 Hope Charm
 Hope Estheim
 Hope Tender
+Hope and Glory
 Hope of Ghirapur
 Hope-Ender Coatl
 Hopeful Eidolon
@@ -12506,6 +12525,7 @@ Impassioned Orator
 Impeccable Timing
 Impede Momentum
 Impelled Giant
+Impending Disaster
 Impending Doom
 Impending Flux
 Imperial Aerosaur
@@ -12836,6 +12856,7 @@ Intermediate Chirography
 Interplanar Beacon
 Interpret the Signs
 Interstellar Effigy
+Intervene
 Intervention Pact
 Intet, the Dreamer
 Inti, Seneschal of the Sun
@@ -13300,6 +13321,7 @@ Jhessian Zombies
 Jhoira of the Ghitu
 Jhoira's Familiar
 Jhoira's Timebug
+Jhoira's Toolbox
 Jhoira, Ageless Innovator
 Jhoira, Weatherlight Captain
 Jhoira, Weatherlight Corsair
@@ -14370,6 +14392,7 @@ Last Light of Durin's Day
 Last March of the Ents
 Last Night Together
 Last Thoughts
+Last-Ditch Effort
 Lasting Tarfire
 Lasyd Prowler
 Lat-Nam Adept
@@ -15152,6 +15175,7 @@ Lurking Lizards
 Lurking Nightstalker
 Lurking Predators
 Lurking Roper
+Lurking Skirge
 Lurrus of the Dream-Den
 Lush Growth
 Lush Oasis
@@ -15627,6 +15651,7 @@ Martyr of Frost
 Martyr of Sands
 Martyr of Spores
 Martyr's Bond
+Martyr's Cause
 Martyr's Cry
 Martyr's Soul
 Martyrdom
@@ -16475,6 +16500,7 @@ Molten Exhale
 Molten Firebird
 Molten Frame
 Molten Gatekeeper
+Molten Hydra
 Molten Lavamancer
 Molten Man, Inferno Incarnate
 Molten Monstrosity
@@ -16750,6 +16776,9 @@ Mul Daya Channelers
 Mulch
 Muldrotha, the Gravetide
 Mulldrifter
+Multani's Acolyte
+Multani's Presence
+Multani, Maro-Sorcerer
 Multani, Yavimaya's Avatar
 Multiclass Baldric
 Multiform Wonder
@@ -17412,6 +17441,7 @@ Nivmagus Elemental
 Nix
 No Admittance
 No Escape
+No Mercy
 No More Lies
 No One Left Behind
 No Quarter
@@ -17889,7 +17919,9 @@ Ooze Patrol
 Ooze Spill
 Opal Acrolith
 Opal Archangel
+Opal Avenger
 Opal Caryatid
+Opal Champion
 Opal Gargoyle
 Opal Guardian
 Opal Lake Gatekeepers
@@ -18075,6 +18107,7 @@ Ossification
 Ossuary Rats
 Osteomancer Adept
 Ostiary Thrull
+Ostracize
 Ostrich-Horse
 Oswald Fiddlebender
 Otawara, Soaring City
@@ -18316,6 +18349,7 @@ Parasitic Implant
 Parasitic Strix
 Parcel Myr
 Parcelbeast
+Parch
 Pardic Collaborator
 Pardic Dragon
 Pardic Lancer
@@ -18848,6 +18882,7 @@ Planar Birth
 Planar Bridge
 Planar Chaos
 Planar Cleansing
+Planar Collapse
 Planar Disruption
 Planar Engineering
 Planar Gate
@@ -19498,6 +19533,7 @@ Pyromancer's Assault
 Pyromancer's Gauntlet
 Pyromancer's Goggles
 Pyromancer's Swath
+Pyromancy
 Pyromania
 Pyrophobia
 Pyrostatic Pillar
@@ -19676,7 +19712,9 @@ Radiant Scrollwielder
 Radiant Solar
 Radiant Strike
 Radiant Summit
+Radiant's Dragoons
 Radiant's Judgment
+Radiant, Archangel
 Radiant, Serra Archangel
 Radiating Lightning
 Radical Idea
@@ -20113,6 +20151,7 @@ Rebirth	intent: ForEach>Pipeline(TopOfLibrary→ante)
 Reborn Hope
 Rebound
 Rebuff the Wicked
+Rebuild
 Rebuild the City
 Rebuke
 Recall
@@ -20340,7 +20379,7 @@ Remand
 Remedy
 Remember the Fallen
 Remembrance
-Reminisce	intent: Pipeline(graveyard→library)
+Reminisce
 Remnant Elemental
 Remorseful Cleric
 Remorseless Punishment
@@ -20404,6 +20443,7 @@ Replicating Ring
 Replication Specialist
 Replication Technique
 Replicator
+Repopulate
 Repository Skaab
 Reprieve
 Reprisal
@@ -20715,6 +20755,7 @@ Rimewood Falls
 Rimrock Knight	timing: ModifyStatsEffect
 Rin and Seri, Inseparable
 Ring of Evos Isle
+Ring of Gix
 Ring of Immortals
 Ring of Kalonia
 Ring of Ma'rûf
@@ -20827,6 +20868,7 @@ Ritual of Steel
 Ritual of Subdual
 Ritual of the Machine
 Ritual of the Returned
+Rivalry
 Rivals' Duel
 Rivaz of the Claw
 Riven Turnbull
@@ -21845,6 +21887,7 @@ Scrap Trawler
 Scrap Welder
 Scrapbasket
 Scrapdiver Serpent
+Scrapheap
 Scrapheap Scrounger
 Scrapper Champion
 Scrappy Bruiser
@@ -22020,6 +22063,7 @@ Secluded Glen
 Secluded Starforge
 Secluded Steppe
 Second Breakfast
+Second Chance
 Second Guess
 Second Harvest
 Second Sunrise
@@ -22736,6 +22780,7 @@ Sibsig Icebreakers
 Sibsig Muckdraggers
 Sibylline Soothsayer
 Sicarian Infiltrator
+Sick and Tired
 Sickbay
 Sickbay Orderly
 Sicken
@@ -22915,6 +22960,7 @@ Silverwing Squadron
 Silvos, Rogue Elemental
 Sima Yi, Wei Field Marshal
 Simian Brawler
+Simian Grunts
 Simian Simulacrum
 Simian Sling
 Simian Spirit Guide
@@ -23258,6 +23304,7 @@ Sleep with the Fishes
 Sleep-Cursed Faerie
 Sleeper Agent
 Sleeper Dart
+Sleeper's Guile
 Sleeper's Robe
 Sleight of Hand
 Sleight of Mind
@@ -23318,9 +23365,11 @@ Slobad, Goblin Tinkerer
 Slobad, Iron Goblin
 Slogurk, the Overslime
 Sloppity Bilepiper	combat: GrantNextSpellKeywordEffect; intent: GrantNextSpellKeywordEffect
+Slow Motion
 Sludge Crawler
 Sludge Monster	intent: AddCountersEffect; polarity: AddCountersEffect
 Sludge Strider
+Sluggishness
 Sluiceway Scorpion
 Slum Reaper
 Slumbering Cerberus
@@ -24734,6 +24783,7 @@ Subterranean Shambler
 Subterranean Spirit
 Subtle Strike
 Suburban Sanctuary
+Subversion
 Subway Train
 Succumb to Temptation
 Succumb to the Cold
@@ -25730,6 +25780,7 @@ Test of Talents
 Testament Bearer
 Tester of the Tangential
 Tether Technician
+Tethered Skirge
 Tethermage's Advantage
 Tethmos High Priest
 Tetravus	intent: ConvertCountersToTokensEffect
@@ -26317,6 +26368,7 @@ Thrakkus the Butcher
 Thran Dynamo
 Thran Forge
 Thran Golem
+Thran Lens
 Thran Portal
 Thran Power Suit
 Thran Quarry
@@ -26325,6 +26377,8 @@ Thran Temporal Gateway
 Thran Tome
 Thran Turbine
 Thran Vigil
+Thran War Machine
+Thran Weaponry
 Thranduil's Company
 Thranduil's Decree
 Thranduil, Sindarin Liege
@@ -26477,6 +26531,7 @@ Tibalt, Rakish Instigator
 Tibalt, the Fiend-Blooded
 Ticket Booth // Tunnel of Hate
 Ticket Tortoise
+Ticking Gnomes
 Tidal Barracuda
 Tidal Control
 Tidal Flats	intent: ForEach>PayOrSufferEffect
@@ -26582,6 +26637,7 @@ Tin-Wing Chimera
 Tinder Farm
 Tinder Wall
 Tine Shrike
+Tinker
 Tinker's Tote
 Tinybones Joins Up
 Tinybones, Bauble Burglar
@@ -26951,6 +27007,7 @@ Traxos, Scourge of Kroog
 Trazyn the Infinite
 Treacherous Blessing
 Treacherous Greed
+Treacherous Link
 Treacherous Pit-Dweller
 Treacherous Terrain
 Treacherous Urge
@@ -26978,6 +27035,7 @@ Tree of Tales
 Treebeard, Gracious Host
 Treefolk Harbinger
 Treefolk Healer
+Treefolk Mystic
 Treefolk Seedlings
 Treeguard Duo
 Treeshaker Chimera
@@ -27702,6 +27760,7 @@ Urza Assembles the Titans	intent: GrantLoyaltyActivationPermissionEffect
 Urza's Armor
 Urza's Avenger
 Urza's Bauble
+Urza's Blueprints
 Urza's Cave
 Urza's Chalice
 Urza's Command
@@ -28111,12 +28170,14 @@ Vial Smasher the Fierce
 Vial Smasher, Gleeful Grenadier
 Vial of Dragonfire
 Vial of Poison
+Viashino Bey
 Viashino Bladescout
 Viashino Branchrider
 Viashino Cutthroat
 Viashino Fangtail
 Viashino Firstblade
 Viashino Grappler
+Viashino Heretic
 Viashino Lashclaw
 Viashino Outrider
 Viashino Pyromancer
@@ -28601,6 +28662,7 @@ Walking Desecration	intent: ForEach>MarkMustAttackEffect
 Walking Dream
 Walking Sarcophagus
 Walking Skyscraper
+Walking Sponge
 Walking Wall
 Wall Crawl
 Wall Off
@@ -29698,9 +29760,11 @@ Yavimaya Dryad
 Yavimaya Elder
 Yavimaya Enchantress
 Yavimaya Gnats
+Yavimaya Granger
 Yavimaya Iconoclast
 Yavimaya Kavu
 Yavimaya Sapherd
+Yavimaya Scion
 Yavimaya Sojourner
 Yavimaya Steelcrusher
 Yavimaya Wurm

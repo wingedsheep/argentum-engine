@@ -1492,7 +1492,9 @@ data class PlayersCantPlayLands(
     val condition: Condition? = null,
     val landFilter: GameObjectFilter = GameObjectFilter.Any,
     /** When true, [condition] is evaluated in the context of the player playing the land, not the controller's. */
-    val conditionFromCaster: Boolean = false
+    val conditionFromCaster: Boolean = false,
+    /** An affected player may sacrifice a permanent to ignore this source's play restrictions for the turn. */
+    val maySacrificeToIgnore: Boolean = false
 ) : StaticAbility {
     override val description: String = buildString {
         val lands = if (landFilter == GameObjectFilter.Any) "lands" else "${landFilter.description} lands"
@@ -1503,6 +1505,7 @@ data class PlayersCantPlayLands(
             else -> append("${affected.description.replaceFirstChar { it.uppercase() }} can't play $lands")
         }
         condition?.let { append(" ${it.description}") }
+        if (maySacrificeToIgnore) append(". An affected player may sacrifice a permanent to ignore this effect until end of turn")
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {

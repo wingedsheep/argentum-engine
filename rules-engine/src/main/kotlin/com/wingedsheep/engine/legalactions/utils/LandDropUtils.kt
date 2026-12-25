@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.legalactions.utils
 
 import com.wingedsheep.engine.mechanics.GraveyardPlay
+import com.wingedsheep.engine.mechanics.optout.StaticEffectOptOuts
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
@@ -68,13 +69,8 @@ object LandDropUtils {
                     }
                     else -> continue
                 }
-                val affected = when (lock.affected) {
-                    is Player.Each -> state.activePlayers
-                    is Player.You -> listOf(sourceController)
-                    is Player.EachOpponent -> state.getOpponents(sourceController)
-                    else -> continue
-                }
-                if (playerId !in affected) continue
+                if (StaticEffectOptOuts.ignored(state, playerId, entityId)) continue
+                if (!StaticEffectOptOuts.landLockApplies(state, playerId, entityId, sourceController, lock, conditionEvaluator)) continue
                 // A filtered lock only bites on a named candidate; the blanket probe skips it.
                 if (lock.landFilter != GameObjectFilter.Any) {
                     if (landCardId == null) continue
@@ -84,15 +80,7 @@ object LandDropUtils {
                         )
                     ) continue
                 }
-                // A player-relative gate (Ward of Bones's "each opponent who controls more lands
-                // than you") reads the condition from the restricted player's seat.
-                val context = EffectContext(
-                    sourceId = entityId,
-                    controllerId = if (lock.conditionFromCaster) playerId else sourceController,
-                )
-                if (lock.condition == null || conditionEvaluator.evaluate(state, lock.condition!!, context)) {
-                    return true
-                }
+                return true
             }
         }
         return false

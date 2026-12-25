@@ -677,7 +677,8 @@ class CostCalculator(
                 // the spell has no durable choice bag yet, so the declaration rides the context.
                 val ctx = EffectContext(
                     sourceId = sourceId,
-                    controllerId = sourceId?.let { modifierController(state, it) } ?: casterId,
+                    controllerId = if (gating.conditionFromCaster) casterId
+                        else sourceId?.let { modifierController(state, it) } ?: casterId,
                     declaredCostSlot = declaredCostSlot,
                 )
                 conditionEvaluator.evaluate(state, gating.condition, ctx)

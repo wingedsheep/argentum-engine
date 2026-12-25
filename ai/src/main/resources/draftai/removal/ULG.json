@@ -1,0 +1,119 @@
+{
+  "Bone Shredder": [
+    "removal",
+    "creature-removal"
+  ],
+  "Cessation": [
+    "removal",
+    "creature-removal"
+  ],
+  "Engineered Plague": [
+    "removal",
+    "creature-removal"
+  ],
+  "Expendable Troops": [
+    "removal",
+    "creature-removal"
+  ],
+  "Ghitu Fire-Eater": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Ghitu Slinger": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Goblin Medics": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "King Crab": [
+    "removal",
+    "creature-removal"
+  ],
+  "Last-Ditch Effort": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Molten Hydra": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "No Mercy": [
+    "removal",
+    "creature-removal"
+  ],
+  "Parch": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Phyrexian Debaser": [
+    "removal",
+    "creature-removal"
+  ],
+  "Phyrexian Defiler": [
+    "removal",
+    "creature-removal"
+  ],
+  "Phyrexian Denouncer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Phyrexian Plaguelord": [
+    "removal",
+    "creature-removal"
+  ],
+  "Planar Collapse": [
+    "removal",
+    "creature-removal"
+  ],
+  "Pyromancy": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Radiant's Judgment": [
+    "removal",
+    "creature-removal"
+  ],
+  "Rank and File": [
+    "removal",
+    "creature-removal"
+  ],
+  "Sick and Tired": [
+    "removal",
+    "creature-removal"
+  ],
+  "Slow Motion": [
+    "removal",
+    "creature-removal"
+  ],
+  "Snap": [
+    "removal",
+    "creature-removal"
+  ],
+  "Swat": [
+    "removal",
+    "creature-removal"
+  ],
+  "Thornwind Faeries": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Ticking Gnomes": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Wing Snare": [
+    "removal",
+    "creature-removal"
+  ]
+}

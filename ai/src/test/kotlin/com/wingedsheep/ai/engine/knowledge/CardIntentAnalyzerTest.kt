@@ -564,6 +564,30 @@ class CardIntentAnalyzerTest : ScenarioTestBase() {
             }
         }
 
+        test("conditional taxes, attack obligations and casting restrictions") {
+            intentOf("Defense Grid").tags shouldContain IntentTag.SPELL_TAX
+            intentOf("Damping Engine").tags shouldContain IntentTag.CAST_BAN
+            intentOf("Viashino Bey").tags shouldContain IntentTag.COMBAT_RESTRICTION
+        }
+
+        test("a library move can clear the battlefield or recycle a filtered graveyard") {
+            intentOf("Harmonic Convergence").tags shouldContain IntentTag.SWEEPER
+            intentOf("Repopulate").tags shouldContain IntentTag.RECURSION
+            intentOf("Repopulate").tags shouldContain IntentTag.GRAVEYARD_HATE
+        }
+
+        test("the host controller pays the upkeep or takes the redirected damage") {
+            for (name in listOf("Slow Motion", "Treacherous Link")) {
+                TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard(name)) shouldBe listOf(TargetPolarity.HARMFUL)
+            }
+        }
+
+        test("a named group of targets shares its pump or shrink window") {
+            intentOf("Hope and Glory").tags shouldContain IntentTag.COMBAT_TRICK
+            val shrink = cardRegistry.requireCard("Sick and Tired").script.spellEffect!!
+            ExpiringGrantWindow.hasExpiringReading(shrink, creatureGrants = false) shouldBe true
+        }
+
         test("the catalog is off by default and answers nothing") {
             IntentCatalog.NONE.isEnabled shouldBe false
             IntentCatalog.NONE.forName("Icy Manipulator") shouldBe null

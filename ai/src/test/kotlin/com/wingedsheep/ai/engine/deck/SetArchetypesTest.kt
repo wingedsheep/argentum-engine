@@ -230,6 +230,37 @@ class SetArchetypesTest : StringSpec({
             mapOf("Birds" to listOf("Bird"))
     }
 
+    "Urza's Legacy models all ten color pairs without gold signposts" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("ulg"))
+
+        synergies.setName shouldBe "Urza's Legacy"
+        synergies.archetypes.map { it.name } shouldContainExactly listOf(
+            "Wings and Wards",
+            "Echo Value",
+            "Last Shots",
+            "Trampling Rush",
+            "Land Ambush",
+            "Recurring Sacrifices",
+            "Tap and Untap",
+            "Squirrel Supply",
+            "First Strike",
+            "Open Mana",
+        )
+        synergies.archetypes.map { it.colors.toSet() } shouldContainExactly listOf(
+            setOf(Color.WHITE, Color.BLUE),
+            setOf(Color.BLUE, Color.BLACK),
+            setOf(Color.BLACK, Color.RED),
+            setOf(Color.RED, Color.GREEN),
+            setOf(Color.GREEN, Color.WHITE),
+            setOf(Color.WHITE, Color.BLACK),
+            setOf(Color.BLUE, Color.RED),
+            setOf(Color.BLACK, Color.GREEN),
+            setOf(Color.RED, Color.WHITE),
+            setOf(Color.GREEN, Color.BLUE),
+        )
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
     "Urza's Saga models all ten color pairs without gold signposts" {
         val synergies = requireNotNull(SetArchetypes.getForSet("usg"))
 

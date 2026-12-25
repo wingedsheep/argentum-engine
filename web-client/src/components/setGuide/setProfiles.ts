@@ -274,6 +274,24 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Rampage', inPlay: 'A creature with rampage gets a bonus for each blocker beyond the first.' },
     ],
   },
+  ULG: {
+    tagline: 'When should a land join the attack?',
+    setting: 'Urza builds the Legacy, a collection of artifacts and allies he hopes will stop the Phyrexian invasion.',
+    gameplay: 'Each color has a land that can turn into a creature. Keep mana open to defend with one, or spend it on an echo creature and plan how to pay for it next turn.',
+    tips: [
+      'Play Treetop Village early. It enters tapped, and a land that just came under your control cannot attack as a creature without haste.',
+      'Use Snap before combat to clear a blocker. The two lands you untap can pay to animate Faerie Conclave.',
+      'If you plan to sacrifice Bone Shredder to Phyrexian Broodlings, do it while the echo trigger is on the stack.',
+    ],
+    tryIf: 'animated lands, returning Auras and echo creatures',
+    power: 4, speed: 3, complexity: 4,
+    themes: ['aggro', 'flyers', 'bigThings'],
+    mechanics: [
+      { name: 'Echo', inPlay: 'At your first upkeep after you gain control of the permanent, pay its echo cost or sacrifice it.' },
+      { name: 'Cycling', inPlay: 'Discard the card and pay its cycling cost to draw a new one.' },
+      { name: 'Returning Auras', inPlay: 'When Rancor or Cessation goes from the battlefield to the graveyard, you get it back in hand.' },
+    ],
+  },
   USG: {
     tagline: 'Which enchantment will wake up first?',
     setting: 'Urza searches for allies and weapons across Dominaria and Serra’s Realm as he prepares for war with Phyrexia.',

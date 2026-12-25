@@ -23,7 +23,7 @@ val Miscalculation = card("Miscalculation") {
     manaCost = "{1}{U}"
     colorIdentity = "U"
     typeLine = "Instant"
-    oracleText = "Counter target spell unless its controller pays {2}.\nCycling {2}"
+    oracleText = "Counter target spell unless its controller pays {2}.\nCycling {2} ({2}, Discard this card: Draw a card.)"
 
     spell {
         val spell = target(TargetFilter.SpellOnStack)

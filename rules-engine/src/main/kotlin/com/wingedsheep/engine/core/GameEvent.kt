@@ -1158,7 +1158,8 @@ data class SpellCopiedEvent(
 data class SpellCounteredEvent(
     val spellEntityId: EntityId,
     val cardName: String,
-    val countererId: EntityId? = null
+    val countererId: EntityId? = null,
+    val casterId: EntityId? = null
 ) : GameEvent
 
 /**

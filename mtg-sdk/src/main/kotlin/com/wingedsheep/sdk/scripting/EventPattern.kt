@@ -1161,9 +1161,13 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
     @SerialName("CounterSpellEvent")
     @Serializable
     data class CounterSpellEvent(
-        val counterer: Player = Player.You
+        val counterer: Player = Player.You,
+        /** A caster filter excludes spell copies put directly on the stack. */
+        val caster: Player? = null
     ) : EventPattern {
-        override val description: String = when (counterer) {
+        override val description: String = if (caster != null) {
+            "a spell ${caster.description} cast is countered"
+        } else when (counterer) {
             Player.You -> "a spell or ability you control counters a spell"
             else -> "a spell or ability ${counterer.description} controls counters a spell"
         }

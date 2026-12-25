@@ -2316,7 +2316,7 @@ object TargetPolarityAnalyzer {
     }
 
     /**
-     * The player slots whose **whole graveyard** a pipeline shuffles back into their own library —
+     * The player slots whose graveyard a pipeline shuffles in whole or in part into their own library —
      * "target player shuffles their graveyard into their library" (Clear the Mind, Learn from the
      * Past). It is the refill [lossSlots] leaves out, Feldon's Cane's and Elixir of Immortality's
      * own-graveyard shuffle given a target: spent cards to draw again and a deck-out staved off,
@@ -2328,7 +2328,7 @@ object TargetPolarityAnalyzer {
         val graveyardOf = HashMap<String, Player>()
         for (leaf in leaves) {
             val source = (leaf as? GatherCardsEffect)?.source as? CardSource.FromZone ?: continue
-            if (source.zone == Zone.GRAVEYARD && source.filter == GameObjectFilter.Any) graveyardOf[leaf.storeAs] = source.player
+            if (source.zone == Zone.GRAVEYARD) graveyardOf[leaf.storeAs] = source.player
         }
         if (graveyardOf.isEmpty()) return emptySet()
         return leaves.mapNotNullTo(HashSet()) { leaf ->
@@ -4597,6 +4597,11 @@ object TargetPolarityAnalyzer {
                 // "All damage that would be dealt to you is dealt to enchanted creature instead"
                 // (Pariah): the host takes the hits meant for us — best on an opponent's creature.
                 hostSoaksControllersDamage(replacement) -> readings += TargetPolarity.HARMFUL
+                // Treacherous Link redirects damage from a host to the player who controls it.
+                replacement is RedirectDamage && replacement.condition == null &&
+                    replacement.redirectTo == EffectTarget.TargetController &&
+                    (replacement.appliesTo as? EventPattern.DamageEvent)?.recipient == Recipient.EnchantedCreature ->
+                    readings += TargetPolarity.HARMFUL
                 else -> readings += TargetPolarity.UNKNOWN
             }
         }
@@ -5454,7 +5459,12 @@ object TargetPolarityAnalyzer {
         return EffectWalker.payoffLeaves(ability.effect).mapNotNull { leaf ->
             when (leaf) {
                 is LoseLifeEffect -> TargetPolarity.HARMFUL.takeIf { leaf.target == thatPlayer }
-                is PayOrSufferEffect -> TargetPolarity.HARMFUL.takeIf { taxesPlayer(leaf, thatPlayer) }
+                is PayOrSufferEffect -> TargetPolarity.HARMFUL.takeIf {
+                    taxesPlayer(leaf, thatPlayer) || (leaf.player == thatPlayer &&
+                        EffectWalker.payoffLeaves(leaf.suffer).any { unpaid ->
+                            unpaid is SacrificeTargetEffect && unpaid.target == EffectTarget.TriggeringEntity
+                        })
+                }
                 is DealDamageEffect -> TargetPolarity.HARMFUL.takeIf { leaf.target == thatPlayer }
                 else -> null
             }

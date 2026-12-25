@@ -943,6 +943,72 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  ULG: {
+    setCode: 'ULG',
+    setName: "Urza's Legacy",
+    archetypes: [
+      {
+        name: 'Wings and Wards',
+        colors: ['W', 'U'],
+        keyCard: 'Sustainer of the Realm',
+        description: 'Protect your fliers with Mother of Runes. Hold back Sustainer of the Realm when you need a larger blocker.',
+      },
+      {
+        name: 'Echo Value',
+        colors: ['U', 'B'],
+        keyCard: 'Raven Familiar',
+        description: 'Find a card with Raven Familiar. Sacrifice it to Phyrexian Broodlings before paying echo.',
+      },
+      {
+        name: 'Last Shots',
+        colors: ['B', 'R'],
+        keyCard: 'Ghitu Slinger',
+        description: 'Use Ghitu Slinger and Bone Shredder to clear blockers. Get them back with Unearth for a second pass.',
+      },
+      {
+        name: 'Trampling Rush',
+        colors: ['R', 'G'],
+        keyCard: 'Rancor',
+        description: 'Give Pygmy Pyrosaur trample with Rancor. Pump it after blockers are declared to push damage through.',
+      },
+      {
+        name: 'Land Ambush',
+        colors: ['G', 'W'],
+        keyCard: 'Treetop Village',
+        description: 'Animate Treetop Village before declaring attackers. Hope and Glory can untap it and a second attacker after blocks.',
+      },
+      {
+        name: 'Recurring Sacrifices',
+        colors: ['W', 'B'],
+        keyCard: 'Phyrexian Reclamation',
+        description: 'Gain life with Radiant’s Dragoons and spend it on Phyrexian Reclamation to reuse your echo creatures.',
+      },
+      {
+        name: 'Tap and Untap',
+        colors: ['U', 'R'],
+        keyCard: 'Goblin Medics',
+        description: 'Tap Goblin Medics by attacking. Use Snap to return a blocker and untap two lands for another spell.',
+      },
+      {
+        name: 'Squirrel Supply',
+        colors: ['B', 'G'],
+        keyCard: 'Deranged Hermit',
+        description: 'Feed spare Squirrels to Phyrexian Broodlings. Unearth Yavimaya Granger to find another land.',
+      },
+      {
+        name: 'First Strike',
+        colors: ['R', 'W'],
+        keyCard: 'Knighthood',
+        description: 'Use Knighthood to threaten first strike, then spend spare mana on Ghitu War Cry after blockers are declared.',
+      },
+      {
+        name: 'Open Mana',
+        colors: ['G', 'U'],
+        keyCard: 'Simian Grunts',
+        description: 'Pass with mana for Miscalculation. If your opponent holds back, cast Simian Grunts at the end of their turn.',
+      },
+    ],
+  },
   USG: {
     setCode: 'USG',
     setName: "Urza's Saga",

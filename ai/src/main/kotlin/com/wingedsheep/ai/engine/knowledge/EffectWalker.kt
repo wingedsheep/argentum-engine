@@ -19,6 +19,7 @@ import com.wingedsheep.sdk.scripting.effects.AddSubtypeEffect
 import com.wingedsheep.sdk.scripting.effects.BecomeCreatureEffect
 import com.wingedsheep.sdk.scripting.effects.BeholdEffect
 import com.wingedsheep.sdk.scripting.effects.MayRevealCardFromHandEffect
+import com.wingedsheep.sdk.scripting.effects.ModifyStatsEffect
 import com.wingedsheep.sdk.scripting.effects.MoveType
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CantAttackEffect
@@ -58,6 +59,7 @@ import com.wingedsheep.sdk.scripting.effects.SecretChoiceEffect
 import com.wingedsheep.sdk.scripting.effects.SelectFromCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.SelectionMode
 import com.wingedsheep.sdk.scripting.effects.TapUntapCollectionEffect
+import com.wingedsheep.sdk.scripting.effects.TapUntapEffect
 import com.wingedsheep.sdk.scripting.events.DamageType
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
@@ -512,6 +514,18 @@ object EffectWalker {
      * what an intent tag is.
      */
     fun leaves(effect: Effect): List<Effect> = fold(effect, LeafCollector)
+
+    /** Preserve the group id across untap and stat changes that apply to each target (Hope and Glory). */
+    fun targetGroupMember(leaf: Effect): Effect {
+        val loop = leaf as? ForEachEffect ?: return leaf
+        val space = loop.space as? IterationSpace.TargetsOf ?: return leaf
+        val group = EffectTarget.BoundVariable(space.group)
+        return when (val body = loop.body) {
+            is ModifyStatsEffect -> if (body.target == EffectTarget.IterationEntity) body.copy(target = group) else leaf
+            is TapUntapEffect -> if (body.target == EffectTarget.IterationEntity) body.copy(target = group) else leaf
+            else -> leaf
+        }
+    }
 
     /**
      * [leaves], with every gate the walk stops at opened onto its payoff: the `then` and

@@ -7,6 +7,7 @@ import com.wingedsheep.engine.core.IgnoreStaticEffect
 import com.wingedsheep.engine.core.PermanentsSacrificedEvent
 import com.wingedsheep.engine.core.StaticEffectIgnoredEvent
 import com.wingedsheep.engine.event.canTakePlayerActionAtPriority
+import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.actions.ActionHandler
 import com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
@@ -38,6 +39,7 @@ class IgnoreStaticEffectHandler(
     manaAbilitySideEffectExecutor: ManaAbilitySideEffectExecutor,
     private val cardRegistry: CardRegistry,
     private val zones: ZoneTransitionService,
+    private val conditionEvaluator: ConditionEvaluator,
 ) : ActionHandler<IgnoreStaticEffect> {
     override val actionType: KClass<IgnoreStaticEffect> = IgnoreStaticEffect::class
 
@@ -48,8 +50,9 @@ class IgnoreStaticEffectHandler(
         if (!canTakePlayerActionAtPriority(state, action.playerId)) return "You don't have priority"
         val cards = action.exiledCards
         if (action.sacrificeId != null || cards.isNotEmpty()) {
-            val options = StaticEffectOptOuts.cardPayment(state, action.playerId, action.sourceId, cardRegistry)
-                ?: return "You cannot pay cards to ignore this effect"
+            val options = StaticEffectOptOuts.cardPayment(
+                state, action.playerId, action.sourceId, cardRegistry, conditionEvaluator
+            ) ?: return "You cannot pay cards to ignore this effect"
             if (action.sacrificeId != null) {
                 return if (cards.isEmpty() && action.sacrificeId in options.validSacrificeTargets) null
                     else "Cannot sacrifice that permanent to ignore this effect"
@@ -113,6 +116,6 @@ class IgnoreStaticEffectHandler(
 
     companion object {
         fun create(services: EngineServices): IgnoreStaticEffectHandler =
-            IgnoreStaticEffectHandler(services.manaSolver, services.manaAbilitySideEffectExecutor, services.cardRegistry, services.zones)
+            IgnoreStaticEffectHandler(services.manaSolver, services.manaAbilitySideEffectExecutor, services.cardRegistry, services.zones, services.conditionEvaluator)
     }
 }

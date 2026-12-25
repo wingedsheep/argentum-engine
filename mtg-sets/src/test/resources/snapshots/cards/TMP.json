@@ -8517,7 +8517,7 @@
                         ]
                     }
                 },
-                "ifAnyAttack": true
+                "joins": "AnyMember"
             }
         ]
     },
