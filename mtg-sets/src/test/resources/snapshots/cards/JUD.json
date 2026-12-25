@@ -258,7 +258,7 @@
     "name": "Arcane Teachings",
     "manaCost": "{2}{R}",
     "typeLine": "Enchantment — Aura",
-    "oracleText": "Enchant creature\nEnchanted creature gets +2/+2 and has \"{T}: This creature deals 1 damage to any target.\"",
+    "oracleText": "Enchant creature (Target a creature as you cast this. This card enters attached to that creature.)\nEnchanted creature gets +2/+2 and has \"{T}: This creature deals 1 damage to any target.\"",
     "script": {
         "staticAbilities": [
             {
@@ -669,8 +669,7 @@
             ],
             "keywords": [
                 "FLYING"
-            ],
-            "imageUri": "https://cards.scryfall.io/normal/front/4/5/456832f6-60b5-46d7-b37e-4fb44e60e792.jpg?1783902809"
+            ]
         }
     },
     "metadata": {
@@ -3002,6 +3001,72 @@
     ]
 }
 
+// Funeral Pyre
+{
+    "name": "Funeral Pyre",
+    "manaCost": "{W}",
+    "typeLine": "Instant",
+    "oracleText": "Exile target card from a graveyard. Its owner creates a 1/1 white Spirit creature token with flying.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Exile"
+                },
+                {
+                    "type": "CreateToken",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "WHITE"
+                    ],
+                    "creatureTypes": [
+                        "Spirit"
+                    ],
+                    "keywords": [
+                        "FLYING"
+                    ],
+                    "controller": {
+                        "type": "PlayerRef",
+                        "player": {
+                            "type": "OwnerOf",
+                            "targetDescription": "target card",
+                            "entity": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {},
+                    "zone": "Graveyard"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "10",
+        "artist": "Carl Critchlow",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/d/4d8542f6-ee34-42c6-acd5-07b0c7cc2f63.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Genesis
 {
     "name": "Genesis",
@@ -3050,6 +3115,12 @@
                 "activeZones": [
                     "Graveyard"
                 ],
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Graveyard"
+                    ]
+                },
                 "descriptionOverride": "At the beginning of your upkeep, if this creature is in your graveyard, you may pay {2}{G}. If you do, return target creature card from your graveyard to your hand."
             }
         ]
@@ -3250,6 +3321,205 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Grave Consequences
+{
+    "name": "Grave Consequences",
+    "manaCost": "{1}{B}",
+    "typeLine": "Instant",
+    "oracleText": "Each player may exile any number of cards from their graveyard. Then each player loses 1 life for each card in their graveyard.\nDraw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst"
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Graveyard"
+                                },
+                                "storeAs": "gathered1"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered1",
+                                "selection": "ChooseAnyNumber",
+                                "storeSelected": "selected2",
+                                "prompt": "Choose cards to exile. You lose 1 life for each card left in your graveyard.",
+                                "selectedLabel": "Exile"
+                            },
+                            {
+                                "type": "RevealCollection",
+                                "from": "selected2",
+                                "revealToSelf": false,
+                                "fromZone": "Graveyard"
+                            }
+                        ]
+                    },
+                    "collectCollections": {
+                        "selected2": "collected4"
+                    }
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "collected4",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Exile"
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst",
+                        "readsCollections": [
+                            "gathered1",
+                            "selected2",
+                            "collected4"
+                        ]
+                    },
+                    "body": {
+                        "type": "LoseLife",
+                        "amount": {
+                            "type": "AggregateZone",
+                            "player": "You",
+                            "zone": "Graveyard"
+                        },
+                        "target": "Controller"
+                    }
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "67",
+        "rarity": "UNCOMMON",
+        "artist": "Tim Hildebrandt",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/a/9ad5f9f2-282a-4ee0-a259-cc24404ddf6f.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Grip of Amnesia
+{
+    "name": "Grip of Amnesia",
+    "manaCost": "{1}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Counter target spell unless its controller exiles all cards from their graveyard.\nDraw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "prompt": "Exile all cards from your graveyard to keep Grip of Amnesia from countering your spell?"
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Graveyard",
+                                    "player": {
+                                        "type": "ControllerOf",
+                                        "targetDescription": "target spell",
+                                        "entity": {
+                                            "type": "BoundVariable",
+                                            "name": "t0"
+                                        }
+                                    }
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "gathered0",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Exile",
+                                    "player": {
+                                        "type": "ControllerOf",
+                                        "targetDescription": "target spell",
+                                        "entity": {
+                                            "type": "BoundVariable",
+                                            "name": "t0"
+                                        }
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    "otherwise": "Counter",
+                    "decisionMaker": {
+                        "type": "PlayerRef",
+                        "player": {
+                            "type": "ControllerOf",
+                            "targetDescription": "target spell",
+                            "entity": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    }
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {},
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "41",
+        "artist": "Bradley Williams",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/3/43dc7e2a-5b9b-4f0f-8b2e-a7c7f847e1f1.jpg",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "The spell’s controller can choose to exile their graveyard even when it is empty."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -4295,6 +4565,89 @@
     ]
 }
 
+// Masked Gorgon
+{
+    "name": "Masked Gorgon",
+    "manaCost": "{4}{B}",
+    "typeLine": "Creature — Gorgon",
+    "oracleText": "Green creatures and white creatures have protection from Gorgons.\nThreshold — This creature has protection from green and from white as long as there are seven or more cards in your graveyard.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantProtectionFromToGroup",
+                "scope": {
+                    "type": "ProtectionScope.Subtype",
+                    "subtype": "Gorgon"
+                },
+                "filter": {
+                    "baseFilter": "creature green|white"
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantProtection",
+                    "color": "GREEN",
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateZone",
+                        "player": "You",
+                        "zone": "Graveyard"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 7
+                    }
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantProtection",
+                    "color": "WHITE",
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateZone",
+                        "player": "You",
+                        "zone": "Graveyard"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 7
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "69",
+        "rarity": "RARE",
+        "artist": "Matthew D. Wilson",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/d/0d62728b-b834-4fa8-aed5-6348033ee69c.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Mental Note
 {
     "name": "Mental Note",
@@ -4430,6 +4783,312 @@
     ]
 }
 
+// Mist of Stagnation
+{
+    "name": "Mist of Stagnation",
+    "manaCost": "{3}{U}{U}",
+    "typeLine": "Enchantment",
+    "oracleText": "Permanents don't untap during their controllers' untap steps.\nAt the beginning of each player's upkeep, that player chooses a permanent for each card in their graveyard, then untaps those permanents.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Mist of Stagnation:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "group": {
+                                    "baseFilter": "permanent"
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "AggregateZone",
+                                    "player": "TriggeringPlayer",
+                                    "zone": "Graveyard"
+                                }
+                            },
+                            "chooser": "TriggeringPlayer",
+                            "storeSelected": "selected1",
+                            "prompt": "Choose a permanent to untap for each card in your graveyard.",
+                            "useTargetingUI": true
+                        },
+                        {
+                            "type": "TapUntapCollection",
+                            "collectionName": "selected1",
+                            "tap": false
+                        }
+                    ]
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "UntapLimitPerStep",
+                "filter": "permanent",
+                "max": 0
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "48",
+        "rarity": "RARE",
+        "artist": "Mike Ploog",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/6/76d03121-9515-4101-9d60-e01225533f44.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Morality Shift
+{
+    "name": "Morality Shift",
+    "manaCost": "{5}{B}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Exchange your graveyard and library. Then shuffle your library.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Library"
+                    },
+                    "storeAs": "gathered0",
+                    "lookAudience": "None"
+                },
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Graveyard"
+                    },
+                    "storeAs": "gathered1"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered1",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Library",
+                        "placement": "Bottom"
+                    }
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered0",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard"
+                    }
+                },
+                "ShuffleLibrary"
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "70",
+        "rarity": "RARE",
+        "artist": "Jerry Tiritilli",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/5/b5c83e4d-ccc1-4ebf-9e74-2cc1ff9a7b07.jpg",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "The exchange still happens if either your graveyard or your library is empty."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "You decide how to order the cards that enter your graveyard."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Nantuko Monastery
+{
+    "name": "Nantuko Monastery",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "{T}: Add {C}.\nThreshold — {G}{W}: This land becomes a 4/4 green and white Insect Monk creature with first strike until end of turn. It's still a land. Activate only if there are seven or more cards in your graveyard.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Nantuko Monastery:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddColorlessMana",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Nantuko Monastery:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{G}{W}"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "BecomeCreature",
+                            "power": {
+                                "type": "Fixed",
+                                "amount": 4
+                            },
+                            "toughness": {
+                                "type": "Fixed",
+                                "amount": 4
+                            },
+                            "keywords": [
+                                "FIRST_STRIKE"
+                            ],
+                            "colors": [
+                                "GREEN",
+                                "WHITE"
+                            ]
+                        },
+                        {
+                            "type": "AddSubtype",
+                            "subtype": "Insect",
+                            "target": "Self"
+                        },
+                        {
+                            "type": "AddSubtype",
+                            "subtype": "Monk",
+                            "target": "Self"
+                        }
+                    ]
+                },
+                "restrictions": [
+                    {
+                        "type": "ActivationOnlyIfCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "AggregateZone",
+                                "player": "You",
+                                "zone": "Graveyard"
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 7
+                            }
+                        }
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "142",
+        "rarity": "UNCOMMON",
+        "artist": "Rob Alexander",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/b/cb870406-9d59-4493-9f81-0f4b84642001.jpg",
+        "rulings": [
+            {
+                "date": "2022-12-08",
+                "text": "The land keeps its abilities when it becomes a creature."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "Once you activate the ability, reducing your graveyard below seven cards will not stop the land from becoming or remaining a creature that turn."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "Once animated, the land needs haste to attack or tap for mana unless you have controlled it continuously since your most recent turn began."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "GREEN"
+    ]
+}
+
+// Nantuko Tracer
+{
+    "name": "Nantuko Tracer",
+    "manaCost": "{1}{G}",
+    "typeLine": "Creature — Insect Druid",
+    "oracleText": "When this creature enters, you may put target card from a graveyard on the bottom of its owner's library.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Nantuko Tracer:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "destination": "Library",
+                        "placement": "Bottom",
+                        "fromZone": "Graveyard"
+                    },
+                    "descriptionOverride": "You may put that card on the bottom of its owner's library."
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": {},
+                        "zone": "Graveyard"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "125",
+        "artist": "Greg Staples",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/6/16b93c93-5944-4289-bc5a-30b6e73b0dfd.jpg"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Nomad Mythmaker
 {
     "name": "Nomad Mythmaker",
@@ -4458,19 +5117,17 @@
                     ]
                 },
                 "effect": {
-                    "type": "MoveToZone",
+                    "type": "PutOntoBattlefieldAttachedToChosen",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    },
-                    "destination": "Battlefield",
-                    "controllerOverride": "Controller"
+                    }
                 },
                 "targetRequirements": [
                     {
                         "type": "TargetObject",
                         "filter": {
-                            "baseFilter": {},
+                            "baseFilter": "Aura",
                             "zone": "Graveyard"
                         },
                         "id": "t0"
@@ -5099,6 +5756,85 @@
     ]
 }
 
+// Quiet Speculation
+{
+    "name": "Quiet Speculation",
+    "manaCost": "{1}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Search target player's library for up to three cards with flashback and put them into that player's graveyard. Then the player shuffles.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Library",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "storeAs": "gathered0",
+                    "search": true
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "gathered0",
+                    "selection": {
+                        "type": "ChooseUpTo",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 3
+                        }
+                    },
+                    "filter": "kw:flashback",
+                    "storeSelected": "selected1",
+                    "prompt": "Choose up to three cards with flashback to put into that player's graveyard.",
+                    "selectedLabel": "Put into graveyard",
+                    "showAllCards": true
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "selected1",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                {
+                    "type": "ShuffleLibrary",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "EmitLibrarySearchedEvent"
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "49",
+        "rarity": "UNCOMMON",
+        "artist": "John Avon",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/1/71a314fa-293b-486f-95d8-267d340e4d8e.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Ray of Revelation
 {
     "name": "Ray of Revelation",
@@ -5139,6 +5875,78 @@
         "artist": "Doug Chaffee",
         "flavorText": "Webs of illusion unravel in the light of truth.",
         "imageUri": "https://cards.scryfall.io/normal/front/6/d/6d762c8c-6172-4dc0-8fcc-d0f6dd8ca013.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "GREEN"
+    ]
+}
+
+// Riftstone Portal
+{
+    "name": "Riftstone Portal",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "{T}: Add {C}.\nAs long as this card is in your graveyard, lands you control have \"{T}: Add {G} or {W}.\"",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Riftstone Portal:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddColorlessMana",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ZoneScopedStaticAbility",
+                "ability": {
+                    "type": "GrantStaticAbility",
+                    "ability": {
+                        "type": "GrantActivatedAbility",
+                        "ability": {
+                            "id": "Riftstone Portal:2",
+                            "cost": "CostTap",
+                            "effect": {
+                                "type": "AddManaOfChoice",
+                                "colorSet": {
+                                    "type": "ManaColorSet.Specific",
+                                    "colors": [
+                                        "GREEN",
+                                        "WHITE"
+                                    ]
+                                }
+                            },
+                            "timing": "ManaAbility",
+                            "isManaAbility": true
+                        },
+                        "filter": {
+                            "baseFilter": "permanent",
+                            "scope": "Self"
+                        }
+                    },
+                    "filter": {
+                        "baseFilter": "land ctrl:you"
+                    }
+                },
+                "activeZones": [
+                    "Graveyard"
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "143",
+        "rarity": "UNCOMMON",
+        "artist": "Don Hazeltine",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/2/92ece630-e484-4221-911f-e32048894f23.jpg"
     },
     "colorIdentityOverride": [
         "WHITE",
@@ -5236,6 +6044,57 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Seedtime
+{
+    "name": "Seedtime",
+    "manaCost": "{1}{G}",
+    "typeLine": "Instant",
+    "oracleText": "Cast this spell only during your turn.\nTake an extra turn after this one if an opponent cast a blue spell this turn.",
+    "script": {
+        "spellEffect": {
+            "type": "Gated",
+            "gate": {
+                "type": "Gate.WhenCondition",
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "SpellsCastThisTurn",
+                        "player": "EachOpponent",
+                        "filter": "blue"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            },
+            "then": "TakeExtraTurn"
+        },
+        "castRestrictions": [
+            {
+                "type": "CastOnlyIfCondition",
+                "condition": "IsYourTurn"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "130",
+        "rarity": "RARE",
+        "artist": "Rebecca Guay",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/f/4ffd5c52-f260-400c-b088-8792282509a5.jpg",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "Check for an opposing blue spell when Seedtime resolves. A blue spell cast in response counts, even if it never resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -5412,7 +6271,7 @@
                 "id": "Soulcatchers' Aerie:1",
                 "trigger": {
                     "type": "ZoneChangeEvent",
-                    "filter": "creature Bird own:you",
+                    "filter": "Bird own:you",
                     "from": "Battlefield",
                     "to": "Graveyard"
                 },
@@ -5458,6 +6317,97 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Soulgorger Orgg
+{
+    "name": "Soulgorger Orgg",
+    "manaCost": "{3}{R}{R}",
+    "typeLine": "Creature — Nightmare Orgg",
+    "oracleText": "Trample\nWhen this creature enters, you lose all but 1 life.\nWhen this creature leaves the battlefield, you gain life equal to the life you lost when it entered.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Soulgorger Orgg:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "LoseLife",
+                            "amount": {
+                                "type": "Max",
+                                "left": {
+                                    "type": "Fixed",
+                                    "amount": 0
+                                },
+                                "right": {
+                                    "type": "Subtract",
+                                    "left": {
+                                        "type": "LifeTotal",
+                                        "player": "You"
+                                    },
+                                    "right": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                }
+                            },
+                            "target": "Controller",
+                            "storeLostAs": "lost"
+                        },
+                        {
+                            "type": "NoteNumberForSource",
+                            "amount": {
+                                "type": "Add",
+                                "left": {
+                                    "type": "CastChoice",
+                                    "slot": "NOTED_NUMBER"
+                                },
+                                "right": {
+                                    "type": "VariableReference",
+                                    "variableName": "lost"
+                                }
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "id": "Soulgorger Orgg:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield"
+                },
+                "effect": {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "CastChoice",
+                        "slot": "NOTED_NUMBER"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "99",
+        "rarity": "UNCOMMON",
+        "artist": "John Matson",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/a/8aef55b8-5813-4aff-a35d-4b3cbd4a9ffb.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -6012,10 +6962,8 @@
         "spellEffect": {
             "type": "ForEach",
             "space": {
-                "type": "IterationSpace.Group",
-                "filter": {
-                    "baseFilter": "permanent"
-                }
+                "type": "IterationSpace.TargetsOf",
+                "group": "t0"
             },
             "body": {
                 "type": "DealDamage",
@@ -6161,6 +7109,85 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Telekinetic Bonds
+{
+    "name": "Telekinetic Bonds",
+    "manaCost": "{2}{U}{U}{U}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever a player discards a card, you may pay {1}{U}. If you do, you may tap or untap target permanent.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Telekinetic Bonds:1",
+                "trigger": {
+                    "type": "DiscardEvent",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{1}{U}"
+                        }
+                    },
+                    "then": {
+                        "type": "ChooseAction",
+                        "choices": [
+                            {
+                                "label": "Tap it",
+                                "effect": {
+                                    "type": "TapUntap",
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    }
+                                }
+                            },
+                            {
+                                "label": "Untap it",
+                                "effect": {
+                                    "type": "TapUntap",
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    },
+                                    "tap": false
+                                }
+                            },
+                            {
+                                "label": "Leave it unchanged",
+                                "effect": {
+                                    "type": "Composite",
+                                    "effects": []
+                                }
+                            }
+                        ]
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "permanent"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "52",
+        "rarity": "RARE",
+        "artist": "Jim Nelson",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/6/d68fad1d-a517-433a-b939-d0635e8f5535.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
