@@ -402,14 +402,21 @@ data class DivideCombatDamageFreely(
  * Elemental); a battlefield-scoped group covers every creature it matches, evaluated against the
  * source's controller (Zilortha, Apex of Ikoria — "for each non-Human creature you control, you may
  * have that creature assign its combat damage as though it weren't blocked").
+ *
+ * [optional] false means the creature simply does so, and nobody is asked at combat damage. Use it
+ * where the choice was already made: "you may have this creature assign its combat damage this turn
+ * as though it weren't blocked" (Gurzigost) is decided as the ability resolves.
  */
 @SerialName("AssignCombatDamageAsUnblocked")
 @Serializable
 data class AssignCombatDamageAsUnblocked(
-    val filter: GroupFilter = GroupFilter.source()
+    val filter: GroupFilter = GroupFilter.source(),
+    val optional: Boolean = true,
 ) : StaticAbility {
-    override val description: String = when (filter.scope) {
-        is Scope.Battlefield ->
+    override val description: String = when {
+        !optional ->
+            "${filter.eachDescription.replaceFirstChar(Char::uppercaseChar)} assigns its combat damage as though it weren't blocked"
+        filter.scope is Scope.Battlefield ->
             "For each ${filter.baseFilter.description}, you may have that creature assign its combat damage as though it weren't blocked"
         else -> "You may have ${filter.description} assign its combat damage as though it weren't blocked"
     }

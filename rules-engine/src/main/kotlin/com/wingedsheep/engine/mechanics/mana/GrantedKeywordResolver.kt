@@ -151,9 +151,21 @@ class GrantedKeywordResolver(
         cardDef: CardDefinition,
         keyword: Keyword,
         spellId: EntityId? = null
-    ): Int {
+    ): Int = grantParameters(state, playerId, cardDef, keyword, spellId).size
+
+    /**
+     * One entry for each grant [countGrants] counts: its [GrantKeywordToOwnSpells.keywordParameter],
+     * null when the grant has none. Two Thrumming Stones give a spell ripple 4 twice: `[4, 4]`.
+     */
+    fun grantParameters(
+        state: GameState,
+        playerId: EntityId,
+        cardDef: CardDefinition,
+        keyword: Keyword,
+        spellId: EntityId? = null
+    ): List<Int?> = buildList {
         val colors = state.projectedState.spellColors(playerId, cardDef.colors, spellId)
-        var count = state.pendingNextSpellKeywords.count { riderApplies(it, playerId, cardDef, keyword, colors) }
+        repeat(state.pendingNextSpellKeywords.count { riderApplies(it, playerId, cardDef, keyword, colors) }) { add(null) }
         val spellZone by lazy(LazyThreadSafetyMode.NONE) { castZone(state, spellId) }
         for (grant in state.projectedState.liveStaticGrants) {
             val ability = grant.ability as? GrantKeywordToOwnSpells ?: continue
@@ -161,7 +173,7 @@ class GrantedKeywordResolver(
                 grantApplies(ability, cardDef, colors) { spellZone } &&
                 firstEachTurnApplies(ability, state, playerId, spellId)
             ) {
-                count++
+                add(ability.keywordParameter)
             }
         }
         for (permanentId in state.getBattlefield()) {
@@ -175,11 +187,10 @@ class GrantedKeywordResolver(
                     grantApplies(ability, cardDef, colors) { spellZone } &&
                     firstEachTurnApplies(ability, state, playerId, spellId)
                 ) {
-                    count++
+                    add(ability.keywordParameter)
                 }
             }
         }
-        return count
     }
 
     /**

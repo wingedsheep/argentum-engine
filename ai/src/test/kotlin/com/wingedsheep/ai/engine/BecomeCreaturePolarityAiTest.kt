@@ -10,6 +10,7 @@ import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.ogw.cards.EmbodimentOfFury
 import com.wingedsheep.mtg.sets.definitions.ogw.cards.EmbodimentOfInsight
+import com.wingedsheep.mtg.sets.definitions.csp.cards.BalduvianFrostwaker
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.Effects
@@ -63,6 +64,12 @@ class BecomeCreaturePolarityAiTest : FunSpec({
         read(onCreature) shouldBe listOf(TargetPolarity.FLEXIBLE)
         AiReadingAudit.read(EmbodimentOfFury).readFully shouldBe true
         AiReadingAudit.read(EmbodimentOfInsight).readFully shouldBe true
+    }
+
+    test("an added creature type beside the animate leaves it a gift") {
+        val ability = BalduvianFrostwaker.activatedAbilities.single()
+        TargetPolarityAnalyzer.forRequirements(ability.effect, ability.targetRequirements, source = BalduvianFrostwaker) shouldBe
+            listOf(TargetPolarity.BENEFICIAL)
     }
 
     test("the landfall animate goes on our own land, not the opponent's") {

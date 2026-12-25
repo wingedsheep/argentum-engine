@@ -357,9 +357,8 @@ class MiscContinuationResumer(
             ?: return checkForMore(state, emptyList())
         val context = if (paid != null) continuation.effectContext.copy(xValue = chosen) else continuation.effectContext
 
-        val branchResult = services.effectExecutorRegistry.execute(afterPayment, branch, context)
+        val branchResult = services.effectExecutorRegistry.execute(afterPayment, branch, context).orNothing()
         val effectResult = branchResult.toExecutionResult()
-        if (effectResult.error != null) return effectResult
         if (effectResult.outcome is Outcome.Paused) {
             return effectResult.copy(events = payEvents + effectResult.events)
         }

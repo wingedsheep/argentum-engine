@@ -116,9 +116,12 @@ class RepeatWhileExecutor(
             }
 
             if (result.outcome is Outcome.Rejected) {
-                // Body failed — pop AFTER_BODY and return the rejection
+                // Body failed — pop AFTER_BODY and return the rejection, with what the passes before
+                // it collected: the loop is over, but they still happened (CR 609.3).
                 val (_, stateWithoutCont) = result.state.popContinuation()
-                return EffectResult(stateWithoutCont, priorEvents + result.events, result.outcome)
+                return EffectResult(
+                    stateWithoutCont, priorEvents + result.events, result.outcome, updatedCollections = published(loop)
+                )
             }
 
             // Body completed synchronously — pop AFTER_BODY and ask condition.

@@ -736,7 +736,8 @@ data class ReflexiveTriggerEffect(
  * [com.wingedsheep.sdk.scripting.EventPattern.KeywordCostPaidEvent] watches; changes nothing else.
  *
  * Composed by the engine as the paid tail of a [PayOrSufferEffect] whose [PayOrSufferEffect.keyword]
- * is set (the [com.wingedsheep.sdk.dsl.echo] builder's upkeep payment). Card authors should not use
+ * is set (the [com.wingedsheep.sdk.dsl.echo] builder's upkeep payment), and by the
+ * [com.wingedsheep.sdk.dsl.cumulativeUpkeep] builders as the paid branch of theirs. Card authors should not use
  * it directly.
  */
 @SerialName("EmitKeywordCostPaidEvent")

@@ -46,6 +46,22 @@ class AdditionalCostsTest : RulesTest({
     }
 
     keyword("Buyback") {
+        val buyback = sorcery("{2}", text = { keywordAbility(KeywordAbility.buyback("{3}{R}")) }) {
+            effect = gainLife()
+        }
+        val reducer = artifact { staticAbility { ability = ModifySpellCost(SpellCostTarget.AnyCaster(GameObjectFilter.Any),
+            CostModification.ReduceGeneric(2), optionalCost = ChoiceSlot.BOUGHT_BACK) } }
+
+        rule("601.2f", "a buyback reduction applies to either player and only to the extra payment") {
+            opponent.controls(reducer)
+            you.resolves(buyback, paying = "{3}{R}", with = paying(ChoiceSlot.BOUGHT_BACK)).zone shouldBe Zone.HAND
+            you.resolves(buyback, paying = "{2}").zone shouldBe Zone.GRAVEYARD
+        }
+        rule("601.2f", "stacking reductions leave the colored buyback mana and the base cost intact") {
+            repeat(2) { you.controls(reducer) }
+            you.resolves(buyback, paying = "{2}{R}", with = paying(ChoiceSlot.BOUGHT_BACK)).zone shouldBe Zone.HAND
+        }
+
         rule("702.27a", "returns the spell to its owner's hand as it resolves") {
             val spell = you.resolves(
                 sorcery("{1}", text = { keywordAbility(KeywordAbility.buyback("{3}")) }) { effect = gainLife() },

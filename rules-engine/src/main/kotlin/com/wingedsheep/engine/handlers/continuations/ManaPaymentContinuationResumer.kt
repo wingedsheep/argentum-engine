@@ -996,7 +996,7 @@ class ManaPaymentContinuationResumer(
      * The rider executes with [riderController] as `controllerId` (the controller of the
      * counter effect, i.e. "you" in "you create a Lander token"). If the rider pauses
      * for a sub-decision we surface that
-     * pause directly; on error we also propagate it. Otherwise events from the prior
+     * pause directly. Otherwise events from the prior
      * payment phase are concatenated with the rider's events.
      */
     private fun runOnPaidThenCheckForMore(
@@ -1017,8 +1017,8 @@ class ManaPaymentContinuationResumer(
         )
         val riderResult = services.effectExecutorRegistry
             .execute(state, onPaid, riderContext)
+            .orNothing()
             .toExecutionResult()
-        if (riderResult.error != null) return riderResult
         if (riderResult.outcome is Outcome.Paused) {
             return ExecutionResult.propagatePause(
                 riderResult.state,
@@ -1127,9 +1127,9 @@ class ManaPaymentContinuationResumer(
                 )
             }
 
-            val branchResult = services.effectExecutorRegistry.execute(currentState, continuation.effect, continuation.effectContext)
+            val branchResult = services.effectExecutorRegistry
+                .execute(currentState, continuation.effect, continuation.effectContext).orNothing()
             val effectResult = branchResult.toExecutionResult()
-            if (effectResult.error != null) return effectResult
             if (effectResult.outcome is Outcome.Paused) return effectResult
             return checkForMore(
                 exposeOutputsToNextFrame(effectResult.state, branchResult.outputsFoldedInto(continuation.effectContext)),
@@ -1201,9 +1201,9 @@ class ManaPaymentContinuationResumer(
             val otherwise = continuation.otherwise
                 ?: return checkForMore(state, emptyList())
             val branchResult = services.effectExecutorRegistry
-                .execute(state, otherwise, continuation.effectContext)
+                .execute(state, otherwise, continuation.effectContext).orNothing()
             val otherwiseResult = branchResult.toExecutionResult()
-            if (otherwiseResult.error != null || otherwiseResult.outcome is Outcome.Paused) return otherwiseResult
+            if (otherwiseResult.outcome is Outcome.Paused) return otherwiseResult
             return checkForMore(
                 exposeOutputsToNextFrame(otherwiseResult.state, branchResult.outputsFoldedInto(continuation.effectContext)),
                 otherwiseResult.events
@@ -1298,9 +1298,9 @@ class ManaPaymentContinuationResumer(
         }
 
         // Execute the inner effect; what it stores belongs to the frame beneath.
-        val branchResult = services.effectExecutorRegistry.execute(currentState, continuation.effect, continuation.effectContext)
+        val branchResult = services.effectExecutorRegistry
+            .execute(currentState, continuation.effect, continuation.effectContext).orNothing()
         val effectResult = branchResult.toExecutionResult()
-        if (effectResult.error != null) return effectResult
         if (effectResult.outcome is Outcome.Paused) return effectResult
 
         val allEvents = events + effectResult.events
@@ -1328,9 +1328,9 @@ class ManaPaymentContinuationResumer(
             if (!response.choice) {
                 val otherwise = continuation.otherwise ?: return checkForMore(state, emptyList())
                 val branchResult = services.effectExecutorRegistry
-                    .execute(state, otherwise, continuation.effectContext)
+                    .execute(state, otherwise, continuation.effectContext).orNothing()
                 val result = branchResult.toExecutionResult()
-                if (result.error != null || result.outcome is Outcome.Paused) return result
+                if (result.outcome is Outcome.Paused) return result
                 val handedOn = exposeOutputsToNextFrame(result.state, branchResult.outputsFoldedInto(continuation.effectContext))
                 return checkForMore(handedOn, result.events.toList())
             }
@@ -1389,71 +1389,13 @@ class ManaPaymentContinuationResumer(
         val xCost = genericMana(chosenX) + continuation.additionalManaCost.withXAs(chosenX)
         if (xCost.isEmpty()) return runMayPayXEffect(state, continuation, 0, emptyList(), checkForMore)
 
-        // Auto-tap sources for the payment
-        val playerId = continuation.playerId
-        val playerEntity = state.getEntity(playerId)
-            ?: return ExecutionResult.error(state, "Paying player not found")
-
-        val manaPoolComponent = playerEntity.get<ManaPoolComponent>()
-            ?: return ExecutionResult.error(state, "Player has no mana pool")
-
-        val manaPool = ManaPool(
-            manaPoolComponent.white,
-            manaPoolComponent.blue,
-            manaPoolComponent.black,
-            manaPoolComponent.red,
-            manaPoolComponent.green,
-            manaPoolComponent.colorless,
-            restrictedMana = manaPoolComponent.restrictedMana,
-            snowMana = manaPoolComponent.snowMana,
-            manaUnits = manaPoolComponent.manaUnits,
-            snowColorless = manaPoolComponent.snowColorless
-        ).withSpendingColors(state, playerId)
-
-        // Try to pay from floating mana first, then tap sources for the rest
-        val paymentContext = SpellPaymentContext.forResolutionXCost(continuation.additionalManaCost)
-        val partialResult = manaPool.payPartial(xCost, paymentContext)
-        val remainingCost = partialResult.remainingCost
-        var currentPool = manaPool
-        var currentState = state
-        val events = mutableListOf<GameEvent>()
-
-        if (!remainingCost.isEmpty()) {
-            val manaSolver = services.manaSolver
-            val solution = manaSolver.solve(currentState, playerId, remainingCost, spellContext = paymentContext)
-                ?: return ExecutionResult.error(state, "Cannot pay mana cost")
-
-            for (source in solution.sources) {
-                val (tappedState, tapEvents) = services.manaAbilitySideEffectExecutor.tapForManaPayingLife(currentState, source.entityId, playerId, solution.manaProduced[source.entityId])
-                currentState = tappedState
-                events.addAll(tapEvents)
-            }
-
-            currentPool = currentPool.withTapProduction(state, solution)
-        }
-
-        // Deduct the cost from the pool
-        val newPool = currentPool.pay(xCost, paymentContext)
-            ?: return ExecutionResult.error(state, "Cannot pay mana cost after auto-tap")
-
-        currentState = currentState.updateEntity(playerId) { container ->
-            container.with(
-                ManaPoolComponent(
-                    white = newPool.white,
-                    blue = newPool.blue,
-                    black = newPool.black,
-                    red = newPool.red,
-                    green = newPool.green,
-                    colorless = newPool.colorless,
-                    restrictedMana = newPool.restrictedMana,
-                    snowMana = newPool.snowMana,
-                    manaUnits = newPool.manaUnits,
-                    snowColorless = newPool.snowColorless
-                )
-            )
-        }
-
-        return runMayPayXEffect(currentState, continuation, chosenX, events, checkForMore)
+        val paid = payManaCostFromPool(
+            state, continuation.playerId, xCost, services.cardRegistry,
+            predicateEvaluator = predicateEvaluator, effectExecutor = services.effectExecutorRegistry::execute,
+            paymentContext = SpellPaymentContext.forResolutionXCost(continuation.additionalManaCost)
+        )
+        if (paid.error != null) return paid.toExecutionResult()
+        return runMayPayXEffect(paid.state, continuation, chosenX, paid.events, checkForMore)
     }
 
     /** Run a paid "you may pay {X}" gate's inner effect with the paid X bound into its context. */
@@ -1490,12 +1432,9 @@ class ManaPaymentContinuationResumer(
             )), paymentEvents)
         }
         val context = continuation.effectContext.copy(xValue = paidX)
-        val branchResult = services.effectExecutorRegistry.execute(state, continuation.effect, context)
+        val branchResult = services.effectExecutorRegistry.execute(state, continuation.effect, context).orNothing()
         val effectResult = branchResult.toExecutionResult()
 
-        if (effectResult.error != null) {
-            return effectResult
-        }
         // A pause (the reflexive "when you do" picking its target) still carries the payment's taps.
         if (effectResult.outcome is Outcome.Paused) {
             return ExecutionResult.propagatePause(effectResult.state, paymentEvents + effectResult.events)

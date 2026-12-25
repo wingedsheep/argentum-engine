@@ -263,6 +263,7 @@ export const counterManaClass: Record<string, string> = {
   ENLIGHTENED: 'counter-charge',
   PHYRESIS: 'counter-doom',
   MUSTER: 'counter-charge',
+  SHRED: 'counter-charge',
   BRAIN: 'counter-charge',
   HATCHING: 'counter-charge',
   INTERVENTION: 'counter-time',

@@ -841,6 +841,14 @@ sealed interface Modification {
     data object SetCantBeBlocked : Modification {
         override val layer get() = Layer.ABILITY
     }
+    /**
+     * "Assigns no combat damage" set by a resolved spell or ability — like [SetCantBeBlocked], a
+     * rules effect applied after Layer 6 settles, not a granted ability (CR 113.12).
+     */
+    @Serializable
+    data object SetAssignsNoCombatDamage : Modification {
+        override val layer get() = Layer.ABILITY
+    }
     @Serializable
     data object SetAttacksWithoutTapping : Modification {
         override val layer get() = Layer.ABILITY
@@ -1243,11 +1251,12 @@ internal fun Modification.isAbilityGrant(): Boolean = this is Modification.Grant
 
 /**
  * Whether this changes a rule of the game rather than a characteristic: what may, can't or must
- * attack or block, or be turned face up. Such an effect applies once every characteristic is settled
- * (CR 613.11), so a static's is gone with the ability whatever the timestamps.
+ * attack or block, whether it assigns combat damage, or whether it may be turned face up. Such an
+ * effect applies once every characteristic is settled (CR 613.11), so a static's is gone with the ability whatever the timestamps.
  */
 internal fun Modification.isRulesEffect(): Boolean = when (this) {
-    is Modification.SetCantAttack, is Modification.SetCantBlock, is Modification.SetCantBeBlocked, is Modification.SetLethalDamageByPower,
+    is Modification.SetCantAttack, is Modification.SetCantBlock, is Modification.SetCantBeBlocked,
+    is Modification.SetAssignsNoCombatDamage, is Modification.SetLethalDamageByPower,
     is Modification.SetAttacksWithoutTapping, is Modification.SetCantBeTurnedFaceUp,
     is Modification.SetMustAttack, is Modification.SetMustAttackPlayer, is Modification.SetMustAttackOtherThan,
     is Modification.SetMustAttackDefender, is Modification.SetMustBlock, is Modification.CanBlockAdditional,

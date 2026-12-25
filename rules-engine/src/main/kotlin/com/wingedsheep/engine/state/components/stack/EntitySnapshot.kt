@@ -724,9 +724,7 @@ fun captureLastKnown(state: GameState, entityId: EntityId): EntitySnapshot {
         enteredOnTurn = com.wingedsheep.engine.handlers.effects.PermanentEntryTracker.enteredOnTurn(state, container),
         // CR 700.9, frozen like the zone-exit snapshot: a cost that sacrifices or exiles the
         // source wipes its counters and attachments before "if it's modified" is read.
-        wasModified = com.wingedsheep.engine.handlers.predicates.isModified(state, entityId) {
-            state.projectedState.getController(it)
-        },
+        wasModified = com.wingedsheep.engine.handlers.predicates.isModified(state, state.projectedState, entityId),
         damageSources = damagedBySourcesOf(state, entityId),
         damagedCreatureIds = creaturesDamagedBy(state, entityId),
         wasCast = container?.has<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>() == true,

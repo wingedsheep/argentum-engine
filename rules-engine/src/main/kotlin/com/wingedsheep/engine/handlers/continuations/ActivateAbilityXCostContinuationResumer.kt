@@ -331,7 +331,7 @@ class ActivateAbilityXCostContinuationResumer(
 
     /**
      * Resume after the player picks which hand cards to reveal for a `CostAtom.RevealFromHand`
-     * activation cost (Illuminated Folio). Fills the choice into `costPayment.revealedCards` and
+     * or `AbilityCost.RevealX` activation cost (Illuminated Folio, Martyr of Sands). Fills the choice into `costPayment.revealedCards` and
      * re-enters the handler to pay and put the ability on the stack. A cancel backs out cleanly —
      * nothing has been paid yet.
      */
@@ -348,8 +348,9 @@ class ActivateAbilityXCostContinuationResumer(
             return ExecutionResult.error(state, "Expected card-selection response for ActivateAbility RevealFromHand")
         }
         val selected = response.selectedCards
-        if (selected.size != continuation.count || selected.toSet().size != selected.size) {
-            return ExecutionResult.error(state, "Expected ${continuation.count} distinct card(s), got ${selected.size}")
+        val count = continuation.count
+        if ((count != null && selected.size != count) || selected.toSet().size != selected.size) {
+            return ExecutionResult.error(state, "Expected ${count ?: "any number of"} distinct card(s), got ${selected.size}")
         }
         if (selected.any { it !in continuation.candidates }) {
             return ExecutionResult.error(state, "Selected card is not in the list of valid candidates")
@@ -360,6 +361,8 @@ class ActivateAbilityXCostContinuationResumer(
         }
         val action = continuation.action
         val replay = action.copy(
+            // "Reveal X cards": the number revealed is X, and stays so whatever happens to them.
+            xValue = if (count == null) selected.size else action.xValue,
             costPayment = (action.costPayment ?: AdditionalCostPayment())
                 .copy(revealedCards = selected)
         )

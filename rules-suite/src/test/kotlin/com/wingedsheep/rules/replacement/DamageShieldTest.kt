@@ -140,7 +140,7 @@ class DamageShieldTest : RulesTest({
 
     section("What it meets where it goes") {
         fact("prevention there, protection there, and other changes to it") {
-            val (safe, tough) = you.controls(creature(0, 9)) to you.controls(creature(0, 9) { replacementEffect(CapDamage(1, appliesTo = EventPattern.DamageEvent(recipient = Recipient.Self))) })
+            val (safe, tough) = you.controls(creature(0, 9)) to you.controls(creature(0, 9) { replacementEffect(SetDamageAmount(1, appliesTo = EventPattern.DamageEvent(recipient = Recipient.Self))) })
             val warded = you.controls(creature(0, 9) { keywordAbility(KeywordAbility.protectionFrom(Color.RED)) })
             you.does(safe) { Effects.PreventDamage(it) }
             for (wall in listOf(safe, tough, warded)) {
@@ -195,6 +195,30 @@ class DamageShieldTest : RulesTest({
     }
 
     section("What uses it up") {
+        rule("609.7b", "the next damage a chosen source deals to anything, while it is of the kind chosen") {
+            val next = spell(Effects.PreventDamage(
+                direction = PreventionDirection.FromTarget,
+                sources = PreventionSourceFilter.Chosen(Filter.Any.withColor(Color.GREEN)),
+                nextInstanceOnly = true
+            ))
+            val bear = opponent.controls(creature(2, 2, cost = "{G}"))
+            val wall = you.controls(creature(0, 9))
+            fun shielded() {
+                you.casts(next)
+                resolve()
+                choose(bear)
+            }
+            fun bites(it: com.wingedsheep.rules.support.Target) = opponent.does(bear, it) { b, t -> Effects.DealDamage(2, t, damageSource = b) }
+            shielded()
+            bites(wall)
+            wall.damage shouldBe 0
+            bites(wall)
+            wall.damage shouldBe 2
+            shielded()
+            opponent.does(bear) { Effects.ChangeColor(it, setOf(Color.RED)) }
+            bites(you)
+            you.life shouldBe 18
+        }
         fact("only damage from the chosen source, to what it protects") {
             val (chosen, other) = opponent.controls(creature(1, 1)) to opponent.controls(creature(1, 1))
             val wall = you.controls(creature(0, 9))

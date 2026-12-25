@@ -542,6 +542,14 @@ class ActivationCostsTest : RulesTest({
             resolve()
             opponent.life shouldBe 21
         }
+        fact("by any player, for their own life") {
+            val dungeon = you.controls(artifact {
+                activatedAbility { cost = Costs.PayLife(5); restrictions = listOf(ActivationRestriction.AnyPlayerMay); effect = Effects.Destroy(EffectTarget.Self) }
+            })
+            opponent.activates(dungeon)
+            resolve()
+            (opponent.life to dungeon.inGraveyard) shouldBe (15 to true)
+        }
         fact("only if you have controlled it since your most recent turn") {
             val fresh = you.resolves(limited(ActivationRestriction.ControlledSinceYourMostRecentTurn))
             illegal { you.activates(fresh) }

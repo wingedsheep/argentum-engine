@@ -669,19 +669,21 @@ internal class ActivationValidator(
         val effectiveXValue = if (variablePermanentsCost != null && chosenForCost != null) {
             VariablePermanentsCost.measure(state, variablePermanentsCost.xMeasure, chosenForCost)
         } else {
-            // "Discard a card with mana value X" pre-filled with its discard: the pick announces X.
-            action.xValue ?: com.wingedsheep.engine.mechanics.cost.CostDefinedX.announcedByDiscard(
-                state, effectiveCost.extractDiscardXCost(), action.costPayment?.discardedCards
-            ) ?: effectiveCost.xFixedByTargets(action, controllerTargetReqs)
+            // "Discard a card with mana value X" or "reveal X cards" pre-filled with its pick: the
+            // pick announces X.
+            action.xValue ?: effectiveCost.xAnnouncedByHandPick(state, action)
+                ?: effectiveCost.xFixedByTargets(action, controllerTargetReqs)
         }
-        // "Discard a card with mana value X" announces X with its pick, and the targets are asked
+        // "Discard a card with mana value X" and "reveal X cards" announce X with their pick, and the targets are asked
         // for after it. Targets sent before any pick or X would validate against an unbound X —
-        // which matches anything — and the pick could then announce a different X, discarding for
-        // an ability that can only fizzle. Refuse them: the pick (or X) has to come first.
-        if (action.targets.isNotEmpty() && effectiveXValue == null &&
-            effectiveCost.extractDiscardXCost()?.count != null && effectiveCost.targetsFollowCostChoice()
+        // which matches anything — and the pick could then announce a different X, paying for an
+        // ability that can only fizzle. Refuse them: the pick (or X) has to come first.
+        if (action.targets.isNotEmpty() && effectiveXValue == null && variablePermanentsCost == null &&
+            effectiveCost.targetsFollowCostChoice()
         ) {
-            return "Choose the card to discard before the targets: its mana value is X"
+            return if (effectiveCost.extractRevealXCost() != null) {
+                "Choose the cards to reveal before the targets: X is how many are revealed"
+            } else "Choose the card to discard before the targets: its mana value is X"
         }
         // "X target lands" (Magus of the Candelabra) reads its floor off the chosen X, so an empty
         // list is counted too: X = 2 with no targets is as illegal as X = 2 with one.

@@ -2469,10 +2469,11 @@ object Effects {
     /**
      * Grant a replacement effect to a target for a duration — the runtime sibling of a printed
      * [com.wingedsheep.sdk.scripting.ReplacementEffect]. Anchored to [target] (defaults to the
-     * resolving source); the grant's controller is the target's controller. Currently honored by
-     * the zone-change redirect read path, so granting a
+     * resolving source); the grant's controller is the target's controller. Granting a
      * [com.wingedsheep.sdk.scripting.RedirectZoneChange] gives a durational "if X would be put
-     * into a graveyard this turn, exile it instead" rider (Forgotten Cellar).
+     * into a graveyard this turn, exile it instead" rider (Forgotten Cellar); a damage replacement
+     * such as [com.wingedsheep.sdk.scripting.SetDamageAmount] gives "if a source would deal damage
+     * this turn, it deals 2 damage instead" (Equal Treatment).
      */
     fun GrantReplacementEffect(
         replacement: com.wingedsheep.sdk.scripting.ReplacementEffect,
@@ -2921,6 +2922,17 @@ object Effects {
     ): Effect =
         com.wingedsheep.sdk.scripting.effects.MoveChosenCountersToTargetEffect(
             source, destination, drawCardOnMove, counterType = counterType
+        )
+
+    /**
+     * "Move all [counterType] counters from [source] onto [destination]" — the mandatory form of
+     * [MoveChosenCountersToTarget] for one kind: nothing is chosen, and a [EffectTarget.GroupRef]
+     * [source] gives up every member's counters as one move ("move all +1/+1 counters from all
+     * creatures onto it" — Spike Cannibal), so Hardened Scales adds one counter, not one per member.
+     */
+    fun MoveAllCountersOfType(counterType: CounterType, source: EffectTarget, destination: EffectTarget): Effect =
+        com.wingedsheep.sdk.scripting.effects.MoveChosenCountersToTargetEffect(
+            source, destination, minTotal = Int.MAX_VALUE, counterType = counterType
         )
 
     /**
@@ -4427,6 +4439,20 @@ object Effects {
         target: EffectTarget,
         duration: Duration = Duration.EndOfTurn
     ): Effect = GrantKeywordEffect("PROTECTION_FROM_${color.name}", target, duration)
+
+    /**
+     * The inverse of [GrantProtectionFromColor]: "Target creature loses protection from black until
+     * end of turn." (Cephalid Snitch)
+     *
+     * Every instance of protection from [color] goes, printed or granted, but one granted later
+     * applies again (CR 613.7). Protection from another quality is a separate ability (CR 702.16g)
+     * and stays, protection from everything included.
+     */
+    fun RemoveProtectionFromColor(
+        color: Color,
+        target: EffectTarget,
+        duration: Duration = Duration.EndOfTurn
+    ): Effect = RemoveKeywordEffect("PROTECTION_FROM_${color.name}", target, duration)
 
     /**
      * Grant protection from a fixed card type to a target (no player choice).
@@ -5981,6 +6007,7 @@ object Effects {
         maxTotalManaValue: Int? = null,
         insteadOfGraveyard: AfterResolveDestination? = null,
         storeCastTo: String? = null,
+        fromLibrary: Boolean = false,
     ): Effect {
         require(maxCasts == null || maxCasts > 0) {
             "maxCasts must be positive (was $maxCasts)"
@@ -5994,6 +6021,7 @@ object Effects {
             maxTotalManaValue = maxTotalManaValue,
             storeCastTo = storeCastTo,
             insteadOfGraveyard = insteadOfGraveyard,
+            fromLibrary = fromLibrary,
         )
     }
 

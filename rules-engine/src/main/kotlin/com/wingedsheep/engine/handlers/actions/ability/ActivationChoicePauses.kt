@@ -77,6 +77,7 @@ internal class ActivationChoicePauses(
             ?: sacrificeChoice(state, activation)
             ?: putOnLibraryChoice(state, activation)
             ?: revealChoice(state, activation)
+            ?: revealXChoice(state, activation)
             ?: millOrderChoice(state, activation)
             ?: variablePermanentsChoice(state, activation)
             ?: variablePermanentsTargetChoice(state, activation)
@@ -646,7 +647,46 @@ internal class ActivationChoicePauses(
     // player's choice — it decides what the opponents learn — so pause whenever the choice isn't
     // pre-filled and the hand isn't exactly the cost's size, as for the put-on-library pause. A
     // shared-color reveal sends its color groups, so the pick stays inside one color.
+    //
+    // "Reveal X cards" (Martyr of Sands) asks the same way with any number allowed, and how many are
+    // picked becomes X; `{X}` mana alongside fixes the number. It is asked even when no card in the
+    // hand matches, since a skip would tell the opponent so. An empty hand has X = 0 already.
     // -------------------------------------------------------------------
+    private fun revealXChoice(state: GameState, activation: Activation): ExecutionResult? {
+        val action = activation.action
+        val cost = activation.effectiveCost.extractRevealXCost() ?: return null
+        if (!action.costPayment?.revealedCards.isNullOrEmpty() || activation.effectiveXValue == 0) return null
+        val hand = state.getZone(ZoneKey(action.playerId, Zone.HAND))
+        val candidates = costHandler.findMatchingCardsUnified(state, hand, cost.filter, action.playerId)
+        val fixedCount = activation.effectiveXValue
+        if (fixedCount != null) {
+            if (candidates.size < fixedCount) {
+                return ExecutionResult.error(state, "Not enough cards in hand to pay ${cost.description} (X = $fixedCount)")
+            }
+            if (hand.size == fixedCount) return null
+        }
+        val prompt = if (fixedCount != null) "Choose ${quantify(fixedCount, cost.cardNoun)} to reveal for ${activation.sourceName}"
+        else "Choose any number of ${cost.cardNoun}s to reveal for ${activation.sourceName} (X is the number you choose)"
+        return state.suspendForDecision(
+            question = { decisionId ->
+                SelectCardsDecision(
+                    id = decisionId,
+                    playerId = action.playerId,
+                    prompt = prompt,
+                    context = castingContext(action, activation.sourceName),
+                    options = candidates,
+                    minSelections = fixedCount ?: 0,
+                    maxSelections = fixedCount ?: candidates.size
+                )
+            },
+            answer = com.wingedsheep.engine.core.ActivateAbilityRevealContinuation(
+                action = action,
+                candidates = candidates,
+                count = fixedCount
+            )
+        )
+    }
+
     private fun revealChoice(state: GameState, activation: Activation): ExecutionResult? {
         val action = activation.action
         val revealCost = activation.effectiveCost.extractRevealFromHandCost() ?: return null
@@ -791,7 +831,8 @@ internal class ActivationChoicePauses(
 
     // -------------------------------------------------------------------
     // Target pause for an ability whose cost pick announces X — a VariablePermanents cost
-    // (Fabrication Foundry, Radiant Lotus) or a measured discard (Kozilek, the Great Distortion).
+    // (Fabrication Foundry, Radiant Lotus), a measured discard (Kozilek, the Great Distortion) or
+    // "reveal X cards" (Martyr of Bones).
     //
     // The enumerator deliberately surfaces these abilities with no target gathered up front,
     // because a target may be bounded by X ("mana value X or less") and X isn't known until the
@@ -820,7 +861,10 @@ internal class ActivationChoicePauses(
                 amountEvaluator.evaluate(state, amount, boundsContext)
             }
         }
-        if (bounds.none { it.min > 0 }) return null
+        // Optional targets ("up to X target cards", Martyr of Bones) are asked for once: choosing none
+        // is a legal answer, which the resumer records in the group counts.
+        val optionalOnly = bounds.none { it.min > 0 }
+        if (optionalOnly && action.targetGroupCounts != null) return null
         val finder = targetFinder
         val pipelineContext = PredicateContext(
             controllerId = action.playerId,
@@ -845,6 +889,10 @@ internal class ActivationChoicePauses(
                 minTargets = reqBounds.min,
                 maxTargets = reqBounds.max ?: if (req.unlimited) legal.size else req.count
             ).withTargetConstraints(state, req, legal)
+        }
+        // Nothing to choose: X is 0, or no legal target exists for an optional requirement.
+        if (optionalOnly && requirementInfos.none { it.maxTargets > 0 && legalTargets[it.index].orEmpty().isNotEmpty() }) {
+            return null
         }
         val prompt = "Choose ${controllerTargetReqsExec.joinToString(" and ") { it.description }} for ${sourceName}"
         val continuation = ActivateAbilityControllerTargetContinuation(

@@ -221,6 +221,7 @@ class TriggerMatcher(
                 // under an AnyOf. `fromZone` requires lands played from that zone (Pia Nalaar: from
                 // exile); `fromZoneOtherThan` excludes lands played from that zone (Shadow: not from hand).
                 if (event !is com.wingedsheep.engine.core.LandPlayedEvent) return false
+                if (trigger.excludeSelf && event.cardId == sourceId) return false
                 if (!matchesPlayer(state, trigger.player, event.controllerId, controllerId, sourceId)) return false
                 (trigger.fromZone == null || event.fromZone == trigger.fromZone) &&
                     (trigger.fromZoneOtherThan == null || event.fromZone != trigger.fromZoneOtherThan)
@@ -1320,6 +1321,8 @@ class TriggerMatcher(
         if (event.keyword != trigger.keyword) return false
         if (binding == TriggerBinding.SELF && event.permanentId != sourceId) return false
         if (binding == TriggerBinding.OTHER && event.permanentId == sourceId) return false
+        val paidBy = trigger.paidBy
+        if (paidBy != null && !matchesPlayer(state, paidBy, event.controllerId, controllerId, sourceId)) return false
         return trigger.filter == GameObjectFilter.Any || predicateEvaluator.matches(
             state, state.projectedState, event.permanentId, trigger.filter,
             com.wingedsheep.engine.handlers.PredicateContext(controllerId = controllerId, sourceId = sourceId)

@@ -28,6 +28,32 @@ class CounterTest : RulesTest({
     val charge = CounterType.CHARGE
     val creatures = Filter.Creature
 
+    section("A kind with no rules of its own, and a card milled for each") {
+        val shred = CounterType.SHRED
+        val shredder = creature(1, 1) {
+            triggeredAbility {
+                trigger = Triggers.you.beginningOf(Step.UPKEEP)
+                effect = Effects.AddCounters(shred, 1, EffectTarget.Self) then Patterns.Library.mill(DynamicAmounts.countersOnSelf(shred))
+            }
+        }
+        rule("608.2c", "counting the one just put on it, and no other kind") {
+            val vandal = you.controls(shredder).withCounters(shred, 1).withCounters(charge, 3)
+            advanceTo(Step.UPKEEP, you)
+            val before = you.library.size
+            resolve()
+            (vandal.counters(shred) to before - you.library.size) shouldBe (2 to 2)
+            vandal.stats shouldBe (1 to 1)
+        }
+        rule("608.2h", "or the ones it last had, if it left first") {
+            val vandal = you.controls(shredder).withCounters(shred, 2)
+            advanceTo(Step.UPKEEP, you)
+            val before = you.library.size
+            you.does(vandal) { Effects.Destroy(it) }
+            resolve()
+            (vandal.zone to before - you.library.size) shouldBe (Zone.GRAVEYARD to 2)
+        }
+    }
+
     section("Putting them on") {
         rule("701.46a", "adapt does nothing to a creature that already has a +1/+1 counter") {
             val frog = you.controls(creature(1, 1))
@@ -76,6 +102,44 @@ class CounterTest : RulesTest({
             resolve()
             distribute(one to 2, other to 1)
             listOf(one, other).map { it.counters(plusOne) } shouldBe listOf(3, 3)
+        }
+        rule("603.7c", "divided among creatures until the end step, when as many come off the ones still there") {
+            val minusOne = CounterType.MINUS_ONE_MINUS_ONE
+            val spread = Effects.DistributeCountersAmongTargets(3, minusOne, removeAtStep = Step.END)
+            /** The division is announced for a trigger, and asked for as a spell that names none resolves. */
+            fun attempt(spreads: (Obj, Obj) -> Unit) {
+                val (stayed, returned) = List(2) { opponent.controls(creature(9, 9)) }
+                stayed.withCounters(minusOne, 1)
+                spreads(stayed, returned)
+                resolve()
+                you.does(returned) { Effects.Move(it, Zone.EXILE) then Effects.Move(it, Zone.BATTLEFIELD) }
+                for (each in listOf(stayed, returned)) you.does(each) { Effects.AddCounters(minusOne, 1, it) }
+                listOf(stayed, returned).map { it.counters(minusOne) } shouldBe listOf(4, 1)
+                advanceTo(Step.END)
+                resolve()
+                listOf(stayed, returned).map { it.counters(minusOne) } shouldBe listOf(2, 1)
+                advanceToNextTurn()
+                advanceTo(Step.END)
+                resolve()
+                listOf(stayed, returned).map { it.counters(minusOne) } shouldBe listOf(2, 1)
+            }
+            attempt { stayed, returned ->
+                val swarm = you.controls(creature(3, 3) {
+                    triggeredAbility {
+                        trigger = Triggers.self.dies()
+                        targets(TargetFilter.Creature, count = 3, minCount = 1)
+                        effect = spread
+                    }
+                })
+                you.resolves(destroySpell, swarm)
+                chooseTargets(stayed, returned)
+                distribute(stayed to 2, returned to 1)
+            }
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            attempt { stayed, returned ->
+                you.resolves(instant { targets(TargetFilter.Creature, count = 2); effect = spread }, stayed, returned)
+                distribute(stayed to 2, returned to 1)
+            }
         }
         fact("more of them this turn") {
             val bear = you.controls(creature(1, 1))
@@ -258,6 +322,14 @@ class CounterTest : RulesTest({
             to.withCounters(plusOne, 1)
             you.does(from, to) { a, b -> Effects.MoveCountersEachKindMissing(a, b) }
             listOf(to.counters(plusOne), to.counters(charge)) shouldBe listOf(1, 1)
+        }
+        fact("all of one kind from everything else, as one move") {
+            val eater = you.controls(creature(1, 1) { replacementEffect(ModifyCounterPlacement(modifier = 1)) })
+            val donors = listOf(you, opponent).map { it.controls(creature(1, 1)).withCounters(plusOne, 2).withCounters(charge, 1) }
+            you.does(eater) { Effects.MoveAllCountersOfType(plusOne, source = EffectTarget.GroupRef(Group.AllCreatures), destination = it) }
+            decision shouldBe null
+            eater.counters() shouldBe 5
+            donors.map { it.counters() to it.counters(charge) } shouldBe listOf(0 to 1, 0 to 1)
         }
         fact("those of your choice") {
             val (from, to) = pair()

@@ -1129,8 +1129,8 @@
                                 }
                             },
                             "then": {
-                                "type": "Composite",
-                                "effects": []
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
                             },
                             "otherwise": {
                                 "type": "SacrificeTarget",
@@ -2228,8 +2228,8 @@
                                 }
                             },
                             "then": {
-                                "type": "Composite",
-                                "effects": []
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
                             },
                             "otherwise": {
                                 "type": "SacrificeTarget",
@@ -3197,8 +3197,8 @@
                                 }
                             },
                             "then": {
-                                "type": "Composite",
-                                "effects": []
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
                             },
                             "otherwise": {
                                 "type": "SacrificeTarget",
@@ -4223,8 +4223,8 @@
                                 }
                             },
                             "then": {
-                                "type": "Composite",
-                                "effects": []
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
                             },
                             "otherwise": {
                                 "type": "SacrificeTarget",
@@ -4897,8 +4897,8 @@
                                 }
                             },
                             "then": {
-                                "type": "Composite",
-                                "effects": []
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
                             },
                             "otherwise": {
                                 "type": "SacrificeTarget",

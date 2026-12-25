@@ -131,6 +131,18 @@ class SeveralTargetsTest : RulesTest({
             resolve()
             opponent.life shouldBe 21
         }
+        rule("608.2b", "a player only compared as the target was chosen is not spared") {
+            val drain = instant {
+                val it = target(TargetOpponent(restriction = Conditions.candidateLifeAtMost(20), restrictionOnlyWhenChosen = true))
+                effect = Effects.LoseLife(5, it)
+            }
+            you.casts(drain, opponent)
+            opponent.does(gainLife())
+            resolve()
+            opponent.life shouldBe 16
+            opponent.does(gainLife(10))
+            illegal { you.casts(drain, opponent) }
+        }
         allows("any number of players", TargetPlayer(unlimited = true)) { listOf(you, opponent, seats[2]) to listOf(opponent, opponent) }
         allows("any number of opponents", TargetOpponent(unlimited = true)) { listOf(opponent, seats[2]) to listOf(you, opponent) }
         allows("up to two players", TargetPlayer(count = 2, optional = true)) { listOf(opponent) to listOf(you, opponent, seats[2]) }

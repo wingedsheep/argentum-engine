@@ -330,7 +330,7 @@ internal class ResolutionTargetValidator(
             !state.isOpponentOf(target.playerId, controllerId)) return false
         val restriction = when (requirement) {
             is TargetPlayer -> requirement.restriction
-            is TargetOpponent -> requirement.restriction
+            is TargetOpponent -> requirement.restriction.takeUnless { requirement.restrictionOnlyWhenChosen }
             else -> null
         }
         // A trigger's restriction may read Player.TriggeringPlayer ("another target player", The Lord of Pain).

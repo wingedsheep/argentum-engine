@@ -26,6 +26,7 @@ import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.state.nameVisibleToAll
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.targets.TargetOther
+import com.wingedsheep.sdk.scripting.targets.TargetChooser
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 
 /**
@@ -65,6 +66,13 @@ internal class OpponentChosenTargets(private val targetFinder: TargetFinder) {
         val theirs = announcement.requirements.filter(ControllingOpponentTargets::isOpponentChosen)
         val req = theirs[announcement.previousChoices.size]
         val target = if (theirs.size == 1) "a target" else req.description.removeSuffix(" of an opponent's choice")
+        if (req.chooser == TargetChooser.OpponentControllingFirstTarget) {
+            val first = targetsOf(action).firstOrNull()
+                ?: return ExecutionResult.error(state, "Choose the first target before its controller chooses")
+            val decider = state.projectedState.getController(idOf(first))
+                ?: return ExecutionResult.error(state, "The first target must have a controller")
+            return askDecider(state, announcement, decider)
+        }
         val opponentIds = ControllingOpponentTargets.deciders(
             state, req, state.getOpponents(action.playerId), legalTargets(state, announcement, req)
         )

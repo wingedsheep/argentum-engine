@@ -55,6 +55,20 @@ class SpellCostsTest : RulesTest({
             you.resolves(both, with = { copy(additionalCostPayment = costs(discarding = cards.take(1), sacrificing = listOf(two))) })
             cards[0].inGraveyard && two.inGraveyard shouldBe true
         }
+        rule("601.2h", "a card discarded at random goes last, after the mana") {
+            // The spell and the card are still in hand while the mana is made: {C}{C}, or {C} once one is discarded.
+            val library = you.controls(artifact { activatedAbility {
+                cost = Costs.Tap
+                manaAbility = true
+                effect = Effects.AddColorlessMana(DynamicAmounts.cardsInYourHand())
+            } })
+            val card = you.holds(land())
+            you.resolves(
+                costing(Costs.additional.Composite(listOf(Costs.additional.PayLife(1), Costs.additional.DiscardCards(random = true))), mana = "{2}"),
+                paying = "", with = { copy(paymentStrategy = PaymentStrategy.AutoPay) }
+            )
+            (library.isTapped to card.inGraveyard) shouldBe (true to true)
+        }
         fact("discarding cards, or the whole hand") {
             val cards = List(3) { you.holds(land()) }
             cast(Costs.additional.DiscardCards(), costs(discarding = cards.take(1)))

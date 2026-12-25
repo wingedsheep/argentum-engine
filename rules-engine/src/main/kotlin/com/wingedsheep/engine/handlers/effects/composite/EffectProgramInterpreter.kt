@@ -250,9 +250,14 @@ class EffectProgramInterpreter(
             if (result.outcome !is Outcome.Done) {
                 // A failed instruction is skipped (do as much as possible) unless its composite is
                 // a cost-then-payoff sequence, which it abandons. The moves it made before failing
-                // still happened, so they stay followable either way.
-                context = context.authorizeObjectMoves(result.events)
-                return if (scopes.last().composite.stopOnError) LeafOutcome.ABANDON_SCOPE else LeafOutcome.CONTINUE
+                // still happened, so they stay followable either way; a skipped one also hands on
+                // what it stored (a loop whose third pass failed, the first two).
+                if (scopes.last().composite.stopOnError) {
+                    context = context.authorizeObjectMoves(result.events)
+                    return LeafOutcome.ABANDON_SCOPE
+                }
+                context = context.foldResult(result)
+                return LeafOutcome.CONTINUE
             }
             context = context.foldResult(result)
             return LeafOutcome.CONTINUE

@@ -2198,6 +2198,24 @@ object CardIntentAnalyzer {
             TargetPolarityAnalyzer.grantedTriggerPolarity(ability.copy(effect = harm)) == TargetPolarity.HARMFUL
     }
 
+    /**
+     * "Sacrifice this unless you …": a cost its holder's controller meets or loses it to, written as a
+     * pay-or-suffer (Coral Net's grant) or as an optional action with the sacrifice for declining
+     * (Gurzigost's upkeep).
+     */
+    internal fun sacrificesUnlessPaid(effect: Effect): Boolean {
+        fun ours(player: EffectTarget?) = player == EffectTarget.Controller || player == EffectTarget.PlayerRef(Player.You)
+        val unpaid = when (effect) {
+            is PayOrSufferEffect -> effect.suffer.takeIf { ours(effect.player) }
+            is GatedEffect -> effect.otherwise.takeIf {
+                (effect.gate is Gate.MayPay || effect.gate is Gate.MayDecide) &&
+                    (effect.decisionMaker == null || ours(effect.decisionMaker))
+            }
+            else -> null
+        } ?: return false
+        return unpaid is SacrificeSelfEffect || sacrificesItsHolder(unpaid)
+    }
+
     private fun linkedPile(leaves: List<Effect>, includeCopies: Boolean = false): Set<String> =
         closedCollections(leaves, includeCopies) { it is CardSource.FromLinkedExile }
 
@@ -3250,6 +3268,10 @@ object CardIntentAnalyzer {
         return false
     }
 
+    /** A visited target forced to lose a card from hand, with no replacement draw. */
+    internal fun disruptsVisitedHand(root: Effect): Boolean =
+        IntentTag.DISCARD in handDisruptionTags(root, Player.TargetPlayer)
+
     /**
      * "Target player discards two cards" (Mind Rot), "each opponent discards a card" (Rank Rat),
      * "target opponent reveals their hand; you choose a nonland card from it; exile that card"
@@ -3366,7 +3388,8 @@ object CardIntentAnalyzer {
     private fun isAnotherPlayersHand(player: Player, eachPlayer: Player?, draws: Boolean, symmetric: Boolean): Boolean = when (player) {
         in OPPONENT_PLAYERS -> true
         Player.You -> eachPlayer != null && (!includesYou(eachPlayer) || symmetric ||
-            (eachPlayer == Player.TriggeringPlayer && !draws))
+            ((eachPlayer == Player.TriggeringPlayer || eachPlayer is Player.BoundVariable ||
+                eachPlayer is Player.ContextPlayer || eachPlayer == Player.TargetPlayer) && !draws))
         // "That player discards that many cards" off a combat-damage trigger (Dreamstealer,
         // Hypnotic Specter): the player the trigger names is the one hit, as [losesAnOpponent]
         // reads them. An any-player trigger (Necrogen Mists, Oppression) names its controller too,
@@ -4749,6 +4772,9 @@ object CardIntentAnalyzer {
             // reach is a blocker's keyword, not a gift to an attacker, so it isn't a combat
             // enhancement — it opens fliers to the creature as blockers, the one-shot form of the
             // standing grant [GrantKeyword] reads as more blocks.
+            // "Enchanted creature gains defender until end of turn" (Gelid Shackles): "can't attack
+            // this turn" by another name, read as [CantAttackEffect] is.
+            else if (effect.keyword == Keyword.DEFENDER.name && hitsAnotherPermanent(effect.target)) setOf(IntentTag.TAPPER)
             else keywordTags(effect.keyword).ifEmpty {
                 if (effect.keyword == Keyword.REACH.name) setOf(IntentTag.EXTRA_BLOCKING) else emptySet()
             }
@@ -6469,7 +6495,15 @@ object CardIntentAnalyzer {
             // that isn't on the battlefield yet.
             if (static.keyword == Keyword.FLASH.name) setOf(IntentTag.OFF_TURN_PLAY) else emptySet()
         } else keywordTags(static.keyword).ifEmpty {
-            if (static.keyword == Keyword.REACH.name && static.filter.scope != Scope.Self) setOf(IntentTag.EXTRA_BLOCKING) else emptySet()
+            when {
+                static.keyword == Keyword.REACH.name && static.filter.scope != Scope.Self -> setOf(IntentTag.EXTRA_BLOCKING)
+                // "Snow permanents don't untap during their controllers' untap steps" (Freyalise's
+                // Radiance): both sides' permanents stay tapped, a lock rather than a tapper.
+                static.keyword in LOCKED_TAPPED_FLAGS && static.filter.scope == Scope.Battlefield &&
+                    static.filter.baseFilter.controllerPredicate == null &&
+                    StatePredicate.IsAttachedToBySource !in static.filter.baseFilter.statePredicates -> setOf(IntentTag.UNTAP_LOCK)
+                else -> emptySet()
+            }
         }
         // "Dragons you control have ward {1}" (Dragon's Disciple), "enchanted creature has ward {2}":
         // the keyword grant above, in the form that carries its cost — a shield like granted hexproof.
@@ -6549,7 +6583,8 @@ object CardIntentAnalyzer {
         // player controls" is the sweeper the same trigger printed on Swathcutter Giant reads as.
         is GrantTriggeredAbility ->
             if (static.filter.scope == Scope.AttachedTo && taxesItsHolder(static.ability) &&
-                EffectWalker.leaves(static.ability.effect).any { it is GatedEffect && it.gate is Gate.MayPay }
+                (sacrificesUnlessPaid(static.ability.effect) ||
+                    EffectWalker.leaves(static.ability.effect).any { it is GatedEffect && it.gate is Gate.MayPay })
             ) setOf(IntentTag.NEUTRALIZE)
             else if (static.filter.scope == Scope.Self)
                 analyzeEffect(static.ability.effect, static.ability.allTargetRequirements).tags
@@ -7056,13 +7091,14 @@ object CardIntentAnalyzer {
      * - convoke, improvise and delve pay for the spell with something other than mana — a discount;
      * - storm, casualty and conspire copy the spell, and rebound casts it again — a second helping of it;
      * - split second stops the opponent answering it — protection for the spell on the stack;
+     * - cascade and ripple cast more spells for free;
      * - lifelink gains life off the spell's damage.
-     * Anything else (a spell's deathtouch, cascade) is left unread.
+     * Anything else (a spell's deathtouch) is left unread.
      */
     private fun ownSpellKeywordTags(keyword: Keyword): Set<IntentTag> = when (keyword) {
         Keyword.CONVOKE, Keyword.IMPROVISE, Keyword.DELVE -> setOf(IntentTag.COST_REDUCER)
         Keyword.STORM, Keyword.CASUALTY, Keyword.CONSPIRE, Keyword.REBOUND -> setOf(IntentTag.SPELL_COPY)
-        Keyword.CASCADE -> setOf(IntentTag.FREE_SPELL)
+        Keyword.CASCADE, Keyword.RIPPLE -> setOf(IntentTag.FREE_SPELL)
         Keyword.SUNBURST -> setOf(IntentTag.PUMP)
         Keyword.SPLIT_SECOND -> setOf(IntentTag.PROTECTION)
         Keyword.LIFELINK -> setOf(IntentTag.LIFEGAIN)

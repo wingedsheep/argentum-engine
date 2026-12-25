@@ -4275,24 +4275,28 @@
                                     "cost": {
                                         "type": "PayDynamicLife",
                                         "amount": {
-                                            "type": "EntityProperty",
-                                            "entity": "Self",
-                                            "numericProperty": {
-                                                "type": "CounterCount",
-                                                "counterType": "AGE"
-                                            }
+                                            "type": "Multiply",
+                                            "amount": {
+                                                "type": "EntityProperty",
+                                                "entity": "Self",
+                                                "numericProperty": {
+                                                    "type": "CounterCount",
+                                                    "counterType": "AGE"
+                                                }
+                                            },
+                                            "multiplier": 1
                                         }
                                     }
                                 },
                                 "then": {
-                                    "type": "Composite",
-                                    "effects": []
+                                    "type": "EmitKeywordCostPaidEvent",
+                                    "keyword": "CUMULATIVE_UPKEEP"
                                 },
                                 "otherwise": {
                                     "type": "SacrificeTarget",
                                     "target": "Self"
                                 },
-                                "descriptionOverride": "Pay 1 life for each age counter or sacrifice this creature?"
+                                "descriptionOverride": "Pay 1 life for each age counter, or sacrifice this permanent?"
                             }
                         ]
                     },
@@ -9879,8 +9883,8 @@
                                 }
                             },
                             "then": {
-                                "type": "Composite",
-                                "effects": []
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
                             },
                             "otherwise": {
                                 "type": "SacrificeTarget",
@@ -10661,8 +10665,8 @@
                                 }
                             },
                             "then": {
-                                "type": "Composite",
-                                "effects": []
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
                             },
                             "otherwise": {
                                 "type": "SacrificeTarget",
@@ -12604,8 +12608,8 @@
                                 }
                             },
                             "then": {
-                                "type": "Composite",
-                                "effects": []
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
                             },
                             "otherwise": {
                                 "type": "SacrificeTarget",
@@ -17653,8 +17657,8 @@
                                 }
                             },
                             "then": {
-                                "type": "Composite",
-                                "effects": []
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
                             },
                             "otherwise": {
                                 "type": "SacrificeTarget",

@@ -87,6 +87,35 @@ class PlayerEffectsTest : RulesTest({
             together(Patterns.Mechanic.joinForces { total -> run(Effects.GainLife(total)) })
             (you.life to opponent.life) shouldBe (25 to 21)
         }
+        fact("gained for a paid {X}, one land making two mana for X = 2") {
+            val garden = you.controls(land {
+                activatedAbility { cost = Costs.Tap; effect = Effects.AddMana(Color.GREEN, 2); manaAbility = true }
+            })
+            you.does(Effects.MayPayX(then = Effects.GainLife(DynamicAmounts.xValue())))
+            yes()
+            chooseNumber(2)
+            listOf(you.life, you.floatingMana) shouldBe listOf(22, 0)
+            garden.isTapped shouldBe true
+        }
+        fact("gained for a paid {X}, an Aura's additional mana included") {
+            val forest = you.controls(land("Basic Land — Forest"))
+            you.resolves(aura(enchants = TargetFilter.Land) {
+                staticAbility { ability = AdditionalManaOnTap(color = Color.GREEN, amount = Amount.Fixed(1)) }
+            }, forest)
+            you.does(Effects.MayPayX(then = Effects.GainLife(DynamicAmounts.xValue())))
+            yes()
+            chooseNumber(2)
+            listOf(you.life, you.floatingMana) shouldBe listOf(22, 0)
+        }
+        rule("106.4", "for a paid {X}, mana made beyond X stays in the pool") {
+            you.controls(land {
+                activatedAbility { cost = Costs.Tap; effect = Effects.AddMana(Color.GREEN, 2); manaAbility = true }
+            })
+            you.does(Effects.MayPayX(then = Effects.GainLife(DynamicAmounts.xValue())))
+            yes()
+            chooseNumber(1)
+            listOf(you.life, you.floatingMana) shouldBe listOf(21, 1)
+        }
         fact("exchanged with a creature's toughness") {
             val tree = you.controls(creature(0, 13) { activatedAbility { cost = Costs.Tap; effect = Effects.ExchangeLifeAndStat(stat = CreatureStat.TOUGHNESS) } })
             you.activates(tree)

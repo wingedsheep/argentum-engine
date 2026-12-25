@@ -407,6 +407,15 @@ class PreventDamageExecutor(
                     "PreventDamageEffect with a Chosen source supports CombatOnly only as a FromTarget, prevent-all shield"
                 )
             }
+            // The recipientless next-instance shield (Penance) prevents the whole event and gains nothing.
+            if (silenceChosenSource && effect.nextInstanceOnly &&
+                (effect.halvePreventedDamage || effect.gainLifeFromColors.isNotEmpty())
+            ) {
+                return EffectResult.error(
+                    state,
+                    "PreventDamageEffect with a Chosen source supports halving and life gain only with a recipient"
+                )
+            }
             // Only the whole-next-instance shield covers a recipient group (Shadowbane).
             if ((effect.recipientGroup != null || effect.recipientGroupIncludesController) &&
                 (!effect.nextInstanceOnly || effect.amount != null || effect.halvePreventedDamage || effect.onPrevented != null)
