@@ -12,16 +12,17 @@ val ShamansTrance = card("Shaman's Trance") {
     manaCost = "{2}{R}"
     colorIdentity = "R"
     typeLine = "Instant"
-    oracleText = "Other players can't play lands or cast spells from their graveyards this turn. You may play lands and cast spells from other players' graveyards this turn as though those cards were in your graveyard."
+    val text = "Other players can't play lands or cast spells from their graveyards this turn. You may play lands and cast spells from other players' graveyards this turn as though those cards were in your graveyard."
+    oracleText = text
 
     spell {
-        effect = Effects.ForEachPlayer(
-            Player.EachOtherPlayer,
-            Effects.GrantStaticAbility(GraveyardPlayRule(Mode.PROHIBIT_OWN), EffectTarget.Controller),
-        ) then Effects.GrantStaticAbility(
-            GraveyardPlayRule(Mode.OTHERS_AS_OWN),
-            EffectTarget.Controller,
-        )
+        effect = Effects.Pipeline(descriptionOverride = text) {
+            run(Effects.ForEachPlayer(
+                Player.EachOtherPlayer,
+                Effects.GrantStaticAbility(GraveyardPlayRule(Mode.PROHIBIT_OWN), EffectTarget.Controller),
+            ))
+            run(Effects.GrantStaticAbility(GraveyardPlayRule(Mode.OTHERS_AS_OWN), EffectTarget.Controller))
+        }
     }
 
     metadata {
