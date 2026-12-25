@@ -47,6 +47,55 @@ class TeamAndAvatarFormatsTest : RulesTest({
                 you.counters(CounterType.ENERGY) shouldBe counted
             }
         }
+        rule("805.4d", "each player's upkeep gives each teammate their own choice, while each upkeep happens once",
+            players = 4, format = Format.TwoHeadedGiant()) {
+            val first = seats[2]
+            val second = seats[3]
+            second.hasInGraveyard(land())
+            val permanent = you.controls(artifact(), tapped = true)
+            first.controls(enchantment { countsEach(Triggers.anyPlayer.beginningOf(Step.UPKEEP)) })
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.anyPlayer.beginningOf(Step.UPKEEP)
+                    effect = Effects.Pipeline {
+                        val chosen = chooseExactly(
+                            DynamicAmounts.cardsInYourGraveyard(Player.TriggeringPlayer),
+                            from = gather(Group.AllPermanents),
+                            chooser = Chooser.TriggeringPlayer,
+                        )
+                        run(Effects.TapCollection(chosen, tap = false))
+                    }
+                }
+            })
+            advanceTo(Step.UPKEEP, first)
+            stackSize shouldBe 3
+            resolve()
+            pending<SelectCardsDecision>().playerId shouldBe second.id
+            choose(permanent)
+            resolve()
+            permanent.isTapped shouldBe false
+            first.counters(CounterType.ENERGY) shouldBe 1
+            stackSize shouldBe 0
+        }
+        rule("805.4d", "an intervening if is checked for each active opponent separately",
+            players = 4, format = Format.TwoHeadedGiant()) {
+            val watcher = enchantment {
+                triggeredAbility {
+                    trigger = Triggers.anOpponent.beginningOf(Step.UPKEEP)
+                    interveningIf = Conditions.CompareAmounts(
+                        DynamicAmounts.cardsInYourGraveyard(Player.TriggeringPlayer), ComparisonOperator.GT, 0
+                    )
+                    effect = Effects.GetEnergy(1)
+                }
+            }
+            you.controls(watcher)
+            seats[2].controls(watcher)
+            seats[3].hasInGraveyard(land())
+            advanceTo(Step.UPKEEP, seats[2])
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 1
+            seats[2].counters(CounterType.ENERGY) shouldBe 0
+        }
         rule("810.8d", "at 15 poison counters", players = 4, format = Format.TwoHeadedGiant()) {
             val enemy = seats[2]
             you.does(enemy) { Effects.AddCounters(CounterType.POISON, 14, it) }
