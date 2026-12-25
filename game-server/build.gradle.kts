@@ -17,6 +17,10 @@ plugins {
 extra["kotlin.version"] = libs.versions.kotlin.get()
 extra["kotlin-serialization.version"] = libs.versions.kotlinxSerializationJSON.get()
 
+// Temporary: security patch newer than what the Spring Boot BOM manages. Remove the override once
+// the BOM manages that version or a newer one, so it never holds the library back.
+extra["jackson-bom.version"] = libs.versions.jackson3.get()
+
 dependencies {
     implementation(project(":rules-engine"))
     implementation(project(":mtg-sdk"))
