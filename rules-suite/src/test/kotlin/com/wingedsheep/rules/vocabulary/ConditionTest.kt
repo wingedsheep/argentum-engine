@@ -267,7 +267,7 @@ class ConditionTest : RulesTest({
             holds(PermanentTypeEnteredBattlefieldThisTurn(CardType.ARTIFACT), by = opponent) shouldBe false
         }
         fact("a permanent entered face down, or was turned face up") {
-            opponent.resolves(creature(1, 1, Keyword.FLASH))
+            opponent.resolves(targeting(TargetFilter.CardInGraveyard) { Effects.PutOntoBattlefieldUnderYourControl(it) }, opponent.hasInGraveyard(creature(1, 1)))
             val spy = you.casts(creature(5, 5, cost = "{6}") { keywordAbility(KeywordAbility.morph("{1}")) }, paying = "{3}") {
                 copy(castFaceDown = true)
             }
