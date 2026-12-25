@@ -183,6 +183,54 @@ class TormentReadingAiTest : ScenarioTestBase() {
             game.choice().shouldBeInstanceOf<DeclareBlockers>().blockers.values.flatten().toSet().size shouldBe 2
         }
 
+        for ((shield, setup) in listOf<Pair<String, TestGame.() -> Unit>>(
+            "Phyrexian Unlife" to { state = state.updateEntity(player2Id) { it.with(CountersComponent().withAdded(CounterType.POISON, 5)) } },
+            "Transcendence" to {},
+            "Lich" to {},
+            "Marina Vendrell's Grimoire" to {},
+        )) {
+            // What the AI expects a defender to do, with no simulation: [hits] 5-power attackers at [life].
+            fun forecast(life: Int, hits: Int = 2, given: TestGame.() -> Unit = setup): Int {
+                for (name in listOf("Unlife Brute", "Unlife Ogre")) {
+                    cardRegistry.register(card(name) { manaCost = "{4}{R}"; typeLine = "Creature — Ogre"; power = 5; toughness = 5 })
+                }
+                val attackers = listOf("Unlife Brute", "Unlife Ogre").take(hits)
+                val game = scenario().withPlayers().withActivePlayer(1).withLifeTotal(2, life)
+                    .withCardOnBattlefield(2, shield)
+                    .withCardOnBattlefield(2, "Raging Goblin")
+                    .withCardOnBattlefield(2, "Mons's Goblin Raiders")
+                    .apply { attackers.forEach { withCardOnBattlefield(1, it) } }
+                    .build().apply(given)
+                game.advanceToDeclaration(1, Step.DECLARE_ATTACKERS)
+                game.declareAttackers(attackers.associateWith { 2 }).error shouldBe null
+                game.advanceToDeclaration(2, Step.DECLARE_BLOCKERS)
+                val simulator = GameSimulator(cardRegistry)
+                val offer = simulator.getLegalActions(game.state, game.player2Id).single { it.actionType == "DeclareBlockers" }
+                val blocks = CombatAdvisor(simulator, AIPlayer.defaultEvaluator(), cardRegistry)
+                    .chooseBlockers(game.state, offer, game.player2Id, useSimulation = false) as DeclareBlockers
+                return blocks.blockers.values.flatten().toSet().size
+            }
+
+            test("an opponent with $shield is expected to chump only damage that would still kill it") {
+                when (shield) {
+                    "Phyrexian Unlife" -> {
+                        forecast(life = 0) shouldBe 2
+                        withClue("no poison yet, so one hit is survived") { forecast(life = 0, hits = 1) { } shouldBe 0 }
+                        withClue("life left, so nothing is poison yet") { forecast(life = 3) shouldBe 0 }
+                    }
+                    // Each point lost comes back twice, and 20 life loses.
+                    "Transcendence" -> {
+                        forecast(life = 15) shouldBe 2
+                        forecast(life = 3) shouldBe 0
+                    }
+                    // Lich and the two goblins are the only permanents to sacrifice.
+                    "Lich" -> forecast(life = 0) shouldBe 2
+                    // No hand to discard.
+                    else -> forecast(life = 3) shouldBe 2
+                }
+            }
+        }
+
         test("an opponent's Transcendence at 3 life: 0 isn't a kill, so nothing swings into a bad block") {
             fun swings(shield: Boolean) = scenario().withPlayers().withLifeTotal(2, 3)
                 .withCardOnBattlefield(1, "Grizzly Bears")

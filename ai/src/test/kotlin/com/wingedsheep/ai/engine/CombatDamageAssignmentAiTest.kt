@@ -3,15 +3,20 @@ package com.wingedsheep.ai.engine
 import com.wingedsheep.engine.core.CombatResolutionDecision
 import com.wingedsheep.engine.core.CombatResolutionResponse
 import com.wingedsheep.engine.core.DamageEdgeDirection
+import com.wingedsheep.engine.core.DistributeDecision
+import com.wingedsheep.engine.core.DistributionResponse
 import com.wingedsheep.engine.core.PassPriority
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.model.CardDefinition
+import com.wingedsheep.sdk.model.CardScript
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.DivideCombatDamageFreely
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -143,4 +148,41 @@ class CombatDamageAssignmentAiTest : FunSpec({
         d.findPermanent(opponent, monk.name) shouldBe null
         d.getLifeTotal(opponent) shouldBe lifeBefore
     }
+    test("dividing an attacker's free damage among our own side under banding loses as little as possible") {
+        val divider = CardDefinition.creature(
+            name = "AI Test Divider", manaCost = ManaCost.parse("{2}"), subtypes = setOf(Subtype("Orgg")),
+            power = 4, toughness = 4, script = CardScript.permanent(staticAbilities = listOf(DivideCombatDamageFreely())),
+        )
+        val bander = CardDefinition.creature(
+            name = "AI Test Bander", manaCost = ManaCost.parse("{2}"), subtypes = setOf(Subtype("Human")),
+            power = 1, toughness = 1, keywords = setOf(Keyword.BANDING),
+        )
+        fun answer(life: Int, wall: Boolean): Pair<List<EntityId>, Map<EntityId, Int>> {
+            val d = driver()
+            d.registerCards(listOf(divider, bander, creature("AI Test Wall", 0, 5)))
+            val me = d.activePlayer!!
+            val opponent = d.getOpponent(me)
+            d.setLifeTotal(opponent, life)
+            val attacker = d.putCreatureOnBattlefield(me, divider.name)
+            val blocker = d.putCreatureOnBattlefield(opponent, bander.name)
+            val other = d.putCreatureOnBattlefield(opponent, if (wall) "AI Test Wall" else archers.name)
+            d.removeSummoningSickness(attacker)
+            d.passPriorityUntil(Step.DECLARE_ATTACKERS)
+            d.declareAttackers(me, listOf(attacker), opponent)
+            d.passPriorityUntil(Step.DECLARE_BLOCKERS)
+            d.declareBlockers(opponent, mapOf(blocker to listOf(attacker)))
+            var passes = 0
+            while (d.state.pendingDecision == null && passes++ < 50) d.submit(PassPriority(d.state.priorityPlayerId!!))
+            val decision = d.state.pendingDecision.shouldBeInstanceOf<DistributeDecision>()
+            decision.playerId shouldBe opponent
+            val response = DecisionResponder(GameSimulator(d.cardRegistry), AIPlayer.defaultEvaluator())
+                .respond(d.state, decision, opponent) as DistributionResponse
+            d.submitDecision(opponent, response).error shouldBe null
+            return listOf(blocker, other, opponent) to response.distribution.filterValues { it > 0 }
+        }
+        answer(life = 20, wall = true).let { (ids, dealt) -> dealt shouldBe mapOf(ids[1] to 4) }
+        answer(life = 20, wall = false).let { (ids, dealt) -> dealt shouldBe mapOf(ids[2] to 4) }
+        answer(life = 4, wall = false).let { (ids, dealt) -> dealt shouldBe mapOf(ids[0] to 4) }
+    }
+
 })

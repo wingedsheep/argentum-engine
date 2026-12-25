@@ -6,6 +6,7 @@ import com.wingedsheep.ai.engine.advisor.CardAdvisorRegistry
 import com.wingedsheep.ai.engine.budget.DecisionBudget
 import com.wingedsheep.ai.engine.evaluation.BoardEvaluator
 import com.wingedsheep.ai.engine.evaluation.LifeDifferential
+import com.wingedsheep.ai.engine.evaluation.ShieldedDamage
 import com.wingedsheep.ai.engine.evaluation.ThreatAssessment
 import com.wingedsheep.ai.insight.CombatPlanTrace
 import com.wingedsheep.engine.mechanics.AbsorbInstances
@@ -531,8 +532,6 @@ class CombatAdvisor(
             return DeclareBlockers(playerId, emptyMap())
         }
 
-        val myLife = LifeDifferential.expendableLife(state, playerId)
-
         // Build mandatory blocker base (preserved across all plans)
         val saved = legalAction.proposedBlockerAssignments.orEmpty()
         val mandatoryMap = saved.toMutableMap()
@@ -541,6 +540,11 @@ class CombatAdvisor(
         val laterChoosers = if (SharedTeamBlockChoices.requiresSeparateChoices(state, playerId))
             team.drop(team.indexOf(playerId) + 1).toSet() else emptySet()
         val partialChoice = laterChoosers.isNotEmpty()
+        // Under a "0 life doesn't lose" shield no damage looks lethal by life. The rescue at the end
+        // simulates what else it does; where that doesn't run, the board has to say.
+        val simulatesOutcome = useSimulation && !partialChoice
+        val myLife = if (simulatesOutcome) LifeDifferential.expendableLife(state, playerId)
+            else playersAtRisk(state, playerId, attackers).minOf { ShieldedDamage.toKill(state, it, cardRegistry) }
         val possiblePartners = if (partialChoice) state.getBattlefield().filter {
             projected.getController(it) in laterChoosers && projected.isCreature(it) &&
                 !projected.isBattle(it) && !projected.cantBlock(it) &&
@@ -571,7 +575,7 @@ class CombatAdvisor(
         }
 
         // ── Phase 2: Improve via local search (if not nested) ──
-        var bestMap = if (useSimulation && !partialChoice) {
+        var bestMap = if (simulatesOutcome) {
             improveViaLocalSearch(
                 state, projected, playerId, attackers, validBlockers,
                 mandatoryBlockerIds, seedMap, budget, myLife, trace
@@ -672,7 +676,7 @@ class CombatAdvisor(
         // ── Rescue under a "0 life doesn't lose" shield: the passes above count life, and with one of
         // these no damage looks lethal to them. It still can be (Phyrexian Unlife's poison, Lich's
         // sacrifices, Transcendence's 20 life), so the simulation is asked instead. ──
-        if (useSimulation && !partialChoice && myLife == LifeDifferential.LIFE_BEYOND_DAMAGE &&
+        if (simulatesOutcome && myLife == LifeDifferential.LIFE_BEYOND_DAMAGE &&
             evaluateBlockingPlan(state, playerId, bestMap)?.lethal == true
         ) {
             val survival = damageMinimisingPlan(state, projected, attackers, validBlockers, mandatoryMap)
@@ -778,6 +782,13 @@ class CombatAdvisor(
             if (legal(without)) current = without
         }
         return current
+    }
+
+    /** Whoever [attackers] can lose [playerId] the game through: them, or where a team loses together, each member attacked. */
+    private fun playersAtRisk(state: GameState, playerId: EntityId, attackers: List<EntityId>): List<EntityId> {
+        if (!state.format.playersWinLoseAsTeam) return listOf(playerId)
+        val team = state.teamOf(playerId)
+        return attackers.mapNotNull { defenderOf(state, it) }.filter { it in team }.distinct().ifEmpty { listOf(playerId) }
     }
 
     /** Saved proposals inform the plan but remain choices owned by the earlier teammate. */

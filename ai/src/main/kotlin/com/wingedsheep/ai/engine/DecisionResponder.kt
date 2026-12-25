@@ -1446,6 +1446,7 @@ class DecisionResponder(
             )
         }
         val projected = state.projectedState
+        divideAmongOurOwn(state, decision, playerId)?.let { return DistributionResponse(decision.id, it) }
 
         val distribution = mutableMapOf<EntityId, Int>()
         var remaining = decision.totalAmount
@@ -1496,6 +1497,30 @@ class DecisionResponder(
         }
 
         return DistributionResponse(decision.id, distribution)
+    }
+
+    /**
+     * All of an attacker's freely divided damage on one of our own, when banding handed us the
+     * division (CR 702.22j): a creature it doesn't kill, else us while we can take it, else the
+     * creature we miss least. Null when there is anything of an opponent's to deal it to instead.
+     */
+    private fun divideAmongOurOwn(state: GameState, decision: DistributeDecision, playerId: EntityId): Map<EntityId, Int>? {
+        if (!decision.dealsDamage || decision.minPerTarget > 0 || decision.maxPerTarget.isNotEmpty()) return null
+        val projected = state.projectedState
+        val creatures = decision.targets.filter { projected.isCreature(it) && projected.getController(it) == playerId }
+        val permanents = decision.targets - playerId
+        if (creatures.isEmpty() || permanents.any { projected.getController(it) != playerId }) return null
+        val damage = decision.totalAmount
+        val deathtouch = decision.context.sourceId?.let { projected.hasKeyword(it, Keyword.DEATHTOUCH) } == true
+        val survivor = creatures.firstOrNull { id ->
+            val marked = state.getEntity(id)?.get<com.wingedsheep.engine.state.components.battlefield.DamageComponent>()?.amount ?: 0
+            projected.hasKeyword(id, Keyword.INDESTRUCTIBLE) ||
+                (!deathtouch && damage < projected.lethalDamageThreshold(id) - marked)
+        }
+        val soaks = survivor
+            ?: playerId.takeIf { it in decision.targets && damage < state.lifeTotal(playerId) }
+            ?: creatures.minBy { creatureKillValue(state, it) }
+        return mapOf(soaks to damage)
     }
 
     // ── Order objects ────────────────────────────────────────────────────

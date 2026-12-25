@@ -105,7 +105,8 @@ object LifeDifferential : BoardFeature {
      * The life [playerId] has to lose before the life total itself loses them the game: all of it,
      * or [LIFE_BEYOND_DAMAGE] while 0 or less life doesn't. What else such a shield does with damage
      * is not in this number: Phyrexian Unlife turns it into poison, Lich into sacrifices, and
-     * Transcendence loses at 20 life. A caller that must not die to those has to simulate.
+     * Transcendence loses at 20 life. A caller that must not die to those has to simulate, or
+     * ask [ShieldedDamage].
      */
     internal fun expendableLife(state: GameState, playerId: EntityId): Int =
         if (survivesAtZeroLife(state, playerId)) LIFE_BEYOND_DAMAGE else state.lifeTotal(playerId)
