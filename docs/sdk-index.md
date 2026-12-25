@@ -2102,7 +2102,7 @@ Families:
 - `ModifySpellCost(target: SpellCostTarget, modification: CostModification, gating: CostGating, optionalLifePayment: Int?, castUsing: Keyword?, optionalCost: ChoiceSlot?)` — Unified static ability that modifies spell or morph-activation costs.
 - `ModifyStats(powerBonus: Int, toughnessBonus: Int, filter: GroupFilter, includeControlledSpells: Boolean, includeOwnedCardsOutsideBattlefield: Boolean)` — Modifies power/toughness on a filtered set of permanents.
 - `MultiplyManaOnSourceTap(sourceFilter: GameObjectFilter, multiplier: Int)` — Multiplies the mana a permanent matching sourceFilter produces when it is **tapped** for mana: "it produces multiplier times as much of that mana instead".
-- `MustAttack(filter: GroupFilter, defender: MustAttackDefender, ifAnyAttack: Boolean, ifSourceAttacks: Boolean)` — Forces the affected permanents to attack each combat if able.
+- `MustAttack(filter: GroupFilter, defender: MustAttackDefender, joins: JoinAttackOf?)` — Forces the affected permanents to attack each combat if able.
 - `MustBeBlocked(quota: BlockerQuota, filter: GroupFilter?, blockers: GameObjectFilter?)` — Static counterpart of com.wingedsheep.sdk.scripting.effects.MustBeBlockedEffect: the source creature must be blocked, by as many creatures as quota says, while this ability is active.
 - `MustBlock(filter: GroupFilter)` — Forces the affected permanents to block each combat if able.
 - `MustBlockEachAttacker(filter: GroupFilter)` — Each attacking creature creates a separate blocking requirement for matching blockers.

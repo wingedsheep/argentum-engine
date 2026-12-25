@@ -84,9 +84,9 @@ class CombatOrdersTest : RulesTest({
     }
 
     section("When it must attack") {
-        fact("the group joins an attack only when its source attacks") {
+        rule("508.1d", "only if the source of the requirement does") {
             val leader = you.controls(creature(2, 2) {
-                staticAbility { ability = MustAttack(Group.AllCreaturesYouControl, ifSourceAttacks = true) }
+                staticAbility { ability = MustAttack(Group.AllCreaturesYouControl, joins = JoinAttackOf.Source) }
             })
             val (one, other) = List(2) { you.controls(bear) }
             legal { attack(one) }
@@ -94,7 +94,7 @@ class CombatOrdersTest : RulesTest({
             attack(leader, one, other)
         }
         rule("508.1d", "only if another of them does") {
-            you.controls(static(MustAttack(Group(creatures), ifAnyAttack = true)))
+            you.controls(static(MustAttack(Group(creatures), joins = JoinAttackOf.AnyMember)))
             val (one, other) = List(2) { you.controls(bear) }
             legal { attack() }
             illegal { attack(one) }

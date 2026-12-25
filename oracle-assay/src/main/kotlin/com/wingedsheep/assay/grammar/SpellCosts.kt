@@ -478,6 +478,7 @@ object SpellCosts {
             val reduce = modify.modification as? CostModification.ReduceGeneric ?: return@match null
             if (reduce.amount < 0) return@match null
             val gate = modify.gating as? CostGating.OnlyIf ?: return@match null
+            if (gate.conditionFromCaster) return@match null
             if (value != ModifySpellCost(modify.target, reduce, gate)) return@match null
             bind(
                 "subject" to modify.target,

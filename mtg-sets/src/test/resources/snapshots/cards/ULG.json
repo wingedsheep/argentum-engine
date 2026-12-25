@@ -7870,7 +7870,7 @@
                 "filter": {
                     "baseFilter": "creature ctrl:you"
                 },
-                "ifSourceAttacks": true
+                "joins": "Source"
             }
         ]
     },

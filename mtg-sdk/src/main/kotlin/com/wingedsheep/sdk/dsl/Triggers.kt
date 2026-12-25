@@ -1536,6 +1536,10 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
      */
     fun countersASpell(): TriggerSpec = spec(CounterSpellEvent(counterer = player))
 
+    /**
+     * "Whenever a spell you've cast is countered" (Multani's Presence): the player who cast it, whoever
+     * counters or controls it now. A spell copy that was never cast has no caster.
+     */
     fun hasSpellCountered(): TriggerSpec = spec(CounterSpellEvent(counterer = Player.Each, caster = player))
 
     /** "proliferates" (CR 701.34) — fires even when nothing was chosen. */

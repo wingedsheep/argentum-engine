@@ -92,32 +92,45 @@ data class CantAttackYou(
  *
  * @property defender which defender the requirement points at — see [MustAttackDefender]. The
  *   default, [MustAttackDefender.Any], is met by attacking anything.
+ * @property joins binds the group only once the proposed declaration contains that attacker
+ *   (Magnetic Web, Viashino Bey). `null` binds every combat.
  */
 @SerialName("MustAttack")
 @Serializable
 data class MustAttack(
     val filter: GroupFilter = GroupFilter.source(),
     val defender: MustAttackDefender = MustAttackDefender.Any,
-    /** A joint requirement, checked against the proposed attack declaration. */
-    val ifAnyAttack: Boolean = false,
-    /** Only the source joining the attack brings the group along. */
-    val ifSourceAttacks: Boolean = false
+    val joins: JoinAttackOf? = null
 ) : StaticAbility {
     init {
         require(defender != MustAttackDefender.Source) {
             "MustAttack can't name its source as the defender; only MustAttackGroupEffect can"
         }
+        require(joins == null || defender == MustAttackDefender.Any) {
+            "A MustAttack that joins another attacker can't also name a defender"
+        }
     }
 
-    override val description: String = if (ifSourceAttacks) {
-        "If this creature attacks, ${filter.description} attack if able"
-    } else if (ifAnyAttack) {
-        "If any of ${filter.description} attack, all of them attack if able"
-    } else defender.describe(filter.description)
+    override val description: String = when (joins) {
+        JoinAttackOf.Source -> "If this creature attacks, ${filter.description} attack if able"
+        JoinAttackOf.AnyMember -> "If any of ${filter.description} attack, all of them attack if able"
+        null -> defender.describe(filter.description)
+    }
+
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
         return if (newFilter !== filter) copy(filter = newFilter) else this
     }
+}
+
+/** Whose attack brings the rest of a [MustAttack] group along. */
+@Serializable
+enum class JoinAttackOf {
+    /** "If a creature with a magnet counter on it attacks, all creatures with magnet counters on them attack if able." */
+    AnyMember,
+
+    /** "If this creature attacks, all creatures you control attack if able." */
+    Source
 }
 
 /**

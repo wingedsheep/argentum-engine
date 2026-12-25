@@ -410,7 +410,7 @@ class CombatAdvisor(
         // itself illegal, and local search gives up on an illegal starting plan — trim it first.
         val seedMap = legalizeAttackerPlan(
             state, playerId,
-            AttackRequirementRepair.withJoiningAttackers(state, seed.attackers, validAttackers, canAttack),
+            AttackRequirementRepair.withJoiningAttackers(state, cardRegistry, seed.attackers, validAttackers, canAttack),
             mandatory.toSet(),
         ).toMutableMap()
 

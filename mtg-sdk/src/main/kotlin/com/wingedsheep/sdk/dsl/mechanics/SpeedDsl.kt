@@ -152,7 +152,14 @@ class MaxSpeedBuilder : AbilityDeclarations() {
             is ModifySpellCost -> ability.copy(
                 gating = when (val existing = ability.gating) {
                     CostGating.None -> CostGating.OnlyIf(MAX_SPEED_GATE)
-                    is CostGating.OnlyIf -> CostGating.OnlyIf(existing.condition and MAX_SPEED_GATE)
+                    is CostGating.OnlyIf -> {
+                        // "You have max speed" is about the modifier's controller, so it can't share
+                        // a slot with a condition read from the caster's seat.
+                        require(!existing.conditionFromCaster) {
+                            "Max speed cannot gate a ModifySpellCost whose condition is read from the caster"
+                        }
+                        CostGating.OnlyIf(existing.condition and MAX_SPEED_GATE)
+                    }
                     // NthOfTypePerTurn holds a count, not a condition, so the two gates can't be
                     // merged into one slot. No card needs both; refuse rather than drop one.
                     else -> throw IllegalArgumentException(

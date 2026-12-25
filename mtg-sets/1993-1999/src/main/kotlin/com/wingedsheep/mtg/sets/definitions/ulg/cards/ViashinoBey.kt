@@ -2,6 +2,7 @@ package com.wingedsheep.mtg.sets.definitions.ulg.cards
 
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.JoinAttackOf
 import com.wingedsheep.sdk.scripting.MustAttack
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
@@ -14,7 +15,7 @@ val ViashinoBey = card("Viashino Bey") {
     oracleText = "If this creature attacks, all creatures you control attack if able."
 
     staticAbility {
-        ability = MustAttack(GroupFilter.AllCreaturesYouControl, ifSourceAttacks = true)
+        ability = MustAttack(GroupFilter.AllCreaturesYouControl, joins = JoinAttackOf.Source)
     }
 
     metadata {

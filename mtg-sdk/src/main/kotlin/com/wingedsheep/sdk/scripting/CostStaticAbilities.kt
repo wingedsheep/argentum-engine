@@ -638,7 +638,10 @@ sealed interface CostGating {
     @Serializable
     data class OnlyIf(
         val condition: Condition,
-        /** Evaluate "your turn" for the caster even when another player controls the modifier. */
+        /**
+         * Read "you" in [condition] as the player casting the spell instead: "each spell costs {3}
+         * more to cast except during its controller's turn" (Defense Grid).
+         */
         val conditionFromCaster: Boolean = false
     ) : CostGating
 }

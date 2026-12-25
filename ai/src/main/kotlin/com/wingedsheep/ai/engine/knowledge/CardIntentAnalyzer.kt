@@ -1,6 +1,7 @@
 package com.wingedsheep.ai.engine.knowledge
 
 import com.wingedsheep.sdk.scripting.CostGating
+import com.wingedsheep.sdk.scripting.JoinAttackOf
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.ReplaceDamageWith
 import com.wingedsheep.sdk.scripting.ReplaceLandManaColor
@@ -6762,7 +6763,7 @@ object CardIntentAnalyzer {
             else -> emptySet()
         }
         is MustAttack -> when {
-            static.ifSourceAttacks && static.filter == GroupFilter.AllCreaturesYouControl -> setOf(IntentTag.COMBAT_RESTRICTION)
+            static.joins == JoinAttackOf.Source && static.filter == GroupFilter.AllCreaturesYouControl -> setOf(IntentTag.COMBAT_RESTRICTION)
             static.filter.scope == Scope.Self -> setOf(IntentTag.COMBAT_RESTRICTION)
             // "Creatures your opponents control attack each combat if able" (Fumiko the Lowblood).
             static.filter.reachesEnchantedPlayer() ||

@@ -43,7 +43,7 @@ class EkunduCyclopsAiTest : FunSpec({
         val angel = driver.putCreatureOnBattlefield(driver.player1, "Serra Angel")
         val cyclops = driver.putCreatureOnBattlefield(driver.player1, "Ekundu Cyclops")
         fun joined(plan: Map<com.wingedsheep.sdk.model.EntityId, com.wingedsheep.sdk.model.EntityId>) =
-            AttackRequirementRepair.withJoiningAttackers(driver.state, plan, listOf(angel, cyclops)) { _, defender ->
+            AttackRequirementRepair.withJoiningAttackers(driver.state, driver.cardRegistry, plan, listOf(angel, cyclops)) { _, defender ->
                 defender == driver.player2
             }
         joined(mapOf(angel to driver.player2)) shouldBe mapOf(angel to driver.player2, cyclops to driver.player2)

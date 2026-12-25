@@ -434,11 +434,10 @@ internal class AttackPhaseManager(
         val taunted = activeTaunt(state, attackingPlayer) != null
         val goad = GoadRules(state, cardRegistry, predicateEvaluator)
         val directed = DirectedAttackRequirements(state, cardRegistry, predicateEvaluator)
+        val joint = JointAttackRequirements(state, cardRegistry, predicateEvaluator)
         for ((attackerId, defenderId) in attackers) {
             newState = newState.updateEntity(attackerId) { container ->
-                val joinsOthers = projected.hasKeyword(attackerId, com.wingedsheep.sdk.core.AbilityFlag.MUST_ATTACK_WITH_OTHERS) &&
-                    attackers.keys.any { it != attackerId && projected.getController(it) == projected.getController(attackerId) }
-                val required = taunted || joinsOthers || hasMarkedAttackRequirement(container) ||
+                val required = taunted || joint.binds(attackerId, attackers.keys) || hasMarkedAttackRequirement(container) ||
                     mustAttackThisCombat(state, attackerId) || goad.isGoaded(attackerId) ||
                     (!directed.isEmpty && directed.namedDefendersOf(attackerId).isNotEmpty())
                 container.with(AttackingComponent(
@@ -1407,11 +1406,11 @@ internal class AttackPhaseManager(
         excused: Set<EntityId>
     ): String? {
         val validAttackers = getValidAttackers(state, attackingPlayer)
-        val groups = jointAttackGroups(state)
+        val joint = JointAttackRequirements(state, cardRegistry, predicateEvaluator)
 
         for (attackerId in validAttackers) {
             if (!mustAttackThisCombat(state, attackerId) &&
-                requiredToJoinAttack(state, attackingPlayer, attackerId, attackers, groups) == null
+                requiredToJoinAttack(state, attackingPlayer, attackerId, attackers, joint) == null
             ) continue
 
             if (attackerId !in attackers.keys && attackerId !in excused) {
@@ -1424,27 +1423,18 @@ internal class AttackPhaseManager(
     }
 
     /**
-     * "If a creature you control attacks, this creature also attacks if able" (Ekundu Cyclops): the
-     * defender [attackerId] could freely attack beside [attackers], or null when it isn't required
-     * to join them. The requirement binds only once its controller declares some other attacker.
+     * The defender [attackerId] could freely attack beside [attackers] when a
+     * [JointAttackRequirements] binds it to them, or null when it isn't required to join.
      */
     private fun requiredToJoinAttack(
         state: GameState,
         attackingPlayer: EntityId,
         attackerId: EntityId,
         attackers: Map<EntityId, EntityId>,
-        groups: List<CombatStaticScan.Entry<MustAttack>>,
+        joint: JointAttackRequirements,
     ): EntityId? {
         val projected = state.projectedState
-        if (attackerId in attackers || attackers.isEmpty()) return null
-        val followsAny = projected.hasKeyword(attackerId, com.wingedsheep.sdk.core.AbilityFlag.MUST_ATTACK_WITH_OTHERS) &&
-            attackers.keys.any { projected.getController(it) == projected.getController(attackerId) }
-        if (!followsAny && groups.none { group ->
-                fun member(id: EntityId) = CombatStaticScan.covers(
-                    state, predicateEvaluator, group.holder, group.controller, group.ability.filter, id
-                )
-                member(attackerId) && (if (group.ability.ifSourceAttacks) group.holder in attackers else attackers.keys.any(::member))
-            }) return null
+        if (attackerId in attackers || !joint.binds(attackerId, attackers.keys)) return null
         if (LoneAttackers.of(state, attackers.keys + attackerId, cardRegistry, projected).isNotEmpty()) return null
         return CombatDefenders.attackTargets(state, projected, attackingPlayer).firstOrNull { defender ->
             attacksFreely(state, projected, attackingPlayer, attackerId, defender) &&
@@ -1485,9 +1475,6 @@ internal class AttackPhaseManager(
         return mandatory + joiningMandatory(state, attackingPlayer, mandatory)
     }
 
-    private fun jointAttackGroups(state: GameState): List<CombatStaticScan.Entry<MustAttack>> =
-        CombatStaticScan.collect(state, cardRegistry, predicateEvaluator) { (it as? MustAttack)?.takeIf { rule -> rule.ifAnyAttack || rule.ifSourceAttacks } }
-
     /** The creatures [mandatory] attackers drag along with them ([requiredToJoinAttack]). */
     private fun joiningMandatory(
         state: GameState,
@@ -1495,18 +1482,16 @@ internal class AttackPhaseManager(
         mandatory: List<EntityId>,
     ): List<EntityId> {
         if (mandatory.isEmpty()) return emptyList()
-        val groups = jointAttackGroups(state)
+        val joint = JointAttackRequirements(state, cardRegistry, predicateEvaluator)
         val projected = state.projectedState
-        val candidates = getValidAttackers(state, attackingPlayer).filter {
-            it !in mandatory && (groups.isNotEmpty() || projected.hasKeyword(it, com.wingedsheep.sdk.core.AbilityFlag.MUST_ATTACK_WITH_OTHERS))
-        }
+        val candidates = getValidAttackers(state, attackingPlayer).filter { it !in mandatory && joint.mayBind(it) }
         if (candidates.isEmpty()) return emptyList()
         val defenders = CombatDefenders.attackTargets(state, projected, attackingPlayer)
         val declared = mandatory.mapNotNull { attacker ->
             defenders.firstOrNull { attacksFreely(state, projected, attackingPlayer, attacker, it) }?.let { attacker to it }
         }.toMap(linkedMapOf())
         return candidates.filter { candidate ->
-            requiredToJoinAttack(state, attackingPlayer, candidate, declared, groups)?.also { declared[candidate] = it } != null
+            requiredToJoinAttack(state, attackingPlayer, candidate, declared, joint)?.also { declared[candidate] = it } != null
         }
     }
 

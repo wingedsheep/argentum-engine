@@ -13596,9 +13596,9 @@ staticAbility {
   (goaders included), and the attacked player must be named no more often than another opponent player
   the creature could legally attack (CR 508.1d). The durational group form is `Effects.MustAttackGroup`.
   `MustAttackDefender.Source` is rejected here; only the resolved group effect names its source.
-  `ifAnyAttack = true` binds the group only when one of its creatures attacks: "If a creature with a magnet counter
+  `joins = JoinAttackOf.AnyMember` binds the group only when one of its creatures attacks: "If a creature with a magnet counter
   on it attacks, all creatures with magnet counters on them attack if able" (**Magnetic Web**).
-  `MustAttack(GroupFilter.AllCreaturesYouControl, ifSourceAttacks = true)` requires the group
+  `MustAttack(GroupFilter.AllCreaturesYouControl, joins = JoinAttackOf.Source)` requires the group
   to attack if able when the source joins the proposed attack (Viashino Bey).
   Grant it for a
   duration with `Effects.GrantStaticAbility(MustAttack(defender = MustAttackDefender.APlayer), creature, Duration.UntilYourNextTurn)`
