@@ -121,7 +121,8 @@ data class CastSpell(
      * A cast an effect makes while it resolves (cascade, discover, "cast it without paying its mana
      * cost") has no client to announce how it pays an either/or additional cost, so an empty
      * payment would silently take the mana half. When true and [costLeg] is null, the handler asks
-     * the caster which half before any cost is paid (CR 601.2b, 601.2f).
+     * the caster which half before any cost is paid (CR 601.2b, 601.2f). It likewise asks for the X
+     * of a "discard X cards" cost when [xValue] is null.
      */
     val askCostLeg: Boolean = false,
     /**

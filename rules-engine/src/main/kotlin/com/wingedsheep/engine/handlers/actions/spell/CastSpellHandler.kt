@@ -116,6 +116,8 @@ import com.wingedsheep.sdk.scripting.util.quantify
 import com.wingedsheep.engine.mechanics.cost.spell.SpellCostCheck
 import com.wingedsheep.engine.mechanics.cost.spell.SpellCostLedger
 import com.wingedsheep.engine.mechanics.cost.spell.SpellCosts
+import com.wingedsheep.engine.mechanics.cost.spell.VariableCardsCostKind
+import com.wingedsheep.sdk.scripting.CardCostAction
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.costs.PermanentCostAction
 import com.wingedsheep.sdk.scripting.AbilityId
@@ -204,6 +206,7 @@ class CastSpellHandler(
     private val costEnumerationUtils = com.wingedsheep.engine.legalactions.utils.CostEnumerationUtils(
         manaSolver, costCalculator, predicateEvaluator, cardRegistry
     )
+    private val targetEnumerationUtils = com.wingedsheep.engine.legalactions.utils.TargetEnumerationUtils(predicateEvaluator)
 
     /**
      * Older clients can ask for an alternative cost without naming it. Pin a graveyard
@@ -470,12 +473,63 @@ class CastSpellHandler(
             ?.costFor(null, action.useOtherFixedCost)?.takeIf { it.hasX }
     }
 
+    /** The most the caster can make for the {X} in [cost] after its fixed part, like a cycling {X}. */
+    private fun xManaCeiling(state: GameState, playerId: EntityId, cost: ManaCost): Int =
+        ((manaSolver.getAvailableManaCount(state, playerId) -
+            manaSolver.leastManaOwed(state, playerId, LifePayableMana.apply(state, cardRegistry, playerId, cost))) /
+            cost.xCount.coerceAtLeast(1)).coerceAtLeast(0)
+
     /**
-     * The X announcement (CR 601.2b) a keyword cast made while its trigger resolves still owes,
-     * or null: a miracle cast (Entreat the Angels' {X}{W}{W}) or a madness cast (From Under the
-     * Floorboards' madness {X}{B}{B}, CR 702.35b — madness follows the alternative-cost rules of
-     * 601.2b) that no client announced X for, so the spell would otherwise be cast with X = 0.
-     * Bounded by the mana the caster can make after the cost's fixed part, like a cycling {X}; the
+     * The values of X the caster may announce for a "discard X cards" additional cost of a cast an
+     * effect makes as it resolves ([CastSpell.askCostLeg]), or null when it owes none. That cost is
+     * owed, and its X chosen, even when the mana cost isn't paid (CR 118.9d, 601.2b). The ceiling is
+     * the tightest of
+     *  - the cards the caster can discard to it ([VariableCardsCostKind.discardXRange]);
+     *  - the mana they can make, when the spell also charges an {X} (Aether Tide) — or 0 when its {X}
+     *    mana cost is replaced by nothing or by a cost without {X} (CR 107.3b);
+     *  - the legal targets of an "X target …" (CR 601.2c), as `LegalActionEnumerator` caps an offer.
+     */
+    private fun discardXRange(state: GameState, action: CastSpell, cardDef: com.wingedsheep.sdk.model.CardDefinition): IntRange? {
+        if (!action.askCostLeg || action.castFaceDown) return null
+        val range = VariableCardsCostKind.discardXRange(
+            state, action.playerId, castCostPayer.owedAdditionalCosts(state, action, cardDef), predicateEvaluator, action.cardId
+        ) ?: return null
+        val cardComponent = state.getEntity(action.cardId)?.get<CardComponent>() ?: return null
+        val transformedFace = transformedCastFace(state, action, null)
+
+        val charged = castCostTotaller.totalCost(
+            state, action, cardDef, cardComponent,
+            playForFree = zoneResolver.hasPlayWithoutPayingCost(state, action.playerId, action.cardId) || action.useWithoutPayingManaCost,
+            castingFromCommandZone = zoneResolver.hasCommanderCastPermission(state, action.playerId, action.cardId),
+        )
+        val printed = action.faceIndex?.let { cardDef.cardFaces.getOrNull(it)?.manaCost }
+            ?: (transformedFace ?: cardDef).manaCost
+        val manaCap = when {
+            charged?.hasX == true -> xManaCeiling(state, action.playerId, charged)
+            printed.hasX -> 0
+            else -> Int.MAX_VALUE
+        }
+
+        val requirements = spellTargeting(state, action, cardDef, transformedFace).requirements
+        val targetCap = targetEnumerationUtils.buildSpellTargetInfos(state, action.playerId, requirements, action.cardId)
+            .filter { it.xConstrainsCountExactly }
+            // The spell is on the stack by now, and never a legal target for itself (CR 115.5).
+            .minOfOrNull { info ->
+                info.copy(
+                    validTargets = info.validTargets - action.cardId,
+                    validTargetsByPrefix = info.validTargetsByPrefix?.mapValues { (_, legal) -> legal - action.cardId },
+                ).mostPicksUnderAnyPrefix()
+            } ?: Int.MAX_VALUE
+        return range.first..minOf(range.last, manaCap, targetCap)
+    }
+
+    /**
+     * The X announcement (CR 601.2b) a cast made while an effect resolves still owes, or null: a
+     * spell with a "discard X cards" cost ([discardXRange]), a miracle cast (Entreat the Angels'
+     * {X}{W}{W}) or a madness cast (From Under the Floorboards' madness {X}{B}{B}, CR 702.35b —
+     * madness follows the alternative-cost rules of 601.2b) that no client announced X for, so the
+     * spell would otherwise be cast with X = 0. A miracle or madness {X} is bounded by the mana the
+     * caster can make after the cost's fixed part, like a cycling {X}; the
      * payment still charges the total authoritatively.
      *
      * Public so the synthesized cast that picks targets for such a spell can ask X *first*: a
@@ -500,17 +554,17 @@ class CastSpellHandler(
                 maxValue = values.max(),
             ) }
         }
-        val cost = unannouncedXCost(state, action, cardDef) ?: return null
-        val maxX = ((manaSolver.getAvailableManaCount(state, action.playerId) -
-            manaSolver.leastManaOwed(state, action.playerId, LifePayableMana.apply(state, cardRegistry, action.playerId, cost))) /
-            cost.xCount.coerceAtLeast(1)).coerceAtLeast(0)
+        // An empty range is a cost that can't be paid, which the payment stage reports.
+        val range = discardXRange(state, action, cardDef)?.also { if (it.isEmpty()) return null }
+            ?: unannouncedXCost(state, action, cardDef)?.let { 0..xManaCeiling(state, action.playerId, it) }
+            ?: return null
         return { id -> com.wingedsheep.engine.core.ChooseNumberDecision(
             id = id,
             playerId = action.playerId,
-            prompt = "Choose X for $cardName (0-$maxX)",
+            prompt = "Choose X for $cardName (${range.first}-${range.last})",
             context = DecisionContext(sourceId = action.cardId, sourceName = cardName, phase = DecisionPhase.CASTING),
-            minValue = 0,
-            maxValue = maxX,
+            minValue = range.first,
+            maxValue = range.last,
         ) }
     }
 
@@ -1532,6 +1586,9 @@ class CastSpellHandler(
      * - Only the *selection* atoms need a player choice (Sacrifice / Discard / ExileFrom /
      *   TapPermanents / ReturnToHand). PayLife / mana / reveal-from-hand are auto-paid downstream
      *   and need no prompt, so they're ignored here.
+     * - "Discard X cards" is a selection of exactly the announced X; at random it needs none.
+     * - Several costs can discard ("discard a card" to cast it, then X more): each needs its own
+     *   cards, so what the earlier ones took doesn't count for the next.
      * - A cost already satisfied by the action's payment (the normal client-cast path, which is
      *   gated by `validate()`) is skipped — so this never fires for a normal cast.
      * - If a mandatory cost can't be paid at all (fewer legal options than the count required),
@@ -1546,9 +1603,22 @@ class CastSpellHandler(
         flattenedCosts: List<AdditionalCost>,
     ): ExecutionResult? {
         val payment = action.additionalCostPayment
+        val discardedSoFar = payment?.discardedCards.orEmpty()
+        var discardsOwed = 0
         for (cost in flattenedCosts) {
-            val atom = (cost as? AdditionalCost.Atom)?.atom ?: continue
-            val (kind, count, options) = when (atom) {
+            val discardX = (cost as? AdditionalCost.VariableCards)?.takeIf { it.action == CardCostAction.DISCARD }
+            if (discardX != null && discardX.random) {
+                // The engine picks the cards at payment, but X can't be under the minimum.
+                if ((action.xValue ?: 0) < discardX.minCount) return ExecutionResult.error(state, "Cannot pay additional cost: not enough cards to discard")
+                continue
+            }
+            val atom = (cost as? AdditionalCost.Atom)?.atom
+            val (kind, count, options) = if (discardX != null) Triple(
+                AdditionalCostSelectionKind.DISCARD,
+                maxOf(action.xValue ?: 0, discardX.minCount),
+                costEnumerationUtils.findDiscardTargets(state, action.playerId, discardX.filter)
+                    .filter { it != action.cardId && it !in discardedSoFar }
+            ) else when (atom) {
                 is CostAtom.Sacrifice -> Triple(
                     AdditionalCostSelectionKind.SACRIFICE,
                     atom.count,
@@ -1560,7 +1630,7 @@ class CastSpellHandler(
                         AdditionalCostSelectionKind.DISCARD,
                         atom.count,
                         costEnumerationUtils.findDiscardTargets(state, action.playerId, atom.filter)
-                            .filter { it != action.cardId }
+                            .filter { it != action.cardId && it !in discardedSoFar }
                     )
                 }
                 is CostAtom.ExileFrom -> Triple(
@@ -1593,7 +1663,8 @@ class CastSpellHandler(
 
             val alreadyPaid = when (kind) {
                 AdditionalCostSelectionKind.SACRIFICE -> payment?.sacrificedPermanents?.size ?: 0
-                AdditionalCostSelectionKind.DISCARD -> payment?.discardedCards?.size ?: 0
+                AdditionalCostSelectionKind.DISCARD ->
+                    (discardedSoFar.size - discardsOwed).coerceAtLeast(0).also { discardsOwed += count }
                 AdditionalCostSelectionKind.EXILE -> payment?.exiledCards?.size ?: 0
                 AdditionalCostSelectionKind.TAP -> payment?.tappedPermanents?.size ?: 0
                 AdditionalCostSelectionKind.RETURN_TO_HAND -> payment?.bouncedPermanents?.size ?: 0
@@ -1615,7 +1686,7 @@ class CastSpellHandler(
             // would tell the opponent the zone held no other eligible card (#3340).
             val hiddenPoolSize = when {
                 kind == AdditionalCostSelectionKind.DISCARD ->
-                    state.getHand(action.playerId).count { it != action.cardId }
+                    state.getHand(action.playerId).count { it != action.cardId && it !in discardedSoFar }
                 atom is CostAtom.ExileFrom && atom.zone.isHidden ->
                     state.getZone(com.wingedsheep.engine.state.ZoneKey(action.playerId, atom.zone)).count { it != action.cardId }
                 else -> null

@@ -208,22 +208,14 @@ class CastFromCollectionWithoutPayingCostExecutor(
                 grantedPermissionId = permId, alternativeCostType = castUsing,
                 stampedAlternativeManaCost = effect.alternativeManaCost != null,
             )
-            // An `{X}` in a madness or miracle cost is announced before the targets (CR 601.2b–c):
-            // a target count that reads X (Avacyn's Judgment) can't be offered without it.
-            val announceX = castSpellHandlerProvider().unannouncedXQuestion(
+            return EffectResult.from(askXThenTargets(
                 newState,
                 CastSpell(
                     controllerId, cardId, faceIndex = faceIndex, castFused = castFused,
-                    useAlternativeCost = castUsing != null, alternativeCostType = castUsing,
+                    useAlternativeCost = castUsing != null, alternativeCostType = castUsing, askCostLeg = true,
                 ),
-            )
-            if (announceX != null) {
-                return EffectResult.from(newState.withPriority(controllerId).suspendForDecision(
-                    announceX,
-                    CastFromCollectionAnnounceXContinuation(pending, castTransformed = castTransformed),
-                ))
-            }
-            return EffectResult.from(newState.withPriority(controllerId).suspendForDecision(prep.question, pending))
+                castSpellHandlerProvider(), prep.question, pending, castTransformed,
+            ))
         }
 
         // No targets needed (or modal — CastSpellHandler will handle per-mode targets).
@@ -381,6 +373,28 @@ class CastFromCollectionWithoutPayingCostExecutor(
         fun alternativeCostFor(keyword: Keyword): AlternativeCostType? = when (keyword) {
             Keyword.MIRACLE -> AlternativeCostType.MIRACLE
             else -> null
+        }
+
+        /**
+         * Pause for the targets of a synthesized cast — after its X, when the caster still has one to
+         * announce (CR 601.2b, then 601.2c): a target count that reads X (Avacyn's Judgment cast for
+         * its madness cost, a cascaded Firestorm) can't be offered without it.
+         */
+        fun askXThenTargets(
+            state: GameState,
+            cast: CastSpell,
+            castSpellHandler: CastSpellHandler,
+            targetQuestion: (String) -> ChooseTargetsDecision,
+            pending: CastFromCollectionTargetsContinuation,
+            castTransformed: Boolean,
+            events: List<com.wingedsheep.engine.core.GameEvent> = emptyList(),
+        ): com.wingedsheep.engine.core.ExecutionResult {
+            val asking = state.withPriority(cast.playerId)
+            val announceX = castSpellHandler.unannouncedXQuestion(state, cast)
+                ?: return asking.suspendForDecision(targetQuestion, pending, events)
+            return asking.suspendForDecision(
+                announceX, CastFromCollectionAnnounceXContinuation(pending, castTransformed = castTransformed), events
+            )
         }
 
         /**
@@ -568,7 +582,7 @@ class CastFromCollectionWithoutPayingCostExecutor(
                     controllerId = casterId,
                     sourceId = cardId,
                     targetingSourceType = TargetingSourceType.SPELL,
-                )
+                ) - cardId // It is on the stack as targets are chosen, never its own target (CR 601.2a, 115.5).
                 val compatible = com.wingedsheep.engine.mechanics.targeting.NumericTargetEquality.eligible(state, legal, requirement)
                 legalTargetsMap[index] = compatible
                 // A dynamic count ("up to X targets", Avacyn's Judgment's madness cap) reads the

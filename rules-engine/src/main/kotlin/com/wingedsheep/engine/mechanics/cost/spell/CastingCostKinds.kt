@@ -31,6 +31,7 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AdditionalCost
 import com.wingedsheep.sdk.scripting.AdditionalCostPayment
 import com.wingedsheep.sdk.scripting.CardCostAction
+import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.CostZone
 import com.wingedsheep.sdk.scripting.costs.PermanentCostAction
 
@@ -186,8 +187,9 @@ internal object PayLifeEqualToManaValueCostKind : SpellCostKind<AdditionalCost.P
  *
  * "Discard X cards" is announced like "sacrifice X creatures": X is chosen with the spell (CR
  * 601.2b) — before targets, so "each of up to X target creatures" (Nahiri's Wrath) is sized by it —
- * and the payment must discard exactly that X. A cast that arrives with no announced X (an engine
- * or test cast) lets the discard define it, as before.
+ * and the payment must discard exactly that X. A cast that arrives with picks but no announced X
+ * lets the discard define it. A cast an effect makes as it resolves has neither, so the handler asks
+ * for X within [discardXRange], then for the cards.
  *
  * "Discard X cards *at random*" (Devastating Dreams) announces X the same way, but the caster picks
  * nothing: no picker is offered and the engine draws the cards after the mana is paid (CR 601.2h).
@@ -222,6 +224,34 @@ internal object VariableCardsCostKind : SpellCostKind<AdditionalCost.VariableCar
                 }
             }
         }
+
+    /**
+     * The values of X the caster can announce for the "discard X cards" costs among [costs] and still
+     * pay all of them (CR 601.2h), or null when there is no such cost. A card discarded to another of
+     * the cast's costs ("cast it by discarding a card rather than paying its mana cost") can't be one
+     * of the X, so what those costs can't take from outside X's pool comes off the ceiling. Empty when
+     * the minimum can't be met.
+     */
+    fun discardXRange(
+        state: GameState,
+        payerId: EntityId,
+        costs: List<AdditionalCost>,
+        predicateEvaluator: PredicateEvaluator,
+        castCardId: EntityId,
+    ): IntRange? {
+        val owed = SpellCosts.flattenComposites(costs)
+        val xCosts = owed.filterIsInstance<AdditionalCost.VariableCards>().filter { it.action == CardCostAction.DISCARD }
+        if (xCosts.isEmpty()) return null
+        val others = owed.mapNotNull { (it as? AdditionalCost.Atom)?.atom as? CostAtom.Discard }
+        val max = xCosts.minOf { cost ->
+            val pool = handCandidates(state, payerId, castCardId, cost.filter, predicateEvaluator).toSet()
+            pool.size - others.sumOf { other ->
+                val elsewhere = handCandidates(state, payerId, castCardId, other.filter, predicateEvaluator).count { it !in pool }
+                (other.count - elsewhere).coerceAtLeast(0)
+            }
+        }
+        return xCosts.maxOf { it.minCount }..max
+    }
 
     /**
      * The X an "exile X cards" cost must match: the one paid for in the spell's own `{X}` (Skeletal

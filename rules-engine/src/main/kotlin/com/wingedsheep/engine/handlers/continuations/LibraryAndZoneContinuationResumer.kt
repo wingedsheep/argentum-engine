@@ -1082,10 +1082,9 @@ class LibraryAndZoneContinuationResumer(
                 grantedPermissionId = permId,
                 onCastFailure = FreeCastFallback.BOTTOM_OF_LIBRARY,
             )
-            return stateWithGrant.withPriority(continuation.playerId).suspendForDecision(
-                question = targetPrep.question,
-                answer = targetsContinuation,
-                events = bottomEvents,
+            return CastFromCollectionWithoutPayingCostExecutor.askXThenTargets(
+                stateWithGrant, castAction, castSpellHandler, targetPrep.question, targetsContinuation,
+                castTransformed = half.transformed, events = bottomEvents,
             )
         }
 
@@ -1260,10 +1259,9 @@ class LibraryAndZoneContinuationResumer(
                 grantedPermissionId = permId,
                 onCastFailure = FreeCastFallback.HAND,
             )
-            return stateForCast.withPriority(continuation.playerId).suspendForDecision(
-                question = targetPrep.question,
-                answer = targetsContinuation,
-                events = bottomEvents,
+            return CastFromCollectionWithoutPayingCostExecutor.askXThenTargets(
+                stateForCast, castAction, castSpellHandler, targetPrep.question, targetsContinuation,
+                castTransformed = half.transformed, events = bottomEvents,
             )
         }
 
@@ -1437,8 +1435,8 @@ class LibraryAndZoneContinuationResumer(
     }
 
     /**
-     * Resume after the caster announces X (CR 601.2b) for a madness or miracle cast whose targets
-     * come next (601.2c): the target question is built with that X — a count that reads it
+     * Resume after the caster announces X (CR 601.2b) for a synthesized cast whose targets come
+     * next (601.2c): the target question is built with that X — a count that reads it
      * (Avacyn's Judgment's madness cap) is only knowable now — and the cast carries it, so the cast
      * handler doesn't ask again. An X that leaves nothing to choose casts untargeted.
      */
@@ -1451,6 +1449,9 @@ class LibraryAndZoneContinuationResumer(
         val x = (response as? com.wingedsheep.engine.core.NumberChosenResponse)?.number?.coerceAtLeast(0)
             ?: return ExecutionResult.error(state, "Expected a number for X")
         val pending = continuation.pending.copy(xValue = x)
+        castSpellHandler.announcedXError(
+            state, CastSpell(pending.casterId, pending.cardId, faceIndex = pending.faceIndex, castFused = pending.castFused), x
+        )?.let { return ExecutionResult.error(state, it) }
         val prep = CastFromCollectionWithoutPayingCostExecutor.prepareTargetSelection(
             state = state,
             cardId = pending.cardId,

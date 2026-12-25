@@ -1355,7 +1355,11 @@ picker is offered, and a payment that names the cards is rejected (CR 701.9b). T
   reads it as `DynamicAmount.XValue`, so "up to X target creatures" is `dynamicMaxCount = DynamicAmounts.xValue()`.
   The cast offer carries `hasXCost` with `maxAffordableX` = the hand cards that could be discarded (never the
   spell itself), and the `DiscardCard` picker sets `countIsX`: the client asks X, then requires exactly X picks
-  (skipping the picker at X = 0). A cast with no announced X (an engine-made cast) lets the discard define X.
+  (skipping the picker at X = 0). A submitted cast with picks but no announced X lets the discard define X.
+  A cast an effect makes as it resolves (cascade, discover, `CastFromCollectionWithoutPayingCost`) still owes this
+  cost, so the engine asks its caster for X before any targets and then for exactly X cards. X is capped by the cards
+  that can be discarded, by the legal targets of an "X target …", and by the mana for an `{X}` the cast also charges
+  (0 when a printed `{X}` mana cost isn't paid, CR 107.3b).
   `random = true` is "discard X cards **at random**" (Devastating Dreams): the caster still announces X, but the
   offer has no picker; the engine draws X matching cards after the mana is paid (CR 601.2h), a payment that names
   cards is rejected, and an unannounced X is 0.

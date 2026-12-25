@@ -282,6 +282,144 @@ class CastFromAnywhereTest : RulesTest({
         }
     }
 
+    section("As an effect resolves, by discarding X cards") {
+        fun discarding(cost: AdditionalCost = Costs.additional.DiscardVariableCards(), mana: String = "{2}") =
+            instant(mana, text = { additionalCost(cost) }) { effect = Effects.GainLife(DynamicAmounts.xValue()) }
+        fun Game.asksX() = pending<ChooseNumberDecision>().let { it.minValue..it.maxValue }
+        fun Game.castTopCard(cast: (CollectionSlot) -> Effect = { Effects.CastFromCollectionWithoutPayingCost(it) }) =
+            you.does(Effects.Pipeline { run(cast(gather(CardSource.TopOfLibrary(Amount.Fixed(1))))) })
+
+        val ways = mapOf<String, Game.() -> Unit>(
+            "discover" to { you.does(Effects.Discover(9)); yes() },
+            "cascade" to {
+                you.casts(creature(3, 3, cost = "{9}") { triggeredAbility { trigger = Triggers.self.isCast(); effect = Effects.Cascade } })
+                resolveTop()
+                yes()
+            },
+            "a card found in a zone" to { castTopCard() },
+        )
+        for ((name, cast) in ways) {
+            rule("601.2b", "$name: you announce X, then discard exactly that many") {
+                val cards = List(3) { you.holds(land()) }
+                you.hasOnTopOfLibrary(discarding())
+                cast()
+                asksX() shouldBe 0..3
+                chooseNumber(2)
+                with(pending<SelectCardsDecision>()) { Triple(minSelections, maxSelections, options.size) shouldBe Triple(2, 2, 3) }
+                choose(cards[0], cards[2])
+                cards.map { it.inGraveyard } shouldBe listOf(true, false, true)
+                resolve()
+                you.life shouldBe 22
+            }
+            rule("601.2c", "$name: X comes before the X targets, and is no more than there are") {
+                val bears = List(2) { opponent.controls(creature(1, 1)) }
+                val cards = List(3) { you.holds(land()) }
+                you.hasOnTopOfLibrary(instant("{2}", text = { additionalCost(Costs.additional.DiscardVariableCards()) }) {
+                    val chosen = targets(TargetFilter.Creature.opponentControls(), exactly = DynamicAmounts.xValue())
+                    effect = Effects.ForEachTargetOf(chosen, Effects.Destroy(EffectTarget.IterationEntity))
+                })
+                cast()
+                asksX() shouldBe 0..2
+                chooseNumber(1)
+                with(pending<ChooseTargetsDecision>().targetRequirements.single()) { (minTargets to maxTargets) shouldBe (1 to 1) }
+                chooseTargets(bears[1])
+                choose(cards[0])
+                resolve()
+                (bears.map { it.onBattlefield } to you.hand.size) shouldBe (listOf(true, false) to 2)
+            }
+        }
+        fact("none, or the whole hand, without asking which") {
+            repeat(2) { you.holds(land()) }
+            you.hasOnTopOfLibrary(discarding())
+            castTopCard()
+            chooseNumber(0)
+            resolve()
+            (you.life to you.hand.size) shouldBe (20 to 2)
+            you.hasOnTopOfLibrary(discarding())
+            castTopCard()
+            chooseNumber(2)
+            decision shouldBe null
+            resolve()
+            (you.life to you.hand.size) shouldBe (22 to 0)
+        }
+        fact("of a kind: no more than you hold, and which is asked even if there is no other") {
+            you.holds(land())
+            val bear = you.holds(creature(1, 1))
+            you.hasOnTopOfLibrary(discarding(Costs.additional.DiscardVariableCards(filter = Filter.Creature)))
+            castTopCard()
+            asksX() shouldBe 0..1
+            chooseNumber(1)
+            choose(bear)
+            resolve()
+            (you.life to bear.inGraveyard) shouldBe (21 to true)
+        }
+        rule("701.9b", "at random: only X is asked") {
+            repeat(3) { you.holds(land()) }
+            you.hasOnTopOfLibrary(discarding(Costs.additional.DiscardVariableCards(random = true)))
+            castTopCard()
+            asksX() shouldBe 0..3
+            chooseNumber(2)
+            decision shouldBe null
+            you.hand.size shouldBe 1
+            resolve()
+            you.life shouldBe 22
+        }
+        rule("601.2h", "a card discarded to cast it at all is not one of the X") {
+            val cards = List(3) { you.holds(land()) }
+            you.hasOnTopOfLibrary(discarding())
+            castTopCard { Effects.CastFromCollectionByPaying(it, Costs.additional.DiscardCards()) }
+            asksX() shouldBe 0..2
+            chooseNumber(1)
+            choose(cards[0])
+            pending<SelectCardsDecision>().options shouldBe listOf(cards[1].id, cards[2].id)
+            choose(cards[1])
+            resolve()
+            (you.life to you.hand) shouldBe (21 to listOf(cards[2]))
+        }
+        rule("601.2h", "not at all without the fewest cards it takes") {
+            for (random in listOf(false, true)) {
+                val card = you.hasOnTopOfLibrary(discarding(Costs.additional.DiscardVariableCards(minCount = 1, filter = Filter.Creature, random = random)))
+                you.does(Effects.Discover(9))
+                yes()
+                decision shouldBe null
+                resolve()
+                (you.life to card.zone) shouldBe (20 to Zone.HAND)
+            }
+        }
+        rule("107.3b", "an {X} in its mana cost is 0 for free, and paid for as well otherwise") {
+            repeat(3) { you.holds(land()) }
+            you.hasOnTopOfLibrary(discarding(mana = "{X}{1}"))
+            castTopCard()
+            asksX() shouldBe 0..0
+            chooseNumber(0)
+            resolve()
+            (you.life to you.hand.size) shouldBe (20 to 3)
+            you.addMana("{3}")
+            you.hasOnTopOfLibrary(discarding(mana = "{X}{1}"))
+            castTopCard { Effects.CastFromCollection(it) }
+            asksX() shouldBe 0..2
+            chooseNumber(2)
+            choose(you.hand[0], you.hand[1])
+            resolve()
+            Triple(you.life, you.hand.size, you.floatingMana) shouldBe Triple(22, 1, 0)
+        }
+        rule("115.5", "cast from the graveyard, it isn't one of its own X targets") {
+            val (other, card) = you.hasInGraveyard(land()) to you.hasInGraveyard(instant("{2}", text = { additionalCost(Costs.additional.DiscardVariableCards()) }) {
+                val chosen = targets(TargetFilter.CardInGraveyard, exactly = DynamicAmounts.xValue())
+                effect = Effects.ForEachTargetOf(chosen, Effects.ReturnToHand(EffectTarget.IterationEntity))
+            })
+            repeat(2) { you.holds(land()) }
+            you.does(Effects.Pipeline { run(Effects.CastFromCollectionWithoutPayingCost(gather(CardSource.FromZone(Zone.GRAVEYARD, Player.You, Filter.Instant)))) })
+            asksX() shouldBe 0..1
+            chooseNumber(1)
+            pending<ChooseTargetsDecision>().legalTargets.values.single() shouldBe listOf(other.id)
+            chooseTargets(other)
+            choose(you.hand[0])
+            resolve()
+            (other.zone to card.zone) shouldBe (Zone.HAND to Zone.GRAVEYARD)
+        }
+    }
+
     section("From the command zone") {
         for (shape in shapes.filter { it.name in setOf("an Omen", "an Adventure", "the back of a modal double-faced card") }) {
             val commander = shape.card.copy(typeLine = TypeLine.parse("Legendary Creature — Elf"))
