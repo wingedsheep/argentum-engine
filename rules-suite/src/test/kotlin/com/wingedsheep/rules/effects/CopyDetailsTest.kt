@@ -192,6 +192,60 @@ class CopyDetailsTest : RulesTest({
             you.resolves(damageSpell(2), first)
             (you.life to opponent.life) shouldBe (18 to 18)
         }
+        rule("707.10d", "only for what is a legal target with the X chosen for the spell") {
+            fun sized(filter: Filter) = targeting(TargetFilter(filter), cost = "{X}") { Effects.DealDamage(1, it) }
+            val (upToX, exactlyX) = sized(creatures.manaValueAtMostX()) to sized(creatures.manaValueEqualsX())
+            for ((spell, x, copies) in listOf(Triple(upToX, 2, 1), Triple(upToX, 1, 0), Triple(exactlyX, 1, 0))) {
+                val row = (1..3).map { opponent.controls(creature(0, 9, cost = "{$it}")) }
+                val original = you.casts(spell, row[0], x = x)
+                you.casts(targeting(TargetFilter.SpellOnStack) { Effects.CopyForEachOtherPossibleTarget(creatures, target = it) }, original)
+                resolveTop()
+                state.stack.size shouldBe 1 + copies
+                resolve()
+                row.map { it.damage } shouldBe listOf(1, copies, 0)
+                row.forEach { creature -> you.does(creature) { Effects.Exile(it) } }
+            }
+        }
+        rule("707.10d", "for nothing bigger than an X of 0") {
+            val (small, _) = opponent.controls(creature(0, 9, cost = "{0}")) to opponent.controls(creature(0, 9, cost = "{1}"))
+            val original = you.casts(targeting(TargetFilter(creatures.manaValueAtMostX()), cost = "{X}") { Effects.DealDamage(1, it) }, small, x = 0)
+            you.casts(targeting(TargetFilter.SpellOnStack) { Effects.CopyForEachOtherPossibleTarget(creatures, target = it) }, original)
+            resolveTop()
+            state.stack shouldBe listOf(original.id)
+        }
+        rule("707.10d", "only for what is a legal target with the X chosen for the ability") {
+            val pinger = you.controls(creature(1, 1, cost = "{9}") {
+                activatedAbility {
+                    cost = Costs.Mana("{X}")
+                    val t = target(TargetFilter(creatures.manaValueAtMostX()))
+                    effect = Effects.DealDamage(1, t)
+                }
+            })
+            val row = (1..3).map { opponent.controls(creature(0, 9, cost = "{$it}")) }
+            you.activates(pinger, row[0], x = 2, paying = "{X}")
+            you.casts(instant {
+                val t = target(TargetFilter.ActivatedOrTriggeredAbilityOnStack)
+                effect = Effects.CopyForEachOtherPossibleTarget(creatures, target = t)
+            }, obj(state.stack.last()))
+            resolveTop()
+            state.stack.size shouldBe 2
+            resolve()
+            row.map { it.damage } shouldBe listOf(1, 1, 0)
+        }
+        rule("603.4", "if it could target another creature, judged with its X") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.you.casts(requires = setOf(SpellCastPredicate.CouldTargetOther(creatures)))
+                    effect = gainLife()
+                }
+            })
+            val (small, _) = opponent.controls(creature(0, 9, cost = "{1}")) to opponent.controls(creature(0, 9, cost = "{3}"))
+            val shrink = targeting(TargetFilter(creatures.manaValueAtMostX()), cost = "{X}") { Effects.DealDamage(1, it) }
+            for ((x, life) in listOf(2 to 20, 3 to 21)) {
+                you.resolves(shrink, small, x = x)
+                you.life shouldBe life
+            }
+        }
         rule("707.10", "offered to the player the chain hit, for a price") {
             fun chain(offerTo: CopyRecipient, cost: PayCost?) = instant {
                 val t = target(Targets.Any)

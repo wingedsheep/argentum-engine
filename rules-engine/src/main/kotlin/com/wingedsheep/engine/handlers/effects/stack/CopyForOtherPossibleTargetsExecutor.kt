@@ -280,8 +280,9 @@ class CopyForOtherPossibleTargetsExecutor(
          * The CR 707.10d candidate set for copying [originalId] (a spell or an ability on the stack):
          * objects matching [candidates] — read relative to [copierId] and [filterSourceId] — that
          * are a legal target for **every** instance of the word "target" on it, minus what it
-         * already targets. Empty when the object is gone or has no targets. Shared with the
-         * trigger-time `SpellCastPredicate.CouldTargetOther` check, so an intervening "if" and the
+         * already targets. "Mana value X or less" reads the X of the object being copied.
+         * Empty when the object is gone or has no targets. Shared with the trigger-time
+         * `SpellCastPredicate.CouldTargetOther` check, so an intervening "if" and the
          * resolution agree on the set.
          */
         fun otherPossibleTargets(
@@ -315,17 +316,27 @@ class CopyForOtherPossibleTargetsExecutor(
                 else -> TargetingSourceType.SPELL
             }
 
+            // A copy has the original's X (CR 707.10), so "mana value X or less" is judged with it. The
+            // finder reads an unbound X as "not announced yet" and lets everything through. A
+            // spell's X can also be the life paid for it, as in [EffectContext.forSpellOnStack].
+            val spell = container.get<SpellOnStackComponent>()
+            val copiedObject = PredicateContext(
+                controllerId = copierId,
+                sourceId = targetingSourceId,
+                xValue = triggered?.xValue ?: activated?.xValue ?: spell?.xValue ?: spell?.additionalCostPayXLifeAmount
+            )
+
             // Legal for *every* instance of "target" — intersect the per-requirement legal sets,
             // keeping the first requirement's ordering so the copies go on the stack deterministically.
             var couldTarget: List<EntityId> = targetFinder.findLegalTargets(
                 state, requirements.first(), controllerId = copierId, sourceId = targetingSourceId,
-                targetingSourceType = targetingSourceType
+                targetingSourceType = targetingSourceType, pipelineContext = copiedObject
             )
             for (requirement in requirements.drop(1)) {
                 if (couldTarget.isEmpty()) break
                 val legal = targetFinder.findLegalTargets(
                     state, requirement, controllerId = copierId, sourceId = targetingSourceId,
-                    targetingSourceType = targetingSourceType
+                    targetingSourceType = targetingSourceType, pipelineContext = copiedObject
                 ).toSet()
                 couldTarget = couldTarget.filter { it in legal }
             }
