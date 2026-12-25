@@ -103,6 +103,44 @@ class CounterTest : RulesTest({
             distribute(one to 2, other to 1)
             listOf(one, other).map { it.counters(plusOne) } shouldBe listOf(3, 3)
         }
+        rule("603.7c", "divided among creatures until the end step, when as many come off the ones still there") {
+            val minusOne = CounterType.MINUS_ONE_MINUS_ONE
+            val spread = Effects.DistributeCountersAmongTargets(3, minusOne, removeAtStep = Step.END)
+            /** The division is announced for a trigger, and asked for as a spell that names none resolves. */
+            fun attempt(spreads: (Obj, Obj) -> Unit) {
+                val (stayed, returned) = List(2) { opponent.controls(creature(9, 9)) }
+                stayed.withCounters(minusOne, 1)
+                spreads(stayed, returned)
+                resolve()
+                you.does(returned) { Effects.Move(it, Zone.EXILE) then Effects.Move(it, Zone.BATTLEFIELD) }
+                for (each in listOf(stayed, returned)) you.does(each) { Effects.AddCounters(minusOne, 1, it) }
+                listOf(stayed, returned).map { it.counters(minusOne) } shouldBe listOf(4, 1)
+                advanceTo(Step.END)
+                resolve()
+                listOf(stayed, returned).map { it.counters(minusOne) } shouldBe listOf(2, 1)
+                advanceToNextTurn()
+                advanceTo(Step.END)
+                resolve()
+                listOf(stayed, returned).map { it.counters(minusOne) } shouldBe listOf(2, 1)
+            }
+            attempt { stayed, returned ->
+                val swarm = you.controls(creature(3, 3) {
+                    triggeredAbility {
+                        trigger = Triggers.self.dies()
+                        targets(TargetFilter.Creature, count = 3, minCount = 1)
+                        effect = spread
+                    }
+                })
+                you.resolves(destroySpell, swarm)
+                chooseTargets(stayed, returned)
+                distribute(stayed to 2, returned to 1)
+            }
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            attempt { stayed, returned ->
+                you.resolves(instant { targets(TargetFilter.Creature, count = 2); effect = spread }, stayed, returned)
+                distribute(stayed to 2, returned to 1)
+            }
+        }
         fact("more of them this turn") {
             val bear = you.controls(creature(1, 1))
             you.does(Effects.GrantCounterPlacementModifier())
