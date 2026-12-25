@@ -9908,7 +9908,7 @@ spellsOnly, abilitiesOnly, firstTimeEachTurn, includeSpellTargets, players, ofBa
 targetsOnlyIt)`,
 `getsCounters(type?, by?, firstTimeEachTurn?, batch?, orPlayer?)`, `losesCounters(type?, lastRemoved?,
 byDamagePrevention?, by?, perCounter?)`, `trains()`, `evolves()`, `champions()`, `crews()`, `saddles()`, `becomesCrewed()`, `becomesSaddled()`,
-`becomesRenowned()`, `becomesMonstrous()`, `keywordCostPaid(keyword)`, `becomesPlotted()`, `explores(revealed?)`, `connives()`, `becomesAttached(to,
+`becomesRenowned()`, `becomesMonstrous()`, `keywordCostPaid(keyword, by?)`, `becomesPlotted()`, `explores(revealed?)`, `connives()`, `becomesAttached(to,
 controller)`, `becomesUnattached(from, controller)`, `controlChanges(direction, toOpponent?)`,
 `isCast()`, `isCycled()`, `isDiscarded()`, `isSacrificed()`, `doorUnlocked()`, and on `attached`
 only, `beginningOf(step)` (the enchanted creature's controller's step) and
@@ -11545,12 +11545,16 @@ Triggers.you.casts(GameObjectFilter.Noncreature or
   per permanent object — the designation is sticky and renown's intervening-`if` blocks a repeat —
   so there is no "first time each turn" axis. This is the *moment it flips*; the standing state is
   `Conditions.SourceIsRenowned` / `.renowned()`.
-- `Triggers.<subject>.keywordCostPaid(keyword)` — the cost of a permanent's keyword ability is paid.
-  SELF with `Keyword.ECHO` = "when this creature's echo cost is paid" (Shah of Naar Isle). Backed by
+- `Triggers.<subject>.keywordCostPaid(keyword, by = null)` — the cost of a permanent's keyword ability is paid.
+  SELF with `Keyword.ECHO` = "when this creature's echo cost is paid" (Shah of Naar Isle). SELF with
+  `Keyword.CUMULATIVE_UPKEEP, by = Player.You` = "whenever you pay this enchantment's cumulative upkeep"
+  (Hibernation's End): it fires once per payment, not once per age counter. `by` is the player who must have
+  paid; "you" stops matching if the permanent changed controllers with the upkeep trigger on the stack. Backed by
   `EventPattern.KeywordCostPaidEvent` + the engine `KeywordCostPaidEvent`, with the permanent as the
   triggering entity. It watches the payment, so a paid {0} fires it and a declined cost doesn't. Only
-  keywords whose builder marks its `PayOrSuffer` with `keyword` fire it — the engine runs the internal
-  `EmitKeywordCostPaidEventEffect(keyword)` once it is paid, a `FreeKeywordCosts` {0} included. Today that is `echo(…)`.
+  keywords whose builder announces its payment with the internal `EmitKeywordCostPaidEventEffect(keyword)` fire
+  it: `echo(…)`, which marks its `PayOrSuffer` with `keyword` (a `FreeKeywordCosts` {0} included), and every
+  cumulative upkeep builder.
 - `Triggers.<subject>.becomesMonstrous()` — a permanent gains the monstrous designation
   (CR 701.37b) when a monstrosity ability resolves on it. SELF = "when this creature becomes
   monstrous" (Ember Swallower). Backed by `EventPattern.BecameMonstrousEvent` + the engine
@@ -17841,9 +17845,11 @@ MacCready, Lamplight Mayor (granted).
   Display-only keyword; wire it with the `card { cumulativeUpkeep(ManaCost.parse("{1}")) }` builder helper, which
   composes one triggered ability per call: `Triggers.you.beginningOf(UPKEEP)` with the CR 702.24a intervening if
   `Conditions.SourceInZone(BATTLEFIELD)` → `AddCounters(CounterType.AGE, 1, Self)` then `MayPay(PayDynamicMana(
-  countersOn(Self, AGE) × perCounter, color), then = Nothing, otherwise = SacrificeTarget(Self))`. The total is
+  countersOn(Self, AGE) × perCounter, color), then = EmitKeywordCostPaidEventEffect(CUMULATIVE_UPKEEP), otherwise = SacrificeTarget(Self))`. The total is
   counted at resolution, after the new counter, and paid all-or-nothing; an unaffordable total skips straight to
   the sacrifice. Multiple calls trigger separately and each counts every age counter (CR 702.24b).
+  Every form below announces a payment once: "whenever you pay this enchantment's cumulative upkeep" is
+  `Triggers.self.keywordCostPaid(Keyword.CUMULATIVE_UPKEEP, by = Player.You)` (Hibernation's End).
   The helper accepts generic, colored, hybrid and snow (`{S}`) mana in any combination: it pays
   `Effects.PayDynamicMana(ageCounters, costPerUnit = cost)`, the entire cost once per age counter.
   Firestorm Hellkite with two age counters requires two blue and two red mana in one payment.

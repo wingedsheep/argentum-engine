@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
 import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.conditions.*
 import com.wingedsheep.sdk.scripting.costs.*
 import com.wingedsheep.sdk.scripting.effects.*
 import com.wingedsheep.sdk.scripting.events.*
@@ -175,6 +176,118 @@ class UpkeepKeywordsTest : RulesTest({
             you.controls(land("Basic Land — Swamp"))
             upkeepWithAge("{W/U}", age = 2, costText = "{W} or {U}").inGraveyard shouldBe true
             plains.isTapped shouldBe false
+        }
+
+        val youPay = Triggers.self.keywordCostPaid(Keyword.CUMULATIVE_UPKEEP, by = Player.You)
+        fun Game.timesPaid() = you.counters(CounterType.ENERGY) to opponent.counters(CounterType.ENERGY)
+
+        rule("702.24a", "paying mana for three age counters is paying the upkeep once") {
+            repeat(3) { you.controls(land("Basic Land — Forest")) }
+            val permanent = you.controls(enchantment { cumulativeUpkeep(ManaCost.parse("{1}")); countsEach(youPay) })
+            permanent.withCounters(CounterType.AGE, 2)
+            myNextUpkeep()
+            yes()
+            resolve()
+            (permanent.counters(CounterType.AGE) to timesPaid()) shouldBe (3 to (1 to 0))
+        }
+        rule("702.24a", "paying life for two age counters is paying the upkeep once") {
+            val permanent = you.controls(enchantment { cumulativeUpkeepLife(life = 2); countsEach(youPay) })
+            permanent.withCounters(CounterType.AGE, 1)
+            myNextUpkeep()
+            yes()
+            resolve()
+            (you.life to timesPaid()) shouldBe (16 to (1 to 0))
+        }
+        /** "Cumulative upkeep—Sacrifice a creature." The payer chooses which, so paying takes a second decision. */
+        fun sacrificeUpkeep() = enchantment {
+            val age = DynamicAmounts.countersOnSelf(CounterType.AGE)
+            cumulativeUpkeep(
+                cost = Effects.Sacrifice(GameObjectFilter.Creature, age, EffectTarget.Controller),
+                costText = "Sacrifice a creature",
+                canPay = Conditions.CompareAmounts(
+                    DynamicAmounts.battlefield(Player.You, GameObjectFilter.Creature).count(), ComparisonOperator.GTE, age
+                ),
+            )
+            countsEach(youPay)
+        }
+        rule("702.24a", "sacrificing two creatures for two age counters is paying the upkeep once") {
+            val bears = List(3) { you.controls(creature(2, 2)) }
+            val permanent = you.controls(sacrificeUpkeep()).withCounters(CounterType.AGE, 1)
+            myNextUpkeep()
+            yes()
+            timesPaid() shouldBe (0 to 0)
+            choose(bears[0], bears[1])
+            resolve()
+            (bears.count { it.onBattlefield } to timesPaid()) shouldBe (1 to (1 to 0))
+        }
+        rule("702.24a", "declining isn't paying, whatever the cost") {
+            you.controls(land("Basic Land — Forest"))
+            you.controls(creature(2, 2))
+            val declined = listOf(
+                you.controls(enchantment { cumulativeUpkeep(ManaCost.parse("{1}")); countsEach(youPay) }),
+                you.controls(enchantment { cumulativeUpkeepLife(life = 2); countsEach(youPay) }),
+                you.controls(sacrificeUpkeep()),
+            )
+            advanceTo(Step.UPKEEP, opponent)
+            advanceTo(Step.UPKEEP, you)
+            repeat(3) { resolve(); no() }
+            resolve()
+            (declined.count { it.inGraveyard } to timesPaid()) shouldBe (3 to (0 to 0))
+        }
+        rule("702.24a", "an upkeep that can't be paid wasn't paid") {
+            val unaffordable = listOf(
+                you.controls(enchantment { cumulativeUpkeep(ManaCost.parse("{1}")); countsEach(youPay) }),
+                you.controls(enchantment { cumulativeUpkeepLife(life = 21); countsEach(youPay) }),
+                you.controls(sacrificeUpkeep()),
+            )
+            advanceTo(Step.UPKEEP, opponent)
+            advanceTo(Step.UPKEEP, you)
+            resolve()
+            (unaffordable.count { it.inGraveyard } to timesPaid()) shouldBe (3 to (0 to 0))
+        }
+        rule("702.24a", "paying another permanent's upkeep isn't paying this one's") {
+            you.controls(enchantment { countsEach(youPay) })
+            opponent.controls(enchantment { countsEach(youPay) })
+            val other = you.controls(enchantment { cumulativeUpkeepLife(life = 1) })
+            myNextUpkeep()
+            yes()
+            resolve()
+            (other.onBattlefield to timesPaid()) shouldBe (true to (0 to 0))
+        }
+        rule("702.24a", "the trigger's controller pays, so nobody's \"you pay\" triggers after losing the permanent") {
+            val permanent = you.controls(enchantment { cumulativeUpkeepLife(life = 1); countsEach(youPay) })
+            advanceTo(Step.UPKEEP, opponent)
+            advanceTo(Step.UPKEEP, you)
+            opponent.does(permanent) { Effects.GainControl(it) }
+            resolve()
+            decision!!.playerId shouldBe you.id
+            yes()
+            resolve()
+            (you.life to permanent.controller) shouldBe (19 to opponent)
+            timesPaid() shouldBe (0 to 0)
+        }
+        rule("608.2h", "a payoff counting age counters uses the last ones the permanent had") {
+            val two = you.hasOnTopOfLibrary(creature(2, 2, cost = "{2}"))
+            you.hasOnTopOfLibrary(creature(1, 1, cost = "{1}"))
+            val permanent = you.controls(enchantment {
+                cumulativeUpkeepLife(life = 1)
+                triggeredAbility {
+                    trigger = youPay
+                    effect = Effects.May(Patterns.Library.searchLibrary(
+                        GameObjectFilter.Creature.manaValueEqualsDynamic(DynamicAmounts.countersOnSelf(CounterType.AGE)),
+                        destination = SearchDestination.BATTLEFIELD
+                    ))
+                }
+            }).withCounters(CounterType.AGE, 1)
+            myNextUpkeep()
+            yes()
+            opponent.does(permanent) { Effects.Destroy(it) }
+            permanent.inGraveyard shouldBe true
+            resolve()
+            yes()
+            pending<SelectCardsDecision>().options shouldBe listOf(two.id)
+            choose(two)
+            two.onBattlefield shouldBe true
         }
     }
 

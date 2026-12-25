@@ -1,6 +1,7 @@
 package com.wingedsheep.sdk.dsl
 
 import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.effects.EmitKeywordCostPaidEventEffect
 import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
@@ -11,6 +12,9 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
+
+/** The tail of every paid cumulative upkeep: announces the payment, for `keywordCostPaid`. */
+private val upkeepPaid = EmitKeywordCostPaidEventEffect(Keyword.CUMULATIVE_UPKEEP)
 
 /**
  * Add Cumulative upkeep [cost] (CR 702.24) — the display keyword plus the triggered ability it
@@ -28,6 +32,10 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount
  *  - [Effects.MayPay] of `cost × age counters` as one [Effects.PayDynamicMana] — counted at
  *    resolution, after the new counter, and all-or-nothing — whose `otherwise` sacrifices it.
  *    An unaffordable total skips the prompt straight to the sacrifice.
+ *
+ * Paying announces itself once, however many age counters were paid for, so "whenever you pay this
+ * permanent's cumulative upkeep" is `Triggers.self.keywordCostPaid(Keyword.CUMULATIVE_UPKEEP, by =
+ * Player.You)` (Hibernation's End). The nonmana and life builders below announce it the same way.
  *
  * Multiple calls add multiple abilities, which trigger separately and each count *all* the age
  * counters on the permanent when they resolve (CR 702.24b).
@@ -72,7 +80,7 @@ fun cumulativeUpkeepAbility(
         effect = Effects.AddCounters(CounterType.AGE, 1, EffectTarget.Self) then
             Effects.MayPay(
                 cost = Effects.PayDynamicMana(age, costPerUnit = cost, cumulativeUpkeep = true),
-                then = Effects.Nothing,
+                then = upkeepPaid,
                 otherwise = unpaid,
                 descriptionOverride = "Pay cumulative upkeep ($costText for each age counter), or sacrifice this permanent?",
             )
@@ -101,7 +109,7 @@ fun CardBuilder.cumulativeUpkeep(
             Effects.ReflexiveTrigger(action = sacrifice, reflexiveEffect = it, optional = false)
         } ?: sacrifice
         val offer = Effects.May(
-            effect = cost,
+            effect = cost then upkeepPaid,
             otherwise = unpaid,
             prompt = "Pay cumulative upkeep ($costText for each age counter), or sacrifice this permanent?",
         )
@@ -129,7 +137,7 @@ fun CardBuilder.cumulativeUpkeepLife(life: Int, mana: ManaCost? = null) {
         effect = Effects.AddCounters(CounterType.AGE, 1, EffectTarget.Self) then
             Effects.MayPay(
                 cost = total,
-                then = Effects.Nothing,
+                then = upkeepPaid,
                 otherwise = Effects.SacrificeTarget(EffectTarget.Self),
                 descriptionOverride = "Pay $text for each age counter, or sacrifice this permanent?"
             )

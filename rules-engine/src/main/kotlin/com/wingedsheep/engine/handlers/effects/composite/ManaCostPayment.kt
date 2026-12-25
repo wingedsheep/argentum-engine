@@ -29,8 +29,9 @@ import com.wingedsheep.sdk.model.EntityId
  * emit [TappedEvent]s, and what they make beyond the cost floats. Insufficient mana is a recoverable [EffectResult.error] — callers that
  * pre-gate affordability (e.g. `Gate.MayPay`) only hit it on genuinely degenerate input.
  *
- * The payment is judged against [SpellPaymentContext.forResolutionCost]: restricted mana pays it
- * only when its restriction admits a cost of these symbols ("costs that contain {C}").
+ * The payment is judged against [paymentContext]: restricted mana pays it only when its restriction
+ * admits a cost of these symbols ("costs that contain {C}"). A caller whose printed cost says more than
+ * [cost] does — it is a cumulative upkeep, or [cost] is a chosen {X} — passes its own.
  */
 fun payManaCostFromPool(
     state: GameState,
@@ -39,7 +40,7 @@ fun payManaCostFromPool(
     cardRegistry: CardRegistry,
     predicateEvaluator: PredicateEvaluator,
     effectExecutor: (GameState, Effect, EffectContext) -> EffectResult,
-    cumulativeUpkeep: Boolean = false,
+    paymentContext: SpellPaymentContext = SpellPaymentContext.forResolutionCost(cost),
 ): EffectResult {
     val playerEntity = state.getEntity(player)
         ?: return EffectResult.error(state, "Paying player not found")
@@ -60,7 +61,6 @@ fun payManaCostFromPool(
         snowColorless = manaPoolComponent.snowColorless
     ).withSpendingColors(state, player)
 
-    val paymentContext = SpellPaymentContext.forResolutionCost(cost, cumulativeUpkeep)
     val partialResult = manaPool.payPartial(cost, paymentContext)
     val remainingCost = partialResult.remainingCost
     var currentState = state
