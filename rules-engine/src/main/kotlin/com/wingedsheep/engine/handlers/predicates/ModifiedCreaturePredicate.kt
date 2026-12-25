@@ -17,11 +17,17 @@ fun isAura(state: GameState, projected: ProjectedState, entityId: EntityId): Boo
     if (projected.getProjectedValues(entityId) != null) projected.hasSubtype(entityId, Subtype.AURA.value)
     else isUnprojectedAura(state, entityId)
 
-/** Phased-out Auras remain in the attachment index but don't enchant their hosts until they phase in. */
-internal fun isUnprojectedAura(state: GameState, entityId: EntityId): Boolean {
-    val attachment = state.getEntity(entityId) ?: return false
-    return !attachment.has<PhasedOutComponent>() && attachment.get<CardComponent>()?.typeLine?.isAura == true
+/** Phasing preserves the attachment link, but the object is absent for rules checks. */
+private fun visibleAttachment(state: GameState, entityId: EntityId): CardComponent? {
+    val attachment = state.getEntity(entityId) ?: return null
+    return if (attachment.has<PhasedOutComponent>()) null else attachment.get<CardComponent>()
 }
+
+internal fun isUnprojectedAura(state: GameState, entityId: EntityId): Boolean =
+    visibleAttachment(state, entityId)?.typeLine?.isAura == true
+
+internal fun isAttachedEquipment(state: GameState, entityId: EntityId): Boolean =
+    visibleAttachment(state, entityId)?.typeLine?.isEquipment == true
 
 /** [isModified] over a finished projection. */
 fun isModified(state: GameState, projected: ProjectedState, entityId: EntityId): Boolean =
@@ -45,7 +51,7 @@ fun isModified(
     val attachments = container.get<AttachmentsComponent>() ?: return false
     return attachments.attachedIds.any { attachId ->
         when {
-            state.getEntity(attachId)?.get<CardComponent>()?.typeLine?.isEquipment == true -> true
+            isAttachedEquipment(state, attachId) -> true
             isAura(attachId) -> {
                 val hostController = controllerOf(entityId)
                 hostController != null && controllerOf(attachId) == hostController
