@@ -1094,9 +1094,13 @@ object TargetPolarityAnalyzer {
             // single-target [TapUntapEffect] gives its one — an untap helps, a tap hurts.
             if (leaf is TapUntapCollectionEffect) {
                 for (gather in targetLeaves(effect).filterIsInstance<GatherCardsEffect>()) {
-                    val permanents = gather.source as? CardSource.BattlefieldMatching ?: continue
+                    val holder = when (val source = gather.source) {
+                        is CardSource.BattlefieldMatching -> source.player
+                        is CardSource.ControlledPermanents -> source.player
+                        else -> continue
+                    }
                     if (leaf.collectionName != gather.storeAs) continue
-                    playerSlotOf(permanents.player, requirements)?.let {
+                    playerSlotOf(holder, requirements)?.let {
                         // The caster can choose either direction for this group (Turnabout).
                         val flexible = targetLeaves(effect).filterIsInstance<TapUntapCollectionEffect>()
                             .any { other -> other.collectionName == leaf.collectionName && other.tap != leaf.tap }
@@ -1723,7 +1727,7 @@ object TargetPolarityAnalyzer {
             // targets later and is read against those.
             leaf is ReflexiveTriggerEffect -> listOf(leaf) + targetLeaves(leaf.action)
             leaf !is com.wingedsheep.sdk.scripting.effects.GatedEffect || leaf.decisionMaker != null -> listOf(leaf)
-            else -> gateTargetActions(leaf) + listOfNotNull(leaf.then, leaf.otherwise).flatMap(::targetLeaves)
+            else -> gateTargetActions(leaf) + EffectWalker.exchangeInGate(leaf) + listOfNotNull(leaf.then, leaf.otherwise).flatMap(::targetLeaves)
         }
     }
 

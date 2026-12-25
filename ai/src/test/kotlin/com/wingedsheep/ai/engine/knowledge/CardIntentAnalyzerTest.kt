@@ -64,7 +64,6 @@ class CardIntentAnalyzerTest : ScenarioTestBase() {
         }
 
         test("read a rule or a tax every player lives under") {
-            intentOf("Argothian Wurm").tags shouldContain IntentTag.SYMMETRIC_RULE
             intentOf("Umbilicus").tags shouldContain IntentTag.UPKEEP_TAX
             intentOf("Bedlam").tags.let {
                 it shouldContain IntentTag.SYMMETRIC_RULE
@@ -74,7 +73,9 @@ class CardIntentAnalyzerTest : ScenarioTestBase() {
         }
 
         test("an exchange of control still takes their creature when failing costs us ours") {
-            intentOf("Gilded Drake").tags shouldContain IntentTag.REMOVAL
+            for (name in listOf("Gilded Drake", "Volatile Stormdrake", "Gauntlets of Chaos")) {
+                withClue(name) { intentOf(name).tags shouldContain IntentTag.REMOVAL }
+            }
         }
 
         test("a counter that pays us on death can mark either side") {

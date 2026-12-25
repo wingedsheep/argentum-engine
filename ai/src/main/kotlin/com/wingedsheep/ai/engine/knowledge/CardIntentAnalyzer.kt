@@ -4317,12 +4317,6 @@ object CardIntentAnalyzer {
         is SacrificeTargetEffect ->
             if (effect.target == EffectTarget.Self || sacrificesOwnAttachedHost(effect)) emptySet() else setOf(IntentTag.REMOVAL)
         is GainControlByRankEffect -> setOf(IntentTag.CONTROL_TRANSFER)
-        is AnyPlayerMayPayEffect -> {
-            val price = (effect.cost as? PayCost.Atom)?.atom
-            if (price is CostAtom.Sacrifice && effect.consequence is MoveToZoneEffect &&
-                (effect.consequence as MoveToZoneEffect).target == EffectTarget.Self
-            ) setOf(IntentTag.SYMMETRIC_RULE) else emptySet()
-        }
         is PayOrSufferEffect -> when {
             effect.player == EffectTarget.Controller && readingLeaves(effect.suffer).any {
                 it is MoveCollectionEffect && (it.destination as? CardDestination.ToZone)?.zone == Zone.HAND
