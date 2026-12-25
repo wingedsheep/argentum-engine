@@ -1296,6 +1296,10 @@ their picks, and a later picker doesn't offer what an earlier one took. The engi
 among the costs that draw from it (`SharedPayment`, each kind's `draws`): each cost validates and pays
 only its own share, and one object named for two costs is rejected.
 
+Use `Costs.additional.DiscardCards(random = true)` for a random discard as a spell cost
+(Sonic Burst) or as part of buyback (Flowstone Flood). The engine selects eligible cards from
+the caster's hand at payment time, excluding the spell being cast. No player selection is required.
+
 - `Costs.additional.SacrificePermanent(filter = Any, count = 1)` — sacrifice exactly `count` distinct
   matching permanents you control as a casting cost. Extra selections and repeated entities are rejected
   before payment; the battlefield picker uses the same fixed count.
