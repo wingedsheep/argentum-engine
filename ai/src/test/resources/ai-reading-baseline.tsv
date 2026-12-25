@@ -1131,6 +1131,7 @@ Archwing Dragon
 Arclight Phoenix
 Arco-Flagellant
 Arctic Aven
+Arctic Flats
 Arctic Foxes
 Arctic Treeline
 Arctic Wolves
@@ -2900,8 +2901,12 @@ Borderland Explorer
 Borderland Marauder
 Borderland Minotaur
 Borderland Ranger
+Boreal Centaur
+Boreal Druid
 Boreal Elemental
+Boreal Griffin
 Boreal Outrider
+Boreal Shelf
 Boreas Charger
 Borg Cube
 Borg Incursion
@@ -4141,6 +4146,7 @@ Chill of the Grave
 Chillbringer
 Chillerpillar
 Chilling Grasp
+Chilling Shade
 Chilling Trap
 Chimeric Mass
 Chimeric Sphere
@@ -6387,6 +6393,7 @@ Disciple of Law
 Disciple of Malice
 Disciple of Perdition
 Disciple of Phenax
+Disciple of Tevesh Szat
 Disciple of the Old Ways
 Disciple of the Ring
 Disciple of the Vault
@@ -6896,6 +6903,7 @@ Dreg Reaver
 Dreg Recycler
 Dregs of Sorrow
 Dregscape Zombie
+Drelnoch
 Drey Keeper
 Drider
 Drift of Phantasms
@@ -9405,7 +9413,9 @@ Frost Breath
 Frost Fair Lure Fish
 Frost Giant
 Frost Lynx
+Frost Marsh
 Frost Ogre
+Frost Raptor
 Frost Titan
 Frost Trickster
 Frost Walker
@@ -10388,6 +10398,7 @@ Goblin Razerunners
 Goblin Recruiter
 Goblin Replica
 Goblin Researcher
+Goblin Rimerunner
 Goblin Ringleader
 Goblin Rock Sled
 Goblin Roughrider
@@ -10873,6 +10884,7 @@ Grismold, the Dreadsower
 Grist, Voracious Larva
 Grist, the Hunger Tide
 Gristle Glutton
+Gristle Grinner
 Grixis Battlemage
 Grixis Charm
 Grixis Grimblade
@@ -11056,6 +11068,7 @@ Gustha's Scepter
 Gustrider Exuberant
 Gut Shot
 Gut, True Soul Zealot
+Gutless Ghoul
 Gutless Plunderer
 Gutsplitter Gang
 Gutter Grime
@@ -11710,6 +11723,7 @@ Highland Forest
 Highland Game
 Highland Giant
 Highland Lake
+Highland Weald
 Highly Illogical
 Highspire Artisan
 Highspire Bell-Ringer
@@ -13745,10 +13759,12 @@ Kjeldoran Dead
 Kjeldoran Elite Guard
 Kjeldoran Escort
 Kjeldoran Frostbeast
+Kjeldoran Gargoyle
 Kjeldoran Guard
 Kjeldoran Home Guard
 Kjeldoran Knight
 Kjeldoran Outpost
+Kjeldoran Outrider
 Kjeldoran Phalanx
 Kjeldoran Pride
 Kjeldoran Royal Guard
@@ -14486,6 +14502,7 @@ Lightning Reaver
 Lightning Reflexes
 Lightning Rift
 Lightning Runner
+Lightning Serpent
 Lightning Shrieker
 Lightning Spear
 Lightning Stormkin
@@ -17694,6 +17711,7 @@ Orchard Spirit
 Orchard Strider
 Orchard Warden
 Orcish Artillery
+Orcish Bloodpainter
 Orcish Bowmasters
 Orcish Cannonade
 Orcish Cannoneers
@@ -18404,6 +18422,7 @@ Phyrexian Reclamation
 Phyrexian Revoker
 Phyrexian Scriptures	intent: ExileOpponentsGraveyardsEffect
 Phyrexian Slayer
+Phyrexian Snowcrusher
 Phyrexian Splicer
 Phyrexian Swarmlord
 Phyrexian Totem
@@ -20392,6 +20411,7 @@ Riling Dawnbreaker
 Rilsa Rael, Kingpin
 Rime Chill
 Rime Dryad
+Rimebound Dead
 Rimefire Torque
 Rimefur Reindeer
 Rimekin Recluse
@@ -23756,6 +23776,7 @@ Squad Commander
 Squad Rallier
 Squadron Hawk
 Squall
+Squall Drifter
 Squall Line
 Squall, Gunblade Duelist
 Squall, SeeD Mercenary
@@ -23942,6 +23963,7 @@ Steam Augury
 Steam Blast
 Steam Catapult
 Steam Frigate
+Steam Spitter
 Steam Vents
 Steamclaw
 Steamcore Scholar
@@ -24282,6 +24304,7 @@ Strixhaven Stadium
 Stroke of Genius
 Stroke of Midnight
 Stromgald Cabal
+Stromgald Crusader
 Stromgald Spy
 Stromkirk Bloodthief
 Stromkirk Captain
@@ -25765,6 +25788,7 @@ Thermal Glider
 Thermal Navigator
 Thermo-Alchemist
 Thermokarst
+Thermopod
 Thespian's Stage
 They Came from the Pipes
 They Went This Way
@@ -26594,6 +26618,7 @@ Trepanation Blade
 Trespasser il-Vec
 Trespasser's Curse
 Trespassing Souleater
+Tresserhorn Sinks
 Tresserhorn's Lord, Returned
 Trestle Troll
 Treva's Attendant
@@ -28664,6 +28689,7 @@ White Mana Battery
 White Orchid Phantom
 White Plume Adventurer
 White Scarab
+White Shield Crusader
 White Sun's Twilight
 White Sun's Zenith
 White Tiger, Amulet Keeper
