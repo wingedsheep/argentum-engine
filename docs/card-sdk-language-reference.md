@@ -18071,6 +18071,16 @@ MacCready, Lamplight Mayor (granted).
   `Any.withSubtype("Spirit").manaValueAtMost(n).ownedByYou()` in the graveyard → `Effects.ReturnToHand`. The dying
   permanent is already in the graveyard when the target is chosen, so a Spirit whose own mana value is N or less can
   return itself. Each call is a separate trigger, so multiple instances trigger separately (CR 702.46b).
+- `Recover` — "Recover [cost] (When a creature is put into your graveyard from the battlefield, you may pay [cost].
+  If you do, return this card from your graveyard to your hand. Otherwise, exile this card.)" (CR 702.59, Coldsnap;
+  Krovikan Rot). Display-only keyword; wire it with `card { recover(ManaCost.parse("{1}{B}{B}")) }`, or
+  `recover(cost: Effect, costText: String)` for any other payment `Effects.MayPay` takes — Garza's Assassin's
+  "Recover—Pay half your life, rounded up." is `recover(Effects.PayDynamicLife(DynamicAmounts.lifeTotal(Player.You)
+  divRoundedUp 2), "Pay half your life, rounded up")`. It composes `Triggers.a(Creature.ownedByYou()).dies()` with
+  `triggerZone = GRAVEYARD` → `MayPay(cost, then = Move(Self, HAND), otherwise = Move(Self, EXILE))`, both moves
+  `fromZone = GRAVEYARD`; an unaffordable cost skips straight to the exile. Any "whenever … dies" ability that works
+  from the graveyard needs its card there *before* the creature dies: it misses a creature dying alongside it, and one
+  destroyed by the resolving spell that is only then put into the graveyard.
 - `Job select` — "Job select (When this Equipment enters, create a 1/1 colorless Hero creature token, then attach
   this to it.)" (Final Fantasy). Equipment keyword; display-only. Wire it with the `card { jobSelect() }` builder
   helper, which adds the keyword plus an `EntersBattlefield` triggered ability composing two existing primitives

@@ -960,6 +960,13 @@ enum class Keyword(val displayName: String) {
     SOULSHIFT("Soulshift"),
 
     /**
+     * Recover [cost] (CR 702.59). Display-only; the `recover(cost)` DSL helper composes the graveyard
+     * trigger (when a creature is put into your graveyard from the battlefield, pay the cost to
+     * return this card to hand, or exile it).
+     */
+    RECOVER("Recover"),
+
+    /**
      * Suspend (CR 702.62). A card with suspend can be exiled with a number of time
      * counters on it. At the beginning of its owner's upkeep a time counter is removed,
      * and when the last is removed its owner plays it without paying its mana cost (with
