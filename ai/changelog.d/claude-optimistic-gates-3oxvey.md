@@ -1,1 +1,1 @@
-- #TBD The AI now recognizes simultaneous free plays (Show and Tell), hostile upkeep-cost Auras, multi-target combat tricks and Auras that reward dealing damage, and drafts Urza's Saga from its own ratings.
+- #5401 The AI now recognizes simultaneous free plays (Show and Tell), hostile upkeep-cost Auras, multi-target combat tricks, Auras that reward dealing damage and exchanges of control with a penalty for failing (Gilded Drake), and drafts Urza's Saga from its own ratings.
