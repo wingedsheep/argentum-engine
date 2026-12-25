@@ -105,9 +105,11 @@ object DecisionValidators {
      *   creatures divide its combat damage "as its controller chooses among them" — the old
      *   lethal-in-order requirement was removed from the rules, so leaving several blockers below
      *   lethal is legal (e.g. 1 + 1 from a 2/2 onto two 3/3s).
-     * - CR 702.19b trample lethal-first: a trample drain may carry damage only once every blocker
-     *   the trampling attacker assigns to is at lethal (aggregated across the step). Banding never
-     *   relaxes it.
+     * - CR 702.19b trample lethal-first: the chooser's trample drain may carry damage only once every
+     *   blocker the trampling attacker assigns to is at lethal, counting what the step's other
+     *   sources assign to it but not what a later chooser has yet to divide
+     *   ([CombatResolutionDecision.undecidedSourceIds]). Another player's drain was, or will be,
+     *   judged on their own answer. Banding never relaxes it.
      */
     private fun validateCombatResolution(
         decision: CombatResolutionDecision,
@@ -140,11 +142,11 @@ object DecisionValidators {
         // CR 702.19b trample lethal-first.
         val damageToBlocker = mutableMapOf<EntityId, Int>()
         for (edge in decision.edges) {
-            if (edge.direction != DamageEdgeDirection.ATTACKER_TO_BLOCKER) continue
+            if (edge.direction != DamageEdgeDirection.ATTACKER_TO_BLOCKER || edge.sourceId in decision.undecidedSourceIds) continue
             damageToBlocker.merge(edge.targetId, amountOf(edge), Int::plus)
         }
         for (drain in decision.edges) {
-            if (!drain.isTrampleDrain) continue
+            if (!drain.isTrampleDrain || drain.editableBy != decision.playerId) continue
             if (amountOf(drain) <= 0) continue
             for (blockerEdge in decision.edges) {
                 if (blockerEdge.sourceId != drain.sourceId) continue

@@ -247,6 +247,83 @@ class CombatRulesTest : RulesTest({
             (opponent.life to wall.inGraveyard) shouldBe (10 to true)
             (one.damage to other.inGraveyard) shouldBe (1 to true)
         }
+        fun Game.wall(power: Int, toughness: Int, vararg keywords: Keyword) =
+            opponent.controls(creature(power, toughness, *keywords) { staticAbility { ability = CanBlockAnyNumber() } })
+        fun Game.asked() = pending<CombatResolutionDecision>().playerId
+        rule("702.22j", "the defending player divides freely what a trampler beside it would count as lethal, so goes first") {
+            val (trampler, beside) = you.controls(creature(5, 5, Keyword.TRAMPLE)) to you.controls(creature(3, 3))
+            val (shared, bander) = wall(0, 3) to opponent.controls(creature(2, 5, Keyword.BANDING))
+            attack(trampler, beside)
+            block(shared to trampler, shared to beside, bander to beside)
+            advanceToDecision()
+            asked() shouldBe opponent.id
+            assign((beside to bander) to 3)
+            asked() shouldBe you.id
+            illegal { assign((trampler to opponent) to 5) }
+            assign((trampler to shared) to 3, (trampler to opponent) to 2)
+            combatDamage()
+            listOf(bander.damage, shared.inGraveyard, opponent.life) shouldBe listOf(3, true, 18)
+        }
+        rule("702.19b", "a trampler counts what the defending player assigned to the same creature") {
+            val (trampler, beside) = you.controls(creature(5, 5, Keyword.TRAMPLE)) to you.controls(creature(3, 3))
+            val (shared, bander) = wall(0, 3) to opponent.controls(creature(2, 5, Keyword.BANDING))
+            attack(trampler, beside)
+            block(shared to trampler, shared to beside, bander to beside)
+            assign((beside to shared) to 3)
+            assign((trampler to opponent) to 5)
+            combatDamage()
+            listOf(bander.damage, shared.inGraveyard, opponent.life) shouldBe listOf(0, true, 15)
+        }
+        rule("702.22j", "a trampler the defending player divides for waits for the active player the same way") {
+            val (trampler, beside) = you.controls(creature(5, 5, Keyword.TRAMPLE)) to you.controls(creature(3, 3))
+            val shared = wall(0, 3)
+            val (bander, other) = opponent.controls(creature(0, 1, Keyword.BANDING)) to opponent.controls(creature(0, 5))
+            attack(trampler, beside)
+            block(shared to trampler, shared to beside, bander to trampler, other to beside)
+            advanceToDecision()
+            asked() shouldBe you.id
+            assign((beside to other) to 3)
+            asked() shouldBe opponent.id
+            illegal { assign((trampler to bander) to 1, (trampler to opponent) to 4) }
+            assign((trampler to bander) to 5)
+            combatDamage()
+            listOf(shared.damage, other.damage, bander.inGraveyard, opponent.life) shouldBe listOf(0, 3, true, 20)
+        }
+        rule("702.19b", "of two tramplers over one creature with different players dividing, the first counts only its own") {
+            val (yours, theirs) = List(2) { you.controls(creature(5, 5, Keyword.TRAMPLE)) }
+            val (shared, bander) = wall(0, 3) to opponent.controls(creature(0, 9, Keyword.BANDING))
+            attack(yours, theirs)
+            block(shared to yours, shared to theirs, bander to theirs)
+            advanceToDecision()
+            asked() shouldBe you.id
+            illegal { assign((yours to opponent) to 5) }
+            assign((yours to shared) to 3, (yours to opponent) to 2)
+            assign((theirs to bander) to 5)
+            combatDamage()
+            listOf(shared.inGraveyard, bander.damage, opponent.life) shouldBe listOf(true, 5, 18)
+        }
+        rule("702.22k", "nor does a blocker's damage the active player divides hold anybody back") {
+            val (trampler, beside) = you.controls(creature(5, 5, Keyword.TRAMPLE)) to you.controls(creature(3, 9, Keyword.BANDING))
+            val (shared, bander) = wall(4, 3) to opponent.controls(creature(0, 5, Keyword.BANDING))
+            attack(trampler, beside)
+            block(shared to trampler, shared to beside, bander to beside)
+            assign((beside to bander) to 3)
+            asked() shouldBe you.id
+            assign((shared to beside) to 4, (trampler to shared) to 3, (trampler to opponent) to 2)
+            combatDamage()
+            listOf(trampler.damage, beside.damage, bander.damage, opponent.life) shouldBe listOf(0, 4, 3, 18)
+        }
+        rule("702.22j", "the defending player's blockers are divided along with the attackers it divides for") {
+            val (trampler, beside) = you.controls(creature(5, 5, Keyword.TRAMPLE)) to you.controls(creature(3, 9))
+            val (shared, bander) = wall(4, 3) to opponent.controls(creature(0, 5, Keyword.BANDING))
+            attack(trampler, beside)
+            block(shared to trampler, shared to beside, bander to beside)
+            assign((beside to bander) to 3, (shared to trampler) to 1, (shared to beside) to 3)
+            asked() shouldBe you.id
+            assign((trampler to shared) to 3, (trampler to opponent) to 2)
+            combatDamage()
+            listOf(trampler.damage, beside.damage, bander.damage, opponent.life) shouldBe listOf(1, 3, 3, 18)
+        }
     }
 
     section("Leaving combat") {

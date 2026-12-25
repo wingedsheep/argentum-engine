@@ -769,9 +769,9 @@ internal class CombatDamageManager(
             }
         }
 
-        // CR 510.1c sequences assignment: attacker-side choosers act first, then any blocker-side
+        // CR 510.1 sequences assignment: attacker-side choosers act first, then any blocker-side
         // editor that isn't already queued. The resumer hands off to each chooser in turn.
-        val attackerChoosers = candidates.filter { it.divides }.map { it.chooser }.distinct()
+        val attackerChoosers = attackerChoosersInOrder(candidates)
         val blockerChoosers = edges
             .filter { it.direction == DamageEdgeDirection.BLOCKER_TO_ATTACKER }
             .map { it.editableBy }
@@ -809,11 +809,40 @@ internal class CombatDamageManager(
                     defenders = defenderNodes,
                     edges = edges,
                     coChooserId = choosers.getOrNull(1),
+                    undecidedSourceIds = undecidedSources(edges, choosers.drop(1)),
                 )
             },
             answer = continuation
         )
     }
+
+    /**
+     * Who divides attackers' damage, in the order they are asked. The attacking players go first
+     * (CR 510.1), except that whoever divides for a trampler waits for everyone else who divides
+     * damage among its blockers: the lethal damage it has to assign depends on theirs (CR 702.19b),
+     * and theirs is divided as they choose (CR 510.1c, 702.22j), whatever it assigns. Where two wait
+     * for each other, the first counts only what is settled ([undecidedSources]).
+     */
+    private fun attackerChoosersInOrder(candidates: List<PlanCandidate>): List<EntityId> {
+        val dividing = candidates.filter { it.divides }
+        val waitsFor = dividing.groupBy { it.chooser }.mapValues { (chooser, own) ->
+            val trampledOver = own.filter { it.tramples }.flatMapTo(mutableSetOf()) { it.liveBlockers }
+            dividing.filter { it.chooser != chooser && it.liveBlockers.any(trampledOver::contains) }.mapTo(mutableSetOf()) { it.chooser }
+        }
+        val attackingPlayers = dividing.filter { it.orderConstrained }.map { it.chooser }
+        val remaining = (attackingPlayers + dividing.map { it.chooser }).distinct().toMutableList()
+        return buildList {
+            while (remaining.isNotEmpty()) {
+                val next = remaining.minBy { chooser -> waitsFor.getValue(chooser).count { it in remaining } }
+                remaining.remove(next)
+                add(next)
+            }
+        }
+    }
+
+    /** The sources one of [laterChoosers] still has a choice about; one with a single edge has none. */
+    private fun undecidedSources(edges: List<DamageEdge>, laterChoosers: List<EntityId>): Set<EntityId> =
+        edges.filter { it.editableBy in laterChoosers }.groupBy { it.sourceId }.filterValues { it.size > 1 }.keys
 
     /**
      * Re-pause the same logical combat-damage step for the next chooser, carrying the prior
@@ -838,6 +867,7 @@ internal class CombatDamageManager(
                     id = decisionId,
                     playerId = nextChooser,
                     coChooserId = remainingChoosers.getOrNull(1),
+                    undecidedSourceIds = undecidedSources(updatedEdges, remainingChoosers.drop(1)),
                     edges = updatedEdges,
                 )
             },

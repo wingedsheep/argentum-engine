@@ -131,6 +131,9 @@ data class ResolutionDefender(
  * @property coChooserId For the two-actor banding case (CR 702.22j + 702.22k together), the
  *   other player who owns the inverted edges. The resumer hands off to each chooser in turn via
  *   [CombatResolutionContinuation.pendingChoosers].
+ * @property undecidedSourceIds Sources a later chooser has yet to divide. Their edges show the
+ *   defaults, but nothing on them is assigned yet, so [playerId]'s tramplers can't count it as
+ *   lethal damage (CR 702.19b).
  */
 @Serializable
 @SerialName("CombatResolutionDecision")
@@ -145,6 +148,7 @@ data class CombatResolutionDecision(
     val defenders: List<ResolutionDefender>,
     val edges: List<DamageEdge>,
     val coChooserId: EntityId? = null,
+    val undecidedSourceIds: Set<EntityId> = emptySet(),
 ) : PendingDecision
 
 /** A single (edge id -> chosen amount) entry in a [CombatResolutionResponse]. */
