@@ -3,6 +3,7 @@ package com.wingedsheep.mtg.sets.definitions.jud.cards
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.dsl.CollectionSlot
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
@@ -25,7 +26,10 @@ val FirecatBlitz = card("Firecat Blitz") {
             colors = setOf(Color.RED),
             creatureTypes = setOf("Elemental", "Cat"),
             keywords = setOf(Keyword.HASTE),
-            exileAtStep = Step.END,
+        ) then Effects.CreateDelayedTrigger(
+            step = Step.END,
+            carry = listOf(CollectionSlot.CreatedTokens),
+            effect = Effects.Pipeline { exile(CollectionSlot.CreatedTokens) },
         )
     }
 
