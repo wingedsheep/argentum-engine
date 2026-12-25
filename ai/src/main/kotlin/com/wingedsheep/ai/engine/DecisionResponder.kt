@@ -8,6 +8,7 @@ import com.wingedsheep.ai.engine.budget.LegacyBudgetPolicy
 import com.wingedsheep.ai.engine.evaluation.BoardEvaluator
 import com.wingedsheep.ai.engine.evaluation.BoardPresence
 import com.wingedsheep.ai.engine.evaluation.CardAdvantage
+import com.wingedsheep.ai.engine.knowledge.EffectWalker
 import com.wingedsheep.ai.engine.knowledge.ExpiringGrantWindow
 import com.wingedsheep.ai.engine.knowledge.GraveyardSynergy
 import com.wingedsheep.ai.engine.knowledge.IntentCatalog
@@ -31,6 +32,7 @@ import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
 import com.wingedsheep.engine.state.components.player.LandDropsComponent
 import com.wingedsheep.engine.state.components.player.SkipDrawStepComponent
+import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Step
@@ -339,7 +341,15 @@ class DecisionResponder(
             val targets = polarityPool(state, legal, playerId, polarities[req.index], optional = req.minTargets == 0, taken = req.index in taken)
             // An optional slot whose every legal target is on the wrong side stays empty.
             if (targets.isEmpty()) return TargetsResponse(decision.id, mapOf(req.index to emptyList()))
-            val heuristic = heuristicFor(req)
+            // While a trigger is still going on the stack, simulation can tie all its targets.
+            // A tap-or-untap choice can use our tapped permanent or an opponent's untapped one.
+            val trigger = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
+                ?.answer as? TriggeredAbilityContinuation
+            val heuristic: (EntityId) -> Double = if (polarities[req.index] == TargetPolarity.FLEXIBLE &&
+                trigger != null && TargetPolarityAnalyzer.isTapOrUntapChoice(trigger.effect)
+            ) {
+                { id -> untapValue(state, id, playerId, mayTapInstead = true) }
+            } else heuristicFor(req)
 
             // For small target pools, simulate each; for large pools, use heuristics then simulate top candidates
             val candidates = if (targets.size <= maxCandidates) {
@@ -614,6 +624,23 @@ class DecisionResponder(
 
     // ── Card selection ───────────────────────────────────────────────────
 
+    /** Positive for a useful untap, negative for one we give away. An unchanged permanent costs nothing. */
+    private fun untapValue(state: GameState, id: EntityId, playerId: EntityId, mayTapInstead: Boolean): Double {
+        val entity = state.getEntity(id) ?: return 0.0
+        val projected = state.projectedState
+        val tapped = entity.has<TappedComponent>()
+        if (tapped && projected.hasKeyword(id, AbilityFlag.CANT_BECOME_UNTAPPED)) return 0.0
+        val opponent = TargetSelection.isTheirs(state, id, playerId)
+        val card = entity.get<CardComponent>() ?: return 0.0
+        val value = BoardPresence.permanentValue(state, projected, id, card, intents).coerceAtLeast(0.1)
+        return when {
+            tapped && TargetSelection.isOurs(state, id, playerId) -> value
+            mayTapInstead && !tapped && opponent -> value
+            !mayTapInstead && tapped && opponent -> -value
+            else -> 0.0
+        }
+    }
+
     private fun respondSelectCards(
         state: GameState,
         offered: SelectCardsDecision,
@@ -684,9 +711,33 @@ class DecisionResponder(
             spellRedirect.choose(state, decision, playerId, redirect)?.let { return CardsSelectedResponse(decision.id, it) }
         }
 
+        val sourceChoice = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }?.answer
+        if (min == max && sourceChoice is SelectFromCollectionContinuation && sourceChoice.restrictions.isEmpty()) {
+            val program = state.continuationStack.lastOrNull { it is EffectProgram } as? EffectProgram
+            val pick = program?.let { EffectWalker.untapSelection(EffectWalker.leaves(it.root)) }
+            if (pick?.storeSelected == sourceChoice.storeSelected) {
+                // Fill excess mandatory picks with already untapped permanents before helping an opponent.
+                val ranked = options.map { it to untapValue(state, it, playerId, mayTapInstead = false) }
+                    .sortedByDescending { it.second }
+                return CardsSelectedResponse(decision.id, ranked.take(min).map { it.first })
+            }
+        }
+        if (min == 0 && max == options.size && sourceChoice is SelectFromCollectionContinuation) {
+            // The player loop collects everyone's picks before the outer program exiles them.
+            val frames = state.continuationStack
+            val loop = frames.getOrNull(frames.lastIndex - 2) as? ForEachContinuation
+            val outer = frames.getOrNull(frames.lastIndex - 3) as? EffectProgram
+            if (loop != null && outer != null && sourceChoice.storeSelected in loop.effect.collectCollections &&
+                EffectWalker.exileBeforeGraveyardLoss(outer.root)?.storeSelected == sourceChoice.storeSelected
+            ) {
+                // Leaving the cards in the graveyard can be lethal. Keep them if exiling buys nothing.
+                val keep = CardsSelectedResponse(decision.id, emptyList())
+                val exile = CardsSelectedResponse(decision.id, options)
+                return listOf(keep, exile).maxBy { evaluateChoice(state, simulator.simulateDecision(state, it), playerId) }
+            }
+        }
         // "A source of your choice" for a damage shield: the threat it is raised against, not the
         // card worth keeping most — the generic ranking named one of our own creatures.
-        val sourceChoice = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }?.answer
         if (DamageSourceChoice.isSourceChoice(sourceChoice)) {
             DamageSourceChoice.choose(state, decision, playerId)?.let { return CardsSelectedResponse(decision.id, it) }
         }

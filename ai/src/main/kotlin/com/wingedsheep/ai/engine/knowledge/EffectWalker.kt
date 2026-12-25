@@ -3,9 +3,11 @@ package com.wingedsheep.ai.engine.knowledge
 import com.wingedsheep.engine.handlers.effects.composite.asConditional
 import com.wingedsheep.engine.handlers.effects.composite.asMayDecide
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.CardScript
 import com.wingedsheep.sdk.scripting.CantBlock
+import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.OnEnterRun
@@ -13,6 +15,8 @@ import com.wingedsheep.sdk.scripting.SagaChapterAbility
 import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.conditions.EntityMatches
+import com.wingedsheep.sdk.scripting.effects.AddSubtypeEffect
+import com.wingedsheep.sdk.scripting.effects.BecomeCreatureEffect
 import com.wingedsheep.sdk.scripting.effects.BeholdEffect
 import com.wingedsheep.sdk.scripting.effects.MayRevealCardFromHandEffect
 import com.wingedsheep.sdk.scripting.effects.MoveType
@@ -20,6 +24,7 @@ import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CantAttackEffect
 import com.wingedsheep.sdk.scripting.effects.CantBlockEffect
 import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.scripting.effects.Chooser
 import com.wingedsheep.sdk.scripting.effects.ChooseActionEffect
 import com.wingedsheep.sdk.scripting.effects.ChooseColorThenEffect
 import com.wingedsheep.sdk.scripting.effects.ChooseNumberThenEffect
@@ -38,15 +43,19 @@ import com.wingedsheep.sdk.scripting.effects.GrantAttackBlockTaxPerCreatureTypeE
 import com.wingedsheep.sdk.scripting.effects.GrantStaticAbilityEffect
 import com.wingedsheep.sdk.scripting.effects.IterationSpace
 import com.wingedsheep.sdk.scripting.effects.LearnEffect
+import com.wingedsheep.sdk.scripting.effects.LoseLifeEffect
 import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect
 import com.wingedsheep.sdk.scripting.effects.PayOrSufferEffect
 import com.wingedsheep.sdk.scripting.effects.RepeatDynamicTimesEffect
 import com.wingedsheep.sdk.scripting.effects.RepeatWhileEffect
+import com.wingedsheep.sdk.scripting.effects.RevealCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.SacrificeTargetEffect
 import com.wingedsheep.sdk.scripting.effects.SecretChoice
 import com.wingedsheep.sdk.scripting.effects.SecretChoiceEffect
 import com.wingedsheep.sdk.scripting.effects.SelectFromCollectionEffect
+import com.wingedsheep.sdk.scripting.effects.SelectionMode
+import com.wingedsheep.sdk.scripting.effects.TapUntapCollectionEffect
 import com.wingedsheep.sdk.scripting.events.DamageType
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
@@ -54,6 +63,7 @@ import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
+import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 /**
  * The one traversal of a card's effect tree that both card scorers share.
@@ -90,6 +100,51 @@ import com.wingedsheep.sdk.scripting.targets.TargetRequirement
  * a per-composite cap, the analyzer unions. One recursion, two interpretations.
  */
 object EffectWalker {
+
+    /** A land retaining its old types adds its new creature types alongside the animation. */
+    internal fun selfAnimationSubtype(leaf: Effect, leaves: List<Effect>): Boolean =
+        leaf is AddSubtypeEffect && leaf.target == EffectTarget.Self && leaf.duration == Duration.EndOfTurn &&
+            leaf.fromChosenValueKey == null && leaf.subtype in Subtype.ALL_CREATURE_TYPES &&
+            leaves.any { it is BecomeCreatureEffect && it.target == leaf.target && it.duration == leaf.duration }
+
+    /** Each player may exile cards before losing life for every card left in their own graveyard. */
+    internal fun exileBeforeGraveyardLoss(root: Effect): SelectFromCollectionEffect? {
+        val steps = (root as? CompositeEffect)?.effects ?: return null
+        val collect = steps.getOrNull(0) as? ForEachEffect ?: return null
+        val exile = steps.getOrNull(1) as? MoveCollectionEffect ?: return null
+        val each = steps.getOrNull(2) as? ForEachEffect ?: return null
+        val players = (collect.space as? IterationSpace.Players)?.players ?: return null
+        if (players != Player.ActivePlayerFirst && players != Player.Each) return null
+        if ((each.space as? IterationSpace.Players)?.players != players) return null
+        val loss = each.body as? LoseLifeEffect ?: return null
+        if (loss.target != EffectTarget.Controller ||
+            loss.amount != DynamicAmount.AggregateZone(Player.You, Zone.GRAVEYARD)
+        ) return null
+        val body = (collect.body as? CompositeEffect)?.effects ?: return null
+        val gather = body.getOrNull(0) as? GatherCardsEffect ?: return null
+        val pick = body.getOrNull(1) as? SelectFromCollectionEffect ?: return null
+        if (gather.source != CardSource.FromZone(Zone.GRAVEYARD) || pick.from != gather.storeAs ||
+            pick.selection != SelectionMode.ChooseAnyNumber || pick.chooser != Chooser.Controller ||
+            pick.filter != GameObjectFilter.Any || pick.restrictions.isNotEmpty() ||
+            body.drop(2).any { it !is RevealCollectionEffect || it.from != pick.storeSelected }
+        ) return null
+        return pick.takeIf {
+            collect.collectCollections[pick.storeSelected] == exile.from &&
+                (exile.destination as? CardDestination.ToZone)?.zone == Zone.EXILE
+        }
+    }
+
+    /** A selection whose entire payoff is untapping the permanents just chosen. */
+    internal fun untapSelection(leaves: List<Effect>): SelectFromCollectionEffect? {
+        if (leaves.size != 3) return null
+        val gather = leaves[0] as? GatherCardsEffect ?: return null
+        val pick = leaves[1] as? SelectFromCollectionEffect ?: return null
+        val untap = leaves[2] as? TapUntapCollectionEffect ?: return null
+        return pick.takeIf {
+            gather.source is CardSource.BattlefieldMatching && gather.storeAs == pick.from &&
+                !untap.tap && untap.collectionName == pick.storeSelected
+        }
+    }
 
     /**
      * How to combine the parts of an effect tree into a `T`.

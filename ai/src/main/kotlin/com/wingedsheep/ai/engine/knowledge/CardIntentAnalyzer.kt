@@ -2374,6 +2374,11 @@ object CardIntentAnalyzer {
         requirements: List<TargetRequirement>,
     ): Set<IntentTag> = buildSet {
         addAll(markerCounterTags(source, leaves, requirements))
+        if (TargetPolarityAnalyzer.flashbackTutorSlot(leaves, requirements) != null) add(IntentTag.TUTOR)
+        // The upkeep choice determines which permanents escape the source's normal untap cap.
+        if (EffectWalker.untapSelection(leaves)?.chooser == Chooser.TriggeringPlayer &&
+            source?.script?.staticAbilities?.any { it is UntapLimitPerStep && it.players == Player.Each } == true
+        ) add(IntentTag.UNTAP_LOCK)
         fun ourGraveyard(target: EffectTarget): Boolean {
             val filter = slotOf(target, requirements)?.let(TargetPolarityAnalyzer::objectFilter) ?: return false
             return filter.zone == Zone.GRAVEYARD && !filter.isUnion && TargetPolarityAnalyzer.ownGraveyardOnly(filter)

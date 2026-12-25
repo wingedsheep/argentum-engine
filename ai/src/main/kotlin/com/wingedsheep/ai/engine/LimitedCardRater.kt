@@ -56,6 +56,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetChooser
+import com.wingedsheep.sdk.scripting.targets.TargetPlayer
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import java.util.concurrent.ConcurrentHashMap
@@ -797,7 +798,9 @@ object LimitedCardRater {
         // An exile into a pile the card may cast from (Maralen, Rona) is the dig it splits into two abilities.
         val pileCast = card?.let { CardIntentAnalyzer.pileCastTags(listOf(it.script) + it.cardFaces.map { face -> face.script }) }.orEmpty()
         val tags = CardIntentAnalyzer.pipelineTags(root, turnAhead, pileCast = pileCast)
-        if (tags.isEmpty()) return reanimation
+        val flashbackTutor = targets.any { it is TargetPlayer } &&
+            TargetPolarityAnalyzer.flashbackTutorSlot(EffectWalker.leaves(root), targets) != null
+        if (tags.isEmpty() && !flashbackTutor) return reanimation
         var score = reanimation
         if (IntentTag.REMOVAL in tags) score += DESTROY_SCORE
         if (IntentTag.DRAW in tags) score += DRAW_PER_CARD
@@ -821,8 +824,8 @@ object LimitedCardRater {
         // no single leaf says discard, so the pipeline reading prices it.
         if (IntentTag.DISCARD in tags) score += TAG_VALUE.getValue(IntentTag.DISCARD)
         // A wish (Burning Wish): the sideboard gather and the move to hand read as nothing alone.
-        // A library search is priced at its own gather leaf, which a wish's gather isn't.
-        if (IntentTag.TUTOR in tags) score += TAG_VALUE.getValue(IntentTag.TUTOR)
+        // A targeted flashback tutor also needs the whole pipeline to tell whose spells it finds.
+        if (IntentTag.TUTOR in tags || flashbackTutor) score += TAG_VALUE.getValue(IntentTag.TUTOR)
         // "Reveals cards until they reveal a land card, then puts them into their graveyard"
         // (Mirko Vosk, Tunnel Vision): a mill of unknown depth no single leaf says. A library
         // exile toward an empty library (Supreme Inquisitor) tags MILL too, but isn't priced here.

@@ -898,6 +898,7 @@ object SynergyAxes {
         requirements: List<TargetRequirement> = emptyList(),
     ): Set<SynergyAxis> = buildSet {
         val leaves = EffectWalker.leaves(effect)
+        if (TargetPolarityAnalyzer.flashbackTutorSlot(leaves, requirements) != null) add(SynergyAxis.GRAVEYARD)
         // A targeted instant or sorcery cast from a graveyard (Diluvian Primordial), even
         // as a copy (Wizard's Spellbook), can trigger prowess. An unrestricted pool may
         // contain only creatures, so the cast instruction alone is insufficient.

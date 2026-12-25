@@ -17,6 +17,7 @@ import com.wingedsheep.sdk.scripting.ModifySpellCost
 import com.wingedsheep.sdk.scripting.ModifyStats
 import com.wingedsheep.sdk.scripting.SpellCostTarget
 import com.wingedsheep.sdk.scripting.StaticAbility
+import com.wingedsheep.sdk.scripting.effects.AddSubtypeEffect
 import com.wingedsheep.sdk.scripting.effects.BecomeCreatureEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenEffect
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
@@ -68,8 +69,14 @@ internal object CreatureTypeSynergy {
             val effects = listOfNotNull(script.spellEffect) +
                 script.triggeredAbilities.map { it.effect } +
                 script.activatedAbilities.filterNot { it.isManaAbility }.map { it.effect }
-            for (effect in effects) for (leaf in EffectWalker.leaves(effect)) {
-                if (leaf is CreateTokenEffect) leaf.creatureTypes.filter { it in CREATURE_TYPES }.mapTo(this, ::Subtype)
+            for (effect in effects) {
+                val leaves = EffectWalker.leaves(effect)
+                for (leaf in leaves) {
+                    if (leaf is CreateTokenEffect) leaf.creatureTypes.filter { it in CREATURE_TYPES }.mapTo(this, ::Subtype)
+                    if (leaf is AddSubtypeEffect && EffectWalker.selfAnimationSubtype(leaf, leaves)) {
+                        add(Subtype(leaf.subtype))
+                    }
+                }
             }
         }
         // A creature land is its animation's types while it fights (Treetop Village is an Ape).

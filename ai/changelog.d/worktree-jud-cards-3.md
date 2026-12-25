@@ -1,0 +1,1 @@
+- #5397 The AI can stock its graveyard with flashback spells and exile cards to avoid losing life. It times creature-land activations for combat and favors useful untaps for itself or a teammate.

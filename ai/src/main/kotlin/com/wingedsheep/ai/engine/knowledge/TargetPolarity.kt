@@ -101,6 +101,7 @@ import com.wingedsheep.sdk.scripting.effects.ChangeTargetEffect
 import com.wingedsheep.sdk.scripting.effects.PutOntoBattlefieldAttachedToChosenEffect
 import com.wingedsheep.sdk.scripting.effects.ChangeTriggeringObjectTargetsEffect
 import com.wingedsheep.sdk.scripting.effects.ChooseActionEffect
+import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.ChoosePileEffect
 import com.wingedsheep.sdk.scripting.effects.Chooser
 import com.wingedsheep.sdk.scripting.effects.DrainLifeEffect
@@ -1274,6 +1275,7 @@ object TargetPolarityAnalyzer {
         // with the same name as that card … put them into your hand" (Secret Salvage): a tutor keyed on
         // a card of ours, so the slot is our own pick — the name with copies left to find.
         for (slot in namedTutorSlots(effect, requirements)) perSlot[slot] += TargetPolarity.BENEFICIAL
+        flashbackTutorSlot(leaves, requirements)?.let { perSlot[it] += TargetPolarity.BENEFICIAL }
         for (slot in pipelineRemovalSlots(effect, requirements)) perSlot[slot] += TargetPolarity.HARMFUL
         for (slot in lossSlots(leaves, requirements)) {
             if (TargetPolarity.BENEFICIAL !in perSlot[slot]) perSlot[slot] += TargetPolarity.HARMFUL
@@ -1804,6 +1806,9 @@ object TargetPolarityAnalyzer {
         effect.chooseCount == 1 && !effect.chooseAtRandom && !effect.chooseAllIfBlightPaid &&
             effect.dynamicChooseCount == null && effect.modes.all { it.targetRequirements.isEmpty() }
 
+    internal fun isTapOrUntapChoice(effect: Effect): Boolean =
+        targetLeaves(effect).singleOrNull()?.let { tapOrUntapTargets(it).isNotEmpty() } == true
+
     /** A controller-chosen tap/untap pair can help either side; sequential tap then untap cannot. */
     private fun tapOrUntapTargets(effect: Effect): List<EffectTarget> {
         val branches = when (effect) {
@@ -1813,7 +1818,9 @@ object TargetPolarityAnalyzer {
                 effect.modes.map { it.effect } else return emptyList()
             else -> return emptyList()
         }
-        val taps = branches.map { it as? TapUntapEffect ?: return emptyList() }
+        // "You may tap or untap" also offers doing nothing, encoded as an empty composite.
+        val taps = branches.filterNot { it is CompositeEffect && it.effects.isEmpty() }
+            .map { it as? TapUntapEffect ?: return emptyList() }
         return if (taps.size == 2 && taps[0].target == taps[1].target && taps[0].tap != taps[1].tap)
             listOf(taps[0].target) else emptyList()
     }
@@ -2100,6 +2107,24 @@ object TargetPolarityAnalyzer {
                 }) return listOf(omitted to TargetPolarity.HARMFUL)
         }
         return emptyList()
+    }
+
+    /** A search that puts flashback cards into their owner's graveyard gives that player spells to cast. */
+    internal fun flashbackTutorSlot(leaves: List<Effect>, requirements: List<TargetRequirement>): Int? {
+        if (requirements.none { it is TargetPlayer }) return null
+        val gather = leaves.filterIsInstance<GatherCardsEffect>().singleOrNull() ?: return null
+        val library = gather.source as? CardSource.FromZone ?: return null
+        if (!gather.search || gather.searcher != Player.You || library.zone != Zone.LIBRARY) return null
+        val slot = playerSlotOf(library.player, requirements) ?: return null
+        val player = requirements[slot] as? TargetPlayer ?: return null
+        if (player.restriction != null || player.chooser != TargetChooser.Controller) return null
+        val pick = leaves.filterIsInstance<SelectFromCollectionEffect>().singleOrNull() ?: return null
+        if (pick.from != gather.storeAs || pick.chooser != Chooser.Controller ||
+            CardPredicate.HasKeyword(Keyword.FLASHBACK) !in pick.filter.cardPredicates
+        ) return null
+        val move = leaves.filterIsInstance<MoveCollectionEffect>().singleOrNull() ?: return null
+        val to = move.destination as? CardDestination.ToZone ?: return null
+        return slot.takeIf { move.from == pick.storeSelected && to.zone == Zone.GRAVEYARD && to.player == library.player }
     }
 
     /** The player slot [player] names among [requirements] — a bound or indexed target player — or null. */

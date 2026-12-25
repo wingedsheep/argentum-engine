@@ -909,7 +909,8 @@ object AiReadingAudit {
         // hangs off the target is only the collection the re-host below moves, which needs no intent.
         val rehosted = leaves.mapNotNullTo(HashSet()) { (it as? AttachToChosenHostEffect)?.from }
         val unreadLeaves = leaves.filterNot {
-            noIntent(it) || blight.any { stage -> stage === it } || quiet.any { stage -> stage === it } ||
+            noIntent(it) || EffectWalker.selfAnimationSubtype(it, leaves) ||
+                blight.any { stage -> stage === it } || quiet.any { stage -> stage === it } ||
                 (it is GatherCardsEffect && it.source is CardSource.AttachedTo && it.storeAs in rehosted)
         }
         labels(unreadLeaves.filterNot { it is ForEachEffect }).filterNot { noIntentPipeline(it.first, unreadLeaves) }.forEach { (label, leaf) ->
@@ -1119,7 +1120,8 @@ object AiReadingAudit {
             // "Until end of turn, this creature becomes an Angel, gets +3/+3, and gains flying and
             // lifelink" (Paragon of the Amesha): the source's own type change rides on the pump and
             // grants beside it, so it is timed as the whole ability is.
-            val ridesOnSelfGrant = expiring is SetCreatureSubtypesEffect && expiring.target == EffectTarget.Self && isRead(effect)
+            val ridesOnSelfGrant = ((expiring is SetCreatureSubtypesEffect && expiring.target == EffectTarget.Self) ||
+                EffectWalker.selfAnimationSubtype(expiring, leaves)) && isRead(effect)
             // "This land becomes a 1/1 black Skeleton creature with '{B}: Regenerate this creature'
             // until end of turn" (Spawning Pool): the granted ability lives on the body the same effect
             // animates and leaves with it at cleanup, so it is timed as the animation is.

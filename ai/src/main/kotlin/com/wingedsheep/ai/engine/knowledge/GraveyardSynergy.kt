@@ -16,6 +16,9 @@ import com.wingedsheep.sdk.scripting.events.SpellCastPredicate
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.ChooseActionEffect
+import com.wingedsheep.sdk.scripting.effects.Chooser
+import com.wingedsheep.sdk.scripting.effects.SelectionMode
+import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect
 import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
@@ -120,6 +123,18 @@ object GraveyardSynergy {
             if (node is Enum<*>) return false
             if (seen.put(node, Unit) != null) return false
             if (node is KeywordAbility && node.keyword in GRAVEYARD_KEYWORDS) return true
+            // A filter looking for flashback cards doesn't itself use a stocked graveyard.
+            if (node is CardPredicate.HasKeyword) return false
+            // Each player's own step includes ours. More cards in our graveyard buy more untaps.
+            if (node is com.wingedsheep.sdk.scripting.TriggeredAbility &&
+                (node.trigger as? EventPattern.StepEvent)?.player == Player.Each
+            ) {
+                val pick = EffectWalker.untapSelection(EffectWalker.leaves(node.effect))
+                val count = (pick?.selection as? SelectionMode.ChooseExactly)?.count as? DynamicAmount.AggregateZone
+                if (pick?.chooser == Chooser.TriggeringPlayer && count?.player == Player.TriggeringPlayer &&
+                    count.zone == Zone.GRAVEYARD && count.aggregation == Aggregation.COUNT
+                ) return true
+            }
             // A standing cast-from-graveyard permission names no zone field: the zone is its type.
             if (node is com.wingedsheep.sdk.scripting.MayCastFromGraveyard) return true
             // "Whenever you cast a spell from your graveyard" (Secrets of the Dead, Neerdiv) cashes in
@@ -175,6 +190,8 @@ object GraveyardSynergy {
             // trigger): a refill that staves off decking, not a graveyard put to use — whatever
             // else the same composite does is still read.
             if (node is com.wingedsheep.sdk.scripting.effects.CompositeEffect) {
+                // Grave Consequences charges life for the graveyard. Only later effects can reward it.
+                if (EffectWalker.exileBeforeGraveyardLoss(node) != null) return node.effects.drop(3).any(::visit)
                 // "Each player puts all creature cards from their graveyard onto the battlefield"
                 // (Living End, Twilight's Call): ours come back too, so a stocked graveyard pays.
                 if (CardIntentAnalyzer.returnsEveryGraveyard(node.effects)) return true
