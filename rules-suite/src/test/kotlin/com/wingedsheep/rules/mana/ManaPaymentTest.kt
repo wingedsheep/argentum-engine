@@ -232,6 +232,18 @@ class ManaPaymentTest : RulesTest({
             you.resolves(growth(Color.RED), source)
             paidForYou("{R}{2}") shouldBe true
         }
+        rule("605.4a", "auto-pay still taps it for a color when the cost needs one") {
+            you.controls(colorlessBonus())
+            val source = makes(Color.GREEN, colorless = 1)
+            you.resolves(growth(Color.RED), source)
+            paidForYou("{R}{G}") shouldBe true
+        }
+        rule("605.4a", "auto-pay still taps it for a color when the other source is needed for its own") {
+            you.controls(colorlessBonus())
+            makes(Color.GREEN, colorless = 1)
+            makes(Color.GREEN, Color.BLUE)
+            paidForYou("{G}{U}") shouldBe true
+        }
         rule("605.4a", "a source that can make {C} or a color pays {2} by making {C} and its additional {C}") {
             you.controls(colorlessBonus())
             pays("{2}", makes(Color.GREEN, colorless = 1))

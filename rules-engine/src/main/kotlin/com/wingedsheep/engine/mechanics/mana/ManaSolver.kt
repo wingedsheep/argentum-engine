@@ -550,10 +550,14 @@ class ManaSolver private constructor(
             // pass may give those pips to lands the generic part then needed. Retry with it first.
             ?: if (attempt.sawGenericBarredSource) solveOnce(state, playerId, cost, xValue, excludeSources,
                 spellContext, precomputedSources, xManaRestriction, attempt, preferGenericBarred = true) else null
+            // Tapping for a color loses an additional {C} that comes only with {C} (Ultima), which the
+            // default pass doesn't weigh. Retry saving those sources for the {C}.
+            ?: if (attempt.sawColorlessOnlyBonus) solveOnce(state, playerId, cost, xValue, excludeSources,
+                spellContext, precomputedSources, xManaRestriction, attempt, preferColorless = true) else null
     }
 
     /** What one [solveOnce] pass saw, for [solve]'s retry decision. */
-    private class SolveAttempt(var sawGenericBarredSource: Boolean = false)
+    private class SolveAttempt(var sawGenericBarredSource: Boolean = false, var sawColorlessOnlyBonus: Boolean = false)
 
     private fun solveOnce(
         state: GameState,
@@ -567,6 +571,8 @@ class ManaSolver private constructor(
         attempt: SolveAttempt,
         /** Tap sources whose mana can't pay generic for colored pips before any other source. */
         preferGenericBarred: Boolean = false,
+        /** Tap a source that makes more as {C} for {C} where it can, and for a colored pip last. */
+        preferColorless: Boolean = false,
     ): ManaSolution? {
         val availableSources = autoPaySources(state, playerId, excludeSources, spellContext, precomputedSources)
 
@@ -574,6 +580,7 @@ class ManaSolver private constructor(
             return null
         }
         attempt.sawGenericBarredSource = availableSources.any { it.barsGeneric }
+        attempt.sawColorlessOnlyBonus = availableSources.any { it.bonusOnlyForColorless > 0 }
 
         // Analyze hand to inform smart tapping decisions
         val handRequirements = analyzeHandRequirements(state, playerId)
@@ -758,7 +765,7 @@ class ManaSolver private constructor(
         // Taps [source] with every unit it makes — printed mana included — routed into the bonus
         // pool, so later pips draw on whichever units they need and the rest floats back.
         fun tapIntoBonusPool(untapped: ManaSource) {
-            val primaryColor = payerKind(untapped, untapped.availableColorsFor(spellContext))
+            val primaryColor = payerKind(untapped, preferColorless, untapped.availableColorsFor(spellContext))
             val source = untapped.tappedFor(primaryColor)
             usedSources.add(source)
             remainingSources.remove(untapped)
@@ -799,7 +806,7 @@ class ManaSolver private constructor(
         // Ground forest, even though tapping that forest would produce it.
         fun payColoredPipFromAuraBonus(color: Color): Boolean {
             val source = remainingSources.firstOrNull { untapped ->
-                val src = untapped.tappedFor(payerKind(untapped, untapped.availableColorsFor(spellContext)))
+                val src = untapped.tappedFor(payerKind(untapped, preferColorless, untapped.availableColorsFor(spellContext)))
                 (src.bonusManaPerTap > 0 && (src.bonusManaIsAnyColor || src.bonusManaColor == color)) ||
                     (src.compositeBonusMana[color] ?: 0) > 0
             } ?: return false
@@ -837,7 +844,7 @@ class ManaSolver private constructor(
             if (colorlessPays(required) && spendColorlessBonusMana()) return true
             val best = colors.mapNotNull { color ->
                 findBestSourceForColor(remainingSources, color, handRequirements, availableSourcesByColor, spellContext,
-                    preferGenericBarred)
+                    preferGenericBarred, preferColorless)
                     ?.let { it to color }
             }.minWithOrNull(compareBy<Pair<ManaSource, Color>>(
                 // Prefer native colors before spending substitutes that another pip may need.
@@ -995,7 +1002,7 @@ class ManaSolver private constructor(
                     // Try bonus mana first
                     if (spendBonusMana(symbol.color)) continue
 
-                    val source = findBestSourceForColor(remainingSources, symbol.color, handRequirements, availableSourcesByColor, spellContext, preferGenericBarred)
+                    val source = findBestSourceForColor(remainingSources, symbol.color, handRequirements, availableSourcesByColor, spellContext, preferGenericBarred, preferColorless)
                     if (source == null) {
                         // No printed source makes this color. Fall back to an aura tap-bonus
                         // (e.g. only a Fertile Ground forest can supply the {R}).
@@ -1019,8 +1026,8 @@ class ManaSolver private constructor(
                     if (spendBonusMana(symbol.color2)) continue
 
                     // Try first color, then second - use priority to pick the best
-                    val source1 = findBestSourceForColor(remainingSources, symbol.color1, handRequirements, availableSourcesByColor, spellContext, preferGenericBarred)
-                    val source2 = findBestSourceForColor(remainingSources, symbol.color2, handRequirements, availableSourcesByColor, spellContext, preferGenericBarred)
+                    val source1 = findBestSourceForColor(remainingSources, symbol.color1, handRequirements, availableSourcesByColor, spellContext, preferGenericBarred, preferColorless)
+                    val source2 = findBestSourceForColor(remainingSources, symbol.color2, handRequirements, availableSourcesByColor, spellContext, preferGenericBarred, preferColorless)
 
                     val source = when {
                         source1 == null && source2 == null -> {
@@ -1058,7 +1065,7 @@ class ManaSolver private constructor(
                     if (spendBonusMana(symbol.color)) continue
 
                     // For now, always pay with mana (not life)
-                    val source = findBestSourceForColor(remainingSources, symbol.color, handRequirements, availableSourcesByColor, spellContext, preferGenericBarred)
+                    val source = findBestSourceForColor(remainingSources, symbol.color, handRequirements, availableSourcesByColor, spellContext, preferGenericBarred, preferColorless)
                     if (source == null) {
                         if (payColoredPipFromAuraBonus(symbol.color)) continue
                         return null
@@ -1107,7 +1114,7 @@ class ManaSolver private constructor(
                 continue
             }
             if (spendBonusMana(symbol.color)) continue
-            val source = findBestSourceForColor(remainingSources, symbol.color, handRequirements, availableSourcesByColor, spellContext, preferGenericBarred)
+            val source = findBestSourceForColor(remainingSources, symbol.color, handRequirements, availableSourcesByColor, spellContext, preferGenericBarred, preferColorless)
             if (source != null) {
                 manaProduced[source.entityId] = ManaProduction(color = symbol.color, amount = source.amountFor(symbol.color))
                 useSource(source, symbol.color)
@@ -1144,12 +1151,12 @@ class ManaSolver private constructor(
                     // Prefer a payer that owes nothing itself, then the usual tap priority.
                     val payer = remainingSources.minWithOrNull(
                         compareBy<ManaSource>(
-                            { src -> payerKind(src).let { if (it == null) src.colorlessActivationManaCost else src.colorActivationManaCost[it] ?: 0 } },
+                            { src -> payerKind(src, preferColorless).let { if (it == null) src.colorlessActivationManaCost else src.colorActivationManaCost[it] ?: 0 } },
                             { src -> calculateTapPriority(src, handRequirements, availableSourcesByColor) },
                         )
                     ) ?: return false
                     // Tap for activation cost; attribute any excess to bonus pool.
-                    useSource(payer, payerKind(payer))
+                    useSource(payer, payerKind(payer, preferColorless))
                     activationPayers += payer
                     owed--
                 }
@@ -1386,10 +1393,11 @@ class ManaSolver private constructor(
 
     /**
      * The color [source] is tapped for to pay another source's activation cost, or when all it makes
-     * goes to the bonus pool: its first of [colors], unless colorless makes more for no more.
+     * goes to the bonus pool: its first of [colors], unless [preferColorless] and colorless makes more for no more.
      */
-    private fun payerKind(source: ManaSource, colors: Set<Color> = source.producesColors): Color? {
+    private fun payerKind(source: ManaSource, preferColorless: Boolean, colors: Set<Color> = source.producesColors): Color? {
         val first = colors.firstOrNull() ?: return null
+        if (!preferColorless) return first
         val colorlessCosts = source.colorlessPainCost + source.colorlessActivationManaCost
         val colorCosts = (source.colorPainCost[first] ?: 0) + (source.colorActivationManaCost[first] ?: 0)
         val colorlessMakesMore = source.producesColorless &&
@@ -3128,13 +3136,14 @@ class ManaSolver private constructor(
         availableSourcesByColor: Map<Color, Int>,
         spellContext: SpellPaymentContext? = null,
         preferGenericBarred: Boolean = false,
+        preferColorless: Boolean = false,
     ): ManaSource? {
         return sources
             .filter { it.availableColorsFor(spellContext).contains(color) }
             .minWithOrNull(compareBy<ManaSource> { if (preferGenericBarred && !it.paysGenericWith(color)) 0 else 1 }.thenBy {
                 calculateTapPriority(it, handRequirements, availableSourcesByColor) +
                     painPenalty(it, it.colorPainCost[color] ?: 0) +
-                    forgoneManaPenalty(it, color)
+                    forgoneManaPenalty(it, color, preferColorless)
             })
     }
 
@@ -3143,8 +3152,8 @@ class ManaSolver private constructor(
      * mana from the same tap — a Forest with a granted "{T}: Add {C}{C}" should pay a {G} pip only
      * when no plain Forest can, so its {C}{C} stays available for generic.
      */
-    private fun forgoneManaPenalty(source: ManaSource, color: Color): Int {
-        val colorless = if (source.producesColorless) source.amountFor(null) + source.bonusOnlyForColorless else 0
+    private fun forgoneManaPenalty(source: ManaSource, color: Color, preferColorless: Boolean): Int {
+        val colorless = if (preferColorless && source.producesColorless) source.amountFor(null) + source.bonusOnlyForColorless else 0
         val forgone = maxOf(source.manaAmount, colorless) - source.amountFor(color)
         return if (forgone > 0) 25 * forgone else 0
     }
