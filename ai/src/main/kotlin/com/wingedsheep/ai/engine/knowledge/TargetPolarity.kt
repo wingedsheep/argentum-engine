@@ -807,6 +807,10 @@ object TargetPolarityAnalyzer {
                     EffectTarget.PlayerRef(Player.ActivePlayer) -> requirements.indices.singleOrNull {
                         objectFilter(requirements[it])?.baseFilter?.controllerPredicate == ControllerPredicate.ControlledByActivePlayer
                     }
+                    // A permanent's controller may take damage to save that permanent (Dwarven Driller).
+                    // The choice belongs to the slot named by ControllerOf, even when it isn't slot zero.
+                    is EffectTarget.PlayerRef -> ((leaf.decisionMaker as EffectTarget.PlayerRef).player as? Player.ControllerOf)
+                        ?.let { slotOf(it.entity, requirements) }
                     else -> leaf.decisionMaker?.let { slotOf(it, requirements) }
                 }
                 for (slot in requirements.indices) {
@@ -847,6 +851,14 @@ object TargetPolarityAnalyzer {
                     continue
                 }
                 for (inner in EffectWalker.payoffLeaves(leaf.body)) {
+                    // A group of returns benefits the owner of the cards just as a single return
+                    // does. Bind the iterated card to its own requirement for the zone check.
+                    if (inner is MoveToZoneEffect && inner.target == EffectTarget.IterationEntity && iterated >= 0 &&
+                        recursionSlot(inner.copy(target = EffectTarget.ContextTarget(iterated)), requirements) != null
+                    ) {
+                        recursions += iterated
+                        continue
+                    }
                     for ((target, polarity) in classify(inner, definitions, source)) {
                         val slot = if (target == EffectTarget.IterationEntity) iterated.takeIf { it >= 0 }
                             else slotOf(target, requirements)
@@ -4316,6 +4328,10 @@ object TargetPolarityAnalyzer {
                 neutralizes && static is GrantKeyword && static.keyword == Keyword.INDESTRUCTIBLE.name ->
                     consolations += reading
                 goads && static is ModifyStats && reading == TargetPolarity.BENEFICIAL -> consolations += reading
+                // A larger defender can be useful on our side, or we can shut down their
+                // attacker at the cost of giving them a larger blocker (Cagemail).
+                static is CantAttack && static.filter.scope == Scope.AttachedTo && pumpsHostPower(card.script.staticAbilities) ->
+                    readings += TargetPolarity.FLEXIBLE
                 // A Vow can boost our own attacker or keep an opposing threat from attacking us.
                 // Without a power boost the restriction alone still reads as a curse.
                 static is CantAttackYou && pumpsHostPower(card.script.staticAbilities) ->

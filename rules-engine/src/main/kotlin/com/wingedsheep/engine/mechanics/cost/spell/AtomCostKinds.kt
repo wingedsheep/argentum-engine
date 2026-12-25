@@ -786,6 +786,9 @@ internal object ReturnToHandCostKind : SpellCostKind<CostAtom.ReturnToHand> {
  * "tap any number of untapped creatures you control" (Burn at the Stake) as the `TapVariable` one.
  */
 internal object VariablePermanentsCostKind : SpellCostKind<CostAtom.VariablePermanents> {
+    // A sacrifice can tap for mana first. A tap cost still reserves its sources up front.
+    override fun payAfterMana(cost: CostAtom.VariablePermanents) = cost.action == PermanentCostAction.SACRIFICE
+
     /** Whether [cost] is "sacrifice X …" — its whole count is the X announced with the cast. */
     private fun countIsX(cost: CostAtom.VariablePermanents) = cost.exactly == DynamicAmount.XValue
 
@@ -957,6 +960,9 @@ internal object VariablePermanentsCostKind : SpellCostKind<CostAtom.VariablePerm
                 ledger.tappedAsCostPermanents.addAll(chosen)
             }
             PermanentCostAction.SACRIFICE -> {
+                // A mana ability may have used one up or changed whether it matches the filter.
+                val check = SpellCostCheck(ledger.state, ledger.action, ledger.costHandler, ledger.costHandler.predicateEvaluator, ledger.share)
+                validate(check, cost)?.let { return it }
                 ledger.sacrificedSnapshots.addAll(captureEntitySnapshots(chosen, ledger.state))
                 ledger.sacrificeEach(chosen)
             }
