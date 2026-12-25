@@ -17318,6 +17318,9 @@ MacCready, Lamplight Mayor (granted).
   graveyard-worded replacement (a cast-this-way rider, rebound) the engine always applies buyback rather
   than asking the controller to choose (CR 616.1) — a rare pairing, e.g. a buyback spell cast through Kylox's Voltstrider. A rest-in-peace redirect sees a move to hand and leaves it alone. The spell's effect is
   untouched — Sprout Swarm, Lab Rats.
+  Each permanent with `flags(AbilityFlag.REDUCE_BUYBACK_BY_TWO)` (Memory Crystal) reduces everyone's
+  buyback payments by up to two generic mana. Multiple copies stack. The reduction leaves colored
+  mana, the base spell cost and nonmana payments intact.
 - `Bushido(n)` — **engine-live.** Declare it and nothing else: `keywordAbility(KeywordAbility.bushido(2))`
   (Numai Outcast). The engine supplies the CR 702.45a trigger from
   [`Bushido`](../mtg-sdk/src/main/kotlin/com/wingedsheep/sdk/scripting/Bushido.kt) — partner-less

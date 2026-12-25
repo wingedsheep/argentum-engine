@@ -10,6 +10,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.liveStaticAbilities
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
+import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
@@ -81,6 +82,15 @@ object OffspringGrants {
         grants: List<GrantOffspringToOwnSpells> = grants(state, casterId, cardRegistry, predicateEvaluator),
     ): List<KeywordAbility.OptionalAdditionalCost> {
         val printed = cardDef?.keywordAbilities?.filterIsInstance<KeywordAbility.OptionalAdditionalCost>().orEmpty()
+            .map { cost ->
+                // Memory Crystal reduces the buyback payment itself, never the base spell cost.
+                val mana = cost.manaCost
+                if (cost.declaredSlot != ChoiceSlot.BOUGHT_BACK || mana == null) return@map cost
+                val crystals = state.getBattlefield().count {
+                    state.projectedState.hasKeyword(it, AbilityFlag.REDUCE_BUYBACK_BY_TWO)
+                }
+                if (crystals == 0) cost else cost.copy(manaCost = mana.reduceGeneric(2 * crystals))
+            }
         // Cast as one of its faces, the spell has only that face's type and mana cost.
         val spell = faceIndex?.let { cardDef?.cardFaces?.getOrNull(it) }
             ?.let { cardDef?.copy(typeLine = it.typeLine, manaCost = it.manaCost, cardFaces = emptyList()) } ?: cardDef

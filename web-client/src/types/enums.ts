@@ -513,6 +513,7 @@ export const KeywordDisplayNames: Record<Keyword, string> = {
  * These are stored in the projected state's keyword set alongside true keywords.
  */
 export enum AbilityFlag {
+  REDUCE_BUYBACK_BY_TWO = 'REDUCE_BUYBACK_BY_TWO',
   CANT_BE_BEAMED_UP = 'CANT_BE_BEAMED_UP',
   CANT_BE_BLOCKED = 'CANT_BE_BLOCKED',
   CANT_BE_BLOCKED_BY_MORE_THAN_ONE = 'CANT_BE_BLOCKED_BY_MORE_THAN_ONE',
@@ -536,6 +537,7 @@ export enum AbilityFlag {
 }
 
 export const AbilityFlagDisplayNames: Record<AbilityFlag, string> = {
+  [AbilityFlag.REDUCE_BUYBACK_BY_TWO]: 'Buyback costs cost {2} less',
   [AbilityFlag.CANT_BE_BEAMED_UP]: "Can't be beamed up",
   [AbilityFlag.CANT_BE_BLOCKED]: "Can't be blocked",
   [AbilityFlag.CANT_BE_BLOCKED_BY_MORE_THAN_ONE]: "Can't be blocked by more than one creature",
