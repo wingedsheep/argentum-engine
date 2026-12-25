@@ -889,7 +889,7 @@ class CostHandler(
         is CostAtom.Discard -> {
             val handZone = ZoneKey(controllerId, Zone.HAND)
             SameNameDiscardCost.eligible(
-                state, atom, findMatchingCardsUnified(state, state.getZone(handZone), atom.filter, controllerId)
+                state, atom, findMatchingCardsUnified(state, state.getZone(handZone), atom.filter, controllerId, sourceId)
             ).size >= atom.count
         }
         is CostAtom.ExileFrom -> {
@@ -937,11 +937,11 @@ class CostHandler(
         }
         is CostAtom.ReturnToHand ->
             // "Return X …" is announced with a spell; no other cost has an X to read it from.
-            atom.exactly == null && findBounceCandidatesUnified(state, controllerId, atom).size >= atom.count
+            atom.exactly == null && findBounceCandidatesUnified(state, controllerId, atom, sourceId).size >= atom.count
         is CostAtom.RevealFromHand -> {
             val handZone = ZoneKey(controllerId, Zone.HAND)
             SharedColorRevealCost.eligible(
-                state, atom, findMatchingCardsUnified(state, state.getZone(handZone), atom.filter, controllerId)
+                state, atom, findMatchingCardsUnified(state, state.getZone(handZone), atom.filter, controllerId, sourceId)
             ).size >= atom.count
         }
         is CostAtom.PutOnLibrary ->
@@ -1051,7 +1051,7 @@ class CostHandler(
             val toDiscard: List<EntityId> = if (atom.random) {
                 // Engine chooses the discarded cards at random — no player selection.
                 val eligible = findMatchingCardsUnified(
-                    state, state.getZone(ZoneKey(controllerId, Zone.HAND)), atom.filter, controllerId
+                    state, state.getZone(ZoneKey(controllerId, Zone.HAND)), atom.filter, controllerId, sourceId
                 )
                 if (eligible.size < atom.count) {
                     return CostPaymentResult.failure("Not enough cards to discard at random")
@@ -1149,7 +1149,7 @@ class CostHandler(
             CostPaymentResult.success(result.state, manaPool, result.events)
         }
         is CostAtom.TapPermanents -> payTapPermanents(state, atom, sourceId, controllerId, manaPool, choices)
-        is CostAtom.ReturnToHand -> payReturnToHand(state, atom, controllerId, manaPool, choices)
+        is CostAtom.ReturnToHand -> payReturnToHand(state, atom, sourceId, controllerId, manaPool, choices)
         is CostAtom.PutOnLibrary -> {
             val eligible = PutOnLibraryCost.candidates(state, controllerId, sourceId, atom, predicateEvaluator)
             // Even when every card must move, two or more still need a chosen order.
@@ -1166,7 +1166,7 @@ class CostHandler(
         is CostAtom.RevealFromHand -> {
             val eligible = SharedColorRevealCost.eligible(
                 state, atom,
-                findMatchingCardsUnified(state, state.getZone(ZoneKey(controllerId, Zone.HAND)), atom.filter, controllerId)
+                findMatchingCardsUnified(state, state.getZone(ZoneKey(controllerId, Zone.HAND)), atom.filter, controllerId, sourceId)
             )
             // A pre-chosen selection must be exactly `count` distinct eligible hand cards; with no
             // selection the payment is forced only when exactly `count` candidates qualify
@@ -1695,6 +1695,7 @@ class CostHandler(
     private fun payReturnToHand(
         state: GameState,
         atom: CostAtom.ReturnToHand,
+        sourceId: EntityId,
         controllerId: EntityId,
         manaPool: ManaPool,
         choices: CostPaymentChoices,
@@ -1714,7 +1715,7 @@ class CostHandler(
             // Validate against the same candidate set affordability and the prompt used, so an
             // opponent's permanent is rejected for an ordinary "you control" bounce and accepted
             // for a control-agnostic one (Drake Familiar).
-            if (toBounce !in findBounceCandidatesUnified(newState, controllerId, atom)) {
+            if (toBounce !in findBounceCandidatesUnified(newState, controllerId, atom, sourceId)) {
                 return CostPaymentResult.failure("Bounce target does not match the required filter")
             }
 

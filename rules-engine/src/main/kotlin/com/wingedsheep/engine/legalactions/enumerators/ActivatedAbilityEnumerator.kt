@@ -922,7 +922,7 @@ class ActivatedAbilityEnumerator(
                 }
                 is CostAtom.ReturnToHand -> {
                     bounceCost = atom
-                    bounceTargets = context.costUtils.findAbilityBounceTargets(state, playerId, atom.filter, atom.youControl)
+                    bounceTargets = context.costUtils.findAbilityBounceTargets(state, playerId, atom.filter, atom.youControl, entityId)
                     if (bounceTargets.size < atom.count) return null
                 }
                 is CostAtom.TapPermanents -> {
@@ -931,7 +931,7 @@ class ActivatedAbilityEnumerator(
                         state, atom,
                         context.costUtils.findTapCostTargets(
                             state, playerId, atom,
-                            if (atom.excludeSelf) entityId else null
+                            if (atom.excludeSelf) entityId else null, sourceId = entityId
                         )
                     )
                     if (tapTargets.size < atom.count) return null
@@ -942,7 +942,7 @@ class ActivatedAbilityEnumerator(
                 }
                 is CostAtom.Discard -> {
                     val targets = SameNameDiscardCost.eligible(
-                        state, atom, context.costUtils.findDiscardTargets(state, playerId, atom.filter)
+                        state, atom, context.costUtils.findDiscardTargets(state, playerId, atom.filter, entityId)
                     )
                     if (targets.size < atom.count) return null
                     // Random discard is paid automatically at cost time — no player selection.
@@ -954,7 +954,7 @@ class ActivatedAbilityEnumerator(
                 is CostAtom.ExileFrom -> {
                     val targets = context.costUtils.findExileTargets(
                         state, playerId, atom,
-                        excludeSelfId = if (atom.excludeSelf) entityId else null
+                        excludeSelfId = if (atom.excludeSelf) entityId else null, sourceId = entityId
                     )
                     if (targets.size < atom.count) return null
                     if (atom.distinctNames &&
@@ -1000,7 +1000,7 @@ class ActivatedAbilityEnumerator(
                 // ActivateAbilityHandler as a pause, so nothing to surface.
                 is CostAtom.RevealFromHand -> {
                     if (SharedColorRevealCost.eligible(
-                            state, atom, context.costUtils.findDiscardTargets(state, playerId, atom.filter)
+                            state, atom, context.costUtils.findDiscardTargets(state, playerId, atom.filter, entityId)
                         ).size < atom.count
                     ) return null
                 }
@@ -1187,7 +1187,7 @@ class ActivatedAbilityEnumerator(
                                         state, playerId, atom,
                                         // Paying {T} taps the source, so it can't also be one
                                         // of the "untapped" permanents (cohort, Loam Dryad).
-                                        if (atom.excludeSelf || hasTapCost) entityId else null
+                                        if (atom.excludeSelf || hasTapCost) entityId else null, sourceId = entityId
                                     )
                                 )
                                 if (tapTargets.size < atom.count) {
@@ -1197,7 +1197,7 @@ class ActivatedAbilityEnumerator(
                             }
                             is CostAtom.ReturnToHand -> {
                                 bounceCost = atom
-                                bounceTargets = context.costUtils.findAbilityBounceTargets(state, playerId, atom.filter, atom.youControl)
+                                bounceTargets = context.costUtils.findAbilityBounceTargets(state, playerId, atom.filter, atom.youControl, entityId)
                                 if (bounceTargets.size < atom.count) {
                                     costCanBePaid = false
                                     break
@@ -1243,7 +1243,7 @@ class ActivatedAbilityEnumerator(
                                 // legal payment the UI never offered.
                                 val targets = context.costUtils.findExileTargets(
                                     state, playerId, atom,
-                                    excludeSelfId = if (atom.excludeSelf) entityId else null
+                                    excludeSelfId = if (atom.excludeSelf) entityId else null, sourceId = entityId
                                 )
                                 if (targets.size < atom.count || (atom.distinctNames &&
                                         CostPaymentService.distinctNameCount(state, targets) < atom.count)
@@ -1262,7 +1262,7 @@ class ActivatedAbilityEnumerator(
                             }
                             is CostAtom.Discard -> {
                                 val targets = SameNameDiscardCost.eligible(
-                                    state, atom, context.costUtils.findDiscardTargets(state, playerId, atom.filter)
+                                    state, atom, context.costUtils.findDiscardTargets(state, playerId, atom.filter, entityId)
                                 )
                                 if (targets.size < atom.count) {
                                     costCanBePaid = false
@@ -1291,7 +1291,7 @@ class ActivatedAbilityEnumerator(
                             // See the top-level branch: a hand gate, choice via pause.
                             is CostAtom.RevealFromHand -> {
                                 if (SharedColorRevealCost.eligible(
-                                        state, atom, context.costUtils.findDiscardTargets(state, playerId, atom.filter)
+                                        state, atom, context.costUtils.findDiscardTargets(state, playerId, atom.filter, entityId)
                                     ).size < atom.count
                                 ) {
                                     costCanBePaid = false
@@ -1607,7 +1607,7 @@ class ActivatedAbilityEnumerator(
                         when (val atom = effectiveCost.atom) {
                             is CostAtom.Discard -> {
                                 val targets = SameNameDiscardCost.eligible(
-                                    state, atom, context.costUtils.findDiscardTargets(state, playerId, atom.filter)
+                                    state, atom, context.costUtils.findDiscardTargets(state, playerId, atom.filter, entityId)
                                 )
                                 if (targets.size < atom.count) continue
                                 if (!atom.random) {

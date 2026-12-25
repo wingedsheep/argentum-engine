@@ -233,7 +233,7 @@ class ZoneActivatedAbilityEnumerator(
                                         }
                                     }
                                     is CostAtom.ReturnToHand -> {
-                                        val targets = context.costUtils.findAbilityBounceTargets(state, playerId, atom.filter, atom.youControl)
+                                        val targets = context.costUtils.findAbilityBounceTargets(state, playerId, atom.filter, atom.youControl, entityId)
                                         if (targets.size < atom.count) {
                                             costCanBePaid = false; break
                                         }
@@ -272,7 +272,7 @@ class ZoneActivatedAbilityEnumerator(
                 }
                 val costInfo = if (bounceCostFromZone != null) {
                     val bounceTargets = context.costUtils.findAbilityBounceTargets(
-                        state, playerId, bounceCostFromZone.filter
+                        state, playerId, bounceCostFromZone.filter, bounceCostFromZone.youControl, entityId
                     )
                     AdditionalCostData(
                         description = bounceCostFromZone.description.replaceFirstChar { it.uppercase() },
@@ -413,7 +413,7 @@ class ZoneActivatedAbilityEnumerator(
         atom: CostAtom.ExileFrom,
     ): Boolean = context.costUtils.findExileTargets(
         context.state, playerId, atom,
-        excludeSelfId = if (atom.excludeSelf) sourceId else null,
+        excludeSelfId = if (atom.excludeSelf) sourceId else null, sourceId = sourceId,
     ).size >= atom.count
 }
 

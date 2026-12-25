@@ -658,7 +658,7 @@ internal class ActivationChoicePauses(
         val cost = activation.effectiveCost.extractRevealXCost() ?: return null
         if (!action.costPayment?.revealedCards.isNullOrEmpty() || activation.effectiveXValue == 0) return null
         val hand = state.getZone(ZoneKey(action.playerId, Zone.HAND))
-        val candidates = costHandler.findMatchingCardsUnified(state, hand, cost.filter, action.playerId)
+        val candidates = costHandler.findMatchingCardsUnified(state, hand, cost.filter, action.playerId, action.sourceId)
         val fixedCount = activation.effectiveXValue
         if (fixedCount != null) {
             if (candidates.size < fixedCount) {
@@ -695,7 +695,7 @@ internal class ActivationChoicePauses(
         val hand = state.getZone(com.wingedsheep.engine.state.ZoneKey(action.playerId, Zone.HAND))
         val candidates = com.wingedsheep.engine.mechanics.cost.SharedColorRevealCost.eligible(
             state, revealCost,
-            costHandler.findMatchingCardsUnified(state, hand, revealCost.filter, action.playerId)
+            costHandler.findMatchingCardsUnified(state, hand, revealCost.filter, action.playerId, action.sourceId)
         )
         if (candidates.size < revealCost.count) {
             return ExecutionResult.error(state, "Not enough cards in hand to pay ${revealCost.description}")

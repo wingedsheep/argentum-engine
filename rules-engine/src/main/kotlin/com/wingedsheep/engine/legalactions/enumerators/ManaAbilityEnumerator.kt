@@ -225,7 +225,7 @@ class ManaAbilityEnumerator(
                                 state, atom,
                                 context.costUtils.findTapCostTargets(
                                     state, playerId, atom,
-                                    if (atom.excludeSelf) entityId else null
+                                    if (atom.excludeSelf) entityId else null, sourceId = entityId
                                 )
                             )
                             if (tapTargets.size < atom.count) affordable = false
@@ -319,7 +319,7 @@ class ManaAbilityEnumerator(
                                             state, atom,
                                             context.costUtils.findTapCostTargets(
                                                 state, playerId, atom,
-                                                if (atom.excludeSelf) entityId else null
+                                                if (atom.excludeSelf) entityId else null, sourceId = entityId
                                             )
                                         )
                                         if (tapTargets.size < atom.count) {

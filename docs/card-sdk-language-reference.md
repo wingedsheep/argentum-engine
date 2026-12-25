@@ -797,6 +797,11 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
   `count` the activation pauses for a `SelectCardsDecision`, and the cast picker opens on the Exile
   pile. Wired for activation and spell additional costs only — the `PayOrSuffer` / "unless you pay"
   rails report a non-exile destination unpayable.
+  "Put a card **exiled with this creature** into its owner's graveyard" is the same activation cost
+  with `filter = GameObjectFilter.Any.exiledWithSource()` (Void Maw; Shelob, Dread Weaver): every owner's
+  cards count, face-down ones included, but only those linked to this permanent. The
+  sacrifice, tap, return-to-hand, discard, reveal and exile activation costs all take source-relative
+  filters; a spell's additional cost has no source.
 - `Costs.ExileXFromGraveyard(filter)` — **variable-count** "exile X cards from your graveyard".
   X *is* the size of the graveyard selection, so activating raises a single `SelectCardsDecision`
   over the matching graveyard cards and the count the player picks becomes the ability's X — read it
@@ -22982,7 +22987,8 @@ The priority groups are (CR 616.1a–f):
 - `RedirectZoneChange(newDestination, appliesTo, linkToSource = false, selfOnly = false, placement = ZonePlacement.Default, reveal = false, requiredCause = ZoneChangeCause.Any, optional = false, counters = emptyMap())`
   — redirect a zone change to a different destination (Rest in Peace / Leyline of the Void: graveyard →
   exile). `appliesTo` is an `EventPattern.ZoneChangeEvent(filter, from?, to?)`; the `filter`'s
-  `controllerPredicate` scopes it (e.g. `OwnedByOpponent` for Leyline). When `linkToSource = true` and
+  `controllerPredicate` scopes it (e.g. `OwnedByOpponent` for Leyline). `notSourceItself()` reads "**another** creature"
+  (Void Maw, which still dies normally itself). When `linkToSource = true` and
   `newDestination = Zone.EXILE`, each redirected card is added to the source permanent's
   `LinkedExileComponent`, so the source can later reference — and grant playing of — the cards it exiled.
   Valgavoth, Terror Eater pairs it with `GrantMayCastFromLinkedExile`: "If a card you didn't control
