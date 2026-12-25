@@ -1,5 +1,9 @@
 package com.wingedsheep.engine.handlers.effects.library
 
+import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.RevealTopOfLibrary
+import com.wingedsheep.sdk.scripting.PlayFromTopWithAlternativeCost
+import com.wingedsheep.engine.event.GrantedStaticAbility
 import com.wingedsheep.engine.core.CardPlottedEvent
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.GameEvent
@@ -491,6 +495,19 @@ class GrantPlayWithoutPayingCostExecutor : EffectExecutor<GrantPlayWithoutPaying
             val grantee = if (effect.ownerControls) {
                 newState.getEntity(cardId)?.get<CardComponent>()?.ownerId ?: controllerId
             } else controllerId
+            if (effect.fromLibraryTop) {
+                if (newState.getLibrary(grantee).firstOrNull() != cardId) continue
+                // Use the same permission for land plays, spell costs and action enumeration.
+                val grants = listOf(PlayFromTopWithAlternativeCost(withoutPayingManaCost = true), RevealTopOfLibrary)
+                    .map { ability ->
+                        GrantedStaticAbility(
+                            grantee, ability, Duration.EndOfTurn, context.sourceId, grantee,
+                            whileLibraryTop = cardId
+                        )
+                    }
+                newState = newState.copy(grantedStaticAbilities = newState.grantedStaticAbilities + grants)
+                continue
+            }
             val component = waiverFor(grantee)
             newState = newState.updateEntity(cardId) { container -> container.with(component) }
         }

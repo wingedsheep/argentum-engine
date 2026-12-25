@@ -509,6 +509,39 @@ class ManaProductionTest : RulesTest({
             you.canCast(you.holds(spell(idle, "{U}"))) shouldBe false
             you.canCast(you.holds(creature(1, 1, cost = "{U}"))) shouldBe true
         }
+        fact("manual selection can spend the copy without lifting the land's own restriction") {
+            val land = you.controls(producer(Effects.AddMana(Color.BLUE, restriction = ManaRestriction.CreatureSpellsOnly)))
+            you.controls(mirror)
+            you.does(Effects.MayPay(ManaCost.parse("{U}"), gainLife()))
+            yes()
+            payWith(land)
+            land.isTapped shouldBe true
+            you.life shouldBe 21
+            you.pool.blue shouldBe 0
+            val left = you.pool.restrictedMana.single()
+            left.source?.sourceId shouldBe land.id
+            left.restriction shouldBe ManaRestriction.CreatureSpellsOnly
+        }
+        for (method in listOf("manual", "automatic")) fact("a restriction on colorless leaves both blue units usable with $method payment") {
+            val restricted = Effects.AddColorlessMana(1, restriction = ManaRestriction.CreatureSpellsOnly)
+            you.controls(mirror)
+            val land = you.controls(producer(restricted then Effects.AddMana(Color.BLUE)))
+            you.canCast(you.holds(spell(idle, "{C}{C}"))) shouldBe false
+            if (method == "manual") {
+                you.does(Effects.MayPay(ManaCost.parse("{U}{U}"), gainLife()))
+                yes()
+                payWith(land)
+            } else {
+                val spell = you.holds(spell(gainLife(), "{U}{U}"))
+                submit(CastSpell(you.id, spell.id, paymentStrategy = PaymentStrategy.AutoPay))
+                resolve()
+            }
+            you.life shouldBe 21
+            val left = you.pool.restrictedMana.single()
+            left.color shouldBe null
+            left.source?.sourceId shouldBe land.id
+            left.restriction shouldBe ManaRestriction.CreatureSpellsOnly
+        }
         fact("the first output's restriction does not bind the second or the copy") {
             val restricted = Effects.AddMana(Color.BLUE, restriction = ManaRestriction.CreatureSpellsOnly)
             you.controls(mirror)

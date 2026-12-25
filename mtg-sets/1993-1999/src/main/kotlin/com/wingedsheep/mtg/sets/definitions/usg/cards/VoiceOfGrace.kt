@@ -32,7 +32,7 @@ val VoiceOfGrace = card("Voice of Grace") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "54"
         artist = "Jeff Miracola"
-        flavorText = "\"Opposite Law is Grace, and Grace must be preserved. If the strands of Grace are unraveled, its design will be lost, and the people with it.\"\n—Song of All, canto 167"
+        flavorText = "\"Opposite Law is Grace, and Grace must be preserved. If the strands of Grace are unraveled, its design will be lost, and the people with it.\"\n—*Song of All*, canto 167"
         imageUri = "https://cards.scryfall.io/normal/front/7/2/72e8eb3b-3ebf-426c-8dc8-138ec9b7c671.jpg"
     }
 }

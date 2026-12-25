@@ -2253,13 +2253,15 @@ data class TrainedEvent(
  * @property permanentId The permanent whose keyword cost was paid (the trigger's subject).
  * @property keyword The keyword whose cost it was.
  * @property controllerId The player whose ability asked for the payment, and who paid it.
+ * @property manaSpent The mana that paid it, for "spent this way"; null when no mana payment was recorded.
  */
 @Serializable
 @SerialName("KeywordCostPaidEvent")
 data class KeywordCostPaidEvent(
     val permanentId: EntityId,
     val keyword: com.wingedsheep.sdk.core.Keyword,
-    val controllerId: EntityId
+    val controllerId: EntityId,
+    val manaSpent: com.wingedsheep.engine.mechanics.mana.SpentMana? = null
 ) : GameEvent
 
 /**
@@ -2867,23 +2869,29 @@ data class GiftGivenEvent(
  * the outcome and the rest carry [ignored].
  *
  * @property playerId The player who flipped the coin
- * @property won Whether the player won the flip
+ * @property heads Whether the coin came up heads. A called flip that was won counts as heads.
  * @property sourceId The entity that caused the coin flip
  * @property sourceName The name of the card/ability that caused the coin flip
  * @property ignored True when this coin was flipped but then discarded by a "flip N coins and
  *   ignore all but one" replacement, so its result had no effect. The flip still happened — it is
  *   reported so the log and the animation show what was really flipped — but nothing reads its
- *   [won] value.
+ *   result.
+ * @property hasWinner False for a flip that cares only about heads or tails, which nobody wins or
+ *   loses (CR 705.2): both [won] and [lost] are then false.
  */
 @Serializable
 @SerialName("CoinFlipEvent")
 data class CoinFlipEvent(
     val playerId: EntityId,
-    val won: Boolean,
+    val heads: Boolean,
     val sourceId: EntityId,
     val sourceName: String,
-    val ignored: Boolean = false
-) : GameEvent
+    val ignored: Boolean = false,
+    val hasWinner: Boolean = true
+) : GameEvent {
+    val won: Boolean get() = hasWinner && heads
+    val lost: Boolean get() = hasWinner && !heads
+}
 
 /**
  * A card was flipped onto the battlefield (Chaos Orb) and came to rest at [landing] on [table].

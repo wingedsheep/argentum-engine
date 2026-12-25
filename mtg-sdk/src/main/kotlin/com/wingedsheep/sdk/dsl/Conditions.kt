@@ -757,6 +757,14 @@ object Conditions {
         Compare(DynamicAmount.LifeTotal(Player.You), ComparisonOperator.LTE, DynamicAmount.Fixed(threshold))
 
     /**
+     * If [player] can gain life — for a cost that has a player gain life (CR 119.7). Existential for a
+     * plural [player]: `PlayerCanGainLife(Player.AnOpponent)` is "some opponent can". With
+     * `Player.Candidate` it restricts who may be chosen (Wall of Shards).
+     */
+    fun PlayerCanGainLife(player: Player = Player.You): ConditionInterface =
+        com.wingedsheep.sdk.scripting.conditions.PlayerCanGainLife(player)
+
+    /**
      * If *some* player in the game has [threshold] or less life (Razortrap Gorge: "enters tapped
      * unless a player has 13 or less life") — the least life total among the players still in the
      * game is at most [threshold]. Existential over you and every opponent; distinct from

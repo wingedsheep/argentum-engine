@@ -156,11 +156,14 @@ class PayOrSufferExecutor(
 
         return when (val cost = effect.cost) {
             is PayCost.Choice -> handleChoiceCost(state, effect, context, cost, sourceId, sourceCard.name, payingPlayerId)
-            // "...pay its mana cost": pay the affected permanent's own mana cost. A permanent
-            // with no mana cost (a land, a token) has an empty ManaCost, which resolves to {0}
-            // and is trivially payable, so such a permanent is always kept.
-            is PayCost.OwnManaCost ->
-                handleManaCost(state, effect, context, CostAtom.Mana(sourceCard.manaCost), sourceId, sourceCard.name, payingPlayerId)
+            // "...pay its mana cost": pay the affected permanent's own mana cost. One with no mana
+            // cost (a land, most tokens, a face-down creature) can't be paid for (CR 118.6), so the
+            // consequence is suffered without a question; a printed {0} is payable.
+            is PayCost.OwnManaCost -> {
+                val own = permanentManaCostOrNull(state, sourceId)
+                    ?: return executeSufferEffect(state, effect.suffer, context)
+                handleManaCost(state, effect, context, CostAtom.Mana(own), sourceId, sourceCard.name, payingPlayerId)
+            }
             // "...pay life equal to <rule>": the amount is computed here, where the EffectContext
             // is in hand, then handed to the ordinary life-payment path as a concrete number. This
             // is the only place that can do it — a pipeline-scoped amount (Wand of Ith reads the
@@ -484,8 +487,8 @@ class PayOrSufferExecutor(
 
     /**
      * Handle a put-counters cost — the player picks one permanent they control to take the
-     * counters, or declines and suffers. A player with no matching permanent can't pay at all, so
-     * the suffer effect runs without a prompt.
+     * counters, or declines and suffers. A player with no matching permanent that can take them
+     * can't pay at all (CR 614.17b), so the suffer effect runs without a prompt.
      */
     private fun handlePutCountersCost(
         state: GameState,
@@ -496,7 +499,9 @@ class PayOrSufferExecutor(
         sourceName: String,
         controllerId: EntityId
     ): EffectResult {
-        val validPermanents = findValidPermanentsOnBattlefield(state, controllerId, cost.filter, null, context)
+        val validPermanents = findValidPermanentsOnBattlefield(
+            state, controllerId, cost.filter.canReceiveCounter(cost.counterType), null, context
+        )
         if (validPermanents.isEmpty()) {
             return executeSufferEffect(state, effect.suffer, context)
         }
@@ -1157,6 +1162,11 @@ class PayOrSufferExecutor(
         )
     }
 
+    /** [ownManaCostOrNull], except that a face-down permanent has no mana cost at all (CR 708.2a). */
+    private fun permanentManaCostOrNull(state: GameState, sourceId: EntityId): com.wingedsheep.sdk.core.ManaCost? =
+        if (state.projectedState.isFaceDown(sourceId)) null
+        else com.wingedsheep.engine.handlers.ownManaCostOrNull(state, sourceId)
+
     /**
      * Check if a player can pay a specific cost.
      */
@@ -1169,9 +1179,8 @@ class PayOrSufferExecutor(
         val sourceId = context.sourceId ?: return false
         return when (cost) {
             is PayCost.OwnManaCost -> {
-                // Null only when the source entity/CardComponent is missing; an empty mana cost
-                // (lands, tokens) is {0} and always payable — see the execute branch above.
-                val ownCost = state.getEntity(sourceId)?.get<CardComponent>()?.manaCost
+                // Null when the source has no mana cost, which is unpayable — see the execute branch above.
+                val ownCost = permanentManaCostOrNull(state, sourceId)
                 ownCost != null && ManaSolver(cardRegistry, predicateEvaluator).canPay(state, playerId, ownCost)
             }
             // Offered rather than filtered out: the amount can only be evaluated in the
@@ -1213,7 +1222,9 @@ class PayOrSufferExecutor(
                 // Unpayable with nothing to put the counter on — which is exactly the punisher
                 // clause's teeth: a player with no creatures takes the damage.
                 is CostAtom.PutCountersOnPermanent ->
-                    findValidPermanentsOnBattlefield(state, playerId, atom.filter, null, context).isNotEmpty()
+                    findValidPermanentsOnBattlefield(
+                        state, playerId, atom.filter.canReceiveCounter(atom.counterType), null, context
+                    ).isNotEmpty()
                 is CostAtom.RevealChosenOpponent, is CostAtom.RevealNotedCreatureType -> false
                 is CostAtom.Unattach -> false
                 is CostAtom.SacrificeAll -> false

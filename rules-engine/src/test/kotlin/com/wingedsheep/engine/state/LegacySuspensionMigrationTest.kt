@@ -353,7 +353,8 @@ class LegacySuspensionMigrationTest : ScenarioTestBase() {
                 root && key == "nextRoutingId" -> JsonPrimitive(0)
                 key == "question" && "answer" in value -> {
                     val question = child.jsonObject
-                    JsonObject(question + ("id" to JsonPrimitive("<question-routing>")))
+                    // A mana payment's auto-pay check postdates these traces; ManaPaymentTest pins it.
+                    JsonObject(question - "autoPaySucceeds" + ("id" to JsonPrimitive("<question-routing>")))
                 }
                 else -> normalizeRouting(child)
             }

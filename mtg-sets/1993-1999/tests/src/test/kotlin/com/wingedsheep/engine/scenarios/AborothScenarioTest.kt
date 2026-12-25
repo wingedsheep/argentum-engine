@@ -41,9 +41,33 @@ class AborothScenarioTest : ScenarioTestBase() {
             }
             game.passUntilPhase(Phase.BEGINNING, Step.UPKEEP)
             game.resolveStack()
+            game.state.pendingDecision shouldBe null
+            game.isInGraveyard(2, "Aboroth") shouldBe true
+        }
+
+        test("with no age counters there is nothing to pay, so it can stay") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(2, "Aboroth")
+                .withCardOnBattlefield(1, "Solemnity")
+                .build()
+            game.passUntilPhase(Phase.BEGINNING, Step.UPKEEP)
+            game.resolveStack()
             game.answerYesNo(true).error shouldBe null
             game.resolveStack()
-            game.isInGraveyard(2, "Aboroth") shouldBe true
+            game.state.projectedState.getPower(game.findPermanent("Aboroth")!!) shouldBe 9
+        }
+
+        test("Doubling Season doubles the age counter but not the counters that pay") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(2, "Aboroth")
+                .withCardOnBattlefield(2, "Doubling Season")
+                .build()
+            game.passUntilPhase(Phase.BEGINNING, Step.UPKEEP)
+            game.resolveStack()
+            game.answerYesNo(true).error shouldBe null
+            game.resolveStack()
+            // Two age counters, so two -1/-1 counters.
+            game.state.projectedState.getPower(game.findPermanent("Aboroth")!!) shouldBe 7
         }
     }
 }

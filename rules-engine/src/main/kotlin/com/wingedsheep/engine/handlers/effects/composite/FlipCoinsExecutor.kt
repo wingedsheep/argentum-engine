@@ -22,8 +22,7 @@ import kotlin.reflect.KClass
  * [StoreNumberExecutor][com.wingedsheep.engine.handlers.effects.library.StoreNumberExecutor]
  * surfaces a value.
  *
- * "Heads" is modelled as a won flip, matching the rest of the coin-flip plumbing
- * ([FlipCoinExecutor]). Each of the [FlipCoinsEffect.count] coins is its own flip for replacement
+ * Counting heads cares only about the side, so nobody wins or loses these flips (CR 705.2). Each of the [FlipCoinsEffect.count] coins is its own flip for replacement
  * purposes, so a [com.wingedsheep.sdk.scripting.FlipAdditionalCoins] replacement (Krark's Thumb)
  * turns "flip five coins" into five pairs with one kept from each, not into ten coins with any five
  * ignored — the distinction the card's own ruling draws.
@@ -46,6 +45,7 @@ class FlipCoinsExecutor(
             count = effect.count,
             sourceId = context.sourceId,
             cardRegistry = cardRegistry,
+            hasWinner = false,
         )
 
         return when (resolution) {

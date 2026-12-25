@@ -20,7 +20,7 @@ val DiscipleOfGrace = card("Disciple of Grace") {
     typeLine = "Creature — Human Cleric"
     power = 1
     toughness = 2
-    oracleText = "Protection from black\nCycling {2}"
+    oracleText = "Protection from black\nCycling {2} ({2}, Discard this card: Draw a card.)"
 
     keywordAbility(KeywordAbility.Protection(ProtectionScope.Color(Color.BLACK)))
     keywordAbility(KeywordAbility.cycling("{2}"))
@@ -29,6 +29,7 @@ val DiscipleOfGrace = card("Disciple of Grace") {
         rarity = Rarity.COMMON
         collectorNumber = "10"
         artist = "Robh Ruppel"
+        flavorText = "Beauty is beyond law."
         imageUri = "https://cards.scryfall.io/normal/front/8/3/83fa36d2-0a60-40a5-a182-a63e1e65b2bd.jpg?1562922861"
     }
 }

@@ -46,7 +46,9 @@ import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.effects.BecomeBlockingEffect
 import com.wingedsheep.sdk.scripting.effects.SecretChoice
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import kotlin.random.Random
 
 /**
@@ -756,6 +758,18 @@ class DecisionResponder(
             return CardsSelectedResponse(decision.id, proliferateRecipients(state, decision, playerId))
         }
 
+        // "Then it blocks an attacking creature of your choice" (Balduvian Warlord, False Orders): the
+        // attacker is ours as often as theirs, and which fight is best is the combat's to say. The
+        // "keep the best" ranking below read our attackers as cards in hand and fed it our mana Elf.
+        if (max == 1 && choosesAttackerToBlock(state, decision)) {
+            val none = if (min == 0) listOf(emptyList<EntityId>()) else emptyList()
+            // The biggest attackers are the fights worth looking at when there are too many to simulate.
+            val biggest = options.sortedByDescending { state.projectedState.getPower(it) ?: 0 }.take(OPPONENT_PICK_SIMULATION_CAP)
+            return (none + biggest.map { listOf(it) })
+                .map { CardsSelectedResponse(decision.id, it) }
+                .maxBy { evaluateChoice(state, simulator.simulateDecision(state, it), playerId) }
+        }
+
         // "As you cascade, you may put a land card from among the exiled cards onto the battlefield"
         // (Averna, the Chaos Bloom): a free extra land, and whatever isn't picked goes to the bottom
         // of the library anyway — always take the best one. The generic "choose up to N" below
@@ -1142,6 +1156,15 @@ class DecisionResponder(
         // The program that owns this suspension is the topmost one below it.
         val owner = state.continuationStack.lastOrNull { it is EffectProgram } as? EffectProgram ?: return false
         return countsByName(owner.root, select.storeSelected)
+    }
+
+    /** Whether the resolving program makes a creature block the permanent this selection stores ([BecomeBlockingEffect]). */
+    private fun choosesAttackerToBlock(state: GameState, decision: SelectCardsDecision): Boolean {
+        val select = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
+            ?.answer as? SelectFromCollectionContinuation ?: return false
+        val owner = state.continuationStack.lastOrNull { it is EffectProgram } as? EffectProgram ?: return false
+        val stored = EffectTarget.PipelineTarget(select.storeSelected)
+        return EffectWalker.leaves(owner.root).any { it is BecomeBlockingEffect && it.attacker == stored }
     }
 
     private fun countsByName(effect: com.wingedsheep.sdk.scripting.effects.Effect, key: String): Boolean {

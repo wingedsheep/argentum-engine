@@ -1,6 +1,6 @@
 package com.wingedsheep.engine.mechanics.combat
 
-import com.wingedsheep.engine.mechanics.mana.directTapOption
+import com.wingedsheep.engine.mechanics.mana.pickOptions
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
@@ -1311,7 +1311,7 @@ internal class BlockPhaseManager(
                 CombatStaticScan.covers(state, predicateEvaluator, it.holder, it.controller, it.ability.filter, blockerId)
             }.map { it.ability }
             for (restriction in restrictions) {
-                val context = PredicateContext(controllerId = projected.getController(blockerId) ?: blockerId)
+                val context = PredicateContext(sourceId = blockerId, controllerId = projected.getController(blockerId) ?: blockerId)
                 val satisfied = blockerIds.count { otherId ->
                     otherId != blockerId &&
                         predicateEvaluator.matches(state, projected, otherId, restriction.coBlockerFilter, context)
@@ -1776,7 +1776,7 @@ internal class BlockPhaseManager(
         // still activate them inside the payment window (CR 605.3a), as ManaPaymentWindow does.
         val sources = manaSolver.findAvailableManaSources(state, payingPlayer)
             .filter { it.tapPermanentsSubCost == null }
-        val sourceOptions = sources.mapNotNull { it.directTapOption() }
+        val sourceOptions = sources.pickOptions()
         val solution = manaSolver.solve(state, payingPlayer, manaCost)
         val autoPaySuggestion = solution?.sources?.map { it.entityId } ?: emptyList()
 

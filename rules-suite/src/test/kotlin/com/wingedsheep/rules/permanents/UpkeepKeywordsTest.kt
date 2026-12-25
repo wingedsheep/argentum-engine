@@ -198,6 +198,50 @@ class UpkeepKeywordsTest : RulesTest({
             resolve()
             (you.life to timesPaid()) shouldBe (16 to (1 to 0))
         }
+        rule("702.24a", "a payoff reads the colors of the mana that paid it, which the payer picks") {
+            val swamps = List(2) { you.controls(land("Basic Land — Swamp")) }
+            val island = you.controls(land("Basic Land — Island"))
+            val permanent = you.controls(enchantment {
+                cumulativeUpkeep(ManaCost.parse("{1}"), rewardedColors = setOf(Color.BLACK))
+                triggeredAbility {
+                    trigger = youPay
+                    effect = Effects.GainLife(DynamicAmounts.manaOfColorSpent(Color.BLACK, ManaPayment.KEYWORD_COST))
+                }
+            })
+            permanent.withCounters(CounterType.AGE, 1)
+            myNextUpkeep()
+            yes()
+            payWith(swamps[0], island)
+            resolve()
+            (you.life to swamps[1].isTapped) shouldBe (21 to false)
+        }
+        fact("auto-pay can use an unrestricted copy of a rewarded color for cumulative upkeep") {
+            val land = you.controls(land {
+                activatedAbility { cost = Costs.Tap; effect = Effects.AddColorlessMana(1); manaAbility = true }
+                activatedAbility {
+                    cost = Costs.Tap
+                    effect = Effects.AddManaOfChoice(restriction = ManaRestriction.CreatureSpellsOnly)
+                    manaAbility = true
+                }
+            })
+            you.controls(static(AdditionalManaOnSourceTap(GameObjectFilter.Land.youControl())))
+            you.controls(enchantment {
+                cumulativeUpkeep(ManaCost.parse("{1}"), rewardedColors = setOf(Color.BLACK))
+                triggeredAbility {
+                    trigger = youPay
+                    effect = Effects.GainLife(DynamicAmounts.manaOfColorSpent(Color.BLACK, ManaPayment.KEYWORD_COST))
+                }
+            })
+            myNextUpkeep()
+            yes()
+            pay()
+            resolve()
+            you.life shouldBe 21
+            val left = you.pool.restrictedMana.single()
+            left.source?.sourceId shouldBe land.id
+            left.color shouldBe Color.BLACK
+            left.restriction shouldBe ManaRestriction.CreatureSpellsOnly
+        }
         /** "Cumulative upkeep—Sacrifice a creature." The payer chooses which, so paying takes a second decision. */
         fun sacrificeUpkeep() = enchantment {
             cumulativeUpkeepSacrifice(GameObjectFilter.Creature, "Sacrifice a creature")

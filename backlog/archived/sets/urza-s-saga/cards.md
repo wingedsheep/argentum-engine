@@ -1,0 +1,369 @@
+# Urza's Saga (USG) - Card Checklist
+
+**Set Size:** 335 cards
+**Release Date:** October 12, 1998
+**Implemented:** 335 / 335
+**Status** Complete. All 350 numbered printings are registered for the 335 distinct cards.
+
+| Section    | Total | Done |
+|------------|-------|------|
+| White      | 57    | 57   |
+| Blue       | 57    | 57   |
+| Black      | 57    | 57   |
+| Red        | 57    | 57   |
+| Green      | 57    | 57   |
+| Artifact   | 33    | 33   |
+| Land       | 17    | 17   |
+
+> Verify status anytime with `scripts/card-status --set USG` (and `--list`). That command's count is authoritative — keep this file's `Implemented:` line in sync (`just fix-backlog`) as boxes are checked. The set's mechanics are catalogued in [`mechanics.md`](mechanics.md).
+
+---
+
+### White
+- [x] Absolute Grace
+- [x] Absolute Law
+- [x] Angelic Chorus
+- [x] Angelic Page
+- [x] Brilliant Halo
+- [x] Catastrophe
+- [x] Clear
+- [x] Congregate
+- [x] Defensive Formation
+- [x] Disciple of Grace
+- [x] Disciple of Law
+- [x] Disenchant
+- [x] Elite Archers
+- [x] Faith Healer
+- [x] Glorious Anthem
+- [x] Healing Salve
+- [x] Herald of Serra
+- [x] Humble
+- [x] Intrepid Hero
+- [x] Monk Idealist
+- [x] Monk Realist
+- [x] Opal Acrolith
+- [x] Opal Archangel
+- [x] Opal Caryatid
+- [x] Opal Gargoyle
+- [x] Opal Titan
+- [x] Pacifism
+- [x] Pariah
+- [x] Path of Peace
+- [x] Pegasus Charger
+- [x] Planar Birth
+- [x] Presence of the Master
+- [x] Redeem
+- [x] Remembrance
+- [x] Rune of Protection: Artifacts
+- [x] Rune of Protection: Black
+- [x] Rune of Protection: Blue
+- [x] Rune of Protection: Green
+- [x] Rune of Protection: Lands
+- [x] Rune of Protection: Red
+- [x] Rune of Protection: White
+- [x] Sanctum Custodian
+- [x] Sanctum Guardian
+- [x] Seasoned Marshal
+- [x] Serra Avatar
+- [x] Serra Zealot
+- [x] Serra's Embrace
+- [x] Serra's Hymn
+- [x] Serra's Liturgy
+- [x] Shimmering Barrier
+- [x] Silent Attendant
+- [x] Songstitcher
+- [x] Soul Sculptor
+- [x] Voice of Grace
+- [x] Voice of Law
+- [x] Waylay
+- [x] Worship
+
+### Blue
+- [x] Academy Researchers
+- [x] Annul
+- [x] Arcane Laboratory
+- [x] Attunement
+- [x] Back to Basics
+- [x] Barrin, Master Wizard
+- [x] Catalog
+- [x] Cloak of Mists
+- [x] Confiscate
+- [x] Coral Merfolk
+- [x] Curfew
+- [x] Disruptive Student
+- [x] Douse
+- [x] Drifting Djinn
+- [x] Enchantment Alteration
+- [x] Energy Field
+- [x] Exhaustion
+- [x] Fog Bank
+- [x] Gilded Drake
+- [x] Great Whale
+- [x] Hermetic Study
+- [x] Hibernation
+- [x] Horseshoe Crab
+- [x] Imaginary Pet
+- [x] Launch
+- [x] Lilting Refrain
+- [x] Lingering Mirage
+- [x] Morphling
+- [x] Pendrell Drake
+- [x] Pendrell Flux
+- [x] Peregrine Drake
+- [x] Power Sink
+- [x] Power Taint
+- [x] Recantation
+- [x] Rescind
+- [x] Rewind
+- [x] Sandbar Merfolk
+- [x] Sandbar Serpent
+- [x] Show and Tell
+- [x] Somnophore
+- [x] Spire Owl
+- [x] Stern Proctor
+- [x] Stroke of Genius
+- [x] Sunder
+- [x] Telepathy
+- [x] Time Spiral
+- [x] Tolarian Winds
+- [x] Turnabout
+- [x] Veil of Birds
+- [x] Veiled Apparition
+- [x] Veiled Crocodile
+- [x] Veiled Sentry
+- [x] Veiled Serpent
+- [x] Windfall
+- [x] Wizard Mentor
+- [x] Zephid
+- [x] Zephid's Embrace
+
+### Black
+- [x] Abyssal Horror
+- [x] Befoul
+- [x] Bereavement
+- [x] Blood Vassal
+- [x] Bog Raiders
+- [x] Breach
+- [x] Cackling Fiend
+- [x] Carrion Beetles
+- [x] Contamination
+- [x] Corrupt
+- [x] Crazed Skirge
+- [x] Dark Hatchling
+- [x] Dark Ritual
+- [x] Darkest Hour
+- [x] Despondency
+- [x] Diabolic Servitude
+- [x] Discordant Dirge
+- [x] Duress
+- [x] Eastern Paladin
+- [x] Exhume
+- [x] Expunge
+- [x] Flesh Reaver
+- [x] Hollow Dogs
+- [x] Ill-Gotten Gains
+- [x] Looming Shade
+- [x] Lurking Evil
+- [x] Mana Leech
+- [x] No Rest for the Wicked
+- [x] Oppression
+- [x] Order of Yawgmoth
+- [x] Parasitic Bond
+- [x] Persecute
+- [x] Pestilence
+- [x] Phyrexian Ghoul
+- [x] Planar Void
+- [x] Priest of Gix
+- [x] Rain of Filth
+- [x] Ravenous Skirge
+- [x] Reclusive Wight
+- [x] Reprocess
+- [x] Sanguine Guard
+- [x] Sicken
+- [x] Skirge Familiar
+- [x] Skittering Skirge
+- [x] Sleeper Agent
+- [x] Spined Fluke
+- [x] Tainted Aether
+- [x] Unnerve
+- [x] Unworthy Dead
+- [x] Vampiric Embrace
+- [x] Vebulid
+- [x] Victimize
+- [x] Vile Requiem
+- [x] Western Paladin
+- [x] Witch Engine
+- [x] Yawgmoth's Edict
+- [x] Yawgmoth's Will
+
+### Red
+- [x] Acidic Soil
+- [x] Antagonism
+- [x] Arc Lightning
+- [x] Bedlam
+- [x] Brand
+- [x] Bravado
+- [x] Bulwark
+- [x] Crater Hellion
+- [x] Destructive Urge
+- [x] Disorder
+- [x] Dromosaur
+- [x] Electryte
+- [x] Falter
+- [x] Fault Line
+- [x] Fiery Mantle
+- [x] Fire Ants
+- [x] Gamble
+- [x] Goblin Cadets
+- [x] Goblin Lackey
+- [x] Goblin Matron
+- [x] Goblin Offensive
+- [x] Goblin Patrol
+- [x] Goblin Raider
+- [x] Goblin Spelunkers
+- [x] Goblin War Buggy
+- [x] Guma
+- [x] Headlong Rush
+- [x] Heat Ray
+- [x] Jagged Lightning
+- [x] Lay Waste
+- [x] Lightning Dragon
+- [x] Meltdown
+- [x] Okk
+- [x] Outmaneuver
+- [x] Rain of Salt
+- [x] Raze
+- [x] Reflexes
+- [x] Retromancer
+- [x] Rumbling Crescendo
+- [x] Scald
+- [x] Scoria Wurm
+- [x] Scrap
+- [x] Shiv's Embrace
+- [x] Shivan Hellkite
+- [x] Shivan Raptor
+- [x] Shower of Sparks
+- [x] Sneak Attack
+- [x] Steam Blast
+- [x] Sulfuric Vapors
+- [x] Thundering Giant
+- [x] Torch Song
+- [x] Viashino Outrider
+- [x] Viashino Runner
+- [x] Viashino Sandswimmer
+- [x] Viashino Weaponsmith
+- [x] Vug Lizard
+- [x] Wildfire
+
+### Green
+- [x] Abundance
+- [x] Acridian
+- [x] Albino Troll
+- [x] Anaconda
+- [x] Argothian Elder
+- [x] Argothian Enchantress
+- [x] Argothian Swine
+- [x] Argothian Wurm
+- [x] Blanchwood Armor
+- [x] Blanchwood Treefolk
+- [x] Bull Hippo
+- [x] Carpet of Flowers
+- [x] Cave Tiger
+- [x] Child of Gaea
+- [x] Citanul Centaurs
+- [x] Citanul Hierophants
+- [x] Cradle Guard
+- [x] Crosswinds
+- [x] Elvish Herder
+- [x] Elvish Lyrist
+- [x] Endless Wurm
+- [x] Exploration
+- [x] Fecundity
+- [x] Fertile Ground
+- [x] Fortitude
+- [x] Gaea's Bounty
+- [x] Gaea's Embrace
+- [x] Gorilla Warrior
+- [x] Greater Good
+- [x] Greener Pastures
+- [x] Hawkeater Moth
+- [x] Hidden Ancients
+- [x] Hidden Guerrillas
+- [x] Hidden Herd
+- [x] Hidden Predators
+- [x] Hidden Spider
+- [x] Hidden Stag
+- [x] Hush
+- [x] Lull
+- [x] Midsummer Revel
+- [x] Pouncing Jaguar
+- [x] Priest of Titania
+- [x] Rejuvenate
+- [x] Retaliation
+- [x] Sporogenesis
+- [x] Spreading Algae
+- [x] Symbiosis
+- [x] Titania's Boon
+- [x] Titania's Chosen
+- [x] Treefolk Seedlings
+- [x] Treetop Rangers
+- [x] Venomous Fangs
+- [x] Vernal Bloom
+- [x] War Dance
+- [x] Whirlwind
+- [x] Wild Dogs
+- [x] Winding Wurm
+
+### Artifact
+- [x] Barrin's Codex
+- [x] Cathodion
+- [x] Chimeric Staff
+- [x] Citanul Flute
+- [x] Claws of Gix
+- [x] Copper Gnomes
+- [x] Crystal Chimes
+- [x] Dragon Blood
+- [x] Endoskeleton
+- [x] Fluctuator
+- [x] Grafted Skullcap
+- [x] Hopping Automaton
+- [x] Karn, Silver Golem
+- [x] Lifeline
+- [x] Lotus Blossom
+- [x] Metrognome
+- [x] Mishra's Helix
+- [x] Mobile Fort
+- [x] Noetic Scales
+- [x] Phyrexian Colossus
+- [x] Phyrexian Processor
+- [x] Pit Trap
+- [x] Purging Scythe
+- [x] Smokestack
+- [x] Temporal Aperture
+- [x] Thran Turbine
+- [x] Umbilicus
+- [x] Urza's Armor
+- [x] Voltaic Key
+- [x] Wall of Junk
+- [x] Whetstone
+- [x] Wirecat
+- [x] Worn Powerstone
+
+### Land
+- [x] Blasted Landscape
+- [x] Drifting Meadow
+- [x] Forest
+- [x] Gaea's Cradle
+- [x] Island
+- [x] Mountain
+- [x] Phyrexian Tower
+- [x] Plains
+- [x] Polluted Mire
+- [x] Remote Isle
+- [x] Serra's Sanctum
+- [x] Shivan Gorge
+- [x] Slippery Karst
+- [x] Smoldering Crater
+- [x] Swamp
+- [x] Thran Quarry
+- [x] Tolarian Academy

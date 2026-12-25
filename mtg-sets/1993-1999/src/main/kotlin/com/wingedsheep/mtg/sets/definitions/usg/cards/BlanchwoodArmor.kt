@@ -45,6 +45,7 @@ val BlanchwoodArmor = card("Blanchwood Armor") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "237"
         artist = "Paolo Parente"
+        flavorText = "\"Braid her branches, life fulfilling Goddess loving, Goddess killing.\"\n—Citanul chant"
         imageUri = "https://cards.scryfall.io/normal/front/9/b/9b5f3776-74f4-4626-833b-e1b0921d3cbc.jpg?1782720658"
     }
 }

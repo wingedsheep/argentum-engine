@@ -71,6 +71,13 @@ internal object CombatDamageUtils {
         val blockedBy = container.get<BlockedComponent>()
         val battlefield = state.getBattlefield()
         val liveBlockers = blockedBy?.blockerIds?.filter { it in battlefield }.orEmpty()
+        // Defensive Formation applies only to attacks on the player, not their planeswalkers or battles.
+        val attacked = container.get<AttackingComponent>()?.defenderId
+        if (attacked != null && attacked in state.turnOrder && liveBlockers.isNotEmpty() && battlefield.any {
+                projected.getController(it) == attacked && projected.hasKeyword(it, AbilityFlag.DEFENDER_ASSIGNS_ATTACKER_DAMAGE)
+            }) {
+            return DamageChooser(attacked, orderConstrained = false)
+        }
         if (!BandsWithOtherRules.invertsDamageAssignment(state, projected, liveBlockers)) {
             return DamageChooser(defaultChooser, orderConstrained = true)
         }

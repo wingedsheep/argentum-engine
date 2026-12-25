@@ -970,7 +970,37 @@ data class GameState(
         val contents = inserted.getZone(key).toMutableList()
         contents.remove(entityId)
         contents.add(index.coerceIn(0, contents.size), entityId)
-        return inserted.copy(zones = inserted.zones + (key to contents))
+        return inserted.copy(zones = inserted.zones + (key to contents)).checkLibraryTop(key)
+    }
+
+    private fun checkLibraryTop(key: ZoneKey): GameState {
+        if (key.zoneType != Zone.LIBRARY || grantedStaticAbilities.isEmpty()) return this
+        val top = getZone(key).firstOrNull()
+        return if (grantedStaticAbilities.any {
+                it.entityId == key.ownerId && it.whileLibraryTop != null && it.whileLibraryTop != top
+            }) endLibraryTopGrants(key.ownerId) else this
+    }
+
+    fun endLibraryTopGrants(playerId: EntityId): GameState {
+        if (grantedStaticAbilities.none { it.entityId == playerId && it.whileLibraryTop != null }) return this
+        return copy(grantedStaticAbilities = grantedStaticAbilities.filterNot {
+            it.entityId == playerId && it.whileLibraryTop != null
+        })
+    }
+
+    /**
+     * Restore the "as long as that card remains on top of your library" grants that [before] held
+     * and that only lapsed because one instruction takes cards out of a library and puts them back
+     * one at a time. A card that is still the top one once the instruction is done never stopped
+     * being on top. Not for a shuffle, after which nobody knows where the card is.
+     */
+    fun keepLibraryTopGrantsSince(before: GameState): GameState {
+        val kept = before.grantedStaticAbilities.filter { grant ->
+            val card = grant.whileLibraryTop ?: return@filter false
+            grant !in grantedStaticAbilities && objectRef(card) == before.objectRef(card) &&
+                getZone(ZoneKey(grant.entityId, Zone.LIBRARY)).firstOrNull() == card
+        }
+        return if (kept.isEmpty()) this else copy(grantedStaticAbilities = grantedStaticAbilities + kept)
     }
 
     fun objectRef(entityId: EntityId): ObjectRef? =
@@ -1063,7 +1093,7 @@ data class GameState(
     fun reorderZone(key: ZoneKey, orderedIds: List<EntityId>): GameState {
         require(orderedIds.size == orderedIds.toSet().size &&
             orderedIds.size == getZone(key).size && orderedIds.toSet() == getZone(key).toSet())
-        return copy(zones = zones + (key to orderedIds))
+        return copy(zones = zones + (key to orderedIds)).checkLibraryTop(key)
     }
 
     /**
@@ -1072,7 +1102,7 @@ data class GameState(
     fun removeFromZone(key: ZoneKey, entityId: EntityId): GameState {
         val current = zones[key] ?: return this
         val unlinked = if (key.zoneType == Zone.EXILE && entityId in current) forgetExileLinks(entityId) else this
-        return unlinked.copy(zones = unlinked.zones + (key to current - entityId))
+        return unlinked.copy(zones = unlinked.zones + (key to current - entityId)).checkLibraryTop(key)
     }
 
     /**
@@ -1145,7 +1175,7 @@ data class GameState(
         return copy(
             zones = zones + (from to getZone(from) - entityId) + (to to getZone(to) + entityId),
             objectIdentities = objectIdentities + (entityId to identity.copy(logicalZone = to)),
-        )
+        ).checkLibraryTop(from).checkLibraryTop(to)
     }
 
     /**

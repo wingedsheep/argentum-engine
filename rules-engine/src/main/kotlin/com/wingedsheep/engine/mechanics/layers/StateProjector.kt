@@ -194,10 +194,15 @@ class StateProjector {
         // creature again keeps them. Creature types are shared with kindred (CR 205.3m). A Theros
         // god below its devotion threshold is a legendary enchantment without the creature type God.
         for (values in projectedValues.values) {
-            if ("CREATURE" !in values.removedCardTypes) continue
-            if ("CREATURE" in values.types || "KINDRED" in values.types) continue
-            values.subtypes.removeAll(creatureTypeSet)
-            values.types.removeAll(creatureTypeSet)
+            if (values.removedCardTypes.isEmpty()) continue
+            val orphaned = values.subtypes.filter { subtype ->
+                val parents = Subtype.correlatedCardTypes(subtype)
+                parents.any { it.name in values.removedCardTypes } && parents.none { it.name in values.types }
+            }
+            if (orphaned.isNotEmpty()) {
+                values.subtypes.removeAll(orphaned)
+                values.types.removeAll(orphaned)
+            }
         }
 
         // CR 701.54c: a player's Ring-bearer is legendary (the Ring emblem's first ability).

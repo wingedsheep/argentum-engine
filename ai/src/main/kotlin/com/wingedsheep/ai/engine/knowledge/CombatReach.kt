@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.scripting.effects.AddCountersEffect
 import com.wingedsheep.sdk.scripting.effects.AddDynamicCountersEffect
 import com.wingedsheep.sdk.scripting.effects.AmassEffect
 import com.wingedsheep.sdk.scripting.effects.AnimateLandEffect
+import com.wingedsheep.sdk.scripting.effects.BecomeBlockingEffect
 import com.wingedsheep.sdk.scripting.effects.BecomeCreatureEffect
 import com.wingedsheep.sdk.scripting.effects.CantBlockEffect
 import com.wingedsheep.sdk.scripting.effects.CantBeBlockedGroupEffect
@@ -108,6 +109,9 @@ internal enum class CombatReach {
                 is ForEachEffect -> EffectWalker.leaves(leaf.body).forEach { visit(it, reach) }
                 is ModifyStatsEffect, is GrantKeywordEffect, is DividedDamageEffect, is FightEffect, is MutualDamageEffect,
                 is RegenerateEffect, is HealDamageEffect, is PreventDamageEffect, is RemoveFromCombatEffect, is ReselectAttackDefenderEffect -> reach += FIGHT
+                // "Then it blocks an attacking creature of your choice" (Balduvian Warlord), a token
+                // created blocking (Brimaz): who fights whom changes after blocks are in.
+                is BecomeBlockingEffect -> reach += FIGHT
                 // "Target creature has base power and toughness 0/2 until end of turn" (Sorceress Queen),
                 // "target attacking creature has base power 0" (Singing Tree), "this creature has base
                 // power and toughness 3/3" (Marsh Flitter): a new base P/T reshapes a fight either way,

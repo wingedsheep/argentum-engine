@@ -76,8 +76,19 @@ data class PayDynamicManaCostEffect(
      */
     val costPerUnit: ManaCost = GENERIC_UNIT,
     /** Identifies the payment to mana with a restricted use, including on a granted trigger. */
-    val cumulativeUpkeep: Boolean = false
+    val cumulativeUpkeep: Boolean = false,
+    /**
+     * One or two colors a payoff counts ("for each {B} or {R} spent this way", Balduvian Fallen).
+     * Under a [Gate.MayPay] the payer picks which sources to tap, and generic mana is paid with
+     * these colors first wherever the engine picks: from floating mana, on auto-pay, or for a
+     * source that makes several colors.
+     */
+    val rewardedColors: Set<com.wingedsheep.sdk.core.Color> = emptySet()
 ) : Effect {
+    init {
+        require(rewardedColors.size <= 2) { "PayDynamicManaCost rewards at most two colors" }
+    }
+
     override val description: String =
         if (costPerUnit == GENERIC_UNIT) "Pay {${amount.description}}"
         else "Pay $costPerUnit for each (${amount.description})"

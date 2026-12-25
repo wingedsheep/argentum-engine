@@ -62,8 +62,8 @@ class RakdosTheShowstopperScenarioTest : ScenarioTestBase() {
                         exempt.forEach { game.isOnBattlefield(it) shouldBe true }
                     }
                     withClue("seed $seed: exactly the tails were destroyed") {
-                        destroyed.size shouldBe flips.count { !it.won }
-                        eligible.count { !game.isOnBattlefield(it) } shouldBe flips.count { !it.won }
+                        destroyed.size shouldBe flips.count { !it.heads }
+                        eligible.count { !game.isOnBattlefield(it) } shouldBe flips.count { !it.heads }
                     }
                     withClue("seed $seed: every destruction comes after the last flip") {
                         val lastFlip = events.indexOfLast { it is CoinFlipEvent }

@@ -31,7 +31,7 @@ class MoltenSentryScenarioTest : ScenarioTestBase() {
 
     private val stateProjector = StateProjector()
 
-    /** Heads = the flip was won. Recorded off the emitted [CoinFlipEvent], not guessed. */
+    /** Which side came up. Recorded off the emitted [CoinFlipEvent], not guessed. */
     private data class Entry(val heads: Boolean, val power: Int?, val toughness: Int?, val keywords: Set<String>)
 
     private fun playSentry(seed: Long): Entry {
@@ -66,7 +66,7 @@ class MoltenSentryScenarioTest : ScenarioTestBase() {
             flips.size shouldBe 1
         }
         return Entry(
-            heads = flips.single().won,
+            heads = flips.single().heads,
             power = projected.getPower(sentry),
             toughness = projected.getToughness(sentry),
             keywords = projected.getKeywords(sentry),

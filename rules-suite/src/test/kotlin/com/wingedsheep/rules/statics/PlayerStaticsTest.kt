@@ -316,6 +316,38 @@ class PlayerStaticsTest : RulesTest({
             you.activates(other)
             listOf(you.pool.green, you.pool.white) shouldBe listOf(1, 1)
         }
+        fact("a single replacement mana replaces the whole event, even for the same color") {
+            opponent.controls(static(ReplaceLandManaColor(Filter.Land, ManaSymbol.B, singleMana = true)))
+            val double = you.controls(land { activatedAbility {
+                cost = Costs.Tap
+                manaAbility = true
+                effect = Effects.AddMana(Color.BLACK, 2)
+            } })
+            val mixed = you.controls(land { activatedAbility {
+                cost = Costs.Tap
+                manaAbility = true
+                effect = Effects.AddMana(Color.RED) then Effects.AddMana(Color.GREEN)
+            } })
+            you.activates(double)
+            you.pool.black shouldBe 1
+            you.activates(mixed)
+            you.pool.black shouldBe 2
+            you.floatingMana shouldBe 2
+        }
+        fact("a single replacement mana caps an amount that reads the chosen color") {
+            opponent.controls(static(ReplaceLandManaColor(Filter.Land, ManaSymbol.B, singleMana = true)))
+            you.controls(creature(1, 1, cost = "{G}{G}{G}"))
+            val shrine = you.controls(land { activatedAbility {
+                cost = Costs.Tap
+                manaAbility = true
+                effect = Effects.AddManaOfChoice(ManaColorSet.AnyColor, Amount.DevotionTo(emptyList(), ofChosenColor = true))
+            } })
+            you.canCast(you.holds(creature(1, 1, cost = "{B}"))) shouldBe true
+            you.canCast(you.holds(creature(1, 1, cost = "{B}{B}"))) shouldBe false
+            you.activates(shrine)
+            if (decision != null) chooseColor(Color.GREEN)
+            listOf(you.pool.black, you.floatingMana) shouldBe listOf(1, 1)
+        }
         fact("of another color, or less of it") {
             val tower = you.controls(land { activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddColorlessMana(3) } })
             val damping = opponent.controls(static(DampLandManaProduction))

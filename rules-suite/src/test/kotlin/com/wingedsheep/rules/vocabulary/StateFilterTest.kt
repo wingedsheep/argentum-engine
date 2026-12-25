@@ -49,6 +49,14 @@ class StateFilterTest : RulesTest({
             matching(It.HasCounter(CounterType.PLUS_ONE_PLUS_ONE, 2)) shouldBe setOf(grown)
             matching(It.HasCounter(CounterType.CHARGE, 2)) shouldBe emptySet()
         }
+        rule("614.17b", "which can have counters of a kind put on them") {
+            val bear = you.controls(creature(1, 1))
+            val sealed = you.controls(creature(1, 1) { flags(AbilityFlag.CANT_RECEIVE_COUNTERS) })
+            val pure = you.controls(creature(1, 1) { staticAbility { ability = CantReceiveCounters(GroupFilter.source()) } })
+            val able = matching(It.CanReceiveCounter(CounterType.PLUS_ONE_PLUS_ONE))
+            (bear in able) shouldBe true
+            able.none { it == sealed || it == pure } shouldBe true
+        }
         fact("face down or face up") {
             val hidden = you.casts(creature(5, 5, cost = "{6}") { keywordAbility(KeywordAbility.morph("{1}")) }, paying = "{3}") {
                 copy(castFaceDown = true)

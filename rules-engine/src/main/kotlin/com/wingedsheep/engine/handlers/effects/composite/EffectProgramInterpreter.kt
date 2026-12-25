@@ -313,6 +313,7 @@ class EffectProgramInterpreter(
             updatedSacrificedPermanents = context.sacrificedPermanents.drop(base.sacrificedPermanents.size),
             updatedDepartedPermanents = context.departedPermanents.drop(base.departedPermanents.size),
             updatedPermittedMoves = newPermits(base),
+            updatedManaPaid = context.pipeline.manaPaid,
         )
     }
 

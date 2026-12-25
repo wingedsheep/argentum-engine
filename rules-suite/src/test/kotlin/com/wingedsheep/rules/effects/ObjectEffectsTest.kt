@@ -92,6 +92,13 @@ class ObjectEffectsTest : RulesTest({
             opponent.does(back) { Effects.Destroy(it) }
             giant.controller shouldBe opponent
         }
+        rule("611.2a", "for good, even while already holding it until end of turn") {
+            val bear = opponent.controls(creature(2, 2))
+            you.does(bear) { Effects.GainControl(it, Duration.EndOfTurn) }
+            you.does(bear) { Effects.GainControl(it) }
+            advanceTo(Step.UPKEEP, opponent)
+            bear.controller shouldBe you
+        }
         rule("611.2b", "for as long as the Aura that brought it is attached") {
             you.controls(enchantment { triggeredAbility {
                 trigger = Triggers.a(Filter.Enchantment.withSubtype("Aura")).becomesAttached(Filter.Creature.opponentControls(), controller = Player.You)

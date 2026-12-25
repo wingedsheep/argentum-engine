@@ -34,6 +34,18 @@ class GroupTapGrantTimingAiTest : ScenarioTestBase() {
         .build()
 
     init {
+        test("a sacrifice for mana grant works on a tapped land but cannot use the opponent's land") {
+            val rain = cardRegistry.requireCard("Rain of Filth")
+            AiReadingAudit.read(rain).readFully shouldBe true
+            val intents = IntentCatalog.of(cardRegistry)
+            for (owner in listOf(1, 2)) {
+                val game = scenario().withPlayers().withCardOnBattlefield(owner, "Swamp", tapped = true).build()
+                ExpiringGrantWindow.castBuysNothing(
+                    game.state, game.player1Id, listOf(rain.script.spellEffect!!), emptyList(), intents,
+                ) shouldBe (owner == 2)
+            }
+        }
+
         test("Lightning Volley's group grant has a timing reading") {
             val volley = cardRegistry.requireCard("Lightning Volley")
             ExpiringGrantWindow.readsSpellActivationGrant(volley.script.spellEffect!!) shouldBe true

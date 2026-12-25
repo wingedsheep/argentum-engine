@@ -8,6 +8,7 @@ import com.wingedsheep.engine.state.components.battlefield.DamageDealtToCreature
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
+import com.wingedsheep.engine.state.components.stack.captureLastKnown
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
@@ -391,6 +392,9 @@ class DeathAndLeaveTriggerDetector(
                 if (Zone.BATTLEFIELD !in ability.activeZones) continue
 
                 val sourceFilter = trigger.sourceFilter
+                val host = if (ability.binding == TriggerBinding.ATTACHED) {
+                    state.getEntity(entry.entityId)?.get<AttachedToComponent>()?.targetId ?: continue
+                } else null
                 val fires = if (sourceFilter == null) {
                     // SELF shape (Soul Collector): the permanent bearing the trigger must itself have
                     // dealt damage to the dying creature this turn.
@@ -400,11 +404,7 @@ class DeathAndLeaveTriggerDetector(
                     // Equipment. Resolved here, at detection time — which is when the creature dies, and
                     // the Scythe's own ruling says the Equipment must be attached *then*, not when the
                     // damage was dealt. An unattached Equipment simply never fires.
-                    val damagingSourceId = if (ability.binding == TriggerBinding.ATTACHED) {
-                        state.getEntity(entry.entityId)?.get<AttachedToComponent>()?.targetId ?: continue
-                    } else {
-                        entry.entityId
-                    }
+                    val damagingSourceId = host ?: entry.entityId
                     val container = state.getEntity(damagingSourceId) ?: continue
                     val damageTracking = container.get<DamageDealtToCreaturesThisTurnComponent>() ?: continue
                     dyingEntityId in damageTracking.creatureIds
@@ -443,13 +443,19 @@ class DeathAndLeaveTriggerDetector(
                     )
                 ) continue
 
+                // The dying object is the triggering entity. Preserve the damage source separately
+                // so moving the Aura in response cannot redirect the counter to a different host.
+                val context = TriggerContext.fromEvent(event)
                 triggers.add(
                     PendingTrigger(
                         ability = ability,
                         sourceId = entry.entityId,
                         sourceName = entry.cardComponent.name,
                         controllerId = entry.controllerId,
-                        triggerContext = TriggerContext.fromEvent(event)
+                        triggerContext = if (host == null) context else context.copy(
+                            damageSourceId = host,
+                            damageSourceSnapshot = captureLastKnown(state, host)
+                        )
                     )
                 )
             }

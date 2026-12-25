@@ -3,6 +3,7 @@
 package com.wingedsheep.engine.handlers
 
 import com.wingedsheep.engine.core.EffectResult
+import com.wingedsheep.engine.mechanics.mana.SpentMana
 import com.wingedsheep.engine.state.components.stack.EntitySnapshot
 import com.wingedsheep.sdk.model.EntityId
 import kotlinx.serialization.EncodeDefault
@@ -25,10 +26,11 @@ data class PipelineOutputs(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val sacrificed: List<EntitySnapshot> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val departed: List<EntitySnapshot> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val permits: List<PermittedObjectMove> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val manaPaid: SpentMana? = null,
 ) {
     fun isEmpty(): Boolean = collections.isEmpty() && subtypeGroups.isEmpty() && numbers.isEmpty() &&
         chosenValues.isEmpty() && stringLists.isEmpty() && sacrificed.isEmpty() && departed.isEmpty() &&
-        permits.isEmpty()
+        permits.isEmpty() && manaPaid == null
 
     companion object {
         /**
@@ -44,6 +46,7 @@ data class PipelineOutputs(
             sacrificed = context.sacrificedPermanents,
             departed = context.departedPermanents,
             permits = context.objectReferences.permittedMoves,
+            manaPaid = context.pipeline.manaPaid,
         )
 
         /**
@@ -60,6 +63,7 @@ data class PipelineOutputs(
             sacrificed = context.sacrificedPermanents.drop(base.sacrificedPermanents.size),
             departed = context.departedPermanents.drop(base.departedPermanents.size),
             permits = context.objectReferences.permittedMoves.drop(base.objectReferences.permittedMoves.size),
+            manaPaid = context.pipeline.manaPaid.takeIf { it != base.pipeline.manaPaid },
         )
 
         private fun <V> changed(base: Map<String, V>, now: Map<String, V>): Map<String, V> =
@@ -78,6 +82,7 @@ val EffectResult.pipelineOutputs: PipelineOutputs
         sacrificed = updatedSacrificedPermanents,
         departed = updatedDepartedPermanents,
         permits = updatedPermittedMoves,
+        manaPaid = updatedManaPaid,
     )
 
 /**
@@ -119,6 +124,7 @@ fun EffectContext.mergeOutputs(outputs: PipelineOutputs, dedupSnapshots: Boolean
             storedNumbers = pipeline.storedNumbers + outputs.numbers,
             chosenValues = pipeline.chosenValues + outputs.chosenValues,
             storedStringLists = pipeline.storedStringLists + outputs.stringLists,
+            manaPaid = outputs.manaPaid ?: pipeline.manaPaid,
         ),
     )
 }

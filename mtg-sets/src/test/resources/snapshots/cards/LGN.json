@@ -3247,7 +3247,8 @@
                             "type": "ForceSacrifice",
                             "filter": "creature",
                             "target": "Controller"
-                        }
+                        },
+                        "hasWinner": false
                     }
                 }
             }

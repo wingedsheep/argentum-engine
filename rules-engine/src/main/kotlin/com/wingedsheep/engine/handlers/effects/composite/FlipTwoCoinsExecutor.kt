@@ -42,6 +42,7 @@ class FlipTwoCoinsExecutor(
             count = 2,
             sourceId = context.sourceId,
             cardRegistry = cardRegistry,
+            hasWinner = false,
         )
 
         return when (resolution) {
