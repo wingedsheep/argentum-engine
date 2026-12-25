@@ -929,6 +929,7 @@ Antler Skulkin
 Anurid Barkripper
 Anurid Brushhopper
 Anurid Murkdiver
+Anurid Scavenger
 Anurid Swarmsnapper
 Anvil of Bogardan
 Anvilwrought Raptor
@@ -980,6 +981,7 @@ Approach of the Second Sun
 April O'Neil, Hacktivist
 April O'Neil, Kunoichi Trainee
 April, Reporter of the Weird
+Aquamoeba
 Aquamorph Entity
 Aquastrand Spider
 Aquatic Alchemist
@@ -3706,9 +3708,11 @@ Carrion Grub
 Carrion Howler
 Carrion Imp
 Carrion Locust
+Carrion Rats
 Carrion Screecher
 Carrion Thrash
 Carrion Wall
+Carrion Wurm
 Carrionette
 Carrot Cake
 Cartel Aristocrat
@@ -3910,16 +3914,20 @@ Centaur Vinecrasher
 Centaur's Herald
 Center Soul
 Central Elevator // Promising Stairs
+Cephalid Aristocrat
 Cephalid Broker
 Cephalid Coliseum
 Cephalid Constable
 Cephalid Facetaker
+Cephalid Illusionist
 Cephalid Inkmage
 Cephalid Inkshrouder
 Cephalid Looter
 Cephalid Pathmage
 Cephalid Retainer
 Cephalid Scout
+Cephalid Snitch
+Cephalid Vandal
 Cephalopod Sentry
 Cerebral Confiscation
 Cerebral Download
@@ -4906,6 +4914,7 @@ Coral Eel
 Coral Fighters
 Coral Helm
 Coral Merfolk
+Coral Net
 Coral Reef
 Coral Sword
 Coral Trickster
@@ -5121,6 +5130,7 @@ Crawling Infestation
 Crawling Sensation
 Crawlspace
 Crazed Armodon
+Crazed Firecat
 Crazed Goblin
 Crazed Skirge
 Creakwood Ghoul
@@ -6056,7 +6066,7 @@ Deflection
 Defossilize
 Deft Dismissal
 Deft Duelist
-Deftblade Elite	intent: ProvokeEffect; polarity: ProvokeEffect; timing: PreventDamageEffect
+Deftblade Elite	intent: ProvokeEffect; polarity: ProvokeEffect
 Defy Death
 Defy Gravity
 Dega Disciple
@@ -7281,7 +7291,7 @@ Ebonblade Reaper
 Ebondeath, Dracolich
 Ebony Charm
 Ebony Fly	intent: RollDiceEffect
-Ebony Horse	timing: PreventDamageEffect
+Ebony Horse
 Ebony Rhino
 Ebony Treefolk
 Eccentric Apprentice	polarity: SetCreatureSubtypesEffect
@@ -7580,7 +7590,7 @@ Elvish Reclaimer
 Elvish Refueler
 Elvish Regrower
 Elvish Rejuvenator
-Elvish Scout	timing: PreventDamageEffect
+Elvish Scout
 Elvish Scrapper
 Elvish Skysweeper
 Elvish Soultiller	intent: ChooseCreatureTypeEffect; intent: Pipeline(graveyard→library)
@@ -7860,6 +7870,7 @@ Epiphany at the Drownyard
 Epistolary Librarian
 Epitaph Golem
 Epochrasite
+Equal Treatment
 Equestrian Skill
 Equilibrium
 Equilibrium Adept
@@ -7963,7 +7974,7 @@ Essence Flux
 Essence Fracture
 Essence Harvest
 Essence Infusion
-Essence Leak	polarity: Aura>ConditionalStaticAbility
+Essence Leak
 Essence Pulse
 Essence Reliquary
 Essence Scatter
@@ -9076,6 +9087,7 @@ Flitterstep Eidolon
 Flitterwing Nuisance
 Flitting Guerrilla
 Flitwing, Lyev Detective
+Floating Shield
 Floating-Dream Zubera
 Flock Impostor
 Flockchaser Phantom	intent: GrantNextSpellKeywordEffect
@@ -10986,6 +10998,7 @@ Grotag Night-Runner
 Grotag Siege-Runner
 Grotag Thrasher
 Grotesque Demise
+Grotesque Hybrid
 Grotesque Mutation
 Grothama, All-Devouring	intent: EachPlayerDrawsForDamageDealtToSourceEffect
 Ground Assault
@@ -11130,6 +11143,7 @@ Gurmag Nightwatch
 Gurmag Rakshasa
 Gurmag Swiftwing
 Guru Pathik
+Gurzigost
 Gush
 Gust Walker
 Gust of Wind
@@ -11610,6 +11624,7 @@ Hell to Pay
 Hell's Caretaker
 Hell's Kitchen
 Hell's Thunder
+Hell-Bent Raider
 Hellcarver Demon
 Hellcat, Undying Vigilante
 Helldozer
@@ -12991,7 +13006,7 @@ It'll Quench Ya!
 It's Clobberin' Time!
 Itazura, Lingering Wick	intent: Pipeline(TopOfLibrary→exile); intent: SecretChoiceEffect
 Item Shopkeep
-Ith, High Arcanist	timing: PreventDamageEffect
+Ith, High Arcanist
 Ithilien Kingfisher
 Itzquinth, Firstborn of Gishath
 Ivora, Insatiable Heir
@@ -14271,6 +14286,7 @@ Last Caress
 Last Chance
 Last Gasp
 Last Kiss
+Last Laugh
 Last Light of Durin's Day
 Last March of the Ents
 Last Night Together
@@ -14757,6 +14773,7 @@ Llanowar Tribe
 Llanowar Vanguard
 Llanowar Visionary
 Llanowar Wastes
+Llawan, Cephalid Empress
 Lluwen, Exchange Student
 Lluwen, Imperfect Naturalist
 Lo and Li, Twin Tutors
@@ -14831,6 +14848,7 @@ Long-Forgotten Gohei
 Long-Range Sensor
 Long-Term Plans
 Longbow Archer
+Longhorn Firebeast
 Longhorn Sharpshooter
 Longshot Squad
 Longstalk Brawl
@@ -15585,7 +15603,7 @@ Master Warcraft
 Master of Arms
 Master of Barbs
 Master of Ceremonies
-Master of Cruelties	intent: GrantKeywordEffect
+Master of Cruelties
 Master of Dark Rites
 Master of Death
 Master of Diversion
@@ -15657,8 +15675,8 @@ Maze Glider
 Maze Rusher
 Maze Sentinel
 Maze Skullbomb
-Maze of Ith	timing: PreventDamageEffect
-Maze of Shadows	timing: PreventDamageEffect
+Maze of Ith
+Maze of Shadows
 Maze's End
 Maze's Mantle
 Mazemind Tome
@@ -16460,7 +16478,7 @@ Moonglove Winnower
 Moonhold
 Moonlace
 Moonlight Bargain
-Moonlight Geist	timing: PreventDamageEffect
+Moonlight Geist
 Moonlight Hunt
 Moonlit Lamenter
 Moonlit Meditation	polarity: Aura>(nothing on the host)
@@ -22261,6 +22279,7 @@ Shambling Remains
 Shambling Shell
 Shambling Strider
 Shambling Suit
+Shambling Swarm
 Shambling Vent
 Shameless Charlatan
 Shang-Chi and the Ten Rings
@@ -24197,6 +24216,7 @@ Sterling Keykeeper
 Sterling Supplier
 Stern Constable
 Stern Dismissal
+Stern Judge
 Stern Lesson
 Stern Marshal
 Stern Mentor
@@ -24458,6 +24478,8 @@ Strength from the Fallen
 Strength in Numbers
 Strength of Arms
 Strength of Cedars
+Strength of Isolation
+Strength of Lunacy
 Strength of Solidarity
 Strength of Unity
 Strength of Will	timing: GrantTriggeredAbilityEffect
@@ -24536,6 +24558,7 @@ Stun Sniper
 Stunning Shot
 Stunning Strike
 Stunted Growth
+Stupefying Touch
 Stupor
 Sturdy Hatchling
 Sturmgeist
@@ -26704,6 +26727,7 @@ Tranquil Landscape
 Tranquil Path
 Tranquil Thicket
 Tranquility
+Transcendence
 Transcendent Archaic
 Transcendent Dragon
 Transcendent Envoy
@@ -27479,7 +27503,7 @@ Urborg Justice
 Urborg Lhurgoyf
 Urborg Mindsucker
 Urborg Panther
-Urborg Phantom	timing: PreventDamageEffect
+Urborg Phantom
 Urborg Repossession
 Urborg Scavengers
 Urborg Shambler
@@ -29715,6 +29739,7 @@ Zombie Musher
 Zombie Ogre
 Zombie Outlander
 Zombie Scavengers
+Zombie Trailblazer
 Zombify
 Zoo Escapees
 Zookeeper Mechan
