@@ -47,18 +47,10 @@ val CarrionWurm = card("Carrion Wurm") {
     oracleText = "Whenever this creature attacks or blocks, any player may exile three cards from their graveyard. " +
         "If a player does, this creature assigns no combat damage this turn."
 
-    // "Attacks or blocks" is two triggers sharing one effect.
     triggeredAbility {
-        trigger = Triggers.self.attacks()
+        trigger = Triggers.or(Triggers.self.attacks(), Triggers.self.blocks())
         effect = anyPlayerMayExileToStopWurm
-        description = "Whenever this creature attacks, any player may exile three cards from their graveyard. " +
-            "If a player does, this creature assigns no combat damage this turn."
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.blocks()
-        effect = anyPlayerMayExileToStopWurm
-        description = "Whenever this creature blocks, any player may exile three cards from their graveyard. " +
+        description = "Whenever this creature attacks or blocks, any player may exile three cards from their graveyard. " +
             "If a player does, this creature assigns no combat damage this turn."
     }
 

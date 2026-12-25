@@ -5,9 +5,9 @@ import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.times
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GrantCantLoseGameFromLife
-import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 /**
  * Transcendence — Torment #20
@@ -38,7 +38,7 @@ val Transcendence = card("Transcendence") {
 
     triggeredAbility {
         trigger = Triggers.you.losesLife()
-        effect = Effects.GainLife(DynamicAmount.Multiply(DynamicAmounts.triggerLifeLost(), 2))
+        effect = Effects.GainLife(DynamicAmounts.triggerLifeLost() * 2)
     }
 
     metadata {

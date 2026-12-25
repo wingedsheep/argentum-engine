@@ -47,18 +47,10 @@ val CarrionRats = card("Carrion Rats") {
     oracleText = "Whenever this creature attacks or blocks, any player may exile a card from their graveyard. " +
         "If a player does, this creature assigns no combat damage this turn."
 
-    // "Attacks or blocks" is two triggers sharing one effect.
     triggeredAbility {
-        trigger = Triggers.self.attacks()
+        trigger = Triggers.or(Triggers.self.attacks(), Triggers.self.blocks())
         effect = anyPlayerMayExileToStopRats
-        description = "Whenever this creature attacks, any player may exile a card from their graveyard. " +
-            "If a player does, this creature assigns no combat damage this turn."
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.blocks()
-        effect = anyPlayerMayExileToStopRats
-        description = "Whenever this creature blocks, any player may exile a card from their graveyard. " +
+        description = "Whenever this creature attacks or blocks, any player may exile a card from their graveyard. " +
             "If a player does, this creature assigns no combat damage this turn."
     }
 
