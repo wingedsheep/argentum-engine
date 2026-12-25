@@ -2756,11 +2756,20 @@ object CardIntentAnalyzer {
     private fun handToBattlefieldTags(root: Effect): Set<IntentTag> {
         val leaves = readingLeaves(root)
         val fromHand = handOrTheirLibraryCards(leaves)
+        // Show and Tell collects each player's choice privately before a single simultaneous move.
+        // Only a loop including us, choosing from each player's own hand, also gives us a free play.
+        val shared = mutableMapOf<String, Boolean>()
+        for (loop in leaves.filterIsInstance<ForEachEffect>()) {
+            if (loop.collectCollections.isEmpty() || (loop.space as? IterationSpace.Players)?.players !in SYMMETRIC_PLAYERS) continue
+            val choices = handOrTheirLibraryCards(readingLeaves(loop.body), ownHandOnly = true)
+            for ((each, all) in loop.collectCollections) choices[each]?.let { shared[all] = it }
+        }
         return leaves.flatMapTo(HashSet()) { leaf ->
             val move = leaf as? MoveCollectionEffect ?: return@flatMapTo emptySet()
-            val landOnly = fromHand[move.from] ?: return@flatMapTo emptySet()
+            val cards = if (move.underOwnersControl) shared else fromHand
+            val landOnly = cards[move.from] ?: return@flatMapTo emptySet()
             val to = move.destination as? CardDestination.ToZone ?: return@flatMapTo emptySet()
-            if (move.faceDown != null || to.zone != Zone.BATTLEFIELD || to.player != Player.You || move.underOwnersControl) emptySet()
+            if (move.faceDown != null || to.zone != Zone.BATTLEFIELD || to.player != Player.You) emptySet()
             else setOf(if (landOnly) IntentTag.RAMP else IntentTag.FREE_SPELL)
         }
     }
@@ -2775,14 +2784,15 @@ object CardIntentAnalyzer {
      * (Dichotomancy) searches inside the loop and moves every find at once after it. A loop over
      * players is left alone: `you` in its body is each player in turn.
      */
-    private fun handOrTheirLibraryCards(leaves: List<Effect>): Map<String, Boolean> {
+    private fun handOrTheirLibraryCards(leaves: List<Effect>, ownHandOnly: Boolean = false): Map<String, Boolean> {
         val cards = HashMap<String, Boolean>()
         for (leaf in leaves) {
             if (leaf is ForEachEffect && leaf.collectCollections.isNotEmpty() && leaf.space !is IterationSpace.Players) {
-                val inner = handOrTheirLibraryCards(readingLeaves(leaf.body))
+                val inner = handOrTheirLibraryCards(readingLeaves(leaf.body), ownHandOnly)
                 for ((each, all) in leaf.collectCollections) inner[each]?.let { cards[all] = it }
             }
             val source = (leaf as? GatherCardsEffect)?.source as? CardSource.FromZone ?: continue
+            if (ownHandOnly && (source.zone != Zone.HAND || source.player != Player.You)) continue
             val hand = source.zone == Zone.HAND &&
                 (source.player == Player.You || source.player == Player.DefendingPlayer)
             val theirLibrary = source.zone == Zone.LIBRARY && source.player != Player.You
@@ -3676,6 +3686,16 @@ object CardIntentAnalyzer {
      * "Put a spore counter on each Fungus" beside "+1/+1 for each spore counter on it" (Thelon of
      * Havenwood) is the growth a +1/+1 counter on each of them would be.
      */
+    /** The same counter on either side can pay us in tokens when the bearer dies. */
+    internal fun rewardsMarkedDeath(source: CardDefinition, type: CounterType): Boolean =
+        source.script.triggeredAbilities.any { ability ->
+            val death = ability.trigger as? EventPattern.ZoneChangeEvent ?: return@any false
+            death.from == Zone.BATTLEFIELD && death.to == Zone.GRAVEYARD &&
+                death.filter.statePredicates.any { it is StatePredicate.HasCounter && it.counterType == type } &&
+                (ability.effect as? CreateTokenEffect)?.count ==
+                    com.wingedsheep.sdk.dsl.DynamicAmounts.countersOnTriggering(type)
+        }
+
     private fun markerCounterTags(source: CardDefinition?, leaves: List<Effect>, requirements: List<TargetRequirement>): Set<IntentTag> {
         if (source == null) return emptySet()
         val tags = HashSet<IntentTag>()
@@ -3700,6 +3720,7 @@ object CardIntentAnalyzer {
             }
             is AddCountersEffect -> {
                 if (!hitsAnotherPermanent(leaf.target)) continue
+                if (rewardsMarkedDeath(source, leaf.counterType)) tags += IntentTag.TOKEN_MAKER
                 if (!TargetPolarityAnalyzer.targetsOwnSide(leaf.target, requirements)) mark(leaf.counterType, wholeGroup = false)
                 if (!TargetPolarityAnalyzer.ownSideCanFill(leaf.target, requirements)) continue
                 // A static granting a keyword to our creatures with that marker makes placing
@@ -4288,6 +4309,20 @@ object CardIntentAnalyzer {
         // Shieldback, the Illusions): the source sacrificing itself is its drawback, never an answer.
         is SacrificeTargetEffect ->
             if (effect.target == EffectTarget.Self || sacrificesOwnAttachedHost(effect)) emptySet() else setOf(IntentTag.REMOVAL)
+        is GainControlByRankEffect -> setOf(IntentTag.CONTROL_TRANSFER)
+        is AnyPlayerMayPayEffect -> {
+            val price = (effect.cost as? PayCost.Atom)?.atom
+            if (price is CostAtom.Sacrifice && effect.consequence is MoveToZoneEffect &&
+                (effect.consequence as MoveToZoneEffect).target == EffectTarget.Self
+            ) setOf(IntentTag.SYMMETRIC_RULE) else emptySet()
+        }
+        is PayOrSufferEffect -> when {
+            isSelfSacrifice(effect.suffer) -> setOf(IntentTag.UPKEEP_TAX)
+            effect.player == EffectTarget.Controller && readingLeaves(effect.suffer).any {
+                it is MoveCollectionEffect && (it.destination as? CardDestination.ToZone)?.zone == Zone.HAND
+            } -> setOf(IntentTag.UPKEEP_TAX)
+            else -> emptySet()
+        }
         is GainControlEffect -> setOf(IntentTag.REMOVAL)
         // Passing each permanent around the table, undoing theft and lending an equipped creature
         // can all help us. Giving our own permanent away for good is usually a price.
@@ -4664,6 +4699,8 @@ object CardIntentAnalyzer {
         // Shutting off regeneration lets lethal combat damage stick. It does not kill on its own.
         is CantBeRegeneratedEffect -> setOf(IntentTag.COMBAT_ENHANCEMENT)
         is AddCardTypeEffect -> when {
+            // A sleeping enchantment can put itself out of reach of creature removal.
+            effect.cardType == "ENCHANTMENT" && effect.target == EffectTarget.Self -> setOf(IntentTag.PROTECTION)
             effect.cardType == "SNOW" -> setOf(IntentTag.RECOLOR)
             // Animating a Vehicle gives us its printed body for combat without paying crew.
             effect.cardType.equals("Creature", ignoreCase = true) && hitsAnotherPermanent(effect.target) ->
@@ -4745,6 +4782,8 @@ object CardIntentAnalyzer {
             val ability = effect.ability
             val grant = (ability as? ConditionalStaticAbility)?.ability ?: ability
             if (grant is com.wingedsheep.sdk.scripting.RemoveCardType && grant.cardType == "SNOW") setOf(IntentTag.RECOLOR)
+            else if (grant is com.wingedsheep.sdk.scripting.CantAttackUnless && effect.target == EffectTarget.Self)
+                setOf(IntentTag.COMBAT_RESTRICTION)
             else if (grant is com.wingedsheep.sdk.scripting.CreaturesDamagedBySourceAreDoomed && grant.cantBeRegenerated)
                 setOf(IntentTag.COMBAT_ENHANCEMENT)
             // Removing a keyword from the creature that receives the static is the same loss
@@ -5168,6 +5207,7 @@ object CardIntentAnalyzer {
                             unpaid.destination == Zone.GRAVEYARD)
                     } == true
                 }) add(IntentTag.UPKEEP_TAX)
+            if (sacrificeUnlessPaid(effect.ability)) add(IntentTag.UPKEEP_TAX)
             if (returnsItselfWhenItLeaves(effect.ability)) add(IntentTag.PROTECTION)
             val ability = effect.ability
             val granted = analyzeEffect(ability.effect, ability.allTargetRequirements).tags
@@ -6011,6 +6051,7 @@ object CardIntentAnalyzer {
         if (effect !is ForEachEffect) return emptyList()
         val visited = when (val space = effect.space) {
             IterationSpace.Targets -> EffectTarget.ContextTarget(0)
+            is IterationSpace.TargetsOf -> EffectTarget.IterationEntity
             is IterationSpace.Collection -> EffectTarget.IterationEntity.takeIf { space.collection in chosenCollections }
             else -> null
         } ?: return emptyList()
@@ -6527,7 +6568,9 @@ object CardIntentAnalyzer {
         // "LEVEL 6+ … whenever this creature attacks, it deals 6 damage to each creature defending
         // player controls" is the sweeper the same trigger printed on Swathcutter Giant reads as.
         is GrantTriggeredAbility ->
-            if (static.filter.scope == Scope.AttachedTo && taxesItsHolder(static.ability) &&
+            if (static.filter.scope == Scope.AttachedTo && sacrificeUnlessPaid(static.ability))
+                setOf(IntentTag.NEUTRALIZE, IntentTag.UPKEEP_TAX)
+            else if (static.filter.scope == Scope.AttachedTo && taxesItsHolder(static.ability) &&
                 EffectWalker.leaves(static.ability.effect).any { it is GatedEffect && it.gate is Gate.MayPay }
             ) setOf(IntentTag.NEUTRALIZE)
             else if (static.filter.scope == Scope.Self)
@@ -6652,6 +6695,7 @@ object CardIntentAnalyzer {
         // softer form of Moat's lock, a shield all the same.
         is AttackTax -> setOf(IntentTag.PROTECTION)
         is CantBlock -> when {
+            static.filter == GroupFilter.AllCreatures -> setOf(IntentTag.SYMMETRIC_RULE, IntentTag.EVASION_GRANT)
             static.filter.scope == Scope.Self -> setOf(IntentTag.COMBAT_RESTRICTION)
             static.filter.scope == Scope.Battlefield && opponentsOnly(static.filter.baseFilter.controllerPredicate) ->
                 setOf(IntentTag.EVASION_GRANT)
@@ -7303,6 +7347,11 @@ object CardIntentAnalyzer {
         override fun composite(parts: List<Boolean>): Boolean = parts.any { it }
         override fun conditional(thenValue: Boolean, elseValue: Boolean?): Boolean = false
         override fun may(thenValue: Boolean): Boolean = thenValue
+    }
+
+    internal fun sacrificeUnlessPaid(ability: TriggeredAbility): Boolean {
+        val tax = ability.effect as? PayOrSufferEffect ?: return false
+        return tax.player == EffectTarget.Controller && isSelfSacrifice(tax.suffer)
     }
 
     private fun isSelfSacrifice(leaf: Effect): Boolean =

@@ -1092,11 +1092,19 @@ object TargetPolarityAnalyzer {
             // "Untap up to two target creatures and up to two target lands" (Nissa, Genesis Mage)
             // gathers every chosen target and taps or untaps the lot: each object slot gets what the
             // single-target [TapUntapEffect] gives its one — an untap helps, a tap hurts.
-            if (leaf is TapUntapCollectionEffect && !leaf.tap) {
+            if (leaf is TapUntapCollectionEffect) {
                 for (gather in targetLeaves(effect).filterIsInstance<GatherCardsEffect>()) {
-                    val lands = gather.source as? CardSource.BattlefieldMatching ?: continue
-                    if (leaf.collectionName == gather.storeAs && lands.group.baseFilter == GameObjectFilter.BasicLand) {
-                        playerSlotOf(lands.player, requirements)?.let { perSlot[it] += TargetPolarity.BENEFICIAL }
+                    val permanents = gather.source as? CardSource.BattlefieldMatching ?: continue
+                    if (leaf.collectionName != gather.storeAs) continue
+                    playerSlotOf(permanents.player, requirements)?.let {
+                        // The caster can choose either direction for this group (Turnabout).
+                        val flexible = targetLeaves(effect).filterIsInstance<TapUntapCollectionEffect>()
+                            .any { other -> other.collectionName == leaf.collectionName && other.tap != leaf.tap }
+                        perSlot[it] += when {
+                            flexible -> TargetPolarity.FLEXIBLE
+                            leaf.tap -> TargetPolarity.HARMFUL
+                            else -> TargetPolarity.BENEFICIAL
+                        }
                     }
                 }
             }
@@ -3569,6 +3577,8 @@ object TargetPolarityAnalyzer {
                 val shielded = pinnedTargetLockSlot(leaf.ability)
                 when {
                     leaf.ability is AdditionalSourceTriggers -> leaf.target to TargetPolarity.BENEFICIAL
+                    leaf.ability is com.wingedsheep.sdk.scripting.AssignCombatDamageAsUnblocked ->
+                        leaf.target to TargetPolarity.BENEFICIAL
                     leaf.ability is CantBeBlockedIfDefenderControls -> leaf.target to TargetPolarity.BENEFICIAL
                     leaf.ability is RemoveCardType -> leaf.target to TargetPolarity.FLEXIBLE
                     shielded != null -> shielded to TargetPolarity.BENEFICIAL
@@ -3846,6 +3856,7 @@ object TargetPolarityAnalyzer {
      */
     internal fun markerCounterPolarity(source: CardDefinition?, type: CounterType, definitions: CardLookup): TargetPolarity? {
         if (source == null) return null
+        if (CardIntentAnalyzer.rewardsMarkedDeath(source, type)) return TargetPolarity.FLEXIBLE
         val readings = source.script.activatedAbilities.flatMap { ability ->
             val reqs = ability.targetRequirements
             val keyed = reqs.indices.filter { slot ->
@@ -4683,6 +4694,7 @@ object TargetPolarityAnalyzer {
     internal fun grantedTriggerPolarity(ability: TriggeredAbility): TargetPolarity =
         // A granted upkeep payment with sacrifice as the alternative taxes the host.
         if (CardIntentAnalyzer.deathRewardsOpponents(ability).isNotEmpty()) TargetPolarity.HARMFUL
+        else if (CardIntentAnalyzer.sacrificeUnlessPaid(ability)) TargetPolarity.HARMFUL
         else if (replacesGrantedHost(ability.effect)) TargetPolarity.FLEXIBLE
         else if (EffectWalker.leaves(ability.effect).filterIsInstance<GatedEffect>().any {
                 it.gate is Gate.MayPay && when (val unpaid = it.otherwise) {
@@ -5313,6 +5325,14 @@ object TargetPolarityAnalyzer {
         }
         return EffectWalker.payoffLeaves(ability.effect).mapNotNull { leaf ->
             when (leaf) {
+                // The enchanted attacker forces the player it hit to sacrifice (Destructive Urge).
+                is ForceSacrificeEffect -> TargetPolarity.BENEFICIAL.takeIf {
+                    dealsDamage && leaf.target == THAT_PLAYER
+                }
+                is MoveToZoneEffect -> TargetPolarity.BENEFICIAL.takeIf {
+                    dealsDamage && leaf.target == EffectTarget.TriggeringEntity &&
+                        leaf.destination == Zone.GRAVEYARD && leaf.byDestruction
+                }
                 is LoseLifeEffect -> TargetPolarity.HARMFUL.takeIf { hostController(leaf.target) }
                 is DealDamageEffect -> TargetPolarity.HARMFUL.takeIf { hostController(leaf.target) }
                 is GainLifeEffect -> TargetPolarity.BENEFICIAL.takeIf {

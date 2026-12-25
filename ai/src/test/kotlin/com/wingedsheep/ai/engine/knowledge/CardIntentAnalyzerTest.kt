@@ -41,6 +41,49 @@ class CardIntentAnalyzerTest : ScenarioTestBase() {
     )
 
     init {
+        test("a choice between tapping and untapping a player's permanents can target either player") {
+            TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard("Turnabout")) shouldBe
+                listOf(TargetPolarity.FLEXIBLE)
+        }
+
+        test("the mana value tax makes an Aura hostile") {
+            TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard("Pendrell Flux")) shouldBe
+                listOf(TargetPolarity.HARMFUL)
+        }
+
+        test("a counter that pays us on death can mark either side") {
+            intentOf("Sporogenesis").tags shouldContain IntentTag.TOKEN_MAKER
+            val source = cardRegistry.requireCard("Sporogenesis")
+            TargetPolarityAnalyzer.markerCounterPolarity(
+                source, com.wingedsheep.sdk.core.CounterType.FUNGUS, TargetPolarityAnalyzer.NO_DEFINITIONS
+            ) shouldBe TargetPolarity.FLEXIBLE
+        }
+
+        test("read the combat and upkeep costs of changing creature types") {
+            intentOf("Veiled Apparition").tags shouldContain IntentTag.UPKEEP_TAX
+            intentOf("Veiled Serpent").tags shouldContain IntentTag.COMBAT_RESTRICTION
+            intentOf("Opal Acrolith").tags shouldContain IntentTag.PROTECTION
+        }
+
+        test("an expiring pump to a named group of targets is a combat trick") {
+            intentOf("Symbiosis").tags shouldContain IntentTag.COMBAT_TRICK
+        }
+
+        test("read a transfer to the player with the most life") {
+            intentOf("Wild Dogs").tags shouldContain IntentTag.CONTROL_TRANSFER
+        }
+
+        test("a simultaneous put from hand includes our own free play") {
+            intentOf("Show and Tell").tags shouldContain IntentTag.FREE_SPELL
+        }
+
+        test("Auras that punish what the host hits belong on our creatures") {
+            for (name in listOf("Destructive Urge", "Venomous Fangs")) {
+                TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard(name)) shouldBe
+                    listOf(TargetPolarity.BENEFICIAL)
+            }
+        }
+
         test("Cannibalize removes one creature but can profitably target either side") {
             intentOf("Cannibalize").tags shouldContain IntentTag.REMOVAL
             TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard("Cannibalize")) shouldBe

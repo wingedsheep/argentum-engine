@@ -531,7 +531,8 @@ object AiReadingAudit {
                             // the spell's own targets ("prevent all damage one or two target creatures
                             // would deal this turn", Soul Parry; Feint): the single-target silence run
                             // once per target, so it needs no hold either.
-                            (leaf is ForEachEffect && (leaf.space is IterationSpace.Players || leaf.space == IterationSpace.Targets) &&
+                            (leaf is ForEachEffect && (leaf.space is IterationSpace.Players ||
+                                leaf.space == IterationSpace.Targets || leaf.space is IterationSpace.TargetsOf) &&
                                 EffectWalker.leaves(leaf.body).let { body ->
                                     // Energy Arc untaps each recipient too. Both the untap and any
                                     // damage prevented are reflected on the simulated board.
