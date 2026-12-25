@@ -745,7 +745,8 @@ object DamageUtils {
             return gainLife(state, playerId, gain, predicateEvaluator = predicateEvaluator)
         }
         val (written, newLife) = writeLifeReduction(state, playerId, currentLife, GameLimits.subClamped(currentLife, lossAmount), predicateEvaluator)
-        if (newLife == currentLife && lossAmount > 0) return written to null
+        // A loss of zero cannot consume the first loss of the turn, or enable spectacle.
+        if (newLife == currentLife) return written to null
         val firstLoss = isFirstLifeLossThisTurn(written, playerId)
         val newState = markLifeLostThisTurn(written, playerId, currentLife - newLife)
         return newState to LifeChangedEvent(playerId, currentLife, newLife, reason, firstLoss)

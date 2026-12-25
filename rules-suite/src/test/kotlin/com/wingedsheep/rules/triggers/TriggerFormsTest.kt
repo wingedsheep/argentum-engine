@@ -155,8 +155,12 @@ class TriggerFormsTest : RulesTest({
         fires("the first time each turn you gain life", Triggers.you.gainsLife(firstTimeEachTurn = true)) {
             repeat(2) { you.does(gainLife()) }
         }
-        fires("the first time each turn you lose life", Triggers.you.losesLife(firstTimeEachTurn = true)) {
-            repeat(2) { you.does(Effects.LoseLife(1, EffectTarget.Controller)) }
+        fact("losing zero life leaves the first loss of the turn available") {
+            you.controls(enchantment { countsEach(Triggers.you.losesLife(firstTimeEachTurn = true)) })
+            for ((loss, triggers) in listOf(0 to 0, 1 to 1, 1 to 1)) {
+                you.does(Effects.LoseLife(loss, EffectTarget.Controller))
+                you.counters(CounterType.ENERGY) shouldBe triggers
+            }
         }
         for ((words, trigger) in mapOf("gain" to Triggers.you.gainsLife(), "lose" to Triggers.you.losesLife())) {
             rule("119.5", "you $words life by having your life total set") {
