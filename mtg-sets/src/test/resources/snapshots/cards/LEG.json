@@ -4948,8 +4948,8 @@
         ],
         "replacementEffects": [
             {
-                "type": "CapDamage",
-                "maxAmount": 2,
+                "type": "SetDamageAmount",
+                "amount": 2,
                 "appliesTo": {
                     "type": "DamageEvent",
                     "recipient": {
@@ -4966,6 +4966,10 @@
                                 ]
                             }
                         ]
+                    },
+                    "amount": {
+                        "type": "AmountAtLeast",
+                        "value": 3
                     }
                 }
             }

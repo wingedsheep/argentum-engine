@@ -70,13 +70,14 @@ class CommanderDamageBlockTest : ScenarioTestBase() {
      * The AI (seat 1, 25 life) holds one Grizzly Bears against the opponent's tapped commander
      * (Eshki Dragonclaw 6/6, trample) that has already dealt it [priorCommanderDamage] of 16.
      */
-    private fun attacksWithBears(priorCommanderDamage: Int): Boolean {
+    private fun attacksWithBears(priorCommanderDamage: Int, life: Int = 25, shield: String? = null): Boolean {
         val game = scenario().withRngSeed(20261029L).withPlayers()
             .withFormat(Format.Commander(commanderDamageThreshold = 16, deckSize = 60, startingLife = 25))
             .withCardOnBattlefield(1, "Grizzly Bears")
             .withCardOnBattlefield(2, "Eshki Dragonclaw", tapped = true)
-            .withLifeTotal(1, 25)
+            .withLifeTotal(1, life)
             .withLifeTotal(2, 20)
+            .let { if (shield != null) it.withCardOnBattlefield(1, shield) else it }
             .build()
         val eshki = game.findPermanents("Eshki Dragonclaw").single()
         game.state = game.state
@@ -104,6 +105,10 @@ class CommanderDamageBlockTest : ScenarioTestBase() {
 
         test("crack-back: with no commander damage taken, the free attack goes in") {
             attacksWithBears(priorCommanderDamage = 0) shouldBe true
+        }
+
+        test("crack-back: a permanent that keeps us in at 0 life doesn't stop the commander's count") {
+            attacksWithBears(priorCommanderDamage = 10, life = 15, shield = "Transcendence") shouldBe false
         }
 
         test("with no commander damage taken, 6 from 17 life is no reason to chump") {

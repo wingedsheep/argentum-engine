@@ -2,8 +2,9 @@ package com.wingedsheep.mtg.sets.definitions.inv.cards
 
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.CapDamage
 import com.wingedsheep.sdk.scripting.EventPattern
+import com.wingedsheep.sdk.scripting.SetDamageAmount
+import com.wingedsheep.sdk.scripting.events.AmountFilter
 import com.wingedsheep.sdk.scripting.events.Recipient
 
 /**
@@ -12,10 +13,6 @@ import com.wingedsheep.sdk.scripting.events.Recipient
  * Enchantment
  * If a source would deal 4 or more damage to a permanent or player, that source deals 3
  * damage to that permanent or player instead.
- *
- * Invasion engine gap #7: capping (clamp to a maximum) is neither prevention (subtract) nor
- * modification (add), so it uses the new [CapDamage] replacement. `maxAmount = 3` reproduces
- * "4 or more → 3" exactly — amounts of 3 or less are already below the cap and unchanged.
  */
 val DivinePresence = card("Divine Presence") {
     manaCost = "{2}{W}"
@@ -24,9 +21,9 @@ val DivinePresence = card("Divine Presence") {
     oracleText = "If a source would deal 4 or more damage to a permanent or player, that source deals 3 damage to that permanent or player instead."
 
     replacementEffect(
-        CapDamage(
-            maxAmount = 3,
-            appliesTo = EventPattern.DamageEvent(recipient = Recipient.Any)
+        SetDamageAmount(
+            amount = 3,
+            appliesTo = EventPattern.DamageEvent(recipient = Recipient.Any, amount = AmountFilter.AtLeast(4))
         )
     )
 

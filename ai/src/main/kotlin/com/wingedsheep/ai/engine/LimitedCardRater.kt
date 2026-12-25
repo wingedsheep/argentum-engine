@@ -252,6 +252,9 @@ object LimitedCardRater {
     /** What a creature loses when it is sacrificed at the end of the turn it arrives. */
     private const val FLEETING_BODY_PENALTY = -1.0
 
+    /** What an "or sacrifice it" payment every upkeep costs — as much as one per attack ([CantAttackUnlessPermanentCost]). */
+    private const val UPKEEP_RENT_PENALTY = -0.5
+
     /** Heuristic base rating of a planeswalker, before its loyalty abilities and rarity. */
     private const val PLANESWALKER_BASE = 3.0
 
@@ -268,6 +271,7 @@ object LimitedCardRater {
         rating += selfDiscountBonus(card)
         rating += sorceryPumpPenalty(card)
         rating += fleetingBodyPenalty(card)
+        rating += upkeepRentPenalty(card)
         return rating.coerceIn(0.0, 5.0)
     }
 
@@ -326,6 +330,9 @@ object LimitedCardRater {
         fleetingBodyPenalty(card).takeIf { it != 0.0 }?.let {
             add(Term("Fleeting body", it, "sacrificed at the end step, so it attacks once and never blocks"))
         }
+        upkeepRentPenalty(card).takeIf { it != 0.0 }?.let {
+            add(Term("Upkeep cost", it, "sacrificed unless its controller pays every upkeep"))
+        }
     }
 
     /**
@@ -342,6 +349,22 @@ object LimitedCardRater {
                     (trigger.effect as? SacrificeTargetEffect)?.target == EffectTarget.Self)
         }
         return if (leaves) FLEETING_BODY_PENALTY else 0.0
+    }
+
+    /**
+     * "At the beginning of your upkeep, sacrifice this creature unless you …" (Gurzigost, Anurid
+     * Scavenger): a body kept only while the payments last, which the base prices as if it were free.
+     * Echo asks once and carries its own condition, so it doesn't qualify.
+     */
+    private fun upkeepRentPenalty(card: CardDefinition): Double {
+        if (!card.typeLine.isCreature || Keyword.ECHO in card.keywords) return 0.0
+        val rented = card.script.triggeredAbilities.any { trigger ->
+            val step = trigger.trigger as? EventPattern.StepEvent
+            step?.step == Step.UPKEEP && step.player == com.wingedsheep.sdk.scripting.references.Player.You && !step.firstUpkeepOfGame &&
+                trigger.interveningIf == null && Zone.BATTLEFIELD in trigger.activeZones &&
+                CardIntentAnalyzer.sacrificesUnlessPaid(trigger.effect)
+        }
+        return if (rented) UPKEEP_RENT_PENALTY else 0.0
     }
 
     /**
@@ -1154,7 +1177,12 @@ object LimitedCardRater {
             is AdaptEffect -> 0.4
 
             // Keyword grants
-            is GrantKeywordEffect -> 0.2
+            // One that only hurts its own source ("this creature assigns no combat damage this turn",
+            // Carrion Wurm) is the card's drawback, not a bonus.
+            is GrantKeywordEffect ->
+                if (effect.target == EffectTarget.Self &&
+                    TargetPolarityAnalyzer.keywordPolarity(effect.keyword) == com.wingedsheep.ai.engine.knowledge.TargetPolarity.HARMFUL
+                ) -0.2 else 0.2
             is ReselectAttackDefenderEffect -> 0.2
 
             // Control effects — premium

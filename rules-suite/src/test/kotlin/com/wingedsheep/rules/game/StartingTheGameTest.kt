@@ -93,6 +93,16 @@ class StartingTheGameTest : RulesTest({
             advanceTo(Step.PRECOMBAT_MAIN)
             you.life shouldBe 26
         }
+        rule("609.3", "one revealed for something that can't be done does nothing, and the game goes on", openingHands = true) {
+            val card = you.holds(artifact { revealFromOpeningHand(Effects.GrantKeyword(Keyword.FLYING, EffectTarget.Self)) })
+            opponent.holds(leyline)
+            keeps(you, opponent)
+            yes()
+            decision!!.playerId shouldBe opponent.id
+            no()
+            card.zone shouldBe Zone.HAND
+            advanceTo(Step.PRECOMBAT_MAIN)
+        }
     }
 
     section("The first turn") {

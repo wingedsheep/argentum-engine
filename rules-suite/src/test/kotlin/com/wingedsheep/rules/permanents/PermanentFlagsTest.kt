@@ -71,6 +71,39 @@ class PermanentFlagsTest : RulesTest({
             combatDamage()
             opponent.life shouldBe 20
         }
+        rule("113.12", "assigning no combat damage this turn isn't an ability, so losing all abilities before or after changes nothing") {
+            val (before, after) = List(2) { you.controls(bear) }
+            you.does(before) { Effects.RemoveAllAbilities(it) }
+            for (it in listOf(before, after)) you.does(it) { t -> Effects.GrantKeyword(AbilityFlag.ASSIGNS_NO_COMBAT_DAMAGE, t) }
+            you.does(after) { Effects.RemoveAllAbilities(it) }
+            attack(before, after)
+            combatDamage()
+            opponent.life shouldBe 20
+        }
+        rule("113.11", "assigning no combat damage this turn isn't an ability it could be unable to have") {
+            you.controls(static(RemoveKeywordStatic(AbilityFlag.ASSIGNS_NO_COMBAT_DAMAGE.name, Group(Filter.Creature), cantHaveOrGain = true)))
+            val idler = you.controls(bear)
+            you.does(idler) { Effects.GrantKeyword(AbilityFlag.ASSIGNS_NO_COMBAT_DAMAGE, it) }
+            attack(idler)
+            combatDamage()
+            opponent.life shouldBe 20
+        }
+        rule("113.10", "its own text saying it assigns no combat damage is lost with its abilities") {
+            val dove = you.controls(flagged(AbilityFlag.ASSIGNS_NO_COMBAT_DAMAGE))
+            you.does(dove) { Effects.RemoveAllAbilities(it) }
+            attack(dove)
+            combatDamage()
+            opponent.life shouldBe 18
+        }
+        rule("611.2a", "assigns combat damage again once the turn it assigned none is over") {
+            val idler = you.controls(bear)
+            you.does(idler) { Effects.GrantKeyword(AbilityFlag.ASSIGNS_NO_COMBAT_DAMAGE, it) }
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            advanceTo(Step.PRECOMBAT_MAIN, whose = you)
+            attack(idler)
+            combatDamage()
+            opponent.life shouldBe 18
+        }
         rule("510.1a", "assigns damage equal to its toughness, or to its power without the sign") {
             attack(
                 you.controls(flagged(AbilityFlag.ASSIGNS_COMBAT_DAMAGE_AS_TOUGHNESS, 0, 4)),

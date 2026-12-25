@@ -88,7 +88,7 @@ object CombatSeed {
         val validAttackers = defenderOf.keys.toList()
         if (validAttackers.isEmpty()) return AttackSeed(emptyMap(), opponentId, lethal = false)
 
-        val opponentLife = if (opponentId in state.turnOrder) state.lifeTotal(opponentId) else 20
+        val opponentLife = if (opponentId in state.turnOrder) LifeDifferential.expendableLife(state, opponentId) else 20
         val opponentCreatures = CombatMath.getOpponentUntappedCreatures(state, projected, opponentId)
         val blockersBySeat = mutableMapOf(opponentId to opponentCreatures)
         // The untapped creatures that could block [attacker] — those of the seat it attacks.
@@ -460,7 +460,7 @@ object CombatSeed {
      * or with one of our commanders' damage.
      */
     private fun canKill(state: GameState, projected: ProjectedState, legalAction: LegalAction, seat: EntityId): Boolean {
-        val life = state.lifeTotal(seat)
+        val life = LifeDifferential.expendableLife(state, seat)
         val reach = legalAction.validAttackers.orEmpty().filter { seat in legalAction.attackTargetsFor(it) }.let { reach ->
             // A creature that can only attack alone (Master of Cruelties) adds nothing to an alpha strike.
             val lone = legalAction.loneAttackers.orEmpty()

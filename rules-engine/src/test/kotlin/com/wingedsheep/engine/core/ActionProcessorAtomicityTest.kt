@@ -21,9 +21,7 @@ import io.kotest.matchers.types.shouldBeSameInstanceAs
 class ActionProcessorAtomicityTest : ScenarioTestBase() {
     init {
         test("a later nested continuation error rejects the whole submitted decision") {
-            val (game, decision) = gameAwaitingDividedDamage(
-                then = Effects.GainLife(1, EffectTarget.ContextTarget(0))
-            )
+            val (game, decision) = gameAwaitingDividedDamage(then = null)
             val preActionState = game.state
 
             val processed = actionProcessor.process(
@@ -38,9 +36,9 @@ class ActionProcessorAtomicityTest : ScenarioTestBase() {
             )
             val result = processed.result
 
-            result.error shouldBe "No valid target for life gain"
+            result.error shouldBe "Program root is not a composite"
             // Validation accepted the answer; carrying it out is what failed.
-            result.outcome shouldBe Outcome.Rejected(Rejection.ExecutionFailed("No valid target for life gain"))
+            result.outcome shouldBe Outcome.Rejected(Rejection.ExecutionFailed("Program root is not a composite"))
             assertSoftly {
                 // Identity, not equality: the boundary hands back the caller's own state object,
                 // so nothing the rejected attempt built can survive in any field of it.
@@ -70,7 +68,7 @@ class ActionProcessorAtomicityTest : ScenarioTestBase() {
 
         test("a rejected action drops the revealed-in-hand bookkeeping its events would have driven") {
             val (game, decision) = gameAwaitingDividedDamage(
-                then = Effects.GainLife(1, EffectTarget.ContextTarget(0)),
+                then = null,
                 revealTopCardFirst = true
             )
             val preActionState = game.state
@@ -84,7 +82,7 @@ class ActionProcessorAtomicityTest : ScenarioTestBase() {
                 )
             ).result
 
-            result.error shouldBe "No valid target for life gain"
+            result.error shouldBe "Program root is not a composite"
             assertSoftly {
                 // The rejected attempt revealed the card into hand and emitted a CardsRevealedEvent.
                 // Running [RevealedInHandTracker] over those events would stamp a RevealedToComponent
@@ -156,12 +154,14 @@ class ActionProcessorAtomicityTest : ScenarioTestBase() {
      * A game paused on a divided-damage decision, with [then] queued behind it as a gated follow-up
      * so that resuming the decision runs damage first and [then] afterwards — the shape where a
      * later step of one submitted action can fail after earlier steps have already changed state.
+     * An effect that can't be carried out does nothing, so the failure is a broken frame: with no
+     * [then], a program whose root the engine can't walk waits in its place.
      *
      * With [revealTopCardFirst], a second gate in between reveals the top card of player 1's library
      * into their hand, so the attempt emits a `CardsRevealedEvent` before [then] runs.
      */
     private fun gameAwaitingDividedDamage(
-        then: Effect,
+        then: Effect?,
         revealTopCardFirst: Boolean = false
     ): Pair<ScenarioTestBase.TestGame, DistributeDecision> {
         val builder = scenario().withPlayers()
@@ -172,7 +172,9 @@ class ActionProcessorAtomicityTest : ScenarioTestBase() {
             controllerId = game.player1Id,
             targets = emptyList()
         )
-        val gatedFollowUp = GatedActionContinuation(
+        val followUp = if (then == null) {
+            EffectProgram(Effects.GainLife(1), origin = null, ProgramCursor.START, effectContext)
+        } else GatedActionContinuation(
             then = then,
             otherwise = null,
             successCriterion = SuccessCriterion.Always,
@@ -195,7 +197,7 @@ class ActionProcessorAtomicityTest : ScenarioTestBase() {
             targets = listOf(game.player2Id)
         )
         game.state = game.state
-            .pushContinuation(gatedFollowUp)
+            .pushContinuation(followUp)
             .let { if (revealTopCardFirst) it.pushContinuation(revealGate) else it }
             .suspendForDecision(
                 question = { id ->

@@ -250,10 +250,10 @@ class LeylineContinuationResumer(
         )
         val result = services.effectExecutorRegistry
             .execute(state.pushContinuation(LeylinePhaseContinuation), effect, context)
+            .orNothing()
             .toExecutionResult()
         val events = listOf<GameEvent>(revealed) + result.events
         if (result.outcome is Outcome.Paused) return result.copy(events = events)
-        if (result.outcome is Outcome.Rejected) return result
         val (_, unparked) = result.state.popContinuation()
         return continueLeylinePhase(unparked, events, checkForMore)
     }

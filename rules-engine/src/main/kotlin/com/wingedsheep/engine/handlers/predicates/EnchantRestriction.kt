@@ -193,6 +193,7 @@ object EnchantRestriction {
         hostId: EntityId,
         alreadyAttached: Boolean = false
     ): Boolean {
+        if (projected.hasKeyword(hostId, ColorProtection.PROTECTION_FROM_EVERYTHING)) return true
         val battlefield = attachmentId in state.getBattlefield()
         val types = if (battlefield) projected.getTypes(attachmentId) else attachmentCard.typeLine.cardTypes.map { it.name }.toSet()
         if (types.any { projected.hasKeyword(hostId, "PROTECTION_FROM_CARDTYPE_$it") }) return true

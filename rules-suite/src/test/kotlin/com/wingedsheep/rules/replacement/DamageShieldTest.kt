@@ -140,7 +140,7 @@ class DamageShieldTest : RulesTest({
 
     section("What it meets where it goes") {
         fact("prevention there, protection there, and other changes to it") {
-            val (safe, tough) = you.controls(creature(0, 9)) to you.controls(creature(0, 9) { replacementEffect(CapDamage(1, appliesTo = EventPattern.DamageEvent(recipient = Recipient.Self))) })
+            val (safe, tough) = you.controls(creature(0, 9)) to you.controls(creature(0, 9) { replacementEffect(SetDamageAmount(1, appliesTo = EventPattern.DamageEvent(recipient = Recipient.Self))) })
             val warded = you.controls(creature(0, 9) { keywordAbility(KeywordAbility.protectionFrom(Color.RED)) })
             you.does(safe) { Effects.PreventDamage(it) }
             for (wall in listOf(safe, tough, warded)) {
