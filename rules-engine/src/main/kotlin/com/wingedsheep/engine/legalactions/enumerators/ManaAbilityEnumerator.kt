@@ -6,6 +6,7 @@ import com.wingedsheep.engine.state.LifePaymentPurpose
 
 import com.wingedsheep.engine.mechanics.cost.SharedCreatureTypeTapCost
 import com.wingedsheep.engine.handlers.costs.CostAtomAmounts
+import com.wingedsheep.engine.mechanics.cost.CounterRemovalPool
 import com.wingedsheep.engine.mechanics.cost.PlayerCounterPayment
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.state.components.battlefield.chosenCreatureType
@@ -240,7 +241,7 @@ class ManaAbilityEnumerator(
                                     state, playerId, atom.counterType) < needed) affordable = false
                         }
                         is CostAtom.RemoveCounters -> {
-                            if (!canPayRemoveCounters(state, playerId, entityId, container.get<CountersComponent>(), atom, context)) affordable = false
+                            if (!canPayRemoveCounters(state, playerId, entityId, atom, context)) affordable = false
                         }
                         // A bare mana cost (Three Tree Mascot's "{1}: Add one mana of any color") —
                         // the same solver question ActivateAbilityHandler.validate asks, or the
@@ -326,7 +327,7 @@ class ManaAbilityEnumerator(
                                         }
                                     }
                                     is CostAtom.RemoveCounters -> {
-                                        if (!canPayRemoveCounters(state, playerId, entityId, container.get<CountersComponent>(), atom, context)) {
+                                        if (!canPayRemoveCounters(state, playerId, entityId, atom, context)) {
                                             affordable = false; break
                                         }
                                     }
@@ -611,15 +612,13 @@ class ManaAbilityEnumerator(
         state: GameState,
         playerId: EntityId,
         sourceId: EntityId,
-        counters: CountersComponent?,
         atom: CostAtom.RemoveCounters,
         context: EnumerationContext,
     ): Boolean {
         val needed = (atom.count as? DynamicAmount.Fixed)?.amount ?: return true
         if (needed <= 0) return true
         val available = if (atom.self) {
-            val type = atom.counterType?.let { it }
-            if (type != null) counters?.getCount(type) ?: 0 else counters?.counters?.values?.sum() ?: 0
+            CounterRemovalPool.countersOn(state, sourceId, atom.counterType)
         } else {
             context.costUtils.buildRemoveCountersPermanents(state, playerId, atom, sourceId)
                 .sumOf { it.availableCounters }

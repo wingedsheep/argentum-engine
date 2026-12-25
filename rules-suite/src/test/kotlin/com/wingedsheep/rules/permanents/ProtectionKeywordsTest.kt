@@ -163,11 +163,6 @@ class ProtectionKeywordsTest : RulesTest({
             opponent.resolves(damageSpell(5), god)
             god.onBattlefield shouldBe true
         }
-        rule("704.5f", "still dies with toughness 0") {
-            val god = you.controls(creature(2, 2, Keyword.INDESTRUCTIBLE))
-            opponent.resolves(targeting(TargetFilter.Creature) { Effects.ModifyStats(0, -2, it) }, god)
-            god.inGraveyard shouldBe true
-        }
     }
 
     keyword(Keyword.UMBRA_ARMOR) {

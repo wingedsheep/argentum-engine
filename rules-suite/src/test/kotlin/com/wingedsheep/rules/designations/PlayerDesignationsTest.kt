@@ -47,6 +47,14 @@ class PlayerDesignationsTest : RulesTest({
             hits(bear, you)
             listOf(you, opponent).map { it.isMonarch() } shouldBe listOf(false, true)
         }
+        fact("can be made impossible to win back this turn") {
+            you.does(opponent) { Effects.BecomeMonarch(it, barredUntilEndOfTurn = EffectTarget.Controller) }
+            you.does(Effects.BecomeMonarch())
+            opponent.isMonarch() shouldBe true
+            advanceToNextTurn()
+            you.does(Effects.BecomeMonarch())
+            you.isMonarch() shouldBe true
+        }
         rule("726.4", "leaves it to the active player on leaving the game", players = 3) {
             opponent.does(Effects.BecomeMonarch())
             opponent.does(Effects.LoseGame(EffectTarget.Controller))

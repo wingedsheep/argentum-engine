@@ -374,7 +374,9 @@ class ActivatedAbilityEnumerator(
                     else -> null
                 }
                 val counterRemovalCreatures = when {
-                    removeCountersAtom != null && !removeCountersAtom.self -> context.costUtils.buildRemoveCountersPermanents(
+                    // From itself, there's something to choose only between several kinds.
+                    removeCountersAtom != null && (!removeCountersAtom.self || removeCountersAtom.counterType == null &&
+                        com.wingedsheep.engine.mechanics.cost.CounterRemovalPool.removable(state, entityId).size > 1) -> context.costUtils.buildRemoveCountersPermanents(
                         state, playerId, removeCountersAtom, entityId
                     )
                     else -> emptyList()
@@ -1046,10 +1048,7 @@ class ActivatedAbilityEnumerator(
                         else -> 0
                     }
                     if (atom.self) {
-                        val counters = container.get<CountersComponent>()
-                        val type = atom.counterType?.let { it }
-                        val available = if (type != null) counters?.getCount(type) ?: 0
-                        else counters?.counters?.values?.sum() ?: 0
+                        val available = com.wingedsheep.engine.mechanics.cost.CounterRemovalPool.countersOn(state, entityId, atom.counterType)
                         if (needed > 0 && available < needed) return null
                     } else if (needed > 0) {
                         val available = context.costUtils.buildRemoveCountersPermanents(
@@ -1347,10 +1346,7 @@ class ActivatedAbilityEnumerator(
                                     else -> 0
                                 }
                                 val available = if (atom.self) {
-                                    val counters = container.get<CountersComponent>()
-                                    val type = atom.counterType?.let { it }
-                                    if (type != null) counters?.getCount(type) ?: 0
-                                    else counters?.counters?.values?.sum() ?: 0
+                                    com.wingedsheep.engine.mechanics.cost.CounterRemovalPool.countersOn(state, entityId, atom.counterType)
                                 } else {
                                     context.costUtils.buildRemoveCountersPermanents(
                                         state, playerId, atom, entityId
@@ -1714,7 +1710,7 @@ class ActivatedAbilityEnumerator(
      * picker and was refused with "Counter removal total (0) does not match required count (3)".
      */
     private fun AdditionalCostData?.withCounterRemovalRules(atom: CostAtom.RemoveCounters?): AdditionalCostData? {
-        if (this == null || atom == null || atom.self || counterRemovalCreatures.isEmpty()) return this
+        if (this == null || atom == null || counterRemovalCreatures.isEmpty()) return this
         val fixed = (atom.count as? DynamicAmount.Fixed)?.amount ?: 0
         if (fixed <= 0 && !atom.singleObject) return this
         return copy(distributedCounterRemovalTotal = fixed, counterRemovalSingleObject = atom.singleObject)

@@ -23,6 +23,23 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 
 /** Events that look like what a narrowed trigger waits for, but fall outside its limit: nothing triggers (CR 603.2). */
 class TriggerLimitsTest : RulesTest({
+
+    section("What its target may be") {
+        rule("603.3d", "another card in the graveyard than the one that caused it") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.a(Filter.Creature.youControl()).dies()
+                    effect = Effects.Move(target(TargetFilter.CreatureInYourGraveyard.otherThanTriggeringEntity()), Zone.HAND)
+                }
+            })
+            val (first, second) = List(2) { you.controls(creature(1, 1)) }
+            you.does(first) { Effects.Destroy(it) }
+            (first.inGraveyard to decision) shouldBe (true to null)
+            you.does(second) { Effects.Destroy(it) }
+            if (decision is ChooseTargetsDecision) { chooseTargets(first); resolve() }
+            (first.zone to second.zone) shouldBe (Zone.HAND to Zone.GRAVEYARD)
+        }
+    }
     val creatures = Filter.Creature
     val mine = creatures.youControl()
     val bear = creature(2, 2)

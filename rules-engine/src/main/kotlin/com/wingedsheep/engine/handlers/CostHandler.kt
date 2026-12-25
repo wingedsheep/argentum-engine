@@ -965,10 +965,7 @@ class CostHandler(
             if (atom.self) {
                 val needed = getAtomCount(atom.count)
                 if (needed <= 0) return true
-                val counters = state.getEntity(sourceId)?.get<CountersComponent>() ?: return false
-                val ct = atom.counterType
-                if (ct != null) counters.getCount(ct) >= needed
-                else counters.counters.values.sum() >= needed
+                CounterRemovalPool.countersOn(state, sourceId, atom.counterType) >= needed
             } else {
                 val needed = getAtomCount(atom.count)
                 needed <= 0 ||
@@ -1323,7 +1320,7 @@ class CostHandler(
                 // the player reads ("Removed 2 storage counter(s) from Bottomless Vault").
                 val sourceName = state.getEntity(sourceId)?.get<CardComponent>()?.name ?: "Permanent"
                 if (counterType != null) {
-                    val current = counters.getCount(counterType)
+                    val current = CounterRemovalPool.countersOn(state, sourceId, counterType)
                     if (current < requiredCount) {
                         return CostPaymentResult.failure("Source has only $current ${counterType.printed} counters, need $requiredCount")
                     }
@@ -1332,17 +1329,20 @@ class CostHandler(
                     }
                     events.add(CountersRemovedEvent(sourceId, counterType, requiredCount, sourceName, removedBy = controllerId))
                 } else {
-                    // Self with any-type: use distributedCounterRemovals
-                    val removals = choices.distributedCounterRemovals
-                    for (removal in removals) {
-                        if (removal.count <= 0) continue
-                        val resolvedType = CounterType.of(removal.counterType)
-                        val source = state.getEntity(sourceId)?.get<CountersComponent>() ?: continue
-                        newState = newState.updateEntity(sourceId) { c ->
-                            c.with(source.withRemoved(resolvedType, removal.count))
-                        }
-                        events.add(CountersRemovedEvent(sourceId, resolvedType, removal.count, sourceName, removedBy = controllerId))
+                    // Any kind: the payer says which, unless there is only one kind to give up.
+                    val onlyKind = CounterRemovalPool.removable(state, sourceId).keys.singleOrNull()
+                    val removals = choices.distributedCounterRemovals.ifEmpty {
+                        listOfNotNull(onlyKind?.let { DistributedCounterRemoval(sourceId, it.printed, requiredCount) })
                     }
+                    if (removals.sumOf { it.count } != requiredCount) {
+                        return CostPaymentResult.failure("Choose $requiredCount counter(s) to remove from $sourceName")
+                    }
+                    val execution = CostPaymentService.applyDistributedCounterRemovals(
+                        newState, controllerId, atom, removals, sourceId, predicateEvaluator = predicateEvaluator
+                    )
+                    if (!execution.success) return CostPaymentResult.failure("$sourceName doesn't have those counters to remove")
+                    newState = execution.state
+                    events.addAll(execution.events)
                 }
             } else {
                 val removals = choices.distributedCounterRemovals

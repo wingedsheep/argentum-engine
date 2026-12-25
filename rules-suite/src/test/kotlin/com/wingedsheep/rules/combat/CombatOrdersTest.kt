@@ -152,6 +152,14 @@ class CombatOrdersTest : RulesTest({
             attack(you.controls(bear), defender = walker)
             payMana("{1}")
         }
+        rule("508.1h", "a tax in life, only for those attacking you, and only if they can pay") {
+            opponent.controls(static(AttackTax(Amount.Fixed(0), lifePerAttacker = 3)))
+            val walker = opponent.controls(planeswalker(9))
+            val bears = List(3) { you.controls(bear) }
+            attackEach(bears[0] to opponent, bears[1] to opponent, bears[2] to walker)
+            if (decision is YesNoDecision) yes()
+            you.life shouldBe 14
+        }
         rule("508.1d", "returning an enchantment to hand") {
             val serpent = you.controls(creature(4, 4) { staticAbility { ability = CantAttackUnlessPermanentCost(Filter.Enchantment, action = AttackPermanentCostAction.RETURN_TO_HAND) } })
             illegal { attack(serpent) }

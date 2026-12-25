@@ -59,7 +59,10 @@ class MoveChosenCountersToTargetExecutor(
         val steps = sources.flatMap { sourceId ->
             val counters = state.getEntity(sourceId)?.get<CountersComponent>()?.counters.orEmpty()
             counters.entries
-                .filter { it.value > 0 && (effect.counterType == null || it.key == effect.counterType) }
+                .filter {
+                    it.value > 0 && (effect.counterType == null || it.key == effect.counterType) &&
+                        state.projectedState.canRemoveCounters(sourceId, it.key)
+                }
                 .map { sourceId to it.key }
         }
         if (steps.isEmpty()) return EffectResult.success(state, emptyList())

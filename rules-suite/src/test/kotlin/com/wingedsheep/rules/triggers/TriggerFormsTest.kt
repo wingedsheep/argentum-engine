@@ -142,6 +142,24 @@ class TriggerFormsTest : RulesTest({
         fires("the first time each turn you lose life", Triggers.you.losesLife(firstTimeEachTurn = true)) {
             repeat(2) { you.does(Effects.LoseLife(1, EffectTarget.Controller)) }
         }
+        for ((words, trigger) in mapOf("gain" to Triggers.you.gainsLife(), "lose" to Triggers.you.losesLife())) {
+            rule("119.5", "you $words life by having your life total set") {
+                you.controls(enchantment { countsEach(trigger) })
+                val sequence = if (words == "gain") listOf(20 to 0, 10 to 0, 15 to 1) else listOf(20 to 0, 25 to 0, 15 to 1)
+                for ((total, triggered) in sequence) {
+                    you.does(Effects.SetLifeTotal(total))
+                    you.counters(CounterType.ENERGY) shouldBe triggered
+                }
+            }
+        }
+        rule("606.4", "loyalty counters are put on or removed, as the cost of an ability too") {
+            for ((change, trigger) in mapOf(1 to Triggers.self.getsCounters(CounterType.LOYALTY), -1 to Triggers.self.losesCounters(CounterType.LOYALTY))) {
+                val before = you.counters(CounterType.ENERGY)
+                you.activates(you.controls(planeswalker(3) { countsEach(trigger); loyaltyAbility(change) { effect = Effects.Nothing } }))
+                resolve()
+                you.counters(CounterType.ENERGY) shouldBe before + 1
+            }
+        }
         fires("you lose exactly 2 life", Triggers.you.losesLife(exactly = 2)) {
             listOf(1, 2, 3).forEach { you.does(Effects.LoseLife(it, EffectTarget.Controller)) }
         }

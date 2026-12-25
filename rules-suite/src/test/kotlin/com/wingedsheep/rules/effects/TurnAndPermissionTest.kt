@@ -193,6 +193,15 @@ class TurnAndPermissionTest : RulesTest({
             you.does(Effects.IncreaseSpellCosts(Amount.Fixed(1)))
             you.casts(bear, paying = "{2}")
         }
+        rule("708.4", "cost less or more face down, if every spell or face-down ones do") {
+            val hidden = creature(5, 5, cost = "{9}") { morph = "{1}" }
+            you.does(Effects.ReduceSpellCosts(Filter.Instant, Amount.Fixed(2)))
+            illegal { you.casts(hidden, paying = "{1}") { copy(castFaceDown = true) } }
+            you.does(Effects.ReduceSpellCosts(Filter.Creature.faceDown(), Amount.Fixed(2)))
+            you.resolves(hidden, paying = "{1}") { copy(castFaceDown = true) }
+            you.does(Effects.IncreaseSpellCosts(Amount.Fixed(1)))
+            you.casts(hidden, paying = "{2}") { copy(castFaceDown = true) }
+        }
         fact("cost nothing this turn") {
             you.does(Effects.GrantFreeCastThisTurn())
             you.casts(bear, paying = "") { copy(useWithoutPayingManaCost = true) }

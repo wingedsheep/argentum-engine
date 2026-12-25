@@ -190,6 +190,16 @@ class CombatStaticsTest : RulesTest({
             you.controls(static(CanAttackAsThoughHasty(yours)))
             attack(wall, fresh)
         }
+        fact("despite defender this turn, creatures that join you later too") {
+            fun wall() = you.controls(creature(3, 3, Keyword.DEFENDER))
+            val walls = Group(Filter.Creature.youControl().withKeyword(Keyword.DEFENDER))
+            you.does(Effects.GrantStaticAbility(CanAttackDespiteDefender(filter = walls), target = EffectTarget.Controller, duration = Duration.EndOfTurn))
+            val late = wall()
+            legal { attack(late) }
+            advanceTo(Step.UPKEEP, whose = opponent)
+            advanceTo(Step.PRECOMBAT_MAIN, whose = you)
+            illegal { attack(late) }
+        }
         fact("with no more than some number") {
             opponent.controls(static(AttackerCountLimit(1)))
             val (a, b) = List(2) { you.controls(vanilla) }

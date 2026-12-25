@@ -2935,6 +2935,8 @@ function GameCardImpl({
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: 2,
+                  // The kind goes on its own line: names like "charge" don't fit beside the buttons.
+                  flexWrap: 'wrap',
                 }}
               >
                 {showLabel && (
@@ -2945,9 +2947,9 @@ function GameCardImpl({
                       fontWeight: 700,
                       textTransform: 'uppercase',
                       letterSpacing: '0.04em',
-                      marginRight: 2,
-                      minWidth: responsive.isMobile ? 22 : 28,
-                      textAlign: 'right',
+                      flexBasis: '100%',
+                      lineHeight: 1.1,
+                      textAlign: 'center',
                       whiteSpace: 'nowrap',
                     }}
                   >

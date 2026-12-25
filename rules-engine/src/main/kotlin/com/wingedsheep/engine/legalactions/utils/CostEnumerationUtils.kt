@@ -637,17 +637,16 @@ class CostEnumerationUtils(
         val counterType = atom.counterType
         return CounterRemovalPool.members(state, playerId, atom, sourceId, predicateEvaluator).mapNotNull { eid ->
             val container = state.getEntity(eid) ?: return@mapNotNull null
-            val counters = container.get<CountersComponent>() ?: return@mapNotNull null
+            val counters = CounterRemovalPool.removable(state, eid)
             val card = container.get<CardComponent>() ?: return@mapNotNull null
 
             // Keyed by the printed spelling: the client shows these keys and echoes them back in
             // `DistributedCounterRemoval.counterType`.
             val (total, byType) = if (counterType != null) {
-                val count = counters.getCount(counterType)
-                if (count <= 0) return@mapNotNull null
+                val count = counters[counterType] ?: return@mapNotNull null
                 count to mapOf(counterType.printed to count)
             } else {
-                val nonZero = counters.counters.filter { (type, n) -> atom.accepts(type) && n > 0 }
+                val nonZero = counters.filter { (type, _) -> atom.accepts(type) }
                 if (nonZero.isEmpty()) return@mapNotNull null
                 nonZero.values.sum() to nonZero.mapKeys { (type, _) -> type.printed }
             }

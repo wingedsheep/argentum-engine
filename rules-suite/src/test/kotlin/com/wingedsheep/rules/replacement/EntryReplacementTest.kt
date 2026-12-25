@@ -116,6 +116,17 @@ class EntryReplacementTest : RulesTest({
             resolve()
             (clone.isTapped to bear.isTapped) shouldBe (false to true)
         }
+        rule("702.63a", "as a copy that has vanishing 3, unless what it copied has its own") {
+            val copier = creature(0, 1) { replacementEffect(EntersAsCopy(exceptions = CopyExceptions(numericKeywordsIfAbsent = listOf(KeywordAbility.Numeric(Keyword.VANISHING, 3))))) }
+            for ((model, counters) in listOf(creature(2, 2) to 3, creature(2, 2) { keywordAbility(KeywordAbility.vanishing(5)) } to 5)) {
+                val copied = you.controls(model)
+                val clone = you.casts(copier)
+                resolveTop()
+                choose(copied)
+                resolve()
+                clone.counters(CounterType.TIME) shouldBe counters
+            }
+        }
         rule("614.12", "taking the counters off any number of permanents you choose, for twice as many") {
             val (taken, spared, plain) = List(3) { opponent.controls(creature(1, 1)) }
             listOf(taken, spared).forEach { it.withCounters(CounterType.PLUS_ONE_PLUS_ONE, 2) }

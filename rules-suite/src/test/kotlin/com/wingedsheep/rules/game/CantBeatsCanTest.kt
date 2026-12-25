@@ -64,6 +64,27 @@ class CantBeatsCanTest : RulesTest({
         }
     }
 
+    section("Removing stun counters that can't be removed") {
+        val stun = CounterType.STUN
+        val routes: Map<String, (EffectTarget, EffectTarget) -> Effect> = mapOf(
+            "a number" to { it, _ -> Effects.RemoveCounters(stun, 1, it) },
+            "all of that kind" to { it, _ -> Effects.RemoveAllCountersOfType(stun, it) },
+            "all" to { it, _ -> Effects.RemoveAllCounters(it) },
+            "any number" to { it, _ -> Effects.RemoveAnyNumberOfCounters(it) },
+            "moved" to { it, to -> Effects.MoveCounters(stun, Amount.Fixed(1), it, to) },
+            "all moved" to { it, to -> Effects.MoveAllCounters(it, to) },
+            "each kind another lacks" to { it, to -> Effects.MoveCountersEachKindMissing(it, to) },
+            "a chosen number moved" to { it, to -> Effects.MoveChosenCountersToTarget(it, to) },
+        )
+        for ((way, effect) in routes) rule("101.2", way) {
+            val stuck = you.controls(creature(2, 2) { flags(AbilityFlag.CANT_REMOVE_STUN_COUNTERS) }).withCounters(stun, 2)
+            val other = you.controls(creature(1, 1))
+            you.does(stuck, other, effect)
+            repeat(3) { (decision as? ChooseNumberDecision)?.let { chooseNumber(it.maxValue) } }
+            (stuck.counters(stun) to other.counters(stun)) shouldBe (2 to 0)
+        }
+    }
+
     section("Counters of one kind only") {
         rule("101.2", "leaves the other kinds alone") {
             val pure = you.controls(creature(2, 2) { staticAbility { ability = CantReceiveCounters(Group.source(), plusOne) } })
@@ -129,24 +150,6 @@ class CantBeatsCanTest : RulesTest({
             opponent.resolves(instant { target(TargetFilter.SpellOnStack); this.effect = effect }, sure)
             resolve()
             (you.life to sure.zone) shouldBe (21 to Zone.GRAVEYARD)
-        }
-    }
-
-    section("A spell that may be cast only if …, cast by its graveyard keyword") {
-        val keywords: Map<AlternativeCostType, CardBuilder.() -> Unit> = mapOf(
-            AlternativeCostType.FLASHBACK to { keywordAbility(KeywordAbility.flashback("{1}")) },
-            AlternativeCostType.HARMONIZE to { keywordAbility(KeywordAbility.harmonize("{1}")) },
-            AlternativeCostType.MAYHEM to { mayhem("{1}") },
-            AlternativeCostType.ESCAPE to { keywordAbility(KeywordAbility.escape("{1}", Costs.additional.ExileOtherCards(1))) },
-        )
-        for ((type, text) in keywords) rule("601.3", type.name.lowercase()) {
-            val card = you.holds(sorcery("{5}", text = text) { castOnlyIf(Conditions.YouControl(Filter.Artifact)); effect = gainLife() })
-            you.does(Effects.Discard(1))
-            val fuel = you.hasInGraveyard(land())
-            val with = via(type, costs(exiling = listOf(fuel)).takeIf { type == AlternativeCostType.ESCAPE })
-            illegal { you.casts(card, paying = "{1}", with = with) }
-            you.controls(artifact())
-            you.casts(card, paying = "{1}", with = with)
         }
     }
 

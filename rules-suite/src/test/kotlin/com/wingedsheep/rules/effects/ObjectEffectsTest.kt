@@ -154,27 +154,6 @@ class ObjectEffectsTest : RulesTest({
             you.does(Effects.ForEachInGroup(Group(Filter.Creature), Effects.Move(EffectTarget.IterationEntity, Zone.GRAVEYARD, byDestruction = true), noRegenerate = true))
             second.inGraveyard shouldBe true
         }
-        rule("701.19a", "regenerating taps it and takes it out of combat, attacking or blocking") {
-            val (attacker, blocker) = you.controls(creature(3, 3)) to opponent.controls(creature(3, 3))
-            you.does(attacker) { Effects.Regenerate(it) }
-            opponent.does(blocker) { Effects.Regenerate(it) }
-            attack(attacker)
-            block(blocker to attacker)
-            for (creature in listOf(blocker, attacker)) you.does(creature) { Effects.Destroy(it) }
-            holds(Exists(Player.Each, Zone.BATTLEFIELD, Filter.Creature.attacking())) shouldBe false
-            combatDamage()
-            listOf(attacker, blocker).map { listOf(it.onBattlefield, it.isTapped, it.damage == 0) } shouldBe List(2) { listOf(true, true, true) }
-            opponent.life shouldBe 20
-        }
-        fact("not destroyed but healed instead, the next time only") {
-            val wall = you.controls(creature(0, 5))
-            opponent.resolves(damageSpell(3), wall)
-            you.does(wall) { Effects.RemoveDamageShield(it) }
-            repeat(2) {
-                opponent.resolves(destroySpell, wall)
-                (wall.onBattlefield to wall.damage) shouldBe ((it == 0) to 0)
-            }
-        }
         rule("702.12b", "all at once, so whoever makes the rest indestructible still does as it dies") {
             val captain = you.controls(creature(2, 2) { staticAbility { ability = GrantKeyword(Keyword.INDESTRUCTIBLE, Group(Filter.Creature.youControl()).other()) } })
             val (before, after) = List(2) { you.controls(creature(1, 1)) }
@@ -276,6 +255,12 @@ class ObjectEffectsTest : RulesTest({
             you.does(Effects.CreateTokensTogether(
                 Effects.CreateToken(1, 1, creatureTypes = setOf("Soldier")), Effects.CreateToken(2, 2, creatureTypes = setOf("Knight"))))
             you.tokens.map { it.stats }.toSet() shouldBe setOf(1 to 1, 2 to 2)
+        }
+        fact("a creature with as many counters as something counts") {
+            repeat(2) { you.controls(creature(1, 1)) }
+            val ooze = Effects.CreateToken(0, 0, creatureTypes = setOf("Ooze")) as CreateTokenEffect
+            you.does(ooze.copy(dynamicInitialCounters = mapOf(CounterType.PLUS_ONE_PLUS_ONE to DynamicAmounts.battlefield(Player.You, creatures).count())))
+            you.tokens.single().stats shouldBe (2 to 2)
         }
         fact("a copy of a permanent you choose, or of the equipped creature") {
             val bear = you.controls(creature(3, 3))

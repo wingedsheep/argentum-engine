@@ -138,6 +138,34 @@ class CostDetailsTest : RulesTest({
             resolve()
             (you.life to other.counters()) shouldBe (21 to 0)
         }
+        for ((whose, cost) in mapOf(
+            "its own" to Costs.RemoveCounterFromSelf(CounterType.STUN), "its own, of any kind" to Costs.RemoveCounterFromSelf(null),
+            "from a creature" to Costs.RemoveCounters(1, CounterType.STUN, Filter.Creature), "of any kind, from a creature" to Costs.RemoveCounters(1, null, Filter.Creature),
+        )) rule("118.3", "a stun counter, $whose, but not one that can't be removed") {
+            for (stuck in listOf(true, false)) {
+                val source = you.controls(creature(1, 1) { if (stuck) flags(AbilityFlag.CANT_REMOVE_STUN_COUNTERS); activatedAbility { this.cost = cost; effect = gainLife() } }).withCounters(CounterType.STUN, 1)
+                fun pay(count: Int) = you.activates(source) { copy(costPayment = AdditionalCostPayment(distributedCounterRemovals = listOf(DistributedCounterRemoval(source.id, CounterType.STUN.name, count)))) }
+                if (stuck) illegal { pay(1) } else {
+                    pay(1)
+                    resolve()
+                }
+                source.counters(CounterType.STUN) shouldBe if (stuck) 1 else 0
+            }
+            you.life shouldBe 21
+        }
+        fact("a counter of any kind from itself, and exactly one") {
+            val source = you.controls(engine(Costs.RemoveCounterFromSelf(null))).withCounters(CounterType.CHARGE, 2).withCounters(CounterType.STUN, 1)
+            fun pay(vararg counters: Pair<CounterType, Int>) = you.activates(source) { copy(costPayment = AdditionalCostPayment(distributedCounterRemovals = counters.map { (kind, n) -> DistributedCounterRemoval(source.id, kind.name, n) })) }
+            illegal { pay() }
+            illegal { pay(CounterType.CHARGE to 2) }
+            illegal { pay(CounterType.AGE to 1) }
+            pay(CounterType.CHARGE to 1)
+            listOf(CounterType.CHARGE, CounterType.STUN).map { source.counters(it) } shouldBe listOf(1, 1)
+            pay(CounterType.STUN to 1)
+            pay() // there's only one kind left
+            source.counters(CounterType.CHARGE) shouldBe 0
+            illegal { pay() }
+        }
         rule("701.9b", "a card discarded at random") {
             val source = you.controls(engine(Costs.DiscardAtRandom(1)))
             repeat(3) { you.holds(land()) }

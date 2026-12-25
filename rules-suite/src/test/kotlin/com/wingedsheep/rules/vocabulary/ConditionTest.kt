@@ -18,6 +18,7 @@ import com.wingedsheep.sdk.dsl.Targets
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
 import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.rules.support.Target as Aim
 
 /** When each condition an ability can ask about is true, and when it isn't. */
 class ConditionTest : RulesTest({
@@ -308,6 +309,16 @@ class ConditionTest : RulesTest({
             holds(PlayerCommittedCrimeThisTurn()) shouldBe false
             you.resolves(damageSpell(1), opponent)
             holds(PlayerCommittedCrimeThisTurn()) shouldBe true
+        }
+        rule("700.13", "a crime was committed, with an activated or triggered ability") {
+            fun gun(text: CardBuilder.() -> Unit) = you.controls(artifact(text = text))
+            val activated = gun { activatedAbility { cost = Costs.Free; effect = Effects.DealDamage(1, target(Targets.Any)) } }
+            val triggered = gun { triggeredAbility { trigger = Triggers.you.gainsLife(); effect = Effects.DealDamage(1, target(Targets.Any)) } }
+            fun crimes(event: (Aim) -> Unit) = listOf(you, opponent).map { event(it); resolve(); holds(PlayerCommittedCrimeThisTurn()) }
+            crimes { you.activates(activated, it) } shouldBe listOf(false, true)
+            advanceToNextTurn()
+            you.does(Effects.SacrificeTarget(EffectTarget.SpecificEntity(activated.id)))
+            crimes { you.resolves(spell(gainLife())); chooseTargets(it) } shouldBe listOf(false, true)
         }
         fact("exhaust abilities were activated") {
             val engine = you.controls(artifact { activatedAbility { cost = Costs.Free; isExhaust = true; effect = gainLife() } })

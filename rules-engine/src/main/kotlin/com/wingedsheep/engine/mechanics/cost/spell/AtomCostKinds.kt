@@ -1139,7 +1139,7 @@ internal object RemoveCountersCostKind : SpellCostKind<CostAtom.RemoveCounters> 
         }
         for ((key, demandedCount) in demanded) {
             val (entityId, counterType) = key
-            val actual = state.getEntity(entityId)?.get<CountersComponent>()?.getCount(counterType) ?: 0
+            val actual = CounterRemovalPool.countersOn(state, entityId, counterType)
             if (actual < demandedCount) {
                 return "Creature does not have $demandedCount ${counterType.printed} counters to remove"
             }

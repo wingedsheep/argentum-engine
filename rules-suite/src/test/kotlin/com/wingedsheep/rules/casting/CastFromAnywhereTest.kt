@@ -69,6 +69,14 @@ class CastFromAnywhereTest : RulesTest({
         Shape("the back of a modal double-faced card", celebrant, "{1}", targets = true, face = "Silence") { copy(faceIndex = 0) },
     )
 
+    val conditional = instant("{1}") { castOnlyIf(Conditions.YouControl(Filter.Artifact.token())); effect = gainLife() }
+    fun Game.onlyWithAnArtifact(card: Obj, paying: String, with: CastSpell.() -> CastSpell) {
+        illegal { you.casts(card, paying = paying, with = with) }
+        you.does(Effects.CreateTreasure(1))
+        you.resolves(card, paying = paying, with = with)
+        you.life shouldBe 21
+    }
+
     fun both(first: CastSpell.() -> CastSpell, second: CastSpell.() -> CastSpell): CastSpell.() -> CastSpell = { first().second() }
 
     fun Section.castFrom(place: String, with: CastSpell.() -> CastSpell = { this }, free: Boolean = false, except: (Shape) -> Boolean = { false }, put: Game.(CardDefinition) -> Obj) {
@@ -79,6 +87,7 @@ class CastFromAnywhereTest : RulesTest({
             you.resolves(card, *targets, x = if ("{X}" in shape.paying) 2 else null, paying = if (free) "" else shape.paying, with = both(shape.with, with))
             you.life shouldBe 21
         }
+        rule("601.3", "$place: a spell with a condition, only while that is true") { onlyWithAnArtifact(put(conditional), if (free) "" else "{1}", with) }
     }
 
     /** Answers whatever the engine asks to cast a [shape] it found, until the spell has resolved. */
@@ -152,6 +161,9 @@ class CastFromAnywhereTest : RulesTest({
                 you.canCast(card) shouldBe false
                 you.resolves(card, *targets, x = if ("{X}" in shape.paying) 2 else null, paying = shape.paying, with = both(shape.with, via(way)))
                 you.life shouldBe 21
+            }
+            rule("601.3", "$name: a spell with a condition, only while that is true") {
+                onlyWithAnArtifact(you.from(conditional.copy(keywordAbilities = listOf(keyword("{1}")))), "{1}", via(way))
             }
         }
         val instants = { it: Shape -> it.name != "an Aura" }

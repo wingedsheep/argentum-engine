@@ -286,14 +286,19 @@ class DamageTest : RulesTest({
     }
 
     section("Surviving it") {
-        rule("701.19a", "a regeneration shield taps it, heals it and removes it from combat") {
-            val troll = you.controls(creature(2, 2))
-            you.does(troll) { Effects.Regenerate(it) }
-            you.does(troll) { Effects.Destroy(it) }
-            troll.onBattlefield shouldBe true
-            troll.isTapped shouldBe true
-            you.does(troll) { Effects.Destroy(it) }
-            troll.inGraveyard shouldBe true
+        rule("701.19a", "a regeneration shield taps it, heals it and removes it from combat, attacking or blocking, once") {
+            val (attacker, blocker) = you.controls(creature(3, 3)) to opponent.controls(creature(3, 3))
+            val both = listOf(attacker, blocker)
+            you.resolves(damageSpell(1), blocker)
+            for (troll in both) you.does(troll) { Effects.Regenerate(it) }
+            attack(attacker)
+            block(blocker to attacker)
+            for (troll in both) you.does(troll) { Effects.Destroy(it) }
+            combatDamage()
+            both.map { listOf(it.onBattlefield, it.isTapped, it.damage == 0) } shouldBe List(2) { listOf(true, true, true) }
+            opponent.life shouldBe 20
+            for (troll in both) you.does(troll) { Effects.Destroy(it) }
+            both.map { it.inGraveyard } shouldBe listOf(true, true)
         }
         rule("701.19c", "unless it can't be regenerated") {
             val troll = you.controls(creature(2, 2))
@@ -308,6 +313,12 @@ class DamageTest : RulesTest({
             you.resolves(damageSpell(2), bear)
             bear.onBattlefield shouldBe true
             bear.damage shouldBe 0
+            you.does(bear) { Effects.RemoveDamageShield(it) }
+            you.resolves(damageSpell(1), bear)
+            for (survives in listOf(true, false)) {
+                you.resolves(destroySpell, bear)
+                (bear.onBattlefield to bear.damage) shouldBe (survives to 0)
+            }
         }
         fact("exiled if it would die") {
             val bear = you.controls(creature(2, 2))
