@@ -42,10 +42,5 @@ val RimescaleDragon = card("Rimescale Dragon") {
         collectorNumber = "95"
         artist = "Jeff Easley"
         imageUri = "https://cards.scryfall.io/normal/front/1/1/113d0342-0ba2-46b0-bda5-6a9fe4dcad3e.jpg?1783943335"
-        ruling(
-            "2006-07-15",
-            "Rimescale Dragon’s last ability affects all permanents with ice counters on them, whether or not it " +
-                "put the ice counters on them."
-        )
     }
 }
