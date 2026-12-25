@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.mechanics.cost
 
-import com.wingedsheep.engine.mechanics.mana.withTapBonuses
+import com.wingedsheep.engine.mechanics.mana.withTapProduction
+import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.handlers.costs.CostAtomAmounts
 import com.wingedsheep.engine.state.LifePaymentPurpose
 
@@ -554,33 +555,39 @@ class CostPaymentService(private val services: EngineServices) {
         val pool = ManaPool(
             poolComponent.white, poolComponent.blue, poolComponent.black,
             poolComponent.red, poolComponent.green, poolComponent.colorless,
+            restrictedMana = poolComponent.restrictedMana,
             snowMana = poolComponent.snowMana,
             manaUnits = poolComponent.manaUnits,
             snowColorless = poolComponent.snowColorless
         ).withSpendingColors(state, payerId)
 
         // Spend floating mana first, then tap sources for the remainder.
-        val partial = pool.payPartial(manaCost)
+        val paymentContext = SpellPaymentContext.forResolutionCost(manaCost)
+        val partial = pool.payPartial(manaCost, paymentContext)
         var combined = pool
         var current = state
         val events = mutableListOf<GameEvent>()
 
         if (!partial.remainingCost.isEmpty()) {
-            val solution = services.manaSolver.solve(current, payerId, partial.remainingCost)
+            val solution = services.manaSolver.solve(current, payerId, partial.remainingCost, spellContext = paymentContext)
                 ?: return CostPaymentExecution(state, emptyList(), false)
             val (afterTaps, tapEvents) = services.manaAbilitySideEffectExecutor
                 .tapSourcesWithSideEffects(current, solution, payerId)
             current = afterTaps
             events.addAll(tapEvents)
-            for ((_, production) in solution.manaProduced) {
-                combined = combined.addProduction(production)
-            }
-            combined = combined.withTapBonuses(solution)
+            combined = combined.withTapProduction(state, solution)
         }
 
-        val newPool = combined.pay(manaCost) ?: return CostPaymentExecution(state, emptyList(), false)
+        val payment = combined.payPartial(manaCost, paymentContext)
+        if (!payment.remainingCost.isEmpty()) return CostPaymentExecution(state, emptyList(), false)
+        val newPool = payment.newPool
         current = current.updateEntity(payerId) {
-            it.with(ManaPoolComponent(newPool.white, newPool.blue, newPool.black, newPool.red, newPool.green, newPool.colorless, snowMana = newPool.snowMana, manaUnits = newPool.manaUnits, snowColorless = newPool.snowColorless))
+            it.with(poolComponent.copy(
+                white = newPool.white, blue = newPool.blue, black = newPool.black,
+                red = newPool.red, green = newPool.green, colorless = newPool.colorless,
+                restrictedMana = newPool.restrictedMana, snowMana = newPool.snowMana,
+                manaUnits = newPool.manaUnits, snowColorless = newPool.snowColorless,
+            ))
         }
 
         val sourceName = state.getEntity(sourceId)?.get<CardComponent>()?.name ?: "the source"
@@ -588,12 +595,12 @@ class CostPaymentService(private val services: EngineServices) {
             ManaSpentEvent(
                 playerId = payerId,
                 reason = "Pay cost for $sourceName",
-                white = combined.white - newPool.white,
-                blue = combined.blue - newPool.blue,
-                black = combined.black - newPool.black,
-                red = combined.red - newPool.red,
-                green = combined.green - newPool.green,
-                colorless = combined.colorless - newPool.colorless
+                white = payment.manaSpent.white,
+                blue = payment.manaSpent.blue,
+                black = payment.manaSpent.black,
+                red = payment.manaSpent.red,
+                green = payment.manaSpent.green,
+                colorless = payment.manaSpent.colorless
             )
         )
         return CostPaymentExecution(current, events, success = true)
@@ -835,7 +842,8 @@ class CostPaymentService(private val services: EngineServices) {
                 is PayCost.DynamicLife -> false
                 is PayCost.Choice -> c.options.any { canAfford(state, payerId, it, sourceId, manaSolver, predicateEvaluator = predicateEvaluator, purpose = purpose) }
                 is PayCost.Atom -> when (val atom = c.atom) {
-                    is CostAtom.Mana -> manaSolver.canPay(state, payerId, atom.cost)
+                    is CostAtom.Mana -> manaSolver.canPay(state, payerId, atom.cost,
+                        spellContext = SpellPaymentContext.forResolutionCost(atom.cost))
                     // CR 119.4 — a player may pay life only if their life total is at least the amount; paying
                     // life that would reduce them to 0 or less is legal (they then lose as a state-based action).
                     is CostAtom.PayLife -> CostAtomAmounts.canPayLife( // CR 119.8 too

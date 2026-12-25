@@ -17,6 +17,8 @@ import com.wingedsheep.engine.state.components.battlefield.chosenColor
 
 import com.wingedsheep.engine.mechanics.mana.withSpendingColors
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.effects.mana.ManaProvenanceTracker
+import com.wingedsheep.engine.state.components.player.RestrictedManaEntry
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.ReplacementEffectUtils
@@ -372,6 +374,33 @@ data class ManaSolution(
     val bonusSnowColorsSpent: Set<Color> get() = if (spentBonuses.isEmpty()) emptySet() else spentBonuses.mapNotNullTo(mutableSetOf()) {
         if (it.snow && !it.colorless) it.color else null
     }
+}
+
+/**
+ * Rebuild the pool before deducting the payment. When only a trigger's copy may pay,
+ * the land's own mana must stay tagged with its original source and restriction.
+ */
+internal fun ManaPool.withTapProduction(state: GameState, solution: ManaSolution): ManaPool {
+    var pool = this
+    for (source in solution.sources) {
+        // A tap spent on a filter's activation contributes no primary mana to the final payment.
+        val made = solution.manaProduced[source.entityId] ?: continue
+        val tag = ManaProvenanceTracker.sourceTag(state, source.entityId)
+        val color = made.color
+        val amount = if (color == null) made.colorless else made.amount
+        val restriction = color?.let { source.colorRestrictions[it] } ?: source.restriction
+        pool = if (restriction != null) {
+            val riders = if (color == null) source.colorlessRiders else source.colorRiders[color].orEmpty()
+            val units = List(amount) { RestrictedManaEntry(color, restriction, riders, source = tag) } +
+                made.extraColors.flatMap { (extra, n) -> List(n) { RestrictedManaEntry(extra, restriction, riders, source = tag) } }
+            pool.copy(restrictedMana = pool.restrictedMana + units)
+        } else {
+            val units = List(amount) { ManaUnit(color, tag) } +
+                made.extraColors.flatMap { (extra, n) -> List(n) { ManaUnit(extra, tag) } }
+            pool.addProduction(made).copy(manaUnits = pool.manaUnits + units)
+        }
+    }
+    return pool.withTapBonuses(solution)
 }
 
 /** Rebuild the pool with exactly the bonuses paid toward this cost or left floating. */

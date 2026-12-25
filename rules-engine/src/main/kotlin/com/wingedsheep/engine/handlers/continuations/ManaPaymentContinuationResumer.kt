@@ -6,7 +6,7 @@ import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.engine.handlers.effects.mana.ManaProvenanceTracker
 
 import com.wingedsheep.engine.mechanics.mana.withSpendingColors
-import com.wingedsheep.engine.mechanics.mana.withTapBonuses
+import com.wingedsheep.engine.mechanics.mana.withTapProduction
 import com.wingedsheep.engine.mechanics.mana.withSelectedTapBonuses
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.effects.stack.ChangeTargetExecutor
@@ -179,11 +179,12 @@ class ManaPaymentContinuationResumer(
                 manaUnits = manaPoolComponent.manaUnits,
                 snowColorless = manaPoolComponent.snowColorless
             ).withSpendingColors(state, playerId)
-            val partialResult = manaPool.payPartial(continuation.manaCost)
+            val paymentContext = SpellPaymentContext.forResolutionCost(continuation.manaCost)
+            val partialResult = manaPool.payPartial(continuation.manaCost, paymentContext)
 
             if (partialResult.remainingCost.isEmpty()) {
                 // Floating mana covers the cost — pay immediately
-                val newPool = manaPool.pay(continuation.manaCost)
+                val newPool = manaPool.pay(continuation.manaCost, paymentContext)
                     ?: return ExecutionResult.error(state, "Cannot pay mana cost from floating mana")
                 val currentState = state.updateEntity(playerId) { container ->
                     container.with(
@@ -210,10 +211,11 @@ class ManaPaymentContinuationResumer(
 
             // Need to tap sources — show mana source selection UI
             val manaSolver = services.manaSolver
-            val sources = manaSolver.findAvailableManaSources(state, playerId)
+            val sources = manaSolver.findAvailableManaSources(state, playerId, paymentContext)
+                .filter { it.restriction?.isSatisfiedBy(paymentContext) != false }
             val sourceOptions = sources.mapNotNull { it.directTapOption() }
 
-            val solution = manaSolver.solve(state, playerId, partialResult.remainingCost)
+            val solution = manaSolver.solve(state, playerId, partialResult.remainingCost, spellContext = paymentContext)
             val autoPaySuggestion = solution?.sources?.map { it.entityId } ?: emptyList()
 
             val question = { decisionId: String -> SelectManaSourcesDecision(
@@ -807,7 +809,7 @@ class ManaPaymentContinuationResumer(
 
         // If the player declined (no mana sources, no auto-pay, no Ward—Waterbend taps to help,
         // and nothing floating that already covers the cost), counter the spell.
-        if (response.isDecline(floatingCovers(state, continuation.payingPlayerId, continuation.manaCost))) {
+        if (response.isDecline(floatingCovers(state, continuation.payingPlayerId, continuation.manaCost, SpellPaymentContext.forResolutionCost(continuation.manaCost)))) {
             if (continuation.deferCounter) return deferUnpaidToBatch(state, continuation.spellEntityId, checkForMore)
             return counterForUnpaidCost(
                 state, continuation.spellEntityId, continuation.counterDestination,
@@ -855,14 +857,15 @@ class ManaPaymentContinuationResumer(
             snowColorless = manaPoolComponent.snowColorless
         ).withSpendingColors(currentState, playerId)
 
-        val partialResult = manaPool.payPartial(effectiveCost)
+        val paymentContext = SpellPaymentContext.forResolutionCost(effectiveCost)
+        val partialResult = manaPool.payPartial(effectiveCost, paymentContext)
         val remainingCost = partialResult.remainingCost
         var currentPool = manaPool
 
         if (!remainingCost.isEmpty()) {
             if (response.autoPay) {
                 val manaSolver = services.manaSolver
-                val solution = manaSolver.solve(currentState, playerId, remainingCost)
+                val solution = manaSolver.solve(currentState, playerId, remainingCost, spellContext = paymentContext)
                     ?: return ExecutionResult.error(state, "Cannot pay mana cost with auto-pay")
 
                 for (source in solution.sources) {
@@ -870,10 +873,7 @@ class ManaPaymentContinuationResumer(
                     currentState = tappedState
                     events.addAll(tapEvents)
                 }
-                for ((_, production) in solution.manaProduced) {
-                    currentPool = currentPool.addProduction(production)
-                }
-                currentPool = currentPool.withTapBonuses(solution)
+                currentPool = currentPool.withTapProduction(state, solution)
             } else {
                 when (val manual = tapManualSelection(
                     currentState, currentPool, continuation.availableSources, response.selectedSources,
@@ -891,7 +891,7 @@ class ManaPaymentContinuationResumer(
             }
         }
 
-        val newPool = currentPool.pay(effectiveCost)
+        val newPool = currentPool.pay(effectiveCost, paymentContext)
         if (newPool == null) {
             if (com.wingedsheep.engine.mechanics.mana.ManaPaymentWindow.isHandPicked(response)) {
                 return ExecutionResult.error(state, "Selected sources cannot pay the cost")
@@ -1263,10 +1263,7 @@ class ManaPaymentContinuationResumer(
                     currentState = tappedState
                     events.addAll(tapEvents)
                 }
-                for ((_, production) in solution.manaProduced) {
-                    currentPool = currentPool.addProduction(production)
-                }
-                currentPool = currentPool.withTapBonuses(solution)
+                currentPool = currentPool.withTapProduction(state, solution)
             } else {
                 when (val manual = tapManualSelection(
                     currentState, currentPool, continuation.availableSources, response.selectedSources,
@@ -1432,10 +1429,7 @@ class ManaPaymentContinuationResumer(
                 events.addAll(tapEvents)
             }
 
-            for ((_, production) in solution.manaProduced) {
-                currentPool = currentPool.addProduction(production)
-            }
-            currentPool = currentPool.withTapBonuses(solution)
+            currentPool = currentPool.withTapProduction(state, solution)
         }
 
         // Deduct the cost from the pool
@@ -1549,7 +1543,11 @@ class ManaPaymentContinuationResumer(
         }
         val manual = applyManualSourceSelection(
             state, pool, availableSources, otherSources, fallbackControllerId = playerId,
-            paymentContext = (resume as? MayPayManaSelectionContinuation)?.let { SpellPaymentContext.forResolutionCost(it.manaCost) }
+            paymentContext = when (resume) {
+                is MayPayManaSelectionContinuation -> SpellPaymentContext.forResolutionCost(resume.manaCost)
+                is CounterUnlessPaysManaSelectionContinuation -> SpellPaymentContext.forResolutionCost(resume.manaCost)
+                else -> null
+            }
         ) ?: return null
         if (subCostSources.isEmpty()) return ManualSelection.Tapped(manual)
 

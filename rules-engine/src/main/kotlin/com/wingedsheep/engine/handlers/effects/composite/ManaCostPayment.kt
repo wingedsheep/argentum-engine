@@ -3,6 +3,7 @@ package com.wingedsheep.engine.handlers.effects.composite
 import com.wingedsheep.engine.mechanics.mana.ManaAbilityLifeCost
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.mechanics.mana.withSpendingColors
+import com.wingedsheep.engine.mechanics.mana.withTapProduction
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.GameEvent
@@ -100,9 +101,7 @@ fun payManaCostFromPool(
             }
         }
 
-        for ((_, production) in solution.manaProduced) {
-            currentPool = currentPool.addProduction(production, coloredAmount = 1)
-        }
+        currentPool = currentPool.withTapProduction(state, solution)
     }
 
     val newPool = currentPool.pay(cost, paymentContext)

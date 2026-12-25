@@ -475,6 +475,40 @@ class ManaProductionTest : RulesTest({
             you.canCast(you.holds(spell(idle, "{U}"))) shouldBe false
             you.canCast(you.holds(creature(1, 1, cost = "{U}"))) shouldBe true
         }
+        for ((cost, payCopy) in mapOf<String, Game.() -> Unit>(
+            "a fixed optional cost" to {
+                you.does(Effects.MayPay(ManaCost.parse("{U}"), gainLife()))
+                yes()
+                pay()
+            },
+            "an optional X cost" to {
+                you.does(Effects.MayPayX(Effects.GainLife(DynamicAmounts.xValue())))
+                yes()
+                pending<ChooseNumberDecision>().maxValue shouldBe 1
+                chooseNumber(1)
+            },
+            "a required cost" to { you.does(Effects.PayMana("{U}") then gainLife()) },
+            "ward" to {
+                val victim = opponent.controls(creature(1, 1) { keywordAbility(KeywordAbility.Ward(WardCost.Mana("{U}"))) })
+                you.casts(targeting(TargetFilter.Creature) { gainLife() }, victim)
+                resolveTop()
+                if (decision is YesNoDecision) yes()
+                pay()
+                resolve()
+            },
+        )) fact("paying $cost with the copy leaves the land's own mana creature-only") {
+            val land = you.controls(producer(Effects.AddMana(Color.BLUE, restriction = ManaRestriction.CreatureSpellsOnly)))
+            you.controls(mirror)
+            payCopy()
+            land.isTapped shouldBe true
+            you.life shouldBe 21
+            you.pool.blue shouldBe 0
+            val left = you.pool.restrictedMana.single()
+            left.source?.sourceId shouldBe land.id
+            left.restriction shouldBe ManaRestriction.CreatureSpellsOnly
+            you.canCast(you.holds(spell(idle, "{U}"))) shouldBe false
+            you.canCast(you.holds(creature(1, 1, cost = "{U}"))) shouldBe true
+        }
         fact("the first output's restriction does not bind the second or the copy") {
             val restricted = Effects.AddMana(Color.BLUE, restriction = ManaRestriction.CreatureSpellsOnly)
             you.controls(mirror)
