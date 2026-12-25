@@ -1,1 +1,1 @@
-- #TBD The AI uses Stronghold draft ratings and allied Sliver strategies, considers either player's creatures for Cannibalize, and saves Change of Heart and Provoke for combat windows where they can affect attacks or blocks.
+- #5389 The AI uses Stronghold draft ratings and allied Sliver strategies, considers either player's creatures for Cannibalize, and saves Change of Heart and Provoke for combat windows where they can affect attacks or blocks.
