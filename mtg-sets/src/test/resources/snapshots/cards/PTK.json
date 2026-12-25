@@ -650,7 +650,8 @@
                                     "amount": 3
                                 }
                             },
-                            "storeSelected": "discarded"
+                            "storeSelected": "discarded",
+                            "randomDiscard": true
                         },
                         {
                             "type": "MoveCollection",

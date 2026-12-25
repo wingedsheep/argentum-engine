@@ -39,6 +39,7 @@ class RemoveCountersFromAmongExecutor(
     ): EffectResult {
         val counts = BattlefieldFilterUtils
             .findMatchingOnBattlefield(state, effect.filter, context, predicateEvaluator = predicateEvaluator)
+            .filter { state.projectedState.canRemoveCounters(it, effect.counterType) }
             .associateWith { state.getEntity(it)?.get<CountersComponent>()?.getCount(effect.counterType) ?: 0 }
             .filterValues { it > 0 }
 

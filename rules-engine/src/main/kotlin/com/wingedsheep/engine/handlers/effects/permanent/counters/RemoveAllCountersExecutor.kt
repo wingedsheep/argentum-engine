@@ -38,11 +38,13 @@ class RemoveAllCountersExecutor : EffectExecutor<RemoveAllCountersEffect> {
             ?: return EffectResult.success(state, emptyList())
 
         val counters = targetEntity.get<CountersComponent>() ?: return EffectResult.success(state, emptyList())
-        val present = counters.counters.entries.filter { it.value > 0 }
+        val present = counters.counters.entries.filter {
+            it.value > 0 && state.projectedState.canRemoveCounters(targetId, it.key)
+        }
         if (present.isEmpty()) return EffectResult.success(state, emptyList())
 
         val newState = state.updateEntity(targetId) { container ->
-            container.with(CountersComponent())
+            container.with(present.fold(counters) { acc, (kind, count) -> acc.withRemoved(kind, count) })
         }
 
         // A player can lose all counters too ("Target opponent loses all counters" — Suncleanser).

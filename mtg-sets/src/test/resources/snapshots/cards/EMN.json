@@ -6956,7 +6956,8 @@
                                         "type": "BoundVariable",
                                         "name": "t0"
                                     },
-                                    "destination": "Battlefield"
+                                    "destination": "Battlefield",
+                                    "fromZone": "Exile"
                                 }
                             },
                             {
@@ -14141,7 +14142,8 @@
                                 "amount": 2
                             }
                         },
-                        "storeSelected": "discarded"
+                        "storeSelected": "discarded",
+                        "randomDiscard": true
                     },
                     {
                         "type": "MoveCollection",
@@ -14183,7 +14185,8 @@
                                 "amount": 1
                             }
                         },
-                        "storeSelected": "discarded"
+                        "storeSelected": "discarded",
+                        "randomDiscard": true
                     },
                     {
                         "type": "MoveCollection",

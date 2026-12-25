@@ -17,6 +17,7 @@ import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.CantBeBlockedBy
 import com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted
 import com.wingedsheep.sdk.scripting.LookAtTopOfLibrary
+import com.wingedsheep.sdk.scripting.MayCastFromGraveyard
 import com.wingedsheep.sdk.scripting.PlayFromTopWithAlternativeCost
 import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.SuppressTargetingKeywordForGroup
@@ -73,8 +74,14 @@ class GrantStaticAbilityExecutor : EffectExecutor<GrantStaticAbilityEffect> {
                         entityId = targetId,
                         ability = held,
                         duration = effect.duration,
+                        startsAfterTurn = state.turnNumber.takeIf {
+                            effect.duration == com.wingedsheep.sdk.scripting.Duration.DuringAffectedPlayersNextTurn
+                        },
                         sourceId = context.sourceId,
-                        controllerId = context.controllerId
+                        // A restriction granted to an opponent inside a player loop protects the
+                        // effect's controller. The opponent is the holder for the turn duration.
+                        controllerId = if (held is com.wingedsheep.sdk.scripting.CantAttackYou && !effect.gainsAbility)
+                            context.effectControllerId ?: context.controllerId else context.controllerId
                     )
                 ),
                 listOf(StaticAbilityGrantedEvent(targetId))
@@ -101,7 +108,12 @@ class GrantStaticAbilityExecutor : EffectExecutor<GrantStaticAbilityEffect> {
             ability = ability,
             duration = effect.duration,
             sourceId = context.sourceId,
-            controllerId = context.controllerId,
+            // Inside a player loop the goader is still the controller of the effect (CR 701.15a).
+            controllerId = if (ability is com.wingedsheep.sdk.scripting.Goaded) context.effectControllerId ?: context.controllerId
+                else context.controllerId,
+            whileControlledBy = context.controllerId.takeIf {
+                effect.duration == com.wingedsheep.sdk.scripting.Duration.WhileControlledByController
+            },
             // A permanent that gains a static ability has it like a printed one: its layer-system
             // half is projected (see GrantedStaticAbility.layerTimestamp). Point-of-use readers
             // keep consulting the record for the halves that never lower to a continuous effect.
@@ -154,6 +166,8 @@ class GrantStaticAbilityExecutor : EffectExecutor<GrantStaticAbilityEffect> {
         }
         is com.wingedsheep.sdk.scripting.CantAttackYou ->
             ability.copy(filter = ResolutionFilterBaker.bake(ability.filter, context, state))
+        is com.wingedsheep.sdk.scripting.CanOnlyBlockCreaturesWith ->
+            ability.copy(blockerFilter = ResolutionFilterBaker.bake(ability.blockerFilter, context, state))
         is CantBeBlockedBy -> {
             val baked = ResolutionFilterBaker.bake(ability.blockerFilter, context, state)
             if (baked == ability.blockerFilter) ability else ability.copy(blockerFilter = baked)
@@ -166,6 +180,11 @@ class GrantStaticAbilityExecutor : EffectExecutor<GrantStaticAbilityEffect> {
         is PlayFromTopWithAlternativeCost -> {
             val baked = ResolutionFilterBaker.bakePlayer(ability.libraryOwner, context, state)
             if (baked == ability.libraryOwner) ability else ability.copy(libraryOwner = baked)
+        }
+        // Pin the graveyard's owner, leaving the cards available there live until cast time.
+        is MayCastFromGraveyard -> {
+            val filter = ResolutionFilterBaker.bake(ability.filter, context, state)
+            if (filter == ability.filter) ability else ability.copy(filter = filter)
         }
         // Sen Triplets: "that player's hand" is the target opponent, fixed as the grant resolves.
         is com.wingedsheep.sdk.scripting.PlayFromHandOf -> {

@@ -68,9 +68,7 @@ internal fun applyImproviseMetadata(
         val payableWithManaAlone = la.manaCostString?.let { costString ->
             context.manaSolver.canPay(
                 state, cs.playerId, ManaCost.parse(costString),
-                spellContext = spellPaymentContextFor(
-                    cardComponent, subtypes = spellSubtypesOf(state, cs.playerId, cardComponent),
-                    colors = state.projectedState.colorSetOf(cs.cardId)),
+                spellContext = context.paymentFor(cs.cardId),
                 precomputedSources = context.availableManaSources
             )
         } ?: false
@@ -79,9 +77,7 @@ internal fun applyImproviseMetadata(
                 context.costUtils.canAffordWithTapForGeneric(
                     state, cs.playerId, ManaCost.parse(costString), artifacts,
                     precomputedSources = context.availableManaSources,
-                    spellContext = spellPaymentContextFor(
-                        cardComponent, subtypes = spellSubtypesOf(state, cs.playerId, cardComponent),
-                        colors = state.projectedState.colorSetOf(cs.cardId))
+                    spellContext = context.paymentFor(cs.cardId)
                 )
             } ?: false)
         la.copy(

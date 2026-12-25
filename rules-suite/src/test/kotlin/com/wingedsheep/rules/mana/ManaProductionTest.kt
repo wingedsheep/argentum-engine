@@ -143,6 +143,11 @@ class ManaProductionTest : RulesTest({
             advanceTo(Step.BEGIN_COMBAT)
             you.floatingMana shouldBe 0
         }
+        rule("107.4e", "a colorless hybrid symbol is paid with that color or with {C}, and nothing else") {
+            fun card() = creature(1, 1, cost = "{C/W}")
+            listOf("{C}", "{W}").forEach { you.resolves(card(), paying = it).onBattlefield shouldBe true }
+            listOf("{B}", "{B}{B}").forEach { illegal { you.casts(card(), paying = it) } }
+        }
     }
 
     section("What the mana does to the spell it pays for") {
@@ -177,6 +182,15 @@ class ManaProductionTest : RulesTest({
             spendingItOn(creature(1, 1, cost = "{1}"))
             resolve()
             you.life shouldBe 21
+        }
+        fact("something triggers for an ability too, if it says so") {
+            for ((too, life) in listOf(false to 21, true to 27)) {
+                making(ManaSpellRider.TriggersWhenSpent(anything, gainLife(5), alsoOnActivation = too))
+                val source = you.controls(artifact { activatedAbility { cost = Costs.Mana("{1}"); effect = gainLife() } })
+                you.takes { ActivateAbility(it, source.id, source.printed.activatedAbilities.first().id, paymentStrategy = PaymentStrategy.FromPool) }
+                resolve()
+                you.life shouldBe life
+            }
         }
     }
 
@@ -335,6 +349,12 @@ class ManaProductionTest : RulesTest({
             resolve()
             you.activates(bird)
             (you.pool.red to you.pool.green) shouldBe (1 to 1)
+        }
+        fact("more of any color you choose") {
+            you.controls(static(AdditionalManaOnSourceTap(Filter.Land.youControl(), anyColor = true)))
+            taps("Basic Land — Forest")
+            chooseColor(Color.BLUE)
+            (you.pool.green to you.pool.blue) shouldBe (1 to 1)
         }
     }
 

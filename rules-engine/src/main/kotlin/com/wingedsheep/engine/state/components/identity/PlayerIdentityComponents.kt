@@ -9,7 +9,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class PlayerComponent(
     val name: String,
-    val startingLifeTotal: Int = 20
+    val startingLifeTotal: Int = 20,
+    val startingDeckSize: Int = 0
 ) : Component
 
 /**

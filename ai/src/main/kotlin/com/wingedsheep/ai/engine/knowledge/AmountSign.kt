@@ -95,11 +95,11 @@ internal enum class AmountSign {
             // Counts, mana values, mana spent, X: none of them can go below zero.
             is DynamicAmount.Speed, is DynamicAmount.DungeonsCompleted, is DynamicAmount.PlayerCounterCount, is DynamicAmount.CardsCycledThisGame,
             is DynamicAmount.SpellsCastThisGame, is DynamicAmount.ExtraTurnsBegunThisGame,
-            is DynamicAmount.StartingLifeTotal, is DynamicAmount.UnspentMana, is DynamicAmount.XValue,
+            is DynamicAmount.StartingDeckSize, is DynamicAmount.StartingLifeTotal, is DynamicAmount.UnspentMana, is DynamicAmount.XValue,
             is DynamicAmount.LastKnownSourceCounters, is DynamicAmount.LastKnownDamageDealtToSource,
             is DynamicAmount.CastX, is DynamicAmount.CastChoice, is DynamicAmount.TotalManaSpent,
             is DynamicAmount.ManaSpentOnX, is DynamicAmount.ManaSpentFromSubtype, is DynamicAmount.ManaOfColorSpent,
-            is DynamicAmount.SnowManaSpent, is DynamicAmount.DistinctColorsManaSpent, is DynamicAmount.DevotionTo, is DynamicAmount.CommanderCastCount,
+            is DynamicAmount.SnowManaSpent, is DynamicAmount.DistinctColorsManaSpent, is DynamicAmount.DevotionTo, is DynamicAmount.CommanderMaxManaValue, is DynamicAmount.CommanderCastCount,
             is DynamicAmount.CommanderColorIdentityCount,
             is DynamicAmount.StoredCardManaValue, is DynamicAmount.DistinctEntitiesInCollections,
             is DynamicAmount.DistinctCardTypesInCollections, is DynamicAmount.DistinctNamesInCollections,
@@ -135,6 +135,8 @@ internal enum class AmountSign {
          * key that could be negative has to say so here.
          */
         private fun contextSign(key: ContextPropertyKey): AmountSign = when (key) {
+            ContextPropertyKey.TRIGGERING_ATTACKERS_TOTAL_POWER -> UNKNOWN
+            ContextPropertyKey.MAX_NOTED_EXILE_MANA_VALUE,
             ContextPropertyKey.TRIGGER_DIE_RESULT, ContextPropertyKey.TRIGGER_HIGHEST_DIE_RESULT,
             ContextPropertyKey.TRIGGER_DAMAGE_AMOUNT, ContextPropertyKey.TRIGGER_RECIPIENT_TOUGHNESS,
             ContextPropertyKey.PREVENTED_DAMAGE_AMOUNT, ContextPropertyKey.WOULD_BE_DAMAGE_AMOUNT,
@@ -142,6 +144,8 @@ internal enum class AmountSign {
             ContextPropertyKey.TRIGGER_LIFE_LOST, ContextPropertyKey.ADDITIONAL_COST_EXILED_COUNT,
             ContextPropertyKey.TAPPED_AS_COST_COUNT,
             ContextPropertyKey.DISCARDED_AS_COST_TOTAL_MANA_VALUE, ContextPropertyKey.TARGET_COUNT,
+            ContextPropertyKey.TRIGGERING_SPELL_TARGET_COUNT,
+            ContextPropertyKey.TRIGGERING_SPELL_PERMANENT_OR_PLAYER_TARGET_COUNT,
             ContextPropertyKey.TARGETS_TOTAL_MANA_VALUE, ContextPropertyKey.LAST_KNOWN_PLUS_ONE_COUNTER_COUNT,
             ContextPropertyKey.TRIGGER_COUNTERS_PLACED_AMOUNT, ContextPropertyKey.TRIGGER_COUNTERS_REMOVED_AMOUNT,
             ContextPropertyKey.LAST_KNOWN_TOTAL_COUNTER_COUNT, ContextPropertyKey.LINKED_EXILE_CARD_COUNT,
@@ -151,7 +155,9 @@ internal enum class AmountSign {
             ContextPropertyKey.TIMES_TRIGGERING_SPELL_WAS_KICKED,
             ContextPropertyKey.TRIGGER_SCRY_COUNT, ContextPropertyKey.TRIGGER_SCRY_BOTTOM_COUNT,
             ContextPropertyKey.TRIGGER_EXCESS_DAMAGE_AMOUNT, ContextPropertyKey.TRIGGER_DISCOVER_VALUE,
-            ContextPropertyKey.DIED_BATCH_TOTAL_POWER, ContextPropertyKey.TRIGGER_DISCARD_COUNT,
+            ContextPropertyKey.DIED_BATCH_TOTAL_POWER, ContextPropertyKey.LINKED_EXILE_TOTAL_POWER,
+            ContextPropertyKey.TRIGGER_DISCARD_COUNT,
+            ContextPropertyKey.GREATEST_POWER_SACRIFICED_THIS_WAY,
             ContextPropertyKey.TRIGGER_MANA_PRODUCED -> GAIN
         }
 

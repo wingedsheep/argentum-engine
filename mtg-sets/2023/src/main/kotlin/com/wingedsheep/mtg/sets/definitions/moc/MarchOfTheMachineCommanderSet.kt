@@ -19,6 +19,7 @@ object MarchOfTheMachineCommanderSet : MtgSet {
     override val displayName = "March of the Machine Commander"
     override val releaseDate = "2023-04-21"
     override val sealedSupported = false
+    // The planes, phenomena and schemes sold with these decks are not implemented.
     override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {

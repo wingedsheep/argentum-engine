@@ -73,7 +73,7 @@ class EmergeCastEnumerator : ActionEnumerator {
 
             // Honor cast restrictions exactly like the normal cast path (CR 601.3).
             if (!context.legality.castRestrictionsMet(
-                    state, playerId, cardDef.script.castRestrictions
+                    state, playerId, cardDef.script.castRestrictions, cardId
                 )
             ) continue
 
@@ -91,7 +91,7 @@ class EmergeCastEnumerator : ActionEnumerator {
             val costByCandidate = LinkedHashMap<EntityId, ManaCost>()
             for (creatureId in candidates.sortedBy { EmergeCasts.manaValueOf(state, it) }) {
                 val reduced = EmergeCasts.reduceForSacrifice(baseCost, state, creatureId, offering = emerge.offeringType != null)
-                if (context.manaSolver.canPay(state, playerId, reduced, spellContext = context.paymentFor(cardId), precomputedSources = cachedSources)) {
+                if (context.canPayForSpell(state, reduced, context.paymentFor(cardId))) {
                     costByCandidate[creatureId] = reduced
                 }
             }

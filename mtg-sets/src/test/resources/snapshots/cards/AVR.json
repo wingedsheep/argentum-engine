@@ -2579,6 +2579,11 @@
                         ]
                     }
                 },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
+                },
                 "descriptionOverride": "Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)"
             },
             {
@@ -2621,6 +2626,11 @@
                             }
                         ]
                     }
+                },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
                 },
                 "descriptionOverride": "You may pair that creature with this creature"
             }
@@ -3478,6 +3488,11 @@
                         ]
                     }
                 },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
+                },
                 "descriptionOverride": "Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)"
             },
             {
@@ -3520,6 +3535,11 @@
                             }
                         ]
                     }
+                },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
                 },
                 "descriptionOverride": "You may pair that creature with this creature"
             }
@@ -3883,6 +3903,11 @@
                         ]
                     }
                 },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
+                },
                 "descriptionOverride": "Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)"
             },
             {
@@ -3925,6 +3950,11 @@
                             }
                         ]
                     }
+                },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
                 },
                 "descriptionOverride": "You may pair that creature with this creature"
             }
@@ -4227,6 +4257,11 @@
                         ]
                     }
                 },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
+                },
                 "descriptionOverride": "Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)"
             },
             {
@@ -4269,6 +4304,11 @@
                             }
                         ]
                     }
+                },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
                 },
                 "descriptionOverride": "You may pair that creature with this creature"
             }
@@ -5057,6 +5097,11 @@
                         ]
                     }
                 },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
+                },
                 "descriptionOverride": "Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)"
             },
             {
@@ -5099,6 +5144,11 @@
                             }
                         ]
                     }
+                },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
                 },
                 "descriptionOverride": "You may pair that creature with this creature"
             }
@@ -5315,6 +5365,11 @@
                         ]
                     }
                 },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
+                },
                 "descriptionOverride": "Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)"
             },
             {
@@ -5357,6 +5412,11 @@
                             }
                         ]
                     }
+                },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
                 },
                 "descriptionOverride": "You may pair that creature with this creature"
             }
@@ -6163,6 +6223,11 @@
                         ]
                     }
                 },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
+                },
                 "descriptionOverride": "Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)"
             },
             {
@@ -6205,6 +6270,11 @@
                             }
                         ]
                     }
+                },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
                 },
                 "descriptionOverride": "You may pair that creature with this creature"
             }
@@ -7420,6 +7490,11 @@
                         ]
                     }
                 },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
+                },
                 "descriptionOverride": "Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)"
             },
             {
@@ -7462,6 +7537,11 @@
                             }
                         ]
                     }
+                },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
                 },
                 "descriptionOverride": "You may pair that creature with this creature"
             }
@@ -8609,6 +8689,11 @@
                         ]
                     }
                 },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
+                },
                 "descriptionOverride": "Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)"
             },
             {
@@ -8651,6 +8736,11 @@
                             }
                         ]
                     }
+                },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
                 },
                 "descriptionOverride": "You may pair that creature with this creature"
             }
@@ -8897,6 +8987,11 @@
                         ]
                     }
                 },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
+                },
                 "descriptionOverride": "Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)"
             },
             {
@@ -8939,6 +9034,11 @@
                             }
                         ]
                     }
+                },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
                 },
                 "descriptionOverride": "You may pair that creature with this creature"
             }
@@ -9133,6 +9233,11 @@
                         ]
                     }
                 },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
+                },
                 "descriptionOverride": "Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)"
             },
             {
@@ -9175,6 +9280,11 @@
                             }
                         ]
                     }
+                },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
                 },
                 "descriptionOverride": "You may pair that creature with this creature"
             }
@@ -10949,6 +11059,11 @@
                         ]
                     }
                 },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
+                },
                 "descriptionOverride": "Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)"
             },
             {
@@ -10991,6 +11106,11 @@
                             }
                         ]
                     }
+                },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
                 },
                 "descriptionOverride": "You may pair that creature with this creature"
             }
@@ -11434,6 +11554,11 @@
                         ]
                     }
                 },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
+                },
                 "descriptionOverride": "Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)"
             },
             {
@@ -11476,6 +11601,11 @@
                             }
                         ]
                     }
+                },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
                 },
                 "descriptionOverride": "You may pair that creature with this creature"
             }
@@ -11667,6 +11797,11 @@
                         ]
                     }
                 },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
+                },
                 "descriptionOverride": "Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)"
             },
             {
@@ -11709,6 +11844,11 @@
                             }
                         ]
                     }
+                },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
                 },
                 "descriptionOverride": "You may pair that creature with this creature"
             }
@@ -11935,6 +12075,11 @@
                         ]
                     }
                 },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
+                },
                 "descriptionOverride": "Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)"
             },
             {
@@ -11977,6 +12122,11 @@
                             }
                         ]
                     }
+                },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
                 },
                 "descriptionOverride": "You may pair that creature with this creature"
             }
@@ -12253,6 +12403,11 @@
                         ]
                     }
                 },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
+                },
                 "descriptionOverride": "Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)"
             },
             {
@@ -12295,6 +12450,11 @@
                             }
                         ]
                     }
+                },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
                 },
                 "descriptionOverride": "You may pair that creature with this creature"
             }
@@ -12653,7 +12813,8 @@
                                             "amount": 1
                                         }
                                     },
-                                    "storeSelected": "discarded"
+                                    "storeSelected": "discarded",
+                                    "randomDiscard": true
                                 },
                                 {
                                     "type": "MoveCollection",
@@ -13251,6 +13412,11 @@
                         ]
                     }
                 },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
+                },
                 "descriptionOverride": "Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)"
             },
             {
@@ -13293,6 +13459,11 @@
                             }
                         ]
                     }
+                },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
                 },
                 "descriptionOverride": "You may pair that creature with this creature"
             }
@@ -14258,6 +14429,11 @@
                         ]
                     }
                 },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
+                },
                 "descriptionOverride": "Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)"
             },
             {
@@ -14300,6 +14476,11 @@
                             }
                         ]
                     }
+                },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
                 },
                 "descriptionOverride": "You may pair that creature with this creature"
             }
@@ -14446,6 +14627,11 @@
                         ]
                     }
                 },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
+                },
                 "descriptionOverride": "Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)"
             },
             {
@@ -14488,6 +14674,11 @@
                             }
                         ]
                     }
+                },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:soulbond"
                 },
                 "descriptionOverride": "You may pair that creature with this creature"
             }

@@ -3,6 +3,7 @@ package com.wingedsheep.ai.engine.rollout
 import com.wingedsheep.ai.engine.CombatDamagePlanner
 import com.wingedsheep.ai.engine.TargetSelection
 import com.wingedsheep.ai.engine.TrivialDecisions
+import com.wingedsheep.ai.engine.cardTypePayment
 import com.wingedsheep.ai.engine.powerPayment
 import com.wingedsheep.ai.engine.evaluation.BoardPresence
 import com.wingedsheep.ai.engine.LifeAuction
@@ -119,6 +120,8 @@ class FastDecisionResponder(private val intents: IntentCatalog = IntentCatalog.N
                     // Rollouts keep optional costs declined; mandatory allocations pay in full.
                     CardsSelectedResponse(decision.id, if (decision.minSelections == 0) emptyList() else
                         com.wingedsheep.ai.engine.CounterAllocation.fullPayment(decision).orEmpty())
+                } else if (decision.minDistinctCardTypes != null) {
+                    CardsSelectedResponse(decision.id, decision.cardTypePayment())
                 } else if (decision.minTotalPower != null) {
                     val selected = if (decision.minSelections == 0) emptyList()
                         else decision.powerPayment { state.projectedState.getPower(it) ?: 0 }

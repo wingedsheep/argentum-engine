@@ -15,7 +15,6 @@ object ZendikarRisingCommanderSet : MtgSet {
     override val code = "ZNC"
     override val displayName = "Zendikar Rising Commander"
     override val releaseDate = "2020-09-25"
-    override val incomplete = true
     override val sealedSupported = false
 
     override val cards: List<CardDefinition> by lazy {

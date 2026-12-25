@@ -169,6 +169,12 @@ class CardsController(
          */
         val partnerAbilities: List<String> = emptyList(),
         /**
+         * How this commander loosens the color identity rule, or null when it doesn't: "CHOOSE_COLOR"
+         * (it takes one more color) or "RELAXED" (it lets in some cards outside its colors). The builder
+         * stops hiding or marking cards by identity where it can't tell; the deck validator decides.
+         */
+        val commanderIdentityException: String? = null,
+        /**
          * The card's companion condition (CR 702.139) as it reads after "Companion — ", or null when
          * it has none. Non-null means the deckbuilder may offer to make it the deck's companion;
          * whether the deck meets the condition is the deck validator's call.
@@ -234,6 +240,7 @@ class CardsController(
             },
             canBeCommander = CommanderEligibility.isLegalCommander(this),
             partnerAbilities = CommanderEligibility.partnerKinds(this).map { it.description },
+            commanderIdentityException = CommanderEligibility.identityException(this),
             companionCondition = CompanionEligibility.conditionText(this),
         )
     }

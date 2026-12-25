@@ -245,7 +245,7 @@ class PermanentExecutors(
         GrantHarmonizeExecutor(),
         GrantKeywordExecutor(),
         GrantStaticAbilityExecutor(),
-        GrantReplacementEffectExecutor(cardRegistry),
+        GrantReplacementEffectExecutor(cardRegistry, amountEvaluator),
         RemoveKeywordExecutor(),
         GrantToEnchantedCreatureTypeGroupExecutor(),
         GrantStateTriggeredAbilityExecutor(),

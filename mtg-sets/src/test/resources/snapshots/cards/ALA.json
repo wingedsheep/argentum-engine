@@ -9969,7 +9969,8 @@
                             "amount": 1
                         }
                     },
-                    "storeSelected": "discarded"
+                    "storeSelected": "discarded",
+                    "randomDiscard": true
                 },
                 {
                     "type": "MoveCollection",
@@ -10021,7 +10022,8 @@
                                     "amount": 2
                                 }
                             },
-                            "storeSelected": "discarded"
+                            "storeSelected": "discarded",
+                            "randomDiscard": true
                         },
                         {
                             "type": "MoveCollection",

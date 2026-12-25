@@ -589,6 +589,11 @@ data class TargetObject(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val ownerDistribution: OwnerDistribution? = null,
+    /** Include the caster's owner group and those opponents who meet this condition when the
+     * spell is cast. This controls the number of targets, not their legality at resolution. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val otherOwnerCondition: Condition? = null,
     /**
      * With [ownerDistribution], group the candidates by their *projected controller* instead of their
      * owner — "for each opponent, destroy target noncreature permanent that player controls" (Sylvan
@@ -719,6 +724,9 @@ data class TargetObject(
     override val chooser: TargetChooser = TargetChooser.Controller
 ) : TargetRequirement {
     init {
+        require(otherOwnerCondition == null || (ownerDistribution != null && !distributeByController)) {
+            "An opposing owner's condition requires per-owner targets"
+        }
         require(!distributeByController || ownerDistribution != null) {
             "distributeByController only regroups an ownerDistribution requirement"
         }
@@ -801,7 +809,9 @@ data class TargetObject(
 
     override fun applyTextReplacement(replacer: TextReplacer): TargetRequirement {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newOwnerCondition = otherOwnerCondition?.applyTextReplacement(replacer)
+        return if (newFilter === filter && newOwnerCondition === otherOwnerCondition) this
+        else copy(filter = newFilter, otherOwnerCondition = newOwnerCondition)
     }
 }
 

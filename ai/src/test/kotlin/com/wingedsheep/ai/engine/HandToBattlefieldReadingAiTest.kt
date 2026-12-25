@@ -18,7 +18,7 @@ class HandToBattlefieldReadingAiTest : ScenarioTestBase() {
 
     init {
         test("a creature put from hand onto the battlefield reads as a free spell") {
-            for (card in listOf("Kinscaer Sentry", "Goblin Lackey")) {
+            for (card in listOf("Kinscaer Sentry", "Goblin Lackey", "Zara, Renegade Recruiter")) {
                 withClue(card) { intentOf(card).tags shouldContain IntentTag.FREE_SPELL }
             }
         }

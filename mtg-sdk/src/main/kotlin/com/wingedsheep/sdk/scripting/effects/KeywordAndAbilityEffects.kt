@@ -45,7 +45,8 @@ data class GrantKeywordEffect(
     val keyword: String,
     val target: EffectTarget,
     val duration: Duration = Duration.EndOfTurn,
-    val condition: com.wingedsheep.sdk.scripting.conditions.Condition? = null
+    val condition: com.wingedsheep.sdk.scripting.conditions.Condition? = null,
+    val perpetual: Boolean = false
 ) : Effect {
     constructor(
         keyword: Keyword,
@@ -127,7 +128,12 @@ data class GrantTriggeredAbilityEffect(
     val target: EffectTarget,
     val duration: Duration = Duration.EndOfTurn,
     /** When true, repeated grants of this ability share one trigger, even across copies of the source. */
-    val onlyIfAbsent: Boolean = false
+    val onlyIfAbsent: Boolean = false,
+    /**
+     * Collections the ability remembers from the resolution that granted it, under the same names:
+     * "it gains '… copy **the exiled card**'" names the card this trigger exiled (Massimo, the Magician).
+     */
+    val carryCollections: List<String> = emptyList()
 ) : Effect, SelfReferentialDescription {
     override val descriptionTemplate: String = buildString {
         append("${target.selfNounToken} gains \"${ability.description}\"")
@@ -247,17 +253,27 @@ data class GrantActivatedAbilityEffect(
  * @property donor The object whose activated abilities are copied.
  * @property target The permanent that gains them (defaults to the source itself).
  * @property duration How long the gain lasts.
+ * @property substituteColor Mana the effect's controller may spend as any color on these abilities.
  */
 @SerialName("GainAllActivatedAbilitiesOf")
 @Serializable
 data class GainAllActivatedAbilitiesOfEffect(
     val donor: EffectTarget,
     val target: EffectTarget = EffectTarget.Self,
-    val duration: Duration = Duration.EndOfTurn
+    val duration: Duration = Duration.EndOfTurn,
+    val substituteColor: Color? = null,
 ) : Effect, SelfReferentialDescription {
     override val descriptionTemplate: String = buildString {
         append("${target.selfNounToken} gains all activated abilities of ${donor.description}")
         if (duration.description.isNotEmpty()) append(" ${duration.description}")
+        if (substituteColor != null) {
+            append(". You may spend ${substituteColor.name.lowercase()} mana as though it were mana of any color to activate those abilities")
+        }
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val color = substituteColor ?: return this
+        return copy(substituteColor = replacer.replaceColor(color))
     }
     override val description: String get() = defaultResolvedDescription
 }
@@ -314,12 +330,19 @@ data class GrantHarmonizeEffect(
 data class GrantFlashbackEffect(
     val target: EffectTarget,
     val cost: ManaCost? = null,
-    val duration: Duration = Duration.EndOfTurn
+    val duration: Duration = Duration.EndOfTurn,
+    val additionalCost: com.wingedsheep.sdk.scripting.AdditionalCost? = null,
 ) : Effect {
     override val description: String = buildString {
         append("${target.description} gains flashback")
         append(if (cost != null) " $cost" else " (the flashback cost is equal to its mana cost)")
+        additionalCost?.let { append(", ${it.description}") }
         if (duration.description.isNotEmpty()) append(" ${duration.description}")
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newCost = additionalCost?.applyTextReplacement(replacer)
+        return if (newCost === additionalCost) this else copy(additionalCost = newCost)
     }
 }
 
@@ -471,7 +494,13 @@ data class GrantStaticAbilityEffect(
 data class GrantReplacementEffectEffect(
     val replacement: com.wingedsheep.sdk.scripting.ReplacementEffect,
     val target: EffectTarget = EffectTarget.Self,
-    val duration: Duration = Duration.EndOfTurn
+    val duration: Duration = Duration.EndOfTurn,
+    /**
+     * Whether "you" in [replacement] and [duration] is this effect's controller rather than the
+     * target's: "until your next turn, if that creature would deal combat damage to one of your
+     * opponents …" (Jeska, Thrice Reborn). False for a rider the permanent itself gains.
+     */
+    val yours: Boolean = false
 ) : Effect, SelfReferentialDescription {
     override val descriptionTemplate: String = buildString {
         append("${target.selfNounToken} gains \"${replacement.description}\"")

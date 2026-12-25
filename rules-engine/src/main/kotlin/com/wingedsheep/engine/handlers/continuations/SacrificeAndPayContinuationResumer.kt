@@ -178,7 +178,8 @@ class SacrificeAndPayContinuationResumer(
 
         val result = ForceExileMultiZoneExecutor.exileEntities(
             services.zones,
-            state, response.selectedCards, continuation.exiledBy )
+            state, response.selectedCards, continuation.exiledBy
+        )
 
         return checkForMore(result.state, result.events.toList())
     }

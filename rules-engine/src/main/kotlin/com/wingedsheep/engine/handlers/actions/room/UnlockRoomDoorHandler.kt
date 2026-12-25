@@ -301,6 +301,7 @@ class UnlockRoomDoorHandler(
 
         // Player retains priority after the special action; clear priorityPassedBy so
         // the opponent's prior pass doesn't carry over.
+        currentState = specialActionCostReducer.record(currentState, action.playerId, SpecialActionKind.UNLOCK_DOOR)
         return ExecutionResult.success(currentState.withPriority(action.playerId), events)
     }
 

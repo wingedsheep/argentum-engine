@@ -118,7 +118,9 @@ object KeywordActionReplacements {
     fun repetitions(
         state: GameState,
         playerId: EntityId,
-        action: ReplaceableKeywordAction
+        action: ReplaceableKeywordAction,
+        subjectId: EntityId? = null,
+        predicateEvaluator: PredicateEvaluator? = null
     ): Int {
         var times = 1
         for (permanentId in state.getBattlefield()) {
@@ -129,7 +131,14 @@ object KeywordActionReplacements {
                 ?: continue
             for (replacement in replacementComponent.replacementEffects) {
                 if (replacement !is RepeatKeywordAction) continue
-                if (!repeats(state, replacement.appliesTo, action, playerId, sourceControllerId)) continue
+                val pattern = replacement.appliesTo
+                if (action == ReplaceableKeywordAction.EXPLORE && pattern is EventPattern.ExploredEvent) {
+                    val filter = pattern.filter
+                    if (subjectId == null || (filter != null && predicateEvaluator?.matches(
+                            state, state.projectedState, subjectId, filter,
+                            PredicateContext(controllerId = sourceControllerId, sourceId = permanentId)
+                        ) != true)) continue
+                } else if (!repeats(state, pattern, action, playerId, sourceControllerId)) continue
                 times *= replacement.times
             }
         }

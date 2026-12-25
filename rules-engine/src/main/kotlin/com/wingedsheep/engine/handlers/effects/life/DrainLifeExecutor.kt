@@ -82,6 +82,6 @@ class DrainLifeExecutor(
             if (gainEvent != null) events.add(gainEvent)
         }
 
-        return EffectResult.success(newState, events)
+        return EffectResult.success(newState, events.lifeLossCausedBy(context))
     }
 }

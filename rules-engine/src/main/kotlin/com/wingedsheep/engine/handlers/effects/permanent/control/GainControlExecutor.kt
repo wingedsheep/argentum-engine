@@ -8,6 +8,7 @@ import com.wingedsheep.engine.mechanics.layers.Layer
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
 import com.wingedsheep.engine.mechanics.layers.addFloatingEffect
 import com.wingedsheep.engine.mechanics.sba.permanent.EndedDurationExpiryCheck
+import com.wingedsheep.engine.mechanics.monarch.DesignationDurations
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -56,6 +57,8 @@ class GainControlExecutor : EffectExecutor<GainControlEffect> {
         ) {
             return EffectResult.success(state)
         }
+
+        if (!DesignationDurations.begins(state, effect.duration, context)) return EffectResult.success(state)
 
         val newControllerId = context.controllerId
 

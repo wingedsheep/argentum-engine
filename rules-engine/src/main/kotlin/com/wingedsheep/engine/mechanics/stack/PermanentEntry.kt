@@ -7,6 +7,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EntersWithReplacements
 import com.wingedsheep.engine.handlers.effects.FaceDownTurnUp
 import com.wingedsheep.engine.mechanics.daynight.DayNightService
+import com.wingedsheep.engine.mechanics.EmergeCasts
 import com.wingedsheep.engine.mechanics.layers.Layer
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
 import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
@@ -343,12 +344,13 @@ internal class PermanentEntry(
         // Track that this permanent entered the battlefield this turn
         updated = updated.with(EnteredThisTurnComponent)
 
-        updated = withCastOriginMarkers(updated, spellComponent)
+        updated = withCastOriginMarkers(updated, spellComponent, cardDef)
         updated = withCastChoices(updated, spellComponent, resolvingAsSpellCopy)
-        // A delve payment links those cards to the resolving permanent. A card that left
-        // exile and came back while the spell was on the stack is already a new object.
-        if (!resolvingAsSpellCopy && spellComponent.delvedCards.isNotEmpty()) {
-            val linked = spellComponent.delvedCards.filter { (card, stamp) ->
+        // A payment of delve or escape links those cards to the resolving permanent. A card
+        // that left exile and came back while the spell was on the stack is a new object.
+        val exiled = spellComponent.escapedWith.ifEmpty { spellComponent.delvedCards }
+        if (!resolvingAsSpellCopy && exiled.isNotEmpty()) {
+            val linked = exiled.filter { (card, stamp) ->
                 state.objectRef(card)?.generation == stamp
             }.keys.toList()
             updated = updated.with(com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent(linked))
@@ -387,13 +389,21 @@ internal class PermanentEntry(
     /** The zone the permanent was cast from, for "if it was cast from …" payoffs. */
     private fun withCastOriginMarkers(
         container: ComponentContainer,
-        spellComponent: SpellOnStackComponent
+        spellComponent: SpellOnStackComponent,
+        cardDef: com.wingedsheep.sdk.model.CardDefinition?
     ): ComponentContainer {
         var updated = container
         if (spellComponent.castFromZone != null) {
             updated = updated.with(
                 com.wingedsheep.engine.state.components.battlefield.WasCastComponent(
-                    castBy = spellComponent.castBy
+                    castBy = spellComponent.castBy,
+                    // Offering shares emerge's cost payment path but is a different keyword.
+                    sacrificed = spellComponent.sacrificedPermanents,
+                    castUsing = when (val cost = spellComponent.alternativeCost) {
+                        AlternativeCostType.EMERGE ->
+                            Keyword.EMERGE.takeIf { EmergeCasts.printedEmerge(cardDef)?.offeringType == null }
+                        else -> cost?.castUsing
+                    }
                 )
             )
         }
@@ -826,6 +836,7 @@ internal class PermanentEntry(
             val (counterState, events) = applyEntersWithReplacements(
                 newState, spellId, cardDef, controllerId, spellComponent.xValue, totalManaSpent,
                 grantedReplacements = spellComponent.entryReplacementGrants,
+                enteringSpell = spellComponent,
                 faceDown = spellComponent.castFaceDown
             )
             newState = counterState
@@ -841,6 +852,7 @@ internal class PermanentEntry(
                     newState, spellId, controllerId,
                     castRider.entersWithCounter, castRider.addedSubtype,
                     castRider.grantedAbility,
+                    exileOnLeave = castRider.exileOnLeave,
                     predicateEvaluator = conditionEvaluator.predicates
                 )
             newState = riderState
@@ -1235,7 +1247,8 @@ internal class PermanentEntry(
         xValue: Int? = null,
         totalManaSpent: Int = 0,
         grantedReplacements: List<com.wingedsheep.sdk.scripting.ReplacementEffect> = emptyList(),
-        faceDown: Boolean = false
+        faceDown: Boolean = false,
+        enteringSpell: SpellOnStackComponent? = null
     ): Pair<GameState, List<GameEvent>> {
         var newState = state
         val events = mutableListOf<GameEvent>()
@@ -1250,9 +1263,14 @@ internal class PermanentEntry(
             newState = ownState
             events.addAll(ownEvents)
 
-            val (sunburstState, sunburstEvents) = applySunburst(newState, entityId, cardDef, controllerId)
-            newState = sunburstState
-            events.addAll(sunburstEvents)
+            // Each instance of sunburst is a separate entry replacement (CR 702.44c).
+            val printedSunburst = if (Keyword.SUNBURST in cardDef.keywords) 1 else 0
+            val grantedSunburst = enteringSpell?.entryKeywordGrants.orEmpty().count { it.keyword == Keyword.SUNBURST.name }
+            repeat(printedSunburst + grantedSunburst) {
+                val (sunburstState, sunburstEvents) = applySunburst(newState, entityId, controllerId, enteringSpell)
+                newState = sunburstState
+                events.addAll(sunburstEvents)
+            }
         }
 
         val (globalState, globalEvents) = EntersWithReplacements.applyGlobal(
@@ -1275,22 +1293,30 @@ internal class PermanentEntry(
      * gets no counters. Whether it enters as a creature — and whether it still has sunburst at all —
      * is read off the object as it would exist on the battlefield (CR 614.12,
      * [com.wingedsheep.engine.handlers.effects.EntryCharacteristics]), so an artifact March of the
-     * Machines animates gets +1/+1 counters. The printed keyword gates the scratch projection so
+     * Machines animates gets +1/+1 counters. Printed and granted instances gate the projection so
      * ordinary permanents never pay for it. Colorless mana is not a color (CR 105.1), so a spell paid
      * only with colorless mana enters with no counters.
      */
     private fun applySunburst(
         state: GameState,
         entityId: EntityId,
-        cardDef: com.wingedsheep.sdk.model.CardDefinition,
         controllerId: EntityId,
+        enteringSpell: SpellOnStackComponent?,
     ): Pair<GameState, List<GameEvent>> {
-        if (com.wingedsheep.sdk.core.Keyword.SUNBURST !in cardDef.keywords) return state to emptyList()
         val predicates = conditionEvaluator.predicates
-        val entering = com.wingedsheep.engine.handlers.effects.EntryCharacteristics.projectedAsEntering(
-            state, entityId, controllerId, entryCopy = null, cardRegistry, predicates
-        ) ?: return state to emptyList()
-        if (!entering.hasKeyword(entityId, com.wingedsheep.sdk.core.Keyword.SUNBURST)) return state to emptyList()
+        // The spell grant follows the permanent under CR 400.7a. Install it in the scratch
+        // battlefield, with the entering object's identity, before checking the projected keyword.
+        val entering = if (enteringSpell != null && enteringSpell.entryKeywordGrants.isNotEmpty()) {
+            val battlefield = com.wingedsheep.engine.handlers.effects.EntryCharacteristics.asEntering(
+                state, entityId, controllerId, cardRegistry, predicates
+            )
+            grantEntryKeywords(battlefield, entityId, enteringSpell, controllerId).projectedState
+        } else {
+            com.wingedsheep.engine.handlers.effects.EntryCharacteristics.projectedAsEntering(
+                state, entityId, controllerId, entryCopy = null, cardRegistry, predicates
+            ) ?: return state to emptyList()
+        }
+        if (!entering.hasKeyword(entityId, Keyword.SUNBURST)) return state to emptyList()
         val colors = predicates.amounts.evaluate(
             state,
             com.wingedsheep.sdk.scripting.values.DynamicAmount.DistinctColorsManaSpent(),

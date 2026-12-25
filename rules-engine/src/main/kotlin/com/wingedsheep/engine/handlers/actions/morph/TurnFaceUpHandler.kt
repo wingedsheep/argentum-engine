@@ -445,6 +445,7 @@ class TurnFaceUpHandler(
             // Turned face up — Illusionary Mask's "has not been turned face up" rider ends for good.
             var updated = com.wingedsheep.engine.mechanics.FaceUpInstead.removeRider(
                 c.without<FaceDownComponent>().without<FaceDownModeComponent>()
+                    .with(com.wingedsheep.engine.state.components.identity.TurnedFaceUpThisTurnComponent)
             )
             updated = staticAbilityHandler.addContinuousEffectComponent(updated)
             updated = staticAbilityHandler.addReplacementEffectComponent(updated)

@@ -58,7 +58,7 @@ internal object SelectionCostPayment {
             state, payerId, intents, discardsByManaValue(state, gameAction, intents),
             tapsForPayoff(state, gameAction, intents),
         )
-        val xValue = (gameAction as? CastSpell)?.xValue ?: 0
+        val xValue = (gameAction as? CastSpell)?.xValue ?: (gameAction as? ActivateAbility)?.xValue ?: 0
         val primary = thresholdTap(state, gameAction, info, existing, order, intents)
             ?: plain(info, existing, order, xValue) ?: return gameAction
         val payment = info.alsoRequired.fold(primary) { acc, extra -> plain(extra, acc, order, xValue, alongside = true) ?: acc }
@@ -128,21 +128,23 @@ internal object SelectionCostPayment {
         xValue: Int,
         alongside: Boolean = false,
     ): AdditionalCostPayment? = selection(info, existing, cheapestFirst, xValue, alongside)
-        ?.let { withFixedCounterRemovals(info, it, cheapestFirst) }
+        ?.let { withCounterRemovals(info, it, cheapestFirst, xValue) }
 
     /**
      * "Remove three counters from among creatures you control" (Lieutenant Commander Data): the
      * fixed total, riding on whichever payload carries it. Counters whose loss is a gain go first:
      * -1/-1 counters, then time counters on suspended cards, which bring their free casts closer
      * (Rift Elemental), the card that gains most by it first. The rest come off the least valuable permanents first, so the counters
-     * that are given up are the cheapest ones. An X total is left to the caller that chose X.
+     * that are given up are the cheapest ones. For a single-object payment, pick a source that
+     * can supply the whole amount before selecting individual kinds.
      */
-    private fun withFixedCounterRemovals(
+    private fun withCounterRemovals(
         info: AdditionalCostData,
         payment: AdditionalCostPayment,
         cheapestFirst: CandidateOrder,
+        xValue: Int,
     ): AdditionalCostPayment {
-        val total = info.distributedCounterRemovalTotal
+        val total = info.distributedCounterRemovalTotal.takeIf { it > 0 || info.costType != "RemoveCounters" } ?: xValue
         if (total <= 0 || payment.distributedCounterRemovals.isNotEmpty()) return payment
         val byId = info.counterRemovalCreatures.associateBy { it.entityId }
         val order = cheapestFirst.permanents(byId.keys.toList())
@@ -159,9 +161,13 @@ internal object SelectionCostPayment {
                 if (type == CounterType.TIME.printed) cheapestFirst.suspendedGain(id) else 0.0
             }
         )
+        val source = if (info.counterRemovalSingleObject) {
+            pool.firstOrNull { byId.getValue(it.first).availableCounters >= total }?.first ?: return payment
+        } else null
         var remaining = total
         val removals = mutableListOf<DistributedCounterRemoval>()
         for ((id, type, available) in pool) {
+            if (source != null && id != source) continue
             if (remaining == 0) break
             val take = minOf(remaining, available)
             removals += DistributedCounterRemoval(id, type, take)

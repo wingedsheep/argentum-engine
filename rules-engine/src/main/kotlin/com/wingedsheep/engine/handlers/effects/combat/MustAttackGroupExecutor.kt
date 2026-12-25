@@ -42,7 +42,10 @@ class MustAttackGroupExecutor(
         context: EffectContext
     ): EffectResult {
         val otherThan = context.controllerId.takeIf { effect.defender == MustAttackDefender.PlayerOtherThanYou }
-        val defenderRef = if (effect.defender == MustAttackDefender.Source) {
+        val player = effect.namedPlayer?.let {
+            context.resolvePlayerTarget(it, state) ?: return EffectResult.success(state)
+        }
+        val defenderRef = if (effect.defender == MustAttackDefender.Source && player == null) {
             val sourceId = context.sourceId?.takeIf { it in state.getBattlefield() }
                 ?: return EffectResult.success(state)
             state.objectRef(sourceId) ?: return EffectResult.success(state)
@@ -57,7 +60,7 @@ class MustAttackGroupExecutor(
         }
         val newState = state.addFloatingEffect(
             layer = Layer.ABILITY,
-            modification = SerializableModification.SetMustAttack(effect.defender, otherThan, defenderRef),
+            modification = SerializableModification.SetMustAttack(effect.defender, otherThan, defenderRef, namedPlayer = player),
             affectedEntities = emptySet(),
             duration = effect.duration,
             context = context,

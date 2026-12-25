@@ -1,6 +1,8 @@
 package com.wingedsheep.engine.handlers.effects
 
 import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
+import com.wingedsheep.engine.state.components.battlefield.chosenCreatureOf
+import com.wingedsheep.engine.state.components.battlefield.entitiesChoice
 import com.wingedsheep.engine.core.CountersAddedEvent
 import com.wingedsheep.engine.state.components.stack.AdditionalEntryCounters
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
@@ -88,7 +90,7 @@ object EntersWithReplacements {
         val context = EffectContext(sourceId = entityId, controllerId = controllerId)
         val events = mutableListOf<GameEvent>()
         return when (modeId) {
-            com.wingedsheep.sdk.dsl.RIOT_MODE_COUNTER -> {
+            com.wingedsheep.sdk.dsl.RIOT_MODE_COUNTER, com.wingedsheep.sdk.dsl.UNLEASH_MODE_COUNTER -> {
                 val counterType = com.wingedsheep.sdk.core.CounterType.PLUS_ONE_PLUS_ONE
                 val count = ReplacementEffectUtils.applyCounterPlacementModifiers(
                     state, entityId, counterType, 1, placerId = controllerId,
@@ -97,6 +99,7 @@ object EntersWithReplacements {
                 // "If a creature entering the battlefield has riot but can't have a +1/+1 counter put
                 // onto it, it gains haste" (Rhythm of the Wild ruling, 2019-01-25).
                 if (count <= 0) {
+                    if (modeId == com.wingedsheep.sdk.dsl.UNLEASH_MODE_COUNTER) return state to events
                     return applyGrantedRiotBranch(
                         state, entityId, controllerId, com.wingedsheep.sdk.dsl.RIOT_MODE_HASTE, entityName, predicateEvaluator
                     )
@@ -254,7 +257,10 @@ object EntersWithReplacements {
         // replacement from the printed `Vanishing N` and run it through the same path as an
         // authored one. Same `printed + listOfNotNull(synthetic)` shape as granted Riot's
         // enters-with choice in StackResolver.
-        val vanishingEntry = Vanishing.printedCount(cardDef)?.let { Vanishing.entersWithCounters(it) }
+        val vanishingEntry = (Vanishing.printedCount(cardDef)
+            ?: state.getEntity(entityId)?.get<CardComponent>()?.copyNumericKeywords
+                ?.firstOrNull { it.keyword == com.wingedsheep.sdk.core.Keyword.VANISHING }?.n)
+            ?.let { Vanishing.entersWithCounters(it) }
         // [grantedReplacements]: enters-with effects the resolving spell gained on the stack
         // (CR 400.7a — Bloodlord of Vaasgoth's "it gains bloodthirst 3"), applied as its own.
         val replacementEffects = cardDef.script.replacementEffects + listOfNotNull(vanishingEntry) +
@@ -320,8 +326,13 @@ object EntersWithReplacements {
                     val context = EffectContext(sourceId = entityId, controllerId = controllerId)
                     val predicate = PredicateContext.fromEffectContext(context)
                     val remove = RemoveAllCountersExecutor()
+                    val chosen = if (effect.chosenOnly) {
+                        newState.getEntity(entityId)?.entitiesChoice(ChoiceSlot.CREATURE)?.entityIds
+                            ?: setOfNotNull(newState.chosenCreatureOf(entityId))
+                    } else null
                     var count = 0
                     for (id in prior.getBattlefield()) {
+                        if (chosen != null && id !in chosen) continue
                         if (id == entityId || prior.getEntity(id)?.get<CountersComponent>() == null) continue
                         if (!predicateEvaluator.matches(prior, prior.projectedState, id, effect.filter, predicate)) continue
                         val result = remove.execute(newState, RemoveAllCountersEffect(EffectTarget.SpecificEntity(id)), context)
@@ -332,6 +343,7 @@ object EntersWithReplacements {
                         }
                     }
                     if (count == 0) continue
+                    count = GameLimits.mulClamped(count, effect.multiplier)
                     val kind = effect.counterType
                     if (counterTotals != null) {
                         counterTotals[kind] = GameLimits.addClamped(counterTotals[kind] ?: 0, count)
@@ -352,9 +364,25 @@ object EntersWithReplacements {
                         xValue = xValue,
                         totalManaSpent = totalManaSpent
                     )
-                    val count = predicateEvaluator.amounts.evaluate(
+                    val quantity = predicateEvaluator.amounts.evaluate(
                         preEntryView(newState, entityId, preEntryZone), effect.count, context
                     )
+                    val sides = effect.rollSides
+                    val count = if (sides == null || quantity <= 0) quantity else {
+                        val roll = com.wingedsheep.engine.handlers.effects.composite.RollDiceExecutor(
+                            predicateEvaluator.amounts, requireNotNull(predicateEvaluator.cardRegistry)
+                        ).execute(
+                            newState,
+                            com.wingedsheep.sdk.scripting.effects.RollDiceEffect(
+                                count = com.wingedsheep.sdk.scripting.values.DynamicAmount.Fixed(quantity),
+                                sides = sides, storeTotalAs = "entryTotal"
+                            ),
+                            context
+                        )
+                        newState = roll.state
+                        events += roll.events
+                        roll.updatedStoredNumbers.getValue("entryTotal")
+                    }
                     if (counterTotals != null) {
                         counterTotals[effect.counterType] = (counterTotals[effect.counterType] ?: 0) + count
                         continue
@@ -966,9 +994,15 @@ object EntersWithReplacements {
         counter: CounterType?,
         addedSubtype: String?,
         grantedAbility: com.wingedsheep.sdk.scripting.TriggeredAbility? = null,
-        predicateEvaluator: PredicateEvaluator
+        predicateEvaluator: PredicateEvaluator,
+        exileOnLeave: Boolean = false
     ): Pair<GameState, List<GameEvent>> {
         var newState = state
+        if (exileOnLeave) {
+            newState = newState.updateEntity(entityId) {
+                it.with(com.wingedsheep.engine.state.components.battlefield.ExileOnLeaveBattlefieldComponent)
+            }
+        }
         val events = mutableListOf<GameEvent>()
         if (counter != null) {
             // An entry counter like any other — the placement replacements see it (CR 122.6).

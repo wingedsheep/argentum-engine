@@ -63,7 +63,8 @@ class MeldEffectExecutor(
 
         // "…exile them" — together, as one event.
         val exiled = zones.moveToZoneBatch(
-            state, listOf(sourceId, partnerId), Zone.EXILE, ZoneEntryOptions(exiledBy = context.controllerId)
+            state, listOf(sourceId, partnerId), Zone.EXILE,
+            ZoneEntryOptions(exiledBy = context.effectControllerId ?: context.controllerId),
         )
         val afterExile = exiled.state
         val events = exiled.events.toMutableList()

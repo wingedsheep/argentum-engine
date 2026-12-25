@@ -217,10 +217,13 @@ object PlayerLeavesGameProcessor {
             com.wingedsheep.engine.core.ResolutionControlEvent(it, com.wingedsheep.engine.core.ResolutionControlEvent.Stage.ENDED)
         }
 
+        val (afterPhasing, phaseEvents) = zones.phaseInHeldBy(s, toRemove)
+        s = afterPhasing
+
         // 11. Leaving the game ends zone-return durations without producing a return trigger.
         val returns = com.wingedsheep.engine.handlers.effects.ZoneReturnService.returnDepartedSources(zones, s)
         val events = listOf(PlayerLeftGameEvent(leaver, reason, toRemove.size)) + abandoned.events +
-            monarchEvents + initiativeEvents + controlEvents + returns.events
+            monarchEvents + initiativeEvents + controlEvents + phaseEvents + returns.events
         return if (abandoned.outcome is com.wingedsheep.engine.core.Outcome.Paused) {
             ExecutionResult.propagatePause(returns.state, events)
         } else ExecutionResult.success(returns.state, events)

@@ -490,9 +490,9 @@ sealed interface Player {
      * GT, DynamicAmounts.count(ControllerOfSource, HAND)))`.
      *
      * Outside such a loop, prefer [You]. Note the pairing with [OwnerOfSource]: that one reads the
-     * source's *owner* (right when control and ownership diverge and the card says "its owner");
-     * this one follows control, so a stolen permanent's ability compares against whoever controls
-     * it now, as "you" always does.
+     * source's *owner* (right when control and ownership diverge and the card says "its owner").
+     * Inside a loop over players this is the controller of the resolving spell or ability, even if
+     * its source has changed controllers since; elsewhere it reads the source's controller.
      */
     @SerialName("ControllerOfSource")
     @Serializable

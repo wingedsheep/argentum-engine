@@ -8,6 +8,7 @@ import com.wingedsheep.engine.state.components.stack.EntitySnapshot
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.handlers.actions.ability.sacrificesSource
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.ManaSpentReader
@@ -65,10 +66,21 @@ class TriggerMatcher(
      * The activation-kind axes of [EventPattern.AbilityActivatedEvent] shared by the main loop and
      * the ATTACHED path: keyword, loyalty, once-only keyword (exhaust / power-up / boast), {T}-in-cost, and the mana-ability gate.
      */
-    fun matchesActivationKind(trigger: EventPattern.AbilityActivatedEvent, event: AbilityActivatedEvent): Boolean {
+    fun matchesActivationKind(state: GameState, trigger: EventPattern.AbilityActivatedEvent, event: AbilityActivatedEvent): Boolean {
         if (trigger.keywords.isNotEmpty() && event.keyword !in trigger.keywords) return false
         if (trigger.requireLoyalty && !event.isLoyalty) return false
         if (event.loyaltyCountersRemoved < trigger.minLoyaltyRemoved) return false
+        if (trigger.requireXInCost && !event.hasXInCost) return false
+        if (trigger.requireSacrificeInCost || trigger.minimumManaSpent > 0) {
+            val ability = event.abilityEntityId?.let { state.getEntity(it)?.get<ActivatedAbilityOnStackComponent>() }
+                ?: return false
+            if (ability.manaSpent.total < trigger.minimumManaSpent) return false
+            // Only sacrifices paying for this activation count. A self-sacrifice is
+            // recorded separately from the permanents chosen to pay other cost atoms.
+            if (trigger.requireSacrificeInCost && ability.sacrificedPermanents.isEmpty()) {
+                if (ability.lastKnownSourceSnapshot == null || ability.activatedAbility?.cost?.sacrificesSource() != true) return false
+            }
+        }
         when (trigger.tapInCost) {
             TapSymbolInCost.WITH -> if (!event.costsTap) return false
             TapSymbolInCost.WITHOUT -> if (event.costsTap) return false
@@ -113,8 +125,8 @@ class TriggerMatcher(
         ) return false
 
         return when (trigger) {
-            is EventPattern.AnyOf -> trigger.events.any {
-                matchesTrigger(it, binding, event, sourceId, controllerId, state)
+            is EventPattern.AnyOf -> trigger.events.indices.any { index ->
+                matchesTrigger(trigger.events[index], trigger.bindingAt(index, binding), event, sourceId, controllerId, state)
             }
             is EventPattern.ZoneChangeEvent -> matchesZoneChangeTrigger(trigger, binding, event, sourceId, controllerId, state)
             is EventPattern.DrawEvent -> matchesDrawEvent(trigger, event, sourceId, controllerId, state)
@@ -240,6 +252,11 @@ class TriggerMatcher(
                 // for abilities the engine stamped with that cause (see TriggerProcessor.triggerCauseOf).
                 val cause = trigger.cause
                 if (cause != null && event.triggerCause != cause) return false
+                if (trigger.ofEntering) {
+                    val entered = event.abilityEntityId?.let { state.getEntity(it) }
+                        ?.get<com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent>()?.triggerContext?.triggeringEntityId
+                    if (entered != event.sourceId) return false
+                }
                 // sourceFilter: the permanent whose ability triggered must match (null = any).
                 val sourceFilter = trigger.sourceFilter
                 if (sourceFilter != null) {
@@ -405,7 +422,11 @@ class TriggerMatcher(
                     )
                 } else true
             }
-            EventPattern.PhasesOutEvent -> event is PhasedOutEvent && event.entityId == sourceId
+            EventPattern.PhasesOutEvent -> event is PhasedOutEvent && when (binding) {
+                TriggerBinding.ANY -> true
+                TriggerBinding.OTHER -> event.entityId != sourceId
+                else -> event.entityId == sourceId
+            }
             is EventPattern.PhasesInEvent -> {
                 if (event !is PhasedInEvent) return false
                 if (binding == TriggerBinding.SELF && event.entityId != sourceId) return false
@@ -442,6 +463,7 @@ class TriggerMatcher(
                     matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId) &&
                     (!trigger.firstTimeEachTurn || event.firstThisTurn)
             }
+            EventPattern.VotingFinished -> event is com.wingedsheep.engine.core.VotingFinishedEvent
             is EventPattern.RingTemptedEvent -> {
                 event is com.wingedsheep.engine.core.RingTemptedEvent &&
                     matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId) &&
@@ -557,6 +579,12 @@ class TriggerMatcher(
                 if (trigger.requireNontokenExploited && event.sacrificedWasToken) return false
                 true
             }
+            is EventPattern.RandomChoiceEvent -> event is com.wingedsheep.engine.core.PlayerActionTakenEvent &&
+                event.randomChoice && matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId)
+            is EventPattern.CoinFlippedEvent ->
+                event is com.wingedsheep.engine.core.CoinFlipEvent && !event.ignored &&
+                    (trigger.won == null || trigger.won == event.won) &&
+                    matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId)
             is EventPattern.DieRolledEvent -> matchesDieRolledEvent(trigger, event, sourceId, controllerId, state)
             is EventPattern.KeywordCostPaidEvent -> matchesKeywordCostPaidEvent(trigger, binding, event, sourceId, controllerId, state)
             is EventPattern.TrainedEvent -> {
@@ -672,6 +700,8 @@ class TriggerMatcher(
                 event is LifeChangedEvent &&
                     event.reason != com.wingedsheep.engine.core.LifeChangeReason.LIFE_GAIN &&
                     event.oldLife > event.newLife &&
+                    (!trigger.causedByYourEffectOnly || event.causeControllerId == controllerId) &&
+                    (trigger.exactAmount == null || event.oldLife - event.newLife == trigger.exactAmount) &&
                     matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId) &&
                     (!trigger.firstTimeEachTurn || event.firstThisTurn)
             }
@@ -686,7 +716,12 @@ class TriggerMatcher(
             }
             is EventPattern.PlayerLostGameEvent -> {
                 event is com.wingedsheep.engine.core.PlayerLostEvent &&
-                    matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId)
+                    matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId) &&
+                    (trigger.requiredCounter?.let { type ->
+                        (state.getEntity(event.playerId)
+                            ?.get<com.wingedsheep.engine.state.components.battlefield.CountersComponent>()
+                            ?.getCount(type) ?: 0) > 0
+                    } ?: true)
             }
             is EventPattern.DiscardEvent -> {
                 // A SELF-bound discard trigger ("when you discard this card", Titanbones) belongs to
@@ -1021,7 +1056,8 @@ class TriggerMatcher(
     ): Boolean {
         if (event !is AbilityActivatedEvent) return false
         if (!matchesPlayer(state, trigger.player, event.controllerId, controllerId, sourceId)) return false
-        if (!matchesActivationKind(trigger, event)) return false
+        if (!matchesActivationKind(state, trigger, event)) return false
+        trigger.paidWithManaFrom?.let { if (it !in event.spentManaSubtypes) return false }
         // SELF: the ability's source must be this permanent. (ATTACHED abilities are
         // matched by AttachmentTriggerDetector against the host.)
         if (binding == TriggerBinding.SELF && event.sourceId != sourceId) return false
@@ -1242,6 +1278,7 @@ class TriggerMatcher(
                 matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId) &&
                 (trigger.minimumResult?.let { event.result >= it } ?: true) &&
                 (trigger.maximumResult?.let { event.result <= it } ?: true) &&
+                (!trigger.highestNatural || event.natural == event.sides) &&
                 (trigger.naturalResult?.let { event.natural == it } ?: true)
         }
     }
@@ -1857,6 +1894,7 @@ class TriggerMatcher(
         // Match zones
         if (trigger.from != null && event.fromZone != trigger.from) return false
         if (trigger.to != null && event.toZone != trigger.to) return false
+        if (trigger.excludeFrom != null && event.fromZone == trigger.excludeFrom) return false
         if (trigger.excludeTo != null && event.toZone == trigger.excludeTo) return false
         // "if it wasn't sacrificed" (Urza's Miter, CR 701.21) — reject sacrifice deaths.
         if (trigger.excludeSacrifice && event.wasSacrificed) return false
@@ -1990,9 +2028,9 @@ class TriggerMatcher(
         controllerId: EntityId,
         state: GameState
     ): EventPattern = when (trigger) {
-        is EventPattern.AnyOf -> trigger.events
-            .firstOrNull { matchesTrigger(it, binding, event, sourceId, controllerId, state) }
-            ?.let { matchedAtom(it, binding, event, sourceId, controllerId, state) }
+        is EventPattern.AnyOf -> trigger.events.indices
+            .firstOrNull { matchesTrigger(trigger.events[it], trigger.bindingAt(it, binding), event, sourceId, controllerId, state) }
+            ?.let { matchedAtom(trigger.events[it], trigger.bindingAt(it, binding), event, sourceId, controllerId, state) }
             ?: trigger
         else -> trigger
     }
@@ -2153,6 +2191,9 @@ class TriggerMatcher(
         // same `sourceIsSpell` axis stamped by StackResolver.emitBecomesTarget.
         if (trigger.spellsOnly && !event.sourceIsSpell) return false
         if (trigger.abilitiesOnly && event.sourceIsSpell) return false
+        if (trigger.activatedOnly &&
+            state.getEntity(event.sourceEntityId)?.has<com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent>() != true
+        ) return false
 
         // "becomes the target of a **backup** ability" (Mirror-Shield Hoplite). An ability on the
         // stack has no card data for `sourceFilter` to read; what kind of ability it is travels on
@@ -2244,7 +2285,9 @@ class TriggerMatcher(
         if (abilitySourceId in state.getBattlefield()) {
             return predicateEvaluator.matches(state, state.projectedState, abilitySourceId, sourceFilter, context)
         }
-        val lastKnown = activated?.sacrificedPermanents?.firstOrNull { it.entityId == abilitySourceId } ?: return false
+        val lastKnown = activated?.lastKnownSourceSnapshot
+            ?: activated?.sacrificedPermanents?.firstOrNull { it.entityId == abilitySourceId }
+            ?: return false
         return predicateEvaluator.matchesSnapshot(state, lastKnown, sourceFilter, context, zone = com.wingedsheep.sdk.core.Zone.BATTLEFIELD)
     }
 
@@ -2280,11 +2323,15 @@ class TriggerMatcher(
         // "Excess damage" triggers (Fall of Cair Andros) fire only when the recipient took
         // damage past lethal — CR 120.4a. Non-creature targets and at-or-below-lethal hits leave
         // event.excessAmount at 0 and silently fail this gate.
+        if (trigger.exactAmount != null && event.amount != trigger.exactAmount) return false
         val excessMatches = !trigger.requireExcess || event.excessAmount > 0
         val requirementsMatch = trigger.requires.all { requirement ->
             when (requirement) {
                 DamagePredicate.RecipientInChosenPair -> abilitySourceId != null &&
                     otherChosenPlayer(state, abilitySourceId, event.targetId) != null
+                DamagePredicate.SourceHadToAttackThisCombat -> event.sourceLastKnown?.hadToAttack
+                    ?: (event.sourceId?.let { state.getEntity(it) }
+                        ?.get<com.wingedsheep.engine.state.components.combat.AttackingComponent>()?.hadToAttack == true)
                 DamagePredicate.SourceSoleTargetIsRecipient -> {
                     event.sourceTargetIdsAtDamage?.singleOrNull() == event.targetId
                 }
@@ -2351,8 +2398,17 @@ class TriggerMatcher(
         state: GameState,
         sourceId: EntityId? = null
     ): Boolean {
+        if (trigger is EventPattern.AnyOf) {
+            return trigger.events.any { matchesStepTrigger(it, step, controllerId, state, sourceId) }
+        }
         if (trigger !is EventPattern.StepEvent) return false
         if (step != trigger.step) return false
+        // beginUpkeep rotates the active team's snapshots before trigger detection. An empty
+        // previous board still counts as an upkeep, while a skipped upkeep never rotates it.
+        if (trigger.firstUpkeepOfGame) {
+            val active = state.activePlayerId ?: return false
+            if (state.controlAtUpkeepStart[active]?.previous != null) return false
+        }
         return matchesPlayerForStep(trigger.player, controllerId, state, sourceId)
     }
 
@@ -2512,6 +2568,9 @@ class TriggerMatcher(
         boundEntityId: EntityId,
         state: GameState
     ): Boolean = when (predicate) {
+        AttackPredicate.Goaded -> predicateEvaluator.cardRegistry?.let {
+            com.wingedsheep.engine.mechanics.combat.GoadRules(state, it, predicateEvaluator).isGoaded(boundEntityId)
+        } ?: false
         AttackPredicate.Alone -> event.attackers.size == 1
         is AttackPredicate.AttackerCountAtLeast -> event.attackers.size >= predicate.n
         // Pack tactics: the declared attackers' total PROJECTED power, read at declaration (the
@@ -2527,6 +2586,17 @@ class TriggerMatcher(
         // Per-attacker: the trigger's own source was declared as attacking a player (not a
         // planeswalker or battle). Stamped on the event at declaration (CR 508.1 defender kind).
         AttackPredicate.DefenderIsPlayer -> boundEntityId in event.attackersAgainstPlayer
+        // The attacked player must hold the designation at declaration. Attacking a planeswalker
+        // they control or a battle they protect never qualifies (CR 508.1).
+        is AttackPredicate.DefenderHasDesignation -> {
+            val holder = when (predicate.designation) {
+                com.wingedsheep.sdk.core.PlayerDesignation.MONARCH -> state.monarch
+                com.wingedsheep.sdk.core.PlayerDesignation.INITIATIVE -> state.initiative
+            }
+            holder != null && boundEntityId in event.attackersAgainstPlayer &&
+                state.getEntity(boundEntityId)
+                    ?.get<com.wingedsheep.engine.state.components.combat.AttackingComponent>()?.defenderId == holder
+        }
         // Per-attacker: the trigger's own source was declared as attacking a battle.
         AttackPredicate.DefenderIsBattle -> boundEntityId in event.attackersAgainstBattle
         // Per-attacker: the trigger's own source is the only creature declared as attacking its
@@ -2567,6 +2637,7 @@ class TriggerMatcher(
         }
         // "a kicked spell" is specifically the kicker mechanic — a spell that declared some other
         // optional additional cost on the same rail (bargain, CR 702.166c) does not qualify.
+        SpellCastPredicate.UsedTeamwork -> event.declaredCostSlot == ChoiceSlot.TEAMWORK
         SpellCastPredicate.WasKicked -> event.declaredCostSlot == ChoiceSlot.KICKED
         is SpellCastPredicate.PaidWithManaFromSubtype -> predicate.subtype in event.spentManaSubtypes
         is SpellCastPredicate.PaidWithManaFromSource -> sourceId in event.spentManaSourceIds
@@ -2606,7 +2677,7 @@ class TriggerMatcher(
         is SpellCastPredicate.CouldTargetOther ->
             com.wingedsheep.engine.handlers.effects.stack.CopyForOtherPossibleTargetsExecutor.otherPossibleTargets(
                 state, targetFinder, predicateEvaluator, event.spellEntityId, predicate.filter,
-                copierId = controllerId, filterSourceId = sourceId
+                copierId = controllerId, filterSourceId = sourceId, differentController = predicate.differentController
             ).isNotEmpty()
         is SpellCastPredicate.TargetsMatching ->
             (!predicate.only || targetsSingleObject(event, state)) &&

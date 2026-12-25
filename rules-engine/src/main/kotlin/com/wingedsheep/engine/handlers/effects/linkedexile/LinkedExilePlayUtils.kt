@@ -30,6 +30,31 @@ import com.wingedsheep.sdk.scripting.predicates.CardPredicate
  */
 object LinkedExilePlayUtils {
 
+    /** Queue the same "when they do" trigger for a spell or a land played from this pile. */
+    fun afterPlay(
+        state: GameState, source: EntityId, player: EntityId, grant: GrantMayCastFromLinkedExile
+    ): GameState {
+        val rider = grant.onPlayRider ?: return state
+        val controller = state.projectedState.getController(source) ?: return state
+        val ref = state.objectRef(source)
+        val trigger = com.wingedsheep.engine.event.PendingTrigger(
+            sourceId = source,
+            sourceName = state.getEntity(source)?.get<CardComponent>()?.name ?: "Ability",
+            controllerId = controller,
+            objectReferences = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(
+                captured = true, origin = ref, source = ref
+            ),
+            triggerContext = com.wingedsheep.engine.event.TriggerContext(triggeringPlayerId = player),
+            ability = com.wingedsheep.sdk.scripting.TriggeredAbility.create(
+                trigger = com.wingedsheep.sdk.scripting.EventPattern.CardPlayedFromPermissionEvent,
+                id = com.wingedsheep.sdk.scripting.AbilityId("linked-exile-play:${source.value}"),
+                effect = rider
+            )
+        )
+        return state.copy(pendingTriggers = state.pendingTriggers + trigger)
+    }
+
+
     /** A linked-exile grant that currently lets [playerId] *play lands* from its pile. */
     data class LandGranter(val sourceId: EntityId, val ability: GrantMayCastFromLinkedExile, val exiledIds: List<EntityId>)
 

@@ -103,11 +103,11 @@ internal object PrintedFilter {
             is CardPredicate.HasManaSymbolInCost -> manaCost.has(predicate.kind)
             CardPredicate.HasCycling -> card.hasCycling
             is CardPredicate.PowerEquals -> stat(card, power = true) { it == predicate.value }
-            is CardPredicate.BasePowerEquals -> stat(card, power = true) { it == predicate.value }
+            is CardPredicate.BasePowerEquals -> stat(card, power = true) { predicate.matches(it) }
             is CardPredicate.PowerAtMost -> stat(card, power = true) { it <= predicate.max }
             is CardPredicate.PowerAtLeast -> stat(card, power = true) { it >= predicate.min }
             is CardPredicate.ToughnessEquals -> stat(card, power = false) { it == predicate.value }
-            is CardPredicate.BaseToughnessEquals -> stat(card, power = false) { it == predicate.value }
+            is CardPredicate.BaseToughnessEquals -> stat(card, power = false) { predicate.matches(it) }
             is CardPredicate.ToughnessAtMost -> stat(card, power = false) { it <= predicate.max }
             is CardPredicate.ToughnessAtLeast -> stat(card, power = false) { it >= predicate.min }
             is CardPredicate.PowerOrToughnessAtLeast -> or(

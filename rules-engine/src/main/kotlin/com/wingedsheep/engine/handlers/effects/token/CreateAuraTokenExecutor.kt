@@ -51,7 +51,7 @@ class CreateAuraTokenExecutor(
 
         // No object to attach to: the token isn't created (CR 303.4i).
         val hostId = context.resolveTarget(effect.target, state)
-            ?.takeIf { it in state.getBattlefield() }
+            ?.takeIf { it in state.getBattlefield() || it in state.activePlayers }
             ?: return EffectResult.success(state)
 
         // "Created under your control instead" (Crafty Cutpurse) before any other token

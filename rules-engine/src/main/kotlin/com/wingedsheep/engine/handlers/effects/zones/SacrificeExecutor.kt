@@ -100,7 +100,7 @@ class SacrificeExecutor(
         val matches = BattlefieldFilterUtils.findMatchingOnBattlefield(
             state, effect.filter.youControl(), context,
             predicateEvaluator = zones.predicateEvaluator
-        ).filter { SacrificeCostLegality.canBeSacrificed(state, it) }
+        ).filter { SacrificeCostLegality.canBeSacrificed(state, it, context) }
         return if (effect.excludeSource && sourceId != null) {
             matches.filter { it != sourceId }
         } else {

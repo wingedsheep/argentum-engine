@@ -12,9 +12,9 @@ import com.wingedsheep.sdk.core.Zone
 object ZoneReturnService {
     fun returnDepartedSources(zones: ZoneTransitionService, state: GameState): ZoneTransitionResult {
         if (state.zoneReturns.isEmpty()) return ZoneTransitionResult(state, emptyList())
-        val due = state.zoneReturns.filter { !state.isCurrentObject(it.source) }
+        val due = state.zoneReturns.filter { it.untilMonarchOpposes == null && !state.isCurrentObject(it.source) }
         val remaining = state.zoneReturns.filter {
-            state.isCurrentObject(it.source) && state.isCurrentObject(it.movedObject)
+            (it.untilMonarchOpposes != null || state.isCurrentObject(it.source)) && state.isCurrentObject(it.movedObject)
         }
         if (due.isEmpty() && remaining.size == state.zoneReturns.size) {
             return ZoneTransitionResult(state, emptyList())

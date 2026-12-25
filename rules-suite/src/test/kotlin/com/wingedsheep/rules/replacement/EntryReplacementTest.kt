@@ -109,6 +109,19 @@ class EntryReplacementTest : RulesTest({
             resolve()
             (clone.isTapped to bear.isTapped) shouldBe (false to true)
         }
+        rule("614.12", "taking the counters off any number of permanents you choose, for twice as many") {
+            val (taken, spared, plain) = List(3) { opponent.controls(creature(1, 1)) }
+            listOf(taken, spared).forEach { it.withCounters(CounterType.PLUS_ONE_PLUS_ONE, 2) }
+            val relic = opponent.controls(artifact()).withCounters(CounterType.CHARGE, 1)
+            val sin = you.casts(creature(1, 1) {
+                replacementEffect(EntersWithChoice(ChoiceType.CREATURE_ON_BATTLEFIELD, permanentFilter = Filter.Permanent, mayChooseNothing = true, anyNumber = true))
+                replacementEffect(EntersRemovingCounters(Filter.Permanent, CounterType.PLUS_ONE_PLUS_ONE, chosenOnly = true, multiplier = 2))
+            })
+            resolveTop()
+            choose(taken, plain, relic)
+            listOf(taken, spared, sin).map { it.counters() } shouldBe listOf(0, 2, 6)
+            relic.counters(CounterType.CHARGE) shouldBe 0
+        }
     }
 
     section("As it transforms") {

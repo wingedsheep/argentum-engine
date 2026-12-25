@@ -80,11 +80,18 @@ class LegalActionEnricher(
                     isFromHand = action.sourceZone == null || action.sourceZone == "HAND"
                 )
             } else state.getEntity(gameAction.cardId)?.get<CardComponent>()?.let { card ->
-                spellPaymentContextFor(
-                    card, subtypes = spellSubtypesOf(state, gameAction.playerId, card),
+                spellPaymentContextFor(card, caster = gameAction.playerId, subtypes = spellSubtypesOf(state, gameAction.playerId, card),
                     colors = state.projectedState.colorSetOf(gameAction.cardId),
                     isKicked = gameAction.declaredCostSlot == ChoiceSlot.KICKED,
                     spellCard = state.objectRef(gameAction.cardId),
+                    isOwnCommander = state.getEntity(gameAction.cardId)
+                        ?.get<com.wingedsheep.engine.state.components.identity.CommanderComponent>()?.ownerId == gameAction.playerId,
+                    hasGrantedAbility = {
+                        cardRegistry.getCard(card.cardDefinitionId)?.let {
+                            com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver(cardRegistry)
+                                .findGrant(state, gameAction.playerId, it, null, gameAction.cardId)
+                        } != null
+                    },
                     isFromExile = action.sourceZone == "EXILE",
                     // Null sourceZone means the standard hand cast.
                     isFromHand = action.sourceZone == null || action.sourceZone == "HAND",
@@ -110,7 +117,7 @@ class LegalActionEnricher(
                 // it, and the server's own payment check (which always has the ability) decides.
                 val ability = com.wingedsheep.engine.state.components.identity.ownActivatedAbilities(card, cardRegistry.getCard(card.cardDefinitionId), classLevel = null)
                     .find { it.id == gameAction.abilityId }
-                buildAbilityPaymentContext(card, state.projectedState, gameAction.sourceId, ability)
+                buildAbilityPaymentContext(card, state.projectedState, gameAction.sourceId, ability, gameAction.playerId)
             }
             else -> null
         } ?: return null
@@ -363,6 +370,7 @@ class LegalActionEnricher(
         blightVariableMaxX = blightVariableMaxX,
         payXLifeMaxX = payXLifeMaxX,
         distributedCounterRemovalTotal = distributedCounterRemovalTotal,
+        counterRemovalSingleObject = counterRemovalSingleObject,
         validCraftMaterials = validCraftMaterials,
         craftMinCount = craftMinCount,
         craftMaxCount = craftMaxCount,

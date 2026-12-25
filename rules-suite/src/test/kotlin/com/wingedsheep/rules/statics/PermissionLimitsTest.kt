@@ -65,6 +65,25 @@ class PermissionLimitsTest : RulesTest({
             onTheirTurn()
             illegal { you.casts(two, paying = "{1}", with = via(AlternativeCostType.FLASHBACK)) }
         }
+        fact("for mana of any color, entering tapped, and exiled if it leaves the battlefield") {
+            you.controls(static(MayCastFromGraveyard(creatures, withAnyManaColor = true, entersTapped = true, exileOnLeave = true)))
+            val elf = creature(1, 1, cost = "{G}")
+            val (risen, ordinary) = you.resolves(you.hasInGraveyard(elf), paying = "{R}") to you.resolves(elf, paying = "{G}")
+            listOf(risen, ordinary).map { it.isTapped } shouldBe listOf(true, false)
+            for (it in listOf(risen, ordinary)) you.does(it) { t -> Effects.Destroy(t) }
+            listOf(risen, ordinary).map { it.zone } shouldBe listOf(Zone.EXILE, Zone.GRAVEYARD)
+        }
+        fact("a land or a spell each turn, or one of each") {
+            you.controls(static(GrantAdditionalLandDrop()))
+            for (each in listOf(false, true)) {
+                val granter = you.controls(static(MayCastFromGraveyard(anything, oncePerTurn = true, playsLands = true, separateLandAllowance = each)))
+                you.plays(you.hasInGraveyard(land()))
+                val (one, two) = List(2) { you.hasInGraveyard(bear) }
+                if (each) you.resolves(one, paying = "{2}")
+                illegal { you.casts(two, paying = "{2}") }
+                you.does(granter) { Effects.Destroy(it) }
+            }
+        }
     }
 
     section("Casting for nothing") {
@@ -94,6 +113,30 @@ class PermissionLimitsTest : RulesTest({
             val card = you.holds(bear)
             illegal { you.casts(card, paying = "{2}") }
             you.casts(card, paying = "", with = via(AlternativeCostType.GRANTED))
+        }
+        fact("a granted cost, once each turn") {
+            you.controls(static(GrantAlternativeCastingCost("{0}", spellFilter = creatures, oncePerTurn = true)))
+            you.resolves(flash, paying = "", with = via(AlternativeCostType.GRANTED))
+            illegal { you.casts(flash, paying = "", with = via(AlternativeCostType.GRANTED)) }
+            onTheirTurn()
+            you.casts(flash, paying = "", with = via(AlternativeCostType.GRANTED))
+        }
+        fact("a granted cost, on your turn") {
+            you.controls(static(GrantAlternativeCastingCost("{0}", spellFilter = creatures, duringYourTurnOnly = true)))
+            repeat(2) { you.resolves(flash, paying = "", with = via(AlternativeCostType.GRANTED)) }
+            onTheirTurn()
+            illegal { you.casts(flash, paying = "", with = via(AlternativeCostType.GRANTED)) }
+        }
+        rule("702.74a", "a granted cost that is an evoke cost, from your hand only") {
+            you.controls(static(GrantAlternativeCastingCost("{0}", spellFilter = creatures, asEvokeFromHand = true)))
+            you.controls(static(MayCastFromGraveyard(creatures)))
+            val buried = you.hasInGraveyard(bear)
+            illegal { you.casts(buried, paying = "", with = via(AlternativeCostType.GRANTED)) }
+            val evoked = you.casts(bear, paying = "", with = via(AlternativeCostType.GRANTED))
+            resolveTop()
+            evoked.onBattlefield shouldBe true
+            resolve()
+            evoked.zone shouldBe Zone.GRAVEYARD
         }
     }
 
@@ -153,6 +196,15 @@ class PermissionLimitsTest : RulesTest({
             you.does(opponent) { Effects.GrantStaticAbility(PlayFromTopWithAlternativeCost(libraryOwner = it, withoutPayingManaCost = false, withAnyManaColor = true), EffectTarget.Controller) }
             illegal { you.casts(top, paying = "") }
             you.casts(top, paying = "{R}")
+        }
+        fact("with it, by each player on their own turn, for mana of any color") {
+            val (mine, theirs) = List(2) { you.hasInGraveyard(creature(1, 1, Keyword.FLASH, cost = "{G}")) }
+            vault(GrantMayCastFromLinkedExile(eachActivePlayer = true, withAnyManaColor = true), mine, theirs)
+            you.resolves(mine, paying = "{R}")
+            givePriorityTo(opponent)
+            illegal { opponent.casts(theirs, paying = "{R}") }
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            opponent.casts(theirs, paying = "{R}")
         }
     }
 
@@ -284,6 +336,13 @@ class PermissionLimitsTest : RulesTest({
             val outlaw = you.holds(creature(2, 2, cost = "{4}") { keywordAbility(KeywordAbility.plot("{3}")) })
             you.takes("{1}") { PlotCard(it, outlaw.id, PaymentStrategy.FromPool) }
             outlaw.zone shouldBe Zone.EXILE
+        }
+        rule("116.2h", "less to foretell the first card each turn") {
+            you.controls(static(ModifySpecialActionCost(SpecialActionKind.FORETELL, CostModification.ReduceGeneric(2), firstEachTurn = true)))
+            val (first, second) = List(2) { you.holds(creature(2, 2, cost = "{4}") { keywordAbility(KeywordAbility.foretell("{3}")) }) }
+            you.takes { ForetellCard(it, first.id, PaymentStrategy.FromPool) }
+            illegal { you.takes { ForetellCard(it, second.id, PaymentStrategy.FromPool) } }
+            you.takes("{2}") { ForetellCard(it, second.id, PaymentStrategy.FromPool) }
         }
     }
 

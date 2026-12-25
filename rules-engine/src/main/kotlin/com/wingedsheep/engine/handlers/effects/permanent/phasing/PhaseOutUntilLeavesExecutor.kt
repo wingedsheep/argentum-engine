@@ -39,7 +39,8 @@ class PhaseOutUntilLeavesExecutor : EffectExecutor<PhaseOutUntilLeavesEffect> {
         val events = mutableListOf<GameEvent>()
         val result = Phasing.phaseOut(
             state, listOf(targetId), events,
-            phaseInOnSourceLeaves = sourceId, tapOnPhaseIn = effect.tapOnPhaseIn
+            phaseInOnSourceLeaves = sourceId, tapOnPhaseIn = effect.tapOnPhaseIn,
+            returnsByAbility = effect.returnsByAbility
         )
         return EffectResult.success(result, events)
     }

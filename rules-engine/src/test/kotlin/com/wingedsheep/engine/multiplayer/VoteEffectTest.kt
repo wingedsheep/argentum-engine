@@ -120,6 +120,41 @@ class VoteEffectTest : FunSpec({
         )
     }
 
+    test("a public object vote returns only the winning copy of a card") {
+        val (state, players) = initGame(3)
+        val controller = players.first()
+        val original = state.getZone(ZoneKey(controller, Zone.HAND))
+        val ballot = Effects.Pipeline {
+            val candidates = gather(Zone.HAND)
+            reveal(candidates)
+            toGraveyard(vote(candidates))
+        }
+        var current = EngineServices(registry).effectExecutorRegistry
+            .execute(state, ballot, EffectContext(sourceId = null, controllerId = controller)).state
+        for (option in listOf(0, 1, 1)) {
+            val question = current.pendingDecision as ChooseOptionDecision
+            question.options.toSet().size shouldBe original.size
+            current = ActionProcessor(registry).process(
+                current, SubmitDecision(question.playerId, OptionChosenResponse(question.id, option))
+            ).result.newState
+        }
+        current.pendingDecision.shouldBeNull()
+        current.getZone(ZoneKey(controller, Zone.GRAVEYARD)) shouldContainExactly listOf(original[1])
+    }
+
+    test("an empty collection skips the ballot and the pipeline proceeds") {
+        val (state, players) = initGame(3)
+        val controller = players.first()
+        val ballot = Effects.Pipeline {
+            toHand(vote(gather(Zone.GRAVEYARD)))
+            run(Effects.GainLife(1))
+        }
+        val result = EngineServices(registry).effectExecutorRegistry
+            .execute(state, ballot, EffectContext(sourceId = null, controllerId = controller))
+        result.state.pendingDecision.shouldBeNull()
+        result.state.lifeTotal(controller) shouldBe 21
+    }
+
     test("a player who has left the game does not vote") {
         val (initial, players) = initGame(3)
         val state = initial.updateEntity(players[1]) { it.with(PlayerLostComponent(LossReason.CONCESSION)) }

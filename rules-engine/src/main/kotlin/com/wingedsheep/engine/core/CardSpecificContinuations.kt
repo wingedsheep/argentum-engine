@@ -160,6 +160,8 @@ data class AddCountersOfChosenKindContinuation(
     val controllerId: EntityId,
     val counterKinds: List<CounterType>,
     val count: Int,
+    val recipients: List<EntityId> = listOf(recipientId),
+    val onlyIfMissing: Boolean = false,
     val sourceId: EntityId?,
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
 ) : AnswerContinuation

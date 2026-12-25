@@ -6,6 +6,8 @@ import com.wingedsheep.engine.legalactions.EnumerationContext
 import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.mechanics.ModalDfcCasts
 import com.wingedsheep.engine.state.ZoneKey
+import com.wingedsheep.engine.state.components.battlefield.controlledActiveStaticAbilities
+import com.wingedsheep.sdk.scripting.MayCastFromGraveyard
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
@@ -31,6 +33,25 @@ class PlayLandEnumerator : ActionEnumerator {
         for (cardId in com.wingedsheep.engine.legalactions.utils.HandPlayGrants.cardsInOpenHands(state, playerId)) {
             val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: continue
             result.addAll(landPlays(context, cardId, cardComponent))
+        }
+
+        // A cross-graveyard grant can coexist with permission to play lands from your own.
+        if (state.controlledActiveStaticAbilities(playerId, context.cardRegistry, context.conditionEvaluator) {
+                it is MayCastFromGraveyard && it.playsLands && it.fromAnyGraveyard
+            }.any()
+        ) {
+            val resolver = com.wingedsheep.engine.handlers.actions.spell.CastZoneResolver(
+                context.cardRegistry, context.conditionEvaluator, context.legality
+            )
+            for (other in state.turnOrder) {
+                if (other == playerId) continue
+                for (id in state.getGraveyard(other)) {
+                    val land = state.getEntity(id)?.get<CardComponent>() ?: continue
+                    if (land.isLand && resolver.graveyardLandPlayGrant(state, playerId, id) != null) {
+                        result.addAll(landPlays(context, id, land, sourceZone = "GRAVEYARD"))
+                    }
+                }
+            }
         }
 
         // Lands from graveyard (Muldrotha, Crucible of Worlds)

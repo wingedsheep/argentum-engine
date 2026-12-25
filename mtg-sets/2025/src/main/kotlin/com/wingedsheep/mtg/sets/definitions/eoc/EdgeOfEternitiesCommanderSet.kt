@@ -19,10 +19,13 @@ object EdgeOfEternitiesCommanderSet : MtgSet {
     override val displayName = "Edge of Eternities Commander"
     override val releaseDate = "2025-08-01"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)
+    }
+
+    override val basicLands: List<CardDefinition> by lazy {
+        CardDiscovery.findBasicLandsIn(CARDS_PACKAGE, code)
     }
 
     override val printings: List<Printing> by lazy {

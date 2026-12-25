@@ -478,6 +478,7 @@ export interface SelectCardsDecision extends PendingDecisionBase {
   readonly maxTotalPower?: number | null
   /** A nonempty selection must have at least this much projected power. */
   readonly minTotalPower?: number | null
+  readonly minDistinctCardTypes?: number | null
   /** Conditional lower minimums for choices like "select two unless one matches this subset". */
   readonly conditionalMinimums?: readonly ConditionalSelectionMinimum[]
   /**
@@ -1562,6 +1563,7 @@ export interface AdditionalCostInfo {
    * `RemoveCountersFromYourCreatures` costs (e.g. Dawnhand Dissident's cast cost).
    */
   readonly distributedCounterRemovalTotal?: number
+  readonly counterRemovalSingleObject?: boolean
   /**
    * Combined battlefield + graveyard candidate pool for an `AbilityCost.Craft` sub-cost
    * (CR 702.167a-b). The activator picks `craftMinCount`+ of these to exile alongside the
@@ -1768,6 +1770,8 @@ export interface SealedCardInfo {
   readonly keywords?: readonly string[]
   /** Can be a commander on its own (CR 903.3). Absent from older servers. */
   readonly canBeCommander?: boolean
+  /** How this commander loosens the colour identity rule (server-decided); absent when it doesn’t. */
+  readonly commanderIdentityException?: 'CHOOSE_COLOR' | 'RELAXED' | null
   /** Partner abilities by printed name (CR 702.124) — "Partner", "Choose a Background", …. */
   readonly partnerAbilities?: readonly string[]
 }

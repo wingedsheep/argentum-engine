@@ -1,0 +1,70 @@
+// Vernal Sovereign
+{
+    "name": "Vernal Sovereign",
+    "manaCost": "{4}{G}{W}",
+    "typeLine": "Creature — Elemental Elk",
+    "oracleText": "Whenever this creature enters or attacks, create a green and white Elemental creature token with \"This token's power and toughness are each equal to the number of creatures you control.\"",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Vernal Sovereign:1",
+                "trigger": {
+                    "type": "AnyOfEvents",
+                    "events": [
+                        {
+                            "type": "ZoneChangeEvent",
+                            "to": "Battlefield"
+                        },
+                        "AttackEvent"
+                    ]
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 0,
+                    "toughness": 0,
+                    "colors": [
+                        "GREEN",
+                        "WHITE"
+                    ],
+                    "creatureTypes": [
+                        "Elemental"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/7/e/7ec88cb2-7a77-45ae-b2c8-f8d09452d619.jpg?1783904328",
+                    "characteristicStats": {
+                        "power": {
+                            "type": "Dynamic",
+                            "source": {
+                                "type": "AggregateBattlefield",
+                                "player": "You",
+                                "filter": "creature"
+                            }
+                        },
+                        "toughness": {
+                            "type": "Dynamic",
+                            "source": {
+                                "type": "AggregateBattlefield",
+                                "player": "You",
+                                "filter": "creature"
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "51",
+        "rarity": "RARE",
+        "artist": "Aaron Miller",
+        "flavorText": "It is spring incarnate, its gentle warmth chasing away the last of winter's bite.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/d/8d4ebe8b-8d2f-4534-994e-e387f23cbe1d.jpg?1783912569"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "GREEN"
+    ]
+}

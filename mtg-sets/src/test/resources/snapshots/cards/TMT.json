@@ -1138,7 +1138,8 @@
                                                 "amount": 3
                                             }
                                         },
-                                        "storeSelected": "discarded"
+                                        "storeSelected": "discarded",
+                                        "randomDiscard": true
                                     },
                                     {
                                         "type": "MoveCollection",
@@ -1400,7 +1401,8 @@
                                                     "amount": 1
                                                 }
                                             },
-                                            "storeSelected": "discarded"
+                                            "storeSelected": "discarded",
+                                            "randomDiscard": true
                                         },
                                         {
                                             "type": "MoveCollection",
@@ -9024,45 +9026,69 @@
     ],
     "script": {
         "spellEffect": {
-            "type": "ForEach",
-            "space": {
-                "type": "IterationSpace.Players",
-                "players": "Each"
-            },
-            "body": {
-                "type": "Gated",
-                "gate": "Gate.MayDecide",
-                "then": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "GatherCards",
-                            "source": {
-                                "type": "FromZone",
-                                "zone": "Hand"
-                            },
-                            "storeAs": "discardedHand"
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst"
+                    },
+                    "body": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.MayDecide",
+                            "prompt": "Discard your hand and draw seven cards?"
                         },
-                        {
-                            "type": "MoveCollection",
-                            "from": "discardedHand",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Graveyard"
-                            },
-                            "moveType": "Discard"
-                        },
-                        {
-                            "type": "DrawCards",
-                            "count": {
-                                "type": "Fixed",
-                                "amount": 7
-                            }
+                        "then": {
+                            "type": "StorePlayer",
+                            "storeAs": "stored1"
                         }
-                    ]
+                    },
+                    "collectCollections": {
+                        "stored1": "collected2"
+                    }
                 },
-                "decisionMaker": "Controller"
-            }
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": {
+                            "type": "InCollection",
+                            "collection": "collected2"
+                        }
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Hand"
+                                },
+                                "storeAs": "discardedHand"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "discardedHand",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Graveyard"
+                                },
+                                "moveType": "Discard"
+                            },
+                            {
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 7
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
         }
     },
     "metadata": {

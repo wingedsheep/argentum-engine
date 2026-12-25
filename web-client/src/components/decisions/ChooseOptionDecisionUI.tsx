@@ -77,8 +77,10 @@ export function ChooseOptionDecisionUI({
     const listed = decision.options.map((_, i) => decision.optionCardIds?.[i])
     const sharedCard = listed[0]?.length === 1 ? listed[0][0] : undefined
     const sameCard = sharedCard != null && listed.every((ids) => ids?.length === 1 && ids[0] === sharedCard)
+    // Nor when each option is simply one card.
+    const countSaysNothing = sameCard || listed.every((ids) => (ids?.length ?? 1) === 1)
     const mapped = decision.options.map((opt, i) => {
-      const cardCount = sameCard ? undefined : decision.optionCardIds?.[i]?.length
+      const cardCount = countSaysNothing ? undefined : decision.optionCardIds?.[i]?.length
       const label = cardCount != null ? `${opt} (${cardCount})` : opt
       return { label, index: i }
     })
@@ -252,7 +254,7 @@ export function ChooseOptionDecisionUI({
         {decision.canCancel && (
           <button
             onClick={() => submitCancelDecision(decision.id)}
-            className={styles.confirmButton}
+            className={styles.viewBattlefieldButton}
           >
             Cancel
           </button>

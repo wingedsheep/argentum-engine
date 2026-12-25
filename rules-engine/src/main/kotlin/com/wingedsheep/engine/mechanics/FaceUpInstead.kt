@@ -72,7 +72,8 @@ object FaceUpInstead {
             ?: return state to null
         val cardName = container.get<CardComponent>()?.name ?: "Unknown"
         val newState = state.updateEntity(entityId) { c ->
-            var updated = removeRider(c.without<FaceDownComponent>().without<FaceDownModeComponent>())
+            var updated = removeRider(c.without<FaceDownComponent>().without<FaceDownModeComponent>()
+                    .with(com.wingedsheep.engine.state.components.identity.TurnedFaceUpThisTurnComponent))
             rider.faceUpStatics?.let { updated = updated.with(it) }
             rider.faceUpReplacements?.let { updated = updated.with(it) }
             updated

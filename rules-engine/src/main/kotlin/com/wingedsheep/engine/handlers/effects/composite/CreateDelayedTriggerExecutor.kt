@@ -458,6 +458,7 @@ class CreateDelayedTriggerExecutor(
         DynamicAmount.CraftedMaterialsTotalManaValue,
         DynamicAmount.CraftedMaterialsTotalPower,
         DynamicAmount.CreaturesThatCrewedOrSaddledThisTurn,
+        is DynamicAmount.CommanderMaxManaValue,
         is DynamicAmount.CommanderCastCount,
         is DynamicAmount.CommanderColorIdentityCount,
         is DynamicAmount.DevotionTo,
@@ -486,7 +487,7 @@ class CreateDelayedTriggerExecutor(
         is DynamicAmount.DamageSourcesThisTurn,
         is DynamicAmount.PermanentsSacrificedThisTurn,
         is DynamicAmount.SpellsCastThisTurn,
-        is DynamicAmount.StartingLifeTotal,
+        is DynamicAmount.StartingDeckSize, is DynamicAmount.StartingLifeTotal,
         DynamicAmount.StationCharge,
         is DynamicAmount.SubtypeEnteredUnderControlThisTurn,
         is DynamicAmount.PermanentsEnteredUnderControlThisTurn,
@@ -608,9 +609,11 @@ class CreateDelayedTriggerExecutor(
                 val resolvedController = effect.controllerOverride?.let { co ->
                     context.resolveTarget(co)?.let { EffectTarget.SpecificEntity(it) }
                 }
-                // A move *to* the battlefield returns a card from elsewhere; only a move off the
-                // battlefield acts on the permanent it was bound to.
-                if (resolvedId != null && effect.destination != Zone.BATTLEFIELD) bind(resolvedId, state, bound)
+                // Bind a delayed return from exile to that exiled object. The same card can leave
+                // and be exiled anew before the next end step.
+                if (resolvedId != null && effect.destination == Zone.BATTLEFIELD && effect.fromZone == Zone.EXILE) {
+                    bound += CapturedObjectBinding(resolvedId, state.objectRef(resolvedId))
+                } else if (resolvedId != null && effect.destination != Zone.BATTLEFIELD) bind(resolvedId, state, bound)
                 effect.copy(
                     target = if (resolvedId != null) EffectTarget.SpecificEntity(resolvedId) else effect.target,
                     controllerOverride = resolvedController ?: effect.controllerOverride
@@ -805,6 +808,9 @@ class CreateDelayedTriggerExecutor(
                 val target = bakedPlayer(effect.target, context, state)
                 if (target !== effect.target) effect.copy(target = target) else effect
             }
+            // "Copy it X times" (Storm King's Thunder): X belongs to the spell that set this up.
+            is com.wingedsheep.sdk.scripting.effects.CopyTargetSpellOrAbilityEffect ->
+                effect.copy(copies = snapshotAmount(effect.copies, context, state))
             is CompositeEffect -> effect.copy(
                 effects = effect.effects.map { resolveContextTargets(it, context, state, bound, snapshots, lateBoundTriggering, ownTargets) }
             )

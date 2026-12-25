@@ -227,6 +227,20 @@ class SpellCostsTest : RulesTest({
             other.inGraveyard shouldBe true
             opponent.battlefield shouldBe emptyList()
         }
+        rule("702.21a", "blight: -1/-1 counters on a creature the payer controls") {
+            var payer: Obj? = null
+            val bear = warded(WardCost.Blight(2)) { payer = controls(creature(3, 3)) }
+            if (decision is YesNoDecision) yes()
+            if (decision is SelectCardsDecision) choose(payer!!)
+            resolve()
+            payer!!.stats shouldBe (1 to 1)
+            bear.inGraveyard shouldBe true
+            // Without a creature to put them on, the cost can't be paid.
+            opponent.does(payer!!) { Effects.SacrificeTarget(it) }
+            val safe = warded(WardCost.Blight(1))
+            resolve()
+            safe.onBattlefield shouldBe true
+        }
         rule("702.21a", "counters, evidence, or several costs at once") {
             val bear = warded(WardCost.PlayerCounters(CounterType.POISON, 5))
             yes()

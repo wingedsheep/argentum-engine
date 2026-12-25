@@ -25,7 +25,7 @@ import com.wingedsheep.sdk.core.Step
  *  - **"Each combat", not "your combat"** — `Triggers.anyPlayer.beginningOf(Step.BEGIN_COMBAT)` (`Player.Each`), so Odric also
  *    hands out keywords on opponents' turns. That is the whole point of the card in a blocking
  *    stance; `Triggers.you.beginningOf(Step.BEGIN_COMBAT)` would silently halve it.
- *  - **The keyword list is one shared loop.** Each of the printed keywords is an independent
+ *  - **The fixed keywords share one loop.** Each of those keywords is an independent
  *    "if you control a creature with K, creatures you control gain K" clause, so the card is a
  *    [Effects.Composite] over [SHARED_KEYWORDS] rather than thirteen hand-written blocks. Granting
  *    K never changes whether a creature has some *other* keyword J, so evaluating the clauses in
@@ -42,10 +42,9 @@ import com.wingedsheep.sdk.core.Step
  *    each creature receives its own floating end-of-turn keyword effect. This also snapshots the
  *    affected set at resolution, matching the ruling that creatures you come to control later in
  *    the turn gain nothing.
- *  - **Hexproof carries its variants** — per the 2020 ruling, a creature with "hexproof from white"
- *    passes on that specific variant, which is a projected `HEXPROOF_FROM_WHITE` keyword rather than
- *    [Keyword.HEXPROOF], so a trailing [Effects.GrantKeywordVariantsSharedByGroup] clause fans every
- *    hexproof-from variant some creature you control has out to the group.
+ *  - **Hexproof carries its variants.** [Effects.GrantKeywordVariantsSharedByGroup] copies each
+ *    form the group has. A creature with hexproof from white satisfies a hexproof filter, so a
+ *    separate fixed grant behind that filter would incorrectly grant plain hexproof too.
  */
 private val SHARED_KEYWORDS = listOf(
     Keyword.FIRST_STRIKE,
@@ -53,7 +52,6 @@ private val SHARED_KEYWORDS = listOf(
     Keyword.DEATHTOUCH,
     Keyword.DOUBLE_STRIKE,
     Keyword.HASTE,
-    Keyword.HEXPROOF,
     Keyword.INDESTRUCTIBLE,
     Keyword.LIFELINK,
     Keyword.MENACE,

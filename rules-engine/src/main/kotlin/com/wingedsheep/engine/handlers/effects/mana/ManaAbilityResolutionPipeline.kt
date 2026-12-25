@@ -332,6 +332,13 @@ class ManaAbilityResolutionPipeline(
                 val bonusAmount = dynamicAmountEvaluator.evaluate(currentState, onSourceTap.amount, effectContext)
                 if (bonusAmount <= 0) continue
 
+                if (onSourceTap.anyColor) {
+                    repeat(1 + countAdditionalSourceTriggerDoublers(currentState, entityId, staticController)) {
+                        choices += com.wingedsheep.engine.core.AnyColorTapBonus(entityId, recipientId, bonusAmount)
+                    }
+                    continue
+                }
+
                 // Resolve the bonus color: explicit color wins; null means mirror the produced color.
                 val bonusColor: Color? = onSourceTap.color ?: chosenColor ?: producedColor
                 val bonusColorless = onSourceTap.color == null && bonusColor == null && producedColorless

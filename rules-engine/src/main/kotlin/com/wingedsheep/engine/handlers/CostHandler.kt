@@ -269,6 +269,8 @@ class CostHandler(
                 if (!state.getZone(battlefieldZone).contains(sourceId)) return false
                 val candidates = findCraftMaterialCandidates(state, controllerId, cost.filter, sourceId)
                 if (candidates.size < cost.minCount) return false
+                if (cost.sharedCardType && com.wingedsheep.engine.handlers.costs.CraftSlotMatching
+                        .sharedTypes(state, candidates, cost.minCount).isEmpty()) return false
                 // Heterogeneous per-slot craft (Throne of the Grim Captain): the count is necessary
                 // but not sufficient — the candidates must admit a matching that saturates every
                 // slot (four Vampires can't cover Dinosaur/Merfolk/Pirate/Vampire). CR 702.167.
@@ -1955,6 +1957,10 @@ class CostHandler(
         }
         if (chosen.contains(sourceId)) {
             return CostPaymentResult.failure("Craft material cannot include the source permanent")
+        }
+        if (cost.sharedCardType && com.wingedsheep.engine.handlers.costs.CraftSlotMatching
+                .sharedTypes(state, chosen, chosen.size).isEmpty()) {
+            return CostPaymentResult.failure("Craft materials must share a card type")
         }
         // Heterogeneous per-slot craft (Throne of the Grim Captain): the chosen set must admit a
         // matching that fills every slot with a distinct material (CR 702.167). min == max ==

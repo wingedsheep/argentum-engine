@@ -36,16 +36,19 @@ object OpponentsMustAttackYouRequirement {
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator,
         attackingPlayer: EntityId,
+        anyDefender: Boolean = false,
     ): List<EntityId> {
         val projected = state.projectedState
-        return CombatDefenders.legalDefendingPlayers(state, attackingPlayer).filter { player ->
+        val players = if (anyDefender) state.getOpponents(attackingPlayer)
+            else CombatDefenders.legalDefendingPlayers(state, attackingPlayer)
+        return players.filter { player ->
             projected.getBattlefieldControlledBy(player).any { permId ->
                 val container = state.getEntity(permId) ?: return@any false
                 if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(permId)) return@any false
                 val cardDef = container.get<CardComponent>()
                     ?.let { cardRegistry.getCard(it.cardDefinitionId) } ?: return@any false
                 RoomFaceStatics.activeStaticAbilities(container, cardDef).any {
-                    imposes(state, predicateEvaluator, it, permId, player)
+                    imposes(state, predicateEvaluator, it, permId, player, anyDefender)
                 }
             }
         }
@@ -71,14 +74,15 @@ object OpponentsMustAttackYouRequirement {
         ability: StaticAbility,
         sourceId: EntityId,
         controllerId: EntityId,
+        anyDefender: Boolean,
     ): Boolean = when (ability) {
-        is OpponentsMustAttackYou -> true
+        is OpponentsMustAttackYou -> ability.anyDefender == anyDefender
         is ConditionalStaticAbility ->
             predicateEvaluator.conditions.evaluate(
                 state, ability.condition, EffectContext(sourceId = sourceId, controllerId = controllerId)
-            ) && imposes(state, predicateEvaluator, ability.ability, sourceId, controllerId)
+            ) && imposes(state, predicateEvaluator, ability.ability, sourceId, controllerId, anyDefender)
         is CompositeStaticAbility ->
-            ability.abilities.any { imposes(state, predicateEvaluator, it, sourceId, controllerId) }
+            ability.abilities.any { imposes(state, predicateEvaluator, it, sourceId, controllerId, anyDefender) }
         else -> false
     }
 }

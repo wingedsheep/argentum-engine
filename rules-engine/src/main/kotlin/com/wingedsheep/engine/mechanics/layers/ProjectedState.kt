@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.mechanics.layers
 
 import com.wingedsheep.engine.event.GrantedStaticAbility
+import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -45,7 +46,26 @@ data class CrossZoneSubtypeGrant(
     val subtypes: Set<String>,
     val includeControlledSpells: Boolean,
     val includeOwnedCardsOutsideBattlefield: Boolean,
-    val replacesCreatureTypes: Boolean = false
+    val replacesCreatureTypes: Boolean = false,
+    /** Which objects the grant reaches, as the given state describes them; null for creature spells and cards. */
+    val eligible: ((GameState, EntityId) -> Boolean)? = null
+) {
+    internal fun reaches(state: GameState, entityId: EntityId, card: CardComponent): Boolean =
+        eligible?.invoke(state, entityId) ?: card.typeLine.isCreature
+}
+
+/**
+ * The off-battlefield half of a `ModifyStats` ([Modification.ModifyPowerToughness.crossZone]): the
+ * spells [playerId] controls and the cards that player owns outside the battlefield that are
+ * [eligible] get [power]/[toughness] (The Muckslinger Gang).
+ */
+class CrossZoneStatBonus(
+    val playerId: EntityId,
+    val power: Int,
+    val toughness: Int,
+    val includeControlledSpells: Boolean,
+    val includeOwnedCardsOutsideBattlefield: Boolean,
+    val eligible: (GameState, EntityId) -> Boolean,
 )
 
 /**
@@ -131,6 +151,7 @@ data class ProjectedValues(
     /** Lethal damage to it is judged by its power rather than its toughness (Zilortha) — a rule modification. */
     val lethalDamageByPower: Boolean = false,
     val canAttackAsThoughHasty: Boolean = false,
+    val hastyAttackDefenders: Set<EntityId> = emptySet(),
     val cantBlock: Boolean = false,
     val cantBeTurnedFaceUp: Boolean = false,
     val mustAttack: Boolean = false,
@@ -260,8 +281,10 @@ class ProjectedState(
      * to be cast as is matched by that face.
      */
     val offBattlefieldKeywordRules: List<OffBattlefieldKeywordRule> = emptyList(),
+    private val outsideStats: List<CrossZoneStatBonus> = emptyList(),
     /** See [ProjectionReuse.readsOnlyPermanents]. */
-    internal val readsOnlyPermanents: Boolean = false
+    internal val readsOnlyPermanents: Boolean = false,
+    private val outsideAmounts: DynamicAmountEvaluator? = null
 ) {
     private val projectedValues: ProjectedValuesMap = ProjectedValuesMap.of(projectedValues)
 
@@ -300,7 +323,10 @@ class ProjectedState(
 
     /** This projection as that of [state], for which [ProjectionReuse] has found it still holds. */
     internal fun carriedTo(state: GameState): ProjectedState =
-        ProjectedState(state, projectedValues, readsOnlyPermanents = true).also {
+        ProjectedState(
+            state, projectedValues, outsideStats = outsideStats, readsOnlyPermanents = true,
+            outsideAmounts = outsideAmounts
+        ).also {
             it.battlefieldByController = battlefieldByController
             // The permanents' definitions, faces and granted statics are the same too.
             it.knownStaticHolders = knownStaticHolders?.takeIf { known -> known.state === baseState }
@@ -430,24 +456,54 @@ class ProjectedState(
         if (crossZoneSubtypeGrants.isEmpty()) return emptyList()
         val container = state.getEntity(entityId) ?: return emptyList()
         val card = container.get<CardComponent>() ?: return emptyList()
-        // Only creature spells / creature cards gain the type ("creature spells ... creature cards ...").
-        if (!card.typeLine.isCreature) return emptyList()
 
         return if (state.isSpellOnStack(entityId)) {
             // A spell's controller is its ControllerComponent if present, else its caster.
             val controller = container.get<ControllerComponent>()?.playerId
                 ?: container.get<SpellOnStackComponent>()?.casterId
                 ?: return emptyList()
-            crossZoneSubtypeGrants.filter { it.includeControlledSpells && it.controllerId == controller }
+            crossZoneSubtypeGrants.filter { it.includeControlledSpells && it.controllerId == controller && it.reaches(state, entityId, card) }
         } else {
             // Battlefield permanents are covered by Layer 4 projection, not this overlay.
             if (entityId in state.getBattlefield()) return emptyList()
             val owner = card.ownerId ?: return emptyList()
-            crossZoneSubtypeGrants.filter { it.includeOwnedCardsOutsideBattlefield && it.controllerId == owner }
+            crossZoneSubtypeGrants.filter { it.includeOwnedCardsOutsideBattlefield && it.controllerId == owner && it.reaches(state, entityId, card) }
         }
     }
 
-    fun getPower(entityId: EntityId): Int? = projectedValues.find(entityId)?.power
+    /** Layer 7c applies to spells by controller and to cards in other zones by owner. */
+    internal fun creatureStatBonus(entityId: EntityId, power: Boolean): Int {
+        if (outsideStats.isEmpty() || entityId in baseState.getBattlefield()) return 0
+        val container = baseState.getEntity(entityId) ?: return 0
+        val card = container.get<CardComponent>() ?: return 0
+        val caster = container.get<SpellOnStackComponent>()?.casterId
+        val player = caster ?: card.ownerId
+        return outsideStats.sumOf {
+            val reached = it.playerId == player &&
+                (if (caster != null) it.includeControlledSpells else it.includeOwnedCardsOutsideBattlefield) &&
+                it.eligible(baseState, entityId)
+            if (!reached) 0 else if (power) it.power else it.toughness
+        }
+    }
+
+    /**
+     * The part of the bonus [casterId]'s spells get, for what looks at the spell [spellId] is becoming
+     * while it may still sit in the zone it is cast from. The spell-side twin of [spellSubtypes].
+     */
+    internal fun spellStatBonus(casterId: EntityId, spellId: EntityId, power: Boolean): Int =
+        outsideStats.sumOf {
+            if (it.playerId != casterId || !it.includeControlledSpells || !it.eligible(baseState, spellId)) 0
+            else if (power) it.power else it.toughness
+        }
+
+    private fun creatureStatOutsideBattlefield(entityId: EntityId, power: Boolean): Int? {
+        if (creatureStatBonus(entityId, power) == 0) return null
+        // The same calculation as target predicates, including characteristic-defining abilities,
+        // ability loss in graveyards and counters carried into another zone.
+        return outsideAmounts?.offBattlefieldStat(baseState, entityId, power, this)
+    }
+
+    fun getPower(entityId: EntityId): Int? = projectedValues.find(entityId)?.power ?: creatureStatOutsideBattlefield(entityId, true)
 
     /** See [ProjectedValues.basePower]. */
     fun getBasePower(entityId: EntityId): Int? = projectedValues.find(entityId)?.basePower
@@ -455,7 +511,7 @@ class ProjectedState(
     /** See [ProjectedValues.baseToughness]. */
     fun getBaseToughness(entityId: EntityId): Int? = projectedValues.find(entityId)?.baseToughness
 
-    fun getToughness(entityId: EntityId): Int? = projectedValues.find(entityId)?.toughness
+    fun getToughness(entityId: EntityId): Int? = projectedValues.find(entityId)?.toughness ?: creatureStatOutsideBattlefield(entityId, false)
 
     /**
      * The object's projected name, if a continuous effect has overwritten it (CR 612.8 —
@@ -463,6 +519,17 @@ class ProjectedState(
      * such effect is active; callers should fall back to [com.wingedsheep.engine.state.components.identity.CardComponent.name].
      */
     fun getName(entityId: EntityId): String? = projectedValues.find(entityId)?.name
+
+    /** A printed saddle cost and a granted saddle cost are alternatives. */
+    fun saddleRequirement(entityId: EntityId, definition: com.wingedsheep.sdk.model.CardDefinition?): Int? {
+        val printed = if (hasLostAllAbilities(entityId)) null else definition?.keywordAbilities
+            ?.filterIsInstance<com.wingedsheep.sdk.scripting.KeywordAbility.Numeric>()
+            ?.filter { it.keyword == Keyword.SADDLE }?.minOfOrNull { it.n }
+        val granted = getKeywords(entityId).mapNotNull {
+            if (it.startsWith("SADDLE_")) it.substringAfter('_').toIntOrNull() else null
+        }.minOrNull()
+        return listOfNotNull(printed, granted).minOrNull()
+    }
 
     fun getKeywords(entityId: EntityId): Set<String> = projectedValues.find(entityId)?.keywords ?: emptySet()
 
@@ -516,6 +583,8 @@ class ProjectedState(
                 com.wingedsheep.sdk.scripting.ProtectionSpares.NONE -> true
                 com.wingedsheep.sdk.scripting.ProtectionSpares.SELF -> grant.sourceId != attachmentId
                 com.wingedsheep.sdk.scripting.ProtectionSpares.AURAS -> !attachmentIsAura
+                com.wingedsheep.sdk.scripting.ProtectionSpares.CONTROLLED_ATTACHMENTS ->
+                    getController(grant.sourceId) != getController(attachmentId)
             }
         }
     }
@@ -573,6 +642,11 @@ class ProjectedState(
         !hasKeyword(entityId, com.wingedsheep.sdk.core.AbilityFlag.CANT_RECEIVE_COUNTERS) &&
             !hasKeyword(entityId, cantReceiveCountersKeyword(counterType)) &&
             !baseState.cantGetCounters(entityId, counterType)
+
+    /** A prohibited removal cannot pay for a move or consume the stun replacement. */
+    fun canRemoveCounters(entityId: EntityId, counterType: com.wingedsheep.sdk.core.CounterType): Boolean =
+        counterType != com.wingedsheep.sdk.core.CounterType.STUN ||
+            !hasKeyword(entityId, com.wingedsheep.sdk.core.AbilityFlag.CANT_REMOVE_STUN_COUNTERS)
 
     companion object {
         /** The projected keyword a kind-scoped `CantReceiveCounters` grants: `CANT_RECEIVE_COUNTERS_<KIND>`. */
@@ -663,6 +737,7 @@ class ProjectedState(
     fun isSuspected(entityId: EntityId): Boolean = projectedValues.find(entityId)?.isSuspected == true
 
     fun canAttackAsThoughHasty(entityId: EntityId): Boolean = projectedValues.find(entityId)?.canAttackAsThoughHasty == true
+    fun hastyAttackDefenders(entityId: EntityId): Set<EntityId> = projectedValues.find(entityId)?.hastyAttackDefenders.orEmpty()
 
     fun cantAttack(entityId: EntityId): Boolean = projectedValues.find(entityId)?.cantAttack == true
 
@@ -769,6 +844,9 @@ class ProjectedState(
     val liveStaticGrants: List<GrantedStaticAbility> by lazy(LazyThreadSafetyMode.NONE) {
         val grants = baseState.grantedStaticAbilities
         if (grants.isEmpty()) grants else grants.filter { grant ->
+            if (grant.startsAfterTurn != null &&
+                (baseState.turnNumber <= grant.startsAfterTurn || !baseState.isActiveTurnFor(grant.entityId))
+            ) return@filter false
             GrantDurationGate.holds(baseState, grant.entityId, grant.sourceId, grant.duration) &&
                 (!grant.isAbility || !abilityGrantLost(grant.entityId, grant.layerTimestamp) &&
                     !graveyardGrantLost(grant.entityId, grant.layerTimestamp))
@@ -882,7 +960,8 @@ class ProjectedState(
         val holders = state.getBattlefield().filter { id ->
             val definition = state.faceUpCardDefinition(id, cardRegistry) ?: return@filter false
             definition.script.mayHaveStatics() || definition.cardFaces.any { it.script.mayHaveStatics() } ||
-                getStaticAbilities(id).isNotEmpty()
+                getStaticAbilities(id).isNotEmpty() ||
+                state.getEntity(id)?.get<CardComponent>()?.copyStaticAbilities?.isNotEmpty() == true
         }
         knownStaticHolders = StaticHolders(state, cardRegistry, holders)
         return holders
@@ -982,6 +1061,17 @@ fun Set<String>.containsKeyword(keyword: Keyword): Boolean {
     if (name in this) return true
     if (isEmpty()) return false
     return any { it.isNumericInstanceOf(name) }
+}
+
+/**
+ * A filter such as "a creature with hexproof" includes every variant of the keyword (CR 702.11).
+ * Targeting checks [containsKeyword] for unconditional hexproof and tests each quality against
+ * the source separately. Protection variants likewise count once for a filter such as Akroma's.
+ */
+internal fun Set<String>.matchesKeywordPredicate(keyword: Keyword): Boolean = when (keyword) {
+    Keyword.HEXPROOF -> keyword.name in this || any { it.startsWith("HEXPROOF_FROM_") }
+    Keyword.PROTECTION -> keyword.name in this || any { it.startsWith("PROTECTION_FROM_") }
+    else -> containsKeyword(keyword)
 }
 
 /** Whether this projected keyword string is [keywordName]'s numeric `<KEYWORD>_<n>` form. */

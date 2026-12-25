@@ -621,6 +621,63 @@
     "colorIdentityOverride": []
 }
 
+// Living Lightning
+{
+    "name": "Living Lightning",
+    "manaCost": "{3}{R}",
+    "typeLine": "Creature — Elemental Shaman",
+    "oracleText": "When this creature dies, return target instant or sorcery card from your graveyard to your hand.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Living Lightning:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Hand",
+                    "fromZone": "Graveyard"
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "instant|sorcery own:you",
+                        "zone": "Graveyard"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "23",
+        "rarity": "UNCOMMON",
+        "artist": "Caio Monteiro",
+        "flavorText": "Not all storms come from the sky.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/e/7e84379a-369e-4a9f-8c8b-bf47ab524c4e.jpg?1783930503",
+        "rulings": [
+            {
+                "date": "2020-06-23",
+                "text": "If an instant or sorcery spell you own causes Living Lightning to die, its ability can target that instant or sorcery card in your graveyard."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Muxus, Goblin Grandee
 {
     "name": "Muxus, Goblin Grandee",
@@ -937,6 +994,61 @@
     ]
 }
 
+// Steel-Plume Marshal
+{
+    "name": "Steel-Plume Marshal",
+    "manaCost": "{3}{W}{W}",
+    "typeLine": "Creature — Bird Soldier",
+    "oracleText": "Flying\nWhenever this creature attacks, other attacking creatures you control with flying get +2/+2 until end of turn.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Steel-Plume Marshal:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature kw:flying attacking ctrl:you",
+                            "excludeSelf": true
+                        }
+                    },
+                    "body": {
+                        "type": "ModifyStats",
+                        "powerModifier": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "toughnessModifier": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "target": "IterationEntity"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "5",
+        "rarity": "RARE",
+        "artist": "Cristi Balanescu",
+        "flavorText": "The defenders watched in terror as the flying V split apart into a bristling battle formation.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/d/ddbcb165-0a60-493a-8cbb-ba8b36c527da.jpg?1783930509"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Stone Haven Pilgrim
 {
     "name": "Stone Haven Pilgrim",
@@ -990,6 +1102,55 @@
         "artist": "Cristi Balanescu",
         "flavorText": "The persistence to overcome obstacles is the most esteemed of kor virtues.",
         "imageUri": "https://cards.scryfall.io/normal/front/5/c/5cd3287d-e4d8-4670-a2dd-b683055ae4b9.jpg?1783930508"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Supply Runners
+{
+    "name": "Supply Runners",
+    "manaCost": "{4}{W}",
+    "typeLine": "Creature — Dog",
+    "oracleText": "When this creature enters, put a +1/+1 counter on each other creature you control.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Supply Runners:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you",
+                            "excludeSelf": true
+                        }
+                    },
+                    "body": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 1,
+                        "target": "IterationEntity"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "7",
+        "rarity": "UNCOMMON",
+        "artist": "Chris Seaman",
+        "flavorText": "Good dogs stay by your side until the end. Great dogs leave to bring back aid.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/8/f8c10c77-1446-4581-9587-dc2860fe78fe.jpg?1783930510"
     },
     "colorIdentityOverride": [
         "WHITE"
@@ -1256,6 +1417,79 @@
     ]
 }
 
+// Towering Titan
+{
+    "name": "Towering Titan",
+    "manaCost": "{4}{G}{G}",
+    "typeLine": "Creature — Giant",
+    "oracleText": "This creature enters with X +1/+1 counters on it, where X is the total toughness of other creatures you control.\nSacrifice a creature with defender: All creatures gain trample until end of turn.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 0
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Towering Titan:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomSacrifice",
+                        "filter": "creature kw:defender"
+                    }
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature"
+                        }
+                    },
+                    "body": {
+                        "type": "GrantKeyword",
+                        "keyword": "TRAMPLE",
+                        "target": "IterationEntity"
+                    }
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithDynamicCounters",
+                "count": {
+                    "type": "AggregateBattlefield",
+                    "player": "You",
+                    "filter": "creature",
+                    "aggregation": "SUM",
+                    "property": "TOUGHNESS",
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "31",
+        "rarity": "MYTHIC",
+        "artist": "Victor Adame Minguez",
+        "flavorText": "\"Knock, knock.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/2/a2c3eac5-3354-44ce-97c2-bafce78433ca.jpg?1783930499",
+        "rulings": [
+            {
+                "date": "2020-06-23",
+                "text": "If another creature is entering the battlefield at the same time as Towering Titan, its toughness won’t contribute to the +1/+1 counters on Towering Titan."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "Once Towering Titan has entered the battlefield, it doesn’t gain or lose counters as the total toughness of other creatures you control changes."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Trusty Retriever
 {
     "name": "Trusty Retriever",
@@ -1420,5 +1654,269 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Zurzoth, Chaos Rider
+{
+    "name": "Zurzoth, Chaos Rider",
+    "manaCost": "{2}{R}",
+    "typeLine": "Legendary Creature — Devil",
+    "oracleText": "Whenever an opponent draws their first card each turn, if it's not their turn, you create a 1/1 red Devil creature token with \"When this token dies, it deals 1 damage to any target.\"\nWhenever one or more Devils you control attack one or more players, you and those players each draw a card, then discard a card at random.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Zurzoth, Chaos Rider:2",
+                "trigger": {
+                    "type": "NthCardDrawnEvent",
+                    "nthCard": 1,
+                    "player": "EachOpponent"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "RED"
+                    ],
+                    "creatureTypes": [
+                        "Devil"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/3/e/3e78c4b8-371b-43d7-a315-fb299704aa60.jpg?1783937682",
+                    "triggeredAbilities": [
+                        {
+                            "id": "Zurzoth, Chaos Rider:1",
+                            "trigger": {
+                                "type": "ZoneChangeEvent",
+                                "from": "Battlefield",
+                                "to": "Graveyard"
+                            },
+                            "effect": {
+                                "type": "DealDamage",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "targetRequirement": {
+                                "type": "AnyTarget",
+                                "id": "t0"
+                            }
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "Not",
+                    "condition": {
+                        "type": "IsPlayersTurn",
+                        "player": "TriggeringPlayer"
+                    }
+                }
+            },
+            {
+                "id": "Zurzoth, Chaos Rider:3",
+                "trigger": {
+                    "type": "YouAttackEvent",
+                    "attackerFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "HasSubtype",
+                                "subtype": "Devil"
+                            }
+                        ],
+                        "statePredicates": [
+                            "IsAttackingAnOpponent"
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "trigger.captured",
+                            "selection": "SelectAll",
+                            "storeSelected": "selected0"
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachAttackedPlayer",
+                                "readsCollections": [
+                                    "selected0",
+                                    "collected2"
+                                ]
+                            },
+                            "body": {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.WhenCondition",
+                                    "condition": {
+                                        "type": "CollectionContainsMatch",
+                                        "collection": "selected0",
+                                        "filter": {
+                                            "statePredicates": [
+                                                {
+                                                    "type": "IsAttackingPlayer",
+                                                    "player": "Controller"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                },
+                                "then": {
+                                    "type": "StorePlayer",
+                                    "storeAs": "players3"
+                                }
+                            },
+                            "collectCollections": {
+                                "players3": "collected2"
+                            }
+                        },
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": {
+                                    "type": "InCollection",
+                                    "collection": "collected2"
+                                }
+                            },
+                            "body": {
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            }
+                        },
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand"
+                            },
+                            "storeAs": "gathered6"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered6",
+                            "selection": {
+                                "type": "Random",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected7",
+                            "randomDiscard": true
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected7",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Discard"
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": {
+                                    "type": "InCollection",
+                                    "collection": "collected2"
+                                },
+                                "readsCollections": [
+                                    "selected0",
+                                    "collected2",
+                                    "players3",
+                                    "gathered6",
+                                    "selected7"
+                                ]
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Hand"
+                                        },
+                                        "storeAs": "gathered10"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered10",
+                                        "selection": {
+                                            "type": "Random",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeSelected": "selected11",
+                                        "randomDiscard": true
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "selected11",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Graveyard"
+                                        },
+                                        "moveType": "Discard"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "27",
+        "rarity": "RARE",
+        "artist": "Dmitry Burmak",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/d/3d94b4c3-7944-41b6-8c92-78fd6e50658d.jpg?1783930501",
+        "rulings": [
+            {
+                "date": "2020-06-23",
+                "text": "If a spell or ability causes a player to put a card into their hand without specifically using the word \"draw,\" it's not a card drawn."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "Devils you control that attack a planeswalker won't cause any player to draw or discard a card."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "If your life total is brought to 0 or less at the same time that a Devil token is dealt lethal damage, you lose the game before its ability goes on the stack."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }

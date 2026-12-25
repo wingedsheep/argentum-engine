@@ -42,6 +42,7 @@ data class PlayerConfig(
      * two (CR 702.124g) or the same card twice.
      */
     val commanderCardNames: List<String> = emptyList(),
+    val commanderColorChoices: Map<String, Color> = emptyMap(),
 )
 
 /**
@@ -260,7 +261,7 @@ class GameInitializer(
             val startingLife = formatStartingLife ?: playerConfig.startingLife
 
             val playerContainer = ComponentContainer.of(
-                PlayerComponent(playerConfig.name, startingLife),
+                PlayerComponent(playerConfig.name, startingLife, playerConfig.deck.size),
                 LifeTotalComponent(startingLife),
                 ManaPoolComponent(),
                 LandDropsComponent(),
@@ -374,6 +375,7 @@ class GameInitializer(
             val commanderNames: List<String> =
                 if (config.format.usesCommanders) playerConfig.commanderCardNames else emptyList()
             val commanderEntityIds = mutableListOf<EntityId>()
+            val colorsChosen = mutableSetOf<Color>()
 
             for (commanderName in commanderNames) {
                 val cardDef = cardRegistry.requireCard(commanderName)
@@ -381,9 +383,25 @@ class GameInitializer(
                 val (cardId, stateWithId) = state.newEntity()
                 state = stateWithId
                 val printing = playerConfig.deck.commanderPrintingOf(commanderName)
-                val cardContainer = createCardEntity(cardDef, playerId, printing).with(
-                    com.wingedsheep.engine.state.components.identity.CommanderComponent(ownerId = playerId)
+                // The color is named with the deck, or read off what the deck needs.
+                val chosen = if (cardDef.script.chooseCommanderColor) {
+                    val fixed = commanderNames.flatMap { cardRegistry.requireCard(it).colorIdentity }.toSet() + colorsChosen
+                    val deckCards = playerConfig.deck.cards + listOfNotNull(playerConfig.deck.companion)
+                    // A deck that isn't checked for legality may need several: the color it uses most wins.
+                    val mostNeeded = deckCards.flatMap { cardRegistry.requireCard(it).colorIdentity - fixed }
+                        .groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+                    (playerConfig.commanderColorChoices[commanderName] ?: mostNeeded ?: Color.WHITE)
+                        .also { colorsChosen += it }
+                } else null
+                var cardContainer = createCardEntity(cardDef, playerId, printing).with(
+                    com.wingedsheep.engine.state.components.identity.CommanderComponent(
+                        ownerId = playerId, colorIdentity = cardDef.colorIdentity + setOfNotNull(chosen),
+                    )
                 )
+                if (chosen != null) {
+                    val card = requireNotNull(cardContainer.get<CardComponent>())
+                    cardContainer = cardContainer.with(card.copy(colors = setOf(chosen)))
+                }
                 state = state.withEntity(cardId, cardContainer)
                 state = state.addToZone(ZoneKey(playerId, Zone.COMMAND), cardId)
                 commanderEntityIds.add(cardId)

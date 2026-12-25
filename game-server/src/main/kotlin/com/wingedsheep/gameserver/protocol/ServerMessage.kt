@@ -437,6 +437,12 @@ sealed interface ServerMessage {
          * commander beside it. Whether a pair is legal is the deck validator's call.
          */
         val partnerAbilities: List<String> = emptyList(),
+        /**
+         * How this commander loosens the color identity rule, or null when it doesn't: "CHOOSE_COLOR"
+         * (it takes one more color) or "RELAXED" (it lets in some cards outside its colors). The builder
+         * stops hiding or marking cards by identity where it can't tell; the deck validator decides.
+         */
+        val commanderIdentityException: String? = null,
     )
 
     /**

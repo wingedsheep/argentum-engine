@@ -47,6 +47,9 @@ enum class ChoiceSlot {
 
     /** A second independently chosen name (Null Chamber). */
     SECOND_CARD_NAME,
+    THIRD_CARD_NAME,
+    /** Bit set of numbers revealed for earlier rounds of a guessing game. */
+    REVEALED_NUMBERS,
 
     /**
      * A card type chosen as the object entered (e.g. Arachne, Psionic Weaver "choose a card type

@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordCardPool
 import com.wingedsheep.sdk.scripting.KeywordFamily
+import com.wingedsheep.sdk.scripting.ProtectionQualities
 import com.wingedsheep.sdk.scripting.ProtectionSpares
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.conditions.Condition
@@ -333,6 +334,13 @@ sealed interface Modification {
         override val layer get() = Layer.CONTROL
     }
 
+    @Serializable
+    data class ChangeControllerToHolder(
+        val designation: com.wingedsheep.sdk.core.PlayerDesignation
+    ) : Modification {
+        override val layer get() = Layer.CONTROL
+    }
+
     // --- Layer 3: Text-changing ---
 
     /**
@@ -342,7 +350,7 @@ sealed interface Modification {
      * facade's `setName` lowers to this.
      */
     @Serializable
-    data class SetName(val name: String) : Modification {
+    data class SetName(val name: String?) : Modification {
         override val layer get() = Layer.TEXT
     }
 
@@ -362,7 +370,7 @@ sealed interface Modification {
     }
 
     /**
-     * Where a type grant reaches beyond the battlefield — the "the same is true for … spells you
+     * Where a type grant or stat bonus reaches beyond the battlefield — the "the same is true for … spells you
      * control and … cards you own that aren't on the battlefield" clause. [eligibility] carries the
      * card predicates an off-battlefield object must match (its printed characteristics).
      */
@@ -370,7 +378,9 @@ sealed interface Modification {
     data class CrossZoneReach(
         val includeControlledSpells: Boolean,
         val includeOwnedCardsOutsideBattlefield: Boolean,
-        val eligibility: GameObjectFilter
+        val eligibility: GameObjectFilter,
+        /** The zones [includeOwnedCardsOutsideBattlefield] covers; null for all of them. Read by [AddType] only. */
+        val ownedZones: Set<com.wingedsheep.sdk.core.Zone>? = null
     )
     @Serializable
     data class RemoveType(val type: String) : Modification {
@@ -389,9 +399,12 @@ sealed interface Modification {
     /**
      * Add a subtype (also adds to types set).
      * Used for effects like "is a Wall in addition to its other creature types."
+     *
+     * As with [AddType], [StateProjector] reads [crossZone] to register the off-battlefield half
+     * (Dune Chanter) in [ProjectedState.crossZoneSubtypeGrants].
      */
     @Serializable
-    data class AddSubtype(val subtype: String) : Modification {
+    data class AddSubtype(val subtype: String, val crossZone: CrossZoneReach? = null) : Modification {
         override val layer get() = Layer.TYPE
     }
 
@@ -775,7 +788,10 @@ sealed interface Modification {
      * [spares]: which attachments this protection doesn't remove.
      */
     @Serializable
-    data class GrantProtectionFromControlledColors(val spares: ProtectionSpares = ProtectionSpares.NONE) : Modification {
+    data class GrantProtectionFromControlledColors(
+        val spares: ProtectionSpares = ProtectionSpares.NONE,
+        val qualities: ProtectionQualities = ProtectionQualities.PERMANENT_COLORS,
+    ) : Modification {
         override val layer get() = Layer.ABILITY
     }
 
@@ -948,7 +964,7 @@ sealed interface Modification {
         override val sublayer get() = Sublayer.SET_VALUES
     }
     @Serializable
-    data class ModifyPowerToughness(val powerMod: Int, val toughnessMod: Int) : Modification {
+    data class ModifyPowerToughness(val powerMod: Int, val toughnessMod: Int, val crossZone: CrossZoneReach? = null) : Modification {
         override val layer get() = Layer.POWER_TOUGHNESS
         override val sublayer get() = Sublayer.MODIFICATIONS
     }
@@ -1012,7 +1028,9 @@ sealed interface Modification {
 
     /** Rule permission evaluated after characteristics are projected. */
     @Serializable
-    data object CanAttackAsThoughHasty : Modification {
+    data class CanAttackAsThoughHasty(
+        val defendingPlayers: com.wingedsheep.sdk.scripting.references.Player,
+    ) : Modification {
         override val layer get() = Layer.ABILITY
     }
 
@@ -1048,6 +1066,7 @@ internal data class MutableProjectedValues(
     var attacksWithoutTapping: Boolean = false,
     var lethalDamageByPower: Boolean = false,
     var canAttackAsThoughHasty: Boolean = false,
+    var hastyAttackDefenders: Set<EntityId> = emptySet(),
     var cantBlock: Boolean = false,
     var cantBeTurnedFaceUp: Boolean = false,
     var mustAttack: Boolean = false,
@@ -1185,6 +1204,7 @@ internal data class MutableProjectedValues(
         attacksWithoutTapping = attacksWithoutTapping,
         lethalDamageByPower = lethalDamageByPower,
         canAttackAsThoughHasty = canAttackAsThoughHasty,
+        hastyAttackDefenders = hastyAttackDefenders,
         cantBlock = cantBlock,
         cantBeTurnedFaceUp = cantBeTurnedFaceUp,
         mustAttack = mustAttack,

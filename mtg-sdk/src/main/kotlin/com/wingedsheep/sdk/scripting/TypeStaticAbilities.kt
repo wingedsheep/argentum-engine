@@ -27,14 +27,20 @@ import kotlinx.serialization.Serializable
  *
  * @property subtype The creature subtype to add (e.g., "Knight")
  * @property filter What this ability applies to; defaults to the source, NOT the enchanted creature
+ * @property includeOwnedCardsOutsideBattlefield Whether cards the controller owns outside the
+ *   battlefield and the stack that match the card predicates of [filter] have the subtype too
+ *   (Dune Chanter). No printed card extends a fixed subtype to spells, so unlike [GrantCardType]
+ *   there is no flag for them.
  */
 @SerialName("GrantSubtype")
 @Serializable
 data class GrantSubtype(
     val subtype: String,
-    val filter: GroupFilter = GroupFilter.source()
+    val filter: GroupFilter = GroupFilter.source(),
+    val includeOwnedCardsOutsideBattlefield: Boolean = false
 ) : StaticAbility {
-    override val description: String = "is a $subtype in addition to its other types"
+    override val description: String = "is a $subtype in addition to its other types" +
+        if (includeOwnedCardsOutsideBattlefield) "; so are your matching cards outside the battlefield" else ""
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newSubtype = replacer.replaceCreatureType(subtype)
         val newFilter = filter.applyTextReplacement(replacer)
@@ -266,12 +272,19 @@ data class RemoveCardType(
  *
  * @property supertype The supertype to add (e.g., "LEGENDARY")
  * @property filter What this ability applies to (typically AttachedCreature for auras)
+ * @property ownedZones Zones other than the battlefield where cards the controller owns that match
+ *   the card predicates of [filter] have the supertype too. A set of zones instead of the
+ *   `includeOwnedCardsOutsideBattlefield` flag of [GrantCardType], because "land cards in your
+ *   library are basic" (Rootpath Purifier) leaves out the cards in every other zone.
  */
 @SerialName("GrantSupertype")
 @Serializable
 data class GrantSupertype(
     val supertype: String,
-    val filter: GroupFilter = GroupFilter.attachedCreature()
+    val filter: GroupFilter = GroupFilter.attachedCreature(),
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val ownedZones: Set<Zone> = emptySet()
 ) : StaticAbility {
     override val description: String = "is ${supertype.lowercase()}"
 
@@ -500,10 +513,11 @@ data class LoseAllAbilities(
 @SerialName("SetName")
 @Serializable
 data class SetName(
-    val name: String,
+    /** No fixed name means the last card name chosen for the source. */
+    val name: String? = null,
     val filter: GroupFilter = GroupFilter.attachedCreature()
 ) : StaticAbility {
-    override val description: String = "is named $name"
+    override val description: String = if (name == null) "has the chosen name" else "is named $name"
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
@@ -735,10 +749,13 @@ data class TransformPermanent(
     val setName: String? = null,
     val clearSubtypes: Boolean = false,
     val filter: GroupFilter = GroupFilter.attachedCreature(),
-    val setCreatureSubtypes: Set<String> = emptySet()
+    val setCreatureSubtypes: Set<String> = emptySet(),
+    /** Removes only creature subtypes, preserving artifact, enchantment and land subtypes. */
+    val clearCreatureSubtypes: Boolean = false
 ) : StaticAbility {
     override val description: String = buildString {
-        append("is ")
+        if (clearCreatureSubtypes && setCreatureSubtypes.isEmpty()) append("loses all creature types")
+        else append("is ")
         if (setColors?.isEmpty() == true) append("a colorless ")
         else if (setColors != null) append("a ${setColors.joinToString("/") { it.name.lowercase() }} ")
         if (setSubtypes.isNotEmpty()) append(setSubtypes.joinToString(" "))

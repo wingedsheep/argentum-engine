@@ -154,6 +154,13 @@ class GameSimulator(
     fun accepts(state: GameState, action: GameAction): Boolean =
         state.pendingDecision == null && process(state, action).error == null
 
+    /** Whether [response] ends the announcement of [cardId] without casting it. */
+    fun undoesCast(state: GameState, response: DecisionResponse, cardId: EntityId): Boolean {
+        val pending = state.pendingDecision ?: return false
+        val after = process(state, SubmitDecision(pending.playerId, response)).state
+        return after.pendingDecision == null && cardId !in after.stack
+    }
+
     /**
      * [action] applied as one engine step, with nothing resolved after it: a cast leaves its spell
      * on the stack and priority with whoever the rules give it to. Null when the engine rejects

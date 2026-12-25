@@ -1543,7 +1543,9 @@ data class MayCastCreaturesFromGraveyardWithForageComponent(
  */
 @Serializable
 data class CardsDrawnThisTurnComponent(
-    val count: Int = 0
+    val count: Int = 0,
+    /** Excludes the first card actually drawn in each of this player's draw steps. */
+    val outsideNormalDrawCount: Int = 0
 ) : Component
 
 /**
@@ -1625,8 +1627,13 @@ data class ExhaustAbilitiesActivatedThisTurnComponent(
 @Serializable
 data class PermanentAbilitiesActivatedThisTurnComponent(
     val sources: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot> = emptyList(),
+    val graveyardActivations: Int = 0,
     /** Count activations separately from the deduplicated list of sources. */
-    val landsTappedForMana: Int = 0
+    val landsTappedForMana: Int = 0,
+    /** Which of exhaust, power-up and boast this player has activated an ability of. */
+    val onceOnlyKinds: Set<com.wingedsheep.sdk.scripting.OnceOnlyAbilityKind> = emptySet(),
+    /** Permanent targets as of announcement, even when the activation source was in another zone. */
+    val targetedPermanents: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot> = emptyList(),
 ) : Component
 
 /**
@@ -1980,7 +1987,7 @@ data class LifeLostAmountThisTurnComponent(val amount: Int = 0) : Component
  * (Bonecache Overseer).
  */
 @Serializable
-data class CardsLeftGraveyardThisTurnComponent(val count: Int = 0) : Component
+data class CardsLeftGraveyardThisTurnComponent(val count: Int = 0, val creatures: Int = 0) : Component
 
 /**
  * Counts the cards this player has cycled this game, keyed on the cycled card's name. Never
@@ -2217,6 +2224,8 @@ data class DamageSourceIdentity(
 data class DamageSourcesThisTurnComponent(
     val sources: Set<DamageSourceIdentity> = emptySet(),
     val greatestAmount: Int = 0,
+    /** Those that were creatures dealing combat damage to a player (`CREATURES_DEALT_COMBAT_DAMAGE_TO_PLAYER`). */
+    val creaturesThatHitPlayersInCombat: Set<DamageSourceIdentity> = emptySet(),
 ) : Component {
     fun adding(source: DamageSourceIdentity, amount: Int = 0): DamageSourcesThisTurnComponent = copy(
         sources = if (source in sources) sources else sources + source,
@@ -2632,6 +2641,20 @@ data class CardTypesPutIntoGraveyardFromBattlefieldThisTurnComponent(
 }
 
 /**
+ * The card types of permanents this player controlled that were put into a graveyard from the
+ * battlefield this turn, whoever owned them ("if a land you controlled was put into a graveyard from
+ * the battlefield this turn", The Lady of Otaria). The controller-keyed sibling of
+ * [CardTypesPutIntoGraveyardFromBattlefieldThisTurnComponent].
+ */
+@Serializable
+data class ControlledCardTypesPutIntoGraveyardThisTurnComponent(
+    val types: Set<CardType> = emptySet()
+) : Component {
+    fun with(added: Collection<CardType>): ControlledCardTypesPutIntoGraveyardThisTurnComponent =
+        if (types.containsAll(added)) this else copy(types = types + added)
+}
+
+/**
  * The card types of permanents returned to this player's hand from the battlefield this turn, read
  * off each one's last-known type line — the hand-destination sibling of
  * [CardTypesPutIntoGraveyardFromBattlefieldThisTurnComponent], keyed on the owner the same way
@@ -2672,6 +2695,10 @@ data object WasDealtCombatDamageThisTurnComponent : Component
 data class CombatDamageReceivedThisTurnComponent(
     val amount: Int = 0
 ) : Component
+
+/** Names captured at combat damage time, independent of the source object's later identity. */
+@Serializable
+data class CombatDamageCreatureNamesComponent(val names: Set<String>) : Component
 
 /**
  * Every source that dealt damage to this player this turn, each frozen as it stood when it dealt the

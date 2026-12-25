@@ -546,6 +546,8 @@ data class MoveToZoneEffect(
      * of [MoveCollectionEffect.addCounterType]; skipped along with the move when [fromZone] gates it out.
      */
     val entryCounters: List<EntryCounter> = emptyList(),
+    /** When exiled this way, turn the card face down and make it foretold for this cost. */
+    val foretellCost: com.wingedsheep.sdk.core.ManaCost? = null,
     /**
      * What a card put onto the battlefield [ZonePlacement.TappedAndAttacking] attacks. The default,
      * [EnteringAttackDefender.JOIN_SOURCE], is a defending player already in this combat (else the
@@ -1003,13 +1005,16 @@ data class MoveTrackedBattlefieldObjectEffect(
 data class MoveUntilSourceLeavesEffect(
     val target: EffectTarget,
     val destination: Zone,
-    val anchor: EffectTarget = EffectTarget.Self
+    val anchor: EffectTarget = EffectTarget.Self,
+    /** The duration is "until an opponent becomes the monarch" instead, and no permanent bounds it (Palace Jailer). */
+    val untilOpponentIsMonarch: Boolean = false
 ) : Effect {
     init {
         require(destination != Zone.BATTLEFIELD && destination != Zone.STACK)
+        require(!untilOpponentIsMonarch || anchor == EffectTarget.Self) { "untilOpponentIsMonarch has no anchor" }
     }
     override val description: String =
         "Move ${target.description} to ${destination.name.lowercase()} until " +
-            (if (anchor == EffectTarget.Self) "this permanent" else anchor.description) +
-            " leaves the battlefield"
+            if (untilOpponentIsMonarch) "an opponent becomes the monarch"
+            else (if (anchor == EffectTarget.Self) "this permanent" else anchor.description) + " leaves the battlefield"
 }

@@ -274,8 +274,13 @@ class CastFromZoneEnumerator(
             if (!context.castTimingAllows(cardId, form.castAs)) continue
             if (context.cantCastSpell(cardId)) continue
 
+            val taxLife = cardDef.script.commanderTaxLife?.let { life ->
+                life * (state.getEntity(cardId)?.get<CommanderComponent>()?.castsFromCommandZone ?: 0)
+            } ?: 0
+            if (taxLife > 0 && !state.canPayLife(playerId, taxLife, LifePaymentPurpose.CAST_SPELL)) continue
+            val spellContext = context.paymentFor(cardId)
             val castRestrictions = cardDef.script.castRestrictions
-            if (!context.legality.castRestrictionsMet(state, playerId, castRestrictions)) continue
+            if (!context.legality.castRestrictionsMet(state, playerId, castRestrictions, cardId)) continue
 
             val listedPricing = context.costCalculator.priceByTargets(
                 state, cardDef, playerId, cardId, withTable = !context.skipAutoTapPreview, fromZone = Zone.COMMAND,
@@ -289,9 +294,7 @@ class CastFromZoneEnumerator(
             val effectiveCost = pricing.min
             val costByTargetCount = pricing.byCountStrings()
             val cachedSources = context.availableManaSources
-            val canAfford = owed.payable && context.manaSolver.canPay(
-                state, playerId, effectiveCost, spellContext = form.payment, precomputedSources = cachedSources,
-            )
+            val canAfford = owed.payable && context.canPayForSpell(state, effectiveCost, form.payment)
 
             val targetReqs = buildList {
                 addAll(cardDef.script.targetRequirements)
@@ -302,7 +305,7 @@ class CastFromZoneEnumerator(
             val hasXCost = effectiveCost.hasX
             val maxAffordableX: Int? = if (hasXCost) {
                 val availableSources = context.manaSolver.getAvailableManaCount(
-                    state, playerId, precomputedSources = cachedSources,
+                    state, playerId, precomputedSources = cachedSources, spellContext = spellContext,
                 )
                 context.costCalculator.maxAffordableX(
                     state, cardDef, playerId, cardId, payable = availableSources - context.manaSolver.leastManaOwed(state, playerId, effectiveCost),
@@ -381,7 +384,7 @@ class CastFromZoneEnumerator(
     ) {
         if (cast.useAlternativeCost || cast.useWithoutPayingManaCost || spell.script.xMinimum > 0) return
         val grant = context.alternativeCastingCosts.firstOrNull {
-            it.additionalCosts.singleOrNull() is AdditionalCost.PayLifeEqualToManaValueOfSpell &&
+            !it.asEvokeFromHand && it.additionalCosts.singleOrNull() is AdditionalCost.PayLifeEqualToManaValueOfSpell &&
                 it.manaCost == ManaCost.ZERO &&
                 context.costCalculator.alternativeCastingCostCovers(context.state, it, spell)
         } ?: return
@@ -514,7 +517,7 @@ class CastFromZoneEnumerator(
             if (context.castTimingAllows(topCardId, form.castAs)) {
                 // Check cast restrictions
                 val castRestrictions = topCardDef?.script?.castRestrictions ?: emptyList()
-                if (context.legality.castRestrictionsMet(state, playerId, castRestrictions)) {
+                if (context.legality.castRestrictionsMet(state, playerId, castRestrictions, topCardId)) {
                     // Gwenom: a spell cast from the top under a PlayFromTopWithAlternativeCost
                     // permission pays no mana and instead pays life equal to its mana value.
                     val topAltCost = context.castPermissionUtils.playFromTopAlternativeCost(state, playerId, libraryOwnerId)
@@ -564,7 +567,7 @@ class CastFromZoneEnumerator(
                     // A free cast still owes the cost increases (CR 601.2f).
                     val topFreeCost by lazy { context.freeCastCost(topCardDef, Zone.LIBRARY, topCardId) }
                     val canAfford = (if (freeCastFromTop) context.canPayMana(topFreeCost) else
-                        context.manaSolver.canPay(state, playerId, topPayableCost, spellContext = form.payment, precomputedSources = cachedSources)) &&
+                        context.canPayForSpell(state, topPayableCost, form.payment)) &&
                         lifeAffordable && canPayGrantCost
                     // A battlefield `MayCastWithoutPayingManaCost` source whose zones include the
                     // library (One with the Multiverse) frees this cast. Offered as its own variant
@@ -801,13 +804,16 @@ class CastFromZoneEnumerator(
                                 playerId, cardId, useAlternativeCost = true,
                                 alternativeCostType = AlternativeCostType.MODAL_BACK_FACE,
                                 useWithoutPayingManaCost = free,
-                            ) else CastSpell(playerId, cardId, faceIndex = prepareCopyFaceIndex, useWithoutPayingManaCost = free)
+                            ) else CastSpell(
+                                playerId, cardId, faceIndex = prepareCopyFaceIndex, useWithoutPayingManaCost = free,
+                                useOtherFixedCost = option.useOtherFixedCost,
+                            )
                         // A may-play permission with an "as though it had flash" rider (Azula, Cunning
                         // Usurper) unlocks instant-speed casting of even a sorcery/creature exiled with it.
                         val grantsFlashTiming = permissions.any { it.asThoughFlash }
                         val hasCorrectTiming = grantsFlashTiming || context.castTimingAllows(cardId, castDef.takeIf { it !== cardDef })
                         val castRestrictions = effectiveScript?.castRestrictions ?: emptyList()
-                        val meetsRestrictions = context.legality.castRestrictionsMet(state, playerId, castRestrictions)
+                        val meetsRestrictions = context.legality.castRestrictionsMet(state, playerId, castRestrictions, cardId)
                         val castZone = when (sourceZoneLabel) {
                             "EXILE" -> Zone.EXILE
                             "SIDEBOARD" -> Zone.SIDEBOARD
@@ -841,7 +847,9 @@ class CastFromZoneEnumerator(
                         // of* the printed cost (CR 118.9) — it replaces the base, and cost increases and
                         // reductions apply to it (CR 601.2f), exactly as CastCostTotaller prices the cast.
                         // A stamp that prices faces apart (Dream Devourer's granted foretell) charges this face's.
-                        val fixedAltCost = runtimeFixedAltCost?.costFor(castName.takeIf { castDef !== cardDef })
+                        val fixedAltCost = runtimeFixedAltCost?.costFor(
+                            castName.takeIf { castDef !== cardDef }, option.useOtherFixedCost,
+                        )
                         val baseCost = if (!playForFree && fixedAltCost != null && castDef != null && cardDef != null) {
                             context.costCalculator.calculateEffectiveCost(
                                 state,
@@ -897,16 +905,7 @@ class CastFromZoneEnumerator(
                         // by the post-pass at the end of this method.
                         val fixedAltWaterbend = runtimeFixedAltCost?.takeIf { !playForFree && it.waterbend }
                         val castComponent = if (prepareFace != null && castDef != null) cardComponent.asFace(castDef) else cardComponent
-                        val spellContext = spellPaymentContextFor(
-                            castComponent,
-                            subtypes = spellSubtypesOf(state, playerId, castComponent),
-                            colors = if (prepareFace != null) castColors else state.projectedState.colorSetOf(cardId),
-                            spellCard = state.objectRef(cardId),
-                            isFromExile = sourceZoneLabel == "EXILE",
-                            isFromHand = false,
-                            isFromGraveyard = cardId in state.getGraveyard(playerId),
-                            isFromAnyGraveyard = state.turnOrder.any { cardId in state.getGraveyard(it) },
-                        ).copy(spendAsAnyColor = permissions.firstNotNullOfOrNull { it.spendAsAnyColor })
+                        val spellContext = context.paymentFor(cardId, castComponent, colors = if (prepareFace != null) castColors else state.projectedState.colorSetOf(cardId))?.copy(spendAsAnyColor = permissions.firstNotNullOfOrNull { it.spendAsAnyColor })
                         // Convoke (CR 702.51) — printed, or granted by a zone-scoped grant keyed to the
                         // zone this card is cast from. A free cast has nothing for convoke to pay.
                         val convokeCreatures = if (!playForFree && cardDef != null &&
@@ -961,12 +960,15 @@ class CastFromZoneEnumerator(
                             canPayAdditionalCost && castDef != null
                         ) offerLifePayment(context, result, castZone, castAction(), castDef, exileAdditionalCostInfo)
                         val freeFromExileCost by lazy { context.freeCastCost(castDef, Zone.EXILE, cardId) }
+                        val grantedFreeCast = permissions.any { it.withoutPayingManaCost }
+                        val paidCastAllowed = permissions.any { !it.withoutPayingManaCost }
                         val freeCastFromExile = !playForFree &&
-                            (prepareCopyFaceIndex == null || cardDef?.isSplit == true) && option.modalBack == null &&
+                            (grantedFreeCast || prepareCopyFaceIndex == null || cardDef?.isSplit == true) && option.modalBack == null &&
                             hasCorrectTiming && meetsRestrictions && canPayAdditionalCost &&
-                            context.freeCastPermissionFor(cardId, Zone.EXILE, castDef) && context.canPayMana(freeFromExileCost, spellContext)
+                            (grantedFreeCast || context.freeCastPermissionFor(cardId, Zone.EXILE, castDef)) &&
+                            context.canPayMana(freeFromExileCost, spellContext)
 
-                        if (hasCorrectTiming && meetsRestrictions && canAfford && canPayAdditionalCost) {
+                        if (paidCastAllowed && hasCorrectTiming && meetsRestrictions && canAfford && canPayAdditionalCost) {
                             val targetReqs = buildList {
                                 addAll(effectiveScript?.targetRequirements ?: emptyList())
                                 effectiveScript?.castAuraTarget?.let { add(it) }
@@ -1123,7 +1125,9 @@ class CastFromZoneEnumerator(
      * One way an exile/graveyard may-play cast can be offered: as `cardFaces[faceIndex]` (null: the
      * card's primary characteristics), or as a modal DFC's permanent back face ([modalBack]).
      */
-    private data class ExileCastFace(val faceIndex: Int?, val modalBack: CardDefinition? = null)
+    private data class ExileCastFace(
+        val faceIndex: Int?, val modalBack: CardDefinition? = null, val useOtherFixedCost: Boolean = false,
+    )
 
     /**
      * The faces [permissions] let this card be cast as. A prepare-spell copy is its prepare spell
@@ -1147,7 +1151,12 @@ class CastFromZoneEnumerator(
             permissions.mapNotNullTo(this) { p -> p.castFaceIndex?.takeIf { cardDef?.cardFaces?.getOrNull(it) != null } }
         }
         return buildList {
-            if (cardDef?.isSplit != true && permissions.any { it.authorizesFace(null, cardDef) }) add(ExileCastFace(null))
+            if (cardDef?.isSplit != true && permissions.any { it.authorizesFace(null, cardDef) }) {
+                add(ExileCastFace(null))
+                if (container.get<PlayWithFixedAlternativeManaCostComponent>()?.otherFixedCost != null) {
+                    add(ExileCastFace(null, useOtherFixedCost = true))
+                }
+            }
             faceIndices.sorted()
                 .filter { fromGraveyard || !AftermathCasts.isAftermathFace(cardDef, it) }
                 .filter { i -> permissions.any { it.authorizesFace(i, cardDef) } }
@@ -1230,7 +1239,7 @@ class CastFromZoneEnumerator(
         } else {
             val hasCorrectTiming = context.castTimingAllows(exiledId, form.castAs)
             val castRestrictions = exiledCardDef?.script?.castRestrictions ?: emptyList()
-            val meetsRestrictions = context.legality.castRestrictionsMet(state, playerId, castRestrictions)
+            val meetsRestrictions = context.legality.castRestrictionsMet(state, playerId, castRestrictions, exiledId)
             val freeCastFromGranter = grantAbility.withoutPayingManaCost
             val listedPricing = if (freeCastFromGranter || exiledCardDef == null) null else
                 context.costCalculator.priceByTargets(
@@ -1249,13 +1258,14 @@ class CastFromZoneEnumerator(
             // "…and mana of any type can be spent to cast that spell" (Null Summoner,
             // CR 609.4b) — the same relaxation CastCostPayer applies at payment.
             val relaxation = if (grantAbility.withAnyManaType) com.wingedsheep.engine.legalactions.utils.SpellManaRelaxation.ANY_TYPE
+                else if (grantAbility.withAnyManaColor) com.wingedsheep.engine.legalactions.utils.SpellManaRelaxation.ANY_COLOR
                 else context.castPermissionUtils.spellManaRelaxation(state, playerId, exiledId)
             fun permitted(cost: ManaCost): ManaCost = relaxation?.relax(cost) ?: cost
             val effectiveCost = if (freeCastFromGranter) null else permitted(pricing?.min ?: exiledCard.manaCost)
             val costString = effectiveCost?.toString() ?: "0"
             val costByTargetCount = pricing?.byCount?.mapValues { permitted(it.value).toString() }
             val canAfford = effectiveCost == null ||
-                context.manaSolver.canPay(state, playerId, effectiveCost, spellContext = form.payment, precomputedSources = context.availableManaSources)
+                context.canPayForSpell(state, effectiveCost, form.payment)
 
             // "Pay life equal to its mana value rather than pay its mana cost" (Valgavoth):
             // the life cost is per-card (the cast card's mana value), so its affordability
@@ -1509,7 +1519,7 @@ class CastFromZoneEnumerator(
                 } else {
                     val hasCorrectTiming = context.castTimingAllows(cardId)
                     val castRestrictions = cardDef.script.castRestrictions
-                    val meetsRestrictions = context.legality.castRestrictionsMet(state, playerId, castRestrictions)
+                    val meetsRestrictions = context.legality.castRestrictionsMet(state, playerId, castRestrictions, cardId)
                     // A permission that names its own price pays it rather than the mana cost.
                     val listedPricing = context.costCalculator.priceByTargets(
                         state, cardDef, playerId, cardId, baseCost = zoneCastAbility.alternativeManaCost ?: cardDef.manaCost,
@@ -1524,7 +1534,7 @@ class CastFromZoneEnumerator(
                     val effectiveCost = pricing.min
                     val costString = effectiveCost.toString()
                     val costByTargetCount = pricing.byCountStrings()
-                    val canAfford = context.manaSolver.canPay(state, playerId, effectiveCost, spellContext = context.paymentFor(cardId), precomputedSources = context.availableManaSources)
+                    val canAfford = context.canPayForSpell(state, effectiveCost, context.paymentFor(cardId))
 
                     if (hasCorrectTiming && meetsRestrictions && canAfford && owed.payable) {
                         val targetReqs = buildList {
@@ -1642,7 +1652,7 @@ class CastFromZoneEnumerator(
             } else {
                 val hasCorrectTiming = context.castTimingAllows(cardId, form.castAs)
                 val castRestrictions = cardDef.script.castRestrictions
-                val meetsRestrictions = context.legality.castRestrictionsMet(state, playerId, castRestrictions)
+                val meetsRestrictions = context.legality.castRestrictionsMet(state, playerId, castRestrictions, cardId)
                 val listedPricing = context.costCalculator.priceByTargets(
                     state, cardDef, playerId, cardId, withTable = !context.skipAutoTapPreview, fromZone = Zone.GRAVEYARD, card = form.printed ?: cardDef,
                 )
@@ -1657,7 +1667,7 @@ class CastFromZoneEnumerator(
                 val effectiveCost = pricing.min
                 val costString = effectiveCost.toString()
                 val costByTargetCount = pricing.byCountStrings()
-                val canAfford = owed.payable && context.manaSolver.canPay(state, playerId, effectiveCost, spellContext = form.payment, precomputedSources = context.availableManaSources)
+                val canAfford = owed.payable && context.canPayForSpell(state, effectiveCost, form.payment)
 
                 if (hasCorrectTiming && meetsRestrictions && canAfford) {
                     val targetReqs = buildList {
@@ -1750,7 +1760,7 @@ class CastFromZoneEnumerator(
                 // A may-play permission on this card already offered the same cast.
                 if (result.any { it.action == CastSpell(playerId, cardId, faceIndex = faceIndex) }) return@forEachIndexed
                 if (context.cantCastSpell(cardId)) return@forEachIndexed
-                if (!context.legality.castRestrictionsMet(state, playerId, face.script.castRestrictions)) return@forEachIndexed
+                if (!context.legality.castRestrictionsMet(state, playerId, face.script.castRestrictions, cardId)) return@forEachIndexed
                 SplitFaceCastOffers.offer(
                     context, cardId, cardDef, faceIndex, face, result,
                     sourceZone = "GRAVEYARD", descriptionSuffix = " (Aftermath)",
@@ -1783,7 +1793,8 @@ class CastFromZoneEnumerator(
                 castAs = form.castAs,
             ) ?: continue
 
-            if (!context.castTimingAllows(cardId, form.castAs)) continue
+            val flashSpellTarget = if (context.castTimingAllows(cardId, form.castAs)) null
+                else cardDef.script.conditionalFlashTarget ?: continue
 
             if (context.cantCastSpell(cardId)) {
                 result.add(
@@ -1801,7 +1812,7 @@ class CastFromZoneEnumerator(
 
             // Check cast restrictions
             val castRestrictions = cardDef.script.castRestrictions
-            if (!context.legality.castRestrictionsMet(state, playerId, castRestrictions)) continue
+            if (!context.legality.castRestrictionsMet(state, playerId, castRestrictions, cardId)) continue
 
             // Calculate effective flashback cost (applying cost reductions/increases)
             val listedPricing = context.costCalculator.priceByTargets(
@@ -1817,13 +1828,8 @@ class CastFromZoneEnumerator(
             val costByTargetCount = pricing.byCountStrings()
             // Flashback casts from the caster's own graveyard, so conditional mana is judged with
             // that origin (Rootcoil Creeper's "cast spells from your graveyard").
-            val spellContext = spellPaymentContextFor(
-                cardComponent, subtypes = spellSubtypesOf(state, playerId, cardComponent),
-                colors = form.colors,
-                isFromHand = false, isFromGraveyard = true, isFlashbackCast = true)
-            val canAfford = context.manaSolver.canPay(
-                state, playerId, effectiveCost, precomputedSources = context.availableManaSources, spellContext = spellContext
-            )
+            val spellContext = context.paymentFor(cardId, colors = form.colors, isFlashbackCast = true)
+            val canAfford = context.canPayForSpell(state, effectiveCost, spellContext)
             // A flashback cost with {X} (Increasing Confusion's {X}{U}) announces X as it's cast
             // (CR 601.2b), so the offer carries the X slider and the largest X the player can pay.
             val hasXCost = effectiveCost.hasX
@@ -1853,8 +1859,10 @@ class CastFromZoneEnumerator(
             }
 
             val targetReqs = buildList {
-                addAll(cardDef.script.targetRequirements)
-                cardDef.script.castAuraTarget?.let { add(it) }
+                if (flashSpellTarget != null) add(flashSpellTarget) else {
+                    addAll(cardDef.script.targetRequirements)
+                    cardDef.script.castAuraTarget?.let { add(it) }
+                }
             }
 
             val autoTapPreview = if (context.skipAutoTapPreview) null else {
@@ -1922,7 +1930,7 @@ class CastFromZoneEnumerator(
             val card = form.card
             val definition = form.spell ?: continue
             if (!context.castTimingAllows(cardId, form.castAs)) continue
-            if (!context.legality.castRestrictionsMet(state, playerId, definition.script.castRestrictions)) continue
+            if (!context.legality.castRestrictionsMet(state, playerId, definition.script.castRestrictions, cardId)) continue
             val offers = BeamMeUp.options(state, cardId, playerId, context.cardRegistry, context.predicateEvaluator, form.castAs)
             for (beam in offers) {
                 if (beam.creatures.isEmpty()) continue
@@ -1933,10 +1941,7 @@ class CastFromZoneEnumerator(
                 val owed = owedCosts(context, cardId, definition, listedPricing.min, emptyList(), oneOfGoesElsewhere = beam.creatures)
                 val pricing = listedPricing.reducedBy(owed.maxReduction)
                 val mana = pricing.min
-                val spellContext = spellPaymentContextFor(
-                    card, subtypes = spellSubtypesOf(state, playerId, card),
-                    colors = form.colors,
-                    isFromHand = false, isFromGraveyard = true)
+                val spellContext = context.paymentFor(cardId, card, colors = form.colors)
                 val bounce = AdditionalCostData(
                     description = "a creature you control to return to its owner's hand",
                     costType = "BouncePermanent", validBounceTargets = beam.creatures, bounceCount = 1
@@ -1945,9 +1950,7 @@ class CastFromZoneEnumerator(
                 val requirements = definition.script.targetRequirements
                 val targets = context.targetUtils.buildTargetInfos(state, playerId, requirements, cardId, TargetingSourceType.SPELL)
                 if (!context.targetUtils.allRequirementsSatisfied(targets)) continue
-                val affordable = !context.cantCastSpell(cardId) && owed.payable && context.manaSolver.canPay(
-                    state, playerId, mana, precomputedSources = context.availableManaSources, spellContext = spellContext
-                )
+                val affordable = !context.cantCastSpell(cardId) && owed.payable && context.canPayForSpell(state, mana, spellContext)
                 val maxX = if (mana.hasX) context.costCalculator.maxAffordableX(
                     state, definition, playerId, cardId,
                     payable = context.manaSolver.getAvailableManaCount(state, playerId,
@@ -2038,7 +2041,7 @@ class CastFromZoneEnumerator(
             }
 
             val castRestrictions = cardDef.script.castRestrictions
-            if (!context.legality.castRestrictionsMet(state, playerId, castRestrictions)) continue
+            if (!context.legality.castRestrictionsMet(state, playerId, castRestrictions, cardId)) continue
 
             val listedPricing = context.costCalculator.priceByTargets(
                 state, cardDef, playerId, cardId, baseCost = mayhem.cost, withTable = !context.skipAutoTapPreview,
@@ -2049,7 +2052,7 @@ class CastFromZoneEnumerator(
             val effectiveCost = pricing.min
             val costString = effectiveCost.toString()
             val costByTargetCount = pricing.byCountStrings()
-            val canAfford = owed.payable && context.manaSolver.canPay(state, playerId, effectiveCost, spellContext = form.payment, precomputedSources = context.availableManaSources)
+            val canAfford = owed.payable && context.canPayForSpell(state, effectiveCost, form.payment)
 
             if (!canAfford) {
                 result.add(
@@ -2166,7 +2169,7 @@ class CastFromZoneEnumerator(
                     result.add(offer(affordable = false, costString = escape.cost.toString()))
                     continue
                 }
-                if (!context.legality.castRestrictionsMet(state, playerId, spell.script.castRestrictions)) continue
+                if (!context.legality.castRestrictionsMet(state, playerId, spell.script.castRestrictions, cardId)) continue
 
                 val listedPricing = context.costCalculator.priceByTargets(
                     state, spell, playerId, cardId, baseCost = escape.cost, withTable = !context.skipAutoTapPreview,
@@ -2177,7 +2180,7 @@ class CastFromZoneEnumerator(
                 val effectiveCost = pricing.min
                 val costString = effectiveCost.toString()
                 val costByTargetCount = pricing.byCountStrings()
-                val canAfford = context.manaSolver.canPay(state, playerId, effectiveCost, spellContext = form.payment, precomputedSources = context.availableManaSources)
+                val canAfford = context.canPayForSpell(state, effectiveCost, form.payment)
                 if (!canAfford || !owed.payable) {
                     result.add(offer(affordable = false, costString = costString, costInfo = owed.info, costByTargetCount = costByTargetCount))
                     continue
@@ -2276,7 +2279,7 @@ class CastFromZoneEnumerator(
 
             // Cast restrictions are a property of the whole card, so they are read from the front
             // face's script exactly as a normal cast of this card would.
-            if (!context.legality.castRestrictionsMet(state, playerId, cardDef.script.castRestrictions)) continue
+            if (!context.legality.castRestrictionsMet(state, playerId, cardDef.script.castRestrictions, cardId)) continue
 
             val pricing = context.costCalculator.priceByTargets(
 
@@ -2291,13 +2294,8 @@ class CastFromZoneEnumerator(
             // Cast from the caster's own graveyard for its disturb cost — the facts "spend this
             // mana only to pay a disturb cost" / "cast spells from your graveyard" are judged by.
             // Built from the card's own component exactly as the payment path builds it.
-            val spellContext = spellPaymentContextFor(
-                cardComponent, subtypes = spellSubtypesOf(state, playerId, cardComponent),
-                colors = state.projectedState.colorSetOf(cardId), isFromHand = false, isFromGraveyard = true, isDisturbCast = true
-            )
-            val canAfford = context.manaSolver.canPay(
-                state, playerId, effectiveCost, precomputedSources = context.availableManaSources, spellContext = spellContext
-            )
+            val spellContext = context.paymentFor(cardId, isDisturbCast = true)
+            val canAfford = context.canPayForSpell(state, effectiveCost, spellContext)
 
             if (!canAfford) {
                 result.add(
@@ -2408,7 +2406,7 @@ class CastFromZoneEnumerator(
             }
 
             val castRestrictions = cardDef.script.castRestrictions
-            if (!context.legality.castRestrictionsMet(state, playerId, castRestrictions)) continue
+            if (!context.legality.castRestrictionsMet(state, playerId, castRestrictions, cardId)) continue
 
             val listedPricing = context.costCalculator.priceByTargets(
                 state, cardDef, playerId, cardId, baseCost = harmonize.cost, withTable = !context.skipAutoTapPreview,
@@ -2422,9 +2420,7 @@ class CastFromZoneEnumerator(
             val harmonizeCreatures = context.costUtils.findHarmonizeCreatures(state, playerId)
             // Harmonize casts from the graveyard, so eligible conditional mana is judged with
             // isFromHand = false (a "cast from a non-hand zone only" restriction applies here).
-            val harmonizeSpellContext = spellPaymentContextFor(
-                cardComponent, subtypes = spellSubtypesOf(state, playerId, cardComponent),
-                colors = form.colors, isFromHand = false, isFromGraveyard = true)
+            val harmonizeSpellContext = context.paymentFor(cardId, colors = form.colors)
             val canAfford = owed.payable && context.costUtils.canAffordWithHarmonize(
                 state, playerId, effectiveCost, harmonizeCreatures,
                 precomputedSources = context.availableManaSources, spellContext = harmonizeSpellContext
@@ -2574,7 +2570,7 @@ class CastFromZoneEnumerator(
 
             // Check cast restrictions
             val castRestrictions = cardDef.script.castRestrictions
-            if (!context.legality.castRestrictionsMet(state, playerId, castRestrictions)) continue
+            if (!context.legality.castRestrictionsMet(state, playerId, castRestrictions, cardId)) continue
 
             // A warp card can always be cast two ways — its normal cost or its warp cost — and
             // which to use is the caster's choice (CR 118.9a). Surface both in the action window
@@ -2591,9 +2587,7 @@ class CastFromZoneEnumerator(
                     state, cardDef, playerId, cardId, withTable = !context.skipAutoTapPreview,
                 )
                 val normalCost = normalPricing.min
-                val canAffordNormal = context.manaSolver.canPay(
-                    state, playerId, normalCost, spellContext = context.paymentFor(cardId), precomputedSources = context.availableManaSources
-                )
+                val canAffordNormal = context.canPayForSpell(state, normalCost, context.paymentFor(cardId))
                 if (!canAffordNormal) {
                     result.add(
                         LegalAction(
@@ -2618,7 +2612,7 @@ class CastFromZoneEnumerator(
             val effectiveCost = pricing.min
             val costString = effectiveCost.toString()
             val costByTargetCount = pricing.byCountStrings()
-            val canAfford = context.manaSolver.canPay(state, playerId, effectiveCost, spellContext = context.paymentFor(cardId), precomputedSources = context.availableManaSources)
+            val canAfford = context.canPayForSpell(state, effectiveCost, context.paymentFor(cardId))
 
             if (!canAfford || !owed.payable) {
                 result.add(
@@ -2803,7 +2797,7 @@ class CastFromZoneEnumerator(
             val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: continue
             if (cardComponent.typeLine.isLand) continue
             val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId) ?: continue
-            val blitz = cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Blitz>().firstOrNull() ?: continue
+            val blitz = context.grantedKeywordResolver.blitz(state, playerId, cardDef, cardId) ?: continue
             if (!zones.hasBlitzPermission(state, playerId, cardId)) continue
             enumerateKeywordAlternativeCast(
                 context, result, cardId, cardComponent, cardDef, zone,
@@ -2859,7 +2853,7 @@ class CastFromZoneEnumerator(
         }
 
         val castRestrictions = cardDef.script.castRestrictions
-        if (!context.legality.castRestrictionsMet(state, playerId, castRestrictions)) return
+        if (!context.legality.castRestrictionsMet(state, playerId, castRestrictions, cardId)) return
 
         // A card in hand can always be cast two ways — its normal cost or its alternative cost —
         // and which to use is the caster's choice (CR 118.9a / 601.2b). Surface both in the
@@ -2873,9 +2867,7 @@ class CastFromZoneEnumerator(
                 state, cardDef, playerId, cardId, withTable = !context.skipAutoTapPreview,
             )
             val normalCost = normalPricing.min
-            val canAffordNormal = context.manaSolver.canPay(
-                state, playerId, normalCost, spellContext = context.paymentFor(cardId), precomputedSources = context.availableManaSources
-            )
+            val canAffordNormal = context.canPayForSpell(state, normalCost, context.paymentFor(cardId))
             if (!canAffordNormal) {
                 result.add(
                     LegalAction(
@@ -2901,7 +2893,7 @@ class CastFromZoneEnumerator(
         val effectiveCost = pricing.min
         val costString = effectiveCost.toString()
         val costByTargetCount = pricing.byCountStrings()
-        val canAffordMana = context.manaSolver.canPay(state, playerId, effectiveCost, spellContext = context.paymentFor(cardId), precomputedSources = context.availableManaSources)
+        val canAffordMana = context.canPayForSpell(state, effectiveCost, context.paymentFor(cardId))
 
         if (!canAffordMana || !owed.payable) {
             result.add(
@@ -3040,7 +3032,7 @@ class CastFromZoneEnumerator(
             if (!context.castTimingAllows(cardId)) continue
 
             val castRestrictions = cardDef.script.castRestrictions
-            val meetsRestrictions = context.legality.castRestrictionsMet(state, playerId, castRestrictions)
+            val meetsRestrictions = context.legality.castRestrictionsMet(state, playerId, castRestrictions, cardId)
             if (!meetsRestrictions) continue
 
             val listedPricing = context.costCalculator.priceByTargets(
@@ -3051,7 +3043,7 @@ class CastFromZoneEnumerator(
             val effectiveCost = pricing.min
             val costString = effectiveCost.toString()
             val costByTargetCount = pricing.byCountStrings()
-            val affordable = owed.payable && context.manaSolver.canPay(state, playerId, effectiveCost, spellContext = context.paymentFor(cardId), precomputedSources = context.availableManaSources)
+            val affordable = owed.payable && context.canPayForSpell(state, effectiveCost, context.paymentFor(cardId))
 
             // Affordable emissions advertise the forage cost so the client lets the player pick
             // which cards/Food to forage with (rather than the engine silently taking the first
@@ -3227,7 +3219,7 @@ class CastFromZoneEnumerator(
             // options read differently when riders differ.
             val riderSelection = GraveyardCastRiderSelection(
                 permission.entersWithCounter, permission.addedSubtypeOnEntry, permission.exileCastThisWay,
-                permission.additionalCost, permission.grantedAbilityOnEntry
+                permission.additionalCost, permission.grantedAbilityOnEntry, permission.withAnyManaColor, permission.exileOnLeave, permission.entersTapped
             )
             val riderSuffix = graveyardRiderSuffix(permission)
 
@@ -3266,14 +3258,17 @@ class CastFromZoneEnumerator(
 
                 // Check cast restrictions
                 val castRestrictions = cardDef.script.castRestrictions
-                if (!context.legality.castRestrictionsMet(state, playerId, castRestrictions)) continue
+                if (!context.legality.castRestrictionsMet(state, playerId, castRestrictions, cardId)) continue
 
                 // Check life affordability (only when there is a life cost)
                 // CR 810.9a — team's shared total; CR 119.8 — nor while the player can't lose life.
                 if (!context.canPayLife(lifeCost)) continue
 
+                val paysLifeInstead = permission.additionalCost is AdditionalCost.PayLifeEqualToManaValueOfSpell
+                if (paysLifeInstead && (cardDef.script.xMinimum > 0 || !context.canPayLife(cardDef.manaCost.cmc))) continue
                 val listedPricing = context.costCalculator.priceByTargets(
-                    state, cardDef, playerId, cardId, withTable = !context.skipAutoTapPreview, fromZone = Zone.GRAVEYARD, card = form.printed ?: cardDef,
+                    state, cardDef, playerId, cardId, withTable = !context.skipAutoTapPreview, fromZone = Zone.GRAVEYARD,
+                    card = form.printed ?: cardDef, baseCost = if (paysLifeInstead) ManaCost.ZERO else cardDef.manaCost,
                 )
                 // The spell's own additional costs plus the grant's (Six's continuous retrace: "discard a
                 // land card") — unpayable means no action, like an unaffordable life cost.
@@ -3286,13 +3281,14 @@ class CastFromZoneEnumerator(
                 )
 
                 // Collapse permissions indistinguishable to the player (same card, life cost, rider, extra cost).
-                if (!emitted.add("$cardId|${form.faceIndex}|$lifeCost|${permission.entersWithCounter}|${permission.addedSubtypeOnEntry}|${permission.exileCastThisWay}|${permission.additionalCost}|${permission.grantedAbilityOnEntry}")) continue
+                if (!emitted.add("$cardId|${form.faceIndex}|$lifeCost|${permission.entersWithCounter}|${permission.addedSubtypeOnEntry}|${permission.exileCastThisWay}|${permission.additionalCost}|${permission.grantedAbilityOnEntry}|${permission.withAnyManaColor}|${permission.exileOnLeave}|${permission.entersTapped}")) continue
 
                 val pricing = listedPricing.reducedBy(owed.maxReduction)
-                val effectiveCost = pricing.min
+                fun payable(cost: ManaCost) = if (permission.withAnyManaColor) cost.relaxColoredRequirements() else cost
+                val effectiveCost = payable(pricing.min)
                 val costString = effectiveCost.toString()
-                val costByTargetCount = pricing.byCountStrings()
-                val canAfford = context.manaSolver.canPay(state, playerId, effectiveCost, spellContext = form.payment, precomputedSources = context.availableManaSources)
+                val costByTargetCount = pricing.byCount?.mapValues { payable(it.value).toString() }
+                val canAfford = context.canPayForSpell(state, effectiveCost, form.payment)
 
                 if (!canAfford) {
                     result.add(
@@ -3374,9 +3370,12 @@ class CastFromZoneEnumerator(
      */
     private fun graveyardRiderSuffix(permission: MayCastFromGraveyard): String {
         val parts = buildList {
+            if (permission.withAnyManaColor) add("spend mana as any color")
             permission.additionalCost?.let { add(it.description.replaceFirstChar { c -> c.lowercase() }) }
             permission.entersWithCounter?.let { add("enters with a ${it.name.lowercase()} counter") }
             permission.addedSubtypeOnEntry?.let { add("becomes a $it") }
+            if (permission.exileOnLeave) add("exile it if it would leave the battlefield")
+            if (permission.entersTapped) add("enters tapped")
             permission.grantedAbilityOnEntry?.let { add("gains \"${it.description}\"") }
         }
         if (parts.isEmpty()) return ""
@@ -3495,16 +3494,7 @@ class CastFromZoneEnumerator(
                     // This enumerator only enumerates non-hand-zone casts (command, library, exile,
                     // graveyard, …) — `sourceZone` is never "HAND" here. Mark accordingly so
                     // [ManaRestriction.CastFromNonHandOnly] mana is eligible for the kicked variant.
-                    val kickedSpellContext = spellPaymentContextFor(
-                        cardComponent, subtypes = spellSubtypesOf(state, playerId, cardComponent),
-                        colors = state.projectedState.colorSetOf(cardId),
-                        isKicked = declaredSlot == ChoiceSlot.KICKED,
-                        spellCard = state.objectRef(cardId),
-                        isFromExile = sourceZone == "EXILE",
-                        isFromHand = false,
-                        isFromGraveyard = cardId in state.getGraveyard(playerId),
-                        isFromAnyGraveyard = state.turnOrder.any { cardId in state.getGraveyard(it) },
-                    ).copy(
+                    val kickedSpellContext = context.paymentFor(cardId, isKicked = declaredSlot == ChoiceSlot.KICKED)?.copy(
                         spendAsAnyColor = state.activeMayPlayFor(cardId, playerId, context.conditionEvaluator, context.cardRegistry)
                             .firstNotNullOfOrNull { it.spendAsAnyColor }
                     )

@@ -27,12 +27,19 @@ import com.wingedsheep.sdk.scripting.SpecialActionKind
 class SpecialActionCostReducer(
     private val cardRegistry: CardRegistry,
 ) {
+    fun record(state: GameState, actorId: EntityId, action: SpecialActionKind): GameState {
+        val actors = state.specialActionsThisTurn[action].orEmpty()
+        if (actorId in actors) return state
+        return state.copy(specialActionsThisTurn = state.specialActionsThisTurn + (action to (actors + actorId)))
+    }
+
     /** The cost [actorId] actually pays to take [action], whose printed cost is [baseCost]. */
     fun effectiveCost(state: GameState, actorId: EntityId, action: SpecialActionKind, baseCost: ManaCost): ManaCost {
         var totalReduction = 0
         var totalIncrease = 0
         for ((_, ability) in state.controlledLiveStaticAbilities(actorId, cardRegistry)) {
             if (ability !is ModifySpecialActionCost || ability.action != action) continue
+            if (ability.firstEachTurn && actorId in state.specialActionsThisTurn[action].orEmpty()) continue
             when (val mod = ability.modification) {
                 is CostModification.ReduceGeneric -> totalReduction += mod.amount
                 is CostModification.IncreaseGeneric -> totalIncrease += mod.amount

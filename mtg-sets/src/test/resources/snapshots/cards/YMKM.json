@@ -1,0 +1,173 @@
+// Case of the Lost Witness
+{
+    "name": "Case of the Lost Witness",
+    "manaCost": "{1}{U}",
+    "typeLine": "Enchantment — Case",
+    "oracleText": "When this Case enters, conjure four cards named Fblthp, the Lost into your library, then shuffle. Draw a card.\nTo solve — You control a legendary Homunculus.\nSolved — You may look at the top card of your library any time and you may play lands and cast spells from the top of your library.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Case of the Lost Witness:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "Conjure",
+                            "cardName": "Fblthp, the Lost",
+                            "destination": "Library",
+                            "count": 4
+                        },
+                        "ShuffleLibrary",
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "id": "Case of the Lost Witness:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END"
+                },
+                "binding": "ANY",
+                "effect": "BecomeSolved",
+                "interveningIf": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "Exists",
+                            "player": "You",
+                            "zone": "Battlefield",
+                            "filter": {
+                                "cardPredicates": [
+                                    "IsPermanent",
+                                    "IsLegendary",
+                                    {
+                                        "type": "HasSubtype",
+                                        "subtype": "Homunculus"
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "type": "Not",
+                            "condition": {
+                                "type": "EntityMatches",
+                                "entity": "Self",
+                                "filter": {
+                                    "statePredicates": [
+                                        "IsSolved"
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "To solve — if you control a Homunculus permanent legendary"
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": "LookAtTopOfLibrary",
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": {
+                        "statePredicates": [
+                            "IsSolved"
+                        ]
+                    }
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "PlayLandsAndCastFilteredFromTopOfLibrary",
+                    "spellFilter": {}
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": {
+                        "statePredicates": [
+                            "IsSolved"
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "4",
+        "rarity": "MYTHIC",
+        "artist": "Yeong-Hao Han",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/b/ebf67000-a68a-4305-a6f7-9ed75bbddf9b.jpg?1783912439"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Perforator Crocodile
+{
+    "name": "Perforator Crocodile",
+    "manaCost": "{3}{B}{B}{B}",
+    "typeLine": "Creature — Crocodile",
+    "oracleText": "When this creature enters, for each creature your opponents control, conjure a card named Stab Wound onto the battlefield attached to that creature.\nCycling {1}{B}",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 5
+    },
+    "keywordAbilities": [
+        {
+            "type": "Cycling",
+            "cost": "{1}{B}"
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Perforator Crocodile:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature ctrl:opponent"
+                        }
+                    },
+                    "body": {
+                        "type": "Conjure",
+                        "cardName": "Stab Wound",
+                        "destination": "Battlefield",
+                        "attachedTo": "IterationEntity"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "11",
+        "rarity": "MYTHIC",
+        "artist": "Loïc Canavaggia",
+        "flavorText": "The tag on its toe read \"deceased.\" It vehemently disagreed.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/2/020857bc-f016-4d91-aa2d-2f84d7f2c905.jpg?1793873672"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}

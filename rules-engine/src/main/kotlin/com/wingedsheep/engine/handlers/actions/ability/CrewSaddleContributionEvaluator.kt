@@ -38,7 +38,7 @@ internal object CrewSaddleContributionEvaluator {
                 CrewSaddleCharacteristic.POWER -> actualPower
                 CrewSaddleCharacteristic.TOUGHNESS -> projected.getToughness(creatureId) ?: 0
             }
-            base + ability.modifier
+            base * ability.multiplier + ability.modifier
         }
     }
 }

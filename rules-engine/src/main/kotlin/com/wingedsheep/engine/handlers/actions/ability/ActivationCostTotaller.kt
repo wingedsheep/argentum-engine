@@ -83,6 +83,7 @@ internal class ActivationCostTotaller(
             ability.isManaAbility, chosenTargetIds = action.targets.filterIsInstance<ChosenTarget.Permanent>().map { it.entityId },
             abilityKeyword = ability.keyword,
             isLoyaltyAbility = ability.isPlaneswalkerAbility,
+            payPrintedCost = action.payPrintedCost,
         )
         val costAfterEquipReduction = castPermissionUtils.applyEquipCostReduction(
             costAfterAbilityReduction, ability, state, action.playerId, equipTargetIdForCost,

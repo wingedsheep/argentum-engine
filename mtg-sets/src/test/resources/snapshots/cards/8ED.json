@@ -1,1 +1,40 @@
-
+// Giant Badger
+{
+    "name": "Giant Badger",
+    "manaCost": "{1}{G}{G}",
+    "typeLine": "Creature — Badger",
+    "oracleText": "Whenever this creature blocks, it gets +2/+2 until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Giant Badger:1",
+                "trigger": "BlockEvent",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "253",
+        "artist": "Lars Grant-West",
+        "flavorText": "Disturb a sleeping badger and the snapping of your bones will awaken the countryside.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/0/10e9dd66-8580-4c96-9ab9-cc392dc6ee74.jpg?1783944676"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}

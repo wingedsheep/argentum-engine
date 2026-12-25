@@ -15,7 +15,7 @@ object KaldheimCommanderSet : MtgSet {
     override val code = "KHC"
     override val displayName = "Kaldheim Commander"
     override val releaseDate = "2021-02-05"
-    override val incomplete = true
+    override val sealedSupported = false
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

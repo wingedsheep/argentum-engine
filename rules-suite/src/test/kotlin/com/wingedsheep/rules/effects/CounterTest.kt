@@ -179,6 +179,23 @@ class CounterTest : RulesTest({
             decision?.let { error("Unexpected $it") }
             listOf(from.counters(), to.counters(), you.hand.size) shouldBe listOf(1, 1, 1)
         }
+        fact("one of a kind something else has, unless it has that kind already") {
+            val donor = you.controls(creature(1, 1)).withCounters(plusOne, 3)
+            val bear = you.controls(creature(1, 1))
+            repeat(2) {
+                you.does(bear, donor) { to, from -> Effects.AddCountersOfChosenKind(to, chooseFrom = from, onlyIfMissing = true) }
+                if (decision != null) chooseOption(0)
+                listOf(bear, donor).map { it.counters(plusOne) } shouldBe listOf(1, 3)
+            }
+        }
+        fact("one of a kind it has, on each of your other creatures") {
+            val donor = you.controls(creature(1, 1)).withCounters(charge, 1)
+            val others = List(2) { you.controls(creature(1, 1)) }
+            val (relic, theirs) = you.controls(artifact()) to opponent.controls(creature(1, 1))
+            you.does(donor) { Effects.AddCountersOfChosenKind(it, chooseFrom = it, putOnOtherCreatures = true) }
+            if (decision != null) chooseOption(0)
+            (others + donor + relic + theirs).map { it.counters(charge) } shouldBe listOf(1, 1, 1, 0, 0)
+        }
     }
 
     section("Moving and removing them") {

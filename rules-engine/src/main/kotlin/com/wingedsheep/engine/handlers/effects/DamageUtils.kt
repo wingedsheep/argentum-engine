@@ -613,6 +613,15 @@ object DamageUtils {
                 val sources = container.get<com.wingedsheep.engine.state.components.player.DamageReceivedSourcesThisTurnComponent>()
                     ?: com.wingedsheep.engine.state.components.player.DamageReceivedSourcesThisTurnComponent()
                 updated = updated.with(sources.adding(damageSource, isCombatDamage))
+                if (isCombatDamage && damageSource.sourceWasCreature && damageSource.sourceName != null) {
+                    val names = container.get<com.wingedsheep.engine.state.components.player.CombatDamageCreatureNamesComponent>()
+                        ?.names.orEmpty()
+                    if (damageSource.sourceName !in names) {
+                        updated = updated.with(com.wingedsheep.engine.state.components.player.CombatDamageCreatureNamesComponent(
+                            names + damageSource.sourceName
+                        ))
+                    }
+                }
             }
             if (sourceIsArtifact) {
                 val existingArtifact = container.get<com.wingedsheep.engine.state.components.player.DamageReceivedFromArtifactsThisTurnComponent>()
@@ -1301,7 +1310,7 @@ object DamageUtils {
      * new object it is (CR 400.7). A source that isn't a permanent — a spell resolving off the
      * stack — carries no timestamp and is identified by its entity alone.
      */
-    fun trackDamageSourceForController(state: GameState, sourceId: EntityId, sourceSnapshot: EntitySnapshot? = null, amount: Int = 0): GameState {
+    fun trackDamageSourceForController(state: GameState, sourceId: EntityId, sourceSnapshot: EntitySnapshot? = null, amount: Int = 0, creatureHitPlayerInCombat: Boolean = false): GameState {
         val container = state.getEntity(sourceId).takeIf { sourceSnapshot == null }
         val controllerId = damageSourceController(state, state.projectedState, sourceId, sourceSnapshot)
             ?: container?.get<ControllerComponent>()?.playerId
@@ -1316,11 +1325,18 @@ object DamageUtils {
                 ?: 0L
         )
         val existing = state.getEntity(controllerId)?.get<DamageSourcesThisTurnComponent>()
-        if (existing != null && identity in existing.sources && existing.greatestAmount >= amount) return state
+        if (existing != null && identity in existing.sources && existing.greatestAmount >= amount &&
+            (!creatureHitPlayerInCombat || identity in existing.creaturesThatHitPlayersInCombat)
+        ) return state
         return state.updateEntity(controllerId) { playerContainer ->
             val current = playerContainer.get<DamageSourcesThisTurnComponent>()
                 ?: DamageSourcesThisTurnComponent()
-            playerContainer.with(current.adding(identity, amount))
+            val added = current.adding(identity, amount)
+            playerContainer.with(
+                if (creatureHitPlayerInCombat) added.copy(
+                    creaturesThatHitPlayersInCombat = added.creaturesThatHitPlayersInCombat + identity
+                ) else added
+            )
         }
     }
 
@@ -1962,8 +1978,11 @@ object DamageUtils {
         forEachLifeLossReplacement<LifeLossFloor>(
             state, losingPlayerId, predicateEvaluator, { it.restrictions }, youIncludesSharedLife = true
         ) { effect ->
-            if (currentLife < effect.floor) return@forEachLifeLossReplacement
-            val maxLossAllowed = currentLife - effect.floor
+            val floor = effect.dynamicFloor?.let {
+                predicateEvaluator.amounts.evaluate(state, it, EffectContext(sourceId = null, controllerId = losingPlayerId))
+            } ?: effect.floor
+            if (currentLife < floor) return@forEachLifeLossReplacement
+            val maxLossAllowed = currentLife - floor
             if (modifiedAmount > maxLossAllowed) modifiedAmount = maxLossAllowed
         }
         return modifiedAmount
@@ -2100,6 +2119,8 @@ object DamageUtils {
                     (youIncludesSharedLife && state.teamLifeOwnerOf(losingPlayerId) == state.teamLifeOwnerOf(sourceControllerId))
                 // Not `!= sourceControllerId`: a teammate is not an opponent (CR 102.3).
                 Player.EachOpponent -> state.isOpponentOf(losingPlayerId, sourceControllerId)
+                Player.EnchantedPlayer -> state.getEntity(active.sourceId)
+                    ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()?.targetId == losingPlayerId
                 else -> false
             }
             if (!playerMatches) continue

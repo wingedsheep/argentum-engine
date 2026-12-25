@@ -3080,7 +3080,8 @@
                                     "amount": 1
                                 }
                             },
-                            "storeSelected": "selected1"
+                            "storeSelected": "selected1",
+                            "randomDiscard": true
                         },
                         {
                             "type": "MoveCollection",

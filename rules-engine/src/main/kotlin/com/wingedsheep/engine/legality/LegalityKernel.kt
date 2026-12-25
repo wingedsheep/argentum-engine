@@ -155,9 +155,10 @@ class LegalityKernel(
         state: GameState,
         playerId: EntityId,
         restrictions: List<CastRestriction>,
+        spellCardId: EntityId? = null,
     ): String? {
         if (restrictions.isEmpty()) return null
-        val context = EffectContext(sourceId = null, controllerId = playerId, targets = emptyList(), xValue = 0)
+        val context = EffectContext(sourceId = spellCardId, controllerId = playerId)
         return restrictions.firstNotNullOfOrNull { castRestrictionFailure(state, it, context) }
     }
 
@@ -182,8 +183,9 @@ class LegalityKernel(
     }
 
     /** Boolean spelling of [castRestrictionsFailure]. */
-    fun castRestrictionsMet(state: GameState, playerId: EntityId, restrictions: List<CastRestriction>): Boolean =
-        castRestrictionsFailure(state, playerId, restrictions) == null
+    fun castRestrictionsMet(
+        state: GameState, playerId: EntityId, restrictions: List<CastRestriction>, spellCardId: EntityId? = null,
+    ): Boolean = castRestrictionsFailure(state, playerId, restrictions, spellCardId) == null
 
     private fun castRestrictionFailure(state: GameState, restriction: CastRestriction, context: EffectContext): String? =
         when (restriction) {
@@ -228,11 +230,12 @@ class LegalityKernel(
         for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
             val controller = projected.getController(entityId) ?: container.get<ControllerComponent>()?.playerId
-            if (controller != playerId) continue
             val linked = container.get<LinkedExileComponent>() ?: continue
-            val grant = functioningStaticAbilities(state, entityId, playerId)
+            val grant = functioningStaticAbilities(state, entityId, controller ?: continue)
                 .firstNotNullOfOrNull { it as? GrantMayCastFromLinkedExile } ?: continue
+            if (!grant.eachActivePlayer && controller != playerId) continue
             if (usableNow) {
+                if (grant.eachActivePlayer && !state.isActiveTurnFor(playerId)) continue
                 if (grant.duringYourTurnOnly && !state.isActiveTurnFor(playerId)) continue
                 // The allowance belongs to the permanent: a cast and a land play spend the same marker.
                 if (grant.oncePerTurn && container.has<MayCastFromLinkedExileUsedThisTurnComponent>()) continue

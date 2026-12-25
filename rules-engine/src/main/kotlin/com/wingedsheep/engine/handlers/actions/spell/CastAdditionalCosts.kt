@@ -11,11 +11,13 @@ import com.wingedsheep.engine.mechanics.EscalateCosts
 import com.wingedsheep.engine.mechanics.WarpGrants
 import com.wingedsheep.engine.mechanics.EscapeCasts
 import com.wingedsheep.engine.mechanics.FlashbackGrants
+import com.wingedsheep.engine.mechanics.MadnessGrants
 import com.wingedsheep.engine.mechanics.mana.CostCalculator
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.MadnessComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.engine.state.components.identity.PlayWithAdditionalCostComponent
 import com.wingedsheep.sdk.model.CardDefinition
@@ -89,6 +91,12 @@ class CastAdditionalCosts(
             ?.let { face -> cardDef?.let { costCalculator.faceCharacteristics(it, face) } }
         val costDefinition = faceDefinition ?: cardDef
         if (costDefinition != null) {
+            // A madness cast uses the fixed exile permission. Charge its life component with
+            // the other casting costs, only while that particular permission is being used.
+            val madnessLife = state.getEntity(action.cardId)?.get<MadnessComponent>()?.payLife ?: 0
+            if (madnessLife > 0 && !action.useAlternativeCost && MadnessGrants.castPaysMadnessCost(state, action.cardId)) {
+                add(Costs.additional.PayLife(madnessLife))
+            }
             addAll(additionalCostsForModes(costDefinition, action))
             if (!action.castFaceDown) addAll(ManaSymbolCosts.spell(state, costDefinition.manaCost))
         }

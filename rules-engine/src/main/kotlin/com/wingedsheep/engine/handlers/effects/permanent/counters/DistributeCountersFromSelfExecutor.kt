@@ -35,6 +35,7 @@ class DistributeCountersFromSelfExecutor : EffectExecutor<DistributeCountersFrom
             ?: return EffectResult.error(state, "No source for distribute counters effect")
 
         val counterType = effect.counterType
+        if (!state.projectedState.canRemoveCounters(sourceId, counterType)) return EffectResult.success(state, emptyList())
 
         // Check how many counters are on the source
         val sourceEntity = state.getEntity(sourceId)

@@ -31,7 +31,7 @@ val Vault11VotersDilemma = card("Vault 11: Voter's Dilemma") {
             effect = Effects.Pipeline {
                 val creatures = gather(GameObjectFilter.Creature)
                 val winners = runStoringCollection { key ->
-                    Effects.SecretEntities(from = creatures, storeMostChosen = key)
+                    Effects.SecretEntities(from = creatures, storeChosen = key)
                 }
                 ifNotEmpty(winners) {
                     move(winners, CardDestination.ToZone(Zone.GRAVEYARD), moveType = MoveType.Destroy)

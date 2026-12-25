@@ -1,8 +1,5 @@
 package com.wingedsheep.engine.handlers.actions.ability
 
-import com.wingedsheep.engine.mechanics.mana.withSpendingColors
-import com.wingedsheep.engine.core.suspendForDecision
-import com.wingedsheep.engine.handlers.TargetFinder
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.EngineServices
 import com.wingedsheep.engine.core.ExecutionResult
@@ -10,10 +7,18 @@ import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.Outcome
 import com.wingedsheep.engine.core.SelectManaSourcesDecision
 import com.wingedsheep.engine.core.TurnManager
+import com.wingedsheep.engine.core.suspendForDecision
+import com.wingedsheep.engine.event.PendingTrigger
+import com.wingedsheep.engine.event.TriggerContext
+import com.wingedsheep.sdk.scripting.AbilityId
+import com.wingedsheep.sdk.scripting.EventPattern
+import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.CostHandler
 import com.wingedsheep.engine.handlers.CostPaymentChoices
 import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
+import com.wingedsheep.engine.handlers.TargetFinder
+import com.wingedsheep.engine.handlers.TargetingSourceType
 import com.wingedsheep.engine.handlers.actions.ActionHandler
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.handlers.effects.EffectExecutorRegistry
@@ -26,6 +31,7 @@ import com.wingedsheep.engine.mechanics.mana.ManaPool
 import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.mechanics.mana.buildAbilityPaymentContext
+import com.wingedsheep.engine.mechanics.mana.withSpendingColors
 import com.wingedsheep.engine.mechanics.stack.StackResolver
 import com.wingedsheep.engine.mechanics.targeting.TargetValidator
 import com.wingedsheep.engine.registry.CardRegistry
@@ -40,6 +46,7 @@ import com.wingedsheep.engine.state.components.player.EquipActivationsThisTurnCo
 import com.wingedsheep.engine.state.components.player.ExhaustAbilitiesActivatedThisTurnComponent
 import com.wingedsheep.engine.state.components.player.LoyaltyAbilitiesActivatedThisTurnComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
+import com.wingedsheep.engine.state.components.player.PermanentAbilitiesActivatedThisTurnComponent
 import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.captureEntitySnapshots
 import com.wingedsheep.engine.state.nameVisibleToAll
@@ -50,10 +57,9 @@ import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.ActivationRestriction
 import com.wingedsheep.sdk.scripting.effects.Effect
-import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.targets.TargetChooser
+import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.targets.withCount
-import com.wingedsheep.engine.handlers.TargetingSourceType
 import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import kotlin.reflect.KClass
 
@@ -215,7 +221,7 @@ class ActivateAbilityHandler(
 
         // 3. Pay the total cost (CR 601.2g–h): mana abilities first, then every cost atom.
         val paymentContext =
-            buildAbilityPaymentContext(activation.cardComponent, state.projectedState, action.sourceId, activation.ability)
+            buildAbilityPaymentContext(activation.cardComponent, state.projectedState, action.sourceId, activation.ability, action.playerId)
         if (lockedCost == null && action.paymentStrategy is com.wingedsheep.engine.core.PaymentStrategy.AutoPay &&
             com.wingedsheep.engine.mechanics.mana.ManaPaymentWindow.hasManualOnlyMana(state, action.playerId, cardRegistry)) {
             var previewMana = activation.effectiveCost.extractManaCost()
@@ -261,8 +267,28 @@ class ActivateAbilityHandler(
         // 4. Activation is complete: record it for the activation limits.
         val recordedActivation = com.wingedsheep.engine.core.recordPermanentActivation(
             recordActivation(rawPayment.state, activation), action.playerId, sourceSnapshot,
+            onceOnlyKind = activation.ability.onceOnlyKind,
             tappedForMana = activation.ability.isManaAbility && activation.effectiveCost.hasTapCost()
-        )
+        ).let { recorded ->
+            if (action.targets.isEmpty()) return@let recorded
+            val targets = action.targets.mapNotNull { target ->
+                val permanent = target as? com.wingedsheep.engine.state.components.stack.ChosenTarget.Permanent
+                    ?: return@mapNotNull null
+                com.wingedsheep.engine.core.activationSourceSnapshot(state, permanent.entityId)
+            }
+            if (targets.isEmpty()) recorded else recorded.updateEntity(action.playerId) { player ->
+                val previous = player.get<PermanentAbilitiesActivatedThisTurnComponent>()
+                    ?: PermanentAbilitiesActivatedThisTurnComponent()
+                player.with(previous.copy(targetedPermanents = (previous.targetedPermanents + targets).distinct()))
+            }
+        }.let { recorded ->
+            if (activation.ability.activateFromZone != com.wingedsheep.sdk.core.Zone.GRAVEYARD) recorded
+            else recorded.updateEntity(action.playerId) { player ->
+                val previous = player.get<PermanentAbilitiesActivatedThisTurnComponent>()
+                    ?: PermanentAbilitiesActivatedThisTurnComponent()
+                player.with(previous.copy(graveyardActivations = previous.graveyardActivations + 1))
+            }
+        }
         // Choosing the modes of a modal ability is facing a dilemma.
         val (recorded, dilemmaEvents) = if (modal != null) {
             com.wingedsheep.engine.mechanics.modal.Dilemmas.face(
@@ -289,6 +315,21 @@ class ActivateAbilityHandler(
                 events = payment.events,
                 sacrificedSnapshots = payment.snapshots.sacrificed,
                 manaSpent = payment.manaSpent,
+            )
+        }
+        // A roll paid during activation happens even if the ability is later countered.
+        val die = activation.ability.rollForX
+        if (die != null) {
+            val roll = com.wingedsheep.engine.handlers.effects.composite.RollDiceExecutor(
+                conditionEvaluator.amounts, cardRegistry
+            ).execute(
+                recorded,
+                com.wingedsheep.sdk.scripting.effects.RollDiceEffect(sides = die, storeTotalAs = "costRoll"),
+                com.wingedsheep.engine.handlers.EffectContext(sourceId = action.sourceId, controllerId = action.playerId)
+            )
+            return putOnStack(
+                state, roll.state, activation.copy(effectiveXValue = roll.updatedStoredNumbers.getValue("costRoll")),
+                effect, payment.copy(state = roll.state, events = payment.events + roll.events), paymentContext
             )
         }
         return putOnStack(state, recorded, activation, effect, payment, paymentContext)
@@ -509,7 +550,11 @@ class ActivateAbilityHandler(
         if (legalTargets.isEmpty()) return ExecutionResult.error(state, "${activation.sourceName} has no legal target to choose at random")
         val (pick, drawn) = state.nextRandom { nextInt(legalTargets.size) }
         val target = com.wingedsheep.engine.handlers.continuations.entityIdToChosenTarget(drawn, legalTargets[pick])
-        return executeActivation(drawn, action.copy(targets = listOf(target), opponentTargetsChosen = true), lockedCost, lockedX)
+        val activated = executeActivation(drawn, action.copy(targets = listOf(target), opponentTargetsChosen = true), lockedCost, lockedX)
+        if (activated.outcome is com.wingedsheep.engine.core.Outcome.Rejected) return activated
+        return activated.copy(events = listOf(com.wingedsheep.engine.core.PlayerActionTakenEvent(
+            action.playerId, "Selected a target at random", randomChoice = true
+        )) + activated.events)
     }
 
     /**
@@ -579,6 +624,7 @@ class ActivateAbilityHandler(
             requirements.mapIndexed { i, req -> req.withCount(binding.counts[i]) }
         }
         val abilityOnStack = ActivatedAbilityOnStackComponent(
+            lifePaid = payment.lifePaid,
             chosenModes = action.chosenModes.orEmpty(),
             modeTargetsOrdered = action.modeTargetsOrdered,
             modeTargetRequirements = modeRequirements,
@@ -676,6 +722,28 @@ class ActivateAbilityHandler(
         )
         var currentState = stackResult.newState
         events.addAll(stackResult.events)
+
+        // Spent-mana triggers refer to the stack object, not the permanent that activated.
+        // A mana ability resolves immediately and never reaches this path.
+        if (payment.manaTriggers.isNotEmpty()) {
+            val activated = currentState.stack.last()
+            val ref = currentState.objectRef(activated)
+            val triggers = payment.manaTriggers.map { rider ->
+                PendingTrigger(
+                    ability = TriggeredAbility(
+                        id = AbilityId("activation_when_spent"),
+                        trigger = EventPattern.AbilityActivatedEvent(),
+                        effect = rider.effect,
+                    ),
+                    sourceId = action.sourceId,
+                    sourceName = abilityOnStack.sourceName,
+                    controllerId = action.playerId,
+                    objectReferences = ObjectReferenceEnvironment(captured = true, triggering = ref),
+                    triggerContext = TriggerContext(triggeringEntityId = activated, triggeringPlayerId = action.playerId),
+                )
+            }
+            currentState = currentState.copy(pendingTriggers = currentState.pendingTriggers + triggers)
+        }
 
         // Handle repeated activations (repeatCount > 1)
         if (action.repeatCount > 1) {
@@ -787,6 +855,7 @@ class ActivateAbilityHandler(
 
             // Put another ability on the stack
             val repeatAbilityOnStack = ActivatedAbilityOnStackComponent(
+                lifePaid = repeatCostResult.events.lifePaidBy(action.playerId),
                 sourceId = action.sourceId,
                 objectReferences = activation.activationReferences.authorize(activationCostEvents),
                 sourceName = activation.sourceName,

@@ -38,9 +38,15 @@ data class SourceDealtDamageToPlayer(
     val player: Player,
     val damageType: DamageType = DamageType.Any,
     /** False tests the current object's entire damage history (Diseased Vermin). */
-    val thisTurnOnly: Boolean = true
+    val thisTurnOnly: Boolean = true,
+    val creatureName: String? = null
 ) : Condition {
-    override val description: String =
+    init {
+        require(creatureName == null || (!thisTurnOnly && damageType == DamageType.Combat))
+    }
+    override val description: String = if (creatureName != null)
+        "if a creature named $creatureName dealt combat damage to ${player.description} this game"
+    else
         "if this dealt ${damageType.description.let { if (it.isEmpty()) "" else "$it " }}damage to ${player.description}" +
             if (thisTurnOnly) " this turn" else " this game"
 }

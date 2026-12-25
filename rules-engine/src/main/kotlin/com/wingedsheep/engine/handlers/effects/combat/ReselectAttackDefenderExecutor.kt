@@ -20,12 +20,20 @@ class ReselectAttackDefenderExecutor : EffectExecutor<ReselectAttackDefenderEffe
         val attacker = context.resolveTarget(effect.target, state) ?: return EffectResult.success(state)
         val entity = state.getEntity(attacker) ?: return EffectResult.success(state)
         val attack = entity.get<AttackingComponent>()
-        val join = effect.assignment == com.wingedsheep.sdk.scripting.effects.AttackAssignment.JOIN_ATTACK
+        val fixedDefender = effect.assignment ==
+            com.wingedsheep.sdk.scripting.effects.AttackAssignment.JOIN_AGAINST_DEFENDING_PLAYER
+        val join = fixedDefender || effect.assignment == com.wingedsheep.sdk.scripting.effects.AttackAssignment.JOIN_ATTACK
         if (attack == null && !join) return EffectResult.success(state)
         if (join && !state.projectedState.isCreature(attacker)) return EffectResult.success(state)
         val controller = state.projectedState.getController(attacker) ?: return EffectResult.success(state)
         val playersOnly = effect.assignment == com.wingedsheep.sdk.scripting.effects.AttackAssignment.RESELECT_PLAYER
-        val defender = EnteringAttackDefenderChooser.defenders(
+        val defender = if (fixedDefender) {
+            listOfNotNull(context.resolvePlayerTarget(
+                com.wingedsheep.sdk.scripting.targets.EffectTarget.PlayerRef(
+                    com.wingedsheep.sdk.scripting.references.Player.DefendingPlayer
+                ), state
+            ))
+        } else EnteringAttackDefenderChooser.defenders(
             state, context, controller, 1, attackedOnly = join, playersOnly = playersOnly,
         )
             ?: return EnteringAttackDefenderChooser.pause(

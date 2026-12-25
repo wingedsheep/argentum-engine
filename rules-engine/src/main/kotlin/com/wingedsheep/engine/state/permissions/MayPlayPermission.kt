@@ -217,6 +217,13 @@ data class MayPlayPermission(
      * ("you may cast it if it's a creature spell" — Vivien, Champion of the Wilds).
      */
     val castSpellTypes: Set<com.wingedsheep.sdk.core.CardType>? = null,
+    /** Extra affinity on a spell cast via this permission, in addition to any printed instances. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val affinityFor: com.wingedsheep.sdk.core.CardType? = null,
+    val genericCostReduction: Int = 0,
+    /** Durnan grants undaunted until the card leaves exile. Count opponents when casting. */
+    val grantsUndaunted: Boolean = false,
     /**
      * When true, a cast authorized by this permission puts the card on the stack **transformed** —
      * back face up (CR 712.8c), so the back face supplies the spell's characteristics, targets, and
@@ -256,6 +263,8 @@ data class MayPlayPermission(
      * that card, as for an ordinary grant.
      */
     val playsRemaining: Int? = null,
+    /** Only a free-cast action may use or consume this permission. */
+    val withoutPayingManaCost: Boolean = false,
     /**
      * Nonland types each spell already cast could occupy. Null for ordinary permissions.
      * Keep all choices available until a later spell forces the assignment, so an artifact

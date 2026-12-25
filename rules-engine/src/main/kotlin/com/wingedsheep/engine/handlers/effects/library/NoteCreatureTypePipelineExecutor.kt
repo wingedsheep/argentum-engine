@@ -42,7 +42,14 @@ class NoteCreatureTypePipelineExecutor : EffectExecutor<NoteCreatureTypeEffect> 
         // types ("secretly choose Human, Merfolk, or Goblin"). Already-noted types drop out of
         // whichever set that is, so the dedup rule holds for both shapes.
         val offered = effect.options.ifEmpty { Subtype.ALL_CREATURE_TYPES }
-        val options = offered.filter { it.lowercase() !in excludedLower }
+        val allowed = effect.amongTypesOf?.let { target ->
+            val id = context.resolveTarget(target, state) ?: return EffectResult.success(state)
+            state.projectedState.subtypesOf(state, id).mapTo(mutableSetOf()) { it.lowercase() }
+        }
+        val options = offered.filter {
+            val type = it.lowercase()
+            type !in excludedLower && (allowed == null || type in allowed)
+        }
 
         if (options.isEmpty()) {
             return EffectResult.success(state)

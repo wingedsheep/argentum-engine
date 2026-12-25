@@ -159,7 +159,7 @@ class ForceSacrificeExecutor(
         return BattlefieldFilterUtils.findMatchingOnBattlefield(
             state, filter.youControl(), filterContext.copy(controllerId = playerId),
             predicateEvaluator = zones.predicateEvaluator
-        ).filter { SacrificeCostLegality.canBeSacrificed(state, it) }
+        ).filter { SacrificeCostLegality.canBeSacrificed(state, it, filterContext) }
     }
 
     private fun presentSacrificeDecision(

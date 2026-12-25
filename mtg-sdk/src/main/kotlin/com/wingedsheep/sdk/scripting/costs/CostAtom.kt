@@ -472,6 +472,9 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
         val destination: Zone = Zone.EXILE,
         /** Exile the uppermost [count] matching cards of your graveyard, without choosing among matches. */
         val topOnly: Boolean = false,
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val linkToSource: Boolean = false,
     ) : CostAtom {
         init {
             require(!topOnly || (zone == Zone.GRAVEYARD && count > 0 && !anyPlayersZone && !excludeSelf && !distinctNames)) {
@@ -721,9 +724,25 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
         val count: DynamicAmount = DynamicAmount.Fixed(1),
         val filter: GameObjectFilter = GameObjectFilter.Permanent,
         val self: Boolean = false,
-        val exileFilter: GameObjectFilter? = null
+        val exileFilter: GameObjectFilter? = null,
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val reductionPerCounter: Int = 0,
+        /** Restrict a distributed payment to a choice of kinds. Empty keeps the single/any-kind rule. */
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val allowedTypes: Set<CounterType> = emptySet(),
+        /** "From an object" allows mixing counter kinds but never mixing objects. */
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val singleObject: Boolean = false,
     ) : CostAtom {
+        fun accepts(type: CounterType): Boolean =
+            if (allowedTypes.isNotEmpty()) type in allowedTypes else counterType == null || counterType == type
+
         init {
+            require(allowedTypes.isEmpty() || (!self && counterType == null))
+            require(reductionPerCounter >= 0 && (reductionPerCounter == 0 || count == DynamicAmount.XValue && !self))
             require(!self || exileFilter == null) {
                 "A cost paid only from its own source (self = true) has no exile pool"
             }
@@ -735,7 +754,11 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
         }
         override val description: String get() = buildString {
             append("remove ")
-            val counterTypeString = if (counterType != null) "${counterType.printed} counter" else "counter"
+            val counterTypeString = when {
+                allowedTypes.isNotEmpty() -> allowedTypes.joinToString(" or ") { it.printed } + " counter"
+                counterType != null -> "${counterType.printed} counter"
+                else -> "counter"
+            }
             val isSingle = count is DynamicAmount.Fixed && count.amount == 1
             when (count) {
                 is DynamicAmount.XValue -> append("X ${counterTypeString}s")
@@ -743,7 +766,7 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
                 else -> throw IllegalArgumentException("Unsupported DynamicAmount type: ${count::class.simpleName}")
             }
             if (self) append(" from this permanent")
-            else if (isSingle) {
+            else if (isSingle || singleObject) {
                 append(" from ${filter.indefiniteArticle} ${filter.description} you control")
                 if (exileFilter != null) append(" or ${exiledNoun(exileFilter)} you own")
             } else {
@@ -752,6 +775,7 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
                 append("s you control")
                 if (exileFilter != null) append(" and ${exiledNoun(exileFilter)}s you own")
             }
+            if (reductionPerCounter > 0) append(". This spell costs {$reductionPerCounter} less for each counter removed this way")
         }
 
         /** Oracle text calls an object in exile a "card", which a filter's own description leaves out. */
@@ -1218,6 +1242,21 @@ sealed interface CardMeasure {
      * whoever renders the tally, and [thresholdPhrase] is the sentence form.
      */
     val unitLabel: String
+
+    /** Projected power for a battlefield object, or its printed power elsewhere. */
+    @SerialName("MeasurePower")
+    @Serializable
+    data object Power : CardMeasure {
+        override fun thresholdPhrase(minTotal: Int): String = "total power $minTotal or greater"
+        override val unitLabel: String get() = "power"
+    }
+
+    @SerialName("MeasureToughness")
+    @Serializable
+    data object Toughness : CardMeasure {
+        override fun thresholdPhrase(minTotal: Int): String = "total toughness $minTotal or greater"
+        override val unitLabel: String get() = "toughness"
+    }
 
     /**
      * The card's mana value (CR 202.3) — the measure collect evidence N uses

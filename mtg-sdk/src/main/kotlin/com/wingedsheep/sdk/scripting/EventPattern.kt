@@ -59,7 +59,7 @@ enum class TapSymbolInCost { WITH, WITHOUT }
  *   ability is that Saga's final chapter ability (CR 714.2e; Historian's Boon).
  */
 @Serializable
-enum class AbilityTriggerCause { ATTACK, PERMANENT_ENTERING, FINAL_SAGA_CHAPTER }
+enum class AbilityTriggerCause { ATTACK, PERMANENT_ENTERING, FINAL_SAGA_CHAPTER, TURNED_FACE_UP }
 
 /**
  * Represents a game event type used by both replacement effects and triggered abilities.
@@ -88,8 +88,15 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
     /** Matches when any constituent event pattern matches. */
     @SerialName("AnyOfEvents")
     @Serializable
-    data class AnyOf(val events: List<EventPattern>) : EventPattern {
+    data class AnyOf(
+        val events: List<EventPattern>,
+        /** Empty for a common binding. Otherwise each atom has its own source relationship. */
+        val bindings: List<TriggerBinding> = emptyList()
+    ) : EventPattern {
+        fun bindingAt(index: Int, common: TriggerBinding): TriggerBinding = bindings.getOrElse(index) { common }
+
         init {
+            require(bindings.isEmpty() || bindings.size == events.size)
             require(events.size >= 2) { "AnyOf requires at least two event patterns" }
         }
 
@@ -198,7 +205,9 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         /** Require destruction by a resolving spell or ability controlled by an opponent. */
         val destroyedByOpponent: Boolean = false,
         /** Require the departing battlefield object to match a record on this source. */
-        val recordedAs: String? = null
+        val recordedAs: String? = null,
+        /** A zone to omit from an otherwise unrestricted origin, e.g. non-battlefield cards. */
+        val excludeFrom: Zone? = null,
     ) : EventPattern {
         override val description: String = buildString {
             append(describeObjectForEvent(filter))
@@ -222,6 +231,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
                     Zone.SIDEBOARD -> append("be put into a sideboard")
                     Zone.ANTE -> append("be anted")
                 }
+                if (excludeFrom != null) append(" from anywhere other than ${excludeFrom.displayName}")
                 if (from != null && to != Zone.GRAVEYARD) {
                     append(" from ${from.displayName}")
                 }
@@ -369,6 +379,8 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         val player: Player = Player.You,
         val firstInDrawStep: DrawStepFirstCard = DrawStepFirstCard.INCLUDED,
         val cyclingOf: GameObjectFilter? = null,
+        /** Apply to the first draw of a turn other than the first in each own draw step. */
+        val firstOutsideNormalDraw: Boolean = false,
     ) : EventPattern {
         override val description: String = buildString {
             if (cyclingOf != null) {
@@ -379,6 +391,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
             }
             append(player.description)
             append(" would draw a card")
+            if (firstOutsideNormalDraw) append(" for the first time this turn")
             when (firstInDrawStep) {
                 DrawStepFirstCard.INCLUDED -> Unit
                 DrawStepFirstCard.EXCLUDED -> append(" (except the first each draw step)")
@@ -596,10 +609,11 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         val player: Player = Player.You,
         val batch: Boolean = false,
         val exactAmount: Int? = null,
-        val firstTimeEachTurn: Boolean = false
+        val firstTimeEachTurn: Boolean = false,
+        val causedByYourEffectOnly: Boolean = false,
     ) : EventPattern {
         init {
-            require(exactAmount == null || batch) { "LifeLossEvent.exactAmount needs batch = true" }
+            require(exactAmount == null || batch || causedByYourEffectOnly) { "LifeLossEvent.exactAmount needs batch = true" }
             require(exactAmount == null || exactAmount > 0) { "LifeLossEvent.exactAmount must be positive" }
             require(!firstTimeEachTurn || !batch) { "LifeLossEvent.firstTimeEachTurn is per-event only (batch = false)" }
         }
@@ -650,13 +664,34 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
      * For "when the chosen player loses the game" (Shinryu, Transcendent Rival) pair
      * [Player.Each] with a `triggerRestriction` comparing the triggering player to the source's
      * chosen opponent, so `Player.TriggeringPlayer` inside the effect resolves to the loser.
+     *
+     * @property requiredCounter The losing player must have a counter of this kind. A delayed trigger
+     *   with one also ends for good once its watched player has no such counter left ("for as long as
+     *   they have a contract counter").
+     * @property capture The permanents of the losing player to remember as they last existed under
+     *   that player's control, before they leave the game (CR 800.4a): "for each artifact and creature
+     *   they controlled". The effect reads them as `CollectionSlot.TriggerCaptured`. Delayed triggers only.
      */
     @SerialName("PlayerLostGameEvent")
     @Serializable
     data class PlayerLostGameEvent(
-        val player: Player = Player.Each
+        val player: Player = Player.Each,
+        val requiredCounter: CounterType? = null,
+        val capture: GameObjectFilter? = null,
     ) : EventPattern {
-        override val description: String = "${player.description} loses the game"
+        override val description: String = "${player.description} loses the game" +
+            (requiredCounter?.let { " while they have a ${it.printed} counter" } ?: "")
+
+        override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
+            val newCapture = capture?.applyTextReplacement(replacer)
+            return if (newCapture !== capture) copy(capture = newCapture) else this
+        }
+    }
+
+    @Serializable
+    @SerialName("VotingFinished")
+    data object VotingFinished : EventPattern {
+        override val description: String = "players finish voting"
     }
 
     /**
@@ -1291,6 +1326,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
          * [AttackPredicate.AttackersTotalPowerAtLeast],
          * [AttackPredicate.FirstTimeEachTurn],
          * [AttackPredicate.DefenderIsPlayer],
+         * [AttackPredicate.DefenderHasDesignation],
          * [AttackPredicate.DefenderIsBattle],
          * [AttackPredicate.AloneAgainstPlayer],
          * [AttackPredicate.AttackedAlongsideGreaterPower].
@@ -1738,13 +1774,26 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
          * matching recipients the source hit, where the unbatched form fires per recipient.
          */
         val batch: Boolean = false,
+        /** Only damage of exactly this amount ("dealt exactly 2 damage"); null for any amount. */
+        val exactAmount: Int? = null,
+        /**
+         * With [batch], one trigger for each source: "whenever a source you control deals damage, if at
+         * least one permanent or player was dealt exactly 2 …" (Matoc, Lavamancer). Two attackers that
+         * connect trigger it twice, a sweeper once.
+         */
+        val perSource: Boolean = false,
     ) : EventPattern {
+        init {
+            require(!perSource || batch) { "perSource narrows a batch" }
+        }
+
         override val description: String = buildString {
             if (batch) {
                 // Recipient-side batch wording: "one or more [recipients] are dealt … damage".
                 append("one or more ")
                 append(if (recipient != Recipient.Any) recipient.description else "permanents or players")
                 append(" are dealt ")
+                exactAmount?.let { append("exactly $it ") }
                 if (requireExcess) append("excess ")
                 if (damageType != DamageType.Any) {
                     append(damageType.description)
@@ -1761,6 +1810,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
                     append(" ")
                 }
                 append("deals ")
+                exactAmount?.let { append("exactly $it ") }
                 if (requireExcess) append("excess ")
                 if (damageType != DamageType.Any) {
                     append(damageType.description)
@@ -1924,8 +1974,14 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
     @Serializable
     data class StepEvent(
         val step: Step,
-        val player: Player = Player.You
+        val player: Player = Player.You,
+        /** Only the first upkeep this player actually takes in the game, including additional upkeeps. */
+        val firstUpkeepOfGame: Boolean = false
     ) : EventPattern {
+        init {
+            require(!firstUpkeepOfGame || step == Step.UPKEEP)
+        }
+
         override val description: String = buildString {
             append("at the beginning of ")
             when (player) {
@@ -1933,7 +1989,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
                 Player.Each -> append("each ")
                 else -> append("${player.description}'s ")
             }
-            append(step.displayName)
+            append(if (firstUpkeepOfGame) "first upkeep" else step.displayName)
         }
     }
 
@@ -2571,7 +2627,9 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         val backupAbilitiesOnly: Boolean = false,
         val targetsOnlyIt: Boolean = false,
         val batch: Boolean = false,
-        val includeObjectTargets: Boolean = true
+        val includeObjectTargets: Boolean = true,
+        /** With [abilitiesOnly], only an activated ability: "whenever you … activate an ability that targets" (Bill Potts). */
+        val activatedOnly: Boolean = false
     ) : EventPattern {
         init {
             require(includeObjectTargets || playerTargets != null) {
@@ -2580,6 +2638,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
             require(includeObjectTargets || (targetFilter == GameObjectFilter.Any && !includeSpellTargets && !targetsOnlyIt && !batch)) {
                 "A player-only BecomesTargetEvent has no object half for targetFilter/includeSpellTargets/targetsOnlyIt/batch to narrow"
             }
+            require(!activatedOnly || abilitiesOnly) { "activatedOnly narrows abilitiesOnly" }
             require(!(spellsOnly && (abilitiesOnly || backupAbilitiesOnly))) {
                 "BecomesTargetEvent cannot be both spellsOnly and abilitiesOnly — nothing would match"
             }
@@ -2644,7 +2703,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
                 sourceNoun != null -> append("$verb $sourceNoun")
                 backupAbilitiesOnly -> append("$verb a backup ability")
                 spellsOnly -> append("$verb a spell")
-                abilitiesOnly -> append("$verb an ability")
+                abilitiesOnly -> append(if (activatedOnly) "$verb an activated ability" else "$verb an ability")
                 else -> append("$verb a spell or ability")
             }
             if (byYou) append(" you control")
@@ -3394,8 +3453,25 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         val requireLoyalty: Boolean = false,
         val minLoyaltyRemoved: Int = 0,
         val keywords: Set<com.wingedsheep.sdk.core.Keyword> = emptySet(),
+        /** Mana from a permanent of this subtype was spent on this activation ("with mana from a Treasure"). */
+        val paidWithManaFrom: com.wingedsheep.sdk.core.Subtype? = null,
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val requireXInCost: Boolean = false,
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val requireSacrificeInCost: Boolean = false,
+        /** The actual mana spent on this activation after cost adjustments. */
+        val minimumManaSpent: Int = 0,
     ) : EventPattern {
-        override val description: String = buildString {
+        override val description: String = activationDescription() + manaSpentDescription()
+
+        private fun manaSpentDescription(): String = buildString {
+            if (paidWithManaFrom != null) append(" with mana from a ${paidWithManaFrom.value}")
+            if (minimumManaSpent > 0) append(", if at least $minimumManaSpent mana was spent to activate it")
+        }
+
+        private fun activationDescription(): String = buildString {
             if (keywords.isNotEmpty()) {
                 val names = keywords.map { it.displayName.lowercase() }
                 append(player.description)
@@ -3425,6 +3501,8 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
                 onceOnlyKind != null && excludeManaAbilities ->
                     "is ${onceOnlyKind.article} ${onceOnlyKind.displayName} ability that isn't a mana ability"
                 onceOnlyKind != null -> "is ${onceOnlyKind.article} ${onceOnlyKind.displayName} ability"
+                requireSacrificeInCost -> "isn't a mana ability and was activated by sacrificing one or more permanents"
+                requireXInCost -> "has {X} in its activation cost"
                 tapInCost == TapSymbolInCost.WITHOUT && includeManaAbilities ->
                     "doesn't have {T} in its activation cost"
                 tapInCost == TapSymbolInCost.WITHOUT -> "doesn't have {T} in its activation cost and isn't a mana ability"
@@ -3488,7 +3566,9 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
     data class AbilityTriggeredEvent(
         val player: Player = Player.You,
         val cause: AbilityTriggerCause? = null,
-        val sourceFilter: GameObjectFilter? = null
+        val sourceFilter: GameObjectFilter? = null,
+        /** With [AbilityTriggerCause.PERMANENT_ENTERING], only an ability of the permanent that entered (Aboleth Spawn). */
+        val ofEntering: Boolean = false
     ) : EventPattern {
         override val description: String = buildString {
             if (cause == AbilityTriggerCause.ATTACK) {
@@ -3768,7 +3848,11 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
     data class CardsPutIntoExileEvent(
         val fromZones: Set<Zone> = setOf(Zone.GRAVEYARD, Zone.BATTLEFIELD),
         val filter: GameObjectFilter = GameObjectFilter.Any,
-        val includeTokens: Boolean = false
+        val includeTokens: Boolean = false,
+        /** In these zones only departures from the observing player's own zone qualify. */
+        val fromYourZones: Set<Zone> = emptySet(),
+        /** For these origins only an exile by the observing player's spell or ability qualifies. */
+        val exiledByYourEffectFrom: Set<Zone> = emptySet(),
     ) : EventPattern {
         override val description: String = buildString {
             append("one or more ")
@@ -3909,6 +3993,23 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         }
     }
 
+    @Serializable
+    @SerialName("RandomChoice")
+    data class RandomChoiceEvent(val player: Player) : EventPattern {
+        override val description: String = "${player.description} discards, selects targets, or chooses modes at random"
+    }
+
+    /** An actual coin toss, ignoring extra results discarded by replacement effects. */
+    @SerialName("CoinFlippedEvent")
+    @Serializable
+    data class CoinFlippedEvent(val player: Player, val won: Boolean? = null) : EventPattern {
+        override val description: String = player.description + when (won) {
+            null -> " flip a coin"
+            true -> " win a coin flip"
+            false -> " lose a coin flip"
+        }
+    }
+
     /** A numerical die roll — each individual die, or (`batch`) each roll instruction for one roller;
      * scopes on its roller and, per die, its final result.
      * Unlike TrainedEvent (a creature action) and ScriedEvent (a library action), this
@@ -3932,6 +4033,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
          * before any modifier, rather than its result. Composes with the result interval.
          */
         val naturalResult: Int? = null,
+        val highestNatural: Boolean = false,
     ) : EventPattern {
         init {
             require(player in setOf(Player.You, Player.EachOpponent, Player.Each, Player.Any)) {
@@ -3941,12 +4043,13 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
             require(minimumResult == null || maximumResult == null || minimumResult <= maximumResult) {
                 "A die-result interval must not be inverted"
             }
-            require(!batch || (minimumResult == null && maximumResult == null && naturalResult == null)) {
+            require(!batch || (minimumResult == null && maximumResult == null && naturalResult == null && !highestNatural)) {
                 "A one-or-more-dice trigger fires on the whole roll, not on a result interval or natural result"
             }
         }
         override val description: String = when {
             batch -> "${player.description} rolls one or more dice"
+            highestNatural -> "${player.description} rolls the highest natural result"
             naturalResult != null -> "${player.description} rolls a natural $naturalResult"
             else -> "${player.description} rolls a die"
         }
@@ -4130,7 +4233,9 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         /** Fire once per batch across every damaged player — "to one or more players". */
         val toOneOrMorePlayers: Boolean = false,
         /** Only the observer's opponents count as damaged players — "to an opponent". */
-        val toOpponents: Boolean = false
+        val toOpponents: Boolean = false,
+        /** Observe qualifying damage from any controller, including opponents. */
+        val anyController: Boolean = false
     ) : EventPattern {
         init {
             require(!(toOpponents && orBattle)) { "toOpponents has no battle form" }
@@ -4139,7 +4244,8 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         override val description: String = buildString {
             append("one or more ")
             append(describeObjectForEvent(sourceFilter))
-            append(" you control deal combat damage to ")
+            if (!anyController) append(" you control")
+            append(" deal combat damage to ")
             append(
                 when {
                     toOneOrMorePlayers && toOpponents -> "one or more of your opponents"
@@ -4254,13 +4360,17 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
     @Serializable
     data class LeaveBattlefieldWithoutDyingEvent(
         val filter: GameObjectFilter = GameObjectFilter.Companion.Creature,
-        val excludeSelf: Boolean = false
+        val excludeSelf: Boolean = false,
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val includeDeaths: Boolean = false
     ) : EventPattern {
         override val description: String = buildString {
             append("one or more ")
             if (excludeSelf) append("other ")
             append(describeObjectForEvent(filter))
-            append(" you control leave the battlefield without dying")
+            append(" you control leave the battlefield")
+            if (!includeDeaths) append(" without dying")
         }
 
         override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
@@ -4358,13 +4468,22 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
          * Contrast Satoru, the Infiltrator ("Satoru and/or one or more other creatures"),
          * which deliberately counts itself and leaves this false.
          */
-        val excludeSource: Boolean = false
+        val excludeSource: Boolean = false,
+        /** Created tokens enter from nowhere. Copies of permanent spells enter from the stack. */
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val createdOnly: Boolean = false,
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val excludePlayedLands: Boolean = false
     ) : EventPattern {
         override val description: String = buildString {
+            if (createdOnly) append("you create ")
             append("one or more ")
             if (excludeSource) append("other ")
             append(describeObjectForEvent(filter))
-            append(" you control enter the battlefield")
+            if (createdOnly) append(" tokens") else append(" you control enter the battlefield")
+            if (excludePlayedLands) append(" without being played")
         }
 
         override fun applyTextReplacement(replacer: TextReplacer): EventPattern {

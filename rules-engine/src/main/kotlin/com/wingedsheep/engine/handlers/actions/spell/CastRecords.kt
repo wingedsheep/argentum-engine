@@ -158,9 +158,14 @@ internal class CastRecords(
                 WarpGrants.effectiveWarp(state, action.cardId, cardDef!!, action.playerId, cardRegistry, predicateEvaluator) != null,
             // Dash (CR 702.109): printed-only for now — no granted-dash resolver exists yet.
             wasDashed = hasKeyword(AlternativeCostType.DASH) { it is KeywordAbility.Dash },
-            // Blitz (CR 702.152a): printed only — the graveyard route is a cast permission, not a grant.
-            wasBlitzed = hasKeyword(AlternativeCostType.BLITZ) { it is KeywordAbility.Blitz },
-            wasEvoked = hasKeyword(AlternativeCostType.EVOKE) { it is KeywordAbility.Evoke },
+            wasBlitzed = paidWith(AlternativeCostType.BLITZ) &&
+                (action.alternativeCostType == AlternativeCostType.BLITZ ||
+                    com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver(cardRegistry).blitz(
+                        state, action.playerId, cardDef!!, action.cardId
+                    ) != null),
+            wasEvoked = hasKeyword(AlternativeCostType.EVOKE) { it is KeywordAbility.Evoke } ||
+                (paidWith(AlternativeCostType.GRANTED) &&
+                    costCalculator.chosenAlternativeCastingCost(state, action, cardDef!!)?.asEvokeFromHand == true),
             wasImpending = hasKeyword(AlternativeCostType.IMPENDING) { it is KeywordAbility.Impending },
             // Cleave (CR 702.148): the spell resolves with its brackets-removed effect/target
             // variant instead of its printed one.
@@ -219,6 +224,7 @@ internal class CastRecords(
                 ?.mapNotNullTo(linkedSetOf()) { name -> com.wingedsheep.sdk.core.Color.entries.firstOrNull { it.name == name } }
                 ?: transformedFace?.colors ?: cardComponent.colors,
             isFaceDown = action.castFaceDown,
+            manaCost = if (action.castFaceDown) null else transformedFace?.manaCost ?: cardComponent.manaCost,
             spentManaSubtypes = payment.spentManaProvenance.spentSubtypes,
             // The cast card moves to the stack keeping its entity id, so this matches the resolving
             // spell's EffectContext.sourceId (used by SpellsCastThisTurn excludeSelf).
@@ -294,13 +300,16 @@ internal class CastRecords(
         val riderAbility = grant?.grantedAbilityOnEntry
         // Kaldring, the Rimestaff's "if you do, it enters tapped": a may-play permission's rider,
         // when the cast had to go through it rather than a rider-free graveyard or exile grant.
-        val riderTapped = authorization.mayPlayEntersTapped.takeIf {
+        val riderTapped = if (grant?.entersTapped == true) {
+            listOf(com.wingedsheep.sdk.scripting.GameObjectFilter.Any)
+        } else authorization.mayPlayEntersTapped.takeIf {
             grant == null && authorization.linkedExileGranter == null && !isForageCast
         } ?: emptyList()
-        if (riderCounter != null || riderSubtype != null || riderAbility != null || riderTapped.isNotEmpty()) {
+        if (riderCounter != null || riderSubtype != null || riderAbility != null || grant?.exileOnLeave == true || riderTapped.isNotEmpty()) {
             newState = newState.updateEntity(action.cardId) { c ->
                 c.with(CastThisWayEntryRiderComponent(
                     entersWithCounter = riderCounter, addedSubtype = riderSubtype, grantedAbility = riderAbility,
+                    exileOnLeave = grant?.exileOnLeave == true,
                     entersTapped = riderTapped,
                 ))
             }
@@ -353,6 +362,11 @@ internal class CastRecords(
         }
 
         val linkedExileGranter = authorization.linkedExileGranter
+        if (linkedExileGranter != null) {
+            newState = com.wingedsheep.engine.handlers.effects.linkedexile.LinkedExilePlayUtils.afterPlay(
+                newState, linkedExileGranter.granterId, action.playerId, linkedExileGranter.ability
+            )
+        }
         if (linkedExileGranter?.ability?.oncePerTurn == true) {
             newState = newState.updateEntity(linkedExileGranter.granterId) { c -> c.with(MayCastFromLinkedExileUsedThisTurnComponent) }
         }
@@ -363,11 +377,17 @@ internal class CastRecords(
         authorization.limitedTopLibraryCastSource?.let { source ->
             newState = newState.updateEntity(source) { c ->
                 val tracker = c.get<CastFromTopOfLibraryUsesThisTurnComponent>()
-                c.with(CastFromTopOfLibraryUsesThisTurnComponent(uses = (tracker?.uses ?: 0) + 1))
+                c.with(CastFromTopOfLibraryUsesThisTurnComponent(uses = (tracker?.uses ?: 0) + 1, lastPlayed = action.cardId))
             }
         }
 
         val castFromZone = castCostTotaller.castSourceZone(originState, action.cardId)
+        if (action.useAlternativeCost && action.altAllows(AlternativeCostType.GRANTED) && cardDef != null) {
+            val grant = costCalculator.chosenAlternativeCastingCost(originState, action, cardDef)
+            grant?.takeIf { it.oncePerTurn }?.sourceId?.let { source ->
+                newState = newState.updateEntity(source) { it.with(MayCastWithoutPayingCostUsedThisTurnComponent) }
+            }
+        }
         if (action.useWithoutPayingManaCost) {
             costCalculator.oncePerTurnFreeCastSourceToConsume(newState, action.playerId, cardDef, castFromZone)?.let { source ->
                 newState = newState.updateEntity(source) { c -> c.with(MayCastWithoutPayingCostUsedThisTurnComponent) }

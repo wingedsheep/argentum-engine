@@ -63,7 +63,7 @@ class WebSlingingCastEnumerator : ActionEnumerator {
 
             // Honor cast restrictions exactly like the normal cast path (CR 601.3).
             if (!context.legality.castRestrictionsMet(
-                    state, playerId, cardDef.script.castRestrictions
+                    state, playerId, cardDef.script.castRestrictions, cardId
                 )
             ) continue
 
@@ -74,7 +74,7 @@ class WebSlingingCastEnumerator : ActionEnumerator {
             )
             val webSlingMana = webSlingPricing.min
             val webSlingManaByTargetCount = webSlingPricing.byCountStrings()
-            if (!context.manaSolver.canPay(state, playerId, webSlingMana, spellContext = context.paymentFor(cardId), precomputedSources = cachedSources)) {
+            if (!context.canPayForSpell(state, webSlingMana, context.paymentFor(cardId))) {
                 continue
             }
 

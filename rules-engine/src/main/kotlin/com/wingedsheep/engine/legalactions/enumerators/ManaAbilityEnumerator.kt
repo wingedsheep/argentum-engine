@@ -132,13 +132,6 @@ class ManaAbilityEnumerator(
             // Apply text-changing effects to mana ability costs
             val manaTextReplacement = TextChanges.merge(context.globalTextChanges, container.get<TextReplacementComponent>())
 
-            // `ability = null` is safe for every ability below: a mana ability is never an equip
-            // ability (equip attaches an Equipment, CR 702.6a — it adds no mana, CR 605.1a), so the
-            // only ability-specific fact in the context reads false for all of them anyway.
-            val manaAbilityContext = com.wingedsheep.engine.mechanics.mana.buildAbilityPaymentContext(
-                cardComponent, projected, entityId, ability = null
-            )
-
             // "Activated abilities with {T} in their costs can't be activated" (Katabatic Winds).
             val tapAbilitiesPrevented by lazy(LazyThreadSafetyMode.NONE) {
                 context.castPermissionUtils.isActivationPrevented(state, entityId, abilityIsManaAbility = true, hasTapSymbol = true)
@@ -181,6 +174,12 @@ class ManaAbilityEnumerator(
                 } else {
                     printedCost
                 }
+
+                // A copied mana ability can itself have a colored cost and a spending permission.
+                fun manaAbilityContext() =
+                    com.wingedsheep.engine.mechanics.mana.buildAbilityPaymentContext(
+                        cardComponent, projected, entityId, ability, playerId
+                    )
 
                 // Check if the ability can be activated and gather cost info
                 var tapTargets: List<EntityId>? = null
@@ -247,7 +246,7 @@ class ManaAbilityEnumerator(
                         // the same solver question ActivateAbilityHandler.validate asks, or the
                         // ability is offered with nothing to pay for it and then refused.
                         is CostAtom.Mana -> {
-                            if (!context.manaSolver.canPay(state, playerId, atom.cost, precomputedSources = context.availableManaSources, spellContext = manaAbilityContext)) affordable = false
+                            if (!context.manaSolver.canPay(state, playerId, atom.cost, precomputedSources = context.availableManaSources, spellContext = manaAbilityContext())) affordable = false
                         }
                         // Other atoms (life, discard, …) — engine validates at payment.
                         else -> {}
@@ -282,7 +281,7 @@ class ManaAbilityEnumerator(
                                 }
                                 is AbilityCost.Atom -> when (val atom = subCost.atom) {
                                     is CostAtom.Mana -> {
-                                        if (!context.manaSolver.canPay(state, playerId, atom.cost, excludeSources = excludeFromMana, precomputedSources = context.availableManaSources, spellContext = manaAbilityContext)) {
+                                        if (!context.manaSolver.canPay(state, playerId, atom.cost, excludeSources = excludeFromMana, precomputedSources = context.availableManaSources, spellContext = manaAbilityContext())) {
                                             affordable = false; break
                                         }
                                     }

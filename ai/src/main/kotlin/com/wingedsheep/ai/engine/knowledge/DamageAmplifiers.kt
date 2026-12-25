@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.scripting.DoubleDamage
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.ModifyDamageAmount
+import com.wingedsheep.sdk.scripting.ModifyLifeLoss
 import com.wingedsheep.sdk.scripting.ReplacementEffect
 import com.wingedsheep.sdk.scripting.effects.AmplifyDamageThisTurnEffect
 import com.wingedsheep.sdk.scripting.events.AmountFilter
@@ -27,6 +28,12 @@ internal object DamageAmplifiers {
      * the host grows, so it is a curse to put across the table, and an amplifier for its controller.
      */
     fun cursesHost(replacement: ReplacementEffect): Boolean {
+        // Doubling all life lost by the enchanted player also doubles the life lost to damage.
+        // Keep this out of damage-only calculations such as a creature's lethal damage threshold.
+        if (replacement is ModifyLifeLoss) {
+            return replacement.restrictions.isEmpty() && replacement.multiplier > 1 && replacement.modifier == 0 &&
+                replacement.appliesTo == EventPattern.LifeLossEvent(player = Player.EnchantedPlayer)
+        }
         val event = scaledEvent(replacement) ?: return false
         if (event.damageType != DamageType.Any || event.amount != AmountFilter.Any) return false
         return event.recipient == Recipient.EnchantedPlayer || event.recipient == Recipient.EnchantedCreature

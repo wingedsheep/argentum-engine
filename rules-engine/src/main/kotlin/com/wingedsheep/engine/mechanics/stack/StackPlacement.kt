@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.stack
 
+import com.wingedsheep.engine.handlers.actions.ability.extractManaCost
 import com.wingedsheep.sdk.scripting.AbilityTriggerCause
 import com.wingedsheep.engine.mechanics.ManaValues
 import com.wingedsheep.engine.core.*
@@ -182,6 +183,7 @@ internal object StackPlacement {
             // "Target spell can't be countered" acted on the original object, not on its copiable
             // values (CR 707.2): the copy is counterable.
             grantedCantBeCountered = false,
+            castKeywordGrants = emptySet(),
             // "As you cast this spell" captures (CR 601.2i) describe the cast, and a copy wasn't
             // cast (CR 707.10): the DTK Dragon-bonus ruling — "the copy wasn't cast, so whether you
             // controlled a Dragon won't matter" — so a copy reads them as absent (0). The one
@@ -349,9 +351,12 @@ internal object StackPlacement {
                     costsTap = costsTap,
                     isManaAbility = false,
                     onceOnlyKind = onceOnlyKind,
+                    hasXInCost = ability.activatedAbility?.cost?.extractManaCost()?.hasX == true,
+                    lifePaid = ability.lifePaid,
                     isLoyalty = isLoyalty,
                     loyaltyCountersRemoved = loyaltyCountersRemoved,
                     keyword = ability.activatedAbility?.keyword,
+                    spentManaSubtypes = ability.manaSpent.provenance.spentSubtypes,
                     sourceLastKnown = sourceLastKnown,
                     sourceZone = sourceZone,
                 )

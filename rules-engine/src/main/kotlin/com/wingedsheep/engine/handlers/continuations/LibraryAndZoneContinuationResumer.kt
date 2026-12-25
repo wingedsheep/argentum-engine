@@ -494,15 +494,10 @@ class LibraryAndZoneContinuationResumer(
                 )
             var runningManaValue = 0
             var runningPower = 0
-            // A card's projected power (after continuous effects), or 0 if undefined. Used by
-            // TotalPowerAtMost — battlefield P/T must read projection (CLAUDE.md).
-            fun projectedPowerOf(cardId: EntityId): Int =
-                state.projectedState.getPower(cardId) ?: 0
-            // A card's fixed (printed) power, or null for cards with no fixed power.
-            fun fixedPowerOf(cardId: EntityId): Int? =
-                state.getEntity(cardId)
-                    ?.get<com.wingedsheep.engine.state.components.identity.CardComponent>()
-                    ?.baseStats?.basePower
+            fun powerOf(cardId: EntityId): Int? =
+                com.wingedsheep.engine.mechanics.targeting.NumericTargetEquality.value(
+                    state, cardId, com.wingedsheep.sdk.scripting.values.CardNumericProperty.POWER
+                )
             // Basic land subtypes a card has (Plains/Island/Swamp/Mountain/Forest), for OnePerBasicLandType.
             fun basicLandTypesOf(cardId: EntityId): Set<com.wingedsheep.sdk.core.Subtype> =
                 state.getEntity(cardId)
@@ -537,7 +532,7 @@ class LibraryAndZoneContinuationResumer(
                             runningManaValue + mv <= restriction.max
                         }
                         is SelectionRestriction.TotalPowerAtMost -> {
-                            runningPower + projectedPowerOf(cardId) <= restriction.max
+                            runningPower + (powerOf(cardId) ?: 0) <= restriction.max
                         }
                         is SelectionRestriction.OnePerBasicLandType -> {
                             val types = basicLandTypesOf(cardId)
@@ -545,14 +540,14 @@ class LibraryAndZoneContinuationResumer(
                             types.isNotEmpty() && types.none { it in claimedLandTypes }
                         }
                         is SelectionRestriction.OnePerPower -> {
-                            // A card with no fixed power can't be kept; otherwise its power must be free.
-                            val power = fixedPowerOf(cardId)
+                            val power = powerOf(cardId)
                             power != null && power !in claimedPowers
                         }
                         is SelectionRestriction.OnePerManaValue -> {
                             val mv = manaValueOf(cardId)
                             mv != null && mv !in claimedManaValues
                         }
+                        is SelectionRestriction.DistinctCardTypesAtLeast,
                         is SelectionRestriction.TotalPowerAtLeast,
                         is SelectionRestriction.ReducedMinimumIfMatches -> true
                         is SelectionRestriction.MaxAffordablePayment ->
@@ -586,17 +581,18 @@ class LibraryAndZoneContinuationResumer(
                                     ?.manaValue ?: 0
                             }
                             is SelectionRestriction.TotalPowerAtMost -> {
-                                runningPower += projectedPowerOf(cardId)
+                                runningPower += powerOf(cardId) ?: 0
                             }
                             is SelectionRestriction.OnePerBasicLandType -> {
                                 claimedLandTypes += basicLandTypesOf(cardId)
                             }
                             is SelectionRestriction.OnePerPower -> {
-                                fixedPowerOf(cardId)?.let { claimedPowers += it }
+                                powerOf(cardId)?.let { claimedPowers += it }
                             }
                             is SelectionRestriction.OnePerManaValue -> {
                                 manaValueOf(cardId)?.let { claimedManaValues += it }
                             }
+                            is SelectionRestriction.DistinctCardTypesAtLeast,
                             is SelectionRestriction.TotalPowerAtLeast,
                             is SelectionRestriction.ReducedMinimumIfMatches -> {
                                 // Response validation enforces the conditional minimum.

@@ -17,6 +17,7 @@ import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.effects.AttachToChosenHostEffect
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import kotlin.reflect.KClass
 
 /**
@@ -58,14 +59,30 @@ class AttachToChosenHostExecutor(
         val currentHosts = attachments.mapNotNull { state.getEntity(it)?.get<AttachedToComponent>()?.targetId }.toSet()
         val projected = state.projectedState
         val predicateContext = PredicateContext.fromEffectContext(context)
-        val candidates = if (effect.hostZone == Zone.BATTLEFIELD) state.getBattlefield()
-            else state.turnOrder.flatMap { state.getZone(it, effect.hostZone) }
+        val players = effect.playerHosts
+        val candidates = when {
+            players != null -> context.resolvePlayerTargets(EffectTarget.PlayerRef(players), state)
+            effect.hostZone == Zone.BATTLEFIELD -> state.getBattlefield()
+            else -> state.turnOrder.flatMap { state.getZone(it, effect.hostZone) }
+        }
         val legalHosts = candidates.filter { hostId ->
             hostId !in currentHosts &&
-                predicateEvaluator.matches(state, projected, hostId, effect.hostFilter, predicateContext) &&
+                (players != null || predicateEvaluator.matches(state, projected, hostId, effect.hostFilter, predicateContext)) &&
                 attachments.all { AttachmentMover.canAttach(state, predicateEvaluator, cardRegistry, it, hostId) }
         }
         if (legalHosts.isEmpty()) return EffectResult.success(state)
+        if (effect.random) {
+            val (index, afterRoll) = state.nextRandom { nextInt(legalHosts.size) }
+            val host = legalHosts[index]
+            var current = afterRoll
+            val events = mutableListOf<com.wingedsheep.engine.core.GameEvent>()
+            for (attachment in attachments) {
+                val (moved, changes) = AttachmentMover.attach(current, attachment, host, context.controllerId)
+                current = moved
+                events += changes
+            }
+            return EffectResult.success(current, events)
+        }
 
         val prompt = attachments.singleOrNull()
             ?.let { "Choose what ${state.getEntity(it)?.get<CardComponent>()?.name ?: "it"} attaches to" }

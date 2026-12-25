@@ -61,9 +61,11 @@ class CreatePredefinedTokenExecutor(
         state: GameState,
         effect: CreatePredefinedTokenEffect,
         context: EffectContext,
-        rootEffect: com.wingedsheep.sdk.scripting.effects.Effect
+        rootEffect: com.wingedsheep.sdk.scripting.effects.Effect,
+        substituteController: EntityId? = null,
+        alreadyApplied: Set<com.wingedsheep.engine.replacement.ActiveReplacement> = emptySet()
     ): EffectResult {
-        val cardDef = cardRegistry.getCard(effect.tokenType)
+        val cardDef = definitionAtCreation(state, effect, context)
             ?: return EffectResult.error(state, "No CardDefinition registered for predefined token '${effect.tokenType}'")
 
         // A named controller that resolves to nobody ("its controller" after an "up to one
@@ -77,7 +79,7 @@ class CreatePredefinedTokenExecutor(
         }
         // "Created under your control instead" (Crafty Cutpurse) before any other token
         // replacement; a batch already redirected its whole event.
-        val tokenControllerId = if (TokenCreationBatch.active(context)) wouldBeControllerId
+        val tokenControllerId = substituteController ?: if (TokenCreationBatch.active(context)) wouldBeControllerId
         else when (val redirect = TokenCreationReplacementHelper.redirectController(
             state, wouldBeControllerId, prospectiveToken(cardDef, effect, wouldBeControllerId),
             context, rootEffect, amountEvaluator.predicates
@@ -97,7 +99,7 @@ class CreatePredefinedTokenExecutor(
         // tokens exactly as to CreateTokenEffect tokens — before any substitution gets a look,
         // the same order CreateTokenExecutor uses.
         val tokenCount = com.wingedsheep.engine.core.GameLimits.cappedTokenCount(
-            if (TokenCreationBatch.active(context)) baseTokenCount else TokenCreationReplacementHelper.applyCountReplacements(
+            if (substituteController != null || TokenCreationBatch.active(context)) baseTokenCount else TokenCreationReplacementHelper.applyCountReplacements(
                 state, tokenControllerId, baseTokenCount,
                 predicateEvaluator = amountEvaluator.predicates
             ),
@@ -105,7 +107,7 @@ class CreatePredefinedTokenExecutor(
         )
 
         // Check for token creation replacement effects (e.g., Mirrormind Crown)
-        val replacementResult = if (TokenCreationBatch.active(context)) null else TokenCreationReplacementHelper.checkReplacement(
+        val replacementResult = if (substituteController != null || TokenCreationBatch.active(context)) null else TokenCreationReplacementHelper.checkReplacement(
             state, effect, context, tokenCount, tokenControllerId, cardRegistry, staticAbilityHandler,
             predicateEvaluator = amountEvaluator.predicates
         )
@@ -119,12 +121,13 @@ class CreatePredefinedTokenExecutor(
             state, tokenControllerId, prospective,
             predicateEvaluator = amountEvaluator.predicates,
             eligibleSources = TokenCreationBatch.sources(context),
+            alreadyApplied = alreadyApplied,
             choices = context.pipeline.chosenValues,
         )?.let { lookup ->
             return when (lookup) {
                 is TokenSubstitution -> substituteExecutor.createSubstituteTokens(
                     state, lookup, context, tokenCount, tokenControllerId,
-                    riders = TokenRiders(tapped = effect.tapped), rootEffect = rootEffect
+                    riders = TokenRiders(tapped = effect.tapped), rootEffect = rootEffect, alreadyApplied = alreadyApplied
                 )
                 is TokenSubstitutionChoice ->
                     TokenCreationReplacementHelper.askForSubstitution(state, lookup, rootEffect, context, tokenCount)
@@ -144,7 +147,7 @@ class CreatePredefinedTokenExecutor(
         val resolvedImageUris = effect.imageUri?.let(::listOf)
             ?: tokenArtRegistry?.resolveAll(
                 sourceCardDefinitionId = sourceCard?.cardDefinitionId,
-                tokenName = effect.tokenType,
+                tokenName = effect.nameOverride ?: effect.tokenType,
                 sourcePrintingSetCode = sourceCard?.printingSetCode,
             )?.takeIf { it.isNotEmpty() }
             ?: listOf(cardDef.metadata.imageUri)
@@ -161,7 +164,7 @@ class CreatePredefinedTokenExecutor(
 
             val tokenComponent = CardComponent(
                 cardDefinitionId = effect.tokenType,
-                name = effect.tokenType,
+                name = effect.nameOverride ?: effect.tokenType,
                 manaCost = cardDef.manaCost,
                 typeLine = cardDef.typeLine,
                 oracleText = cardDef.oracleText,
@@ -241,7 +244,7 @@ class CreatePredefinedTokenExecutor(
         val events = createdTokenIds.map { tokenId ->
             ZoneChangeEvent(
                 entityId = tokenId,
-                entityName = effect.tokenType,
+                entityName = effect.nameOverride ?: effect.tokenType,
                 fromZone = null,
                 toZone = Zone.BATTLEFIELD,
                 ownerId = tokenControllerId,
@@ -275,6 +278,23 @@ class CreatePredefinedTokenExecutor(
         )
     }
 
+    /** Resolve X/X before replacement effects inspect the would-be token (CR 111.3). */
+    internal fun definitionAtCreation(
+        state: GameState,
+        effect: CreatePredefinedTokenEffect,
+        context: EffectContext,
+    ): com.wingedsheep.sdk.model.CardDefinition? {
+        val definition = cardRegistry.getCard(effect.tokenType) ?: return null
+        val power = effect.dynamicPower ?: return definition
+        val toughness = effect.dynamicToughness ?: return definition
+        return definition.copy(
+            creatureStats = com.wingedsheep.sdk.model.CreatureStats(
+                amountEvaluator.evaluate(state, power, context),
+                amountEvaluator.evaluate(state, toughness, context),
+            )
+        )
+    }
+
     /** The would-be predefined token, for the replacements that test a token before it exists. */
     internal fun prospectiveToken(
         cardDef: com.wingedsheep.sdk.model.CardDefinition,
@@ -282,7 +302,7 @@ class CreatePredefinedTokenExecutor(
         tokenControllerId: EntityId
     ) = CardComponent(
         cardDefinitionId = effect.tokenType,
-        name = effect.tokenType,
+        name = effect.nameOverride ?: effect.tokenType,
         manaCost = cardDef.manaCost,
         typeLine = cardDef.typeLine,
         oracleText = cardDef.oracleText,

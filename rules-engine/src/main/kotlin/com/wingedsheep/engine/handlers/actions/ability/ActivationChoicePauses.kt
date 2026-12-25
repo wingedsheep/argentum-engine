@@ -163,7 +163,7 @@ internal class ActivationChoicePauses(
         val fixedMana = manaXCost?.let { manaSolver.leastManaOwed(state, action.playerId, it) } ?: 0
         val manaMaxX = if (manaXCost?.hasX == true) {
             (manaSolver.getAvailableManaCount(state, action.playerId, spellContext = buildAbilityPaymentContext(
-                activation.cardComponent, state.projectedState, action.sourceId, activation.ability)
+                activation.cardComponent, state.projectedState, action.sourceId, activation.ability, action.playerId)
             ) - fixedMana).coerceAtLeast(0) /
                 manaXCost.xCount.coerceAtLeast(1)
         } else null
@@ -427,7 +427,7 @@ internal class ActivationChoicePauses(
             state, action.playerId, activation.effectiveCost, matchingCandidates, manaSolver,
             excludeSources = if (activation.effectiveCost.hasTapCost()) setOf(action.sourceId) else emptySet(),
             spellContext = buildAbilityPaymentContext(
-                activation.cardComponent, state.projectedState, action.sourceId, activation.ability
+                activation.cardComponent, state.projectedState, action.sourceId, activation.ability, action.playerId
             ),
         )
         if (pricedByCard && exileCandidates.size < exileCost.count) {

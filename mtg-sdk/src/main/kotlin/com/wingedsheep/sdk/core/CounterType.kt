@@ -104,7 +104,10 @@ value class CounterType(val name: String) {
          * battle analogue of [LOYALTY].
          */
         val DEFENSE = CounterType("DEFENSE")
+        val STORY = CounterType("STORY")
         val CHARGE = CounterType("CHARGE")
+        val RALLY = CounterType("RALLY")
+        val COMPONENT = CounterType("COMPONENT")
         val GEM = CounterType("GEM")
         val GLYPH = CounterType("GLYPH")
         val MATRIX = CounterType("MATRIX")
@@ -218,6 +221,8 @@ value class CounterType(val name: String) {
         val LUCK = CounterType("LUCK")
         val CHORUS = CounterType("CHORUS")
         val DREAM = CounterType("DREAM")
+        val TAKEOVER = CounterType("TAKEOVER")
+        val DUTY = CounterType("DUTY")
         val QUEST = CounterType("QUEST")
         val GROWTH = CounterType("GROWTH")
         val VORTEX = CounterType("VORTEX")
@@ -285,6 +290,8 @@ value class CounterType(val name: String) {
          * count to reduce an activated ability's cost. No inherent rule.
          */
         val PAGE = CounterType("PAGE")
+        val DESCENT = CounterType("DESCENT")
+        val ROPE = CounterType("ROPE")
 
         /**
          * Hoofprint counter (LRW — Hoofprints of the Stag). Passive storage counter with no inherent
@@ -354,6 +361,7 @@ value class CounterType(val name: String) {
          * inherent rule.
          */
         val SOUL = CounterType("SOUL")
+        val CELL = CounterType("CELL")
         val FETCH = CounterType("FETCH")
 
         /**
@@ -768,6 +776,9 @@ value class CounterType(val name: String) {
          */
         val VOW = CounterType("VOW")
 
+        /** Sauron, Dino Devotee keeps its animation while this marker remains. */
+        val SAURIAN = CounterType("SAURIAN")
+
         /**
          * Impostor counter (MKM — Illicit Masquerade). A pure marker: the enchantment's dies trigger
          * keys off any impostor counter, including ones another source placed.
@@ -791,6 +802,8 @@ value class CounterType(val name: String) {
          * adds one when you sacrifice a token, and a Squirrel anthem reads the count.
          */
         val ACORN = CounterType("ACORN")
+        val CONTRACT = CounterType("CONTRACT")
+        val ODOR = CounterType("ODOR")
 
         /**
          * Ingredient counter (BLC — Communal Brewing). A tally with no inherent rule: the enters
@@ -1101,6 +1114,12 @@ value class CounterType(val name: String) {
          * one per creature, and removing five is the cost of its 5-damage ability.
          */
         val BLAZE = CounterType("BLAZE")
+        val BLESSING = CounterType("BLESSING")
+        val EVERYTHING = CounterType("EVERYTHING")
+        val RIBBON = CounterType("RIBBON")
+        val AEGIS = CounterType("AEGIS")
+        val CONTESTED = CounterType("CONTESTED")
+        val NECRODERMIS = CounterType("NECRODERMIS")
 
         /**
          * Eon counter (ZEN — Magosi, the Waterveil). Passive store with no inherent rule: the land's
@@ -1144,7 +1163,10 @@ value class CounterType(val name: String) {
             MINUS_TWO_MINUS_TWO,
             LOYALTY,
             DEFENSE,
+            STORY,
             CHARGE,
+            RALLY,
+            COMPONENT,
             GEM,
             GLYPH,
             MATRIX,
@@ -1196,6 +1218,8 @@ value class CounterType(val name: String) {
             LUCK,
             CHORUS,
             DREAM,
+            DUTY,
+            TAKEOVER,
             QUEST,
             GROWTH,
             VORTEX,
@@ -1211,6 +1235,8 @@ value class CounterType(val name: String) {
             WIND,
             NEST,
             PAGE,
+            DESCENT,
+            ROPE,
             HOOFPRINT,
             MANNEQUIN,
             AWAKENING,
@@ -1219,6 +1245,7 @@ value class CounterType(val name: String) {
             BLOODSTAIN,
             BLOOD,
             SOUL,
+            CELL,
             FETCH,
             DIVINITY,
             DOOM,
@@ -1270,10 +1297,13 @@ value class CounterType(val name: String) {
             BLOODLINE,
             INVITATION,
             VOW,
+            SAURIAN,
             IMPOSTOR,
             DEVOTION,
             THEFT,
             ACORN,
+            CONTRACT,
+            ODOR,
             INGREDIENT,
             TRAINING,
             MIRE,
@@ -1335,6 +1365,12 @@ value class CounterType(val name: String) {
             CRYSTAL,
             MANIFESTATION,
             BLAZE,
+            BLESSING,
+            EVERYTHING,
+            RIBBON,
+            AEGIS,
+            CONTESTED,
+            NECRODERMIS,
             EON,
             FILIBUSTER,
             INFECTION,

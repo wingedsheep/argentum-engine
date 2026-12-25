@@ -197,7 +197,7 @@ class TeamVsTeamTest : FunSpec({
 
     test("conceding eliminates only the conceding player; the teammate fights on (no 810.8a propagation)") {
         val (state, p, _) = boot()
-        val s = ConcedeHandler(checker()).execute(state, Concede(p[2])).newState
+        val s = ConcedeHandler(checker(), com.wingedsheep.engine.handlers.PredicateEvaluator(cardRegistry = null)).execute(state, Concede(p[2])).newState
 
         s.getEntity(p[2])!!.get<PlayerLostComponent>()!!.reason shouldBe LossReason.CONCESSION
         lost(s, p[3]) shouldBe false   // teammate is NOT dragged down with them

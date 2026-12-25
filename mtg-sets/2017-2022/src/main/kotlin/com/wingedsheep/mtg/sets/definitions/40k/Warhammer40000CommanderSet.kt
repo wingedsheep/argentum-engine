@@ -8,9 +8,7 @@ import com.wingedsheep.sdk.model.Printing
 /**
  * Warhammer 40,000 Commander (2022)
  *
- * Universes Beyond Commander preconstructed decks. Scaffolded to hold the canonical
- * [CardDefinition] for cards first printed here (e.g. Commissar Severina Raine) and the
- * [Printing] rows of the already-implemented cards it reprints.
+ * Universes Beyond Commander preconstructed decks.
  *
  * [sealedSupported] stays false: Commander precons are fixed 100-card decks, not a draftable product.
  *
@@ -23,7 +21,6 @@ object Warhammer40000CommanderSet : MtgSet {
     override val displayName = "Warhammer 40,000 Commander"
     override val releaseDate = "2022-10-07"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

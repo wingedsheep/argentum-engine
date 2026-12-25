@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.scripting.*
 import com.wingedsheep.sdk.scripting.costs.*
 import com.wingedsheep.sdk.scripting.conditions.*
 import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion.Action
 import com.wingedsheep.sdk.scripting.events.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
 import com.wingedsheep.sdk.scripting.references.*
@@ -49,6 +50,17 @@ class IfYouDoTest : RulesTest({
             done = { bear().also { bear -> you.does(bear) { Effects.TurnFaceDown(it) } } }, undone = { bear() })
         judged("it transformed", SuccessCriterion.Transformed, { Effects.Transform(it) },
             done = { you.controls(CardDefinition.doubleFacedCreature(creature(1, 1), creature(3, 3, cost = ""))) }, undone = { bear() })
+        judged("it was destroyed", SuccessCriterion.Performed(Action.DESTROYED), { Effects.Destroy(it) },
+            done = { bear() }, undone = { you.controls(creature(2, 2, Keyword.INDESTRUCTIBLE)) })
+        /** [action] happens only to a creature, so with an artifact as the target nothing is done. */
+        fun Section.happened(words: String, what: Action, action: (EffectTarget) -> Effect) =
+            judged(words, SuccessCriterion.Performed(what), { Effects.If(Conditions.TargetMatchesFilter(Filter.Creature), action(it)) },
+                done = { bear() }, undone = { you.controls(artifact()) })
+        happened("it was exiled", Action.EXILED) { Effects.Exile(it) }
+        happened("it was returned to a hand", Action.RETURNED_TO_HAND) { Effects.ReturnToHand(it) }
+        happened("it went into a library", Action.MOVED_TO_LIBRARY) { Effects.Move(it, Zone.LIBRARY) }
+        happened("a card was drawn", Action.DREW_CARD) { Effects.DrawCards(1) }
+        happened("it fought", Action.FOUGHT) { Effects.Fight(it, it) }
         rule("701.12b", "control was exchanged") {
             fun swap(a: Obj, b: Obj) = you.does(a, b) { one, other ->
                 Effects.IfYouDo(Effects.ExchangeControl(one, other), gainLife(), successCriterion = SuccessCriterion.ControlChanged)
@@ -62,6 +74,22 @@ class IfYouDoTest : RulesTest({
             for ((by, life) in listOf(SuccessCriterion.Auto to 20, SuccessCriterion.Always to 21)) {
                 you.does(Effects.IfYouDo(Patterns.Hand.discardHand(), gainLife(), successCriterion = by))
                 you.life shouldBe life
+            }
+        }
+        rule("701.6a", "an ability was countered") {
+            for ((counters, gained) in listOf(true to 0, false to 5)) {
+                val before = you.life
+                you.activates(you.controls(artifact { activatedAbility { cost = Costs.Free; effect = gainLife(5) } }))
+                you.resolves(instant {
+                    target(TargetFilter.SpellOrAbilityOnStack)
+                    effect = Effects.IfYouDo(
+                        Effects.If(Conditions.YouControl(if (counters) Filter.Artifact else Filter.Land), Effects.CounterAbility()),
+                        Effects.LoseLife(1, EffectTarget.PlayerRef(Player.EachOpponent)),
+                        successCriterion = SuccessCriterion.Performed(Action.COUNTERED_ABILITY),
+                    )
+                }, obj(state.stack.last()))
+                you.life - before shouldBe gained
+                opponent.life shouldBe 19
             }
         }
     }

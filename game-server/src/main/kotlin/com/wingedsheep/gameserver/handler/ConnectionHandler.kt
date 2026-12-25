@@ -737,6 +737,7 @@ class ConnectionHandler(
                 keywords = card.keywords.map { it.name }.sorted(),
                 canBeCommander = com.wingedsheep.sdk.model.CommanderEligibility.isLegalCommander(card),
                 partnerAbilities = com.wingedsheep.sdk.model.CommanderEligibility.partnerKinds(card).map { it.description },
+                commanderIdentityException = com.wingedsheep.sdk.model.CommanderEligibility.identityException(card),
             )
         }
     }

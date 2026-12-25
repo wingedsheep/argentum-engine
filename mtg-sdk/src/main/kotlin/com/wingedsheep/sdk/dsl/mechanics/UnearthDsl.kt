@@ -43,16 +43,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
 fun unearthAbility(cost: ManaCost): ActivatedAbility = ActivatedAbility(
     id = AbilityId("unearth_$cost"),
     cost = AbilityCost.Atom(CostAtom.Mana(cost)),
-    effect = Effects.PutOntoBattlefieldFromGraveyard(EffectTarget.Self) then
-        Effects.If(
-            Conditions.SourceInZone(Zone.BATTLEFIELD),
-            Effects.GrantKeyword(Keyword.HASTE, EffectTarget.Self, Duration.Permanent) then
-                Effects.CreateDelayedTrigger(
-                    step = Step.END,
-                    effect = MoveTrackedBattlefieldObjectEffect(EffectTarget.Self, Zone.EXILE),
-                ) then
-                Effects.GrantExileOnLeave(EffectTarget.Self)
-        ),
+    effect = Effects.returnWithUnearthRiders(EffectTarget.Self),
     timing = TimingRule.SorcerySpeed,
     activateFromZone = Zone.GRAVEYARD,
     descriptionOverride = "Unearth $cost ($cost: Return this card from your graveyard to the " +
@@ -73,3 +64,16 @@ fun CardBuilder.unearth(cost: String) {
     activatedAbilities.add(unearthAbility(ManaCost.parse(cost)))
     keywordSet.add(Keyword.UNEARTH)
 }
+
+/** Return a graveyard card with the haste, delayed exile and leave replacement shared by unearth
+ * and effects such as Moira and Teshar. The delayed exile tracks this particular entry. */
+fun Effects.returnWithUnearthRiders(card: EffectTarget.SingleEntity) =
+    PutOntoBattlefieldFromGraveyard(card) then If(
+        if (card == EffectTarget.Self) Conditions.SourceInZone(Zone.BATTLEFIELD)
+        else Conditions.EntityMatches(card, com.wingedsheep.sdk.scripting.GameObjectFilter.Permanent.onBattlefield()),
+        GrantKeyword(Keyword.HASTE, card, Duration.Permanent) then
+            CreateDelayedTrigger(
+                step = Step.END,
+                effect = MoveTrackedBattlefieldObjectEffect(card, Zone.EXILE),
+            ) then GrantExileOnLeave(card)
+    )

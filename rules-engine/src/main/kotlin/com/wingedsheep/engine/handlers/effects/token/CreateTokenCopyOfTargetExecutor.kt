@@ -455,7 +455,9 @@ class CreateTokenCopyOfTargetExecutor(
                 context.sourceId?.let { creatorId ->
                     components.add(
                         com.wingedsheep.engine.state.components.identity.CreatedByComponent(
-                            creatorId, state.objectRef(creatorId)?.generation
+                            creatorId,
+                            context.objectReferences.origin?.takeIf { it.entityId == creatorId }?.generation
+                                ?: state.objectRef(creatorId)?.generation
                         )
                     )
                 }

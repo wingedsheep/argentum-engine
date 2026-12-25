@@ -146,7 +146,7 @@ class ReflexiveTriggerEffectExecutor(
             }
         }
         val unsacrificeable = state.getBattlefield()
-            .filterNot { SacrificeCostLegality.canBeSacrificed(state, it) }
+            .filterNot { SacrificeCostLegality.canBeSacrificed(state, it, context) }
         return effect.copy(action = action.copy(effects = restricted)) to context.copy(
             pipeline = context.pipeline.copy(
                 storedCollections = context.pipeline.storedCollections +
@@ -258,7 +258,7 @@ class ReflexiveTriggerEffectExecutor(
             BattlefieldFilterUtils.findMatchingOnBattlefield(
                 state, action.filter.youControl(), context, excludeSelfId = excludeId,
                 predicateEvaluator = predicateEvaluator
-            ).count { com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeSacrificed(state, it) } >= action.count
+            ).count { com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeSacrificed(state, it, context) } >= action.count
         }
         is ChooseActionEffect -> action.choices.any { choice ->
             checkFeasibility(state, context.controllerId, choice.feasibilityCheck, predicateEvaluator, manaSolver, publicOnly, context)
@@ -502,7 +502,8 @@ class ReflexiveTriggerEffectExecutor(
             reflexiveEffect = effect.reflexiveEffect,
             reflexiveTargetRequirements = effect.reflexiveTargetRequirements,
             effectContext = context,
-            descriptionOverride = effect.descriptionOverride
+            descriptionOverride = effect.descriptionOverride,
+            requireNewSacrifice = if (effect.action.isSacrifice()) context.sacrificedPermanents.size else null
         )
         val stateWithCont = state.pushContinuation(continuation)
 
@@ -546,12 +547,28 @@ class ReflexiveTriggerEffectExecutor(
             context
         }
 
+        if (effect.action.isSacrifice() && result.updatedSacrificedPermanents.isEmpty()) {
+            return EffectResult.success(stateWithoutCont, result.events.toList())
+        }
         val event = buildReflexiveTriggeredEvent(
             stateWithoutCont, effect.reflexiveEffect, effect.reflexiveTargetRequirements,
             effect.descriptionOverride, mergedContext.authorizeObjectMoves(result.events)
         )
+        // "Whenever a card is drawn this way" counts actual draws, after replacement.
+        // Iteration rebinds the drawer, but the original spell still owns its triggers.
+        if (effect.action is com.wingedsheep.sdk.scripting.effects.DrawCardsEffect) {
+            val count = result.events.filterIsInstance<CardsDrawnEvent>().sumOf { it.count }
+            val owner = context.effectControllerId ?: context.controllerId
+            return EffectResult.success(stateWithoutCont, result.events.toList() + List(count) {
+                event.copy(controllerId = owner)
+            })
+        }
         return EffectResult.success(stateWithoutCont, result.events.toList() + event)
     }
+
+    /** "Sacrifice …. When you do": the trigger needs a permanent to have actually been sacrificed. */
+    private fun Effect.isSacrifice(): Boolean =
+        this is SacrificeEffect || this is com.wingedsheep.sdk.scripting.effects.SacrificeTargetEffect
 
     companion object {
         /** Engine-internal pipeline collection: the permanents on the battlefield that can't be sacrificed. */

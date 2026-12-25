@@ -227,6 +227,10 @@ data class CardScript(
      * you may cast this spell as though it had flash" abilities.
      */
     val conditionalFlash: @Serializable Condition? = null,
+    /** Life paid per previous command-zone cast in place of the generic commander tax. */
+    val commanderTaxLife: Int? = null,
+    val chooseCommanderColor: Boolean = false,
+    val commanderDeckRule: CommanderDeckRule? = null,
 
     /**
      * Offers flash timing with a delayed sacrifice at the next [flashSacrificeAtStep]. Only casts
@@ -554,6 +558,23 @@ data class CardScript(
      */
     val castAuraTarget: TargetRequirement?
         get() = auraCastTarget ?: auraTarget
+
+    /**
+     * A single-target spell may get flash only for a subset of its normal targets: [conditionalFlash]
+     * is `Conditions.TargetMatchesFilter(filter)` and the spell's one target, or the target of an
+     * Aura spell ([castAuraTarget]), must match [filter][com.wingedsheep.sdk.scripting.conditions.EntityMatches.filter]
+     * too. Restrict the cast offer and announcement, leaving the printed requirement intact for
+     * resolution. Null when the card has no such permission.
+     */
+    val conditionalFlashTarget: com.wingedsheep.sdk.scripting.targets.TargetObject?
+        get() {
+            val condition = conditionalFlash as? com.wingedsheep.sdk.scripting.conditions.EntityMatches ?: return null
+            if (condition.entity != com.wingedsheep.sdk.scripting.targets.EffectTarget.ContextTarget(0)) return null
+            val target = (targetRequirements + listOfNotNull(castAuraTarget)).singleOrNull()
+                as? com.wingedsheep.sdk.scripting.targets.TargetObject ?: return null
+            if (target.count != 1 || target.unlimited || target.minCount != 1) return null
+            return target.copy(filter = target.filter.copy(baseFilter = target.filter.baseFilter and condition.filter))
+        }
 
     /**
      * Whether this spell requires targets when cast.

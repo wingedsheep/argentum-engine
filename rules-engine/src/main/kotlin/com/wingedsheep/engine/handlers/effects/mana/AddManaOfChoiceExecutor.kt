@@ -17,6 +17,7 @@ import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.ManaSymbol
 import com.wingedsheep.sdk.scripting.effects.AddManaOfChoiceEffect
+import com.wingedsheep.sdk.scripting.effects.ManaExpiry
 import com.wingedsheep.sdk.scripting.effects.ManaRestriction
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import kotlin.reflect.KClass
@@ -151,12 +152,12 @@ class AddManaOfChoiceExecutor(
         // restricted entries under [ManaRestriction.AnySpend] so riders are preserved
         // through the pool while the mana itself remains spendable on anything.
         val effectiveRestriction: ManaRestriction? = ChosenTypeManaRestriction.bind(effect.restriction, state, context.sourceId)
-            ?: if (effect.riders.isNotEmpty()) ManaRestriction.AnySpend else null
+            ?: if (effect.riders.isNotEmpty() || effect.expiry != ManaExpiry.END_OF_TURN) ManaRestriction.AnySpend else null
 
         var newState = state.updateEntity(recipientId) { container ->
             val pool = container.get<ManaPoolComponent>() ?: ManaPoolComponent()
             val updated = if (effectiveRestriction != null) {
-                pool.addRestricted(produced, amount, effectiveRestriction, effect.riders)
+                pool.addRestricted(produced, amount, effectiveRestriction, effect.riders, effect.expiry)
             } else {
                 if (produced == null) pool.addColorless(amount) else pool.add(produced, amount)
             }

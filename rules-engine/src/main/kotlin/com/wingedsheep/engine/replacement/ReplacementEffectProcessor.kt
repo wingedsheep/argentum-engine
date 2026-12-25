@@ -251,6 +251,7 @@ class ReplacementEffectProcessor(
             else -> EffectContext(
                 controllerId = if (event is PendingGameEvent.LifeGainPending && gathered.effect is com.wingedsheep.sdk.scripting.ReplaceLifeGainWith)
                     gathered.sourceControllerId else event.affectedPlayerId,
+                effectControllerId = gathered.sourceControllerId,
                 triggeringPlayerId = event.affectedPlayerId,
                 triggeringEntityId = event.referencedEntityId,
                 sourceId = gathered.sourceEntityId(state),
@@ -627,6 +628,7 @@ class ReplacementEffectProcessor(
                 controllerId = if (event is PendingGameEvent.LifeGainPending &&
                     effect is com.wingedsheep.sdk.scripting.ReplaceLifeGainWith)
                     sourceControllerId else event.affectedPlayerId,
+                effectControllerId = sourceControllerId,
                 triggeringPlayerId = event.affectedPlayerId
             )
             return restrictions.all { condition ->

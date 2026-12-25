@@ -175,6 +175,12 @@ sealed interface StatePredicate {
         override val description: String = "attacking alone"
     }
 
+    @SerialName("AttackingOrBlockingAlone")
+    @Serializable
+    data object AttackingOrBlockingAlone : Entity {
+        override val description: String = "attacking or blocking alone"
+    }
+
     @SerialName("IsAttacking")
     @Serializable
     data object IsAttacking : Entity {
@@ -196,6 +202,13 @@ sealed interface StatePredicate {
     @Serializable
     data object IsAttackingAnOpponent : Entity {
         override val description: String = "attacking one of your opponents"
+    }
+
+    /** Unlike IsAttackingAnOpponent this includes their planeswalkers, but still excludes battles. */
+    @SerialName("IsAttackingAnOpponentOrTheirPlaneswalkers")
+    @Serializable
+    data object IsAttackingAnOpponentOrTheirPlaneswalkers : Entity {
+        override val description: String = "attacking your opponents or planeswalkers they control"
     }
 
     /**
@@ -252,9 +265,12 @@ sealed interface StatePredicate {
     @SerialName("IsAttackingPlayer")
     @Serializable
     data class IsAttackingPlayer(
-        val player: com.wingedsheep.sdk.scripting.targets.EffectTarget
+        val player: com.wingedsheep.sdk.scripting.targets.EffectTarget,
+        /** Also a planeswalker or battle they control: "attacking its owner or a permanent its owner controls" (Become the Pilot). */
+        val orTheirPermanents: Boolean = false
     ) : Entity {
-        override val description: String = "attacking ${player.description}"
+        override val description: String =
+            "attacking ${player.description}" + if (orTheirPermanents) " or a permanent they control" else ""
     }
 
     @SerialName("IsAttackingYouOrYourPlaneswalkers")
@@ -912,6 +928,13 @@ sealed interface StatePredicate {
         override val description: String = "attacked during its controller's last turn"
     }
 
+    /** Participants in a fight qualify even when they dealt no damage. */
+    @SerialName("FoughtThisTurn")
+    @Serializable
+    data object FoughtThisTurn : History {
+        override val description: String = "fought this turn"
+    }
+
     /**
      * Was declared as an attacker at least once during the current combat (CR 508.1). Backed by the
      * per-entity `AttackedThisCombatComponent` marker, stamped at attacker-declaration time and
@@ -980,6 +1003,14 @@ sealed interface StatePredicate {
         override val description: String = "put into a graveyard this turn"
     }
 
+    /** Like [PutIntoGraveyardThisTurn] but with a library origin, including revealing cards
+     * then putting them into the graveyard, which [MilledThisTurn] specifically excludes. */
+    @SerialName("PutIntoGraveyardFromLibraryThisTurn")
+    @Serializable
+    data object PutIntoGraveyardFromLibraryThisTurn : History {
+        override val description: String = "put into a graveyard from a library this turn"
+    }
+
     /**
      * This card is currently in a graveyard *and* was put there from the battlefield
      * during the current turn. The zone-restricted sibling of [PutIntoGraveyardThisTurn].
@@ -1019,6 +1050,20 @@ sealed interface StatePredicate {
     @Serializable
     data object MilledThisTurn : History {
         override val description: String = "milled this turn"
+    }
+
+    /** The surveil route of a library-to-graveyard move. Neither mill nor arbitrary library moves qualify. */
+    @SerialName("SurveilledThisTurn")
+    @Serializable
+    data object SurveilledThisTurn : History {
+        override val description = "you surveilled this turn"
+    }
+
+    /** Status changed this turn, independent of entry time or present face. */
+    @SerialName("TurnedFaceUpThisTurn")
+    @Serializable
+    data object TurnedFaceUpThisTurn : History {
+        override val description = "turned face up this turn"
     }
 
     /**
@@ -1210,6 +1255,13 @@ sealed interface StatePredicate {
     @Serializable
     data object HasMorphAbility : Entity {
         override val description: String = "with a morph ability"
+    }
+
+    /** The printed partnership ability, including on cards in a library. */
+    @SerialName("HasDoctorsCompanion")
+    @Serializable
+    data object HasDoctorsCompanion : Entity {
+        override val description: String = "with Doctor's companion"
     }
 
     /**
@@ -1576,6 +1628,13 @@ sealed interface StatePredicate {
         override val description: String = "suspected"
     }
 
+    /** Has at least one goader, either by designation or by a continuous effect. */
+    @SerialName("IsGoaded")
+    @Serializable
+    data object IsGoaded : Entity {
+        override val description: String = "goaded"
+    }
+
     // =============================================================================
     // Solved (Entity)
     // =============================================================================
@@ -1836,6 +1895,13 @@ sealed interface StatePredicate {
         override val description: String = "with a single target"
     }
 
+    /** A spell or ability on the stack that has at least one target ("with one or more targets", Wyll's Reversal). */
+    @SerialName("HasTargets")
+    @Serializable
+    data object HasTargets : Entity {
+        override val description: String = "with one or more targets"
+    }
+
     /**
      * The candidate permanent IS the effect's source permanent itself. Source-relative:
      * resolves against the source supplied in the evaluation context, and is false with no
@@ -1939,6 +2005,13 @@ sealed interface StatePredicate {
     @Serializable
     data object ExiledWithSource : Entity {
         override val description: String = "exiled with this permanent"
+    }
+
+    /** Membership in the cards carried into a reflexive trigger's targeting context. */
+    @SerialName("InStoredCollection")
+    @Serializable
+    data class InStoredCollection(val key: String) : Entity {
+        override val description: String = "among those cards"
     }
 
     /**

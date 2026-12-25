@@ -1,8 +1,6 @@
 package com.wingedsheep.engine.handlers.actions.spell
 
-import com.wingedsheep.engine.state.LifePaymentPurpose
 
-import com.wingedsheep.engine.mechanics.mana.withSpendingColors
 import com.wingedsheep.engine.core.AlternativeCostType
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.ManaSpentEvent
@@ -31,14 +29,17 @@ import com.wingedsheep.engine.mechanics.mana.ManaSourceRestrictedPayment
 import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.mechanics.mana.spellPaymentContextFor
 import com.wingedsheep.engine.mechanics.mana.spellSubtypesOf
+import com.wingedsheep.engine.mechanics.mana.withSpendingColors
 import com.wingedsheep.engine.registry.CardRegistry
-import com.wingedsheep.engine.state.activeManaSpendingScope
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.LifePaymentPurpose
 import com.wingedsheep.engine.state.PendingOneSpellAnyManaType
 import com.wingedsheep.engine.state.ZoneKey
+import com.wingedsheep.engine.state.activeManaSpendingScope
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.CommanderComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.state.components.player.ManaSpentOnSpellsThisTurnComponent
 import com.wingedsheep.engine.state.components.stack.captureEntitySnapshots
@@ -142,6 +143,20 @@ internal class CastCostPayer(
         // Mana abilities precede payment of costs (CR 601.2g–h). Let automatic payment tap
         // permanents before they leave. Keep the relative order within each payment group.
         val (afterMana, beforeMana) = owedCosts.partition(SpellCosts::payAfterMana)
+        val lifePerCast = cardDef?.script?.commanderTaxLife
+        if (lifePerCast != null && action.cardId in ledger.state.getZone(ZoneKey(action.playerId, Zone.COMMAND))) {
+            val casts = ledger.state.getEntity(action.cardId)?.get<CommanderComponent>()?.castsFromCommandZone ?: 0
+            val life = lifePerCast * casts
+            if (life > 0) {
+                if (!ledger.state.canPayLife(action.playerId, life, LifePaymentPurpose.CAST_SPELL)) {
+                    return CastPaymentOutcome.Failed("Cannot pay the commander tax")
+                }
+                val (paid, events) = LifePaymentService.pay(zones, ledger.state, action.playerId, life)
+                    ?: return CastPaymentOutcome.Failed("Cannot pay the commander tax")
+                ledger.state = paid
+                ledger.events.addAll(events)
+            }
+        }
         payAdditionalCosts(ledger, beforeMana)?.let { return CastPaymentOutcome.Failed(it) }
         payConspire(ledger)
         payCasualty(ledger, cardDef)
@@ -469,11 +484,16 @@ internal class CastCostPayer(
         if (action.castFaceDown) {
             SpellPaymentContext.faceDownCast(isFromHand = isCastFrom(state, action.cardId, Zone.HAND))
         } else if (cardComponent != null) {
-            spellPaymentContextFor(
-                cardComponent, subtypes = spellSubtypesOf(state, action.playerId, cardComponent),
+            spellPaymentContextFor(cardComponent, caster = action.playerId, subtypes = spellSubtypesOf(state, action.playerId, cardComponent),
                 colors = state.projectedState.colorSetOf(action.cardId),
+                hasGrantedAbility = {
+                    val definition = cardRegistry.getCard(cardComponent.cardDefinitionId)
+                    definition != null && com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver(cardRegistry)
+                        .findGrant(state, action.playerId, definition, null, action.cardId) != null
+                },
                 isKicked = action.declaredCostSlot == ChoiceSlot.KICKED,
                 spellCard = state.objectRef(action.cardId),
+                isOwnCommander = state.getEntity(action.cardId)?.get<CommanderComponent>()?.ownerId == action.playerId,
                 isFromExile = isCastFrom(state, action.cardId, Zone.EXILE),
                 isFromHand = isCastFrom(state, action.cardId, Zone.HAND),
                 // "your graveyard" — the caster's own, not an opponent's (CastFromGraveyardOnly).
@@ -566,7 +586,22 @@ internal class CastCostPayer(
         if (zoneResolver.topOfLibraryAlternativeGrant(state, action.playerId, action.cardId)?.withAnyManaColor == true) {
             return true
         }
-        val inGrantableZone = isCastFrom(state, action.cardId, Zone.EXILE) || isCastFrom(state, action.cardId, Zone.GRAVEYARD)
+        val fromGraveyard = isCastFrom(state, action.cardId, Zone.GRAVEYARD)
+        if (fromGraveyard) {
+            // Only the graveyard permission actually used supplies the mana rider. As with
+            // CastRecords.captureAuthorization, a spell's own route can bypass the grant.
+            val card = state.getEntity(action.cardId)?.get<CardComponent>() ?: return false
+            if ((action.graveyardCastRider != null || !zoneResolver.castGoesThroughOwnRoute(state, action, card)) &&
+                !zoneResolver.castGoesThroughStaticPlayGrant(state, action, card) &&
+                zoneResolver.findMayCastFromGraveyardGrant(
+                    state, action.playerId, action.cardId, card, action.graveyardCastRider
+                )?.withAnyManaColor == true
+            ) return true
+        }
+        if (isCastFrom(state, action.cardId, Zone.EXILE) &&
+            zoneResolver.findLinkedExileGranter(state, action.playerId, action.cardId)?.withAnyManaColor == true
+        ) return true
+        val inGrantableZone = fromGraveyard || isCastFrom(state, action.cardId, Zone.EXILE)
         return inGrantableZone && state.activeMayPlayFor(action.cardId, action.playerId, conditionEvaluator, cardRegistry)
             .any { it.withAnyManaColor }
     }

@@ -194,6 +194,6 @@ object LifeRedistribution {
             newState = next
             if (event != null) events.add(event)
         }
-        return Step.Done(newState, events)
+        return Step.Done(newState, events.lifeLossCausedBy(progress.effectContext))
     }
 }

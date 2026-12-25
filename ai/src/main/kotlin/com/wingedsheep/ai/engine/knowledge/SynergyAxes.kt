@@ -1449,6 +1449,7 @@ object SynergyAxes {
         is SpellCastPredicate.CouldTargetOther -> true
         is SpellCastPredicate.AnyOf -> predicate.options.isNotEmpty() && predicate.options.all(::requiresTargeting)
         is SpellCastPredicate.CastFromZone, is SpellCastPredicate.CastFromZoneOtherThan,
+        SpellCastPredicate.UsedTeamwork,
         SpellCastPredicate.WasKicked, is SpellCastPredicate.PaidWithManaFromSubtype,
         is SpellCastPredicate.PaidWithManaFromCardType, SpellCastPredicate.PaidWithSnowManaOfItsColors,
         SpellCastPredicate.PaidWithManaFromSource, SpellCastPredicate.IsModal, SpellCastPredicate.HasXInCost,

@@ -376,6 +376,17 @@ class CollectionTest : RulesTest({
         limits("no two with the same power", SelectionRestriction.OnePerPower, creature(2, 1), creature(2, 2))
         limits("up to a total mana value", SelectionRestriction.TotalManaValueAtMost(3), artifact("{2}"), artifact("{2}"))
         limits("up to a total power", SelectionRestriction.TotalPowerAtMost(3), creature(2, 1), creature(2, 2))
+        fact("at least so many card types among them") {
+            val golem = you.hasInGraveyard(creature(1, 1, type = "Artifact Creature — Golem"))
+            val aura = you.hasInGraveyard(enchantment())
+            you.hasInGraveyard(artifact())
+            you.does(Effects.Pipeline {
+                exile(chooseAnyNumber(gather(Zone.GRAVEYARD), restrictions = listOf(SelectionRestriction.DistinctCardTypesAtLeast(3))))
+            })
+            illegal { choose(golem) }
+            choose(golem, aura)
+            you.exile shouldContainExactlyInAnyOrder listOf(golem, aura)
+        }
         fact("one card for each type or color it has, so a card with two can stand next to a card with one") {
             val cards = listOf(you.controls(artifact()), you.controls(creature(1, 1, type = "Artifact Creature — Golem")))
             you.does(Effects.Pipeline {
@@ -422,6 +433,29 @@ class CollectionTest : RulesTest({
             })
             choose(red)
             listOf(red, green).map { it.zone } shouldBe listOf(Zone.EXILE, Zone.LIBRARY)
+        }
+        fact("one of each kind asked for, or none of a kind you don't care for") {
+            val (relic, bear) = you.controls(artifact()) to you.controls(creature(1, 1))
+            you.does(Effects.Pipeline { exile(chooseOnePerCategory(gather(Zone.BATTLEFIELD), listOf(Filter.Artifact, Filter.Creature), optional = true)) })
+            choose()
+            choose(bear)
+            listOf(relic, bear).map { it.zone } shouldBe listOf(Zone.BATTLEFIELD, Zone.EXILE)
+        }
+        fact("a target from among the cards just exiled") {
+            val (old, fresh) = you.hasInExile(creature(1, 1)) to you.hasInGraveyard(creature(1, 1))
+            you.does(Effects.Pipeline {
+                val exiled = moveTracked(gather(Zone.GRAVEYARD, filter = Filter.Creature), CardDestination.ToZone(Zone.EXILE))
+                ifNotEmpty(exiled) {
+                    run(Effects.ReflexiveTrigger(action = Effects.Nothing, optional = false) {
+                        val card = target(TargetFilter(Filter.Creature.inCollection(exiled), zone = Zone.EXILE), optional = true)
+                        effect = Effects.PutOntoBattlefield(card)
+                    })
+                }
+            })
+            illegal { chooseTargets(old) }
+            chooseTargets(fresh)
+            resolve()
+            (old.zone to fresh.zone) shouldBe (Zone.EXILE to Zone.BATTLEFIELD)
         }
     }
 

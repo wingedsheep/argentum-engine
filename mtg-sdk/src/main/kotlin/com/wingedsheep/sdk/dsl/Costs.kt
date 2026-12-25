@@ -734,9 +734,12 @@ object Costs {
         count: Int = 1,
         counterType: CounterType? = null,
         filter: GameObjectFilter = GameObjectFilter.Permanent,
-        exileFilter: GameObjectFilter? = null
+        exileFilter: GameObjectFilter? = null,
+        allowedTypes: Set<CounterType> = emptySet(),
     ): AbilityCost = AbilityCost.Atom(
-        CostAtom.RemoveCounters(counterType, DynamicAmount.Fixed(count), filter, exileFilter = exileFilter)
+        CostAtom.RemoveCounters(
+            counterType, DynamicAmount.Fixed(count), filter, exileFilter = exileFilter, allowedTypes = allowedTypes
+        )
     )
 
     /**
@@ -752,8 +755,11 @@ object Costs {
             counterType: CounterType? = null,
             count: DynamicAmount = DynamicAmount.XValue,
             filter: GameObjectFilter = GameObjectFilter.Permanent,
-            self: Boolean = false
-        ): AbilityCost = AbilityCost.Atom(CostAtom.RemoveCounters(counterType, count, filter, self))
+            self: Boolean = false,
+            singleObject: Boolean = false
+        ): AbilityCost = AbilityCost.Atom(
+            CostAtom.RemoveCounters(counterType, count, filter, self, singleObject = singleObject)
+        )
 
     // =========================================================================
     // Composite Costs
@@ -956,8 +962,11 @@ object Costs {
             count: Int = 1,
             filter: GameObjectFilter = GameObjectFilter.Any,
             fromZone: CostZone = CostZone.GRAVEYARD,
-            topOnly: Boolean = false
-        ): AdditionalCost = AdditionalCost.Atom(CostAtom.ExileFrom(fromZone.toZone(), filter, count, topOnly = topOnly))
+            topOnly: Boolean = false,
+            linkToSource: Boolean = false,
+        ): AdditionalCost = AdditionalCost.Atom(
+            CostAtom.ExileFrom(fromZone.toZone(), filter, count, topOnly = topOnly, linkToSource = linkToSource)
+        )
 
         /**
          * "As an additional cost to cast this spell, put a card an opponent owns from exile into
@@ -1250,8 +1259,11 @@ object Costs {
          */
         fun RemoveXCounters(
             counterType: CounterType? = null,
-            filter: GameObjectFilter = GameObjectFilter.Permanent
-        ): AdditionalCost = AdditionalCost.Atom(CostAtom.RemoveCounters(counterType, DynamicAmount.XValue, filter))
+            filter: GameObjectFilter = GameObjectFilter.Permanent,
+            reductionPerCounter: Int = 0,
+        ): AdditionalCost = AdditionalCost.Atom(
+            CostAtom.RemoveCounters(counterType, DynamicAmount.XValue, filter, reductionPerCounter = reductionPerCounter)
+        )
 
         /**
          * Put [count] [counterType] counters on a [filter] permanent you control — "As an additional

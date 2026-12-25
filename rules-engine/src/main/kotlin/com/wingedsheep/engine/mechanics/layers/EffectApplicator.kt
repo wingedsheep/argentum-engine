@@ -1,23 +1,27 @@
 package com.wingedsheep.engine.mechanics.layers
 
-import com.wingedsheep.engine.legalactions.utils.donorCards
-import com.wingedsheep.engine.mechanics.AbilityPresence
-import com.wingedsheep.engine.state.components.battlefield.entitiesChoice
-import com.wingedsheep.engine.state.components.battlefield.chosenLandType
-import com.wingedsheep.engine.state.components.battlefield.chosenColor
-import com.wingedsheep.engine.state.components.battlefield.chosenCreatureType
 import com.wingedsheep.engine.handlers.ConditionEvaluationContext
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.linkedexile.LinkedExileLookup
-import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.legalactions.utils.donorCards
+import com.wingedsheep.engine.mechanics.AbilityPresence
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
+import com.wingedsheep.engine.state.components.battlefield.chosenCardName
+import com.wingedsheep.engine.state.components.battlefield.chosenColor
+import com.wingedsheep.engine.state.components.battlefield.chosenCreatureType
+import com.wingedsheep.engine.state.components.battlefield.chosenLandType
+import com.wingedsheep.engine.state.components.battlefield.entitiesChoice
+import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.CommanderComponent
+import com.wingedsheep.engine.state.components.identity.CommanderRegistryComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.KeywordCardPool
 import com.wingedsheep.sdk.scripting.KeywordFamily
+import com.wingedsheep.sdk.scripting.ProtectionQualities
 import com.wingedsheep.sdk.scripting.ProtectionSpares
 import com.wingedsheep.sdk.model.EntityId
 
@@ -91,7 +95,15 @@ internal class EffectApplicator(
      * ([addKeyword]) drops the keyword's sparing record.
      */
     private fun addProtection(values: MutableProjectedValues, keyword: String, spares: ProtectionSpares, sourceId: EntityId) {
-        if (spares == ProtectionSpares.NONE) return addKeyword(values, keyword)
+        if (spares == ProtectionSpares.NONE) {
+            // Each protected mana value is a distinct quality. Adding two numeric suffixes
+            // would replace both protections with one from a different mana value.
+            if (keyword !in values.prohibitedKeywords) {
+                values.keywords.add(keyword)
+                values.protectionSpares.remove(keyword)
+            }
+            return
+        }
         val sparing = ProtectionSparing(sourceId, spares)
         if (values.keywords.add(keyword)) values.protectionSpares[keyword] = mutableListOf(sparing)
         else values.protectionSpares[keyword]?.add(sparing)
@@ -136,6 +148,97 @@ internal class EffectApplicator(
                     ConditionEvaluationContext.Projection(grantedBy, granterValues, projectedValues))) return false
         }
         return true
+    }
+
+    private fun grantProtectionFromControlledColors(
+        mod: Modification.GrantProtectionFromControlledColors,
+        effect: ContinuousEffect,
+        state: GameState,
+        projectedValues: Map<EntityId, MutableProjectedValues>,
+        values: MutableProjectedValues,
+    ) {
+        // Protection from the colors of permanents the source's controller controls
+        // (e.g., Pledge of Loyalty). Read the projected controller + projected colors
+        // so color-changing effects (Layer 5) are reflected; colorless permanents add
+        // no color.
+        val sourceController = projectedValues[effect.sourceId]?.controllerId
+            ?: state.getEntity(effect.sourceId)?.get<ControllerComponent>()?.playerId
+        if (sourceController != null) {
+            val colors = mutableSetOf<String>()
+            when (mod.qualities) {
+                ProtectionQualities.PERMANENT_COLORS -> for (other in projectedValues.values) {
+                    if (other.controllerId == sourceController) colors.addAll(other.colors)
+                }
+                ProtectionQualities.MISSING_COMMANDER_COLORS -> {
+                    val commanders = state.getEntity(sourceController)?.get<CommanderRegistryComponent>()?.commanderIds.orEmpty()
+                    val identity = commanders.flatMap { id ->
+                        state.getEntity(id)?.get<CommanderComponent>()?.colorIdentity.orEmpty()
+                    }
+                    // Without a commander the quality is undefined and grants nothing (CR 903.4f).
+                    if (commanders.isNotEmpty()) for (color in com.wingedsheep.sdk.core.Color.entries) {
+                        if (color !in identity) colors.add(color.name)
+                    }
+                }
+                ProtectionQualities.ARTIFACT_MANA_VALUES -> for ((id, other) in projectedValues) {
+                    if (other.controllerId != sourceController || "ARTIFACT" !in other.types) continue
+                    val card = state.getEntity(id)?.get<CardComponent>() ?: continue
+                    val mv = com.wingedsheep.engine.mechanics.ManaValues.of(state, id, card)
+                    addProtection(values, "PROTECTION_FROM_MANAVALUE_EQ_$mv", mod.spares, effect.sourceId)
+                }
+            }
+            // One grant per color, however many permanents share it.
+            for (colorName in colors) {
+                addProtection(values, "PROTECTION_FROM_$colorName", mod.spares, effect.sourceId)
+            }
+        }
+    }
+
+    /** The objects whose keywords a [Modification.GrantKeywordsOfCards] shares. */
+    private fun keywordDonors(
+        cards: KeywordCardPool,
+        effect: ContinuousEffect,
+        state: GameState,
+        projectedValues: Map<EntityId, MutableProjectedValues>,
+    ): List<EntityId> = when (cards) {
+        KeywordCardPool.OPPOSING_CREATURES_WITH_DIFFERENT_NAME -> {
+            val source = projectedValues[effect.sourceId]
+            val controller = source?.controllerId ?: effect.controllerId
+            val name = source?.name ?: state.getEntity(effect.sourceId)?.get<CardComponent>()?.name
+            val opponents = controller?.let(state::getOpponents).orEmpty()
+            state.getBattlefield().filter { id ->
+                val donor = projectedValues[id] ?: return@filter false
+                val donorName = donor.name ?: state.getEntity(id)?.get<CardComponent>()?.name
+                "CREATURE" in donor.types && donor.controllerId in opponents && donorName != name
+            }
+        }
+        KeywordCardPool.CREATURE_CARDS_IN_GRAVEYARDS -> if (
+            // Yixlid Jailer: those cards have no keywords left to share.
+            projectedValues.values.any { it.removesGraveyardAbilitiesAt != null }
+        ) emptyList() else state.turnOrder.flatMap { playerId ->
+            state.getGraveyard(playerId).filter {
+                state.getEntity(it)?.get<CardComponent>()?.typeLine?.isCreature == true
+            }
+        }
+        KeywordCardPool.CREATURE_CARDS_IN_EXILE -> state.turnOrder.flatMap { playerId ->
+            state.getExile(playerId).filter { id ->
+                val card = state.getEntity(id) ?: return@filter false
+                !card.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>() &&
+                    card.get<CardComponent>()?.typeLine?.isCreature == true
+            }
+        }
+        KeywordCardPool.CRAFT_MATERIALS -> state.getEntity(effect.sourceId)
+            ?.get<com.wingedsheep.engine.state.components.battlefield.CraftedFromExiledComponent>()
+            ?.exiledIds.orEmpty().filter { id -> state.turnOrder.any { id in state.getExile(it) } }
+        KeywordCardPool.CARDS_EXILED_WITH_SOURCE ->
+            LinkedExileLookup.exiledCards(state, effect.sourceId)
+        // Soulflayer: the payment record, wherever those cards are now ("was
+        // exiled" is history). "Creature card" is the card's own type line.
+        KeywordCardPool.CREATURE_CARDS_EXILED_WITH_DELVE ->
+            state.getEntity(effect.sourceId)
+                ?.entitiesChoice(com.wingedsheep.sdk.scripting.ChoiceSlot.DELVED_CARDS)
+                ?.entityIds
+                ?.filter { state.getEntity(it)?.get<CardComponent>()?.typeLine?.isCreature == true }
+                .orEmpty()
     }
 
     fun applyEffect(
@@ -228,7 +331,8 @@ internal class EffectApplicator(
                     values.toughness = p
                 }
                 is Modification.SetName -> {
-                    values.name = mod.name
+                    val name = mod.name ?: state.getEntity(effect.sourceId)?.chosenCardName()
+                    if (name != null) values.name = name
                 }
                 is Modification.GrantKeyword -> {
                     addKeyword(values, mod.keyword)
@@ -420,6 +524,9 @@ internal class EffectApplicator(
                 is Modification.ChangeController -> {
                     values.controllerId = mod.newControllerId
                 }
+                is Modification.ChangeControllerToHolder -> {
+                    state.designationHolder(mod.designation)?.let { values.controllerId = it }
+                }
                 is Modification.ChangeControllerToSourceController -> {
                     val sourceController = state.getEntity(effect.sourceId)
                         ?.get<ControllerComponent>()?.playerId
@@ -456,24 +563,8 @@ internal class EffectApplicator(
                         .resolveChosen(mod.scope, state.getEntity(effect.sourceId))
                         ?.let { addOrdinaryProtections(values, com.wingedsheep.engine.mechanics.targeting.ProtectionKeywords.keywordsFor(it)) }
                 }
-                is Modification.GrantProtectionFromControlledColors -> {
-                    // Protection from the colors of permanents the source's controller controls
-                    // (e.g., Pledge of Loyalty). Read the projected controller + projected colors
-                    // so color-changing effects (Layer 5) are reflected; colorless permanents add
-                    // no color.
-                    val sourceController = projectedValues[effect.sourceId]?.controllerId
-                        ?: state.getEntity(effect.sourceId)?.get<ControllerComponent>()?.playerId
-                    if (sourceController != null) {
-                        val colors = mutableSetOf<String>()
-                        for (other in projectedValues.values) {
-                            if (other.controllerId == sourceController) colors.addAll(other.colors)
-                        }
-                        // One grant per color, however many permanents share it.
-                        for (colorName in colors) {
-                            addProtection(values, "PROTECTION_FROM_$colorName", mod.spares, effect.sourceId)
-                        }
-                    }
-                }
+                is Modification.GrantProtectionFromControlledColors ->
+                    grantProtectionFromControlledColors(mod, effect, state, projectedValues, values)
                 is Modification.GrantProtectionFromLinkedExiledCardTypes -> {
                     // Protection from each card type of the cards exiled with the source (Imprint,
                     // CR 702.15 — Mirror Golem). The card-type twin of the controlled-colors branch
@@ -493,44 +584,7 @@ internal class EffectApplicator(
                     // projection entry and nothing on the battlefield can grant it an ability, so
                     // its keywords are its printed ones: the same base keywords and printed
                     // protections the projector starts a permanent from.
-                    val pool: List<EntityId> = when (mod.cards) {
-                        KeywordCardPool.OPPOSING_CREATURES_WITH_DIFFERENT_NAME -> {
-                            val source = projectedValues[effect.sourceId]
-                            val controller = source?.controllerId ?: effect.controllerId
-                            val name = source?.name ?: state.getEntity(effect.sourceId)?.get<CardComponent>()?.name
-                            val opponents = controller?.let(state::getOpponents).orEmpty()
-                            state.getBattlefield().filter { id ->
-                                val donor = projectedValues[id] ?: return@filter false
-                                val donorName = donor.name ?: state.getEntity(id)?.get<CardComponent>()?.name
-                                "CREATURE" in donor.types && donor.controllerId in opponents && donorName != name
-                            }
-                        }
-                        KeywordCardPool.CREATURE_CARDS_IN_GRAVEYARDS -> if (
-                            // Yixlid Jailer: those cards have no keywords left to share.
-                            projectedValues.values.any { it.removesGraveyardAbilitiesAt != null }
-                        ) emptyList() else state.turnOrder.flatMap { playerId ->
-                            state.getGraveyard(playerId).filter {
-                                state.getEntity(it)?.get<CardComponent>()?.typeLine?.isCreature == true
-                            }
-                        }
-                        KeywordCardPool.CREATURE_CARDS_IN_EXILE -> state.turnOrder.flatMap { playerId ->
-                            state.getExile(playerId).filter { id ->
-                                val card = state.getEntity(id) ?: return@filter false
-                                !card.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>() &&
-                                    card.get<CardComponent>()?.typeLine?.isCreature == true
-                            }
-                        }
-                        KeywordCardPool.CARDS_EXILED_WITH_SOURCE ->
-                            LinkedExileLookup.exiledCards(state, effect.sourceId)
-                        // Soulflayer: the payment record, wherever those cards are now ("was
-                        // exiled" is history). "Creature card" is the card's own type line.
-                        KeywordCardPool.CREATURE_CARDS_EXILED_WITH_DELVE ->
-                            state.getEntity(effect.sourceId)
-                                ?.entitiesChoice(com.wingedsheep.sdk.scripting.ChoiceSlot.DELVED_CARDS)
-                                ?.entityIds
-                                ?.filter { state.getEntity(it)?.get<CardComponent>()?.typeLine?.isCreature == true }
-                                .orEmpty()
-                    }
+                    val pool = keywordDonors(mod.cards, effect, state, projectedValues)
                     val landwalk = KeywordFamily.LANDWALK in mod.families
                     val hexproof = KeywordFamily.HEXPROOF in mod.families
                     for (cardId in pool) {
@@ -569,7 +623,11 @@ internal class EffectApplicator(
                     }
                 }
                 is Modification.CanAttackAsThoughHasty -> {
-                    values.canAttackAsThoughHasty = true
+                    if (mod.defendingPlayers == com.wingedsheep.sdk.scripting.references.Player.EachOpponent) {
+                        projectedValues[effect.sourceId]?.controllerId?.let { controller ->
+                            values.hastyAttackDefenders = values.hastyAttackDefenders + state.getOpponents(controller)
+                        }
+                    } else values.canAttackAsThoughHasty = true
                 }
                 is Modification.SetCantAttack -> {
                     if (!com.wingedsheep.engine.mechanics.optout.StaticEffectOptOuts.ignored(

@@ -104,7 +104,7 @@ fun EntitySnapshot.copiableContainer(): ComponentContainer? {
 fun captureCopiableSnapshot(
     state: com.wingedsheep.engine.state.GameState,
     entityId: com.wingedsheep.sdk.model.EntityId,
-    registry: CardRegistry,
+    registry: CardRegistry? = null,
 ): EntitySnapshot? {
     val container = state.getEntity(entityId) ?: return null
     val card = container.copiableCardComponent() ?: return null

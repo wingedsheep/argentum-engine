@@ -214,7 +214,11 @@ class FrozenBaselineTest : FunSpec({
          * `", alternativeCostSource=null"` stripped from the recorded action text, this branch
          * reproduces the previous golden `960509d9af202f90` exactly. Seat 1 still wins on turn 20
          * at life -8 / 16.
+         *
+         * Re-blessed 2026-12-24 for a second foretell price adding CastSpell.useOtherFixedCost.
+         * Removing only the 14 occurrences of ", useOtherFixedCost=false" reproduces the
+         * upstream hash d131a15f3535d0b5. Seat 1 still wins on turn 20 at life -8 / 16.
          */
-        private const val GOLDEN_HASH = "d131a15f3535d0b5"
+        private const val GOLDEN_HASH = "d22304c425ac1700"
     }
 }

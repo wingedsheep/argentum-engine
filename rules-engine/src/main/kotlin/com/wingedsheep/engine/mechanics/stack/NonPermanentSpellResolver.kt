@@ -686,12 +686,24 @@ internal class NonPermanentSpellResolver(
         // Add counters granted by AfterResolveDestinationComponent (e.g., Goliath Daydreamer's dream counter).
         if (destinationZone == Zone.EXILE && exileAfterResolveComp != null && exileAfterResolveComp.withCounters.isNotEmpty()) {
             newState = applyExileCounters(newState, spellId, exileAfterResolveComp.withCounters, events)
+            if (destination.exiledRiderFollows && exileAfterResolveComp.grantSuspend) {
+                newState = newState.markSuspended(spellId)
+            }
         }
 
         // "Exile that spell instead of putting it into your graveyard as it resolves. If you do, …"
         // (MarkSpellExileOnResolveEffect): the follow-up applies only once the card is in exile.
         if (destinationZone == Zone.EXILE && destination.exiledRiderFollows) {
             when (exileAfterResolveComp?.exiledRider) {
+                com.wingedsheep.sdk.scripting.effects.ExiledSpellRider.LINK_TO_SOURCE -> {
+                    val source = exileAfterResolveComp.linkedExileSource
+                    if (source != null && source.entityId in newState.getBattlefield() &&
+                        newState.objectRef(source.entityId) == source
+                    ) {
+                        newState = com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
+                            .linkExiledToSource(newState, spellId, source.entityId)
+                    }
+                }
                 // Lilah, Undefeated Slickshot: "If you do, it becomes plotted."
                 com.wingedsheep.sdk.scripting.effects.ExiledSpellRider.BECOMES_PLOTTED ->
                     newState = SpellZoneMoves.applyPlottedToExiledCard(

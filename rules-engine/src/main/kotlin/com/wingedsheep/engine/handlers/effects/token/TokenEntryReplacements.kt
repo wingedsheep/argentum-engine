@@ -126,7 +126,7 @@ object TokenEntryReplacements {
         val grantedRiotCount = RiotSynthesis.grantedRiotInstanceCount(
             state, tokenId, cardRegistry, predicateEvaluator
         )
-        val syntheticRiotChoice = if (grantedRiotCount > 0) RiotSynthesis.RIOT_CHOICE else null
+        val syntheticRiotChoice = if (grantedRiotCount > 0) RiotSynthesis.grantedChoice(state, tokenId, cardRegistry, predicateEvaluator, grantedRiotCount) else null
         val readAheadChoice = ReadAheadSynthesis.grantedChoice(state, tokenId, cardDef, cardRegistry, predicateEvaluator)
         val firstChoice = (printedChoices + listOfNotNull(syntheticRiotChoice, readAheadChoice))
             .sortedBy { it.choiceType.ordinal }

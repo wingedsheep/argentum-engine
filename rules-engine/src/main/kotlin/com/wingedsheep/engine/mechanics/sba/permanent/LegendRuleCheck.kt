@@ -61,7 +61,8 @@ class LegendRuleCheck(
             // has lost all abilities: a face-down Spider-Verse exempts nothing.
             if (projected.hasLostAllAbilities(permId)) continue
             val cardDef = state.faceUpCardDefinition(permId, cardRegistry) ?: continue
-            for (ability in cardDef.script.staticAbilities) {
+            val added = state.getEntity(permId)?.get<CardComponent>()?.copyStaticAbilities.orEmpty()
+            for (ability in cardDef.script.staticAbilities + added) {
                 activeExemption(state, ability, permId, playerId)?.let { filters.add(it.filter) }
             }
         }

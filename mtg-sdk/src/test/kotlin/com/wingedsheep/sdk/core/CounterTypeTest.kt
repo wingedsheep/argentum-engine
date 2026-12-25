@@ -92,6 +92,23 @@ class CounterTypeTest : DescribeSpec({
             CounterType.EYEBALL.printed shouldBe "eyeball"
             CounterType.BRIBERY.printed shouldBe "bribery"
             CounterType.DESPAIR.printed shouldBe "despair"
+            CounterType.STORY.printed shouldBe "story"
+            CounterType.RALLY.printed shouldBe "rally"
+            CounterType.COMPONENT.printed shouldBe "component"
+            CounterType.TAKEOVER.printed shouldBe "takeover"
+            CounterType.DUTY.printed shouldBe "duty"
+            CounterType.DESCENT.printed shouldBe "descent"
+            CounterType.ROPE.printed shouldBe "rope"
+            CounterType.CELL.printed shouldBe "cell"
+            CounterType.SAURIAN.printed shouldBe "saurian"
+            CounterType.CONTRACT.printed shouldBe "contract"
+            CounterType.ODOR.printed shouldBe "odor"
+            CounterType.BLESSING.printed shouldBe "blessing"
+            CounterType.EVERYTHING.printed shouldBe "everything"
+            CounterType.RIBBON.printed shouldBe "ribbon"
+            CounterType.AEGIS.printed shouldBe "aegis"
+            CounterType.CONTESTED.printed shouldBe "contested"
+            CounterType.NECRODERMIS.printed shouldBe "necrodermis"
         }
     }
 
@@ -178,7 +195,14 @@ class CounterTypeTest : DescribeSpec({
             CounterType.SHELL, CounterType.MINING,
             CounterType.INFECTION, CounterType.WAGE, CounterType.MINUS_TWO_MINUS_ONE,
             CounterType.ECHO, CounterType.VORTEX, CounterType.FUNGUS,
-            CounterType.CURRENCY, CounterType.POLYP, CounterType.ORE, CounterType.ARROWHEAD)
+            CounterType.CURRENCY, CounterType.POLYP, CounterType.ORE, CounterType.ARROWHEAD,
+            CounterType.STORY, CounterType.RALLY, CounterType.COMPONENT,
+            CounterType.TAKEOVER, CounterType.DUTY, CounterType.DESCENT,
+            CounterType.ROPE, CounterType.CELL, CounterType.SAURIAN,
+            CounterType.CONTRACT, CounterType.ODOR, CounterType.BLESSING,
+            CounterType.EVERYTHING, CounterType.RIBBON,
+            CounterType.AEGIS, CounterType.CONTESTED, CounterType.NECRODERMIS,
+        )
 
         /** The values of the retired `object Counters` string constants, verbatim. */
         val LEGACY_SPELLINGS: Map<CounterType, String> = mapOf(

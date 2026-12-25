@@ -115,8 +115,8 @@ data class PhaseOutEffect(
 /**
  * Phase a target permanent out **indefinitely**, linked to the effect's source: it stays phased
  * out (it does not phase in at its controller's untap step) until the source leaves the
- * battlefield, at which point a [PhaseInLinkedToSourceEffect] on the source's leaves trigger phases
- * it back in. The structural analogue of `ExileUntilLeavesEffect`, but with phasing (Oubliette).
+ * battlefield, and phases in immediately then, without using the stack. The structural analogue of
+ * [MoveUntilSourceLeavesEffect], but with phasing (Oubliette, Out of Time).
  *
  * @property tapOnPhaseIn Tap the permanent when it phases back in (Oubliette: "Tap that creature as
  *   it phases in this way").
@@ -125,7 +125,12 @@ data class PhaseOutEffect(
 @Serializable
 data class PhaseOutUntilLeavesEffect(
     val target: EffectTarget = EffectTarget.ContextTarget(0),
-    val tapOnPhaseIn: Boolean = false
+    val tapOnPhaseIn: Boolean = false,
+    /**
+     * The source prints its own "when this … leaves the battlefield, that permanent phases in"
+     * ([PhaseInLinkedToSourceEffect]), so the permanent waits for that ability to resolve (The Pandorica).
+     */
+    val returnsByAbility: Boolean = false
 ) : Effect {
     override val description: String = buildString {
         append("${target.description} phases out until this leaves the battlefield")
@@ -135,8 +140,8 @@ data class PhaseOutUntilLeavesEffect(
 
 /**
  * Phase in every permanent that was phased out "until source leaves" by the effect's source
- * (matched on the stored source link). Paired with [PhaseOutUntilLeavesEffect] on the source's
- * leaves-battlefield trigger (Oubliette).
+ * (matched on the stored source link). For a source that prints this as an ability of its own, paired
+ * with [PhaseOutUntilLeavesEffect.returnsByAbility] (The Pandorica).
  */
 @SerialName("PhaseInLinkedToSource")
 @Serializable

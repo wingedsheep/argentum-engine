@@ -62,6 +62,12 @@ internal class CombatDamageManager(
 ) {
     private val predicateEvaluator = zones.predicateEvaluator
 
+    /** [captureLastKnown] plus whether the source was goaded, which takes the card registry to answer. */
+    private fun captureDamageSource(state: GameState, sourceId: EntityId) = captureLastKnown(state, sourceId).copy(
+        wasGoaded = state.projectedState.isCreature(sourceId) &&
+            GoadRules(state, cardRegistry, predicateEvaluator).isGoaded(sourceId)
+    )
+
     /**
      * Calculate and apply combat damage.
      *
@@ -987,7 +993,10 @@ internal class CombatDamageManager(
             }
         }
         // Combat damage counts toward "sources you controlled dealt damage this turn" too.
-        newState = DamageUtils.trackDamageSourceForController(newState, sourceId, amount = effectiveAmount)
+        newState = DamageUtils.trackDamageSourceForController(
+            newState, sourceId, amount = effectiveAmount,
+            creatureHitPlayerInCombat = newState.projectedState.isCreature(sourceId)
+        )
         newState = trackProwlDamageTypes(newState, sourceId, effectiveAmount, sourceProjected)
         // "Since your last turn" (Marchesa, Resolute Monarch) outlives this turn's marker.
         newState = newState.copy(
@@ -1004,7 +1013,7 @@ internal class CombatDamageManager(
         events.add(DamageDealtEvent(sourceId, targetId, effectiveAmount, true,
             sourceName = sourceName, targetName = "Player", targetIsPlayer = true,
             sourceAttachmentIds = attachmentIdsOf(state, sourceId),
-            sourceLastKnown = captureLastKnown(state, sourceId)))
+            sourceLastKnown = captureDamageSource(state, sourceId)))
         if (!hasInfect) events.add(LifeChangedEvent(targetId, currentLife, newLife, LifeChangeReason.DAMAGE, firstLoss))
 
         // Commander damage (CR 903.10a)
@@ -1110,7 +1119,7 @@ internal class CombatDamageManager(
                 .copy(damageSources = damagedBySourcesOf(newState, targetId)),
             excessAmount = excess,
             sourceAttachmentIds = attachmentIdsOf(state, sourceId),
-            sourceLastKnown = captureLastKnown(state, sourceId)))
+            sourceLastKnown = captureDamageSource(state, sourceId)))
         // Loyalty and defense alike: damage *removes* counters (CR 120.3c / 120.3h), so the ordinary
         // counters-removed event is emitted and "whenever one or more loyalty counters are removed"
         // (Chandra, Fire Artisan) sees it. [SimultaneousDamage.coalesceCounterRemovals] merges one recipient's removals
@@ -1256,7 +1265,7 @@ internal class CombatDamageManager(
                 sourceName = sourceName, targetName = targetName, targetIsPlayer = false, targetWasFaceDown = targetIsFaceDown,
                 targetLastKnown = captureLastKnown(newState, targetId), excessAmount = excess,
                 sourceAttachmentIds = attachmentIdsOf(newState, sourceId),
-                sourceLastKnown = captureLastKnown(newState, sourceId)))
+                sourceLastKnown = captureDamageSource(newState, sourceId)))
         }
 
         return newState

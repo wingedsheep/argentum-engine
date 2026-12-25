@@ -2,6 +2,7 @@ package com.wingedsheep.sdk.dsl
 
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
@@ -140,6 +141,10 @@ value class SubtypeGroupsSlot(val key: String)
 @JvmInline
 value class StringListSlot(val key: String)
 
+/** Match only objects in the collection captured in [slot]. */
+fun GameObjectFilter.inCollection(slot: CollectionSlot): GameObjectFilter =
+    withStatePredicate(com.wingedsheep.sdk.scripting.predicates.StatePredicate.InStoredCollection(slot.key))
+
 /** Match objects with a subtype in the list stored in [slot]. */
 fun GameObjectFilter.withSubtypeInStoredList(slot: StringListSlot): GameObjectFilter = withSubtypeInStoredList(slot.key)
 
@@ -180,6 +185,10 @@ fun GameObjectFilter.withoutSubtypeFromVariable(slot: ChosenSlot): GameObjectFil
 /** Match objects sharing a subtype with every group in [slot] ([PipelineBuilder.gatherSubtypes]). */
 fun GameObjectFilter.withSubtypeInEachStoredGroup(slot: SubtypeGroupsSlot): GameObjectFilter =
     withSubtypeInEachStoredGroup(slot.key)
+
+/** Shares no creature type with any object whose types were gathered into [slot] (Everything Comes to Dust). */
+fun GameObjectFilter.sharingNoSubtypeWithStoredGroups(slot: SubtypeGroupsSlot): GameObjectFilter =
+    sharingNoSubtypeWithStoredGroups(slot.key)
 
 /** Selected + remainder pair returned by the `*Split` selection verbs. */
 data class SelectionSlots(val selected: CollectionSlot, val remainder: CollectionSlot)
@@ -879,14 +888,15 @@ class PipelineBuilder private constructor(private val shared: Shared) {
      * per-category edict ("sacrifices an artifact creature and a nonartifact creature").
      * [distinctPicks] makes each permanent answer only one category and forces as many picks as the
      * board allows — the overlapping-category edict ("sacrifices an artifact, a creature, an
-     * enchantment, a land, and a planeswalker", Release).
+     * enchantment, a land, and a planeswalker", Release). [optional] makes each pick "up to one".
      */
     fun chooseOnePerCategory(
         from: CollectionSlot,
         categories: List<GameObjectFilter>,
         name: String? = null,
         purpose: CategoryPickPurpose = CategoryPickPurpose.KEEP,
-        distinctPicks: Boolean = false
+        distinctPicks: Boolean = false,
+        optional: Boolean = false
     ): CollectionSlot {
         val slot = CollectionSlot(slotKey(if (purpose == CategoryPickPurpose.KEEP) "kept" else "picked", nextIndex(), name))
         steps += ChooseOnePerCategoryEffect(
@@ -894,7 +904,8 @@ class PipelineBuilder private constructor(private val shared: Shared) {
             categories = categories,
             storeAs = slot.key,
             purpose = purpose,
-            distinctPicks = distinctPicks
+            distinctPicks = distinctPicks,
+            optional = optional
         )
         return slot
     }
@@ -1051,7 +1062,8 @@ class PipelineBuilder private constructor(private val shared: Shared) {
      * [pool] = [CardNamePool.NONLAND], "choose a nonland card name"; with [chooser] =
      * [Chooser.TargetPlayer], "target player chooses a card name" (Petra Sphinx). With
      * [recordOnSource], the name is also recorded durably on the source permanent for a later
-     * resolution to read through `namedFromChosenComponent()` (Medomai's Prophecy).
+     * resolution to read through `namedFromChosenComponent()` (Medomai's Prophecy). [sourceSlot]
+     * records it under that slot instead, so one permanent can remember several names (Day of the Moon).
      */
     fun chooseCardName(
         prompt: String? = null,
@@ -1059,10 +1071,11 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         pool: CardNamePool = CardNamePool.ANY,
         chooser: Chooser = Chooser.Controller,
         recordOnSource: Boolean = false,
-        name: String? = null
+        name: String? = null,
+        sourceSlot: ChoiceSlot? = null,
     ): ChosenSlot {
         val slot = ChosenSlot(slotKey("cardName", nextIndex(), name))
-        steps += Effects.ChooseCardName(slot.key, prompt, excludeBasicLandNames, pool, chooser, recordOnSource)
+        steps += Effects.ChooseCardName(slot.key, prompt, excludeBasicLandNames, pool, chooser, recordOnSource, sourceSlot)
         return slot
     }
 
@@ -1261,7 +1274,9 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         auraHostFilter: GameObjectFilter? = null,
         attackDefender: EnteringAttackDefender = EnteringAttackDefender.JOIN_SOURCE,
         entersWith: EntersWithCharacteristics? = null,
-        storeMovedAs: CollectionSlot? = null
+        storeMovedAs: CollectionSlot? = null,
+        attackedPlayer: EffectTarget? = null,
+        tappedIf: GameObjectFilter? = null
     ) {
         nextIndex()
         steps += MoveCollectionEffect(
@@ -1284,8 +1299,17 @@ class PipelineBuilder private constructor(private val shared: Shared) {
             attachTo = attachTo,
             auraHostFilter = auraHostFilter,
             attackDefender = attackDefender,
+            attackedPlayer = attackedPlayer,
+            tappedIf = tappedIf,
             entersWith = entersWith
         )
+    }
+
+    /** Goad [target] and record it for "each creature goaded this way". */
+    fun goad(target: EffectTarget, name: String? = null): CollectionSlot {
+        val slot = CollectionSlot(slotKey("goaded", nextIndex(), name))
+        steps += com.wingedsheep.sdk.scripting.effects.GoadEffect(target, storeGoadedAs = slot.key)
+        return slot
     }
 
     /**
@@ -1313,7 +1337,8 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         auraHostFilter: GameObjectFilter? = null,
         entersWith: EntersWithCharacteristics? = null,
         name: String? = null,
-        attackDefender: EnteringAttackDefender = EnteringAttackDefender.JOIN_SOURCE
+        attackDefender: EnteringAttackDefender = EnteringAttackDefender.JOIN_SOURCE,
+        attackedPlayer: EffectTarget? = null
     ): CollectionSlot {
         // Reserve this step's output. The move itself advances the index once.
         val slot = CollectionSlot(slotKey("moved", shared.stepIndex, name))
@@ -1324,7 +1349,7 @@ class PipelineBuilder private constructor(private val shared: Shared) {
             underOwnersControl = underOwnersControl, addCounterType = addCounterType,
             markEnteredViaSourceAbility = markEnteredViaSourceAbility, filter = filter,
             attachTo = attachTo, auraHostFilter = auraHostFilter, attackDefender = attackDefender,
-            entersWith = entersWith, storeMovedAs = slot
+            entersWith = entersWith, storeMovedAs = slot, attackedPlayer = attackedPlayer
         )
         return slot
     }
@@ -1341,8 +1366,13 @@ class PipelineBuilder private constructor(private val shared: Shared) {
      * Discard the cards in [from] ([MoveType.Discard]) — they go to their owner's graveyard and
      * fire discard triggers. [player] names whose hand they leave ("that player discards …").
      */
-    fun discard(from: CollectionSlot, player: Player = Player.You) =
+    fun discard(from: CollectionSlot, player: Player = Player.You) {
+        val selection = steps.lastOrNull() as? SelectFromCollectionEffect
+        if (selection?.storeSelected == from.key && selection.selection is SelectionMode.Random) {
+            steps[steps.lastIndex] = selection.copy(randomDiscard = true)
+        }
         move(from, CardDestination.ToZone(Zone.GRAVEYARD, player), moveType = MoveType.Discard)
+    }
 
     /**
      * Soulbond-pair the creature in [from] with the pipeline's source (CR 702.95a). An empty
@@ -1509,6 +1539,36 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         name: String?,
         block: PipelineBuilder.() -> CollectionSlot
     ): CollectionSlot = collectPlayers(players, name) { listOf(block()) }.single()
+
+    /**
+     * For each player, the spell or ability's controller may choose a different permanent.
+     * Return two parallel collections, omitting players for whom nothing was chosen. No
+     * permanent changes zones or taps while the choices are being made.
+     */
+    fun chooseOnePerPlayer(
+        players: Player, candidates: CollectionSlot, prompt: String
+    ): Pair<CollectionSlot, CollectionSlot> {
+        val selected = CollectionSlot(slotKey("chosen", nextIndex(), null))
+        val paired = CollectionSlot(slotKey("players", nextIndex(), null))
+        val inner = PipelineBuilder(shared)
+        val choice = inner.chooseUpTo(
+            1, inner.exclude(candidates, selected), chooser = Chooser.SourceController,
+            prompt = prompt, useTargetingUI = true
+        )
+        val player = inner.storePlayer(onlyIf = inner.whenMatches(choice))
+        steps += ForEachEffect(
+            IterationSpace.Players(players, readsCollections = listOf(candidates.key, selected.key)),
+            inner.asBody("chooseOnePerPlayer"),
+            mapOf(choice.key to selected.key, player.key to paired.key)
+        )
+        return selected to paired
+    }
+
+    /** Bind each chosen permanent and its associated player to an independent reflexive trigger. */
+    fun forEachPair(objects: CollectionSlot, players: CollectionSlot, effect: Effect) {
+        nextIndex()
+        steps += ForEachEffect(IterationSpace.Collection(objects.key, players.key), effect)
+    }
 
     /** As for players, with each matching permanent bound to [EffectTarget.IterationEntity]. */
     fun collectFrom(group: GroupFilter, block: PipelineBuilder.() -> CollectionSlot): CollectionSlot =
@@ -1818,6 +1878,67 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         return slots
     }
 
+    /** Public object vote, returning every object with the most votes. */
+    fun vote(from: CollectionSlot): CollectionSlot = runStoringCollection { Effects.Vote(from, it) }
+
+    /** Every ballot, including repeated votes for the same object. */
+    fun secretVote(from: CollectionSlot, excludeVoter: Boolean = false): CollectionSlot =
+        runStoringCollection { Effects.SecretVote(from, it, excludeVoter) }
+
+    /** Call to the Void. Each player chooses from each nonempty group before anyone reveals. */
+    fun secretlyChooseControlledAndOther(from: CollectionSlot): CollectionSlot =
+        runStoringCollection { output ->
+            Effects.SecretChoice(
+                com.wingedsheep.sdk.scripting.effects.SecretChoice.Entity(
+                    from.key, optional = false, storeChosen = output, onePerControlGroup = true,
+                )
+            )
+        }
+
+    /**
+     * "Each opponent secretly chooses A or B, then the choices are revealed." Returns one collection
+     * per choice holding the players who chose it. This isn't a vote; see [secretVote] for one.
+     */
+    fun opponentsSecretlyChoose(vararg choices: String): List<CollectionSlot> {
+        val slots = choices.map { CollectionSlot(slotKey("choosers", nextIndex(), null)) }
+        steps += Effects.SecretChoice(
+            com.wingedsheep.sdk.scripting.effects.SecretChoice.Word(
+                choices.toList(), slots.zip(choices).associate { (slot, choice) -> slot.key to choice }
+            ),
+            participants = listOf(Player.EachOpponent),
+        )
+        return slots
+    }
+
+    /** One collection per choice containing everyone who voted for it, once per vote. */
+    fun secretVote(vararg choices: String): List<CollectionSlot> {
+        val slots = choices.map { CollectionSlot(slotKey("voters", nextIndex(), null)) }
+        steps += Effects.SecretVote(choices.toList(), slots.zip(choices).associate { (slot, choice) -> slot.key to choice })
+        return slots
+    }
+
+    /**
+     * Roll two dice as one event and let the controller choose which result to use first.
+     * Both branches see the same pair of kept results, even with additional dice.
+     */
+    fun rollTwoAndChoose(
+        sides: Int,
+        first: String,
+        second: String,
+        payoff: (DynamicAmount, DynamicAmount) -> Effect,
+    ) {
+        val a = NumberSlot(slotKey("die", nextIndex(), null))
+        val b = NumberSlot(slotKey("die", nextIndex(), null))
+        steps += Effects.RollDice(
+            count = DynamicAmount.Fixed(2), sides = sides, storeResultsAs = listOf(a.key, b.key)
+        )
+        fun choice(x: NumberSlot, y: NumberSlot) = com.wingedsheep.sdk.scripting.effects.EffectChoice(
+            label = "$first {number:${x.key}}, $second {number:${y.key}}",
+            effect = payoff(x.amount, y.amount)
+        )
+        steps += Effects.ChooseAction(listOf(choice(a, b), choice(b, a)))
+    }
+
     /**
      * Roll one batch and return a numeric handle to its *result* — the sum of every kept die's
      * natural result plus [modifier] (CR 706.2), summed over every roller when [player] names
@@ -1830,9 +1951,12 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         sides: Int = 6,
         player: EffectTarget = EffectTarget.Controller,
         modifier: DynamicAmount = DynamicAmount.Fixed(0),
+        keepHighestOnly: Boolean = false,
     ): NumberSlot {
         val slot = NumberSlot(slotKey("diceResult", nextIndex(), null))
-        steps += Effects.RollDice(count, sides, player, modifier = modifier, storeTotalAs = slot.key)
+        steps += Effects.RollDice(
+            count, sides, player, modifier = modifier, storeTotalAs = slot.key, keepHighestOnly = keepHighestOnly
+        )
         return slot
     }
 

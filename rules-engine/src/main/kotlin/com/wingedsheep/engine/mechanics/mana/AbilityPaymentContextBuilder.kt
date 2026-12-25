@@ -33,6 +33,7 @@ internal fun buildAbilityPaymentContext(
     projected: ProjectedState,
     sourceId: EntityId,
     ability: com.wingedsheep.sdk.scripting.ActivatedAbility?,
+    payerId: EntityId,
 ): SpellPaymentContext {
     // Built for every activated ability of every permanent on each enumeration, and the projection
     // nearly always agrees with the card, so the sets are only copied when it adds something.
@@ -44,7 +45,12 @@ internal fun buildAbilityPaymentContext(
     val projectedSubtypes = projected.getSubtypes(sourceId)
     val subtypes = if (printedSubtypes.containsAll(projectedSubtypes)) printedSubtypes else printedSubtypes + projectedSubtypes
     val manaCost = ability?.cost?.extractManaCost()
+    // A grant can survive a change of control. Only its original beneficiary has the permission.
+    val substitute = if (ability == null) null else projected.getBaseState().grantedActivatedAbilities
+        .firstOrNull { it.entityId == sourceId && it.ability.id == ability.id && it.controllerId == payerId }
+        ?.substituteColor
     return SpellPaymentContext(
+        substituteColor = substitute,
         isAbilityActivation = true,
         abilitySourceCardTypes = cardTypes,
         isAbilitySourceOnBattlefield = sourceId in projected.getBaseState().getBattlefield(),
@@ -52,6 +58,7 @@ internal fun buildAbilityPaymentContext(
         isAbilitySourceColorless = projected.colorsOf(sourceId).isEmpty(),
         subtypes = subtypes,
         isEquipAbilityActivation = ability?.isEquipAbility == true,
+        isPowerUpActivation = ability?.isPowerUp == true,
         isClassLevelUpActivation = ability?.effect is com.wingedsheep.sdk.scripting.effects.LevelUpClassEffect,
         hasXInCost = manaCost?.hasX == true,
         costSymbols = manaCost?.symbols?.toSet().orEmpty(),

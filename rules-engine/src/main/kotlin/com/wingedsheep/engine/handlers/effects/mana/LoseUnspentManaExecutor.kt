@@ -1,13 +1,15 @@
 package com.wingedsheep.engine.handlers.effects.mana
 
-import com.wingedsheep.engine.registry.CardRegistry
-import com.wingedsheep.engine.core.emptyingManaConversions
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.ManaAddedEvent
 import com.wingedsheep.engine.core.ManaPoolChangedEvent
+import com.wingedsheep.engine.core.applyManaLoss
+import com.wingedsheep.engine.core.emptyingManaConversions
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
+import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
@@ -15,7 +17,10 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.scripting.effects.LoseUnspentManaEffect
 import kotlin.reflect.KClass
 
-class LoseUnspentManaExecutor(private val cardRegistry: CardRegistry) : EffectExecutor<LoseUnspentManaEffect> {
+class LoseUnspentManaExecutor(
+    private val cardRegistry: CardRegistry,
+    private val predicates: PredicateEvaluator = PredicateEvaluator(cardRegistry),
+) : EffectExecutor<LoseUnspentManaEffect> {
     override val effectType: KClass<LoseUnspentManaEffect> = LoseUnspentManaEffect::class
 
     override fun execute(state: GameState, effect: LoseUnspentManaEffect, context: EffectContext): EffectResult {
@@ -48,6 +53,8 @@ class LoseUnspentManaExecutor(private val cardRegistry: CardRegistry) : EffectEx
             events.add(ManaPoolChangedEvent(playerId))
         }
 
+        // Apply the loss before adding transferred mana, even if the recipient also lost mana.
+        if (lost.total > 0) newState = applyManaLoss(state, newState, cardRegistry, predicates, events)
         val recipientId = effect.transferTo?.let { context.resolvePlayerTargets(it, newState).firstOrNull() }
         if (recipientId != null && lost.total > 0) {
             val recipientPool = newState.getEntity(recipientId)?.get<ManaPoolComponent>() ?: ManaPoolComponent()

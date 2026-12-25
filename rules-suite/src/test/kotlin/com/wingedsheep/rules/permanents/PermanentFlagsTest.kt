@@ -107,6 +107,11 @@ class PermanentFlagsTest : RulesTest({
             advanceTo(Step.POSTCOMBAT_MAIN)
             you.activates(fresh)
         }
+        rule("122.1d", "stays stunned, as its stun counter can't be removed") {
+            val (paralysed, stunned) = listOf(flagged(AbilityFlag.CANT_REMOVE_STUN_COUNTERS), bear).map { you.controls(it, tapped = true).withCounters(CounterType.STUN, 1) }
+            for (it in listOf(paralysed, stunned)) repeat(2) { _ -> you.does(it) { t -> Effects.Untap(t) } }
+            listOf(paralysed, stunned).map { it.isTapped to it.counters(CounterType.STUN) } shouldBe listOf(true to 1, false to 0)
+        }
     }
 
     section("Can't") {
@@ -158,6 +163,33 @@ class PermanentFlagsTest : RulesTest({
             illegal { you.takes { CrewVehicle(it, vehicle.id, listOf(landlubber.id)) } }
             you.takes { CrewVehicle(it, vehicle.id, listOf(you.controls(bear).id)) }
         }
+        rule("101.2", "be sacrificed, for a cost or otherwise") {
+            val idol = you.controls(flagged(AbilityFlag.CANT_BE_SACRIFICED))
+            val altar = you.controls(artifact { activatedAbility { cost = Costs.Sacrifice(Filter.Creature); effect = gainLife() } })
+            illegal { you.activates(altar) { copy(costPayment = costs(sacrificing = listOf(idol))) } }
+            you.does(Effects.SacrificeOwn(Filter.Creature))
+            idol.onBattlefield shouldBe true
+        }
+        rule("101.2", "be sacrificed by its controller's own triggered abilities, though a spell may") {
+            val clone = you.controls(flagged(AbilityFlag.CANT_BE_SACRIFICED_BY_OWN_TRIGGERS))
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.you.gainsLife(); effect = Effects.SacrificeOwn(Filter.Creature) } })
+            you.does(gainLife())
+            resolve()
+            clone.onBattlefield shouldBe true
+            you.does(Effects.SacrificeOwn(Filter.Creature))
+            clone.onBattlefield shouldBe false
+        }
+        rule("101.2", "be exiled by its controller's own triggered abilities, though an opponent's may") {
+            fun banisher() = enchantment { triggeredAbility { trigger = Triggers.you.gainsLife(); val it = target(TargetFilter.Creature); effect = Effects.Exile(it) } }
+            val clone = you.controls(flagged(AbilityFlag.CANT_BE_EXILED_BY_OWN_TRIGGERS))
+            for ((seat, zone) in listOf(you to Zone.BATTLEFIELD, opponent to Zone.EXILE)) {
+                seat.controls(banisher())
+                seat.does(gainLife())
+                if (decision != null) chooseTargets(clone)
+                resolve()
+                clone.zone shouldBe zone
+            }
+        }
     }
 
     section("Keeps") {
@@ -181,6 +213,13 @@ class PermanentFlagsTest : RulesTest({
             val offered = you.legalActions.filterIsInstance<ActivateAbility>().single { it.sourceId == vultures.id }
             you.takes { offered }
             vultures.inGraveyard shouldBe true
+        }
+        fact("its controller drawing from the bottom of their library") {
+            you.controls(flagged(AbilityFlag.DRAW_FROM_BOTTOM))
+            val drawn = listOf(you, opponent).associateWith { listOf(it.library.first(), it.library.last()) }
+            for (seat in listOf(you, opponent)) seat.does(Effects.DrawCards(1))
+            drawn.getValue(you).map { it.zone } shouldBe listOf(Zone.LIBRARY, Zone.HAND)
+            drawn.getValue(opponent).map { it.zone } shouldBe listOf(Zone.HAND, Zone.LIBRARY)
         }
     }
 })

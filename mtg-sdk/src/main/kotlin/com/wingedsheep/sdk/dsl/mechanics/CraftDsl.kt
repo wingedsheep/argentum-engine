@@ -41,12 +41,13 @@ fun CardBuilder.craft(
     cost: String,
     materialDescription: String? = null,
     minCount: Int = 1,
-    maxCount: Int? = null
+    maxCount: Int? = null,
+    sharedCardType: Boolean = false,
 ) {
     require(minCount > 0 && (maxCount == null || maxCount >= minCount)) {
         "Craft requires a positive minimum and a maximum at least as large as the minimum."
     }
-    addCraft(cost, AbilityCost.Craft(filter, minCount, maxCount), materialDescription)
+    addCraft(cost, AbilityCost.Craft(filter, minCount, maxCount, sharedCardType = sharedCardType), materialDescription)
 }
 
 /** Craft with exactly [count] matching materials. Omit the count for the one-or-more form. */

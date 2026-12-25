@@ -30,6 +30,7 @@ class RemoveCountersExecutor(
             ?: return EffectResult.error(state, "No valid target for counter removal")
 
         val counterType = effect.counterType
+        if (!state.projectedState.canRemoveCounters(targetId, counterType)) return EffectResult.success(state, emptyList())
 
         val current = state.getEntity(targetId)?.get<CountersComponent>() ?: CountersComponent()
 

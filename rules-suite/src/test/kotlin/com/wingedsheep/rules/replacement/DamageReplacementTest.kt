@@ -91,6 +91,19 @@ class DamageReplacementTest : RulesTest({
             you.resolves(damageSpell(1), thirdPlayer)
             (opponent.life to thirdPlayer.life) shouldBe (18 to 19)
         }
+        rule("109.5", "a creature you made strong against your opponents isn't against you", players = 3) {
+            val (one, other) = List(2) { opponent.controls(creature(2, 2)) }
+            for (creature in listOf(one, other)) you.does(creature) {
+                Effects.GrantReplacementEffect(
+                    DoubleDamage(appliesTo = DamageEvent(recipient = Recipient.Opponent, source = Filter.Creature.sourceItself(), damageType = DamageType.Combat), multiplier = 3),
+                    it, Duration.UntilYourNextTurn, yours = true,
+                )
+            }
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            attackEach(one to you, other to thirdPlayer)
+            combatDamage()
+            (you.life to thirdPlayer.life) shouldBe (18 to 14)
+        }
     }
 
     section("Somewhere else") {

@@ -54,7 +54,18 @@ object RiotSynthesis {
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator,
     ): Int = grantedKeywordInstanceCount(state, entityId, Keyword.RIOT, cardRegistry, predicateEvaluator) +
-        spellGrantedRiotCount(state, entityId)
+        spellGrantedRiotCount(state, entityId) +
+        grantedKeywordInstanceCount(state, entityId, Keyword.UNLEASH, cardRegistry, predicateEvaluator)
+
+    /** Unleash and riot share the per-instance entry prompt. Ask all riot choices first. */
+    fun grantedChoice(
+        state: GameState, entityId: EntityId, registry: CardRegistry, predicates: PredicateEvaluator, remaining: Int
+    ): EntersWithChoice {
+        val unleash = grantedKeywordInstanceCount(state, entityId, Keyword.UNLEASH, registry, predicates)
+        return if (remaining <= unleash) EntersWithChoice(
+            choiceType = ChoiceType.MODE, modeOptions = com.wingedsheep.sdk.dsl.UNLEASH_MODE_OPTIONS,
+        ) else RIOT_CHOICE
+    }
 
     /** Riot instances frozen onto [entityId] while it was a spell on the stack (zero for a permanent). */
     private fun spellGrantedRiotCount(state: GameState, entityId: EntityId): Int =

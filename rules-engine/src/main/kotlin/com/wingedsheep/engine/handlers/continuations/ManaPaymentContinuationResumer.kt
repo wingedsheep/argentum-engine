@@ -26,6 +26,10 @@ import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.state.components.stack.TargetsComponent
 import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.scripting.effects.AddCountersEffect
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.CounterDestination
@@ -78,7 +82,8 @@ class ManaPaymentContinuationResumer(
             val strategy = if (response.autoPay) PaymentStrategy.AutoPay
                 else PaymentStrategy.Explicit(response.selectedSources)
             return services.castSpellHandler.executeWithLockedManaCost(state.withPriority(player),
-                cast.copy(paymentStrategy = strategy), continuation.lockedCastCost, continuation.lockedAdditionalCosts)
+                cast.copy(paymentStrategy = strategy), continuation.lockedCastCost, continuation.lockedAdditionalCosts,
+                continuation.assist?.let { assistPayment(services, it, cast.cardId) })
         }
         val decision = services.manaSolver.findAvailableManaSources(state, player, continuation.paymentContext)
             .filter { it.entityId !in continuation.excludedSources && it.tapPermanentsSubCost == null &&
@@ -93,7 +98,8 @@ class ManaPaymentContinuationResumer(
         if (!floated.paid) return ExecutionResult.error(state, "Selected sources cannot pay the announced cost")
         val current = floated.state.withPriority(player)
         val result = when (val action = continuation.action) {
-            is CastSpell -> services.castSpellHandler.executeWithLockedManaCost(current, action, continuation.lockedCastCost, continuation.lockedAdditionalCosts)
+            is CastSpell -> services.castSpellHandler.executeWithLockedManaCost(current, action, continuation.lockedCastCost,
+                continuation.lockedAdditionalCosts, continuation.assist?.let { assistPayment(services, it, action.cardId) })
             is ActivateAbility -> com.wingedsheep.engine.handlers.actions.ability.ActivateAbilityHandler.create(services).executeWithLockedCost(current, action,
                 continuation.lockedAbilityCost ?: return ExecutionResult.error(state, "Missing locked ability cost"), continuation.lockedAbilityX)
             else -> return ExecutionResult.error(state, "Unsupported mana-payment action")
@@ -484,7 +490,10 @@ class ManaPaymentContinuationResumer(
             state, continuation.filter.youControl(), PredicateContext(controllerId = continuation.payingPlayerId),
             predicateEvaluator = predicateEvaluator
         ).toSet()
-        val selectedPermanents = response.selectedCards.filter { it in valid }
+        val selectedPermanents = response.selectedCards.filter {
+            it in valid && (continuation.blightAmount == null ||
+                state.projectedState.canReceiveCounters(it, CounterType.MINUS_ONE_MINUS_ONE))
+        }
 
         // Declined / underpaid → counter the spell.
         if (selectedPermanents.size < continuation.count) {
@@ -492,6 +501,29 @@ class ManaPaymentContinuationResumer(
                 state, continuation.spellEntityId, exileOrGraveyard(continuation.exileOnCounter),
                 continuation.controllerId ?: continuation.payingPlayerId, checkForMore
             )
+        }
+
+        continuation.blightAmount?.let { amount ->
+            val context = EffectContext(
+                sourceId = continuation.wardSourceId,
+                controllerId = continuation.payingPlayerId,
+                targets = listOf(ChosenTarget.Permanent(selectedPermanents.first()))
+            )
+            val placement = services.effectExecutorRegistry.execute(
+                state, AddCountersEffect(CounterType.MINUS_ONE_MINUS_ONE, amount, EffectTarget.ContextTarget(0)), context
+            ).toExecutionResult()
+            if (placement.error != null) return placement
+            if (placement.outcome is Outcome.Paused) {
+                // As for a counter part below: a pause would carry no unpaid parts with it.
+                if (continuation.remainingWardParts.isEmpty()) return placement
+                return ExecutionResult.error(state, "Ward blight paused with unpaid ward cost components remaining")
+            }
+            return chargeNextWardPartOrNull(
+                placement.newState, placement.events.toList(),
+                continuation.remainingWardParts, continuation.spellEntityId,
+                continuation.payingPlayerId, continuation.wardSourceId, continuation.controllerId,
+                checkForMore
+            ) ?: checkForMore(placement.newState, placement.events)
         }
 
         // Paid — sacrifice the chosen permanents and let the spell resolve.
@@ -1370,7 +1402,7 @@ class ManaPaymentContinuationResumer(
         val ceiling = services.manaSolver.getAvailableManaCount(state, playerId, spellContext = paymentContext) - additionalManaCost.cmc
         if (additionalManaCost.isEmpty()) return ceiling.coerceAtLeast(0)
         var x = ceiling
-        while (x > 0 && !services.manaSolver.canPay(state, playerId, additionalManaCost + genericMana(x), allowPhyrexianLife = false, spellContext = paymentContext)) x--
+        while (x > 0 && !services.manaSolver.canPay(state, playerId, additionalManaCost.withXAs(x) + genericMana(x), allowPhyrexianLife = false, spellContext = paymentContext)) x--
         return x.coerceAtLeast(0)
     }
 
@@ -1384,7 +1416,7 @@ class ManaPaymentContinuationResumer(
         chosenX: Int,
         checkForMore: CheckForMore
     ): ExecutionResult {
-        val xCost = genericMana(chosenX) + continuation.additionalManaCost
+        val xCost = genericMana(chosenX) + continuation.additionalManaCost.withXAs(chosenX)
         if (xCost.isEmpty()) return runMayPayXEffect(state, continuation, 0, emptyList(), checkForMore)
 
         // Auto-tap sources for the payment

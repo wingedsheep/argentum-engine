@@ -43,6 +43,8 @@ class GoadRules(
         return if (fromStatics.isEmpty()) designated else designated + fromStatics
     }
 
+    fun isGoaded(creatureId: EntityId): Boolean = goadersOf(creatureId).isNotEmpty()
+
     /**
      * One entry per "attacks a player other than X if able" requirement on [creatureId], naming X:
      * each goader (CR 701.15b–c), the controller of each [MustAttackDefender.PlayerOtherThanYou]

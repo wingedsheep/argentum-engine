@@ -54,6 +54,41 @@
     ]
 }
 
+// Angler Turtle
+{
+    "name": "Angler Turtle",
+    "manaCost": "{5}{U}{U}",
+    "typeLine": "Creature — Turtle",
+    "oracleText": "Hexproof\nCreatures your opponents control attack each combat if able.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 7
+    },
+    "keywords": [
+        "HEXPROOF"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "MustAttack",
+                "filter": {
+                    "baseFilter": "creature ctrl:opponent"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "70769",
+        "rarity": "RARE",
+        "artist": "Alex Konstad",
+        "flavorText": "It is ancient, immense, and irresistible.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/2/f23899be-5551-4690-ac29-8f382484c227.jpg?1783933917"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Goblin Goliath
 {
     "name": "Goblin Goliath",
@@ -177,6 +212,71 @@
     ]
 }
 
+// Inspired Sphinx
+{
+    "name": "Inspired Sphinx",
+    "manaCost": "{5}{U}{U}",
+    "typeLine": "Creature — Sphinx",
+    "oracleText": "Flying\nWhen this creature enters, draw cards equal to the number of opponents you have.\n{3}{U}: Create a 1/1 colorless Thopter artifact creature token with flying.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Inspired Sphinx:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "DrawCards",
+                    "count": "PlayerCount"
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Inspired Sphinx:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{3}{U}"
+                    }
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [],
+                    "creatureTypes": [
+                        "Thopter"
+                    ],
+                    "keywords": [
+                        "FLYING"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/b/f/bfd6132f-c96b-4ce0-ac4d-c46356afc767.jpg?1789735223",
+                    "artifactToken": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "70779",
+        "rarity": "MYTHIC",
+        "artist": "Jesper Ejsing",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/3/03056f18-96a4-49d6-bc94-147f11ad6ae7.jpg?1783933916"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Path of Ancestry
 {
     "name": "Path of Ancestry",
@@ -239,4 +339,109 @@
         ]
     },
     "colorIdentityOverride": []
+}
+
+// Rampaging Brontodon
+{
+    "name": "Rampaging Brontodon",
+    "manaCost": "{5}{G}{G}",
+    "typeLine": "Creature — Dinosaur",
+    "oracleText": "Trample\nWhenever this creature attacks, it gets +1/+1 until end of turn for each land you control.",
+    "creatureStats": {
+        "power": 7,
+        "toughness": 7
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Rampaging Brontodon:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "land"
+                    },
+                    "toughnessModifier": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "land"
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "70775",
+        "rarity": "RARE",
+        "artist": "Lars Grant-West",
+        "flavorText": "Not even the tallest tree stands a chance against the underside of a dinosaur's foot.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/3/8331fe9f-751e-4947-88de-d0aaae2895d6.jpg?1783933917"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Rot Hulk
+{
+    "name": "Rot Hulk",
+    "manaCost": "{5}{B}{B}",
+    "typeLine": "Creature — Zombie",
+    "oracleText": "Menace\nWhen this creature enters, return up to X target Zombie cards from your graveyard to the battlefield, where X is the number of opponents you have.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "MENACE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Rot Hulk:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": "IterationSpace.Targets",
+                    "body": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "ContextTarget",
+                            "index": 0
+                        },
+                        "destination": "Battlefield",
+                        "fromZone": "Graveyard"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "optional": true,
+                    "filter": {
+                        "baseFilter": "Zombie own:you",
+                        "zone": "Graveyard"
+                    },
+                    "id": "t0",
+                    "dynamicMaxCount": "PlayerCount"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "70781",
+        "rarity": "MYTHIC",
+        "artist": "Grzegorz Rutkowski",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/5/959dfb38-c584-402f-9e92-87745b0683e6.jpg?1783933915"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
 }

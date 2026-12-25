@@ -1191,8 +1191,11 @@ sealed interface CostReductionSource {
 data class ModifySpecialActionCost(
     val action: SpecialActionKind,
     val modification: CostModification,
+    /** Only the first such action its controller takes in a turn, even if this enters mid-turn. */
+    val firstEachTurn: Boolean = false,
 ) : StaticAbility {
     override val description: String = buildString {
+        if (firstEachTurn) append("The first time each turn, ")
         append(action.costPhrase)
         val verb = if (action == SpecialActionKind.UNLOCK_DOOR) "cost" else "costs"
         append(
@@ -1330,8 +1333,9 @@ data class ReduceActivatedAbilityCost(
     val firstEachTurn: Boolean = false
 ) : StaticAbility {
     init {
-        require(!(firstEachTurn && reach != ActivatedAbilityReach.MATCHING_PERMANENTS)) {
-            "firstEachTurn counts activations of permanents; use the MATCHING_PERMANENTS reach"
+        require(!firstEachTurn || reach == ActivatedAbilityReach.MATCHING_PERMANENTS ||
+            (reach == ActivatedAbilityReach.ACTIVATED_BY_YOU && targeting != null)) {
+            "firstEachTurn requires a permanent source filter or an activation targeting a matching permanent"
         }
     }
 
@@ -1341,7 +1345,9 @@ data class ReduceActivatedAbilityCost(
             onceOnlyKind != null -> "${onceOnlyKind.displayName} abilities"
             else -> "activated abilities"
         }
-        if (firstEachTurn) {
+        if (firstEachTurn && reach == ActivatedAbilityReach.ACTIVATED_BY_YOU) {
+            append("The first activated ability you activate each turn")
+        } else if (firstEachTurn) {
             val noun = filter.baseFilter.description
             val article = if (noun.firstOrNull()?.lowercaseChar() in setOf('a', 'e', 'i', 'o', 'u')) "an" else "a"
             append("The first activated ability of $article $noun you activate each turn")

@@ -50,11 +50,16 @@ object SpliceCasts {
 
     /**
      * Whether a spell with [spellSubtypes] carries the "[quality]" a splice ability splices onto
-     * (CR 702.47a) — in practice always Arcane. Compared on the subtype's string value so it matches
-     * however the card's type line spelled it.
+     * (CR 702.47a). A null subtype stands for "instant or sorcery". Match named subtypes
+     * regardless of capitalization on the type line.
      */
-    fun qualityMatches(splice: KeywordAbility.Splice, spellSubtypes: Collection<String>): Boolean =
-        spellSubtypes.any { it.equals(splice.onto.value, ignoreCase = true) }
+    fun qualityMatches(
+        splice: KeywordAbility.Splice,
+        spellSubtypes: Collection<String>,
+        instantOrSorcery: Boolean = false
+    ): Boolean = splice.onto?.let { subtype ->
+        spellSubtypes.any { it.equals(subtype.value, ignoreCase = true) }
+    } ?: instantOrSorcery
 
     /**
      * Cards in [playerId]'s hand that could be revealed and spliced onto a spell with
@@ -70,15 +75,16 @@ object SpliceCasts {
         castCardId: EntityId,
         spellSubtypes: Collection<String>,
         cardRegistry: CardRegistry,
+        instantOrSorcery: Boolean = false,
     ): List<SpliceCandidate> {
-        if (spellSubtypes.isEmpty()) return emptyList()
+        if (spellSubtypes.isEmpty() && !instantOrSorcery) return emptyList()
         return state.getZone(ZoneKey(playerId, Zone.HAND))
             .filter { it != castCardId }
             .mapNotNull { cardId ->
                 val name = state.getEntity(cardId)?.get<CardComponent>()?.name ?: return@mapNotNull null
                 val cardDef = cardRegistry.getCard(name) ?: return@mapNotNull null
                 val splice = printedSplice(cardDef) ?: return@mapNotNull null
-                if (!qualityMatches(splice, spellSubtypes)) return@mapNotNull null
+                if (!qualityMatches(splice, spellSubtypes, instantOrSorcery)) return@mapNotNull null
                 SpliceCandidate(cardId = cardId, name = name, definition = cardDef, splice = splice)
             }
     }

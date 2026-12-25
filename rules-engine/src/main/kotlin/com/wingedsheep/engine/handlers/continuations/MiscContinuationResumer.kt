@@ -279,17 +279,16 @@ class MiscContinuationResumer(
         val kind = continuation.counterKinds.getOrNull(response.optionIndex)
             ?: return ExecutionResult.error(state, "Invalid counter kind index: ${response.optionIndex}")
 
-        val addEffect = com.wingedsheep.sdk.scripting.effects.AddCountersEffect(
-            counterType = kind,
-            count = continuation.count,
-            target = com.wingedsheep.sdk.scripting.targets.EffectTarget.SpecificEntity(continuation.recipientId)
-        )
         val addContext = EffectContext(
             sourceId = continuation.sourceId,
             objectReferences = continuation.objectReferences,
             controllerId = continuation.controllerId,
         )
-        val result = services.effectExecutorRegistry.execute(state, addEffect, addContext).toExecutionResult()
+        val result = com.wingedsheep.engine.handlers.effects.permanent.counters.AddCountersOfChosenKindExecutor(
+            services.predicateEvaluator
+        ).placeChosenKind(
+            state, continuation.recipients, kind, continuation.count, continuation.onlyIfMissing, addContext
+        ).toExecutionResult()
         if (result.outcome is Outcome.Paused) return result
 
         return checkForMore(result.state, result.events.toList())

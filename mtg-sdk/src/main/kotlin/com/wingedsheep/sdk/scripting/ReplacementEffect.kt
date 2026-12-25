@@ -463,8 +463,9 @@ data class ReplaceTokenCreationWithToken(
     init {
         require(tokens.isNotEmpty()) { "ReplaceTokenCreationWithToken needs at least one substitute token" }
         tokens.forEach { token ->
-            require(token is com.wingedsheep.sdk.scripting.effects.CreateTokenEffect) {
-                "ReplaceTokenCreationWithToken.tokens must be CreateTokenEffects (Effects.CreateToken), was ${token::class.simpleName}"
+            require(token is com.wingedsheep.sdk.scripting.effects.CreateTokenEffect ||
+                token is com.wingedsheep.sdk.scripting.effects.CreatePredefinedTokenEffect) {
+                "Expected a creature or predefined token template, was ${token::class.simpleName}"
             }
         }
     }
@@ -476,7 +477,7 @@ data class ReplaceTokenCreationWithToken(
         append("If ${appliesTo.description}, ")
         if (optional) append("you may instead create ")
         append(tokens.joinToString(" or ") {
-            "that many " + tokenNounPhrase(it as com.wingedsheep.sdk.scripting.effects.CreateTokenEffect)
+            "that many " + tokenNounPhrase(it)
         })
         if (!optional) append(" are created instead")
     }
@@ -490,6 +491,12 @@ data class ReplaceTokenCreationWithToken(
     }
 
     companion object {
+        fun tokenNounPhrase(effect: Effect): String = when (effect) {
+            is com.wingedsheep.sdk.scripting.effects.CreatePredefinedTokenEffect -> "${effect.tokenType} tokens"
+            is com.wingedsheep.sdk.scripting.effects.CreateTokenEffect -> tokenNounPhrase(effect)
+            else -> error("Unsupported substitute token")
+        }
+
         /** "5/5 red Dragon creature tokens with flying" — the plural noun phrase of [effect]. */
         fun tokenNounPhrase(effect: com.wingedsheep.sdk.scripting.effects.CreateTokenEffect): String = buildString {
             append("${effect.power}/${effect.toughness} ")
@@ -729,12 +736,16 @@ data class RedirectZoneChange(
     val reveal: Boolean = false,
     val requiredCause: ZoneChangeCause = ZoneChangeCause.Any,
     override val optional: Boolean = false,
-    val counters: Map<CounterType, Int> = emptyMap()
+    val counters: Map<CounterType, Int> = emptyMap(),
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    override val restrictions: List<Condition> = emptyList(),
 ) : ReplacementEffect {
     init {
         require(counters.isEmpty() || (selfOnly && !optional && newDestination == Zone.BATTLEFIELD)) {
             "RedirectZoneChange.counters needs a mandatory selfOnly redirect to Zone.BATTLEFIELD"
         }
+        require(restrictions.isEmpty() || (selfOnly && !optional && (appliesTo as? EventPattern.ZoneChangeEvent)?.to == Zone.BATTLEFIELD))
         require(!optional || (selfOnly && !linkToSource &&
             (appliesTo as? EventPattern.ZoneChangeEvent)?.from == Zone.BATTLEFIELD)) {
             "An optional RedirectZoneChange must be selfOnly, apply to a departure from the battlefield " +
@@ -772,10 +783,10 @@ data class RedirectZoneChange(
         }
     }
 
-    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
-        val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        return if (newAppliesTo !== appliesTo) copy(appliesTo = newAppliesTo) else this
-    }
+    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect =
+        rewriteMatch(appliesTo, replacer) { event, conditions ->
+            copy(appliesTo = event, restrictions = conditions)
+        }
 }
 
 /** The [ZonePlacement]s a [RedirectZoneChange] into a library reads. */
@@ -1020,13 +1031,16 @@ data class EntersUntapped(
     override val appliesTo: EventPattern = EventPattern.ZoneChangeEvent(
         filter = GameObjectFilter.Any,
         to = Zone.BATTLEFIELD
-    )
+    ),
+    val condition: Condition? = null,
 ) : ReplacementEffect {
     override val description: String = "If ${appliesTo.description}, it enters untapped"
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        return if (newAppliesTo !== appliesTo) copy(appliesTo = newAppliesTo) else this
+        val newCondition = condition?.applyTextReplacement(replacer)
+        return if (newAppliesTo === appliesTo && newCondition === condition) this
+        else copy(appliesTo = newAppliesTo, condition = newCondition)
     }
 }
 
@@ -1232,6 +1246,8 @@ data class EntersWithDynamicCounters(
     val counterType: CounterType = CounterType.PLUS_ONE_PLUS_ONE,
     val count: DynamicAmount,
     val otherOnly: Boolean = false,
+    /** When set, roll [count] dice of this size and place counters equal to their total. */
+    val rollSides: Int? = null,
     override val appliesTo: EventPattern = EventPattern.ZoneChangeEvent(
         filter = GameObjectFilter.Creature.youControl(),
         to = Zone.BATTLEFIELD
@@ -1261,9 +1277,18 @@ data class EntersRemovingCounters(
     override val appliesTo: EventPattern = EventPattern.ZoneChangeEvent(
         filter = GameObjectFilter.Any, to = Zone.BATTLEFIELD
     ),
+    val chosenOnly: Boolean = false,
+    val multiplier: Int = 1,
 ) : ReplacementEffect {
-    override val description: String = "As this enters, remove all counters from all ${filter.description}. " +
-        "It enters with a ${counterType.printed} counter for each counter removed this way."
+    init { require(multiplier > 0) }
+
+    override val description: String = buildString {
+        append("As this enters, remove all counters from ")
+        append(if (chosenOnly) "the chosen permanents" else "all ${filter.description}")
+        append(". It enters with $multiplier ${counterType.printed} ")
+        append(if (multiplier == 1) "counter" else "counters")
+        append(" for each counter removed this way.")
+    }
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect =
         copy(filter = filter.applyTextReplacement(replacer), appliesTo = appliesTo.applyTextReplacement(replacer))
@@ -2534,6 +2559,7 @@ data class ModifyLifeLoss(
 @Serializable
 data class LifeLossFloor(
     val floor: Int = 1,
+    val dynamicFloor: com.wingedsheep.sdk.scripting.values.DynamicAmount? = null,
     override val restrictions: List<Condition> = emptyList(),
     override val appliesTo: EventPattern = EventPattern.LifeLossEvent()
 ) : ReplacementEffect {
@@ -2548,10 +2574,12 @@ data class LifeLossFloor(
         append(" life total to less than $floor reduces it to $floor instead")
     }
 
-    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect =
-        rewriteMatch(appliesTo, replacer) { event, conditions ->
-            copy(appliesTo = event, restrictions = conditions)
+    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
+        val newFloor = dynamicFloor?.applyTextReplacement(replacer)
+        return rewriteMatch(appliesTo, replacer, payloadChanged = newFloor !== dynamicFloor) { event, conditions ->
+            copy(dynamicFloor = newFloor, appliesTo = event, restrictions = conditions)
         }
+    }
 }
 
 /**
@@ -3424,6 +3452,8 @@ data class EntersWithChoice(
      * choose it enters under its usual controller. Only [ChoiceType.OPPONENT] honours it.
      */
     val chosenOpponentControls: Boolean = false,
+    /** Select zero or more matching permanents during the entry choice. */
+    val anyNumber: Boolean = false,
     /**
      * When true, the same choice is also made **as the permanent is turned face up** — "As this
      * creature enters or is turned face up, it becomes your choice of 5/1 or 1/5" (Aquamorph Entity).
@@ -3443,6 +3473,7 @@ data class EntersWithChoice(
         require(choiceType == ChoiceType.CREATURE_ON_BATTLEFIELD || (permanentFilter == null && !mayChooseNothing && then == null)) {
             "permanentFilter, mayChooseNothing and then apply only to ChoiceType.CREATURE_ON_BATTLEFIELD"
         }
+        require(!anyNumber || (choiceType == ChoiceType.CREATURE_ON_BATTLEFIELD && mayChooseNothing))
         require(!atRandom || (choiceType == ChoiceType.NUMBER && minValue <= maxValue && chooser == Player.You)) {
             "atRandom applies only to ChoiceType.NUMBER with minValue <= maxValue and no chooser"
         }
@@ -3492,6 +3523,8 @@ data class EntersWithChoice(
         }
         ChoiceType.CREATURE_ON_BATTLEFIELD -> if (permanentFilter == null && !mayChooseNothing) {
             "As this creature enters, choose another creature you control"
+        } else if (anyNumber) {
+            "As this permanent enters, choose any number of matching permanents"
         } else {
             val verb = if (mayChooseNothing) "you may choose" else "choose"
             val what = permanentFilter?.let { "${it.indefiniteArticle} ${it.description}" }

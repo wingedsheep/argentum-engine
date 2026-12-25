@@ -303,6 +303,54 @@ class StackEffectsTest : RulesTest({
             repeat(6) { if (decision != null) { if (decision is YesNoDecision) no() else choose(hoplite) } else if (stackSize > 0) resolveTop() }
             hoplite.stats shouldBe (3 to 3)
         }
+        rule("707.10", "all your spells, or all your abilities, but not the other") {
+            fun copying(spells: Boolean) = Effects.Pipeline {
+                val mine = gather(CardSource.FromZone(Zone.STACK, Player.You, stackSpells = spells))
+                run(Effects.ForEachInCollection(mine, Effects.CopyTargetSpellOrAbility(EffectTarget.IterationEntity)))
+            }
+            for ((spells, gained) in listOf(true to 21, false to 12)) {
+                val before = you.life
+                you.casts(spell(gainLife(10)))
+                you.activates(you.controls(fountain()))
+                // What resolves is still on the stack (CR 608.2n), so each is copied by the other sort of object.
+                if (spells) you.activates(you.controls(artifact { activatedAbility { cost = Costs.Free; effect = copying(true) } }))
+                else you.casts(spell(copying(false)))
+                resolve()
+                you.life - before shouldBe gained
+            }
+        }
+        rule("608.2n", "all your other abilities leaves out the one copying them, though it is still on the stack") {
+            val before = you.life
+            you.activates(you.controls(fountain()))
+            you.activates(you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.Pipeline {
+                        val others = gather(CardSource.FromZone(Zone.STACK, Player.You, stackSpells = false, excludeResolving = true))
+                        run(Effects.ForEachInCollection(others, Effects.CopyTargetSpellOrAbility(EffectTarget.IterationEntity)))
+                    }
+                }
+            }))
+            resolveTop()
+            stackSize shouldBe 2
+            resolve()
+            you.life - before shouldBe 2
+        }
+        fact("only for something another player controls", players = 3) {
+            val (first, second) = List(2) { opponent.controls(creature(0, 9)) }
+            val third = thirdPlayer.controls(creature(0, 9))
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.you.casts(Filter.Instant)
+                    effect = Effects.CopyForChosenOtherPossibleTarget(creatures, differentController = true)
+                }
+            })
+            you.casts(damageSpell(2), first)
+            resolveTop()
+            if (decision != null) { illegal { choose(second) }; choose(third) }
+            resolve()
+            listOf(first, second, third).map { it.damage } shouldBe listOf(2, 0, 2)
+        }
     }
 
     section("Retargeting") {
@@ -364,6 +412,30 @@ class StackEffectsTest : RulesTest({
             you.does(gain) { Effects.MarkSpellExileWithCounters(it, CounterType.TIME, 2) }
             gain.zone shouldBe Zone.EXILE
             gain.counters(CounterType.TIME) shouldBe 2
+        }
+        rule("702.62a", "exiled with time counters and suspend, so it is cast again") {
+            val gain = you.casts(spell(gainLife()))
+            you.does(gain) { Effects.MarkSpellExileWithCounters(it, CounterType.TIME, 1, grantSuspend = true) }
+            (gain.zone to you.life) shouldBe (Zone.EXILE to 21)
+            advanceToDecision()
+            yes()
+            resolve()
+            you.life shouldBe 22
+        }
+        rule("107.3", "its X becomes another number, whatever was paid") {
+            val spell = instant("{X}") { effect = Effects.GainLife(DynamicAmounts.xValue()) }
+            val fountain = artifact { activatedAbility { cost = Costs.Mana("{X}"); effect = Effects.GainLife(DynamicAmounts.xValue()) } }
+            for ((change, gained) in listOf(Effects.SetSpellX(5) to 5, Effects.DoubleSpellX() to 6)) {
+                val magus = you.controls(enchantment {
+                    triggeredAbility { trigger = Triggers.or(Triggers.you.casts(anything.hasXInManaCost()), Triggers.you.activatesAbility(requireXInCost = true)); effect = change }
+                })
+                val before = you.life
+                you.resolves(spell, x = 3)
+                you.activates(you.controls(fountain), x = 3, paying = "{3}")
+                resolve()
+                you.life - before shouldBe 2 * gained
+                you.does(magus) { Effects.Destroy(it) }
+            }
         }
     }
 

@@ -1057,9 +1057,10 @@ class ModalAndCloneContinuationResumer(
                 }
                 // An empty pick is an optional choice declined ("you may choose", Scheming Fence) —
                 // the minimum the decision allowed — so the permanent enters with nothing chosen.
-                val chosenCreatureId = response.selectedCards.firstOrNull()
-                if (chosenCreatureId == null) state else state.updateEntity(spellId) { c ->
-                    c.withCastChoice(ChoiceSlot.CREATURE, ChoiceValue.EntityChoice(chosenCreatureId, state.objectRef(chosenCreatureId)?.generation))
+                if (response.selectedCards.isEmpty()) state else state.updateEntity(spellId) { c ->
+                    c.withCastChoice(ChoiceSlot.CREATURE,
+                        com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements
+                            .permanentChoice(state, response.selectedCards))
                 }
             }
             com.wingedsheep.sdk.scripting.ChoiceType.MODE -> {
@@ -1160,7 +1161,9 @@ class ModalAndCloneContinuationResumer(
                 if (cc != null) {
                     val repause = services.stackResolver.pauseForEntersWithChoice(
                         newState, spellId, controllerId, ownerId, cc,
-                        com.wingedsheep.engine.mechanics.RiotSynthesis.RIOT_CHOICE,
+                        com.wingedsheep.engine.mechanics.RiotSynthesis.grantedChoice(
+                            newState, spellId, services.cardRegistry, services.predicateEvaluator, continuation.syntheticRiotRemaining
+                        ),
                         syntheticRiot = true,
                         syntheticRiotRemaining = continuation.syntheticRiotRemaining - 1
                     )
@@ -1209,7 +1212,9 @@ class ModalAndCloneContinuationResumer(
             if (grantedRiot > 0) {
                 val pause = services.stackResolver.pauseForEntersWithChoice(
                     newState, spellId, controllerId, ownerId, cardComponent,
-                    com.wingedsheep.engine.mechanics.RiotSynthesis.RIOT_CHOICE,
+                    com.wingedsheep.engine.mechanics.RiotSynthesis.grantedChoice(
+                            newState, spellId, services.cardRegistry, services.predicateEvaluator, grantedRiot
+                        ),
                     syntheticRiot = true,
                     syntheticRiotRemaining = grantedRiot - 1
                 )
@@ -1323,7 +1328,9 @@ class ModalAndCloneContinuationResumer(
                     val repause = com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements
                         .pauseForEntersWithChoice(
                             newState, entityId, continuation.controllerId, cc,
-                            com.wingedsheep.engine.mechanics.RiotSynthesis.RIOT_CHOICE,
+                            com.wingedsheep.engine.mechanics.RiotSynthesis.grantedChoice(
+                            newState, entityId, services.cardRegistry, services.predicateEvaluator, continuation.syntheticRiotRemaining
+                        ),
                             continuation.fromZone,
                             carryEvents = syntheticRiotEvents,
                             syntheticRiot = true,
@@ -2111,13 +2118,11 @@ class ModalAndCloneContinuationResumer(
             else it.copy(programOrigin = com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter.startedBy(com.wingedsheep.sdk.scripting.effects.ChooseActionEffect::class))
         }
 
-        val result = services.effectExecutorRegistry.execute(state, chosenEffect, context).toExecutionResult()
-
-        return if (result.outcome is Outcome.Paused) {
-            result
-        } else {
-            checkForMore(result.state, result.events.toList())
-        }
+        val result = services.effectExecutorRegistry.execute(state, chosenEffect, context)
+        // A chosen branch may produce a collection for an enclosing loop or later step.
+        // Hand it on just as the automatic single-option path does.
+        if (result.outcome is Outcome.Paused) return result.toExecutionResult()
+        return checkForMore(result.stateWithOutputsHandedOn(), result.events.toList())
     }
 
 }

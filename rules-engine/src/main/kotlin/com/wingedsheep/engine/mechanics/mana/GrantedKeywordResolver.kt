@@ -28,6 +28,8 @@ import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 class GrantedKeywordResolver(
     private val cardRegistry: CardRegistry
 ) {
+    private val predicateEvaluator by lazy { com.wingedsheep.engine.handlers.PredicateEvaluator(cardRegistry) }
+
     /**
      * Does [cardDef], if cast by [playerId] in [state], effectively have [keyword]?
      *
@@ -48,6 +50,24 @@ class GrantedKeywordResolver(
     ): Boolean {
         if (cardDef.keywords.contains(keyword)) return true
         return findGrant(state, playerId, cardDef, keyword, spellId) != null
+    }
+
+    /** A granted blitz cost is the spell's own mana cost. */
+    fun blitz(
+        state: GameState, playerId: EntityId, cardDef: CardDefinition, spellId: EntityId
+    ): KeywordAbility.Blitz? {
+        cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Blitz>().firstOrNull()?.let { return it }
+        if (!cardDef.typeLine.isCreature || findGrant(state, playerId, cardDef, Keyword.BLITZ, spellId) == null) return null
+        return KeywordAbility.Blitz(cardDef.manaCost)
+    }
+
+    fun replicateCost(
+        state: GameState, playerId: EntityId, cardDef: CardDefinition, spellId: EntityId
+    ): String? {
+        val source = findGrant(state, playerId, cardDef, Keyword.REPLICATE, spellId) ?: return null
+        val grant = state.getEntity(source)?.faceUpCardDefinition(cardRegistry)?.script?.staticAbilities
+            ?.filterIsInstance<GrantKeywordToOwnSpells>()?.firstOrNull { it.keyword == Keyword.REPLICATE }
+        return grant?.keywordCost?.toString() ?: grant?.keywordParameter?.let { "{$it}" } ?: cardDef.manaCost.toString()
     }
 
     /**
@@ -78,23 +98,25 @@ class GrantedKeywordResolver(
     }
 
     /**
-     * Find the first battlefield source that grants [keyword] to [cardDef] when cast by [playerId].
+     * Find the first source granting [keyword] to [cardDef] when cast by [playerId]. Null accepts any keyword.
      * Returns null if no grant applies (or none exists).
      */
     fun findGrant(
         state: GameState,
         playerId: EntityId,
         cardDef: CardDefinition,
-        keyword: Keyword,
-        spellId: EntityId? = null
+        keyword: Keyword?,
+        spellId: EntityId? = null,
+        includePending: Boolean = true,
     ): EntityId? {
         val colors = state.projectedState.spellColors(playerId, cardDef.colors, spellId)
-        findNextSpellRider(state, playerId, cardDef, keyword, colors)?.let { return it }
+        if (includePending) findNextSpellRider(state, playerId, cardDef, keyword, colors)?.let { return it }
         val spellZone by lazy(LazyThreadSafetyMode.NONE) { castZone(state, spellId) }
         for (grant in state.projectedState.liveStaticGrants) {
             val ability = grant.ability as? GrantKeywordToOwnSpells ?: continue
-            if (grant.entityId == playerId && ability.keyword == keyword &&
-                grantApplies(ability, cardDef, colors) { spellZone }
+            if (grant.entityId == playerId && (keyword == null || ability.keyword == keyword) &&
+                grantApplies(ability, cardDef, colors) { spellZone } &&
+                firstEachTurnApplies(ability, state, playerId, spellId)
             ) {
                 return grant.entityId
             }
@@ -106,8 +128,9 @@ class GrantedKeywordResolver(
             val sourceDef = container.faceUpCardDefinition(cardRegistry) ?: continue
             for (ability in sourceDef.script.staticAbilities) {
                 if (ability is GrantKeywordToOwnSpells &&
-                    ability.keyword == keyword &&
-                    grantApplies(ability, cardDef, colors) { spellZone }
+                    (keyword == null || ability.keyword == keyword) &&
+                    grantApplies(ability, cardDef, colors) { spellZone } &&
+                    firstEachTurnApplies(ability, state, playerId, spellId)
                 ) {
                     return permanentId
                 }
@@ -135,7 +158,8 @@ class GrantedKeywordResolver(
         for (grant in state.projectedState.liveStaticGrants) {
             val ability = grant.ability as? GrantKeywordToOwnSpells ?: continue
             if (grant.entityId == playerId && ability.keyword == keyword &&
-                grantApplies(ability, cardDef, colors) { spellZone }
+                grantApplies(ability, cardDef, colors) { spellZone } &&
+                firstEachTurnApplies(ability, state, playerId, spellId)
             ) {
                 count++
             }
@@ -148,7 +172,8 @@ class GrantedKeywordResolver(
             for (ability in sourceDef.script.staticAbilities) {
                 if (ability is GrantKeywordToOwnSpells &&
                     ability.keyword == keyword &&
-                    grantApplies(ability, cardDef, colors) { spellZone }
+                    grantApplies(ability, cardDef, colors) { spellZone } &&
+                    firstEachTurnApplies(ability, state, playerId, spellId)
                 ) {
                     count++
                 }
@@ -168,7 +193,7 @@ class GrantedKeywordResolver(
         state: GameState,
         playerId: EntityId,
         cardDef: CardDefinition,
-        keyword: Keyword,
+        keyword: Keyword?,
         colors: Set<Color>
     ): EntityId? = state.pendingNextSpellKeywords
         .firstOrNull { riderApplies(it, playerId, cardDef, keyword, colors) }
@@ -178,10 +203,25 @@ class GrantedKeywordResolver(
         rider: com.wingedsheep.engine.state.PendingNextSpellKeyword,
         playerId: EntityId,
         cardDef: CardDefinition,
-        keyword: Keyword,
+        keyword: Keyword?,
         colors: Set<Color>
-    ): Boolean = rider.controllerId == playerId && rider.keyword == keyword &&
+    ): Boolean = rider.controllerId == playerId && (keyword == null || rider.keyword == keyword) &&
         matchesSpellFilter(rider.spellFilter, cardDef, colors)
+
+    private fun firstEachTurnApplies(
+        grant: GrantKeywordToOwnSpells, state: GameState, playerId: EntityId, spellId: EntityId?
+    ): Boolean {
+        if (!grant.firstEachTurn) return true
+        // Cast-trigger detection runs after the new record is appended. At proposal time
+        // every recorded spell precedes this one, including earlier casts of the same card.
+        val casts = state.spellsCastThisTurnByPlayer[playerId].orEmpty()
+        val onStack = spellId != null && state.getEntity(spellId)?.get<SpellOnStackComponent>() != null
+        val prior = if (onStack && casts.lastOrNull()?.sourceEntityId == spellId) casts.dropLast(1) else casts
+        return prior.none { cast ->
+            (grant.fromZone == null || cast.castFromZone == grant.fromZone) &&
+                predicateEvaluator.matchesFilter(cast, grant.spellFilter, state = state)
+        }
+    }
 
     /** [castZone] is only consulted by a zone-scoped grant, so the zone scan stays off the common path. */
     private inline fun grantApplies(grant: GrantKeywordToOwnSpells, cardDef: CardDefinition, colors: Set<Color>, castZone: () -> Zone?): Boolean =
@@ -231,6 +271,8 @@ class GrantedKeywordResolver(
             CardPredicate.IsColorless -> colors.isEmpty()
             CardPredicate.IsMulticolored -> colors.size >= 2
             CardPredicate.IsMonocolored -> colors.size == 1
+            is CardPredicate.HasExactlyColors -> colors.size == predicate.count
+            is CardPredicate.ManaValueAtLeast -> cardDef.cmc >= predicate.min
             CardPredicate.IsDoubleFaced -> cardDef.isDoubleFaced
             // Fail closed: an unhandled predicate cannot be evaluated against a
             // CardDefinition alone, so we conservatively refuse to grant the keyword

@@ -84,12 +84,14 @@ class MustBeUntappedAttackRule : AttackRestrictionRule {
 /**
  * Summoning sickness prevents attacking unless haste or an attack-only permission lifts it.
  */
-class SummoningSicknessAttackRule : AttackRestrictionRule {
-    override fun check(ctx: AttackCheckContext): String? {
+class SummoningSicknessAttackRule : AttackDefenderRule {
+    override fun check(ctx: AttackCheckContext, defenderId: EntityId): String? {
         val container = ctx.state.getEntity(ctx.attackerId) ?: return null
         val hasHaste = ctx.projected.hasKeyword(ctx.attackerId, Keyword.HASTE)
         if (!hasHaste && !ctx.projected.canAttackAsThoughHasty(ctx.attackerId) &&
             container.has<SummoningSicknessComponent>()) {
+            if (!ctx.projected.isBattle(defenderId) &&
+                findDefendingPlayer(ctx, defenderId) in ctx.projected.hastyAttackDefenders(ctx.attackerId)) return null
             val name = container.get<CardComponent>()?.name ?: "Creature"
             return "$name has summoning sickness"
         }
@@ -102,14 +104,18 @@ class SummoningSicknessAttackRule : AttackRestrictionRule {
  */
 class DefenderAttackRule(
     private val predicateEvaluator: PredicateEvaluator
-) : AttackRestrictionRule {
-    override fun check(ctx: AttackCheckContext): String? {
+) : AttackDefenderRule {
+    override fun check(ctx: AttackCheckContext, defenderId: EntityId): String? {
         if (!ctx.projected.hasKeyword(ctx.attackerId, Keyword.DEFENDER)) return null
 
         // The Defender restriction is lifted by a temporary "attack this turn as though it didn't
         // have defender" grant or a satisfied CanAttackDespiteDefender static ability. Both live in
         // DefenderBypass so this enforcement path and the client's "can attack" badge agree exactly.
-        if (DefenderBypass.isActive(ctx.state, ctx.attackerId, ctx.attackingPlayer, ctx.cardRegistry, predicateEvaluator = predicateEvaluator)) return null
+        if (DefenderBypass.isActive(
+                ctx.state, ctx.attackerId, ctx.attackingPlayer, ctx.cardRegistry, predicateEvaluator,
+                defenderId = defenderId
+            )
+        ) return null
 
         return errorMsg(ctx)
     }
@@ -239,6 +245,12 @@ class CantAttackUnlessDefenderRule(
             else -> null
         }
 
+        for (grant in projected.liveStaticGrants) {
+            val you = grant.entityId
+            if (you !in state.turnOrder) continue
+            val restriction = violated(you, you, grant.ability) ?: continue
+            return "Creature ${restriction.description}"
+        }
         for (holder in state.getBattlefield()) {
             val container = state.getEntity(holder) ?: continue
             if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(holder)) continue
@@ -358,7 +370,8 @@ class CantAttackYouDefenderRule(
         val projected = ctx.projected
         val isPlayer = state.getEntity(defenderId)?.has<LifeTotalComponent>() == true
         val isPlaneswalker = !isPlayer && projected.isPlaneswalker(defenderId)
-        if (!isPlayer && !isPlaneswalker) return null
+        val isBattle = !isPlayer && !isPlaneswalker && projected.isBattle(defenderId)
+        if (!isPlayer && !isPlaneswalker && !isBattle) return null
         val defendingPlayer = if (isPlayer) defenderId else projected.getController(defenderId) ?: return null
 
         fun violates(holder: EntityId, you: EntityId, ability: StaticAbility): Boolean = when (ability) {
@@ -368,17 +381,27 @@ class CantAttackYouDefenderRule(
                     violates(holder, you, ability.ability)
             is CompositeStaticAbility -> ability.abilities.any { violates(holder, you, it) }
             is CantAttackYou -> {
-                val protected = if (ability.protectedPlayer == com.wingedsheep.sdk.scripting.references.Player.OwnerOfSource)
-                    state.getEntity(holder)?.get<CardComponent>()?.ownerId else you
-                protected == defendingPlayer && (isPlayer || ability.coversPlaneswalkers) &&
-                    coversAttacker(predicateEvaluator, ctx, holder, you, ability.filter)
+                val protected = when {
+                    ability.previouslyAttackedThisTurn -> defendingPlayer in state.getEntity(ctx.attackerId)
+                        ?.get<com.wingedsheep.engine.state.components.combat.TimesAttackedThisTurnComponent>()
+                        ?.attackedPlayersFor(state.turnNumber, state.objectRef(ctx.attackerId)).orEmpty()
+                    ability.protectedPlayer == com.wingedsheep.sdk.scripting.references.Player.OwnerOfSource ->
+                        defendingPlayer == state.getEntity(holder)?.get<CardComponent>()?.ownerId
+                    else -> defendingPlayer == you
+                }
+                val matchesDefender = ability.planeswalkersOnly?.let { filter ->
+                    isPlaneswalker && predicateEvaluator.matches(
+                        state, projected, defenderId, filter, PredicateContext(controllerId = you, sourceId = holder)
+                    )
+                } ?: (isPlayer || (if (isBattle) ability.coversBattles else ability.coversPlaneswalkers))
+                protected && matchesDefender && coversAttacker(predicateEvaluator, ctx, holder, you, ability.filter)
             }
             else -> false
         }
 
         fun error(): String {
             val name = state.getEntity(ctx.attackerId)?.get<CardComponent>()?.name ?: "Creature"
-            return if (isPlayer) "$name can't attack that player" else "$name can't attack that planeswalker"
+            return "$name can't attack that " + (if (isPlayer) "player" else if (isBattle) "battle" else "planeswalker")
         }
 
         val battlefield = state.getBattlefield()
@@ -398,6 +421,7 @@ class CantAttackYouDefenderRule(
         for (grant in projected.liveStaticGrants) {
             if (grant.entityId !in battlefield && grant.entityId !in state.turnOrder) continue
             val you = grant.controllerId ?: projected.getController(grant.entityId) ?: continue
+            if (grant.startsAfterTurn != null && projected.getController(ctx.attackerId) != grant.entityId) continue
             if (violates(grant.entityId, you, grant.ability)) return error()
         }
         return null
@@ -512,8 +536,6 @@ fun defaultAttackRestrictionRules(predicateEvaluator: PredicateEvaluator): List<
     MustBeCreatureAttackRule(),
     ControlledByAttackerRule(),
     MustBeUntappedAttackRule(),
-    SummoningSicknessAttackRule(),
-    DefenderAttackRule(predicateEvaluator = predicateEvaluator),
     CantAttackProjectedRule(),
     CantAttackUnlessPermanentCostRule(predicateEvaluator = predicateEvaluator),
     AdditionalCombatPhaseAttackerRule(predicateEvaluator = predicateEvaluator),
@@ -521,6 +543,8 @@ fun defaultAttackRestrictionRules(predicateEvaluator: PredicateEvaluator): List<
 )
 
 fun defaultAttackDefenderRules(predicateEvaluator: PredicateEvaluator): List<AttackDefenderRule> = listOf(
+    SummoningSicknessAttackRule(),
+    DefenderAttackRule(predicateEvaluator = predicateEvaluator),
     CantAttackUnlessDefenderRule(predicateEvaluator = predicateEvaluator),
     CantBeAttackedByDefenderRule(predicateEvaluator = predicateEvaluator),
     CantAttackYouDefenderRule(predicateEvaluator = predicateEvaluator),

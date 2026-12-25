@@ -547,7 +547,7 @@ object TargetResolutionUtils {
             // a per-player rebind of controllerId (CountPlayersWith / ForEach-over-players).
             // Falls back to the context controller for sources that aren't on the battlefield
             // (a resolving spell), where the two always agree anyway.
-            Player.ControllerOfSource -> context.sourceId
+            Player.ControllerOfSource -> context.effectControllerId ?: context.sourceId
                 ?.let { controllerOf(state, it) }
                 ?: context.controllerId
             is Player.ControllerOf -> controllerOf(player.entity, context, state)

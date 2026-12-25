@@ -38,7 +38,7 @@ import kotlin.reflect.KClass
  * collection, granting the controller permission to play them from exile. The expiry
  * is encoded on the permission (until end of turn, until a future step, or permanent).
  */
-class GrantMayPlayFromExileExecutor : EffectExecutor<GrantMayPlayFromExileEffect> {
+class GrantMayPlayFromExileExecutor(private val registry: com.wingedsheep.engine.registry.CardRegistry) : EffectExecutor<GrantMayPlayFromExileEffect> {
 
     override val effectType: KClass<GrantMayPlayFromExileEffect> = GrantMayPlayFromExileEffect::class
 
@@ -50,6 +50,25 @@ class GrantMayPlayFromExileExecutor : EffectExecutor<GrantMayPlayFromExileEffect
         val controllerId = context.controllerId
         val collection = context.pipeline.storedCollections[effect.from] ?: emptyList()
         if (collection.isEmpty()) return EffectResult.success(state)
+
+        effect.foretellCostReduction?.let { reduction ->
+            var marked = state
+            for (cardId in collection) {
+                if (cardId !in state.getExile(controllerId)) continue
+                val card = state.getEntity(cardId)?.get<CardComponent>() ?: continue
+                val def = registry.getCard(card.cardDefinitionId) ?: continue
+                val printed = def.keywordAbilities
+                    .filterIsInstance<com.wingedsheep.sdk.scripting.KeywordAbility.Foretell>().firstOrNull()?.cost
+                val granted = card.manaCost.takeUnless { def.hasNoManaCost || card.typeLine.isLand }
+                    ?.reduceGeneric(reduction)
+                marked = com.wingedsheep.engine.mechanics.ForetellGrants.markForetold(
+                    marked, cardId, controllerId, granted ?: printed,
+                    com.wingedsheep.engine.mechanics.ForetellGrants.reducedFaceCosts(def, reduction),
+                    otherCost = printed,
+                )
+            }
+            return EffectResult.success(marked)
+        }
 
         // Turn-keyed windows ("until your next turn") follow the *activating* player, not
         // necessarily the player who may play the cards. They coincide for a single-player
@@ -203,8 +222,12 @@ class GrantMayPlayFromExileExecutor : EffectExecutor<GrantMayPlayFromExileEffect
                     castFaceIndex = effect.castFaceIndex,
                     castColorRestriction = effect.castColorRestriction,
                     castColorCount = effect.castColorCount,
+                    affinityFor = effect.affinityFor,
+                    genericCostReduction = effect.genericCostReduction,
+                    grantsUndaunted = effect.grantsUndaunted,
                     castSpellTypes = effect.castSpellTypes,
                     playsRemaining = effect.maxPlays,
+                    withoutPayingManaCost = effect.withoutPayingManaCost,
                     castTypeHistory = if (effect.onePerCardType) emptyList() else null,
                     timestamp = state.timestamp,
                 )

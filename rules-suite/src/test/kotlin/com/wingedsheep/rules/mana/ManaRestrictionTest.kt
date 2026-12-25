@@ -146,6 +146,17 @@ class ManaRestrictionTest : RulesTest({
         only(Only.ColoredSpellsOnly(withoutXInCost = true), redElf)
         only(Only.SpellsWithExactColorCount(1), redElf, xSpell, xCreature)
         only(Only.FaceDownSpellsOnly, faceDown)
+        fact("a spell with no abilities, read off its rules text") {
+            fun pays(card: CardDefinition) = Game().run {
+                val spell = you.holds(card)
+                you.does(Effects.AddMana(Color.RED, 1, Only.SpellsWithoutAbilitiesOnly))
+                you.canCast(spell)
+            }
+            pays(creature(1, 1, cost = "{1}")) shouldBe true
+            pays(creature(1, 1, Keyword.FLYING, cost = "{1}")) shouldBe false
+            pays(creature(1, 1, cost = "{1}").copy(oracleText = "When this creature dies, draw a card.")) shouldBe false
+        }
+        only(Only.SpellsNotOwnedByCaster, stolenFlashback)
         only(Only.CastFromGraveyardOnly(), flashback, disturbed)
         only(Only.CastFromGraveyardOnly(anyGraveyard = true), flashback, disturbed, stolenFlashback)
         only(Only.CastFromNonHandOnly, flashback, disturbed, fromExile, stolenFlashback)
@@ -162,6 +173,17 @@ class ManaRestrictionTest : RulesTest({
         only(Only.TurnPermanentsFaceUpOnly(procedures = setOf(FaceDownMode.MORPH)), unmorphing)
         only(Only.ClassLevelUpOnly, levelling)
         only(Only.CumulativeUpkeepOnly)
+        rule("702.193a", "a power-up ability, and no other") {
+            fun powering(up: Boolean) = you.controls(creature(1, 1) { activatedAbility { cost = Costs.Mana("{1}"); isPowerUp = up; effect = gainLife() } })
+            for (up in listOf(false, true)) {
+                val source = powering(up)
+                you.does(Effects.AddMana(Color.RED, 1, Only.PowerUpOnly))
+                val act = { you.takes { ActivateAbility(it, source.id, source.printed.activatedAbilities.first().id, paymentStrategy = PaymentStrategy.FromPool) } }
+                if (up) act() else illegal { act() }
+            }
+            resolve()
+            you.life shouldBe 21
+        }
     }
 
     section("Spells and abilities of a kind") {

@@ -68,7 +68,8 @@
                             "effect": {
                                 "type": "MoveToZone",
                                 "target": "Self",
-                                "destination": "Battlefield"
+                                "destination": "Battlefield",
+                                "fromZone": "Exile"
                             }
                         }
                     ]

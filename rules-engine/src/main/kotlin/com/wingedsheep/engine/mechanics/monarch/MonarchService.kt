@@ -3,6 +3,7 @@ package com.wingedsheep.engine.mechanics.monarch
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.MonarchChangedEvent
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.sdk.core.PlayerDesignation
 import com.wingedsheep.sdk.model.EntityId
 
 /**
@@ -23,15 +24,47 @@ object MonarchService {
     /** Log/stack label for the sourceless monarch abilities and the leave-the-game hand-off. */
     const val SOURCE_NAME: String = "The Monarch"
 
+    /** Moves the title and ends what lasted only while the old monarch held it. */
+    private fun GameState.handOff(change: MonarchChangedEvent): Pair<GameState, List<GameEvent>> {
+        val (after, ended) = DesignationDurations.endOnHandOff(
+            this, copy(monarch = change.newMonarchId), PlayerDesignation.MONARCH
+        )
+        return after.returnWhatWaitedForMonarch(change.newMonarchId) to listOf(change) + ended
+    }
+
+    /**
+     * "Exile it until an opponent becomes the monarch" ends (Palace Jailer). The card comes back before
+     * anything else happens, as the rest of the event that changed the monarch, not off the stack.
+     */
+    private fun GameState.returnWhatWaitedForMonarch(monarch: EntityId?): GameState {
+        if (monarch == null || zoneReturns.isEmpty()) return this
+        val due = zoneReturns.filter { it.untilMonarchOpposes?.let { you -> isOpponentOf(you, monarch) } == true }
+        if (due.isEmpty()) return this
+        val riders = due.mapNotNull { entry ->
+            val id = entry.movedObject.entityId
+            val card = getEntity(id)?.takeIf { isCurrentObject(entry.movedObject) } ?: return@mapNotNull null
+            if (card.has<com.wingedsheep.engine.state.components.identity.TokenComponent>()) return@mapNotNull null
+            val owner = card.get<com.wingedsheep.engine.state.components.identity.CardComponent>()?.ownerId ?: return@mapNotNull null
+            com.wingedsheep.engine.replacement.PendingReplacementRider(
+                effect = com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect(
+                    target = com.wingedsheep.sdk.scripting.targets.EffectTarget.TriggeringEntity,
+                    destination = entry.previousZone, fromZone = logicalZone(id)?.zoneType,
+                ),
+                hostId = id, controllerId = owner, subjectId = id,
+            )
+        }
+        return copy(zoneReturns = zoneReturns - due.toSet(), pendingReplacementRiders = pendingReplacementRiders + riders)
+    }
+
     /**
      * Make [playerId] the monarch (CR 725.3). A player who already is the monarch stays it with no
      * event — nothing changed, so nothing should trigger or animate.
      */
     fun become(state: GameState, playerId: EntityId, sourceName: String): Pair<GameState, List<GameEvent>> {
+        if (playerId in state.barredFromMonarchThisTurn) return state to emptyList()
         val previous = state.monarch
         if (previous == playerId) return state to emptyList()
-        return state.copy(monarch = playerId) to
-            listOf(MonarchChangedEvent(previousMonarchId = previous, newMonarchId = playerId, sourceName = sourceName))
+        return state.handOff(MonarchChangedEvent(previousMonarchId = previous, newMonarchId = playerId, sourceName = sourceName))
     }
 
     /**
@@ -45,7 +78,6 @@ object MonarchService {
     fun onPlayerLeft(state: GameState, leaver: EntityId): Pair<GameState, List<GameEvent>> {
         if (state.monarch != leaver) return state to emptyList()
         val successor = DesignationSuccession.successor(state)
-        return state.copy(monarch = successor) to
-            listOf(MonarchChangedEvent(previousMonarchId = leaver, newMonarchId = successor, sourceName = SOURCE_NAME))
+        return state.handOff(MonarchChangedEvent(previousMonarchId = leaver, newMonarchId = successor, sourceName = SOURCE_NAME))
     }
 }

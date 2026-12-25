@@ -2195,7 +2195,7 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
         const requiredTotal = counterDistributionState.requiredTotal
         const canConfirm = requiredTotal != null
           ? counterTotalAllocated === requiredTotal
-          : counterTotalAllocated > 0
+          : counterTotalAllocated >= (counterDistributionState.actionInfo.minX ?? 0)
         const hasFixedTotal = requiredTotal != null
         const progressPct = hasFixedTotal
           ? Math.min(100, (counterTotalAllocated / requiredTotal) * 100)

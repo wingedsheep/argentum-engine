@@ -138,6 +138,8 @@ object DynamicAmounts {
     /** The number of players in [scope] ("the number of opponents you have"). */
     fun playerCount(scope: Player = Player.EachOpponent): DynamicAmount = DynamicAmount.PlayerCount(scope)
 
+    fun playersLost(): DynamicAmount = DynamicAmount.PlayerCount(Player.Each, lost = true)
+
     /** The number of players in [scope] for whom [condition] holds. */
     fun countPlayersWith(scope: Player, condition: com.wingedsheep.sdk.scripting.conditions.Condition): DynamicAmount =
         DynamicAmount.CountPlayersWith(scope, condition)
@@ -277,8 +279,18 @@ object DynamicAmounts {
     fun lastKnownCounterCount(): DynamicAmount =
         DynamicAmount.ContextProperty(ContextPropertyKey.LAST_KNOWN_TOTAL_COUNTER_COUNT)
 
+    /** The greatest mana value noted for cards exiled with the source. */
+    fun highestExiledManaValueNoted(): DynamicAmount = DynamicAmount.ContextProperty(ContextPropertyKey.MAX_NOTED_EXILE_MANA_VALUE)
+
     /** The number of cards exiled with the source (its linked exile). */
     fun linkedExileCardCount(): DynamicAmount = DynamicAmount.ContextProperty(ContextPropertyKey.LINKED_EXILE_CARD_COUNT)
+
+    /** "The exiled card's power" for the card exiled with the source, or their total if there are several (CR 607.3). */
+    fun linkedExileTotalPower(): DynamicAmount = DynamicAmount.ContextProperty(ContextPropertyKey.LINKED_EXILE_TOTAL_POWER)
+
+    /** "Each kind of counter on [entity]", using last known information once it has left (Blitzball Stadium). */
+    fun counterKindsOn(entity: EffectTarget.SingleEntity): DynamicAmount =
+        DynamicAmount.EntityProperty(entity, EntityNumericProperty.CounterKindCount)
 
     /** The number of card types among the cards exiled with the source. */
     fun linkedExileDistinctCardTypeCount(): DynamicAmount =
@@ -286,6 +298,14 @@ object DynamicAmounts {
 
     /** The number of targets this spell or ability has. */
     fun targetCount(): DynamicAmount = DynamicAmount.ContextProperty(ContextPropertyKey.TARGET_COUNT)
+
+    /** Distinct targets of the spell that triggered this ability, including cards and spells. */
+    fun triggeringSpellTargetCount(): DynamicAmount =
+        DynamicAmount.ContextProperty(ContextPropertyKey.TRIGGERING_SPELL_TARGET_COUNT)
+
+    /** The subset of that spell's targets that are permanents or players. */
+    fun triggeringSpellPermanentOrPlayerTargetCount(): DynamicAmount =
+        DynamicAmount.ContextProperty(ContextPropertyKey.TRIGGERING_SPELL_PERMANENT_OR_PLAYER_TARGET_COUNT)
 
     // =========================================================================
     // Fluent battlefield query builder
@@ -356,6 +376,9 @@ object DynamicAmounts {
 
         /** The number of card types among the matched permanents. */
         fun distinctTypes(): DynamicAmount = aggregate(Aggregation.DISTINCT_TYPES)
+
+        /** Each kind of counter counts once, no matter how many permanents carry it. */
+        fun distinctCounterTypes(): DynamicAmount = aggregate(Aggregation.DISTINCT_COUNTER_TYPES)
 
         /** The total number of [counterType] counters on the matched permanents. */
         fun totalCounters(counterType: CounterType): DynamicAmount =
@@ -446,6 +469,10 @@ object DynamicAmounts {
         /** The number of card types among the matched cards ("card types among cards in your graveyard"). */
         fun distinctTypes(): DynamicAmount =
             DynamicAmount.AggregateZone(player, zone, filter, Aggregation.DISTINCT_TYPES)
+
+        /** Only count types that can be permanent types (Korvold). */
+        fun distinctPermanentTypes(): DynamicAmount =
+            DynamicAmount.AggregateZone(player, zone, filter, Aggregation.DISTINCT_PERMANENT_TYPES)
 
         /**
          * The number of distinct values of [property] among the matched cards — e.g.
@@ -538,6 +565,10 @@ object DynamicAmounts {
      */
     fun commanderColorIdentityCount(player: Player = Player.You): DynamicAmount =
         DynamicAmount.CommanderColorIdentityCount(player)
+
+    /** Commander designation persists in every zone, including hand and library (CR 903.3). */
+    fun commanderMaxManaValue(player: Player = Player.You): DynamicAmount =
+        DynamicAmount.CommanderMaxManaValue(player)
 
     fun commanderCastCount(player: Player = Player.You): DynamicAmount =
         DynamicAmount.CommanderCastCount(player)
@@ -779,6 +810,9 @@ object DynamicAmounts {
     // Graveyard counting
     // =========================================================================
 
+    fun creatureCardsLeftGraveyardThisTurn(player: Player = Player.You): DynamicAmount =
+        DynamicAmount.TurnTracking(player, com.wingedsheep.sdk.scripting.values.TurnTracker.CREATURE_CARDS_LEFT_GRAVEYARD)
+
     fun cardsInYourGraveyard(player: Player = Player.You): DynamicAmount =
         count(player, Zone.GRAVEYARD)
 
@@ -908,6 +942,10 @@ object DynamicAmounts {
      */
     fun diedBatchTotalPower(): DynamicAmount =
         DynamicAmount.ContextProperty(ContextPropertyKey.DIED_BATCH_TOTAL_POWER)
+
+    /** Total current power of the attackers that caused this trigger, using LKI for departures. */
+    fun triggeringAttackersTotalPower(): DynamicAmount =
+        DynamicAmount.ContextProperty(ContextPropertyKey.TRIGGERING_ATTACKERS_TOTAL_POWER)
 
     // =========================================================================
     // Prevention-reaction values
@@ -1096,6 +1134,10 @@ object DynamicAmounts {
     fun playersDealtCombatDamageThisTurn(players: Player = Player.Each): DynamicAmount =
         DynamicAmount.TurnTracking(players, TurnTracker.DEALT_COMBAT_DAMAGE)
 
+    /** Creatures [player] controlled that dealt combat damage to a player this turn, including ones that have left (Excess). */
+    fun creaturesThatDealtCombatDamageToPlayerThisTurn(player: Player = Player.You): DynamicAmount =
+        DynamicAmount.TurnTracking(player, TurnTracker.CREATURES_DEALT_COMBAT_DAMAGE_TO_PLAYER)
+
     fun opponentCreaturesExiledThisTurn(): DynamicAmount =
         DynamicAmount.TurnTracking(Player.You, TurnTracker.OPPONENT_CREATURES_EXILED)
 
@@ -1127,6 +1169,10 @@ object DynamicAmounts {
      */
     fun nonlandPermanentsEnteredUnderControlThisTurn(player: Player = Player.You): DynamicAmount =
         DynamicAmount.TurnTracking(player, TurnTracker.NONLAND_PERMANENTS_ENTERED)
+
+    /** The total power, as they last existed, of the [filter] creatures that died this turn. */
+    fun totalPowerOfCreaturesDiedThisTurn(filter: GameObjectFilter, player: Player = Player.Each): DynamicAmount =
+        DynamicAmount.CreaturesDiedThisTurnMatching(filter, player, CardNumericProperty.POWER)
 
     /**
      * "The number of [filter] creatures that died this turn" — game-wide by default ([Player.Each]).
@@ -1251,7 +1297,8 @@ object DynamicAmounts {
     fun permanentsSacrificedThisTurn(
         filter: GameObjectFilter = GameObjectFilter.Any,
         player: Player = Player.You,
-    ): DynamicAmount = DynamicAmount.PermanentsSacrificedThisTurn(player, filter)
+        countDistinctCardTypes: Boolean = false,
+    ): DynamicAmount = DynamicAmount.PermanentsSacrificedThisTurn(player, filter, countDistinctCardTypes)
 
     /**
      * "The number of [filter] spells [player] has cast this turn", optionally excluding the
@@ -1290,6 +1337,22 @@ object DynamicAmounts {
             player, filter, excludeSelf, fromZone, countDistinctCardTypes, beforeTriggeringSpell
         )
 
+    /** The total mana value of the matching spells cast this turn ([excludeSelf] leaves out the resolving spell). */
+    fun totalManaValueOfSpellsCastThisTurn(
+        player: Player = Player.You, filter: GameObjectFilter = GameObjectFilter.Any, excludeSelf: Boolean = false
+    ): DynamicAmount = DynamicAmount.SpellsCastThisTurn(
+        player, filter, excludeSelf,
+        aggregation = Aggregation.SUM, property = CardNumericProperty.MANA_VALUE
+    )
+
+    /** The greatest mana value among matching spells as cast this turn, or zero. */
+    fun greatestManaValueOfSpellsCastThisTurn(
+        player: Player = Player.You, filter: GameObjectFilter = GameObjectFilter.Any
+    ): DynamicAmount = DynamicAmount.SpellsCastThisTurn(
+        player, filter,
+        aggregation = Aggregation.MAX, property = CardNumericProperty.MANA_VALUE
+    )
+
     /**
      * Spells [player] cast during the immediately preceding turn, on anyone's turn. The default
      * [Player.Each] is the table-wide total: "if no spells were cast last turn" is `EQ 0`.
@@ -1324,6 +1387,9 @@ object DynamicAmounts {
     /** Nontoken permanents [player] put onto the battlefield during their own last turn (Arboria). */
     fun nontokenPermanentsPutDuringTheirLastTurn(player: Player): DynamicAmount =
         DynamicAmount.TurnTracking(player, TurnTracker.NONTOKEN_PERMANENTS_PUT_DURING_THEIR_LAST_TURN)
+
+    /** How many cards [player] started the game with in their deck. */
+    fun startingDeckSize(player: Player = Player.You): DynamicAmount = DynamicAmount.StartingDeckSize(player)
 
     /** The starting life total of a player (20 in standard, 40 in commander). */
     fun startingLifeTotal(player: Player = Player.You): DynamicAmount =
@@ -1369,6 +1435,9 @@ object DynamicAmounts {
      */
     fun energyCount(player: Player = Player.You): DynamicAmount =
         DynamicAmount.PlayerCounterCount(com.wingedsheep.sdk.core.CounterType.ENERGY, player)
+
+    fun energyPaidOrLostThisTurn(player: Player = Player.You): DynamicAmount =
+        DynamicAmount.TurnTracking(player, TurnTracker.ENERGY_PAID_OR_LOST)
 
     // =========================================================================
     // Entity property shortcuts (composable entity + property)
@@ -1583,6 +1652,10 @@ object DynamicAmounts {
     fun totalPowerSacrificedThisWay(): DynamicAmount =
         DynamicAmount.TotalPowerSacrificedThisWay
 
+    /** Largest last-known power in the same snapshots as [totalPowerSacrificedThisWay]. */
+    fun greatestPowerSacrificedThisWay(): DynamicAmount =
+        DynamicAmount.ContextProperty(ContextPropertyKey.GREATEST_POWER_SACRIFICED_THIS_WAY)
+
     /**
      * "That many" — the number of repetitions a
      * [com.wingedsheep.sdk.scripting.effects.PayManaCostRepeatedlyEffect] was paid, read back out
@@ -1621,6 +1694,13 @@ object DynamicAmounts {
 
     /** The total mana value of the cards in [collection]. */
     fun manaValueSumOf(collection: CollectionSlot): DynamicAmount = manaValueSumOf(collection.key)
+
+    /** Combined power of the objects in a stored collection, including continuous effects. */
+    fun powerSumOf(collection: CollectionSlot): DynamicAmount =
+        DynamicAmount.SumOfCollection(collection.key, CardMeasure.Power)
+
+    fun toughnessSumOf(collection: CollectionSlot): DynamicAmount =
+        DynamicAmount.SumOfCollection(collection.key, CardMeasure.Toughness)
 
     /** The number of mana symbols of [colors] in the mana costs of the cards in [collection] (typed form). */
     fun manaSymbolsIn(collection: CollectionSlot, vararg colors: Color): DynamicAmount =

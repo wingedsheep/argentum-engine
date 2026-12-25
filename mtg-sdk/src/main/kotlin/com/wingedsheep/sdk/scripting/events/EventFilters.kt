@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.PlayerDesignation
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -42,7 +43,11 @@ sealed interface Recipient : TextReplaceable<Recipient> {
     /** A player named by a [com.wingedsheep.sdk.scripting.references.Player] reference. */
     @SerialName("RecipientPlayer")
     @Serializable
-    data class Player(val player: com.wingedsheep.sdk.scripting.references.Player) : Recipient {
+    data class Player(
+        val player: com.wingedsheep.sdk.scripting.references.Player,
+        /** A resolving grant can fix a player now, before its source changes zones. */
+        val fixedPlayer: com.wingedsheep.sdk.model.EntityId? = null
+    ) : Recipient {
         override val description: String get() = when (player) {
             com.wingedsheep.sdk.scripting.references.Player.EachOpponent -> "an opponent"
             else -> player.description
@@ -253,6 +258,13 @@ sealed interface AmountFilter {
 sealed interface DamagePredicate {
     val description: String
 
+    /** The damage source was subject to an attack requirement when declared as an attacker this combat. */
+    @SerialName("DamageSourceHadToAttackThisCombat")
+    @Serializable
+    data object SourceHadToAttackThisCombat : DamagePredicate {
+        override val description = "if that creature had to attack this combat"
+    }
+
     /**
      * The damage source has exactly one chosen target, and that target is this damage recipient.
      * Collateral damage to another permanent or player does not satisfy this relationship.
@@ -319,6 +331,12 @@ sealed interface SpellCastPredicate : TextReplaceable<SpellCastPredicate> {
             Zone.HAND -> "from anywhere other than your hand"
             else -> "from anywhere other than your ${zone.noun}"
         }
+    }
+
+    @SerialName("SpellUsedTeamwork")
+    @Serializable
+    data object UsedTeamwork : SpellCastPredicate {
+        override val description = "using teamwork"
     }
 
     /** The spell was cast with kicker (CR 702.32). */
@@ -456,7 +474,7 @@ sealed interface SpellCastPredicate : TextReplaceable<SpellCastPredicate> {
      */
     @SerialName("SpellCouldTargetOther")
     @Serializable
-    data class CouldTargetOther(val filter: GameObjectFilter) : SpellCastPredicate {
+    data class CouldTargetOther(val filter: GameObjectFilter, val differentController: Boolean = false) : SpellCastPredicate {
         override val description = "that could target another ${filter.description}"
 
         override fun applyTextReplacement(replacer: TextReplacer): SpellCastPredicate {
@@ -713,6 +731,17 @@ sealed interface AttackPredicate {
         override val description = "a player"
     }
 
+    /** The attacker was declared as attacking the player who held the given designation at declaration. */
+    @SerialName("AttacksDefenderHasDesignation")
+    @Serializable
+    data class DefenderHasDesignation(val designation: PlayerDesignation) : AttackPredicate {
+        override val description: String
+            get() = when (designation) {
+                PlayerDesignation.MONARCH -> designation.noun
+                PlayerDesignation.INITIATIVE -> "the player with ${designation.noun}"
+            }
+    }
+
     /**
      * The attacker was declared as attacking a **battle** — the defender-kind sibling of
      * [DefenderIsPlayer] (CR 508.1: an attacker is declared as attacking a player, planeswalker,
@@ -774,5 +803,15 @@ sealed interface AttackPredicate {
     @Serializable
     data object AttackedAlongsideGreaterPower : AttackPredicate {
         override val description = "with another creature with greater power"
+    }
+
+    /**
+     * Attacker is goaded at declaration. [DefenderIsPlayer] describes its destination and
+     * [Alone] its companions, neither the designation imposed on that attacker.
+     */
+    @SerialName("AttacksWhileGoaded")
+    @Serializable
+    data object Goaded : AttackPredicate {
+        override val description = "while goaded"
     }
 }

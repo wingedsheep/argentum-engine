@@ -104,6 +104,304 @@
     ]
 }
 
+// Brago, King Eternal
+{
+    "name": "Brago, King Eternal",
+    "manaCost": "{2}{W}{U}",
+    "typeLine": "Legendary Creature — Spirit Noble",
+    "oracleText": "Flying\nWhenever Brago deals combat damage to a player, exile any number of target nonland permanents you control, then return those cards to the battlefield under their owner's control.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Brago, King Eternal:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": "ChosenTargets",
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            },
+                            "storeMovedAs": "moved1"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "moved1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            },
+                            "underOwnersControl": true
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "unlimited": true,
+                    "filter": {
+                        "baseFilter": "nonland permanent ctrl:you"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "41",
+        "rarity": "RARE",
+        "artist": "Karla Ortiz",
+        "flavorText": "\"My rule persists beyond death itself.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/6/1691145e-e9c2-45e7-be35-83245a6e5eaf.jpg?1783939373",
+        "rulings": [
+            {
+                "date": "2020-11-10",
+                "text": "You may exile and return Brago using its own ability."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Brago's last ability exiles and returns all the targets during the combat damage step, after combat damage is dealt. You can't target any creature that didn't survive combat."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If you exile an Aura with Brago's last ability, the Aura's owner chooses what it will enchant as it comes back onto the battlefield. An Aura put onto the battlefield this way doesn't target anything (so it could be attached to an opponent's permanent with hexproof, for example), but the Aura's enchant ability restricts what it can be attached to. The Aura can't enter the battlefield enchanting a permanent that enters the battlefield at the same time. If the Aura can't legally be attached to anything, it remains exiled."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
+}
+
+// Coercive Portal
+{
+    "name": "Coercive Portal",
+    "manaCost": "{4}",
+    "typeLine": "Artifact",
+    "oracleText": "Will of the council — At the beginning of your upkeep, starting with you, each player votes for carnage or homage. If carnage gets more votes, sacrifice this artifact and destroy all nonland permanents. If homage gets more votes or the vote is tied, draw a card.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Coercive Portal:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "Vote",
+                            "choices": [
+                                "carnage",
+                                "homage"
+                            ],
+                            "voteCounts": {
+                                "votes0": "carnage",
+                                "votes1": "homage"
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Compare",
+                                    "left": {
+                                        "type": "VariableReference",
+                                        "variableName": "votes0"
+                                    },
+                                    "operator": "GT",
+                                    "right": {
+                                        "type": "VariableReference",
+                                        "variableName": "votes1"
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "SacrificeTarget",
+                                        "target": "Self"
+                                    },
+                                    {
+                                        "type": "Composite",
+                                        "effects": [
+                                            {
+                                                "type": "GatherCards",
+                                                "source": {
+                                                    "type": "BattlefieldMatching",
+                                                    "group": {
+                                                        "baseFilter": "nonland permanent"
+                                                    }
+                                                },
+                                                "storeAs": "destroyAll_gathered"
+                                            },
+                                            {
+                                                "type": "MoveCollection",
+                                                "from": "destroyAll_gathered",
+                                                "destination": {
+                                                    "type": "ToZone",
+                                                    "zone": "Graveyard"
+                                                },
+                                                "moveType": "Destroy"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            "otherwise": {
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "56",
+        "rarity": "MYTHIC",
+        "artist": "Yeong-Hao Han",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/0/b010ece6-ccb9-4237-8682-2e147220f908.jpg?1783939369",
+        "rulings": [
+            {
+                "date": "2014-05-29",
+                "text": "You must vote for one of the available options. You can't abstain."
+            },
+            {
+                "date": "2014-05-29",
+                "text": "Because the votes are cast in turn order, each player will know the votes of players who voted beforehand."
+            },
+            {
+                "date": "2014-05-29",
+                "text": "The phrase \"the vote is tied\" refers only to when there is more than one choice that received the most votes. For example, if a 5-player vote from among three different choices ends 3 votes to 1 vote to 1 vote, the vote isn't tied."
+            },
+            {
+                "date": "2014-05-29",
+                "text": "No player votes until the spell or ability resolves. Any responses to that spell or ability must be made without knowing the outcome of the vote."
+            },
+            {
+                "date": "2014-05-29",
+                "text": "Players can't do anything after they finish voting but before the spell or ability that included the vote finishes resolving."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
+}
+
+// Council's Judgment
+{
+    "name": "Council's Judgment",
+    "manaCost": "{1}{W}{W}",
+    "typeLine": "Sorcery",
+    "oracleText": "Will of the council — Starting with you, each player votes for a nonland permanent you don't control. Exile each permanent with the most votes or tied for most votes.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "BattlefieldMatching",
+                        "group": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsNonland",
+                                    "IsPermanent"
+                                ],
+                                "controllerPredicate": {
+                                    "type": "ControllerNot",
+                                    "predicate": "ControlledByYou"
+                                }
+                            }
+                        }
+                    },
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "Vote",
+                    "choices": [],
+                    "from": "gathered0",
+                    "storeWinnersAs": "stored1"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "stored1",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Exile"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "16",
+        "rarity": "RARE",
+        "artist": "Kev Walker",
+        "flavorText": "When its power is threatened, the council speaks with a unified voice.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/7/17f28b16-da65-41a8-ba4f-f1c5e104aad6.jpg?1783939378",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "Because the votes are cast in turn order, each player will know the votes of players who voted beforehand."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "None of the candidate permanents are targeted. Players may vote for a permanent with protection from white, for example."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "Players can't do anything after they finishing voting but before the \"winning\" permanent or permanents are exiled."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "In the unusual case that no permanents have any votes, nothing is exiled."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "No player votes until the spell or ability resolves. Any responses to that spell or ability must be made without knowing the outcome of the vote."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "Each player must vote for one of the candidate permanents. They can't abstain."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Custodi Soulbinders
 {
     "name": "Custodi Soulbinders",
@@ -176,6 +474,98 @@
     ]
 }
 
+// Custodi Squire
+{
+    "name": "Custodi Squire",
+    "manaCost": "{4}{W}",
+    "typeLine": "Creature — Spirit Cleric",
+    "oracleText": "Flying\nWill of the council — When this creature enters, starting with you, each player votes for an artifact, creature, or enchantment card in your graveyard. Return each card with the most votes or tied for most votes to your hand.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Custodi Squire:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Graveyard",
+                                "filter": "artifact|creature|enchantment"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "Vote",
+                            "choices": [],
+                            "from": "gathered0",
+                            "storeWinnersAs": "stored1"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "stored1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "18",
+        "artist": "Alex Horley-Orlandelli",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/9/a9151422-8df1-409c-a686-0cd89247eb43.jpg?1783939377",
+        "rulings": [
+            {
+                "date": "2014-05-29",
+                "text": "No player votes until the spell or ability resolves. Any responses to that spell or ability must be made without knowing the outcome of the vote."
+            },
+            {
+                "date": "2014-05-29",
+                "text": "You must vote for one of the available options. You can't abstain."
+            },
+            {
+                "date": "2014-05-29",
+                "text": "Because the votes are cast in turn order, each player will know the votes of players who voted beforehand."
+            },
+            {
+                "date": "2014-05-29",
+                "text": "If Custodi Squire is not on the battlefield when its ability resolves, the vote will still take place and the card(s) that had the most votes will still be returned to your hand."
+            },
+            {
+                "date": "2014-05-29",
+                "text": "The phrase \"the vote is tied\" refers only to when there is more than one choice that received the most votes. For example, if a 5-player vote from among three different choices ends 3 votes to 1 vote to 1 vote, the vote isn't tied."
+            },
+            {
+                "date": "2014-05-29",
+                "text": "Players can't do anything after they finish voting but before the spell or ability that included the vote finishes resolving."
+            },
+            {
+                "date": "2017-06-13",
+                "text": "If a choice has no votes, it can't have the most votes. If all choices have zero votes, the voting ability has no effect."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Deathreap Ritual
 {
     "name": "Deathreap Ritual",
@@ -227,6 +617,92 @@
     "colorIdentityOverride": [
         "BLACK",
         "GREEN"
+    ]
+}
+
+// Extract from Darkness
+{
+    "name": "Extract from Darkness",
+    "manaCost": "{3}{U}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Each player mills two cards. Then you put a creature card from a graveyard onto the battlefield under your control.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "TopOfLibrary",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "player": "Each",
+                        "isMill": true
+                    },
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered0",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard",
+                        "player": "Each"
+                    }
+                },
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Graveyard",
+                        "player": "Each",
+                        "filter": "creature"
+                    },
+                    "storeAs": "gathered2"
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "gathered2",
+                    "selection": {
+                        "type": "ChooseExactly",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "storeSelected": "selected3",
+                    "prompt": "Put a creature card from a graveyard onto the battlefield under your control",
+                    "showAllCards": true
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "selected3",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Battlefield"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "45",
+        "rarity": "UNCOMMON",
+        "artist": "Dallas Williams",
+        "flavorText": "If you want to wreak havoc above, sometimes it's best to look below.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/c/dcaac75b-877b-4992-8cfe-c7af7c9b031b.jpg?1783939372",
+        "rulings": [
+            {
+                "date": "2016-06-08",
+                "text": "Extract from Darkness doesn't target a creature card. You choose which card you're putting onto the battlefield as it resolves. You can choose any creature card in a graveyard at that time, including one just put into a graveyard by Extract from Darkness. If there are no creature cards in graveyards at that time, Extract from Darkness simply finishes resolving."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK"
     ]
 }
 
@@ -506,6 +982,191 @@
     ]
 }
 
+// Muzzio, Visionary Architect
+{
+    "name": "Muzzio, Visionary Architect",
+    "manaCost": "{1}{U}{U}",
+    "typeLine": "Legendary Creature — Human Artificer",
+    "oracleText": "{3}{U}, {T}: Look at the top X cards of your library, where X is the greatest mana value among artifacts you control. You may put an artifact card from among them onto the battlefield. Put the rest on the bottom of your library in any order.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Muzzio, Visionary Architect:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{3}{U}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "AggregateBattlefield",
+                                    "player": "You",
+                                    "filter": "artifact",
+                                    "aggregation": "MAX",
+                                    "property": "MANA_VALUE"
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "filter": "artifact",
+                            "storeSelected": "selected1",
+                            "storeRemainder": "remainder1",
+                            "prompt": "You may put an artifact onto the battlefield",
+                            "selectedLabel": "Put onto the battlefield",
+                            "remainderLabel": "Put on the bottom",
+                            "showAllCards": true
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "remainder1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Library",
+                                "placement": "Bottom"
+                            },
+                            "order": "ControllerChooses"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "23",
+        "rarity": "MYTHIC",
+        "artist": "Volkan Baǵa",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/7/170926b9-4bfa-4a9b-a297-db1672bc48d9.jpg?1783939377",
+        "rulings": [
+            {
+                "date": "2014-05-29",
+                "text": "The value of X is determined as the ability resolves. If, at that time, you control no artifacts, you won't look at any cards."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Plea for Power
+{
+    "name": "Plea for Power",
+    "manaCost": "{3}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Will of the council — Starting with you, each player votes for time or knowledge. If time gets more votes, take an extra turn after this one. If knowledge gets more votes or the vote is tied, draw three cards.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "Vote",
+                    "choices": [
+                        "time",
+                        "knowledge"
+                    ],
+                    "voteCounts": {
+                        "votes0": "time",
+                        "votes1": "knowledge"
+                    }
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "VariableReference",
+                                "variableName": "votes0"
+                            },
+                            "operator": "GT",
+                            "right": {
+                                "type": "VariableReference",
+                                "variableName": "votes1"
+                            }
+                        }
+                    },
+                    "then": "TakeExtraTurn",
+                    "otherwise": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 3
+                        }
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "24",
+        "rarity": "RARE",
+        "artist": "John Severin Brassell",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/f/4f7e9c34-2434-4aac-83d8-af57e4f54aee.jpg?1783939376",
+        "rulings": [
+            {
+                "date": "2014-05-29",
+                "text": "You must vote for one of the available options. You can't abstain."
+            },
+            {
+                "date": "2014-05-29",
+                "text": "Players can't do anything after they finish voting but before the spell or ability that included the vote finishes resolving."
+            },
+            {
+                "date": "2014-05-29",
+                "text": "No player votes until the spell or ability resolves. Any responses to that spell or ability must be made without knowing the outcome of the vote."
+            },
+            {
+                "date": "2014-05-29",
+                "text": "Because the votes are cast in turn order, each player will know the votes of players who voted beforehand."
+            },
+            {
+                "date": "2014-05-29",
+                "text": "The phrase \"the vote is tied\" refers only to when there is more than one choice that received the most votes. For example, if a 5-player vote from among three different choices ends 3 votes to 1 vote to 1 vote, the vote isn't tied."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Predator's Howl
 {
     "name": "Predator's Howl",
@@ -655,6 +1316,64 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Reign of the Pit
+{
+    "name": "Reign of the Pit",
+    "manaCost": "{4}{B}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Each player sacrifices a creature of their choice. Create an X/X black Demon creature token with flying, where X is the total power of the creatures sacrificed this way.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForceSacrifice",
+                    "filter": "creature",
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": "Each"
+                    }
+                },
+                {
+                    "type": "CreateToken",
+                    "power": 0,
+                    "toughness": 0,
+                    "colors": [
+                        "BLACK"
+                    ],
+                    "creatureTypes": [
+                        "Demon"
+                    ],
+                    "keywords": [
+                        "FLYING"
+                    ],
+                    "dynamicPower": "TotalPowerSacrificedThisWay",
+                    "dynamicToughness": "TotalPowerSacrificedThisWay"
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "29",
+        "rarity": "RARE",
+        "artist": "Evan Shipard",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/1/6184cdb2-1cf8-4b41-ace1-b3e58c314ee8.jpg?1783939375",
+        "rulings": [
+            {
+                "date": "2014-05-29",
+                "text": "Use the powers of the creatures as they last existed on the battlefield to determine the value of X, even if they were negative. For example, if the sacrificed creatures were 3/3, 5/5, 0/4, and -2/2, the Demon will be 6/6."
+            },
+            {
+                "date": "2014-05-29",
+                "text": "You choose which creature you are sacrificing first, then each other player in turn order does the same. The creatures are all sacrificed simultaneously."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 

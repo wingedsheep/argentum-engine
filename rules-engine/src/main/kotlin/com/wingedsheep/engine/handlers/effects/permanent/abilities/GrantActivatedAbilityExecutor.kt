@@ -51,7 +51,9 @@ class GrantActivatedAbilityExecutor : EffectExecutor<GrantActivatedAbilityEffect
         // A card in exile can receive an ability that functions there ("Activate only if this
         // card is exiled") — a battlefield-only ability on an exiled card would be dead text.
         val allowExiledCard = effect.ability.activateFromZone == Zone.EXILE
-        if (!ObjectGrantTarget.canReceive(state, targetId, allowExiledCard)) {
+        val graveyardAbility = effect.ability.activateFromZone == Zone.GRAVEYARD &&
+            state.turnOrder.any { targetId in state.getGraveyard(it) }
+        if (!graveyardAbility && !ObjectGrantTarget.canReceive(state, targetId, allowExiledCard)) {
             return EffectResult.error(state, ObjectGrantTarget.NOT_A_PERMANENT_OR_PERMANENT_SPELL)
         }
 

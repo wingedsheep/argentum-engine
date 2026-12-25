@@ -55,6 +55,7 @@ fun CardBuilder.soulbond() {
     triggeredAbilities.add(
         TriggeredAbility.create(
             trigger = Triggers.self.enters(),
+            triggerRestriction = Conditions.SourceHasKeyword(Keyword.SOULBOND),
             effect = Effects.Pipeline {
                 val candidates = gather(
                     filter = GameObjectFilter.Creature.unpaired(),
@@ -79,6 +80,7 @@ fun CardBuilder.soulbond() {
     triggeredAbilities.add(
         TriggeredAbility.create(
             trigger = Triggers.another(GameObjectFilter.Creature.youControl()).enters(),
+            triggerRestriction = Conditions.SourceHasKeyword(Keyword.SOULBOND),
             effect = Effects.May(
                 Effects.Pipeline {
                     val partner = gather(CardSource.Entity(EffectTarget.TriggeringEntity))

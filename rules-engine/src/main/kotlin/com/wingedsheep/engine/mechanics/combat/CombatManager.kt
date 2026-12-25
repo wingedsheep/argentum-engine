@@ -45,7 +45,7 @@ class CombatManager(
     private val attackRestrictionRules: List<AttackRestrictionRule> = defaultAttackRestrictionRules(predicateEvaluator = zones.predicateEvaluator),
     private val attackDefenderRules: List<AttackDefenderRule> = defaultAttackDefenderRules(predicateEvaluator = zones.predicateEvaluator)
 ) {
-    internal val attackPhase = AttackPhaseManager(cardRegistry, attackRestrictionRules, attackDefenderRules, manaAbilitySideEffectExecutor, predicateEvaluator = zones.predicateEvaluator)
+    internal val attackPhase = AttackPhaseManager(cardRegistry, attackRestrictionRules, attackDefenderRules, manaAbilitySideEffectExecutor, zones)
     internal val blockPhase = BlockPhaseManager(cardRegistry, blockEvasionRules, manaAbilitySideEffectExecutor, zones)
     private val damagePhase = CombatDamageManager(zones, cardRegistry, damageCalculator)
 
@@ -266,6 +266,7 @@ class CombatManager(
         // controlling a ConvertEmptyingMana permanent (Ozai, the Phoenix King) instead has that
         // would-be-lost mana become its colour (CR 614.1a) — it survives combat as ordinary mana,
         // exactly as the step/phase-end emptying path already handles the general pool.
+        val beforeManaLoss = newState
         val conversions = emptyingManaConversions(newState, cardRegistry)
         for (playerId in newState.turnOrder) {
             val pool = newState.getEntity(playerId)?.get<ManaPoolComponent>() ?: continue
@@ -281,7 +282,11 @@ class CombatManager(
             }
         }
 
-        return ExecutionResult.success(newState)
+        val events = mutableListOf<com.wingedsheep.engine.core.GameEvent>()
+        newState = com.wingedsheep.engine.core.applyManaLoss(
+            beforeManaLoss, newState, cardRegistry, zones.predicateEvaluator, events,
+        )
+        return ExecutionResult.success(newState, events)
     }
 
     // =========================================================================

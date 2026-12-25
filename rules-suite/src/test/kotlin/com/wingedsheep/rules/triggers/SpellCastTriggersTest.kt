@@ -105,6 +105,9 @@ class SpellCastTriggersTest : RulesTest({
                 resolve()
                 you.casts(you.exile.single()) { copy(faceIndex = 0) }
             }, no = ordinary)
+        val teamUp = instant(text = { teamwork(1) }) { effect = gainLife() }
+        casting("using teamwork", SpellCastPredicate.UsedTeamwork, "702.194a",
+            yes = { you.casts(teamUp, with = paying(ChoiceSlot.TEAMWORK, costs = costs(choosing = listOf(it)))) }, no = { you.casts(teamUp) })
     }
 
     section("What it targets") {
@@ -124,6 +127,13 @@ class SpellCastTriggersTest : RulesTest({
             val either = instant { targets(TargetFilter.Creature, count = 2, optional = true); effect = gainLife() }
             you.resolves(either, mine)
             you.resolves(either, mine, theirs)
+        }
+        fires("you target a creature when you could have targeted another player's",
+            Triggers.you.casts(requires = setOf(SpellCastPredicate.CouldTargetOther(Filter.Creature.opponentControls(), differentController = true))), players = 3) {
+            val (one, _) = List(2) { opponent.controls(creature(1, 9)) }
+            you.resolves(bolt, one)
+            thirdPlayer.controls(creature(1, 9))
+            you.resolves(bolt, one)
         }
     }
 

@@ -118,6 +118,7 @@ export function poolCardToSummary(card: SealedCardInfo): CardSummary {
     ...(card.layout !== undefined ? { layout: card.layout } : {}),
     ...(card.isLandscape !== undefined ? { isLandscape: card.isLandscape } : {}),
     ...(card.canBeCommander !== undefined ? { canBeCommander: card.canBeCommander } : {}),
+    ...(card.commanderIdentityException ? { commanderIdentityException: card.commanderIdentityException } : {}),
     ...(card.partnerAbilities ? { partnerAbilities: [...card.partnerAbilities] } : {}),
   }
 }
@@ -132,6 +133,7 @@ export function poolCardCommanderView(card: SealedCardInfo): CommanderCard {
   return {
     ...front,
     ...(card.canBeCommander !== undefined ? { canBeCommander: card.canBeCommander } : {}),
+    ...(card.commanderIdentityException ? { commanderIdentityException: card.commanderIdentityException } : {}),
     ...(card.partnerAbilities ? { partnerAbilities: [...card.partnerAbilities] } : {}),
   }
 }
