@@ -1000,6 +1000,7 @@ describe('exiling cards to ignore a static effect', () => {
   it('lets the payer replace the default three graveyard cards with their own selection', () => {
     const info = castAction({
       actionType: 'IgnoreStaticEffect',
+      description: "Exile 3 cards from your graveyard: ignore Test Aura's effect this turn",
       action: { type: 'IgnoreStaticEffect', playerId: 'p1', sourceId: 'aura', exiledCards: ['a', 'b', 'c'] },
       additionalCostInfo: {
         costType: 'ExileFromGraveyard',
@@ -1015,7 +1016,13 @@ describe('exiling cards to ignore a static effect', () => {
       startTargeting: (arg: Record<string, unknown>) => { captured = arg },
     } as unknown as Parameters<typeof enterPhase>[3]
     enterPhase({ type: 'costPayment' }, info, info.action, store)
+    expect(captured).not.toHaveProperty('sourceCardName')
+    const gameState = { cards: { aura: { name: 'Test Aura' } } } as unknown as Parameters<typeof enterPhase>[4]
+    enterPhase({ type: 'costPayment' }, info, info.action, store, gameState)
     expect(captured).toMatchObject({
+      isSacrificeSelection: true,
+      sourceCardName: 'Test Aura',
+      targetDescription: 'Exile 3 cards from your graveyard',
       validTargets: ['a', 'b', 'c', 'd'], minTargets: 3, maxTargets: 3, targetZone: 'Graveyard',
     })
     const picked = mergeResult(info.action, info, {

@@ -40,7 +40,7 @@ internal object PutOnLibraryCost {
                     val c = state.getEntity(card)?.get<CardComponent>()
                     SearchCardInfo(c?.name ?: "Card", c?.manaCost?.toString().orEmpty(), c?.typeLine?.toString().orEmpty(), c?.imageUri)
                 },
-                orderingTitle = "Order Library",
+                orderingTitle = "Ordering Library Cards",
                 firstLabel = if (top) "TOP OF LIBRARY" else "DRAWN FIRST",
                 lastLabel = if (top) "DRAWN LAST" else "BOTTOM OF LIBRARY"
             ) },
