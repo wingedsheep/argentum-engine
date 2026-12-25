@@ -1662,7 +1662,6 @@ Families:
 - `AttachToPlayerAsTransforms(appliesTo: EventPattern)` — "As this permanent transforms into this face, attach it to a player." — the as-transforms replacement of a transforming card's **Aura** face that enchants a player (Curse of Leeches).
 - `BecomesCopyAsTransforms(copyFilter: GameObjectFilter, copyFromZone: Zone, exceptions: CopyExceptions, counterType: CounterType, counterCount: DynamicAmount?, appliesTo: EventPattern)` — "As this creature transforms into this face, it becomes a copy of a copyFilter card …, except ….
 - `CapCounterPlacementThisTurn(amount: Int, appliesTo: EventPattern)` — Cap a counter placement at amount and lock the recipient out of further counters of that kind for the rest of the turn — "If you would get one or more poison counters, instead you get one poison co…
-- `CapDamage(maxAmount: Int, appliesTo: EventPattern)` — Cap damage at a maximum amount.
 - `CreateAdditionalToken(additionalTokenType: String, additionalTokenCount: Int, inheritTapped: Boolean, appliesTo: EventPattern, restrictions: List<Condition>, scale: AdditionalTokenScale)` — When a player would create one or more tokens matching appliesTo, also create additionalTokenCount predefined token(s) of a *different* type (additionalTokenType).
 - `DamageCantBePrevented(appliesTo: EventPattern)` — Damage can't be prevented.
 - `DoubleDamage(restrictions: List<Condition>, appliesTo: EventPattern, multiplier: Int, betweenChosenPlayers: Boolean)` — Double damage dealt.
@@ -1722,7 +1721,8 @@ Families:
 - `ReplaceTokenCreationWithCopy(optional: Boolean, oncePerTurn: Boolean, attachmentVerb: String, appliesTo: EventPattern, chooseCopy: GameObjectFilter?, restrictions: List<Condition>)` — Replace token creation with creating token copies of the permanent this source is attached to.
 - `ReplaceTokenCreationWithToken(tokens: List<Effect>, appliesTo: EventPattern, optional: Boolean)` — "If one or more filtered tokens would be created under your control, that many token are created instead." Substitutes a *different* token for every token of the creation event the appliesTo filter…
 - `ScaleCounterPlacement(scale: CounterPlacementScale, placer: Player, appliesTo: EventPattern, effectsOnly: Boolean)` — Scale the number of counters placed — "twice that many" (CounterPlacementScale.DOUBLE) or "half that many … rounded down" (CounterPlacementScale.HALF_ROUNDED_DOWN).
-- `SetMinimumDamage(minAmount: Int, dynamicMinimum: DynamicAmount?, appliesTo: EventPattern)` — Raise damage to a minimum amount — the floor mirror of CapDamage.
+- `SetDamageAmount(amount: Int, appliesTo: EventPattern)` — Set damage to an exact amount.
+- `SetMinimumDamage(minAmount: Int, dynamicMinimum: DynamicAmount?, appliesTo: EventPattern)` — Raise damage to a minimum amount.
 - `SkipExtraTurns(appliesTo: EventPattern)` — Skip extra turns as they would begin.
 
 ## RetargetChooser

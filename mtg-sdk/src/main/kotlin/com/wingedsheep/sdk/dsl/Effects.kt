@@ -2469,10 +2469,11 @@ object Effects {
     /**
      * Grant a replacement effect to a target for a duration — the runtime sibling of a printed
      * [com.wingedsheep.sdk.scripting.ReplacementEffect]. Anchored to [target] (defaults to the
-     * resolving source); the grant's controller is the target's controller. Currently honored by
-     * the zone-change redirect read path, so granting a
+     * resolving source); the grant's controller is the target's controller. Granting a
      * [com.wingedsheep.sdk.scripting.RedirectZoneChange] gives a durational "if X would be put
-     * into a graveyard this turn, exile it instead" rider (Forgotten Cellar).
+     * into a graveyard this turn, exile it instead" rider (Forgotten Cellar); a damage replacement
+     * such as [com.wingedsheep.sdk.scripting.SetDamageAmount] gives "if a source would deal damage
+     * this turn, it deals 2 damage instead" (Equal Treatment).
      */
     fun GrantReplacementEffect(
         replacement: com.wingedsheep.sdk.scripting.ReplacementEffect,

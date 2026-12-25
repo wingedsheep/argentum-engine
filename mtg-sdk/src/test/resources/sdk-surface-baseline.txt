@@ -1184,7 +1184,6 @@ Recipient.Player — Recipient
 RepeatCondition.PlayerChooses — RepeatCondition
 RepeatCondition.WhileCondition — RepeatCondition
 CapCounterPlacementThisTurn — ReplacementEffect
-CapDamage — ReplacementEffect
 CreateAdditionalToken — ReplacementEffect
 DamageCantBePrevented — ReplacementEffect
 DoubleDamage — ReplacementEffect
@@ -1898,6 +1897,7 @@ SelectionRestriction.DistinctCardTypesAtLeast — SelectionRestriction — Winte
 SelectionRestriction.OnePerManaValue — SelectionRestriction — Seasons Past — SelectionRestriction.OnePerPower, TargetObject.differentNumericProperty — differentNumericProperty lives on a TargetObject and this pick targets nothing; OnePerPower reads printed power and refuses cards without a fixed one, while every card has a mana value (read through NumericTargetEquality like differentNumericProperty), so widening OnePerPower into a OnePerNumericProperty(property) would change Rip, Spawn Hunter's semantics and the client's per-axis flag
 SelectionRestriction.TotalPowerAtLeast — SelectionRestriction — Phyrexian Dreadnought — SelectionRestriction.TotalPowerAtMost, SelectionRestriction.TotalManaValueAtMost — Both set ceilings. Here any nonempty choice must reach a floor measured in current power, while declining remains legal.
 SetColors — StaticAbility — Mycosynth Lattice — GrantColor, GrantCardType — GrantColor only adds one color (layer 5 "in addition") and can't replace or remove colors; GrantCardType's cross-zone reach (includeControlledSpells / includeOwnedCardsOutsideBattlefield) is the closest off-battlefield axis but is layer 4 and fixed to "you", while Lattice reaches every player's spells and cards — unifying the two reaches into one value type is a recorded follow-up
+SetDamageAmount — ReplacementEffect — Divine Presence — SetMinimumDamage, ModifyDamageAmount — SetMinimumDamage only raises, applies only below its floor, and that floor can be dynamic, which AmountFilter can't express as a threshold; ModifyDamageAmount adds to the amount. Replaces CapDamage, which only lowered
 ShufflePileEffect — Effect — Jeskai Infiltrator — MoveCollectionEffect, FilterCollectionEffect — MoveCollection(order = Random) orders one collection as it moves it and keeps every card's identity, so a face-down pile stays traceable; FilterCollection narrows or subtracts collections but never joins them. Neither merges collections into one shuffled pile whose face-down cards get fresh identities
 SkipStepOrPhase — StaticAbility — Stasis — SkipStepOrPhaseEffect, UntapLimitPerStep — replaces SkipUntapStep/SkipDrawStep with a TurnPart axis; the effect is a one-shot resolution-time marker while this is a standing static read every turn, and UntapLimitPerStep limits what untaps in a step that still happens
 SkipStepOrPhaseEffect — Effect — Fasting — SkipCombatPhasesEffect, SkipNextTurnEffect — replaces SkipNextDrawStep/SkipNextUntapStep/SkipStepOrPhaseThisTurn with a TurnPart axis and a SkipDuration (next instance / rest of this turn); SkipCombatPhases skips the combat phases of the player's *next turn*, a turn-scoped marker no TurnPart duration says, and SkipNextTurn skips a whole turn

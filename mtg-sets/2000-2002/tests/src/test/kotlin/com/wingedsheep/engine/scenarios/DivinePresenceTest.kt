@@ -12,7 +12,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
 /**
- * Divine Presence (INV #15) — Invasion engine gap #7, the [CapDamage] replacement.
+ * Divine Presence (INV #15) — Invasion engine gap #7, the [com.wingedsheep.sdk.scripting.SetDamageAmount] replacement.
  *
  * "If a source would deal 4 or more damage to a permanent or player, that source deals 3
  * damage to that permanent or player instead."

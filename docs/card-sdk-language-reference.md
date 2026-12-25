@@ -22585,13 +22585,18 @@ The priority groups are (CR 616.1a–f):
   prevention shield first to preserve counters, or choose the counter prevention first. Distinct from `PreventDamageByRemovingCounter` because its removal and
   prevention are both bounded per point; Magma Pummeler prevents the whole event even when counters
   run out. New Assay grammar coverage belongs to a measured grammar band.
-- `CapDamage(maxAmount, appliesTo)` — clamp matching damage to `maxAmount` (a *replacement* distinct
-  from prevent/modify; ordered by the affected player). Divine Presence: `CapDamage(3, DamageEvent(recipient = Any))`.
-- `SetMinimumDamage(minAmount = 0, dynamicMinimum?, appliesTo)` — the **floor** mirror of `CapDamage`:
+- `SetDamageAmount(amount, appliesTo)` — matching damage is dealt as exactly `amount` instead, whether it
+  would have been more, less or already equal (a *replacement*, not prevention; ordered by the affected
+  player, who may use it up while it changes nothing). Damage of 0 is never raised (CR 120.8). A threshold
+  goes in the pattern — Divine Presence, "4 or more → 3": `SetDamageAmount(3, DamageEvent(recipient = Any,
+  amount = AmountFilter.AtLeast(4)))`. For "this turn", grant it: Equal Treatment is
+  `Effects.GrantReplacementEffect(SetDamageAmount(2, DamageEvent(recipient = Any)))`. Replaces the former
+  `CapDamage(max, …)`, now `AtLeast(max + 1)` in the pattern.
+- `SetMinimumDamage(minAmount = 0, dynamicMinimum?, appliesTo)` — a **floor**:
   raise matching damage *up to* a minimum (larger amounts unchanged; a zero would-be amount is not
   raised — a source only "deals damage" once it deals a positive amount). `dynamicMinimum` (a
   `DynamicAmount`, else the flat `minAmount`) is evaluated against the **replacement's source**
-  permanent, like `ModifyDamageAmount.dynamicModifier`. Ordered with amplification and capping. Ojer
+  permanent, like `ModifyDamageAmount.dynamicModifier`. Ordered with amplification and set amounts. Ojer
   Axonil, Deepest Might: `SetMinimumDamage(dynamicMinimum = DynamicAmounts.sourcePower(), appliesTo =
   DamageEvent(recipient = Opponent, source = GameObjectFilter.Any.withColor(RED).youControl(),
   damageType = NonCombat))`.
@@ -22689,7 +22694,7 @@ The priority groups are (CR 616.1a–f):
   permanent's controller removes all marked damage from that permanent"). **Wolverine, Fierce
   Fighter**: "If damage would be dealt to Wolverine, instead that damage is dealt, but all other
   damage already dealt to him is healed." The only member of the damage family that leaves the
-  *amount* alone — it can't be expressed as `PreventDamage` (subtracts), `CapDamage` (clamps) or
+  *amount* alone — it can't be expressed as `PreventDamage` (subtracts), `SetDamageAmount` (sets it) or
   `ReplaceDamageWith` (swaps the damage for something else), because its whole job is the
   side effect on already-marked damage. Observable result: marked damage never accumulates across
   separate damage *events*, so the recipient only ever carries the most recent event's damage.
