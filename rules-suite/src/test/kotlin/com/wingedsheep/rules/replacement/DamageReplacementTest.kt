@@ -181,6 +181,14 @@ class DamageReplacementTest : RulesTest({
             opponent.resolves(damageSpell(3), you)
             listOf(you.life, wall.damage) shouldBe listOf(20, 3)
         }
+        rule("614.9", "redirected from the enchanted creature to its controller, not the Aura's") {
+            val giant = opponent.controls(creature(3, 3))
+            you.resolves(aura {
+                replacementEffect(RedirectDamage(EffectTarget.TargetController, EventPattern.DamageEvent(recipient = Recipient.EnchantedCreature)))
+            }, giant)
+            you.resolves(damageSpell(3), giant)
+            listOf(you.life, opponent.life, giant.damage) shouldBe listOf(20, 17, 0)
+        }
     }
 
     section("Damage to a permanent") {
