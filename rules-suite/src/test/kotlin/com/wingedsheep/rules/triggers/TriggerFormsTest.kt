@@ -239,6 +239,12 @@ class TriggerFormsTest : RulesTest({
                 resolve()
             }
         }
+        fires("you activate an ability by spending three mana or more", Triggers.you.activatesAbility(minimumManaSpent = 3)) {
+            for (price in listOf("{2}", "{3}")) {
+                you.activates(you.controls(artifact { activatedAbility { cost = Costs.Mana(price); effect = gainLife() } }), paying = price)
+                resolve()
+            }
+        }
         fires("you activate an ability with {X} in its cost", Triggers.you.activatesAbility(requireXInCost = true)) {
             for (price in listOf("{X}", "{1}")) {
                 you.activates(you.controls(artifact { activatedAbility { cost = Costs.Mana(price); effect = gainLife() } }), x = if (price == "{X}") 1 else null, paying = "{1}")

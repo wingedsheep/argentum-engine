@@ -229,5 +229,53 @@ class CastFromAnywhereTest : RulesTest({
                 you.life shouldBe 41
             }
         }
+        val picky = creature(1, 1, cost = "{1}", type = "Legendary Creature — Elf") {
+            spell { castOnlyIf(Conditions.YouControl(Filter.Artifact.token())) }
+            triggeredAbility { trigger = Triggers.self.enters(); effect = gainLife() }
+        }
+        rule("601.3", "a spell with a condition, only while that is true", format = Format.Commander(), commander = picky) {
+            val card = obj(state.getZone(you.id, Zone.COMMAND).single())
+            illegal { you.casts(card, paying = "{1}") }
+            you.does(Effects.CreateTreasure(1))
+            you.resolves(card, paying = "{1}")
+            you.life shouldBe 41
+        }
+        val shroud = creature(5, 5, cost = "{1}", type = "Legendary Creature — Angel") { commanderTaxLife = 2 }
+        rule("119.4", "a tax in life, only if you have it", format = Format.Commander(), commander = shroud) {
+            val card = obj(state.getZone(you.id, Zone.COMMAND).single())
+            you.resolves(card, paying = "{1}")
+            opponent.resolves(destroySpell, card)
+            yes()
+            you.does(Effects.SetLifeTotal(1))
+            illegal { you.casts(card, paying = "{1}") }
+            you.does(Effects.SetLifeTotal(3))
+            you.resolves(card, paying = "{1}")
+            you.life shouldBe 1
+        }
+    }
+
+    section("In another form, a spell with a condition") {
+        val withATreasure = Conditions.YouControl(Filter.Artifact.token())
+        fun Section.form(name: String, card: CardDefinition, from: Seat.(CardDefinition) -> Obj, paying: String, with: Game.() -> (CastSpell.() -> CastSpell)) =
+            rule("601.3", "$name, only while that is true") {
+                val spell = you.from(card)
+                val how = with()
+                illegal { you.casts(spell, paying = paying, with = how) }
+                you.does(Effects.CreateTreasure(1))
+                you.casts(spell, paying = paying, with = how)
+            }
+        form("with aftermath", card("Heads // Tails") {
+            layout = CardLayout.SPLIT
+            face("Heads") { manaCost = "{5}"; typeLine = "Instant"; spell { effect = gainLife() } }
+            face("Tails") { manaCost = "{1}"; typeLine = "Instant"; keywords(Keyword.AFTERMATH); spell { castOnlyIf(withATreasure); effect = gainLife() } }
+        }, Seat::hasInGraveyard, "{1}") { { copy(faceIndex = 1) } }
+        form("as an Adventure", creature(2, 1, cost = "{5}") {
+            adventure("Errand") { manaCost = "{1}"; typeLine = "Sorcery — Adventure"; spell { castOnlyIf(withATreasure); effect = gainLife() } }
+        }, Seat::holds, "{1}") { { copy(faceIndex = 0) } }
+        form("dashed", creature(3, 1, cost = "{5}") { dash = "{1}"; spell { castOnlyIf(withATreasure) } }, Seat::holds, "{1}") { via(AlternativeCostType.DASH) }
+        form("conspired", sorcery("{R}", text = { keywordAbility(KeywordAbility.Conspire) }) { castOnlyIf(withATreasure); effect = gainLife() }, Seat::holds, "{R}") {
+            val red = List(2) { you.controls(creature(1, 1, cost = "{R}")).id }
+            ({ copy(conspiredCreatures = red) })
+        }
     }
 })

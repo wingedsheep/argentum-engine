@@ -19066,6 +19066,9 @@ answer it and would silently return `false`.
   gate (also in the trigger resolver for conditionally-granted abilities). Used by Essence Leak ("as
   long as enchanted permanent is red or green…", `GameObjectFilter.Permanent.withAnyColor(Color.RED,
   Color.GREEN)`).
+- `castOnlyIf(…)` / `castOnlyDuring(…)` in a face's own `spell { }` (split half, Adventure, Omen, modal back) limit that
+  face only. The `spell { }` clauses a face can't hold (X bounds, `captureAtCast`, kicker, cleave and overload effects)
+  are refused when the card is built.
 - `spell { castOnlyIf(Conditions.SourceInZone(Zone.GRAVEYARD)) }` restricts the origin zone of
   a cast. Enumeration and validation evaluate the condition with the card as its source.
   Supply the permission to cast from that zone separately, as with Haakon, Stromgald Scourge.

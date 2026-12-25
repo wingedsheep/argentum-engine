@@ -160,6 +160,21 @@ class CombatOrdersTest : RulesTest({
             if (decision is YesNoDecision) yes()
             you.life shouldBe 14
         }
+        rule("119.4", "a tax in life can't be paid without enough of it") {
+            opponent.controls(static(AttackTax(Amount.Fixed(0), lifePerAttacker = 3)))
+            you.does(Effects.SetLifeTotal(5))
+            val bears = List(2) { you.controls(bear) }
+            illegal { attack(*bears.toTypedArray()); if (decision is YesNoDecision) yes() }
+        }
+        rule("508.1h", "a tax only while something is true, in colored mana too, for each attacking you") {
+            opponent.controls(static(AttackTax(manaPerAttacker = ManaCost.parse("{W}"), condition = Conditions.YouControl(Filter.Artifact))))
+            val walker = opponent.controls(planeswalker(9))
+            val bears = List(2) { you.controls(bear) }
+            legal { attackEach(bears[0] to opponent, bears[1] to walker) }
+            opponent.controls(artifact())
+            attackEach(bears[0] to opponent, bears[1] to walker)
+            payMana("{W}")
+        }
         rule("508.1d", "returning an enchantment to hand") {
             val serpent = you.controls(creature(4, 4) { staticAbility { ability = CantAttackUnlessPermanentCost(Filter.Enchantment, action = AttackPermanentCostAction.RETURN_TO_HAND) } })
             illegal { attack(serpent) }

@@ -190,6 +190,12 @@ class CombatStaticsTest : RulesTest({
             you.controls(static(CanAttackAsThoughHasty(yours)))
             attack(wall, fresh)
         }
+        rule("302.6", "as though hasty, but only at the opponents of whoever allows it", players = 3) {
+            opponent.controls(static(CanAttackAsThoughHasty(Group.AllCreatures, defendingPlayers = Player.EachOpponent)))
+            val fresh = you.controls(vanilla, summoningSick = true)
+            illegal { attack(fresh, defender = opponent) }
+            attack(fresh, defender = seats[2])
+        }
         fact("despite defender this turn, creatures that join you later too") {
             fun wall() = you.controls(creature(3, 3, Keyword.DEFENDER))
             val walls = Group(Filter.Creature.youControl().withKeyword(Keyword.DEFENDER))

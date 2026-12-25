@@ -63,6 +63,12 @@ class CreatureKeywordsTest : RulesTest({
             chooseOption(0)
             devil.stats shouldBe (2 to 2)
         }
+        rule("614.17", "enters without one if it can't have counters, and may block") {
+            val devil = you.casts(creature(1, 1) { unleash(); flags(AbilityFlag.CANT_RECEIVE_COUNTERS) })
+            resolve()
+            if (decision != null) chooseOption(0)
+            (devil.stats to devil.has(Keyword.HASTE)) shouldBe ((1 to 1) to false)
+        }
     }
 
     keyword(Keyword.DEVOUR) {

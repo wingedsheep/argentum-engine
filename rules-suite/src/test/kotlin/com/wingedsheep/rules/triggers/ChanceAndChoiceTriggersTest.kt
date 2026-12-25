@@ -67,6 +67,15 @@ class ChanceAndChoiceTriggersTest : RulesTest({
             combatDamage()
             you.counters(CounterType.ENERGY) shouldBe 2
         }
+        rule("603.2d", "nor for damage from other creatures") {
+            val theirs = opponent.controls(creature(2, 2))
+            you.controls(enchantment { countsEach(Triggers.a(Filter.Creature).dealsCombatDamage(Recipient.AnyPlayer)) })
+            you.controls(static(AdditionalDamageTriggers(Filter.Creature.youControl(), Recipient.AnyPlayer, DamageType.Combat)))
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            attack(theirs)
+            combatDamage()
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
         rule("603.2d", "for damage dealt to your creatures, but not to theirs") {
             val yours = you.controls(creature(2, 5) { countsEach(Triggers.self.isDealtDamage()) })
             val theirs = opponent.controls(creature(2, 5) { countsEach(Triggers.self.isDealtDamage()) })

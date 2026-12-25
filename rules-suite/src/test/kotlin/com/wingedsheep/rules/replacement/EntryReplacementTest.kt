@@ -38,6 +38,13 @@ class EntryReplacementTest : RulesTest({
             resolve()
             late.isTapped shouldBe false
         }
+        rule("614.1d", "untapped only while something is true") {
+            opponent.controls(replacing(PermanentsEnterTapped(entering(creatures))))
+            you.controls(replacing(EntersUntapped(entering(creatures), condition = Conditions.YouControl(Filter.Artifact))))
+            you.resolves(bear).isTapped shouldBe true
+            you.controls(artifact())
+            you.resolves(bear).isTapped shouldBe false
+        }
         rule("614.1c", "with a keyword, or as something more") {
             you.controls(replacing(EntersWithKeywords(listOf(Keyword.HASTE))))
             you.controls(replacing(EntersAs(EntersWithCharacteristics(addedSubtypes = setOf(Subtype("Mutant")), addedColors = setOf(Color.BLUE)))))
