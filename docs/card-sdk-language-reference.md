@@ -635,7 +635,7 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
 > `CostAtom`, leaving only their genuinely context-specific members on the wrapper
 > (`PayCost.OwnManaCost` / `PayCost.Choice`; `AdditionalCost`'s Behold / Blight / Forage / ChooseEntity
 > / per-target life / variable exile; `AbilityCost`'s `Free`, `Tap`/`Untap`, the X-variable costs
-> (`PayXLife`, `ExileXFromGraveyard`, `DiscardX`, `TapXPermanents`), the self-referential `SacrificeSelf` /
+> (`PayXLife`, `ExileXFromGraveyard`, `DiscardX`, `RevealX`, `TapXPermanents`), the self-referential `SacrificeSelf` /
 > `ExileSelf` / `ReturnSelfToHand` / `ExileGrantingPermanent`, counter-removal, `Loyalty`, `Composite`, and named mechanics
 > `Forage` / `Blight` / `Craft`). The `Costs.*` facades below are unchanged — they construct the right
 > `…Atom(CostAtom.X(…))` for you, so card authoring is identical. A *new* payable thing is one
@@ -815,6 +815,18 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
   validates a client-supplied `costPayment.discardedCards` (exactly X distinct matching hand cards)
   and is a real discard, so discard triggers fire. **Gix, Yawgmoth Praetor**: `Costs.Composite(
   Costs.Mana("{4}{B}{B}{B}"), Costs.DiscardX())` → exile the top X cards of target opponent's library.
+- `Costs.RevealX(filter = Any)` — **variable-count** "reveal X [white] cards from your hand"
+  (`AbilityCost.RevealX`), the stay-in-hand sibling of `Costs.DiscardX`: activating raises one
+  `SelectCardsDecision` over the matching hand cards and the number revealed becomes the ability's X
+  (`DynamicAmount.XValue`), whatever later happens to those cards. Revealing none is legal (X = 0), and
+  the question is asked even when nothing in the hand matches; only an empty hand skips it. A `{X}`
+  mana symbol fixes the count first. Payment reveals the cards to every player
+  (`CardsRevealedEvent`; they stay known in hand like any other revealed card) and validates
+  `costPayment.revealedCards`. With no `{X}` mana, **targets are chosen after the reveal**, so a target
+  count or bound may read X; targets sent before the pick are refused. **Martyr of Sands**:
+  `Costs.Composite(Costs.Mana("{1}"), Costs.RevealX(GameObjectFilter.Any.withColor(Color.WHITE)),
+  Costs.SacrificeSelf)`. **Martyr of Bones**: `targets(TargetFilter.CardInGraveyard, optional = true,
+  dynamicMaxCount = DynamicAmounts.xValue(), sameOwner = true)`.
 - `Costs.DiscardCardWithManaValueX(filter = Any)` — **measured** "discard a card with mana value X"
   (`AbilityCost.DiscardX(filter, xMeasure = TOTAL_MANA_VALUE, count = 1)`): the card count is
   printed and X is the discarded card's mana value (a `{X}` in its cost is 0). With no `{X}` mana the

@@ -404,9 +404,7 @@ class ActivateAbilityHandler(
         val effectiveXValue: Int? = definedXValue
             ?: if (variablePermanentsCost != null && chosenForCost != null)
                 variableCostX(state, variablePermanentsCost, chosenForCost)
-            else action.xValue ?: com.wingedsheep.engine.mechanics.cost.CostDefinedX.announcedByDiscard(
-                state, effectiveCost.extractDiscardXCost(), action.costPayment?.discardedCards
-            )
+            else action.xValue ?: effectiveCost.xAnnouncedByHandPick(state, action)
 
         return Announcement.Announced(
             Activation(

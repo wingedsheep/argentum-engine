@@ -711,6 +711,10 @@ class DecisionResponder(
             return CardsSelectedResponse(decision.id, ranked.take(max.coerceAtLeast(min)))
         }
 
+        // "Reveal X cards from your hand" as an activation cost (Martyr of Sands): the cards stay in
+        // hand and X only makes the ability bigger, so show every one that qualifies.
+        if (RevealForX.isAsked(state, decision)) return CardsSelectedResponse(decision.id, options)
+
         // A `minTotalManaValue` floor (collect evidence N, CR 701.59a) is a *sum* gate, so none of
         // the count-based branches below can satisfy it — taking `min` cheap cards submits an
         // illegal selection the validator rejects, and taking zero silently declines an optional

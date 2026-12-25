@@ -464,6 +464,15 @@ object Costs {
         AbilityCost.DiscardX(filter)
 
     /**
+     * Reveal X cards matching [filter] from your hand, where X is the ability's X value — chosen by
+     * how many cards are revealed when there is no `{X}` mana (Martyr of Sands: "{1}, Reveal X white
+     * cards from your hand, Sacrifice this creature: You gain three times X life."). The cards stay
+     * in hand, revealing none makes X = 0, and targets are chosen once X is known.
+     */
+    fun RevealX(filter: GameObjectFilter = GameObjectFilter.Any): AbilityCost =
+        AbilityCost.RevealX(filter)
+
+    /**
      * Discard a card with mana value X — "Discard a card with mana value X: Counter target spell
      * with mana value X." (Kozilek, the Great Distortion). The discarded card's mana value is X:
      * without `{X}` mana the pick announces it (and any X-bounded target is chosen after); with
