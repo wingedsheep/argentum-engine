@@ -93,6 +93,15 @@ class CombatStaticsTest : RulesTest({
         blocks("only some creatures", CanOnlyBlockCreaturesWith(creatures.withSubtype("Rat")), vanilla, creature(1, 1, type = "Creature — Rat"))
         blocks("not those with greater power", CantBlockCreaturesWithGreaterPower(), creature(3, 3), vanilla)
         blocks("not unless a condition holds", CantBlockUnless(Conditions.YouControl(Filter.Artifact)), vanilla, null)
+        fact("a co-blocker must have greater power than the restricted blocker") {
+            val attacker = you.controls(vanilla)
+            val restricted = opponent.controls(having(CantBlockUnlessCoBlocker(creatures.powerGreaterThanEntity(EffectTarget.Self))))
+            val equal = opponent.controls(creature(3, 3))
+            val stronger = opponent.controls(creature(4, 4))
+            attack(attacker)
+            illegal { block(restricted to attacker, equal to attacker) }
+            block(restricted to attacker, stronger to attacker)
+        }
         blocks("not alone", CantBlockUnlessCoBlocker(creatures), vanilla, null)
         blocks("flyers, as though it had reach",
             CanBlockAsThough(creatures.withKeyword(Keyword.FLYING), BlockingAssumption.BlockerHas(Keyword.REACH)), null, flyer)
@@ -154,6 +163,23 @@ class CombatStaticsTest : RulesTest({
                 you.does(pacifist) { Effects.RemoveAllAbilities(it) }
                 legal { attack(pacifist) }
             }
+        }
+        fact("an attack restriction granted to a creature evaluates from its controller's perspective") {
+            val bound = you.controls(vanilla)
+            val free = you.controls(vanilla)
+            opponent.controls(artifact())
+            opponent.does(bound) { Effects.GrantStaticAbility(CantAttackUnless(Conditions.YouControl(Filter.Artifact)), it) }
+            illegal { attack(bound) }
+            legal { attack(free) }
+            you.controls(artifact())
+            legal { attack(bound) }
+        }
+        fact("a co-attacker must have greater power than the restricted attacker") {
+            val restricted = you.controls(having(CantAttackUnlessCoAttacker(creatures.powerGreaterThanEntity(EffectTarget.Self))))
+            val equal = you.controls(creature(3, 3))
+            val stronger = you.controls(creature(4, 4))
+            illegal { attack(restricted, equal) }
+            attack(restricted, stronger)
         }
         fact("not alone, only for the enchanted creature") {
             val (bound, free) = List(2) { you.controls(vanilla) }
@@ -262,6 +288,18 @@ class CombatStaticsTest : RulesTest({
             yes()
             combatDamage()
             opponent.life shouldBe 17
+        }
+        fact("a mandatory assignment as unblocked overrides the attacker's choice") {
+            val attacker = you.controls(having(AssignCombatDamageAsUnblocked()))
+            val wall = opponent.controls(creature(0, 5))
+            attack(attacker)
+            block(wall to attacker)
+            you.does(attacker) {
+                Effects.GrantStaticAbility(AssignCombatDamageAsUnblocked(optional = false), it, gainsAbility = false)
+            }
+            combatDamage()
+            opponent.life shouldBe 17
+            wall.damage shouldBe 0
         }
         fact("divided as you choose among anything it fights") {
             val attacker = you.controls(having(DivideCombatDamageFreely(), power = 4))

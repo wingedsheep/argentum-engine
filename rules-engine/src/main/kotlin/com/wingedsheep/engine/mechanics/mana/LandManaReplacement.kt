@@ -70,7 +70,7 @@ internal object LandManaReplacement {
 
     /**
      * The effects [effect] can become, one per outcome the player can choose; [effect] itself when
-     * nothing changes. The amount, spending restrictions, riders and non-mana parts are kept.
+     * nothing changes. Unless a rule replaces the amount, it is kept. Spending restrictions, riders and non-mana parts are kept.
      * Several mana of one ability are replaced together. [resolve] reads a choice's colors.
      */
     fun alternatives(
@@ -81,15 +81,16 @@ internal object LandManaReplacement {
         val types = leaves.flatMapTo(linkedSetOf()) { typesOf(it, resolve) }
         if (types.isEmpty()) return listOf(effect)
         val outcomes = outcomes(types, rules)
-        if (outcomes.all { outcome -> outcome.all { (from, to) -> from == to } }) return listOf(effect)
+        val singleMana = rules.any { it.singleMana }
+        if (!singleMana && outcomes.all { outcome -> outcome.all { (from, to) -> from == to } }) return listOf(effect)
         leaves.singleOrNull()?.let { leaf ->
-            return leafAlternatives(leaf, outcomes, resolve).map { alternative -> rewrite(effect) { alternative }!! }
+            return leafAlternatives(leaf, outcomes, resolve, singleMana).map { alternative -> rewrite(effect) { alternative }!! }
         }
         if (outcomes.all { it.values.toSet().size == 1 }) {
             merged(effect)?.let { return alternatives(it, rules, resolve) }
         }
         return outcomes.map { outcome ->
-            rewrite(effect) { oneOf(leafAlternatives(it, listOf(outcome), resolve)) }!!
+            rewrite(effect) { oneOf(leafAlternatives(it, listOf(outcome), resolve, singleMana)) }!!
         }.distinct()
     }
 
@@ -150,10 +151,16 @@ internal object LandManaReplacement {
     }
 
     private fun leafAlternatives(
-        leaf: Effect, outcomes: List<Map<Color?, Color?>>, resolve: (ManaColorSet) -> Set<Color>,
+        original: Effect, outcomes: List<Map<Color?, Color?>>, resolve: (ManaColorSet) -> Set<Color>,
+        singleMana: Boolean,
     ): List<Effect> {
-        val types = typesOf(leaf, resolve)
-        if (types.isEmpty() || outcomes.all { outcome -> types.all { outcome.getValue(it) == it } }) return listOf(leaf)
+        val types = typesOf(original, resolve)
+        if (types.isEmpty() || (!singleMana && outcomes.all { outcome -> types.all { outcome.getValue(it) == it } })) {
+            return listOf(original)
+        }
+        // Preserve a color choice that determines the amount, even when the output is fixed.
+        val leaf = if (singleMana && original is AddManaOfChoiceEffect)
+            original.copy(amount = original.amount.atMostOne()) else original
         val products = outcomes.flatMapTo(linkedSetOf()) { outcome -> types.map { outcome.getValue(it) } }
         if (leaf is AddManaOfChoiceEffect) {
             if (leaf.amount.readsChosenColor()) {
@@ -173,7 +180,15 @@ internal object LandManaReplacement {
                 ) else null,
             )
         }
-        return productionOf(leaf)?.of(products) ?: listOf(leaf)
+        val production = productionOf(leaf) ?: return listOf(leaf)
+        return if (singleMana) production.copy(amount = production.amount.atMostOne()).of(products)
+        else production.of(products)
+    }
+
+    // A zero-mana event must stay zero (e.g. a land that counts creatures when there are none).
+    private fun DynamicAmount.atMostOne(): DynamicAmount = when (this) {
+        is DynamicAmount.Fixed -> DynamicAmount.Fixed(minOf(1, amount))
+        else -> DynamicAmount.Min(this, DynamicAmount.Fixed(1))
     }
 
     /** The one amount of mana [leaf] adds, or null when it can't be read as one (its color sets the amount). */

@@ -209,8 +209,8 @@ internal object CombatDamageUtils {
     }
 
     /**
-     * Whether [creatureId]'s controller may have it assign its combat damage as though it weren't
-     * blocked ([AssignCombatDamageAsUnblocked]).
+     * A rule letting or requiring [creatureId] to assign combat damage as though it weren't
+     * blocked. A mandatory assignment takes precedence over any optional ones.
      *
      * Two shapes carry it: the creature's own ability (Thorn Elemental, `filter = source()`), and a
      * battlefield-scoped one on any permanent that covers the creature (Zilortha, Apex of Ikoria:
@@ -220,17 +220,22 @@ internal object CombatDamageUtils {
      * (CR 708.2a), so it never *carries* the ability — but it can still be *covered* by a face-up
      * source's battlefield-scoped one.
      */
-    fun assignsAsThoughUnblocked(
+    fun unblockedAssignmentRule(
         state: GameState,
         projected: ProjectedState,
         creatureId: EntityId,
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator
-    ): Boolean {
-        return CombatStaticScan.collect(state, cardRegistry, predicateEvaluator) {
+    ): AssignCombatDamageAsUnblocked? {
+        val rules = CombatStaticScan.collect(state, cardRegistry, predicateEvaluator) {
             it as? AssignCombatDamageAsUnblocked
-        }.any { (holder, controller, ability) ->
-            predicateEvaluator.matchesStaticGroup(state, projected, holder, creatureId, ability.filter, controller)
         }
+        var choice: AssignCombatDamageAsUnblocked? = null
+        for ((holder, controller, ability) in rules) {
+            if (!predicateEvaluator.matchesStaticGroup(state, projected, holder, creatureId, ability.filter, controller)) continue
+            if (!ability.optional) return ability
+            choice = ability
+        }
+        return choice
     }
 }

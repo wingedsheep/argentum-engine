@@ -658,8 +658,13 @@ data class ReplaceLandManaColor(
     val replaces: Color? = null,
     /** Replace colored mana only, leaving {C} intact. A grant binds [produces] to the chosen color. */
     val coloredOnly: Boolean = false,
+    /** Replace the whole mana event with one mana, even when its color already matches. */
+    val singleMana: Boolean = false,
 ) : StaticAbility {
     init {
+        require(!singleMana || (replaces == null && !coloredOnly && produces != null)) {
+            "Replacing the whole amount requires one fixed output and no input color constraint"
+        }
         require(produces == null || produces is ManaSymbol.Colored || produces is ManaSymbol.Colorless) {
             "ReplaceLandManaColor.produces must be a colored or the colorless symbol, was $produces"
         }
@@ -679,6 +684,7 @@ data class ReplaceLandManaColor(
         )
         append(when {
             replaces != null -> " instead of ${replaces.name.lowercase()} mana"
+            singleMana -> " instead of any other type and amount"
             coloredOnly -> " instead of any other color"
             else -> " instead of any other type"
         })

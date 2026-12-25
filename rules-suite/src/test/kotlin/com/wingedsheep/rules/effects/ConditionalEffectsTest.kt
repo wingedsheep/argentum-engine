@@ -66,6 +66,17 @@ class ConditionalEffectsTest : RulesTest({
     }
 
     section("Effects lasting until a creature spell is cast") {
+        fact("removing a land type also strips the associated basic land subtype until the duration ends") {
+            val forest = you.controls(land("Land — Forest"))
+            you.does(forest) {
+                val untilCast = Duration.UntilCreatureSpellCast
+                Effects.GrantStaticAbility(RemoveCardType("LAND"), it, untilCast, gainsAbility = false) then
+                    Effects.AddCardType("ENCHANTMENT", it, untilCast)
+            }
+            forest.types shouldBe setOf("ENCHANTMENT")
+            you.casts(creature(1, 1))
+            forest.types shouldBe setOf("LAND", "Forest")
+        }
         fact("both type changes survive cleanup and end on the next creature cast") {
             val bear = you.controls(creature(2, 2))
             you.does(bear) {

@@ -138,7 +138,8 @@ internal class CombatDamageManager(
         return if (asked.outcome is Outcome.Paused) ExecutionResult.propagatePause(asked.state, asked.events) else null
     }
 
-    private fun assignAndDealCombatDamage(state: GameState, firstStrike: Boolean): ExecutionResult {
+    private fun assignAndDealCombatDamage(initialState: GameState, firstStrike: Boolean): ExecutionResult {
+        var state = initialState
         val projected = state.projectedState
         val attackers = state.findEntitiesWith<AttackingComponent>()
 
@@ -159,12 +160,22 @@ internal class CombatDamageManager(
 
             // A face-down attacker has no abilities of its own (CR 708.2a) but can still be covered
             // by a face-up source's battlefield-scoped grant; the helper handles both.
-            if (!CombatDamageUtils.assignsAsThoughUnblocked(state, projected, attackerId, cardRegistry, predicateEvaluator)) continue
+            val rule = CombatDamageUtils.unblockedAssignmentRule(
+                state, projected, attackerId, cardRegistry, predicateEvaluator
+            ) ?: continue
 
             if (!dealsDamageThisStep(state, projected, attackerId, firstStrike)) continue
 
             val attackerPower = CombatDamageUtils.getAssignedCombatDamage(state, projected, attackerId, cardRegistry, predicateEvaluator = predicateEvaluator)
             if (attackerPower <= 0) continue
+
+            if (!rule.optional) {
+                // Record the same assignment as a "yes" answer, without asking either player.
+                state = state.updateEntity(attackerId) {
+                    it.with(DamageAssignmentComponent(mapOf(attackingComponent.defenderId to attackerPower)))
+                }
+                continue
+            }
 
             val attackingPlayer = projected.getController(attackerId) ?: continue
             val chooser = CombatDamageUtils.combatDamageChooser(

@@ -316,6 +316,24 @@ class PlayerStaticsTest : RulesTest({
             you.activates(other)
             listOf(you.pool.green, you.pool.white) shouldBe listOf(1, 1)
         }
+        fact("a single replacement mana replaces the whole event, even for the same color") {
+            opponent.controls(static(ReplaceLandManaColor(Filter.Land, ManaSymbol.B, singleMana = true)))
+            val double = you.controls(land { activatedAbility {
+                cost = Costs.Tap
+                manaAbility = true
+                effect = Effects.AddMana(Color.BLACK, 2)
+            } })
+            val mixed = you.controls(land { activatedAbility {
+                cost = Costs.Tap
+                manaAbility = true
+                effect = Effects.AddMana(Color.RED) then Effects.AddMana(Color.GREEN)
+            } })
+            you.activates(double)
+            you.pool.black shouldBe 1
+            you.activates(mixed)
+            you.pool.black shouldBe 2
+            you.floatingMana shouldBe 2
+        }
         fact("of another color, or less of it") {
             val tower = you.controls(land { activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddColorlessMana(3) } })
             val damping = opponent.controls(static(DampLandManaProduction))

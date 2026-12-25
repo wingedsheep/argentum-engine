@@ -13373,18 +13373,20 @@ staticAbility {
   `EntityNumericProperty.ExcessMarkedDamage`, `TargetMarkedDamageExceedsToughness`). Under the rule a
   creature with 0 or less power still needs 1 damage marked; deathtouch and the 0-toughness SBA are
   unaffected.
-- `AssignCombatDamageAsUnblocked(filter = source())` — static: "you may have this creature assign its
+- `AssignCombatDamageAsUnblocked(filter = source(), optional = true)` — static: "you may have this creature assign its
   combat damage as though it weren't blocked" (Thorn Elemental, Deathcoil Wurm). A battlefield-scoped
   `filter` covers every creature it matches, evaluated with the source's controller as "you": Zilortha,
   Apex of Ikoria's "for each non-Human creature you control, you may have that creature assign its combat
   damage as though it weren't blocked" is `AssignCombatDamageAsUnblocked(GroupFilter(Creature.youControl()
-  .notSubtype(Subtype.HUMAN)))`. `CombatDamageManager` (via `CombatDamageUtils.assignsAsThoughUnblocked`)
+  .notSubtype(Subtype.HUMAN)))`. `CombatDamageManager` (via `CombatDamageUtils.unblockedAssignmentRule`)
   asks a yes/no per blocked, covered attacker at each combat damage step it deals damage in; yes assigns its
   whole assigned damage (Doran-style toughness riders included) to what it's attacking. The choice
   remains available after all blockers leave combat, since the attacker remains blocked. The normal
   combat-damage chooser makes it: a remaining banding blocker gives the defending player this choice.
   Declining preserves normal blocker damage allocation, including the defender's banding division;
-  it does not force an automatic distribution. Each damage step asks afresh. Printed and
+  it does not force an automatic distribution. Each damage step asks afresh. For Outmaneuver, grant
+  `AssignCombatDamageAsUnblocked(optional = false)` with `gainsAbility = false`. The mandatory assignment
+  skips the choice even if the attacker also has the optional ability. Printed and
   `GrantStaticAbility`-granted copies are both read. A face-down source carries nothing (CR 708.2a), but a
   face-down attacker is still covered by a face-up source's group — its prompt names it "face-down creature".
 - `AssignUnblockedCombatDamageToDefendingCreature(filter = source())` — static: "if this creature is
@@ -14222,7 +14224,9 @@ in the declare-blockers step, even before the turn-based block action has comple
   covers, read through the combat static scan (printed or granted, conditions evaluated, a
   face-down or ability-stripped holder imposing nothing): `GroupFilter.attachedCreature()` is
   "Enchanted creature can't attack alone" — **Sightless Brawler** bestowed carries both forms. Two
-  creatures that can't attack alone may attack together.
+  creatures that can't attack alone may attack together. In both co-attacker and co-blocker filters,
+  `EffectTarget.Self` refers to the restricted creature. Okk uses
+  `GameObjectFilter.Creature.powerGreaterThanEntity(EffectTarget.Self)` for both restrictions.
 - `CanOnlyAttackAlone(filter = source)` — "This creature can only attack alone" (Master of
   Cruelties). A declaration with it and any other attacker is illegal (CR 508.1c); "alone" is the
   declared set (CR 506.5), so a creature put onto the battlefield attacking later changes nothing.
@@ -15260,9 +15264,10 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   it instead" (Frostwielder, Kumano) is *not* this static — its rulings require the source to still be
   on the battlefield when the creature would die, which a damage-time mark can't honour. It is a printed
   `RedirectZoneChange` over `.wasDealtDamageBySourceThisTurn()` instead (see that filter).
-- `ReplaceLandManaColor(filter, produces = null, replaces = null, coloredOnly = false)` — global: lands matching `filter` produce
+- `ReplaceLandManaColor(filter, produces = null, replaces = null, coloredOnly = false, singleMana = false)` — global: lands matching `filter` produce
   other mana instead of their normal mana, whatever shape their mana ability has (fixed, chosen, dynamic, or
-  several mana at once), keeping the amount. With `produces = null` it is mana of a color of their
+  several mana at once), keeping the amount by default. Set `singleMana = true` with a fixed output
+  to replace any positive amount with exactly one mana (Contamination). With `produces = null` it is mana of a color of their
   controller's choice (manual tap prompts; solver treats a matched basic as a five-color source). (**Pulse of Llanowar** = `GameObjectFilter.BasicLand.youControl()`)
   **`produces`** names the mana instead, as a `ManaSymbol` — `ManaSymbol.Colored(color)` pins a colour
   (Deep Water's "it produces {U} instead of any other type"), `ManaSymbol.Colorless` makes it colorless;

@@ -406,10 +406,13 @@ data class DivideCombatDamageFreely(
 @SerialName("AssignCombatDamageAsUnblocked")
 @Serializable
 data class AssignCombatDamageAsUnblocked(
-    val filter: GroupFilter = GroupFilter.source()
+    val filter: GroupFilter = GroupFilter.source(),
+    /** False when the assignment is mandatory, even if another effect also offers the choice. */
+    val optional: Boolean = true
 ) : StaticAbility {
-    override val description: String = when (filter.scope) {
-        is Scope.Battlefield ->
+    override val description: String = when {
+        !optional -> "${filter.description} assigns its combat damage as though it weren't blocked"
+        filter.scope is Scope.Battlefield ->
             "For each ${filter.baseFilter.description}, you may have that creature assign its combat damage as though it weren't blocked"
         else -> "You may have ${filter.description} assign its combat damage as though it weren't blocked"
     }
