@@ -498,10 +498,14 @@ data class ForceBlockEffect(
 data class MustAttackGroupEffect(
     val filter: GroupFilter,
     val defender: MustAttackDefender = MustAttackDefender.Any,
-    val duration: Duration = Duration.EndOfTurn
+    val duration: Duration = Duration.EndOfTurn,
+    /** A particular player the whole group must attack, resolved once as the rule is created. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val namedPlayer: EffectTarget? = null
 ) : Effect {
     init {
-        require(defender != MustAttackDefender.EnchantedCreatureController) {
+        require(defender != MustAttackDefender.EnchantedCreatureController && defender != MustAttackDefender.OpponentWithMostLife) {
             "MustAttackGroupEffect can't name enchanted creature's controller"
         }
         require(duration != Duration.DuringAffectedPlayersNextTurn || namesOnePlayer(filter)) {
@@ -855,6 +859,8 @@ enum class MustAttackWindow(val phrase: String) {
     /** Every combat of the current turn; gone in the cleanup step. */
     ThisTurn("this turn"),
 
+    ThroughYourNextTurn("until the end of your next turn"),
+
     /**
      * Only the combat phase in progress ("attacks this combat if able", Boros Battleshaper); gone
      * when that combat phase ends, so an extra combat phase later in the turn is not bound.
@@ -929,9 +935,20 @@ data class MarkMustBlockEffect(
 @SerialName("Goad")
 @Serializable
 data class GoadEffect(
-    val target: EffectTarget = EffectTarget.ContextTarget(0)
+    val target: EffectTarget = EffectTarget.ContextTarget(0),
+    /** Pipeline output containing the target only when this player newly goaded it. */
+    val storeGoadedAs: String? = null,
+    val remove: Boolean = false,
+    val duration: Duration = Duration.UntilYourNextTurn
 ) : Effect {
-    override val description: String = "Goad ${target.description}"
+    init {
+        require(duration == Duration.UntilYourNextTurn || duration == Duration.Permanent)
+    }
+    override val description: String = when {
+        remove -> "${target.description} is no longer goaded"
+        duration == Duration.Permanent -> "Goad ${target.description} for the rest of the game"
+        else -> "Goad ${target.description}"
+    }
 }
 
 /**
@@ -1324,10 +1341,11 @@ data class ReselectAttackDefenderEffect(
     override val description: String = when (assignment) {
         AttackAssignment.RESELECT -> "reselect which player or permanent ${target.description} is attacking"
         AttackAssignment.RESELECT_PLAYER -> "reselect which player ${target.description} is attacking"
+        AttackAssignment.JOIN_AGAINST_DEFENDING_PLAYER -> "${target.description} is attacking the defending player"
         AttackAssignment.JOIN_ATTACK -> "choose a player or planeswalker its controller is attacking. ${target.description} is attacking it"
     }
 }
 
 /** Move an existing attacker or add a creature to an attack already in progress. */
 @Serializable
-enum class AttackAssignment { RESELECT, JOIN_ATTACK, RESELECT_PLAYER }
+enum class AttackAssignment { RESELECT, JOIN_ATTACK, RESELECT_PLAYER, JOIN_AGAINST_DEFENDING_PLAYER }

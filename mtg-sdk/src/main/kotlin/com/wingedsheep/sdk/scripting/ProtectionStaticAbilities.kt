@@ -33,7 +33,8 @@ enum class ProtectionSpares(val clause: String?) {
     /** "This effect doesn't remove this Aura" — the Ward cycle, Pledge of Loyalty. */
     SELF("This effect doesn't remove this Aura."),
     /** "This effect doesn't remove Auras" — Spectra Ward (one [GrantProtection] per color). */
-    AURAS("This effect doesn't remove Auras.");
+    AURAS("This effect doesn't remove Auras."),
+    CONTROLLED_ATTACHMENTS("This effect doesn't remove Auras and Equipment you control that are already attached to it.");
 
     /** [base] with this sparing's clause appended, for a static ability's description. */
     fun describe(base: String): String = clause?.let { "$base. $it" } ?: base
@@ -237,15 +238,28 @@ data class GrantProtectionFromToGroup(
             is ProtectionScope.Subtype, is ProtectionScope.Supertype,
             ProtectionScope.EachOpponent, is ProtectionScope.ChosenCardType, is ProtectionScope.ChosenSubtype,
             ProtectionScope.Spells, ProtectionScope.ColoredSpells, ProtectionScope.PermanentsCastThisTurn, ProtectionScope.RingBearers,
-            ProtectionScope.ActivatedAbilities, ProtectionScope.TriggeredAbilities,
+            ProtectionScope.ActivatedAbilities, ProtectionScope.TriggeredAbilities, ProtectionScope.Everything,
             is ProtectionScope.ManaValueParity, is ProtectionScope.ManaValue -> true
             // A plain card type keeps its older spelling; one scoped to opponents has none.
             is ProtectionScope.CardType -> scope.controller != null
             is ProtectionScope.Color,
-            is ProtectionScope.NonColor, ProtectionScope.Monocolored, ProtectionScope.Everything,
+            is ProtectionScope.NonColor, ProtectionScope.Monocolored,
             is ProtectionScope.ChosenCardName -> false
         }
     }
+}
+
+/** What [GrantProtectionFromControlledColors] grants protection from; each is worked out from the source's controller. */
+@Serializable
+enum class ProtectionQualities {
+    /** The colors of the permanents they control. */
+    PERMANENT_COLORS,
+
+    /** Each color outside their commander's color identity (Commander's Plate). */
+    MISSING_COMMANDER_COLORS,
+
+    /** Each mana value among the artifacts they control (Rebbec, Architect of Ascension). */
+    ARTIFACT_MANA_VALUES
 }
 
 /**
@@ -258,17 +272,25 @@ data class GrantProtectionFromToGroup(
  * you control."). The "you" is the controller of the permanent holding this ability; the
  * default filter applies it to the enchanted creature.
  *
+ * The name is older than [qualities], which extends the same shape to other qualities read off the
+ * controller's permanents or commander.
+ *
  * @property filter The group of creatures that gain the dynamic protection
  */
 @SerialName("GrantProtectionFromControlledColors")
 @Serializable
 data class GrantProtectionFromControlledColors(
+    val qualities: ProtectionQualities = ProtectionQualities.PERMANENT_COLORS,
     val filter: GroupFilter = GroupFilter.attachedCreature(),
     /** Which attachments this protection doesn't remove (Pledge of Loyalty's [ProtectionSpares.SELF]). */
     val spares: ProtectionSpares = ProtectionSpares.NONE
 ) : StaticAbility {
     override val description: String =
-        spares.describe("${filter.description} have protection from the colors of permanents you control")
+        spares.describe("${filter.description} have protection from " + when (qualities) {
+            ProtectionQualities.PERMANENT_COLORS -> "the colors of permanents you control"
+            ProtectionQualities.MISSING_COMMANDER_COLORS -> "each color outside your commander's color identity"
+            ProtectionQualities.ARTIFACT_MANA_VALUES -> "each mana value among artifacts you control"
+        })
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
         return if (newFilter !== filter) copy(filter = newFilter) else this

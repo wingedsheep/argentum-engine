@@ -174,7 +174,7 @@ class ZoneActivatedAbilityEnumerator(
                 var blightCreatures: List<EntityId> = emptyList()
 
                 val abilityContext = com.wingedsheep.engine.mechanics.mana.buildAbilityPaymentContext(
-                    cardComponent, context.projected, entityId, ability
+                    cardComponent, context.projected, entityId, ability, playerId
                 )
 
                 if (!com.wingedsheep.engine.mechanics.cost.PlayerCounterPayment.canAffordAbility(state, playerId, effectiveCost)) continue

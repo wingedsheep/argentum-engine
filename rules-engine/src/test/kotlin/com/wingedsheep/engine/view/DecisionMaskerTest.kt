@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.view
 
+import com.wingedsheep.engine.core.ChooseOptionDecision
 import com.wingedsheep.engine.core.DecisionContext
 import com.wingedsheep.engine.core.SearchCardInfo
 import com.wingedsheep.engine.core.SelectCardsDecision
@@ -7,6 +8,7 @@ import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.state.FACE_DOWN_DISPLAY_NAME
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
+import com.wingedsheep.engine.state.components.identity.MayLookAtInExileComponent
 import com.wingedsheep.engine.state.components.identity.RevealedToComponent
 import com.wingedsheep.engine.state.components.identity.RingBearerComponent
 import com.wingedsheep.engine.state.components.player.TheRingComponent
@@ -82,6 +84,34 @@ class DecisionMaskerTest : FunSpec({
             as SelectCardsDecision
         masked.context.sourceName shouldBe FACE_DOWN_DISPLAY_NAME
         masked.cardInfo!!.getValue(faceDown).name shouldBe FACE_DOWN_DISPLAY_NAME
+    }
+
+    test("a pile preview respects private looks and public reveals and keeps empty piles distinct") {
+        val (driver, _, visibility) = setup()
+        val privateCard = driver.putCardInExile(driver.player1, "Forest")
+        val revealedCard = driver.putCardInExile(driver.player1, "Island")
+        driver.replaceState(
+            driver.state
+                .updateEntity(privateCard) {
+                    it.with(FaceDownComponent).with(MayLookAtInExileComponent.to(driver.player1))
+                }
+                .updateEntity(revealedCard) {
+                    it.with(FaceDownComponent).with(RevealedToComponent(setOf(driver.player1, driver.player2)))
+                }
+        )
+        val decision = ChooseOptionDecision(
+            id = "piles",
+            playerId = driver.player1,
+            prompt = "Choose a pile",
+            context = DecisionContext(sourceId = null, sourceName = null),
+            options = listOf("First", "Second", "Third"),
+            optionCardIds = mapOf(0 to listOf(privateCard), 1 to listOf(revealedCard), 2 to emptyList()),
+        )
+        val masker = DecisionMasker(visibility)
+        masker.maskFor(decision, driver.state, driver.player1) shouldBe decision
+        val opponent = masker.maskFor(decision, driver.state, driver.player2) as ChooseOptionDecision
+        opponent.options shouldBe listOf("First (1 face down)", "Second", "Third")
+        opponent.optionCardIds shouldBe mapOf(1 to listOf(revealedCard), 2 to emptyList())
     }
 
     test("a decision with no card info still masks a face-down source name") {

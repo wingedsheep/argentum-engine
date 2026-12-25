@@ -96,7 +96,7 @@ class ExchangeLifeAndStatExecutor(
         if (currentStat != currentLife && !lifeSideBlocked) {
             val (written, writtenLife) = DamageUtils.writeLifeReduction(newState, playerId, currentLife, currentStat, predicateEvaluator)
             newState = written
-            if (writtenLife == currentLife) return EffectResult.success(newState, events)
+            if (writtenLife == currentLife) return EffectResult.success(newState, events.lifeLossCausedBy(context))
 
             val reason = if (currentStat > currentLife) LifeChangeReason.LIFE_GAIN else LifeChangeReason.LIFE_LOSS
             events.add(LifeChangedEvent(playerId, currentLife, currentStat, reason,
@@ -109,6 +109,6 @@ class ExchangeLifeAndStatExecutor(
             }
         }
 
-        return EffectResult.success(newState, events)
+        return EffectResult.success(newState, events.lifeLossCausedBy(context))
     }
 }

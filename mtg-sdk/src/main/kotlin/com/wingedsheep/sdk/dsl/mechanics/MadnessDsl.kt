@@ -14,6 +14,6 @@ import com.wingedsheep.sdk.scripting.KeywordAbility
  * makes the engine put [com.wingedsheep.sdk.scripting.Madness.castAbility] on the stack. Declining
  * that cast — or being unable to pay for it — puts the card into its owner's graveyard.
  */
-fun CardBuilder.madness(cost: String) {
-    keywordAbilityList.add(KeywordAbility.madness(cost))
+fun CardBuilder.madness(cost: String, payLife: Int = 0) {
+    keywordAbilityList.add(KeywordAbility.madness(cost, payLife))
 }

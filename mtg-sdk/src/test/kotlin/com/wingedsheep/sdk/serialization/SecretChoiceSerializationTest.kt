@@ -33,7 +33,7 @@ class SecretChoiceSerializationTest : FunSpec({
 
     test("optional entity ballots retain input and output collection names") {
         val effect = Effects.SecretChoice(
-            choice = SecretChoice.Entity("eligible", optional = true, storeMostChosen = "winners"),
+            choice = SecretChoice.Entity("eligible", optional = true, storeChosen = "winners"),
             then = Effects.DrawCards(1),
         )
         val json = CardSerialization.json

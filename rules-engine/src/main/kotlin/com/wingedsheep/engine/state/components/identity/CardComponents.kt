@@ -71,6 +71,7 @@ data class CardComponent(
      * multikicker)? Read by `CardPredicate.HasKicker` (Murasa Sproutling). Printed abilities only.
      */
     val hasKicker: Boolean = false,
+    val hasDoctorsCompanion: Boolean = false,
     /**
      * The set this card was *originally printed* in (the canonical [CardDefinition.setCode], not the
      * specific printing the player owns). Read by `CardPredicate.OriginallyPrintedInSet` to model
@@ -141,6 +142,7 @@ data class CardComponent(
      * the permanent enters (`ZoneMovementUtils.applyIntrinsicEntryCountersIfNeeded`).
      */
     val startingLoyaltyOverride: Int? = null,
+    val creatureOutsideBattlefield: com.wingedsheep.sdk.model.CreatureOutsideBattlefield? = null,
 ) : Component {
     @kotlinx.serialization.Transient
     private var cachedPrintedNames: PrintedNames? = null
@@ -326,6 +328,10 @@ data object CantBeCopiedComponent : Component
 @Serializable
 data class DrawnThisTurnComponent(val generation: Long) : Component
 
+/** An actual change of status, including changes made by a resolving spell. */
+@Serializable
+data object TurnedFaceUpThisTurnComponent : Component
+
 /**
  * Marker: this card entered a graveyard during the current turn, recording whether it came
  * from the battlefield.
@@ -355,11 +361,13 @@ data class DrawnThisTurnComponent(val generation: Long) : Component
 @Serializable
 data class PutIntoGraveyardThisTurnComponent(
     val fromBattlefield: Boolean,
+    val fromLibrary: Boolean = false,
     /**
      * True when this arrival was a mill (CR 701.17) — set after the move by
      * `ZoneTransitionService.trackMill`. Backs `StatePredicate.MilledThisTurn`.
      */
     val milled: Boolean = false,
+    val surveilledBy: EntityId? = null,
     /**
      * True when the arrival happened during the combat phase that is still in progress (CR 506.1)
      * — set by `ZoneTransitionService.recordGraveyardArrival`, cleared by `CombatManager.endCombat`

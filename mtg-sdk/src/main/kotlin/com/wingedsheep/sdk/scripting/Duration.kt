@@ -1,6 +1,8 @@
 package com.wingedsheep.sdk.scripting
 
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.PlayerDesignation
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.util.numberToWord
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -285,6 +287,22 @@ sealed interface Duration {
     @Serializable
     data class WhileAffectedHasCounter(val counterType: CounterType) : Duration {
         override val description = "for as long as it has a ${counterType.printed} counter on it"
+    }
+
+    /**
+     * "For as long as [player] is the monarch" / "has the initiative" (Garland, Royal Kidnapper with
+     * [Player.TriggeringPlayer]). [player] is read once, as the effect would begin: if they don't
+     * hold [designation] then, the effect does nothing (CR 611.2b). It ends for good when the title
+     * passes to anyone else, even if they get it back later. Read by continuous effects on
+     * permanents (control, stats, keywords), not by granted abilities.
+     */
+    @SerialName("WhilePlayerHasDesignation")
+    @Serializable
+    data class WhilePlayerHasDesignation(val player: Player, val designation: PlayerDesignation) : Duration {
+        override val description = "for as long as ${player.description} " + when (designation) {
+            PlayerDesignation.MONARCH -> "is ${designation.noun}"
+            PlayerDesignation.INITIATIVE -> "has ${designation.noun}"
+        }
     }
 
     /**

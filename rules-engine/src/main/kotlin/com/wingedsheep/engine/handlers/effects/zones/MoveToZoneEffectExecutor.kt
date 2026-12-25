@@ -58,8 +58,18 @@ class MoveToZoneEffectExecutor(
         effect: MoveToZoneEffect,
         context: EffectContext
     ): EffectResult {
-        val result = move(state, effect, context)
-        return withDepartedPermanent(state, result, context.resolveTarget(effect.target, state))
+        val targetId = context.resolveTarget(effect.target, state)
+        if (targetId != null && effect.destination == Zone.EXILE &&
+            !com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeExiled(state, targetId, context)
+        ) return EffectResult.success(state)
+        val result = withDepartedPermanent(state, move(state, effect, context), targetId)
+        val cost = effect.foretellCost ?: return result
+        if (targetId == null || targetId !in state.getBattlefield()) return result
+        val owner = state.getEntity(targetId)?.get<OwnerComponent>()?.playerId ?: return result
+        if (targetId !in result.state.getZone(owner, Zone.EXILE)) return result
+        return result.copy(state = com.wingedsheep.engine.mechanics.ForetellGrants.markForetold(
+            result.state, targetId, owner, cost, emptyMap()
+        ))
     }
 
     /**
@@ -90,7 +100,9 @@ class MoveToZoneEffectExecutor(
         var context = context
         val targetReference = effect.target
         val targetId = context.resolveTarget(targetReference, state)
-            ?: return if (effect.target == com.wingedsheep.sdk.scripting.targets.EffectTarget.Self ||
+            ?: return if ((targetReference is com.wingedsheep.sdk.scripting.targets.EffectTarget.SpecificEntity &&
+                    context.objectReferences.isBoundLost(targetReference.entityId, state)) ||
+                effect.target == com.wingedsheep.sdk.scripting.targets.EffectTarget.Self ||
                 effect.target == com.wingedsheep.sdk.scripting.targets.EffectTarget.IterationEntity ||
                 effect.target == com.wingedsheep.sdk.scripting.targets.EffectTarget.TriggeringEntity ||
                 effect.target is com.wingedsheep.sdk.scripting.targets.EffectTarget.LibraryTop ||
@@ -264,7 +276,7 @@ class MoveToZoneEffectExecutor(
                 entryCounters = suppliedCounters.takeIf { effect.destination == Zone.BATTLEFIELD }.orEmpty(),
                 entryCounterSourceId = context.sourceId,
                 entryCounterEffectControllerId = context.controllerId,
-                exiledBy = context.controllerId)
+                exiledBy = context.effectControllerId ?: context.controllerId)
 
         val transitionResult = zones.moveToZone(
             state, targetId, effect.destination, entryOptions, currentZone

@@ -179,7 +179,10 @@ class ManaStaticsIndex private constructor(
                 // permanents have no abilities (CR 708.2), nor do ones that lost them; an unlocked
                 // Room face's statics do count (CR 709.5).
                 if (!faceDown && !projected.hasLostAllAbilities(permanentId)) {
-                    for (rawAbility in RoomFaceStatics.activeStaticAbilities(container, cardDef)) {
+                    val printed = RoomFaceStatics.activeStaticAbilities(container, cardDef)
+                    // Copiable rules text can add an activated mana ability as a self grant.
+                    val statics = if (card.copyStaticAbilities.isEmpty()) printed else printed + card.copyStaticAbilities
+                    for (rawAbility in statics) {
                         val ability = if (rawAbility is ConditionalStaticAbility) {
                             val inner = rawAbility.ability
                             if (inner !is GrantActivatedAbility && inner !is HasAllActivatedAbilitiesOfCards) continue

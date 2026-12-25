@@ -6,7 +6,13 @@ import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.controlledLiveStaticAbilities
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.FaceDownComponent
+import com.wingedsheep.engine.state.components.identity.ForetoldComponent
+import com.wingedsheep.engine.state.components.identity.PlayWithFixedAlternativeManaCostComponent
+import com.wingedsheep.engine.state.permissions.MayPlayPermission
+import com.wingedsheep.engine.state.permissions.addMayPlayPermission
 import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.sdk.scripting.conditions.SourceForetoldOnPriorTurn
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GrantForetellToCardsInHand
@@ -68,13 +74,51 @@ object ForetellGrants {
         predicateEvaluator: PredicateEvaluator,
     ): Map<String, ManaCost> {
         if (cardDef.keywordAbilities.any { it is KeywordAbility.Foretell }) return emptyMap()
-        val faceCosts = buildMap {
-            AlternativeFaceCasts.spellFaceIndices(cardDef).map { cardDef.cardFaces[it] }.forEach { put(it.name, it.manaCost) }
-            ModalDfcCasts.castFace(cardDef)?.let { put(it.name, it.manaCost) }
-        }
-        if (faceCosts.isEmpty()) return emptyMap()
         val grant = applicableGrant(state, cardId, playerId, cardRegistry, predicateEvaluator) ?: return emptyMap()
-        return faceCosts.mapValues { (_, cost) -> cost.reduceGeneric(grant.costReduction) }
+        return reducedFaceCosts(cardDef, grant.costReduction)
+    }
+
+    fun reducedFaceCosts(cardDef: CardDefinition, reduction: Int): Map<String, ManaCost> = buildMap {
+        AlternativeFaceCasts.spellFaceIndices(cardDef).map { cardDef.cardFaces[it] }.forEach {
+            put(it.name, it.manaCost.reduceGeneric(reduction))
+        }
+        ModalDfcCasts.castFace(cardDef)?.let { put(it.name, it.manaCost.reduceGeneric(reduction)) }
+    }
+
+    /** Being foretold and performing the special action are separate. Only the action emits ForetoldEvent. */
+    fun markForetold(
+        state: GameState,
+        cardId: EntityId,
+        playerId: EntityId,
+        cost: ManaCost?,
+        faceCosts: Map<String, ManaCost>,
+        otherCost: ManaCost? = null,
+    ): GameState {
+        val marked = state.updateEntity(cardId) { c ->
+            c.with(ForetoldComponent(controllerId = playerId, turnForetold = state.turnNumber))
+                .with(FaceDownComponent)
+        }
+        // A land or a card without a mana cost can become foretold but cannot be played this way.
+        if (cost == null) return marked
+        val priced = marked.updateEntity(cardId) { c ->
+            c.with(PlayWithFixedAlternativeManaCostComponent(
+                controllerId = playerId,
+                fixedCost = cost,
+                faceCosts = faceCosts,
+                otherFixedCost = otherCost?.takeUnless { it == cost },
+            ))
+        }
+        val (permissionId, next) = priced.newEntity()
+        return next.addMayPlayPermission(MayPlayPermission(
+            id = permissionId,
+            cardIds = setOf(cardId),
+            controllerId = playerId,
+            sourceId = cardId,
+            condition = SourceForetoldOnPriorTurn,
+            permanent = true,
+            nonLandOnly = true,
+            timestamp = state.timestamp,
+        ))
     }
 
     private fun applicableGrant(

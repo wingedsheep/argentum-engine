@@ -186,6 +186,18 @@ class PlayPermissionTest : RulesTest({
             resolve()
             you.life shouldBe 21
         }
+        fact("without paying its mana cost, as part of the permission") {
+            val card = you.hasInExile(artifact("{5}"))
+            you.does(card) { Effects.Pipeline { run(Effects.GrantMayPlayFromExile(gather(CardSource.ChosenTargets), nonLandOnly = true, withoutPayingManaCost = true)) } }
+            illegal { you.casts(card, paying = "{5}") }
+            you.resolves(card, paying = "", with = { copy(useWithoutPayingManaCost = true) }).onBattlefield shouldBe true
+        }
+        rule("702.125a", "with undaunted, for {1} less for each opponent", players = 3) {
+            val card = you.hasInExile(artifact("{5}"))
+            you.does(card) { Effects.Pipeline { run(Effects.GrantMayPlayFromExile(gather(CardSource.ChosenTargets), grantsUndaunted = true)) } }
+            illegal { you.casts(card, paying = "{2}") }
+            you.resolves(card, paying = "{3}").onBattlefield shouldBe true
+        }
     }
 
     section("As the effect resolves") {
@@ -362,6 +374,18 @@ class PlayPermissionTest : RulesTest({
             you.does(spell) { Effects.Pipeline { run(Effects.CastFromCollection(gather(CardSource.ChosenTargets), insteadOfGraveyard = AfterResolveDestination.BOTTOM_OF_LIBRARY)) } }
             resolve()
             you.library.last() shouldBe spell
+        }
+        rule("607.2a", "to exile with the permanent that watched it, whoever cast it") {
+            val rod = you.controls(artifact {
+                triggeredAbility { trigger = Triggers.anyPlayer.casts(Filter.Instant); effect = Effects.MarkSpellExileOnResolve(ExiledSpellRider.LINK_TO_SOURCE) }
+                activatedAbility { cost = Costs.Free; effect = Effects.Pipeline { toHand(gather(CardSource.FromLinkedExile())) } }
+            })
+            val spell = opponent.resolves(spell(gainLife()))
+            (opponent.life to spell.zone) shouldBe (21 to Zone.EXILE)
+            val unrelated = opponent.hasInExile(artifact())
+            you.activates(rod)
+            resolve()
+            (spell.zone to unrelated.zone) shouldBe (Zone.HAND to Zone.EXILE)
         }
     }
 

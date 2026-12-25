@@ -52,13 +52,41 @@ class ChooseActionEffectExecutor(
         val choosingPlayerId = context.resolvePlayerTarget(effect.player, state)
             ?: return EffectResult.error(state, "Could not resolve player for ChooseActionEffect")
 
+        if (effect.villainous && !effect.repeated) {
+            // Count the replacements once. Each decision is made separately and each branch
+            // finishes resolving before the chooser is asked again.
+            val extra = state.getOpponents(choosingPlayerId).sumOf { opponent ->
+                state.controlledBattlefield(opponent).count {
+                    state.projectedState.hasKeyword(it, com.wingedsheep.sdk.core.AbilityFlag.ADDITIONAL_VILLAINOUS_CHOICE)
+                }
+            }
+            if (extra > 0) {
+                val sequence = com.wingedsheep.sdk.scripting.effects.CompositeEffect(
+                    List(1 + extra) { effect.copy(repeated = true) }
+                )
+                return effectExecutor(state, sequence, context)
+            }
+        }
+
         // Filter to feasible choices
         // Inside a counter-kind loop, `{counter}` in a label names the kind being visited
         // ("Put another {counter} counter on it" — Dramatist's Puppet), so each per-kind
         // prompt says which kind it is about.
         val labelled = effect.choices.map { choice ->
-            context.chosenCounterType?.let { kind -> choice.copy(label = choice.label.replace("{counter}", kind.printed)) }
-                ?: choice
+            var label = choice.label
+            context.chosenCounterType?.let { label = label.replace("{counter}", it.printed) }
+            // Inside a per-player loop, `{player}` names the player being decided about ("{player} is a friend").
+            if ("{player}" in label) {
+                val name = state.getEntity(context.controllerId)
+                    ?.get<com.wingedsheep.engine.state.components.identity.PlayerComponent>()?.name
+                label = label.replace("{player}", name ?: "This player")
+            }
+            if ("{number:" in label) {
+                for ((key, value) in context.pipeline.storedNumbers) {
+                    label = label.replace("{number:$key}", value.toString())
+                }
+            }
+            if (label == choice.label) choice else choice.copy(label = label)
         }
         // Whether to ask reads only what every player can tell (#3340); which options the
         // question offers reads the truth. So "sacrifice an artifact or discard a nonland card"
@@ -67,14 +95,16 @@ class ChooseActionEffectExecutor(
         // An opponent's "sacrifice or discard or …" can't be answered by an action the chooser is
         // protected from (Tamiyo, Collector of Tales) — that option isn't offered. Public.
         val cause = context.effectControllerId ?: context.controllerId
-        val allowed = labelled.filterNot { choice ->
+        // A villainous choice explicitly permits either answer, even if an instruction
+        // is impossible. The selected branch still obeys all prohibitions when it executes.
+        val allowed = if (effect.villainous) labelled else labelled.filterNot { choice ->
             val action = CompelledActionImmunity.actionCompelledBy(choice.effect) ?: return@filterNot false
             CompelledActionImmunity.appliesTo(state, choosingPlayerId, cause, action, predicateEvaluator)
         }
-        val publiclyFeasible = allowed.filter { choice ->
+        val publiclyFeasible = if (effect.villainous) allowed else allowed.filter { choice ->
             checkFeasibility(state, choosingPlayerId, choice.feasibilityCheck, predicateEvaluator, manaSolver, publicOnly = true, context = context)
         }
-        val feasibleChoices = publiclyFeasible.filter { choice ->
+        val feasibleChoices = if (effect.villainous) publiclyFeasible else publiclyFeasible.filter { choice ->
             isFeasible(state, choosingPlayerId, choice.feasibilityCheck, context)
         }
 
@@ -96,7 +126,8 @@ class ChooseActionEffectExecutor(
         val decision = { decisionId: String -> ChooseOptionDecision(
             id = decisionId,
             playerId = choosingPlayerId,
-            prompt = "Choose one for ${sourceName ?: "ability"}",
+            prompt = if (effect.villainous) "Face a villainous choice for ${sourceName ?: "this ability"}"
+                else "Choose one for ${sourceName ?: "ability"}",
             context = DecisionContext(
                 sourceId = context.sourceId,
                 sourceName = sourceName,

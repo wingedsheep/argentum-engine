@@ -204,6 +204,7 @@ class CombatTaxContinuationResumer(
             attackers = continuation.attackers,
             enlistments = continuation.enlistments,
             taxEvents = paid.events,
+            lifePayments = continuation.lifePayments,
             bands = continuation.bands,
         )
     }

@@ -161,6 +161,14 @@ class ConditionTest : RulesTest({
                 it has Keyword.HASTE shouldBe true
             }
         }
+        fact("whether you were the monarch as the turn began") {
+            you.does(Effects.BecomeMonarch())
+            holds(Conditions.YouWereMonarchAsTurnBegan) shouldBe false
+            advanceToNextTurn()
+            holds(Conditions.YouWereMonarchAsTurnBegan) shouldBe true
+            opponent.does(Effects.BecomeMonarch())
+            holds(Conditions.YouWereMonarchAsTurnBegan) shouldBe true
+        }
     }
 
     section("Targets") {
@@ -315,6 +323,14 @@ class ConditionTest : RulesTest({
             you.life shouldBe 20
             you.activates(engine); resolve()
             you.life shouldBe 21
+        }
+        fact("a land you controlled was put into a graveyard, though it isn't yours") {
+            fun binned(byController: Boolean) = Conditions.PermanentPutIntoZoneFromBattlefieldThisTurn(Zone.GRAVEYARD, CardType.LAND, byController = byController)
+            val stolen = opponent.controls(land())
+            you.does(stolen) { Effects.GainControl(it) }
+            you.does(stolen) { Effects.Destroy(it) }
+            listOf(true, false).map { holds(binned(it)) } shouldBe listOf(true, false)
+            listOf(true, false).map { holds(binned(it), by = opponent) } shouldBe listOf(false, true)
         }
     }
 

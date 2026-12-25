@@ -202,9 +202,9 @@ class WardCounterEffectExecutor(
                     state, zones, counterer, spellEntityId, container, payingPlayerId,
                     cost.count, cost.random, cost.filter, remainingParts, wardSourceId, controllerId
                 )
-                is WardCost.Sacrifice -> handleSacrificeCost(
-                    state, zones, counterer, spellEntityId, container, payingPlayerId,
-                    cost.filter, cost.count, remainingParts, wardSourceId, controllerId
+                is WardCost.Sacrifice, is WardCost.Blight -> handlePermanentCost(
+                    state, zones, counterer, spellEntityId, payingPlayerId,
+                    cost, remainingParts, wardSourceId, controllerId
                 )
                 is WardCost.CollectEvidence -> handleCollectEvidenceCost(
                     state, zones, counterer, spellEntityId, payingPlayerId,
@@ -265,6 +265,7 @@ class WardCounterEffectExecutor(
             is WardCost.Discard ->
                 !CompelledActionImmunity.appliesTo(state, payingPlayerId, controllerId, CompelledAction.DISCARD, predicateEvaluator = zones.predicateEvaluator) &&
                     eligibleDiscardCount(state, zones, payingPlayerId, cost.filter) >= cost.count
+            is WardCost.Blight -> blightCandidates(state, zones, payingPlayerId).isNotEmpty()
             is WardCost.Sacrifice ->
                 !CompelledActionImmunity.appliesTo(state, payingPlayerId, controllerId, CompelledAction.SACRIFICE, predicateEvaluator = zones.predicateEvaluator) &&
                     sacrificeCandidates(state, zones, payingPlayerId, cost.filter).size >= cost.count
@@ -400,6 +401,11 @@ class WardCounterEffectExecutor(
             return EffectResult.from(state.suspendForDecision(decision, continuation))
         }
 
+        private fun blightCandidates(state: GameState, zones: ZoneTransitionService, payer: EntityId) =
+            sacrificeCandidates(state, zones, payer, GameObjectFilter.Creature).filter {
+                state.projectedState.canReceiveCounters(it, CounterType.MINUS_ONE_MINUS_ONE)
+            }
+
         /**
          * Permanents [payingPlayerId] controls that can pay a Ward—Sacrifice cost. Computed
          * against **projected** state so subtypes granted by continuous effects (Ygra, Eater of
@@ -472,15 +478,13 @@ class WardCounterEffectExecutor(
          * player controls no qualifying permanent they cannot pay, so the spell is countered
          * immediately. Otherwise they pick which permanent(s) to sacrifice (declining → counter).
          */
-        private fun handleSacrificeCost(
+        private fun handlePermanentCost(
             state: GameState,
             zones: ZoneTransitionService,
             counterer: SpellCounterer,
             spellEntityId: EntityId,
-            container: ComponentContainer,
             payingPlayerId: EntityId,
-            filter: GameObjectFilter,
-            count: Int,
+            cost: WardCost,
             remainingParts: List<WardCost>,
             wardSourceId: EntityId?,
             controllerId: EntityId?
@@ -488,23 +492,26 @@ class WardCounterEffectExecutor(
             // Can't possibly pay → counter immediately. This also covers Sigarda, Host of Herons:
             // the ward trigger is an ability the warded permanent's controller controls, so a
             // protected caster can't choose to pay a sacrifice cost it imposes.
-            if (!canPayWardCost(
-                    state, zones, WardCost.Sacrifice(filter, count), payingPlayerId, controllerId
-                )
-            ) {
+            if (!canPayWardCost(state, zones, cost, payingPlayerId, controllerId)) {
                 return counterSpellOrAbility(state, counterer, spellEntityId, controllerId)
             }
 
-            val validPermanents = sacrificeCandidates(state, zones, payingPlayerId, filter)
+            val filter = (cost as? WardCost.Sacrifice)?.filter ?: GameObjectFilter.Creature
+            val count = (cost as? WardCost.Sacrifice)?.count ?: 1
+            val validPermanents = if (cost is WardCost.Blight) blightCandidates(state, zones, payingPlayerId)
+                else sacrificeCandidates(state, zones, payingPlayerId, filter)
 
             val fodderLabel = filter.description
-            val prompt = if (count == 1) {
+            val prompt = if (cost is WardCost.Blight) {
+                "Blight ${cost.amount} or ${countered(state, spellEntityId)} will be countered"
+            } else if (count == 1) {
                 "Sacrifice a $fodderLabel or ${countered(state, spellEntityId)} will be countered"
             } else {
                 "Sacrifice $count ${fodderLabel}s or ${countered(state, spellEntityId)} will be countered"
             }
 
             val continuation = CounterUnlessSacrificeContinuation(
+                blightAmount = (cost as? WardCost.Blight)?.amount,
                 payingPlayerId = payingPlayerId,
                 spellEntityId = spellEntityId,
                 filter = filter,

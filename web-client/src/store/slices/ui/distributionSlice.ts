@@ -160,7 +160,7 @@ export const createDistributionSlice: SliceCreator<DistributionSlice> = (set, ge
       // back to total `availableCounters` for legacy payloads that didn't
       // include the per-type breakdown.
       const perTypeCap = creature.availableCountersByType?.[counterType] ?? creature.availableCounters
-      if (current >= perTypeCap) return state
+      if (current >= perTypeCap || counterSourceLocked(dist, entityId)) return state
       // Fixed-cost mode: prevent exceeding the requiredTotal.
       if (dist.requiredTotal != null) {
         const allocated = totalAllocated(dist.distribution)
@@ -211,10 +211,10 @@ export const createDistributionSlice: SliceCreator<DistributionSlice> = (set, ge
 
     const { distribution, requiredTotal } = counterDistributionState
     const allocated = totalAllocated(distribution)
-    // Fixed-cost mode: must match exactly. X cost mode: any positive total confirms.
+    // An X cost can include zero if the server allows it.
     if (requiredTotal != null) {
       if (allocated !== requiredTotal) return
-    } else if (allocated <= 0) {
+    } else if (allocated < (counterDistributionState.actionInfo.minX ?? 0)) {
       return
     }
 
@@ -235,6 +235,13 @@ export const createDistributionSlice: SliceCreator<DistributionSlice> = (set, ge
     })
   },
 })
+
+/** A single-permanent cost locks to the first source until its allocation is cleared. */
+export function counterSourceLocked(state: CounterDistributionState, id: EntityId): boolean {
+  if (!state.actionInfo?.additionalCostInfo?.counterRemovalSingleObject) return false
+  return Object.entries(state.distribution).some(([source, counts]) =>
+    source !== id && Object.values(counts).some(count => count > 0))
+}
 
 /** Counters allocated so far across every object and counter type in a counter distribution. */
 export function totalAllocated(distribution: Readonly<Record<string, Readonly<Record<string, number>>>>): number {

@@ -3366,14 +3366,6 @@
                     },
                     "id": "t0"
                 }
-            },
-            {
-                "id": "Oubliette:2",
-                "trigger": {
-                    "type": "ZoneChangeEvent",
-                    "from": "Battlefield"
-                },
-                "effect": "PhaseInLinkedToSource"
             }
         ]
     },

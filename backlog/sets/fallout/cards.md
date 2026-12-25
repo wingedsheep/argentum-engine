@@ -2,10 +2,10 @@
 
 **Set Size:** 336 cards
 **Release Date:** March 8, 2024
-**Implemented:** 322 / 336
+**Implemented:** 336 / 336
 | Section    | Total | Done |
 |------------|-------|------|
-| Extras     | 336   | 185  |
+| Extras     | 336   | 336  |
 
 > Verify status anytime with `scripts/card-status --set PIP` (and `--list`). That command's count is authoritative — keep this file's `Implemented:` line in sync (`just fix-backlog`) as boxes are checked. The set's mechanics are catalogued in [`mechanics.md`](mechanics.md).
 
@@ -23,7 +23,7 @@
 - [x] Almost Perfect
 - [x] Alpha Deathclaw
 - [x] Anguished Unmaking
-- [ ] Animal Friend
+- [x] Animal Friend
 - [x] Aradesh, the Founder
 - [x] Arcade Gannon
 - [x] Arcane Signet
@@ -49,9 +49,9 @@
 - [x] Boomer Scrapper
 - [x] Bottle-Cap Blast
 - [x] Branching Evolution
-- [ ] Brass Knuckles
+- [x] Brass Knuckles
 - [x] Break Down
-- [ ] Brotherhood Outcast
+- [x] Brotherhood Outcast
 - [x] Brotherhood Scribe
 - [x] Brotherhood Vertibird
 - [x] Buried Ruin
@@ -70,7 +70,7 @@
 - [x] Charisma Bobblehead
 - [x] Cinder Glade
 - [x] Clifftop Retreat
-- [ ] Codsworth, Handy Helper
+- [x] Codsworth, Handy Helper
 - [x] Colonel Autumn
 - [x] Command Tower
 - [x] Commander Sofia Daguerre
@@ -114,7 +114,7 @@
 - [x] Fetid Pools
 - [x] Find
 - [x] Fireshrieker
-- [ ] Forest
+- [x] Forest
 - [x] Fraying Sanity
 - [x] Gary Clone
 - [x] Gemrazer
@@ -123,9 +123,9 @@
 - [x] Glimmer of Genius
 - [x] Glowing One
 - [x] Grave Titan
-- [ ] Grim Reaper's Sprint
+- [x] Grim Reaper's Sprint
 - [x] Guardian Project
-- [ ] Gunner Conscript
+- [x] Gunner Conscript
 - [x] HELIOS One
 - [x] Hancock, Ghoulish Mayor
 - [x] Hardened Scales
@@ -147,7 +147,7 @@
 - [x] Intelligence Bobblehead
 - [x] Inventory Management
 - [x] Irrigated Farmland
-- [ ] Island
+- [x] Island
 - [x] Isolated Chapel
 - [x] James, Wandering Dad
 - [x] Jason Bright, Glowing Prophet
@@ -166,7 +166,7 @@
 - [x] Luck Bobblehead
 - [x] Lumbering Megasloth
 - [x] MacCready, Lamplight Mayor
-- [ ] Mantle of the Ancients
+- [x] Mantle of the Ancients
 - [x] Marcus, Mutant Mayor
 - [x] Mariposa Military Base
 - [x] Marshal's Anthem
@@ -182,7 +182,7 @@
 - [x] Morbid Opportunist
 - [x] Mortuary Mire
 - [x] Mossfire Valley
-- [ ] Mountain
+- [x] Mountain
 - [x] Mr. House, President and CEO
 - [x] Mutational Advantage
 - [x] Myriad Landscape
@@ -212,13 +212,13 @@
 - [x] Pip-Boy 3000
 - [x] Piper Wright, Publick Reporter
 - [x] Pitiless Plunderer
-- [ ] Plains
+- [x] Plains
 - [x] Plasma Caster
 - [x] Powder Ganger
 - [x] Power Fist
 - [x] Prairie Stream
 - [x] Pre-War Formalwear
-- [ ] Preston Garvey, Minuteman
+- [x] Preston Garvey, Minuteman
 - [x] Puresteel Paladin
 - [x] Putrefy
 - [x] Radstorm
@@ -274,7 +274,7 @@
 - [x] Sunscorched Divide
 - [x] Super Mutant Scavenger
 - [x] Survivor's Med Kit
-- [ ] Swamp
+- [x] Swamp
 - [x] Swiftfoot Boots
 - [x] Swords to Plowshares
 - [x] Synth Eradicator
@@ -307,7 +307,7 @@
 - [x] Temple of the False God
 - [x] Terramorphic Expanse
 - [x] The Master, Transcendent
-- [ ] The Motherlode, Excavator
+- [x] The Motherlode, Excavator
 - [x] The Nipton Lottery
 - [x] The Prydwen, Steel Flagship
 - [x] The Wise Mothman

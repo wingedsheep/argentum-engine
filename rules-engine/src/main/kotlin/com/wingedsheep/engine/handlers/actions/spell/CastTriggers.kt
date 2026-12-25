@@ -103,6 +103,20 @@ internal class CastTriggers(
         )
     }
 
+    /** The ability belongs to the permanent that gave the spell assist, not to the spell. */
+    fun assisted(
+        state: GameState, spell: CastSpellOnStack, helper: EntityId, grant: Assist.Grant, effect: Effect
+    ): PendingTrigger {
+        val trigger = selfTrigger(state, spell, "assist", effect, "Another player helped pay for the spell: ${effect.description}")
+        val source = state.objectRef(grant.sourceId)
+        return trigger.copy(
+            sourceId = grant.sourceId,
+            sourceName = grant.sourceName,
+            objectReferences = trigger.objectReferences.copy(origin = source, source = source),
+            triggerContext = trigger.triggerContext.copy(triggeringPlayerId = helper)
+        )
+    }
+
     private fun copyEffect(spell: CastSpellOnStack, spellEffect: Effect?, copyCount: Int) = StormCopyEffect(
         copyCount = copyCount,
         spellEffect = spellEffect,
@@ -519,7 +533,13 @@ internal class CastTriggers(
     private fun consumeKeywordRiders(state: GameState, spell: CastSpellOnStack): GameState {
         val matching = state.pendingNextSpellKeywords.filter { spellMatchesRider(state, spell, it.controllerId, it.sourceId, it.spellFilter) }
         if (matching.isEmpty()) return state
+        // The rider is spent, but the spell still has the keyword. In particular, cast triggers
+        // check for convoke even when its controller paid entirely with mana.
         return state.copy(pendingNextSpellKeywords = state.pendingNextSpellKeywords.filter { it !in matching })
+            .updateEntity(spell.action.cardId) { entity ->
+                val onStack = entity.get<SpellOnStackComponent>() ?: return@updateEntity entity
+                entity.with(onStack.copy(castKeywordGrants = onStack.castKeywordGrants + matching.map { it.keyword }))
+            }
     }
 
     /**
@@ -563,8 +583,9 @@ internal class CastTriggers(
         val faceDown = spell.action.castFaceDown
         val matching = state.spellCostModifiers.filter {
             it.nextSpellOnly &&
-                (!faceDown || it.spellFilter == GameObjectFilter.Any) &&
-                spellMatchesRider(state, spell, it.controllerId, it.sourceId, it.spellFilter)
+                if (faceDown) it.controllerId == spell.action.playerId &&
+                    (it.spellFilter == GameObjectFilter.Any || it.spellFilter == GameObjectFilter.Creature.faceDown())
+                else spellMatchesRider(state, spell, it.controllerId, it.sourceId, it.spellFilter)
         }
         if (matching.isEmpty()) return state
         return state.copy(spellCostModifiers = state.spellCostModifiers.filter { it !in matching })

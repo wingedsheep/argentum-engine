@@ -84,7 +84,8 @@
                                     "amount": 1
                                 }
                             },
-                            "storeSelected": "discarded"
+                            "storeSelected": "discarded",
+                            "randomDiscard": true
                         },
                         {
                             "type": "MoveCollection",
@@ -247,6 +248,54 @@
     ]
 }
 
+// Crystalline Sliver
+{
+    "name": "Crystalline Sliver",
+    "manaCost": "{W}{U}",
+    "typeLine": "Creature — Sliver",
+    "oracleText": "All Slivers have shroud. (They can't be the targets of spells or abilities.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "SHROUD",
+                "filter": {
+                    "baseFilter": "permanent Sliver"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "127",
+        "rarity": "UNCOMMON",
+        "artist": "Allen Williams",
+        "flavorText": "Bred as living shields, these slivers have proven unruly—they know they cannot be caught.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/6/06551990-713c-4b8b-bebb-4e849babb5bb.jpg?1783946544",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "The ability only applies while this card is on the battlefield."
+            },
+            {
+                "date": "2013-07-01",
+                "text": "Abilities that Slivers grant, as well as power/toughness boosts, are cumulative. However, for some abilities, like flying, having more than one instance of the ability doesn’t provide any additional benefit."
+            },
+            {
+                "date": "2013-07-01",
+                "text": "If the creature type of a Sliver changes so it’s no longer a Sliver, it will no longer be affected by its own ability. Its ability will continue to affect other Sliver creatures."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
+}
+
 // Duct Crawler
 {
     "name": "Duct Crawler",
@@ -294,6 +343,52 @@
         "flavorText": "\"The mountain's ducts will be like organ pipes, amplifying the glorious roar of the dying.\"\n—Stronghold architect, journal",
         "imageUri": "https://cards.scryfall.io/normal/front/9/0/90af852f-57a2-4a00-82dc-7c0f23899361.jpg?1783946557"
     }
+}
+
+// Ensnaring Bridge
+{
+    "name": "Ensnaring Bridge",
+    "manaCost": "{3}",
+    "typeLine": "Artifact",
+    "oracleText": "Creatures with power greater than the number of cards in your hand can't attack.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "CantAttack",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "CompareNumericProperty",
+                                "property": "POWER",
+                                "operator": "GT",
+                                "amount": {
+                                    "type": "AggregateZone",
+                                    "player": "You",
+                                    "zone": "Hand"
+                                }
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "133",
+        "rarity": "RARE",
+        "artist": "Pete Venters",
+        "flavorText": "\"I expected a fight, but I didn't expect it from the building itself.\"\n—Gerrard",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/7/27d838a1-2739-45f7-a856-6202334fa76a.jpg?1783946540",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "Ensnaring Bridge's effect checks the number of cards in your hand only while a player (including you) is declaring attackers. Once a creature has legally attacked, changing its power or the number of cards in your hand won't remove it from combat."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
 }
 
 // Evacuation
@@ -540,6 +635,67 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Hibernation Sliver
+{
+    "name": "Hibernation Sliver",
+    "manaCost": "{U}{B}",
+    "typeLine": "Creature — Sliver",
+    "oracleText": "All Slivers have \"Pay 2 life: Return this permanent to its owner's hand.\"",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantActivatedAbility",
+                "ability": {
+                    "id": "Hibernation Sliver:1",
+                    "cost": {
+                        "type": "CostAtomWrapper",
+                        "atom": {
+                            "type": "AtomPayLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 2
+                            }
+                        }
+                    },
+                    "effect": {
+                        "type": "MoveToZone",
+                        "target": "Self",
+                        "destination": "Hand"
+                    }
+                },
+                "filter": {
+                    "baseFilter": "permanent Sliver"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "128",
+        "rarity": "UNCOMMON",
+        "artist": "Scott Kirschner",
+        "flavorText": "Mogglings have been known to play ball with hibernating slivers, completely unaware of their true nature.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/4/94934d64-6518-4c5e-90d9-a3bf23b8973f.jpg?1783946543",
+        "rulings": [
+            {
+                "date": "2013-07-01",
+                "text": "If the creature type of a Sliver changes so it’s no longer a Sliver, it will no longer be affected by its own ability. Its ability will continue to affect other Sliver creatures."
+            },
+            {
+                "date": "2013-07-01",
+                "text": "Abilities that Slivers grant, as well as power/toughness boosts, are cumulative. However, for some abilities, like flying, having more than one instance of the ability doesn’t provide any additional benefit."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK"
     ]
 }
 
@@ -1674,6 +1830,59 @@
     "colorIdentityOverride": [
         "BLACK"
     ]
+}
+
+// Sword of the Chosen
+{
+    "name": "Sword of the Chosen",
+    "manaCost": "{2}",
+    "typeLine": "Legendary Artifact",
+    "oracleText": "{T}: Target legendary creature gets +2/+2 until end of turn.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Sword of the Chosen:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    "IsLegendary"
+                                ]
+                            }
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "141",
+        "rarity": "RARE",
+        "artist": "Adam Rex",
+        "flavorText": "One shard of Selenia yet remained.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/0/401678d7-11dc-47ec-be28-4facdd949bc1.jpg?1783946536"
+    },
+    "colorIdentityOverride": []
 }
 
 // Tortured Existence

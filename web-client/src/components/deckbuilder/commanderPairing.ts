@@ -114,6 +114,29 @@ export function commanderIdentityOf(commanders: readonly WithIdentity[]): Readon
 }
 
 /**
+ * The identity a builder may hide or mark cards by, or null when it can't tell which cards fit: a
+ * commander that lets in cards outside its colours, or one whose chosen colour (The Prismatic Piper)
+ * the [deck] hasn't settled yet. Once the deck uses a colour outside the commanders', that is the choice.
+ */
+export function deckIdentityOf(
+  commanders: readonly (WithIdentity & { readonly commanderIdentityException?: string | null | undefined })[],
+  deck: readonly WithIdentity[],
+): ReadonlySet<string> | null {
+  if (commanders.some((c) => c.commanderIdentityException === 'RELAXED')) return null
+  const identity = new Set(commanderIdentityOf(commanders))
+  let choices = commanders.filter((c) => c.commanderIdentityException === 'CHOOSE_COLOR').length
+  for (const card of deck) {
+    for (const color of card.colorIdentity ?? []) {
+      if (choices === 0) return identity
+      if (identity.has(color)) continue
+      identity.add(color)
+      choices -= 1
+    }
+  }
+  return choices === 0 ? identity : null
+}
+
+/**
  * Whether every colour in [card]'s identity lies inside [identity] — the client-side mirror of the
  * server's COLOR_IDENTITY_VIOLATION check. Builders use it only to filter what they *show*; the
  * server still validates the deck.

@@ -23,6 +23,8 @@ data class AttackingComponent(
     val attackTargetRemoved: Boolean = false,
     /** Defending seat when this attack began; survives the attacked permanent leaving combat. */
     val defendingPlayerId: EntityId? = null,
+    /** Set only on declaration. Creatures put onto the battlefield attacking were never required to attack. */
+    val hadToAttack: Boolean = false,
 ) : Component
 
 /**
@@ -179,6 +181,10 @@ data object BlockedThisCombatComponent : Component
  */
 @Serializable
 data object BlockedThisTurnComponent : Component
+
+/** Set when the creature fights, independent of damage dealt or prevented. */
+@Serializable
+data object FoughtThisTurnComponent : Component
 
 /**
  * Combat damage assignment for a creature.
@@ -515,6 +521,7 @@ data class LastCombatAttacksComponent(
 @Serializable
 data class PlayerAttackersLastTurnComponent(
     val attackerIds: Set<EntityId>,
+    val attackersByDefender: Map<EntityId, List<com.wingedsheep.engine.state.components.stack.EntitySnapshot>> = emptyMap(),
     val defendingPlayerIds: Set<EntityId> = emptySet(),
     val attackers: Set<com.wingedsheep.engine.state.ObjectRef> = emptySet()
 ) : Component {
@@ -531,7 +538,8 @@ data class PlayerAttackersLastTurnComponent(
  */
 @Serializable
 data class PlayerAttackedPlayersThisTurnComponent(
-    val defendingPlayerIds: Set<EntityId>
+    val defendingPlayerIds: Set<EntityId>,
+    val attackersByDefender: Map<EntityId, List<com.wingedsheep.engine.state.components.stack.EntitySnapshot>> = emptyMap(),
 ) : Component
 
 /**
@@ -554,7 +562,9 @@ data class PlayerAttackedPlayersThisTurnComponent(
  */
 @Serializable
 data class GoadedComponent(
-    val goaderIds: Set<EntityId>
+    val goaderIds: Set<EntityId>,
+    /** Goads that survive their controller's next turn, until the creature changes zones. */
+    val permanentGoaders: Set<EntityId> = emptySet()
 ) : Component
 
 /** Object identities that have blocked this attacker during the current combat, even after departure. */

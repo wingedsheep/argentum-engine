@@ -55,6 +55,7 @@ import kotlin.reflect.KClass
 class CastAnyNumberFromCollectionWithoutPayingCostExecutor(
     private val playLandHandlerProvider: () -> PlayLandHandler,
     private val castSpellHandlerProvider: () -> CastSpellHandler,
+    private val amounts: com.wingedsheep.engine.handlers.DynamicAmountEvaluator,
 ) : EffectExecutor<CastAnyNumberFromCollectionWithoutPayingCostEffect> {
 
     override val effectType: KClass<CastAnyNumberFromCollectionWithoutPayingCostEffect> =
@@ -77,7 +78,9 @@ class CastAnyNumberFromCollectionWithoutPayingCostExecutor(
         val remainingCasts = effect.maxCasts?.minus(lastCast.size)
         if (remainingCasts != null && remainingCasts <= 0) return done
 
-        val remainingManaValue = effect.maxTotalManaValue?.let { budget ->
+        val budgetLimit = effect.dynamicManaValueBudget?.let { amounts.evaluate(state, it, context) }
+            ?: effect.maxTotalManaValue
+        val remainingManaValue = budgetLimit?.let { budget ->
             budget - lastCast.sumOf { manaValueOf(state, it) }
         }
         if (remainingManaValue != null && remainingManaValue < 0) return done
@@ -185,7 +188,7 @@ class CastAnyNumberFromCollectionWithoutPayingCostExecutor(
         fun lastCastKey(effect: CastAnyNumberFromCollectionWithoutPayingCostEffect): String? =
             when {
                 effect.storeCastTo != null -> "${effect.storeCastTo}\$lastCast"
-                effect.maxCasts != null || effect.maxTotalManaValue != null -> "${effect.from}\$lastCast"
+                effect.maxCasts != null || effect.maxTotalManaValue != null || effect.dynamicManaValueBudget != null -> "${effect.from}\$lastCast"
                 else -> null
             }
 

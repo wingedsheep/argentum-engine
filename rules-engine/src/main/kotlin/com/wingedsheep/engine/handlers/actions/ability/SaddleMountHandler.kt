@@ -16,8 +16,6 @@ import com.wingedsheep.engine.state.components.battlefield.CrewSaddleContributor
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
-import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.CrewSaddleCost
 import com.wingedsheep.sdk.scripting.effects.BecomeSaddledEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -77,11 +75,8 @@ class SaddleMountHandler(
         }
 
         val cardDef = cardRegistry.getCard(mountCard.cardDefinitionId)
-            ?: return "Card definition not found"
 
-        val saddleAbility = cardDef.keywordAbilities
-            .filterIsInstance<KeywordAbility.Numeric>()
-            .firstOrNull { it.keyword == Keyword.SADDLE }
+        val saddleRequirement = projected.saddleRequirement(action.mountId, cardDef)
             ?: return "This permanent doesn't have saddle"
 
         if (action.saddleCreatures.isEmpty()) {
@@ -126,8 +121,8 @@ class SaddleMountHandler(
             )
         }
 
-        if (totalPower < saddleAbility.n) {
-            return "Total power ($totalPower) is less than saddle requirement (${saddleAbility.n})"
+        if (totalPower < saddleRequirement) {
+            return "Total power ($totalPower) is less than saddle requirement (${saddleRequirement})"
         }
 
         // A cost-modifying static can add mana to the cost (Anointed Peacekeeper naming this card).

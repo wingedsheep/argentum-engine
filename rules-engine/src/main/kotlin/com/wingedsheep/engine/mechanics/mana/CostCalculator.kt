@@ -11,6 +11,7 @@ import com.wingedsheep.engine.state.components.battlefield.CastChoicesComponent
 import com.wingedsheep.engine.state.components.battlefield.ChoiceValue
 
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
+import com.wingedsheep.engine.state.permissions.gateOpen
 import com.wingedsheep.engine.handlers.effects.linkedexile.LinkedExileLookup
 import com.wingedsheep.engine.handlers.predicates.matchesFilterTree
 import com.wingedsheep.engine.registry.CardRegistry
@@ -234,6 +235,24 @@ class CostCalculator(
             }
         }
 
+        // A capped exile grant discounts only its own cards. The normal permission-consumption
+        // path retires the whole group after the permitted number of casts.
+        if (spellId != null && fromZone == Zone.EXILE) {
+            for (grant in state.mayPlayPermissions) {
+                val affinity = grant.affinityFor
+                if (affinity == null && grant.genericCostReduction <= 0 && !grant.grantsUndaunted) continue
+                if (grant.controllerId == casterId && spellId in grant.cardIds &&
+                    grant.authorizesSpell(spell.colors, cardDef.typeLine.cardTypes) &&
+                    grant.gateOpen(state, spellId, conditionEvaluator)
+                ) {
+                    totalReduction += grant.genericCostReduction
+                    if (grant.grantsUndaunted) totalReduction += state.getOpponents(casterId).size
+                    if (affinity != null) totalReduction += countPermanentsOfType(state, casterId, affinity)
+                    break
+                }
+            }
+        }
+
         // Granted "your next spell this turn has affinity for X" riders (Don & Raph). Each matching
         // rider reduces this spell by the caster's count of its card type at cast time; the rider is
         // consumed by CastSpellHandler when the spell is actually cast.
@@ -260,7 +279,7 @@ class CostCalculator(
         for ((sourceId, ability) in modifiers) {
             if (ability.optionalLifePayment != null) continue
             if (!modifiesCastCost(ability, castUsing)) continue
-            if (!targetMatchesSpell(ability.target, cardDef, casterId, sourceId, state, chosenTargets, fromZone, manaValue, spell)) continue
+            if (!targetMatchesSpell(ability.target, cardDef, casterId, sourceId, state, chosenTargets, fromZone, manaValue, spell, spellId)) continue
             if (!gatingApplies(state, casterId, ability, declaredCostSlot, sourceId)) continue
             applyToSpellCast(
                 state, cardDef, casterId, ability.modification, chosenTargets, sourceId = sourceId,
@@ -410,6 +429,7 @@ class CostCalculator(
             if (card.name != cardDef.name) return@firstNotNullOfOrNull null
             commander
         } ?: return 0
+        if (cardDef.script.commanderTaxLife != null) return 0
         return 2 * match.castsFromCommandZone
     }
 
@@ -510,12 +530,20 @@ class CostCalculator(
         fromZone: Zone? = null,
         manaValue: Int = cardDef.manaCost.cmc,
         spell: SpellTraits = printedTraits(cardDef),
+        spellId: EntityId? = null,
     ): Boolean {
         return when (target) {
             SpellCostTarget.SelfCast -> false
             is SpellCostTarget.YouCast -> {
                 val controller = modifierController(state, sourceId)
+                // Ownership belongs to a specific object, not its card definition. Keep the
+                // announced characteristics (including X and the cast face) for card predicates.
+                val scope = target.filter.controllerPredicate
                 controller == casterId &&
+                    (scope == null || spellId != null && predicateEvaluator.matches(
+                        state, state.projectedState, spellId, GameObjectFilter(controllerPredicate = scope),
+                        PredicateContext(controllerId = casterId, sourceId = sourceId)
+                    )) &&
                     matchesCardDefinition(cardDef, target.filter, sourceId, state, state.projectedState, manaValue, spell)
             }
             is SpellCostTarget.AnyCaster -> matchesCardDefinition(cardDef, target.filter, sourceId, state, state.projectedState, manaValue, spell)
@@ -2070,22 +2098,28 @@ class CostCalculator(
             ?.spellSubtypes(casterId, cardDef.characteristicTypeLine.isCreature, ownSubtypes(cardDef)),
         spellId?.let(state.projectedState::crossZoneGrantedCardTypes).orEmpty()
             .mapNotNullTo(mutableSetOf()) { name -> CardType.entries.firstOrNull { it.name == name } },
-        spellStat(state, cardDef.creatureStats?.power, casterId, spellId),
-        spellStat(state, cardDef.creatureStats?.toughness, casterId, spellId),
+        spellStat(state, cardDef.creatureStats?.power, casterId, spellId, power = true),
+        spellStat(state, cardDef.creatureStats?.toughness, casterId, spellId, power = false),
         spellId,
         casterId,
     )
 
-    /** A `*` is worked out for a spell as for a permanent: its defining ability works in every zone (CR 604.3). */
-    private fun spellStat(state: GameState, stat: CharacteristicValue?, casterId: EntityId, spellId: EntityId?): Int? {
+    /**
+     * A `*` is worked out for a spell as for a permanent: its defining ability works in every zone
+     * (CR 604.3). Bonuses that reach the caster's creature spells count too (The Muckslinger Gang).
+     */
+    private fun spellStat(
+        state: GameState, stat: CharacteristicValue?, casterId: EntityId, spellId: EntityId?, power: Boolean
+    ): Int? {
         fun counted(amount: DynamicAmount) =
             dynamicAmountEvaluator.evaluate(state, amount, EffectContext(sourceId = spellId, controllerId = casterId))
-        return when (stat) {
-            null -> null
+        val own = when (stat) {
+            null -> return null
             is CharacteristicValue.Fixed -> stat.value
             is CharacteristicValue.Dynamic -> counted(stat.source)
             is CharacteristicValue.DynamicWithOffset -> counted(stat.source) + stat.offset
         }
+        return own + (spellId?.let { state.projectedState.spellStatBonus(casterId, it, power) } ?: 0)
     }
 
     /** Printed subtypes, and every creature type when the card has Changeling (CR 702.73a). */
@@ -2269,8 +2303,8 @@ class CostCalculator(
 
             // The spell's own power and toughness; a spell without them matches no such words.
             is CardPredicate.PowerEquals -> spell.power == predicate.value
-            is CardPredicate.BasePowerEquals -> spell.power == predicate.value
-            is CardPredicate.BaseToughnessEquals -> spell.toughness == predicate.value
+            is CardPredicate.BasePowerEquals -> predicate.matches(spell.power)
+            is CardPredicate.BaseToughnessEquals -> predicate.matches(spell.toughness)
             is CardPredicate.PowerAtMost -> spell.power?.let { it <= predicate.max } ?: false
             is CardPredicate.PowerAtLeast -> spell.power?.let { it >= predicate.min } ?: false
             is CardPredicate.ToughnessEquals -> spell.toughness == predicate.value
@@ -2429,7 +2463,8 @@ class CostCalculator(
         // mana cost of its own, so only an unfiltered modifier can be said to match it.
         var totalIncrease = 0
         for (modifier in state.spellCostModifiers) {
-            if (modifier.controllerId != casterId || modifier.spellFilter != GameObjectFilter.Any) continue
+            if (modifier.controllerId != casterId) continue
+            if (modifier.spellFilter != GameObjectFilter.Any && modifier.spellFilter != GameObjectFilter.Creature.faceDown()) continue
             if (modifier.increase) totalIncrease += modifier.amount else totalReduction += modifier.amount
         }
 
@@ -2522,7 +2557,9 @@ class CostCalculator(
         val additionalCosts: List<AdditionalCost> = emptyList(),
         val sourceId: EntityId? = null,
         val spellFilter: GameObjectFilter = GameObjectFilter.Any,
-        val asThoughFlash: Boolean = false
+        val asThoughFlash: Boolean = false,
+        val oncePerTurn: Boolean = false,
+        val asEvokeFromHand: Boolean = false
     )
 
     /**
@@ -2548,16 +2585,20 @@ class CostCalculator(
         action: com.wingedsheep.engine.core.CastSpell,
         spellCardDef: CardDefinition
     ): AlternativeCastingCostGrant? =
-        findAlternativeCastingCosts(state, action.playerId, spellCardDef)
+        findAlternativeCastingCosts(state, action.playerId, spellCardDef, action.cardId)
             .firstOrNull { action.alternativeCostSource == null || it.sourceId == action.alternativeCostSource }
 
     /** The alternative casting costs that cover [spellCardDef] specifically. */
     fun findAlternativeCastingCosts(
         state: GameState,
         casterId: EntityId,
-        spellCardDef: CardDefinition
+        spellCardDef: CardDefinition,
+        spellId: EntityId
     ): List<AlternativeCastingCostGrant> =
-        findAlternativeCastingCosts(state, casterId).filter { alternativeCastingCostCovers(state, it, spellCardDef) }
+        findAlternativeCastingCosts(state, casterId).filter {
+            (!it.asEvokeFromHand || spellId in state.getHand(casterId)) &&
+                alternativeCastingCostCovers(state, it, spellCardDef)
+        }
 
     /**
      * Find alternative casting costs available to the caster from battlefield permanents.
@@ -2575,16 +2616,23 @@ class CostCalculator(
             )
         }
         for (entityId in state.getBattlefield()) {
+            val container = state.getEntity(entityId) ?: continue
             for (ability in state.functioningPrintedStatics(entityId, cardRegistry)) {
                 if (ability is GrantAlternativeCastingCost) {
                     if (ability.controllerOnly && modifierController(state, entityId) != casterId) continue
+                    if (ability.duringYourTurnOnly && !state.isActiveTurnFor(casterId)) continue
+                    if (ability.oncePerTurn &&
+                        container.has<com.wingedsheep.engine.state.components.battlefield.MayCastWithoutPayingCostUsedThisTurnComponent>()
+                    ) continue
                     costs.add(
                         AlternativeCastingCostGrant(
                             manaCost = ManaCost.parse(ability.cost),
                             additionalCosts = ability.additionalCosts,
                             sourceId = entityId,
                             spellFilter = ability.spellFilter,
-                            asThoughFlash = ability.asThoughFlash
+                            asThoughFlash = ability.asThoughFlash,
+                            oncePerTurn = ability.oncePerTurn,
+                            asEvokeFromHand = ability.asEvokeFromHand
                         )
                     )
                 }

@@ -241,7 +241,7 @@ internal class EntersWithChoicePrompt(
                     ),
                     options = candidates,
                     minSelections = if (choice.mayChooseNothing) 0 else 1,
-                    maxSelections = 1,
+                    maxSelections = if (choice.anyNumber) candidates.size else 1,
                     useTargetingUI = true
                 )
             },

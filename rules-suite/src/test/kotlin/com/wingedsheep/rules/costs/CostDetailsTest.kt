@@ -172,6 +172,25 @@ class CostDetailsTest : RulesTest({
                 you.does(card) { Effects.Exile(it) }
             }
         }
+        paid("counters of any kinds, but all from one permanent", Costs.RemoveXCounters(count = Amount.Fixed(2), filter = Filter.Artifact, singleObject = true)) {
+            val (both, one) = List(2) { you.controls(artifact()).withCounters(CounterType.CHARGE, 1) }
+            both.withCounters(CounterType.SHIELD, 1)
+            fun removing(vararg from: Pair<Obj, CounterType>) =
+                AdditionalCostPayment(distributedCounterRemovals = from.map { (it, type) -> DistributedCounterRemoval(it.id, type.name, 1) })
+            removing(both to CounterType.CHARGE, both to CounterType.SHIELD) to removing(both to CounterType.CHARGE, one to CounterType.CHARGE)
+        }
+        rule("607.2a", "a card exiled to cast it is remembered by the permanent it becomes") {
+            val (food, other) = List(2) { you.hasInGraveyard(land()) }
+            you.does(other) { Effects.Exile(it) }
+            val eater = you.resolves(creature(1, 1) {
+                additionalCost(Costs.additional.ExileCards(1, linkToSource = true))
+                activatedAbility { cost = Costs.Free; effect = Effects.Pipeline { toHand(gather(CardSource.FromLinkedExile())) } }
+            }, with = { copy(additionalCostPayment = costs(exiling = listOf(food))) })
+            food.zone shouldBe Zone.EXILE
+            you.activates(eater)
+            resolve()
+            (food.zone to other.zone) shouldBe (Zone.HAND to Zone.EXILE)
+        }
     }
 
     section("By the Equipment that lends the ability") {

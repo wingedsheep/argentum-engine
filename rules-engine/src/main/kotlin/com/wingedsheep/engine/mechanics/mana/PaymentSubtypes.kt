@@ -37,16 +37,19 @@ internal fun spellPaymentContextFor(
     isKicked: Boolean = false,
     isFromExile: Boolean = false,
     spellCard: com.wingedsheep.engine.state.ObjectRef? = null,
+    isOwnCommander: Boolean = false,
     isFromHand: Boolean = true,
     isFromGraveyard: Boolean = false,
     // Any player's graveyard, the caster's own included ("from a graveyard").
     isFromAnyGraveyard: Boolean = false,
+    caster: com.wingedsheep.sdk.model.EntityId? = null,
     isDisturbCast: Boolean = false,
     // Cast via flashback — printed or granted (Snapcaster Mage, FlashbackGrants), so the spell has
     // flashback even when its printed keywords don't ("spells with flashback", Altar of the Lost).
     isFlashbackCast: Boolean = false,
     // The spell's actual colors — `ProjectedState.colorSetOf`, so an off-battlefield SetColors
     // (Mycosynth Lattice) decides "colorless spells only" mana, not the printed card.
+    hasGrantedAbility: () -> Boolean = { false },
     colors: Set<com.wingedsheep.sdk.core.Color>,
     // The spell's actual subtypes — [spellSubtypesOf], so a cross-zone type grant (Conspiracy, Leyline
     // of Transformation) decides "creature spells of the chosen type only" mana, not the printed card.
@@ -55,6 +58,10 @@ internal fun spellPaymentContextFor(
     isInstantOrSorcery = cardComponent.typeLine.isInstant || cardComponent.typeLine.isSorcery,
     isKicked = isKicked,
     isCreature = cardComponent.typeLine.isCreature,
+    hasNoAbilities = !isFlashbackCast && cardComponent.baseKeywords.isEmpty() &&
+        (cardComponent.oracleText.isBlank() || (cardComponent.oracleText.startsWith("(") &&
+            !com.wingedsheep.engine.mechanics.AbilityPresence.printsAbility(cardComponent.oracleText))) &&
+        !hasGrantedAbility(),
     isLegendary = cardComponent.typeLine.isLegendary,
     manaValue = cardComponent.manaCost.cmc,
     hasXInCost = cardComponent.manaCost.hasX,
@@ -65,9 +72,11 @@ internal fun spellPaymentContextFor(
     subtypes = subtypes,
     isFromExile = isFromExile,
     spellCard = spellCard,
+    isOwnCommander = isOwnCommander,
     isFromHand = isFromHand,
     isFromGraveyard = isFromGraveyard,
     isFromAnyGraveyard = isFromAnyGraveyard,
+    notOwnedByCaster = caster != null && cardComponent.ownerId != null && cardComponent.ownerId != caster,
     isDisturbCast = isDisturbCast,
     cardTypes = cardComponent.typeLine.cardTypes,
     keywords = if (isFlashbackCast) cardComponent.baseKeywords + com.wingedsheep.sdk.core.Keyword.FLASHBACK

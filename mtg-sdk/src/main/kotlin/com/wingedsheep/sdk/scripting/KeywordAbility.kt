@@ -91,6 +91,7 @@ sealed interface KeywordAbility {
             is WardCost.Life -> "Ward—Pay ${cost.amount} life"
             is WardCost.DynamicLife -> "Ward—Pay life equal to ${cost.amount.description}"
             is WardCost.Discard -> "Ward—Discard ${cost.description}"
+            is WardCost.Blight -> "Ward—${cost.description}"
             is WardCost.Sacrifice -> "Ward—Sacrifice ${cost.description}"
             // Capitalized: "Collect evidence N" is a keyword action, and the printed line reads
             // "Ward—Collect evidence 4."
@@ -552,7 +553,7 @@ sealed interface KeywordAbility {
             }
             require(!multi || additionalCost == null || additionalCostPaid(2) != null) {
                 "A repeatable optional cost's non-mana half must be an amount that scales " +
-                    "(pay life, pay player counters, discard, exile); got ${additionalCost?.description}"
+                    "(pay life, pay player counters, discard, tap permanents, exile); got ${additionalCost?.description}"
             }
         }
 
@@ -597,6 +598,7 @@ sealed interface KeywordAbility {
                     AdditionalCost.Atom(atom.copy(amount = DynamicAmount.Fixed(it.amount * times)))
                 }
                 is CostAtom.Discard -> AdditionalCost.Atom(atom.copy(count = atom.count * times))
+                is CostAtom.TapPermanents -> AdditionalCost.Atom(atom.copy(count = atom.count * times))
                 is CostAtom.ExileFrom -> if (atom.singleZone) null
                     else AdditionalCost.Atom(atom.copy(count = atom.count * times))
                 else -> null
@@ -918,10 +920,12 @@ sealed interface KeywordAbility {
     @SerialName("Madness")
     @Serializable
     data class Madness(
-        val cost: ManaCost
+        val cost: ManaCost,
+        val payLife: Int = 0
     ) : KeywordAbility {
+        init { require(payLife >= 0) }
         override val keyword: Keyword = Keyword.MADNESS
-        override val description: String = "Madness $cost"
+        override val description: String = if (payLife == 0) "Madness $cost" else "Madness—$cost, Pay $payLife life"
     }
 
     // =========================================================================
@@ -1194,6 +1198,7 @@ sealed interface KeywordAbility {
     @SerialName("Partner")
     @Serializable
     data class Partner(val kind: PartnerKind = PartnerKind.Plain) : KeywordAbility {
+        override val keyword: Keyword get() = Keyword.PARTNER
         override val description: String = kind.description
     }
 
@@ -1421,7 +1426,9 @@ sealed interface KeywordAbility {
         override val description: String = "$quality offering"
 
         /** What may be sacrificed. */
-        val sacrificeFilter: GameObjectFilter get() = GameObjectFilter.Permanent.withSubtype(quality)
+        val sacrificeFilter: GameObjectFilter get() =
+            if (quality.equals(CardType.ARTIFACT.displayName, ignoreCase = true)) GameObjectFilter.Artifact
+            else GameObjectFilter.Permanent.withSubtype(quality)
     }
 
     // =========================================================================
@@ -1537,10 +1544,12 @@ sealed interface KeywordAbility {
     @Serializable
     data class Splice(
         val cost: ManaCost,
-        val onto: Subtype = Subtype.ARCANE,
+        /** A null subtype selects the printed "instant or sorcery" quality. */
+        val onto: Subtype? = Subtype.ARCANE,
     ) : KeywordAbility {
         override val keyword: Keyword = Keyword.SPLICE
-        override val description: String = "Splice onto $onto $cost"
+        val quality: String get() = onto?.value ?: "instant or sorcery"
+        override val description: String = "Splice onto $quality $cost"
     }
 
     // =========================================================================
@@ -1952,7 +1961,7 @@ sealed interface KeywordAbility {
         /**
          * Create Madness with mana cost from string (e.g., "Madness {R}").
          */
-        fun madness(cost: String): KeywordAbility = Madness(ManaCost.parse(cost))
+        fun madness(cost: String, payLife: Int = 0): KeywordAbility = Madness(ManaCost.parse(cost), payLife)
 
         /** Replace a draw by milling [amount] and returning this graveyard card to hand. */
         fun dredge(amount: Int): KeywordAbility = Dredge(amount)
@@ -2285,6 +2294,8 @@ sealed interface KeywordAbility {
          * projection keeps one `CREW_<n>` per distinct N and the crew readers take the cheapest.
          */
         fun grantedCrew(n: Int): String = "${Keyword.CREW.name}_$n"
+
+        fun grantedSaddle(n: Int): String = "${Keyword.SADDLE.name}_$n"
 
         /**
          * The projected keyword a *granted* "renown [n]" floats — `RENOWN_<n>` — for

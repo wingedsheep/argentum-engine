@@ -4,7 +4,10 @@ import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.GameAction
 import com.wingedsheep.engine.core.SubmitDecision
 import com.wingedsheep.engine.core.engineSerializersModule
+import com.wingedsheep.engine.state.components.player.CardsDrawnThisTurnComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
+import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.sdk.model.EntityId
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -82,6 +85,7 @@ class SuspensionTraceTest : ScenarioTestBase() {
                     result.error shouldBe null
                     state = result.state
                     val expected = json.decodeFromString<GameState>(fixtureText(fixture, "after-${index + 1}.json"))
+                        .withCapturedCastCost(fixture)
                     normalizeRouting(encodeState(state), root = true) shouldBe
                         normalizeRouting(encodeState(expected), root = true)
                     assertCurrentRoundTrip(state)
@@ -106,6 +110,7 @@ class SuspensionTraceTest : ScenarioTestBase() {
             result.error shouldBe null
             result.state.copy(controlAtTurnStart = null, untappedAtTurnStart = null) shouldBe
                 json.decodeFromString<GameState>(fixtureText(fixture, "after-1.json"))
+                    .withCapturedCyclingDraw(action.playerId)
             result.events shouldBe json.decodeFromString<List<GameEvent>>(fixtureText(fixture, "events-1.json"))
             result.state.pendingDecision shouldBe null
             result.state.continuationStack shouldBe emptyList()
@@ -141,6 +146,7 @@ class SuspensionTraceTest : ScenarioTestBase() {
             // The graveyard turn history (Crawling Sensation) postdates the capture, as does the
             // per-card stamp on a resolved spell; the rules suite pins both.
             "com.wingedsheep.engine.state.components.player.CardsPutIntoGraveyardThisTurnComponent" -
+            "com.wingedsheep.engine.state.components.player.ControlledCardTypesPutIntoGraveyardThisTurnComponent" -
             // Its per-origin count (Cruel Calculations, Welcome the Dead) too.
             "com.wingedsheep.engine.state.components.player.CardsPutIntoGraveyardByOriginThisTurnComponent" -
             // So does the per-owner card-type record of permanents put into a graveyard from the
@@ -177,4 +183,24 @@ class SuspensionTraceTest : ScenarioTestBase() {
     private fun fixtureObject(fixture: String, name: String): JsonObject = json.parseToJsonElement(fixtureText(fixture, name)).jsonObject
     private fun fixtureText(fixture: String, name: String): String =
         checkNotNull(javaClass.getResource("/suspension-traces/$fixture/$name")) { "Missing captured fixture $fixture/$name" }.readText()
+}
+
+/** Both trace formats predate the printed cost on the cast record. Naturalize was cast for free. */
+internal fun GameState.withCapturedCastCost(fixture: String): GameState {
+    if (fixture != "free-cast-target") return this
+    val (player, records) = spellsCastThisTurnByPlayer.entries.single()
+    val recorded = records.single()
+    recorded.name shouldBe "Naturalize"
+    recorded.manaCost shouldBe null
+    val cast = recorded.copy(manaCost = ManaCost.parse("{1}{G}"))
+    return copy(spellsCastThisTurnByPlayer = mapOf(player to listOf(cast)))
+}
+
+/** The historical count includes exactly one draw, from resolving cycling. */
+internal fun GameState.withCapturedCyclingDraw(playerId: EntityId): GameState {
+    val player = entities.getValue(playerId)
+    val drawn = checkNotNull(player.get<CardsDrawnThisTurnComponent>())
+    drawn.count shouldBe 1
+    drawn.outsideNormalDrawCount shouldBe 0
+    return copy(entities = entities + (playerId to player.with(drawn.copy(outsideNormalDrawCount = 1))))
 }

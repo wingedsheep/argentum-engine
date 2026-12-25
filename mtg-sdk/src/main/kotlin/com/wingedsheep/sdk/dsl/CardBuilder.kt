@@ -296,6 +296,12 @@ class CardBuilder(private val name: String) : ScriptDeclarations() {
      */
     var toughness: Int? = null
 
+    private var outsideCreature: CreatureOutsideBattlefield? = null
+
+    fun outsideBattlefieldCreature(subtype: String, power: Int, toughness: Int) {
+        outsideCreature = CreatureOutsideBattlefield(Subtype(subtype), CreatureStats(power, toughness))
+    }
+
     /**
      * Dynamic power (for creatures with characteristic-defining abilities).
      * Takes precedence over `power` if set.
@@ -460,6 +466,9 @@ class CardBuilder(private val name: String) : ScriptDeclarations() {
      * Used for Ferocious-style conditional flash abilities.
      */
     var conditionalFlash: Condition? = null
+    var commanderTaxLife: Int? = null
+    var chooseCommanderColor: Boolean = false
+    var commanderDeckRule: com.wingedsheep.sdk.model.CommanderDeckRule? = null
 
     /** Cast as though with flash, sacrificing the permanent at this step if cast that way. */
     var flashSacrificeAtStep: Step? = null
@@ -970,6 +979,9 @@ class CardBuilder(private val name: String) : ScriptDeclarations() {
             cantBeCounteredIf = cantBeCounteredIf,
             cantBeCopied = cantBeCopied,
             conditionalFlash = conditionalFlash,
+            commanderTaxLife = commanderTaxLife,
+            chooseCommanderColor = chooseCommanderColor,
+            commanderDeckRule = commanderDeckRule,
             flashSacrificeAtStep = flashSacrificeAtStep,
             kickerTargetRequirements = spellBuilder?.kickerTargetRequirements ?: emptyList(),
             kickerSpellEffect = spellBuilder?.kickerEffect,
@@ -1044,6 +1056,7 @@ class CardBuilder(private val name: String) : ScriptDeclarations() {
             typeLine = parsedTypeLine,
             oracleText = oracleText,
             creatureStats = creatureStats,
+            creatureOutsideBattlefield = outsideCreature,
             keywords = finalKeywords,
             flags = flagSet.toSet(),
             keywordAbilities = finalKeywordAbilities,
@@ -1867,6 +1880,7 @@ class ActivatedAbilityBuilder(declaredTargets: TargetList = TargetList()) : Card
     var payOnlyWithManaOf: ManaColorSet? = null
     /** Minimum legal value for `{X}` in this ability's cost (set to 1 for "X can't be 0"). */
     var minimumXValue: Int = 0
+    var rollForX: Int? = null
     /**
      * Defines the `{X}` in this ability's cost from game state instead of asking the controller
      * for a number (CR 107.3c) — Soul Foundry's "X is the mana value of that card."
@@ -1924,6 +1938,7 @@ class ActivatedAbilityBuilder(declaredTargets: TargetList = TargetList()) : Card
             xManaRestriction = xManaRestriction,
             payOnlyWithManaOf = payOnlyWithManaOf,
             minimumXValue = minimumXValue,
+            rollForX = rollForX,
             xDefinedAs = xDefinedAs,
             cantBeCopied = cantBeCopied
         )

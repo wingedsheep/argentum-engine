@@ -477,7 +477,7 @@ class CastZoneResolver(
      * of [cardId] from [playerId]'s graveyard goes through, or null when no `playsLands` grant
      * applies (Serra Paragon's "play a land … from your graveyard"). Shares the applies-check with
      * the cast path, so the per-turn allowance, during-your-turn window and filter are one gate for
-     * both halves of the grant. Only the player's own graveyard: a land is played by its owner.
+     * both halves of the grant. The grant determines which graveyards are legal.
      *
      * When several apply, an unlimited riderless grant wins (no use spent, nothing attached), then
      * any unlimited one, then the first once-per-turn source — the same "burn a use only when
@@ -490,7 +490,7 @@ class CastZoneResolver(
         playerId: EntityId,
         cardId: EntityId
     ): Pair<EntityId, MayCastFromGraveyard>? {
-        if (cardId !in state.getZone(ZoneKey(playerId, Zone.GRAVEYARD))) return null
+        if (state.turnOrder.none { cardId in state.getGraveyard(it) }) return null
         // A one-shot (NextUse) grant is a cast permission only — no card hands out a one-shot land
         // play, and `PlayLandHandler` has no path to spend one — so it never authorizes a land.
         val grants = mayCastFromGraveyardGrantsWithSources(state, playerId, cardId)
@@ -553,7 +553,10 @@ class CastZoneResolver(
                     it.addedSubtypeOnEntry == selection.addedSubtype &&
                     it.exileCastThisWay == selection.exileCastThisWay &&
                     it.additionalCost == selection.additionalCost &&
-                    it.grantedAbilityOnEntry == selection.grantedAbilityOnEntry
+                    it.grantedAbilityOnEntry == selection.grantedAbilityOnEntry &&
+                    it.withAnyManaColor == selection.withAnyManaColor &&
+                    it.exileOnLeave == selection.exileOnLeave &&
+                    it.entersTapped == selection.entersTapped
             }?.let { return it }
         }
         // Unspecified: a mandatory rider still wins, and among the rest a grant that owes no extra
@@ -604,10 +607,12 @@ class CastZoneResolver(
         } else if (!sa.fromAnyGraveyard && cardId !in state.getZone(ZoneKey(playerId, Zone.GRAVEYARD))) return false
         // A `oncePerTurn` grant (Gisa and Geralf) stops authorizing casts once this specific
         // granter has been used this turn; the marker is cleared at cleanup.
-        if (sa.oncePerTurn &&
-            state.getEntity(grantSourceId)?.has<MayCastFromGraveyardUsedThisTurnComponent>() == true
-        ) {
-            return false
+        if (sa.oncePerTurn) {
+            val source = state.getEntity(grantSourceId)
+            val separateLand = sa.separateLandAllowance && state.getEntity(cardId)?.get<CardComponent>()?.isLand == true
+            if (separateLand) {
+                if (source?.get<GraveyardPlayPermissionUsedComponent>()?.hasUsedType("LAND") == true) return false
+            } else if (source?.has<MayCastFromGraveyardUsedThisTurnComponent>() == true) return false
         }
         return predicateEvaluator.matches(
             state, state.projectedState, cardId, sa.filter,
@@ -880,7 +885,7 @@ class CastZoneResolver(
     ): Boolean {
         val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return false
         val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId) ?: return false
-        if (cardDef.keywordAbilities.none { it is KeywordAbility.Blitz }) return false
+        if (com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver(cardRegistry).blitz(state, playerId, cardDef, cardId) == null) return false
         if (cardId in state.getZone(ZoneKey(playerId, Zone.HAND))) return true
         val blitzCast = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = AlternativeCostType.BLITZ)
         return findMayCastSelfFromZoneAbility(state, playerId, cardId, blitzCast)?.castUsing == Keyword.BLITZ
@@ -1023,7 +1028,8 @@ class CastZoneResolver(
                 if (unwrapped is PlayLandsAndCastFilteredFromTopOfLibrary) {
                     // A null spellFilter is a lands-only permission: nothing is castable.
                     val spellFilter = unwrapped.spellFilter
-                    if (spellFilter != null && admits(state, playerId, entityId, spellFilter, cardId)) return true
+                    if (spellFilter != null && !unwrapped.isSpent(state, entityId) &&
+                        admits(state, playerId, entityId, spellFilter, cardId)) return true
                 }
             }
         }
@@ -1054,9 +1060,13 @@ class CastZoneResolver(
                     ability.ability
                 } else ability
                 if (unwrapped is PlayFromTopOfLibrary) return null
-                if (unwrapped is PlayLandsAndCastFilteredFromTopOfLibrary &&
+                if (unwrapped is PlayLandsAndCastFilteredFromTopOfLibrary && !unwrapped.isSpent(state, entityId) &&
                     unwrapped.spellFilter?.let { admits(state, playerId, entityId, it, cardId) } == true
-                ) return null
+                ) {
+                    if (!unwrapped.oncePerTurn) return null
+                    if (limitedSource == null) limitedSource = entityId
+                    continue
+                }
                 if (unwrapped !is CastSpellTypesFromTopOfLibrary ||
                     !admits(state, playerId, entityId, unwrapped.filter, cardId)
                 ) continue
@@ -1142,7 +1152,7 @@ class CastZoneResolver(
                     if (!conditionEvaluator.evaluate(state, ability.condition, ctx)) continue
                     ability.ability
                 } else ability
-                if (unwrapped is PlayLandsAndCastFilteredFromTopOfLibrary &&
+                if (unwrapped is PlayLandsAndCastFilteredFromTopOfLibrary && !unwrapped.isSpent(state, entityId) &&
                     unwrapped.spellFilter?.let { admits(state, playerId, entityId, it, cardId) } == true
                 ) return null
                 if (unwrapped !is CastSpellTypesFromTopOfLibrary ||
@@ -1328,8 +1338,12 @@ internal fun PlayLandsAndCastFilteredFromTopOfLibrary.allowsLand(
     playerId: EntityId,
     source: EntityId,
     cardId: EntityId,
-): Boolean = landFilter == GameObjectFilter.Land ||
+): Boolean = !isSpent(state, source) && (landFilter == GameObjectFilter.Land ||
     predicates.matches(
         state, state.projectedState, cardId, landFilter,
         PredicateContext(controllerId = playerId, sourceId = source),
-    )
+    ))
+
+/** Whether a "once each turn" top-of-library permission of [source] has been used this turn. */
+internal fun PlayLandsAndCastFilteredFromTopOfLibrary.isSpent(state: GameState, source: EntityId): Boolean =
+    oncePerTurn && state.getEntity(source)?.has<CastFromTopOfLibraryUsesThisTurnComponent>() == true

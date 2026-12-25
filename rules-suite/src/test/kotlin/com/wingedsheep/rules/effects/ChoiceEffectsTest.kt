@@ -78,7 +78,7 @@ class ChoiceEffectsTest : RulesTest({
             val (bear, other) = List(2) { opponent.controls(creature(1, 1)) }
             you.does(Effects.Pipeline {
                 val creatures = gather(Filter.Creature)
-                destroy(runStoringCollection { Effects.SecretEntities(from = creatures, storeMostChosen = it) })
+                destroy(runStoringCollection { Effects.SecretEntities(from = creatures, storeChosen = it) })
             })
             choose(bear)
             choose(bear)
@@ -110,6 +110,148 @@ class ChoiceEffectsTest : RulesTest({
             no()
             resolve()
             (creature.controller to opponent.life) shouldBe (opponent to 18)
+        }
+        fact("secret votes are revealed only once everyone has voted, and every one of them counts") {
+            val (bear, other) = List(2) { opponent.controls(creature(1, 1)) }
+            you.does(Effects.Pipeline {
+                val ballots = secretVote(gather(Filter.Creature))
+                run(Effects.AddCountersToCollection(ballots, CounterType.CHARGE))
+            })
+            choose(bear)
+            driver.events.filterIsInstance<VoteCastEvent>() shouldBe emptyList()
+            choose(bear)
+            driver.events.filterIsInstance<VoteCastEvent>().size shouldBe 2
+            listOf(bear, other).map { it.counters(CounterType.CHARGE) } shouldBe listOf(2, 0)
+        }
+        fact("a secret vote for a player, but not for yourself", players = 3) {
+            you.does(Effects.Pipeline {
+                val ballots = secretVote(collectFrom(Player.Each) { storePlayer() }, excludeVoter = true)
+                forEachPlayer(Player.Each) { run(Effects.LoseLife(DynamicAmounts.tallyIn(ballots), EffectTarget.Controller)) }
+            })
+            repeat(3) {
+                pending<ChooseOptionDecision>().options.size shouldBe 2
+                chooseOption(0)
+            }
+            seats.map { it.life } shouldBe listOf(18, 19, 20)
+        }
+        fact("a secret vote between two words") {
+            you.does(Effects.Pipeline {
+                val (life, pain) = secretVote("life", "pain")
+                run(Effects.GainLife(life.count))
+                run(Effects.LoseLife(pain.count * 5, EffectTarget.Controller))
+            })
+            chooseOption("life")
+            chooseOption("pain")
+            you.life shouldBe 16
+        }
+        rule("701.38d", "a player who may vote an additional time does so right after their first vote, or passes") {
+            you.controls(creature(1, 1) { flags(AbilityFlag.MAY_VOTE_AGAIN) })
+            fun vote() = you.does(Effects.Pipeline {
+                val (life, pain) = vote("life", "pain")
+                run(Effects.GainLife(life.amount))
+                run(Effects.LoseLife(pain.amount, EffectTarget.Controller))
+            })
+            vote()
+            chooseOption("life")
+            decision!!.playerId shouldBe you.id
+            chooseOption("life")
+            decision!!.playerId shouldBe opponent.id
+            chooseOption("pain")
+            (decision to you.life) shouldBe (null to 21)
+            vote()
+            chooseOption("life")
+            chooseOption(2)
+            chooseOption("pain")
+            (decision to you.life) shouldBe (null to 21)
+        }
+        rule("708.5", "a vote among permanents doesn't tell anyone what a face-down one is") {
+            val spy = opponent.controls(creature(5, 5, name = "Hidden Dragon"))
+            opponent.controls(creature(1, 1, name = "Open Bear"))
+            you.does(spy) { Effects.TurnFaceDown(it) }
+            you.sees(spy) shouldBe false
+            you.does(Effects.Pipeline { destroy(vote(gather(Filter.Creature))) })
+            repeat(2) {
+                val ballot = pending<SelectCardsDecision>()
+                (ballot.cardInfo to ballot.prompt.contains("Hidden Dragon")) shouldBe (null to false)
+                choose(spy)
+            }
+            driver.events.filterIsInstance<VoteCastEvent>().count { "Hidden Dragon" in it.choice } shouldBe 0
+            spy.inGraveyard shouldBe true
+        }
+        fact("a word chosen secretly by each opponent", players = 3) {
+            you.does(Effects.Pipeline {
+                val (silent, snitches) = opponentsSecretlyChoose("Silence", "Snitch")
+                run(Effects.LoseLife(1, EffectTarget.PlayerRef(silent.asPlayers)))
+                run(Effects.LoseLife(5, EffectTarget.PlayerRef(snitches.asPlayers)))
+            })
+            for ((player, word) in listOf(opponent to "Silence", thirdPlayer to "Snitch")) {
+                decision!!.playerId shouldBe player.id
+                chooseOption(word)
+            }
+            seats.map { it.life } shouldBe listOf(20, 19, 15)
+        }
+        fact("a creature of your own and another one, each chosen secretly") {
+            val yours = List(2) { you.controls(creature(1, 1)) }
+            val theirs = List(2) { opponent.controls(creature(1, 1)) }
+            you.does(Effects.Pipeline { destroy(secretlyChooseControlledAndOther(gather(Filter.Creature))) })
+            for ((own, other) in listOf(yours to theirs, theirs to yours)) {
+                illegal { choose() }
+                illegal { choose(other[0]) }
+                choose(own[0])
+                choose(other[0])
+            }
+            (yours + theirs).map { it.onBattlefield } shouldBe listOf(false, true, false, true)
+        }
+        fact("an opponent guesses a number you chose, and you can't choose that one again") {
+            val trap = you.controls(enchantment {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.ChooseOpponent() then Effects.SecretNumbers(
+                        minValue = 1, maxValue = Amount.Fixed(3),
+                        participants = listOf(Player.You, Player.ChosenOpponent),
+                        guessUnusedNumber = true,
+                        matchedEffect = Effects.SacrificeTarget(EffectTarget.Self),
+                        unmatchedEffect = Effects.LoseLife(DynamicAmounts.xValue(), EffectTarget.PlayerRef(Player.ChosenOpponent)),
+                    )
+                }
+            })
+            fun play(mine: String, guess: Int) {
+                you.activates(trap)
+                resolve()
+                chooseOption(mine)
+                decision!!.playerId shouldBe opponent.id
+                chooseNumber(guess)
+            }
+            play("2", guess = 3)
+            (trap.onBattlefield to opponent.life) shouldBe (true to 17)
+            you.activates(trap)
+            resolve()
+            pending<ChooseOptionDecision>().options shouldBe listOf("1", "3")
+            chooseOption("1")
+            chooseNumber(1)
+            (trap.onBattlefield to opponent.life) shouldBe (false to 17)
+        }
+        val villainy = Effects.VillainousChoice(
+            listOf(EffectChoice("Lose 1 life", Effects.LoseLife(1, EffectTarget.PlayerRef(Player.EachOpponent))),
+                EffectChoice("Lose 5 life", Effects.LoseLife(5, EffectTarget.PlayerRef(Player.EachOpponent)))),
+            player = EffectTarget.PlayerRef(Player.AnOpponent),
+        )
+        rule("701.55a", "the player facing a villainous choice makes it") {
+            you.does(villainy)
+            decision!!.playerId shouldBe opponent.id
+            chooseOption("Lose 1 life")
+            (decision to opponent.life) shouldBe (null to 19)
+        }
+        rule("701.55a", "and faces it an additional time if a card says so, but not for an ordinary choice") {
+            you.controls(creature(1, 1) { flags(AbilityFlag.ADDITIONAL_VILLAINOUS_CHOICE) })
+            you.does(villainy)
+            chooseOption("Lose 1 life")
+            decision!!.playerId shouldBe opponent.id
+            chooseOption("Lose 5 life")
+            (decision to opponent.life) shouldBe (null to 14)
+            you.does(Effects.ChooseAction(villainy.let { (it as ChooseActionEffect).choices }, EffectTarget.PlayerRef(Player.AnOpponent)))
+            chooseOption("Lose 1 life")
+            (decision to opponent.life) shouldBe (null to 13)
         }
     }
 
@@ -255,6 +397,51 @@ class ChoiceEffectsTest : RulesTest({
             }
             chooseOption("Island")
             land.subtypes shouldBe setOf("Island")
+        }
+        fact("up to three card names, each remembered beside the others") {
+            val slots = listOf(ChoiceSlot.CARD_NAME, ChoiceSlot.SECOND_CARD_NAME, ChoiceSlot.THIRD_CARD_NAME)
+            val creatures = List(4) { creature(1, 1, name = "Target $it") }
+            creatures.forEach { opponent.controls(it) }
+            val moon = you.controls(enchantment {
+                slots.forEach { slot -> activatedAbility { cost = Costs.Free; effect = Effects.Pipeline {
+                    val name = chooseCardName(pool = CardNamePool.CREATURE, sourceSlot = slot)
+                    run(Effects.DestroyAll(Filter.Creature.namedFromVariable(name)))
+                } } }
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.DestroyAll(slots.map { Filter.Creature.namedFromChosenComponent(it) }.reduce { all, one -> all or one })
+                }
+            })
+            repeat(3) {
+                you.activates(moon, index = it)
+                resolve()
+                chooseOption("Target $it")
+            }
+            opponent.creatures.map { it.name } shouldBe listOf("Target 3")
+            val named = creatures.map { opponent.controls(it) }
+            you.activates(moon, index = 3)
+            resolve()
+            named.map { it.onBattlefield } shouldBe listOf(false, false, false, true)
+        }
+        rule("702.167c", "a card type shared by the materials something was crafted from") {
+            val front = artifact { craft(anything, "{6}", minCount = 2, maxCount = 2, sharedCardType = true) }
+            val back = artifact("") {
+                replacementEffect(OnEnterRun(Effects.ChooseCardTypeForSource(sharedByCraftMaterials = true)))
+                activatedAbility { cost = Costs.Free; effect = Effects.GrantNextSpellFreeCast(Filter.Any.ofChosenCardTypeComponent()) }
+            }
+            val eye = you.controls(CardDefinition.doubleFacedPermanent(front, back))
+            val golems = List(2) { you.hasInGraveyard(creature(1, 1, type = "Artifact Creature — Golem")) }
+            val (bear, aura) = you.hasInGraveyard(creature(1, 1)) to you.hasInGraveyard(enchantment())
+            illegal { you.activates(eye, paying = "{6}") { copy(costPayment = costs(exiling = listOf(bear, aura))) } }
+            legal { you.activates(eye, paying = "{6}") { copy(costPayment = costs(exiling = listOf(bear, golems[0]))) } }
+            you.activates(eye, paying = "{6}") { copy(costPayment = costs(exiling = golems)) }
+            resolve()
+            pending<ChooseOptionDecision>().options.toSet() shouldBe setOf("Artifact", "Creature")
+            chooseOption("Creature")
+            you.activates(eye)
+            resolve()
+            illegal { you.casts(artifact("{3}"), paying = "") { copy(useWithoutPayingManaCost = true) } }
+            you.casts(creature(1, 1, cost = "{3}"), paying = "") { copy(useWithoutPayingManaCost = true) }
         }
     }
 

@@ -344,7 +344,7 @@ sealed interface ForEachItem {
     ) : ForEachItem
 
     @Serializable
-    data class OfEntity(val entityId: EntityId) : ForEachItem
+    data class OfEntity(val entityId: EntityId, val pairedPlayer: EntityId? = null) : ForEachItem
 
     @Serializable
     data class OfColor(val color: com.wingedsheep.sdk.core.Color) : ForEachItem
@@ -507,5 +507,7 @@ data class ReflexiveTriggerTargetContinuation(
     val effectContext: EffectContext,
     /** Optional human-readable description override, carried through to the emitted
      *  [com.wingedsheep.engine.core.ReflexiveAbilityTriggeredEvent]. */
-    val descriptionOverride: String? = null
+    val descriptionOverride: String? = null,
+    /** Previous number of sacrifices when the action must sacrifice at least one. */
+    val requireNewSacrifice: Int? = null
 ) : AutomaticContinuation

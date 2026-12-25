@@ -43,6 +43,16 @@ object CommanderEligibility {
         return CAN_BE_COMMANDER.containsMatchIn(card.oracleText)
     }
 
+    /**
+     * How [card] loosens the color identity rule for its deck, as the deck builders are told it:
+     * "CHOOSE_COLOR" takes one more color, "RELAXED" lets in some cards outside its colors, null neither.
+     */
+    fun identityException(card: CardDefinition): String? = when {
+        card.script.chooseCommanderColor -> "CHOOSE_COLOR"
+        card.script.commanderDeckRule?.loosensIdentity == true -> "RELAXED"
+        else -> null
+    }
+
     /** The partner abilities printed on [card] (CR 702.124a); empty when it has none. */
     fun partnerKinds(card: CardDefinition): List<PartnerKind> =
         card.keywordAbilities.filterIsInstance<KeywordAbility.Partner>().map { it.kind }

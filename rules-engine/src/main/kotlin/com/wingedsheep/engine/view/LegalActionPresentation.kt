@@ -396,6 +396,8 @@ data class AdditionalCostInfo(
     val payXLifeMaxX: Int = 0,
     /** Total counters to remove across creatures for an any-type counter-removal cost. */
     val distributedCounterRemovalTotal: Int = 0,
+    /** All counter kinds in this payment must come from the same object. */
+    val counterRemovalSingleObject: Boolean = false,
 
     /**
      * Combined battlefield + graveyard candidate pool for an `AbilityCost.Craft` sub-cost

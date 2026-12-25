@@ -25,6 +25,7 @@ import com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent
 import com.wingedsheep.engine.state.components.battlefield.GraveyardEntryTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
+import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
@@ -257,6 +258,11 @@ data class GameState(
      * time (CR 725.3). All writes go through [com.wingedsheep.engine.mechanics.monarch.MonarchService].
      */
     val monarch: EntityId? = null,
+    /** Designations as the current turn began, unchanged by later transfers. */
+    val monarchAtTurnStart: EntityId? = null,
+    val initiativeAtTurnStart: EntityId? = null,
+    val barredFromMonarchThisTurn: Set<EntityId> = emptySet(),
+    val notedExileManaValues: Map<EntityId, Int> = emptyMap(),
 
     /**
      * The player who has **the initiative** (CR 726), or `null` while nobody has taken it yet (CR
@@ -481,6 +487,9 @@ data class GameState(
      * the `PlayerCommittedCrimeThisTurn` condition (e.g. Seize the Secrets' cost reduction).
      */
     val playersWhoCommittedCrimeThisTurn: Set<EntityId> = emptySet(),
+
+    /** First-use discounts count the action even if no discount was active when it was taken. */
+    val specialActionsThisTurn: Map<com.wingedsheep.sdk.scripting.SpecialActionKind, Set<EntityId>> = emptyMap(),
     /**
      * Players (by entity id) who were dealt noncombat damage this turn — more than zero damage
      * after prevention, from any source. Populated in `DamageUtils.dealDamageToTarget` and cleared
@@ -772,7 +781,15 @@ data class GameState(
      * Add or update an entity (returns new state).
      */
     fun withEntity(id: EntityId, container: ComponentContainer): GameState =
-        copy(entities = EntityMap.of(entities).with(id, container))
+        copy(entities = EntityMap.of(entities).with(id, container)).pruneCounterWindows(id)
+
+    // CR 611.2b: don't wait for the next state-based action. A later instruction of the
+    // same spell might give the player another counter, which doesn't revive the old window.
+    private fun pruneCounterWindows(changedId: EntityId? = null): GameState {
+        if (delayedTriggers.isEmpty() || (changedId != null && changedId !in turnOrder)) return this
+        if (delayedTriggers.none { it.counterWindowEnded(this) }) return this
+        return copy(delayedTriggers = delayedTriggers.filterNot { it.counterWindowEnded(this) })
+    }
 
     /**
      * Remove an entity (returns new state).
@@ -798,12 +815,19 @@ data class GameState(
     fun updateEntities(update: (EntityId, ComponentContainer) -> ComponentContainer): GameState {
         val before = EntityMap.of(entities)
         val after = before.mapContainers(update)
-        return if (after === before) this else copy(entities = after)
+        return if (after === before) this else copy(entities = after).pruneCounterWindows()
     }
 
     // =========================================================================
     // Persistent Yields (MTGO right-click yields — backlog §C)
     // =========================================================================
+
+    /** The player holding [designation], or null when nobody does. */
+    fun designationHolder(designation: com.wingedsheep.sdk.core.PlayerDesignation): EntityId? =
+        when (designation) {
+            com.wingedsheep.sdk.core.PlayerDesignation.MONARCH -> monarch
+            com.wingedsheep.sdk.core.PlayerDesignation.INITIATIVE -> initiative
+        }
 
     /** [playerId]'s yield preferences, or [PlayerYields.EMPTY] if none. */
     fun yieldsFor(playerId: EntityId): PlayerYields = yieldsByPlayer[playerId] ?: PlayerYields.EMPTY
@@ -892,6 +916,26 @@ data class GameState(
         if (entityId in current) return this
         requireDetachedForInsertion(entityId)
         var newState = enterObjectZone(key, entityId).copy(zones = zones + (key to current + entityId))
+        // CR 113.6. The actual card changes characteristics as it crosses the battlefield
+        // boundary. All off-battlefield readers (including stack filters) share that type line.
+        val card = newState.getEntity(entityId)?.get<CardComponent>()
+        val extra = card?.creatureOutsideBattlefield
+        if (extra != null) {
+            val creature = key.zoneType != Zone.BATTLEFIELD
+            if (creature != card.typeLine.isCreature) {
+                val line = card.typeLine
+                val creatureType = com.wingedsheep.sdk.core.CardType.CREATURE
+                newState = newState.updateEntity(entityId) { c ->
+                    c.with(card.copy(
+                        typeLine = line.copy(
+                            cardTypes = if (creature) line.cardTypes + creatureType else line.cardTypes - creatureType,
+                            subtypes = if (creature) line.subtypes + extra.subtype else line.subtypes - extra.subtype,
+                        ),
+                        baseStats = if (creature) extra.stats else null,
+                    ))
+                }
+            }
+        }
         if (newState.nextObjectGeneration != nextObjectGeneration) {
             newState = newState.forgetMayPlayGrants(entityId)
             if (key.zoneType != Zone.BATTLEFIELD &&
@@ -2135,7 +2179,7 @@ data class GameState(
      * Add a delayed trigger to the state.
      */
     fun addDelayedTrigger(trigger: DelayedTriggeredAbility): GameState =
-        copy(delayedTriggers = delayedTriggers + trigger)
+        if (trigger.counterWindowEnded(this)) this else copy(delayedTriggers = delayedTriggers + trigger)
 
     /**
      * Read the cumulative commander damage dealt by [commanderId] to [defendingPlayerId].
@@ -2356,6 +2400,7 @@ data class CastSpellRecord(
      * `CostGating.NthOfTypePerTurn.declaredCost` count "the first kicked spell you cast each turn".
      */
     val declaredCostSlot: com.wingedsheep.sdk.scripting.ChoiceSlot? = null,
+    val manaCost: com.wingedsheep.sdk.core.ManaCost? = null,
 )
 
 /**

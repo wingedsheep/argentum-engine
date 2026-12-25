@@ -41,6 +41,7 @@ class SubmitDecisionHandler(
     private fun answersSecretly(state: GameState): Boolean =
         when (val answer = (state.peekContinuation() as? Suspension)?.answer) {
             is SecretChoiceContinuation -> true
+            is VoteContinuation -> answer.secret
             is ChooseOpponentForSourceContinuation -> answer.secret
             is NoteCreatureTypePipelineContinuation -> answer.secret
             else -> false

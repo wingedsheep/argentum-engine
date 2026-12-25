@@ -165,6 +165,13 @@ sealed interface ProgramOrigin {
     @Serializable
     data class BuiltBy(val step: String, val parent: ProgramOrigin?) : ProgramOrigin
 
+    /** The stack object whose resolution this program is part of, however deeply nested; null outside one. */
+    val resolving: ObjectRef?
+        get() = when (this) {
+            is Resolving -> stackObject
+            is BuiltBy -> parent?.resolving
+        }
+
     companion object {
         /** The label of a program whose starting path set none (a test, an unlabelled engine path). */
         val UNATTRIBUTED: ProgramOrigin = BuiltBy("Unattributed", null)

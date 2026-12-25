@@ -79,7 +79,7 @@ internal class JevActions(
         val targets = targetGroups.flatten()
         val costs = listOfNotNull(info.additionalCostInfo) + info.additionalCostInfo?.alsoRequired.orEmpty() + modes.mapNotNull { it.additionalCostInfo } +
             List((modes.size - 1).coerceAtLeast(0)) { modal?.additionalCostPerExtraMode }.filterNotNull()
-        val payment = costs.map { cost(it, x.takeIf { action is CastSpell }) }.reduceOrNull(::combine)
+        val payment = costs.map { cost(it, x.takeIf { action is CastSpell || action is ActivateAbility }) }.reduceOrNull(::combine)
         val manaPayment = manaPayment(info)
         val alternative = alternative(info)
         // A total that reads a mana-paid {X} (Shatterskull Smashing) is priced per X by the server.
@@ -155,7 +155,11 @@ internal class JevActions(
             if (ids.isEmpty()) emptyList() else cards(prompt, ids, min, max)
         val removals = mutableListOf<DistributedCounterRemoval>()
         var remaining = c.distributedCounterRemovalTotal.takeIf { it > 0 || c.costType != "RemoveCounters" } ?: (x ?: 0)
-        for (creature in c.counterRemovalCreatures) {
+        val sources = if (c.counterRemovalSingleObject && remaining > 0) {
+            val eligible = c.counterRemovalCreatures.filter { it.availableCounters >= remaining }
+            listOf(q.pick("Choose a permanent to remove counters from", eligible) { label(it.entityId) })
+        } else c.counterRemovalCreatures
+        for (creature in sources) {
             for ((type, available) in creature.availableCountersByType) {
                 val amount = q.number("Remove $type counters from ${label(creature.entityId)} ($remaining required)", 0, minOf(remaining, available))
                 if (amount > 0) removals += DistributedCounterRemoval(creature.entityId, type, amount)

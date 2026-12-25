@@ -19,7 +19,6 @@ object AetherdriftCommanderSet : MtgSet {
     override val displayName = "Aetherdrift Commander"
     override val releaseDate = "2025-02-14"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

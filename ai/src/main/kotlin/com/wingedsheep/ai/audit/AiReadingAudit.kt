@@ -1197,6 +1197,11 @@ object AiReadingAudit {
         IntentTag.PERMANENT_COPY -> "turns a permanent into a copy of another"
         IntentTag.SPELL_REDIRECT -> "changes the target of a spell or ability"
         IntentTag.SPELL_COPY -> "copies a spell or ability"
+        IntentTag.CHANGE_X -> "changes X on a spell or ability"
+        IntentTag.BECOME_MONARCH -> "becomes the monarch"
+        IntentTag.TAKE_INITIATIVE -> "takes the initiative"
+        IntentTag.GRANT_DESIGNATION -> "gives a player the monarchy or initiative"
+        IntentTag.CONJURE -> "conjures a card"
         IntentTag.GRAVEYARD_HATE -> "answers cards in graveyards, or creatures that would enter uncast"
         IntentTag.SACRIFICE_OUTLET -> "sacrifice outlet"
         IntentTag.LIFEGAIN -> "life gain"
@@ -1523,9 +1528,10 @@ object AiReadingAudit {
         // with no target to aim and nothing to time. A Role on another creature reads PUMP or NEUTRALIZE.
         if (leaf is CreateAuraTokenEffect && leaf.target == EffectTarget.Self) return true
         // "Exile that card with a dream counter on it instead of putting it into your graveyard"
-        // (Goliath Daydreamer, All Hallow's Eve): where our own resolving spell goes, marked for another
+        // (Goliath Daydreamer, All Hallow's Eve), with a rider or nothing in place of the counter
+        // (Feather, Rod of Absorption, Sail into the West): where our own resolving spell goes, marked for another
         // ability of the card that later spends the pile. No target, nothing to time; that ability is read on its own.
-        if (leaf is MarkSpellExileWithCountersEffect) return true
+        if (leaf is MarkSpellExileWithCountersEffect || leaf is com.wingedsheep.sdk.scripting.effects.MarkSpellExileOnResolveEffect) return true
         // Its controller losing the game (Phage the Untouchable entering from anywhere but the hand)
         // is the card's price, never a play: no target to aim, nothing to time, and no tag would
         // make the AI choose it. An opponent losing is GAME_WIN and never reaches here.

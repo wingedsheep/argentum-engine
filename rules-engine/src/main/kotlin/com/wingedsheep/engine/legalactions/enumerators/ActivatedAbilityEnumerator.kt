@@ -69,6 +69,9 @@ class ActivatedAbilityEnumerator(
     private val predicateEvaluator: PredicateEvaluator
 ) : ActionEnumerator {
 
+    private val standardPayment = booleanArrayOf(false)
+    private val optionalPayments = booleanArrayOf(false, true)
+
     override fun enumerate(context: EnumerationContext): List<LegalAction> {
         val result = mutableListOf<LegalAction>()
         enumerateOwnPermanents(context, result)
@@ -169,7 +172,10 @@ class ActivatedAbilityEnumerator(
             val tapAbilitiesPrevented by lazy(LazyThreadSafetyMode.NONE) {
                 context.castPermissionUtils.isActivationPrevented(state, entityId, hasTapSymbol = true)
             }
-            for (ability in nonManaAbilities) {
+            for (ability in nonManaAbilities) for (payPrintedCost in
+                if (context.castPermissionUtils.mayPayZeroForFirst(state, playerId, ability.onceOnlyKind))
+                    optionalPayments else standardPayment
+            ) {
                 if (ability.cost.hasTapCost() && tapAbilitiesPrevented) continue
                 if (if (ability.isPlaneswalkerAbility) loyaltyPrevented else nonLoyaltyPrevented) continue
                 // Sorcery-speed abilities: skip during non-main phases / opponent's turn.
@@ -245,6 +251,7 @@ class ActivatedAbilityEnumerator(
                                 chosenTargetIds = if (ability.targetRequirements.isEmpty()) emptyList() else null,
                                 abilityKeyword = ability.keyword,
                                 isLoyaltyAbility = ability.isPlaneswalkerAbility,
+                                payPrintedCost = payPrintedCost,
                             ),
                             ability, state, playerId, abilitySourceId = entityId
                         ),
@@ -272,7 +279,7 @@ class ActivatedAbilityEnumerator(
                 // Ability payment context — lets the solver consider restricted mana that's
                 // only spendable on this kind of activation (e.g., Steelswarm Operator's mana
                 // restricted to abilities of artifact sources).
-                val abilityContext = com.wingedsheep.engine.mechanics.mana.buildAbilityPaymentContext(cardComponent, projected, entityId, ability)
+                val abilityContext = com.wingedsheep.engine.mechanics.mana.buildAbilityPaymentContext(cardComponent, projected, entityId, ability, playerId)
 
                 // "Reveal the creature type you chose" is payable only by the player who made the
                 // secret note (A Killer Among Us's ruling: a player who gains control of it "will
@@ -327,6 +334,10 @@ class ActivatedAbilityEnumerator(
                     context.costUtils.findTapForGenericPermanents(state, playerId, TapForGeneric.WATERBEND)
                 } else null
 
+                // Offer the ordinary payment alongside {0} only when the player can choose it.
+                if (payPrintedCost && !costAffordable) continue
+                val activation = ActivateAbility(playerId, entityId, ability.id, payPrintedCost = payPrintedCost)
+
                 // If cost is unaffordable, add as greyed-out option and skip expensive computations
                 if (!costAffordable) {
                     val abilityManaCostString = (effectiveCost.manaCostOrNull
@@ -335,7 +346,7 @@ class ActivatedAbilityEnumerator(
                     result.add(LegalAction(
                         actionType = "ActivateAbility",
                         description = displayDescription,
-                        action = ActivateAbility(playerId, entityId, ability.id),
+                        action = activation,
                         affordable = false,
                         manaCostString = abilityManaCostString
                     ))
@@ -411,7 +422,7 @@ class ActivatedAbilityEnumerator(
                     prebuiltCostInfo,
                     tapBatchMaxActivations,
                     removeCountersAtom
-                ).withFixedCounterRemovalTotal(removeCountersAtom)
+                ).withCounterRemovalRules(removeCountersAtom)
                     ?.let { SameNameDiscardCost.withNameGroups(state, it) }
 
                 // "Exile an instant or sorcery spell you control" (Nivmagus Elemental) is only
@@ -445,6 +456,7 @@ class ActivatedAbilityEnumerator(
                 // than falling back to the card's printed mana cost (ActionMenu's
                 // `manaCostString || cardInfo.manaCost`).
                 val abilityManaCostString = abilityManaCost?.toString()?.ifEmpty { "{0}" }
+                if (payPrintedCost && abilityManaCost?.isEmpty() == true) continue
                 val abilityHasXInManaCost = abilityManaCost?.hasX == true
 
                 // Reuse the early check for X-variable costs. It already covers TapXPermanents,
@@ -513,7 +525,7 @@ class ActivatedAbilityEnumerator(
                 if (modal != null) {
                     val picker = com.wingedsheep.engine.handlers.actions.ability.ActivationModalChoices(
                         com.wingedsheep.engine.handlers.TargetFinder(context.predicateEvaluator), context.conditionEvaluator)
-                    val modalAction = ActivateAbility(playerId, entityId, ability.id)
+                    val modalAction = activation
                     if (picker.validate(state, modalAction, modal) != null) continue
                 }
 
@@ -581,7 +593,7 @@ class ActivatedAbilityEnumerator(
                         result.add(LegalAction(
                             actionType = "ActivateAbility",
                             description = displayDescription,
-                            action = ActivateAbility(playerId, entityId, ability.id),
+                            action = activation,
                             additionalCostInfo = costInfo,
                             manaCostString = abilityManaCostString
                         ))
@@ -597,7 +609,7 @@ class ActivatedAbilityEnumerator(
                         result.add(LegalAction(
                             actionType = "ActivateAbility",
                             description = displayDescription,
-                            action = ActivateAbility(playerId, entityId, ability.id, targets = listOf(autoSelectedTarget)),
+                            action = activation.copy(targets = listOf(autoSelectedTarget)),
                             additionalCostInfo = costInfo,
                             hasXCost = abilityHasXCost,
                             maxAffordableX = abilityMaxAffordableX,
@@ -621,7 +633,7 @@ class ActivatedAbilityEnumerator(
                         result.add(LegalAction(
                             actionType = "ActivateAbility",
                             description = displayDescription,
-                            action = ActivateAbility(playerId, entityId, ability.id, targets = listOf(autoSelectedTarget)),
+                            action = activation.copy(targets = listOf(autoSelectedTarget)),
                             additionalCostInfo = costInfo,
                             hasXCost = abilityHasXCost,
                             maxAffordableX = abilityMaxAffordableX,
@@ -659,7 +671,7 @@ class ActivatedAbilityEnumerator(
                         result.add(LegalAction(
                             actionType = "ActivateAbility",
                             description = displayDescription,
-                            action = ActivateAbility(playerId, entityId, ability.id),
+                            action = activation,
                             validTargets = firstReqInfo.validTargets,
                             requiresTargets = true,
                             targetCount = firstReqInfo.maxTargets,
@@ -697,7 +709,7 @@ class ActivatedAbilityEnumerator(
                     result.add(LegalAction(
                         actionType = "ActivateAbility",
                         description = displayDescription,
-                        action = ActivateAbility(playerId, entityId, ability.id),
+                        action = activation,
                         additionalCostInfo = costInfo,
                         holdPriority = holdForOwnSpellCost,
                         hasXCost = abilityHasXCost,
@@ -1471,7 +1483,10 @@ class ActivatedAbilityEnumerator(
                             val graveyardMaterials = state.getZone(ZoneKey(playerId, Zone.GRAVEYARD))
                                 .filter { context.predicateEvaluator.matches(state, state.projectedState, it, subCost.filter, com.wingedsheep.engine.handlers.PredicateContext(controllerId = playerId)) }
                             val allMaterials = battlefieldMaterials + graveyardMaterials
-                            if (allMaterials.size < subCost.minCount) {
+                            if (allMaterials.size < subCost.minCount ||
+                                (subCost.sharedCardType && com.wingedsheep.engine.handlers.costs.CraftSlotMatching
+                                    .sharedTypes(state, allMaterials, subCost.minCount).isEmpty())
+                            ) {
                                 costCanBePaid = false
                                 break
                             }
@@ -1597,7 +1612,7 @@ class ActivatedAbilityEnumerator(
                 )
 
                 // Check cost payability (Free cost always passes)
-                val anyPlayerAbilityContext = com.wingedsheep.engine.mechanics.mana.buildAbilityPaymentContext(cardComponent, projected, entityId, ability)
+                val anyPlayerAbilityContext = com.wingedsheep.engine.mechanics.mana.buildAbilityPaymentContext(cardComponent, projected, entityId, ability, playerId)
                 var discardCost: CostAtom.Discard? = null
                 var discardTargets: List<EntityId>? = null
                 val anyPlayerManaCostString = when (effectiveCost) {
@@ -1698,10 +1713,11 @@ class ActivatedAbilityEnumerator(
      * Commander Data's "Remove three counters from among creatures you control" skipped the
      * picker and was refused with "Counter removal total (0) does not match required count (3)".
      */
-    private fun AdditionalCostData?.withFixedCounterRemovalTotal(atom: CostAtom.RemoveCounters?): AdditionalCostData? {
+    private fun AdditionalCostData?.withCounterRemovalRules(atom: CostAtom.RemoveCounters?): AdditionalCostData? {
         if (this == null || atom == null || atom.self || counterRemovalCreatures.isEmpty()) return this
-        val fixed = (atom.count as? DynamicAmount.Fixed)?.amount ?: return this
-        return if (fixed > 0) copy(distributedCounterRemovalTotal = fixed) else this
+        val fixed = (atom.count as? DynamicAmount.Fixed)?.amount ?: 0
+        if (fixed <= 0 && !atom.singleObject) return this
+        return copy(distributedCounterRemovalTotal = fixed, counterRemovalSingleObject = atom.singleObject)
     }
 
     /**

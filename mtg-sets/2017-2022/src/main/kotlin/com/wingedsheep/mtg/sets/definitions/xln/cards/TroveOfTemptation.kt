@@ -22,7 +22,7 @@ val TroveOfTemptation = card("Trove of Temptation") {
     oracleText = "Each opponent must attack you or a planeswalker you control with at least one creature each combat if able.\nAt the beginning of your end step, create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")"
 
     staticAbility {
-        ability = OpponentsMustAttackYou
+        ability = OpponentsMustAttackYou()
     }
 
     triggeredAbility {

@@ -24,7 +24,8 @@ import com.wingedsheep.engine.core.Outcome
  * game immediately, while in a multiplayer pod it continues for the others.
  */
 class ConcedeHandler(
-    private val sbaChecker: StateBasedActionChecker
+    private val sbaChecker: StateBasedActionChecker,
+    private val predicateEvaluator: com.wingedsheep.engine.handlers.PredicateEvaluator
 ) : ActionHandler<Concede> {
     override val actionType: KClass<Concede> = Concede::class
 
@@ -40,7 +41,7 @@ class ConcedeHandler(
 
         val marked = concede(state, action.playerId, action.includingMainGames)
         if (lostHere) return ExecutionResult.success(marked)
-        val lostEvent = PlayerLostEvent(action.playerId, GameEndReason.CONCESSION)
+        val lostEvent = PlayerLostEvent(action.playerId, GameEndReason.CONCESSION).capturePermanents(state, predicateEvaluator)
 
         // Stop once the player has left: what triggers on the loss sees the Auras enchanting them,
         // and settling finishes the checks.

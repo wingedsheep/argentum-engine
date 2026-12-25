@@ -132,9 +132,14 @@ sealed interface ManaSymbol {
      * field is kept general so future "{N/C}" twobrid pips need no new type.
      */
     @Serializable
-    data class MonocolorHybrid(val generic: Int, val color: Color) : ManaSymbol {
-        override val cmc: Int = generic
-        override fun toString(): String = "{$generic/${color.symbol}}"
+    data class MonocolorHybrid(
+        val generic: Int,
+        val color: Color,
+        /** A {C/W} pip offers one colorless mana instead of the usual generic alternative. */
+        val colorlessAlternative: Boolean = false,
+    ) : ManaSymbol {
+        override val cmc: Int = if (colorlessAlternative) 1 else generic
+        override fun toString(): String = if (colorlessAlternative) "{C/${color.symbol}}" else "{$generic/${color.symbol}}"
     }
 
     companion object {

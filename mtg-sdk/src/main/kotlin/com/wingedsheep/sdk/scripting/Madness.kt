@@ -52,7 +52,7 @@ object Madness {
      * chance to take the card, and "cast it for {R}" is a decision they can make without going to
      * look the card up.
      */
-    fun castAbility(cost: ManaCost): TriggeredAbility = TriggeredAbility(
+    fun castAbility(cost: ManaCost, payLife: Int = 0): TriggeredAbility = TriggeredAbility(
         id = AbilityId("madness_cast"),
         trigger = EventPattern.ZoneChangeEvent(
             filter = GameObjectFilter.Any,
@@ -61,9 +61,12 @@ object Madness {
         ),
         binding = TriggerBinding.SELF,
         activeZones = setOf(Zone.EXILE),
-        effect = mayCastSelf(CAST_COLLECTION, "cast it for its madness cost $cost") then
+        effect = mayCastSelf(CAST_COLLECTION, "cast it for its madness cost ${price(cost, payLife)}") then
             MoveToZoneEffect(EffectTarget.Self, Zone.GRAVEYARD, fromZone = Zone.EXILE),
         descriptionOverride = "When this card is discarded into exile, its owner may cast it for " +
-            "its madness cost $cost. If they don't, they put it into their graveyard.",
+            "its madness cost ${price(cost, payLife)}. If they don't, they put it into their graveyard.",
     )
+
+    private fun price(cost: ManaCost, payLife: Int) =
+        if (payLife > 0) "$cost and $payLife life" else cost.toString()
 }

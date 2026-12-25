@@ -84,6 +84,16 @@ class AmountTest : RulesTest({
             count(Amount.PlayerCounterCount(CounterType.ENERGY)) shouldBe 3
             count(Amount.PlayerCounterCount(CounterType.POISON)) shouldBe 0
         }
+        fact("how many have lost the game", players = 3) {
+            count(DynamicAmounts.playersLost()) shouldBe 0
+            opponent.does(Effects.LoseGame(EffectTarget.Controller))
+            count(DynamicAmounts.playersLost()) shouldBe 1
+        }
+        fact("the size of the deck you started with") {
+            val size = you.library.size + you.hand.size
+            you.does(Patterns.Library.mill(3))
+            count(DynamicAmounts.startingDeckSize()) shouldBe size
+        }
     }
 
     section("The board") {
@@ -231,6 +241,18 @@ class AmountTest : RulesTest({
             advanceTo(Step.PRECOMBAT_MAIN, opponent)
             opponent.life shouldBe 16
         }
+        fact("the kinds of counters on it, and the creature types noted for it") {
+            val journal = you.controls(artifact {
+                triggeredAbility { trigger = Triggers.you.casts(creatures); effect = Effects.NoteCreatureType(amongTypesOf = EffectTarget.TriggeringEntity) }
+            }).withCounters(CounterType.CHARGE, 3).withCounters(CounterType.SHIELD, 1)
+            its(Its.CounterKindCount, journal) shouldBe 2
+            its(Its.NotedCreatureTypeCount, journal) shouldBe 0
+            for (type in listOf("Elf", "Orc", "Elf")) {
+                you.resolves(creature(1, 1, type = "Creature — $type"))
+                if (decision != null) { chooseOption(0); resolve() }
+            }
+            its(Its.NotedCreatureTypeCount, journal) shouldBe 2
+        }
     }
 
     section("This turn and this game") {
@@ -293,6 +315,12 @@ class AmountTest : RulesTest({
             advanceToNextTurn()
             count(DynamicAmounts.cardTypeEnteredUnderControlLastTurn(CardType.CREATURE, excludeSource = true), source = first) shouldBe 1
         }
+        fact("card types among permanents sacrificed") {
+            listOf(creature(1, 1, type = "Artifact Creature — Golem"), creature(1, 1), artifact()).forEach { you.controls(it) }
+            you.does(Effects.Pipeline { sacrifice(gather(Filter.Permanent)) })
+            count(DynamicAmounts.permanentsSacrificedThisTurn()) shouldBe 3
+            count(DynamicAmounts.permanentsSacrificedThisTurn(countDistinctCardTypes = true)) shouldBe 2
+        }
     }
 
     section("The mana spent on a spell") {
@@ -330,6 +358,11 @@ class AmountTest : RulesTest({
                 Effects.SacrificeOwn(creatures, 2), Effects.GainLife(Amount.TotalPowerSacrificedThisWay)))))
             you.life shouldBe 28
         }
+        fact("the greatest power among creatures sacrificed by the effect") {
+            you.controls(creature(3, 3)); you.controls(creature(2, 2))
+            you.does(Effects.SacrificeOwn(creatures, 2) then Effects.GainLife(DynamicAmounts.greatestPowerSacrificedThisWay()))
+            you.life shouldBe 23
+        }
     }
 
     section("Cards gathered by the effect") {
@@ -348,6 +381,15 @@ class AmountTest : RulesTest({
             count(Amount.DistinctCardTypesInCollections(listOf("pile")), knowing = pile) shouldBe 2
             count(Amount.DistinctEntitiesInCollections(listOf("pile", "more")), knowing = pile) shouldBe 3
             count(Amount.TallyInCollection("players"), knowing = pile) shouldBe 2
+        }
+        fact("their power and toughness, as they are now") {
+            you.controls(creature(1, 2)).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)
+            you.controls(creature(2, 4))
+            you.does(Effects.Pipeline {
+                val pile = gather(Filter.Creature)
+                run(Effects.GainLife(DynamicAmounts.powerSumOf(pile) * 10 + DynamicAmounts.toughnessSumOf(pile)))
+            })
+            you.life shouldBe 20 + 47
         }
     }
 })

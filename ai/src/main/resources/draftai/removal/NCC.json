@@ -1,4 +1,17 @@
 {
+  "Aerial Extortionist": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Audacious Swap": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "planeswalker-removal"
+  ],
   "Austere Command": [
     "removal",
     "creature-removal",
@@ -27,6 +40,15 @@
     "removal",
     "creature-removal"
   ],
+  "Boxing Ring": [
+    "removal",
+    "creature-removal"
+  ],
+  "Cabaretti Confluence": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
   "Chaos Warp": [
     "removal",
     "creature-removal",
@@ -43,6 +65,10 @@
     "creature-removal"
   ],
   "Dusk": [
+    "removal",
+    "creature-removal"
+  ],
+  "False Floor": [
     "removal",
     "creature-removal"
   ],
@@ -66,6 +92,11 @@
     "removal",
     "creature-removal"
   ],
+  "In Too Deep": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
   "Indrik Stomphowler": [
     "removal",
     "artifact-removal",
@@ -80,6 +111,14 @@
     "removal",
     "creature-removal",
     "planeswalker-removal"
+  ],
+  "Maestros Confluence": [
+    "removal",
+    "creature-removal"
+  ],
+  "Make an Example": [
+    "removal",
+    "creature-removal"
   ],
   "Martial Coup": [
     "removal",
@@ -100,6 +139,11 @@
     "removal",
     "creature-removal"
   ],
+  "Riveteers Confluence": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
   "Rose Room Treasurer": [
     "removal",
     "creature-removal",
@@ -113,9 +157,25 @@
     "removal",
     "creature-removal"
   ],
+  "Sinister Concierge": [
+    "removal",
+    "creature-removal"
+  ],
+  "Storm of Forms": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
   "Swords to Plowshares": [
     "removal",
     "creature-removal"
+  ],
+  "Syrix, Carrier of the Flame": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
   ],
   "Terminate": [
     "removal",

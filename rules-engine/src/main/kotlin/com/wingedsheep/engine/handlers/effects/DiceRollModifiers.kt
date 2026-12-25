@@ -31,6 +31,7 @@ object DiceRollModifiers {
             val cardDef = entity.get<CardComponent>()?.let { cardRegistry.getCard(it.cardDefinitionId) } ?: return@sumOf 0
             RoomFaceStatics.activeStaticAbilities(entity, cardDef)
                 .filterIsInstance<RollAdditionalDice>()
+                .filterNot { it.planarOnly }
                 .sumOf { it.extraDice.coerceAtLeast(0) }
         }
     }

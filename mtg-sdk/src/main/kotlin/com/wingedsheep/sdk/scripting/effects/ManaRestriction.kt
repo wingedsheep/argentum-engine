@@ -74,6 +74,24 @@ sealed interface ManaRestriction {
         }
     }
 
+    /** A commander's designation follows the card across zones. Neither [LegendarySpellsOnly]
+     * nor [SpecificCard] identifies a player's commanders independently of the zone of casting. */
+    @SerialName("CommanderSpellsOnly")
+    @Serializable
+    data object CommanderSpellsOnly : ManaRestriction {
+        override val description: String = "Spend this mana only to cast your commander"
+    }
+
+    /**
+     * [CreatureSpellsOnly] checks type, while [SpellsWithKeywordOnly] asks about one keyword.
+     * Neither captures absence of *all* abilities. Combine with a type test using [AllOf].
+     */
+    @SerialName("SpellsWithoutAbilitiesOnly")
+    @Serializable
+    data object SpellsWithoutAbilitiesOnly : ManaRestriction {
+        override val description: String = "Spend this mana only to cast spells with no abilities"
+    }
+
     /**
      * "Spend this mana only to cast creature spells."
      */
@@ -465,6 +483,12 @@ sealed interface ManaRestriction {
         override val description: String = restrictions.joinToString(". ") { it.description }
     }
 
+    @SerialName("SpellsNotOwnedByCaster")
+    @Serializable
+    data object SpellsNotOwnedByCaster : ManaRestriction {
+        override val description: String = "Spend this mana only to cast spells you don't own"
+    }
+
     /**
      * "Spend this mana only to cast spells." Any spell qualifies; ability activations and special
      * actions (turning a permanent face up, unlocking a door) don't. Piracy.
@@ -526,6 +550,13 @@ sealed interface ManaRestriction {
     @Serializable
     data object EquipAbilityActivationOnly : ManaRestriction {
         override val description: String = "Spend this mana only to activate equip abilities"
+    }
+
+    /** The power-up (CR 702.193) sibling of [EquipAbilityActivationOnly]. */
+    @SerialName("PowerUpOnly")
+    @Serializable
+    data object PowerUpOnly : ManaRestriction {
+        override val description = "Spend this mana only to activate power-up abilities"
     }
 
     /**

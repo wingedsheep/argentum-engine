@@ -1,5 +1,6 @@
 package com.wingedsheep.ai.jev
 
+import com.wingedsheep.ai.engine.cardTypePayment
 import com.wingedsheep.ai.engine.powerPayment
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.sdk.model.EntityId
@@ -19,8 +20,8 @@ internal class JevDecisions(private val q: JevChoices, private val label: (Entit
         is ChooseColorDecision -> d.answerWith(listOf(q.pick(d.prompt, d.availableColors.toList())))
         is ChooseModeDecision -> ModesChosenResponse(d.id,
             q.select(d.prompt, d.modes.filter { it.available }, d.minModes, d.maxModes) { it.text }.map { it.index })
-        is SelectCardsDecision -> if (d.minTotalPower != null) {
-            val payment = d.powerPayment(power)
+        is SelectCardsDecision -> if (d.minTotalPower != null || d.minDistinctCardTypes != null) {
+            val payment = if (d.minDistinctCardTypes != null) d.cardTypePayment() else d.powerPayment(power)
             val selected = if (payment.isEmpty() || d.minSelections > 0) payment else
                 q.pick(d.prompt, listOf(payment, emptyList())) { it.joinToString(transform = label).ifEmpty { "Decline" } }
             CardsSelectedResponse(d.id, selected)

@@ -12,6 +12,34 @@ class CommanderWindowsAiTest : ScenarioTestBase() {
     private val intents by lazy { IntentCatalog.of(cardRegistry) }
 
     init {
+        test("the roll for blocks and the retaliation grant both wait for an attack") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(1, "Grizzly Bears")
+                .withCardOnBattlefield(2, "Hill Giant")
+                .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                .build()
+            fun wasted(name: String, player: Int) = ExpiringGrantWindow.castBuysNothing(
+                game.state, if (player == 1) game.player1Id else game.player2Id,
+                listOf(cardRegistry.getCard(name)!!.script.spellEffect!!), emptyList(), intents, readBorrows = true
+            )
+            wasted("Berserker's Frenzy", 1) shouldBe true
+            wasted("Hellish Rebuke", 2) shouldBe true
+            game.passUntilPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
+            game.declareAttackers(mapOf("Grizzly Bears" to 2)).error shouldBe null
+            wasted("Berserker's Frenzy", 1) shouldBe false
+            wasted("Hellish Rebuke", 2) shouldBe false
+            wasted("Hellish Rebuke", 1) shouldBe true
+            game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
+            wasted("Berserker's Frenzy", 1) shouldBe true
+        }
+
+        test("the damage rider and graveyard cast grants share their parent timing") {
+            for (name in listOf("Gallifrey Falls // No More", "The Grim Captain's Locker")) {
+                val reading = AiReadingAudit.read(cardRegistry.getCard(name)!!)
+                reading.flags.none { it.check == AiReadingAudit.Check.TIMING } shouldBe true
+            }
+        }
+
         test("a temporary block tax is useful after an attack but before blocks") {
             val game = scenario().withPlayers()
                 .withCardOnBattlefield(1, "Grizzly Bears")

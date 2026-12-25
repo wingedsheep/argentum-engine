@@ -95,7 +95,7 @@ class ChooseOptionPipelineExecutor(
             sourceName = sourceName,
             storeAs = effect.storeAs,
             options = options,
-            recordSlot = if (effect.recordOnSource) effect.optionType.recordSlot else null
+            recordSlot = effect.sourceSlot ?: if (effect.recordOnSource) effect.optionType.recordSlot else null
         )
 
         return EffectResult.from(state.suspendForDecision(decision, continuation))

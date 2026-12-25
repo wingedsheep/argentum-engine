@@ -137,11 +137,19 @@ class TargetFinder(
                 if (excludeId != null) baseTargets.filter { it != excludeId } else baseTargets
             }
         }
+        val owners = (requirement as? TargetObject)?.otherOwnerCondition?.let {
+            com.wingedsheep.engine.mechanics.targeting.OwnerTargetDistribution.eligibleOwners(
+                state, it, controllerId, sourceId, predicateEvaluator
+            )
+        }
         if (ignoreTargetingRestrictions) return candidates
         // CardsInZonesCantBeTargeted (Ground Seal; Tomik): read once, on the first non-player candidate.
         val zoneLocks by lazy(LazyThreadSafetyMode.NONE) { UntargetableByRules.zoneLocks(state) }
         val prohibited = UntargetableByRules.targetingProhibited(state, targetingSourceType, sourceId)
         return restrictions.targetable(state, candidates, requirement, controllerId, sourceId, targetingSourceType).filter { id ->
+            if (owners != null && state.getEntity(id)
+                    ?.get<com.wingedsheep.engine.state.components.identity.OwnerComponent>()?.playerId !in owners
+            ) return@filter false
             if (id in state.turnOrder) {
                 !prohibited && !PlayerProtectionRules.blocksTargeting(
                     state, id, sourceId, controllerId, predicateEvaluator = predicateEvaluator
@@ -401,23 +409,19 @@ class TargetFinder(
         }
     }
 
-    private fun findGraveyardTargets(
+    private fun findCardTargetsInZone(
         state: GameState,
         filter: TargetFilter,
-        controllerId: EntityId,
-        sourceId: EntityId?,
-        pipelineContext: PredicateContext? = null
+        context: PredicateContext
     ): List<EntityId> {
         val targets = mutableListOf<EntityId>()
 
-        // Check all graveyards - the unified filter's OwnedByYou predicate handles "your graveyard" restriction
+        // Check each owner's zone with the trigger's context, including cards moved "this way".
         for (playerId in state.turnOrder) {
-            val graveyardKey = ZoneKey(playerId, Zone.GRAVEYARD)
-            val graveyard = state.getZone(graveyardKey)
-
-            for (cardId in graveyard) {
-                if (filter.excludeSelf && cardId == sourceId) continue
-                val predicateContext = targetingContext(controllerId, sourceId, ownerId = playerId, pipelineContext = pipelineContext)
+            val predicateContext = context.copy(ownerId = playerId)
+            for (cardId in state.getZone(ZoneKey(playerId, filter.zone))) {
+                if (filter.excludeSelf && cardId == context.sourceId) continue
+                if (filter.excludeTriggeringEntity && cardId == context.triggeringEntityId) continue
                 if (predicateEvaluator.matches(state, state.projectedState, cardId, filter.baseFilter, predicateContext)) {
                     targets.add(cardId)
                 }
@@ -481,9 +485,11 @@ class TargetFinder(
         }
         return when (filter.zone) {
             Zone.BATTLEFIELD -> findPermanentTargets(state, requirement, controllerId, sourceId, ignoreTargetingRestrictions, targetingSourceType, triggeringEntityId, pipelineContext)
-            Zone.GRAVEYARD -> findGraveyardTargets(state, filter, controllerId, sourceId, pipelineContext)
             Zone.STACK -> findSpellTargets(state, requirement, controllerId, sourceId, pipelineContext)
-            else -> findCardTargetsInZone(state, filter, controllerId)
+            else -> findCardTargetsInZone(
+                state, filter,
+                targetingContext(controllerId, sourceId, triggeringEntityId = triggeringEntityId, pipelineContext = pipelineContext)
+            )
         }
     }
 
@@ -544,31 +550,5 @@ class TargetFinder(
      */
     private fun playerHasHexproofAgainst(state: GameState, playerId: EntityId, controllerId: EntityId): Boolean {
         return ControllerHexproof.appliesAgainst(state, playerId, controllerId, predicateEvaluator = predicateEvaluator)
-    }
-
-    /**
-     * Find card targets in non-battlefield, non-stack zones (hand, library, exile, command).
-     */
-    private fun findCardTargetsInZone(
-        state: GameState,
-        filter: TargetFilter,
-        controllerId: EntityId
-    ): List<EntityId> {
-        val zoneType = filter.zone
-        val targets = mutableListOf<EntityId>()
-
-        for (playerId in state.turnOrder) {
-            val zoneKey = ZoneKey(playerId, zoneType)
-            val zone = state.getZone(zoneKey)
-
-            for (cardId in zone) {
-                val predicateContext = PredicateContext(controllerId = controllerId, ownerId = playerId)
-                if (predicateEvaluator.matches(state, state.projectedState, cardId, filter.baseFilter, predicateContext)) {
-                    targets.add(cardId)
-                }
-            }
-        }
-
-        return targets
     }
 }

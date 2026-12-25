@@ -123,7 +123,13 @@ internal class NewGameProcedure(private val cardRegistry: CardRegistry) {
             ))
         }
         // Commander tax counts casts in this game only (CR 903.8).
-        return container.get<CommanderComponent>()?.let { rebuilt.with(CommanderComponent(ownerId = it.ownerId)) } ?: rebuilt
+        val commander = container.get<CommanderComponent>() ?: return rebuilt
+        val designated = rebuilt.with(commander.copy(castsFromCommandZone = 0))
+        // The color chosen for a commander before the game began (The Prismatic Piper) stays chosen.
+        val chosen = definition?.takeIf { it.script.chooseCommanderColor }
+            ?.let { commander.colorIdentity.orEmpty() - it.colorIdentity }.orEmpty()
+        val card = designated.get<CardComponent>()
+        return if (chosen.isEmpty() || card == null) designated else designated.with(card.copy(colors = chosen))
     }
 
     /**

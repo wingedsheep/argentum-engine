@@ -58,12 +58,34 @@ class AuraTokenReadingAiTest : ScenarioTestBase() {
                 val polarity = TargetPolarityAnalyzer.forRequirements(effect, requirements, lookup).single()
                 withClue("${token.name}: read $read, polarity $polarity") {
                     polarity shouldNotBe TargetPolarity.UNKNOWN
-                    when (polarity) {
-                        TargetPolarity.HARMFUL -> read shouldBe setOf(IntentTag.NEUTRALIZE)
-                        else -> if (com.wingedsheep.sdk.core.Keyword.UMBRA_ARMOR in token.keywords) {
+                    when (token) {
+                        PredefinedTokens.VirtuousRole -> {
                             polarity shouldBe TargetPolarity.BENEFICIAL
-                            read shouldBe setOf(IntentTag.PROTECTION)
-                        } else (read == setOf(IntentTag.PUMP) || read == setOf(IntentTag.RAMP)) shouldBe true
+                            read shouldBe setOf(IntentTag.PUMP)
+                        }
+                        PredefinedTokens.MarkOfTheRani -> {
+                            polarity shouldBe TargetPolarity.FLEXIBLE
+                            read shouldBe setOf(IntentTag.FORCED_ATTACK)
+                        }
+                        PredefinedTokens.Contract -> {
+                            polarity shouldBe TargetPolarity.FLEXIBLE
+                            read shouldBe setOf(IntentTag.DAMAGE_TO_PLAYERS)
+                        }
+                        PredefinedTokens.SmokeBlessing -> {
+                            polarity shouldBe TargetPolarity.HARMFUL
+                            read shouldBe setOf(IntentTag.TOKEN_MAKER, IntentTag.RAMP)
+                        }
+                        PredefinedTokens.SeleniasCurse -> {
+                            polarity shouldBe TargetPolarity.HARMFUL
+                            read shouldBe setOf(IntentTag.DAMAGE_AMPLIFIER)
+                        }
+                        else -> when (polarity) {
+                            TargetPolarity.HARMFUL -> read shouldBe setOf(IntentTag.NEUTRALIZE)
+                            else -> if (com.wingedsheep.sdk.core.Keyword.UMBRA_ARMOR in token.keywords) {
+                                polarity shouldBe TargetPolarity.BENEFICIAL
+                                read shouldBe setOf(IntentTag.PROTECTION)
+                            } else (read == setOf(IntentTag.PUMP) || read == setOf(IntentTag.RAMP)) shouldBe true
+                        }
                     }
                 }
             }

@@ -83,6 +83,8 @@ export interface CardSummary {
    * legendary creature, or a card that says it can be your commander). Absent on legacy fixtures.
    */
   canBeCommander?: boolean
+  /** How this commander loosens the colour identity rule (server-decided); absent when it doesn’t. */
+  commanderIdentityException?: 'CHOOSE_COLOR' | 'RELAXED' | null
   /**
    * The card's printed partner abilities (CR 702.124) — "Partner", "Partner—Friends forever",
    * "Partner with <name>", "Choose a Background", "Doctor's companion". Empty or absent when none.

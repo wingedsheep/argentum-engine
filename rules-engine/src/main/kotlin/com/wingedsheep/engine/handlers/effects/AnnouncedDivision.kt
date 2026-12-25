@@ -98,7 +98,7 @@ object AnnouncedDivision {
 
     /** The index among [requirements] of the requirement [division] is scoped to; null when it divides among every target. */
     fun groupIndex(division: Effect, requirements: List<TargetRequirement>): Int? =
-        (division as? DividedDamageEffect)?.among
+        ((division as? DividedDamageEffect)?.among ?: (division as? DistributeCountersAmongTargetsEffect)?.among)
             ?.let { id -> requirements.indexOfFirst { it.id == id } }
             ?.takeIf { it >= 0 }
 

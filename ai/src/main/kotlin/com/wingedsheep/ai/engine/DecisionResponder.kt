@@ -20,6 +20,7 @@ import com.wingedsheep.engine.handlers.effects.composite.asConditional
 import com.wingedsheep.engine.mechanics.layers.ActiveFloatingEffect
 import com.wingedsheep.engine.mechanics.targeting.NumericTargetEquality
 import com.wingedsheep.sdk.scripting.values.CardNumericProperty
+import com.wingedsheep.engine.handlers.effects.player.VoteExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
@@ -170,6 +171,9 @@ class DecisionResponder(
                         secretChoiceRandom.nextLong(decision.minValue.toLong(), decision.maxValue.toLong() + 1).toInt())
                 }
                 is SelectCardsDecision -> return respondSecretEntity(state, decision, playerId)
+                is ChooseOptionDecision -> if (secret.effect.choice is SecretChoice.Word) {
+                    return OptionChosenResponse(decision.id, secretChoiceRandom.nextInt(decision.options.size))
+                }
                 else -> {}
             }
         }
@@ -195,6 +199,7 @@ class DecisionResponder(
         }
 
         // Fall through to generic logic
+        respondVote(state, decision, playerId)?.let { return it }
         return when (decision) {
             is PlayCardDecision -> PlayCardResponse(decision.id,
                 forcedPlayPicker(state, decision.playerId))
@@ -223,6 +228,21 @@ class DecisionResponder(
             is ReorderLibraryDecision -> respondReorderLibrary(state, decision, playerId)
             is SelectManaSourcesDecision -> respondManaSelection(decision)
         }
+    }
+
+    /**
+     * A vote (CR 701.38) is worth what it would do if it carried: the plain simulation stops at the
+     * next voter's ballot, where every choice still looks the same.
+     */
+    private fun respondVote(state: GameState, decision: PendingDecision, playerId: EntityId): DecisionResponse? {
+        val answers: List<DecisionResponse> = when (decision) {
+            is ChooseOptionDecision -> decision.options.indices.map { OptionChosenResponse(decision.id, it) }
+            is SelectCardsDecision -> decision.options.map { CardsSelectedResponse(decision.id, listOf(it)) } +
+                if (decision.minSelections == 0) listOf(CardsSelectedResponse(decision.id, emptyList())) else emptyList()
+            else -> return null
+        }
+        val onlyVote = VoteExecutor.asOnlyVote(state, decision.id) ?: return null
+        return answers.maxByOrNull { evaluateResult(state, simulator.simulateDecision(onlyVote, it), playerId) }
     }
 
     /** Ballot desirability uses only the visible board, never earlier private votes. */
@@ -602,6 +622,9 @@ class DecisionResponder(
         // A pick that must stay inside one selection group (reveal cards that share a color) is
         // answered over that group alone, so every ranking below stays legal.
         val decision = offered.narrowedToSelectionGroup()
+        if (decision.minDistinctCardTypes != null) {
+            return CardsSelectedResponse(decision.id, decision.cardTypePayment())
+        }
         if (decision.minTotalPower != null) {
             val projected = state.projectedState
             val selected = decision.powerPayment { projected.getPower(it) ?: 0 }
@@ -1032,11 +1055,12 @@ class DecisionResponder(
             val card = state.getEntity(id)?.get<CardComponent>()
             val keys = buildList {
                 if (decision.onePerManaValue) add("mv" to NumericTargetEquality.value(state, id, CardNumericProperty.MANA_VALUE))
-                if (decision.onePerPower) add("power" to card?.baseStats?.basePower)
+                if (decision.onePerPower) {
+                    val power = NumericTargetEquality.value(state, id, CardNumericProperty.POWER) ?: return@filter false
+                    add("power" to power)
+                }
                 if (onePerName) add("name" to card?.name)
             }
-            // A card with no fixed power can't be kept under onePerPower; the server drops it too.
-            if (decision.onePerPower && card?.baseStats?.basePower == null) return@filter false
             if (keys.any { it in claimed }) false else { claimed.addAll(keys); true }
         }
     }

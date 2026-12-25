@@ -35,7 +35,10 @@ class ExileAndGrantOwnerPlayPermissionExecutor(private val zones: ZoneTransition
         val ownerId = state.getEntity(targetId)?.get<CardComponent>()?.ownerId
             ?: return EffectResult.error(state, "Could not resolve owner of exiled target")
 
-        val transition = zones.moveToZone(state, targetId, Zone.EXILE, ZoneEntryOptions(exiledBy = context.controllerId))
+        val transition = zones.moveToZone(
+            state, targetId, Zone.EXILE,
+            ZoneEntryOptions(exiledBy = context.effectControllerId ?: context.controllerId),
+        )
 
         val (permId, stateWithId) = transition.state.newEntity()
         var newState = stateWithId.addMayPlayPermission(

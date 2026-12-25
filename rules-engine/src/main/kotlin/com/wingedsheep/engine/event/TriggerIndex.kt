@@ -80,6 +80,7 @@ enum class TriggerCategory {
     DISCARD,
     MILLED,
     RING_TEMPTED,
+    VOTING_FINISHED,
     VENTURED,
     DUNGEON_COMPLETED,
     DESIGNATION_TAKEN,
@@ -103,6 +104,7 @@ enum class TriggerCategory {
     TRAINED,
     KEYWORD_COST_PAID,
     EVOLVED,
+    COIN_FLIPPED,
     DIE_ROLLED,
     ENLISTED,
     EXERTED,
@@ -343,6 +345,7 @@ class TriggerIndex(
                 // triggered abilities, where it observes the CardsMilledEvent.
                 is SdkGameEvent.MillEvent -> MILLED_LIST
                 is SdkGameEvent.RingTemptedEvent -> RING_TEMPTED_LIST
+                SdkGameEvent.VotingFinished -> VOTING_FINISHED_LIST
                 is SdkGameEvent.VenturedIntoDungeonEvent -> VENTURED_LIST
                 is SdkGameEvent.DungeonCompletedEvent -> DUNGEON_COMPLETED_LIST
                 is SdkGameEvent.DesignationTakenEvent -> DESIGNATION_TAKEN_LIST
@@ -368,6 +371,8 @@ class TriggerIndex(
                 is SdkGameEvent.ConnivedEvent -> CONNIVED_LIST
                 is SdkGameEvent.FoughtEvent -> FOUGHT_LIST
                 is SdkGameEvent.ExploitedEvent -> EXPLOITED_LIST
+                is SdkGameEvent.RandomChoiceEvent -> CHOOSE_TARGETS_LIST
+                is SdkGameEvent.CoinFlippedEvent -> COIN_FLIPPED_LIST
                 is SdkGameEvent.DieRolledEvent -> DIE_ROLLED_LIST
                 is SdkGameEvent.TrainedEvent -> TRAINED_LIST
                 is SdkGameEvent.KeywordCostPaidEvent -> KEYWORD_COST_PAID_LIST
@@ -460,10 +465,12 @@ class TriggerIndex(
             is GiftGivenEvent -> GIFT_GIVEN_LIST
             is com.wingedsheep.engine.core.TransformedEvent -> TRANSFORM_LIST
             is com.wingedsheep.engine.core.CommitCrimeEvent -> COMMIT_CRIME_LIST
+            is com.wingedsheep.engine.core.PlayerActionTakenEvent -> if (event.randomChoice) CHOOSE_TARGETS_LIST else emptyList()
             is com.wingedsheep.engine.core.TargetsChosenEvent -> CHOOSE_TARGETS_LIST
             is CardsDiscardedEvent -> DISCARD_LIST
             is com.wingedsheep.engine.core.CardsMilledEvent -> MILLED_LIST
             is com.wingedsheep.engine.core.RingTemptedEvent -> RING_TEMPTED_LIST
+            is com.wingedsheep.engine.core.VotingFinishedEvent -> VOTING_FINISHED_LIST
             is com.wingedsheep.engine.core.VenturedIntoDungeonEvent -> VENTURED_LIST
             is com.wingedsheep.engine.core.DungeonCompletedEvent -> DUNGEON_COMPLETED_LIST
             is com.wingedsheep.engine.core.InitiativeTakenEvent -> DESIGNATION_TAKEN_LIST
@@ -485,6 +492,7 @@ class TriggerIndex(
             is com.wingedsheep.engine.core.PermanentConnivedEvent -> CONNIVED_LIST
             is com.wingedsheep.engine.core.CreatureFoughtEvent -> FOUGHT_LIST
             is com.wingedsheep.engine.core.ExploitedEvent -> EXPLOITED_LIST
+            is com.wingedsheep.engine.core.CoinFlipEvent -> COIN_FLIPPED_LIST
             is com.wingedsheep.engine.core.DieRolledEvent -> DIE_ROLLED_LIST
             is com.wingedsheep.engine.core.DiceRolledEvent -> DIE_ROLLED_LIST
             is com.wingedsheep.engine.core.TrainedEvent -> TRAINED_LIST
@@ -521,7 +529,6 @@ class TriggerIndex(
             // No trigger watches these today. A new "whenever …" pattern over one of them needs a
             // TriggerCategory here and a branch in TriggerMatcher.
             is com.wingedsheep.engine.core.PlayerActionPermissionsChangedEvent,
-            is com.wingedsheep.engine.core.PlayerActionTakenEvent,
             is com.wingedsheep.engine.core.CompanionPutIntoHandEvent,
             is com.wingedsheep.engine.core.StaticEffectIgnoredEvent,
             is com.wingedsheep.engine.core.DelayedTriggerStoppedEvent,
@@ -546,7 +553,6 @@ class TriggerIndex(
             is com.wingedsheep.engine.core.CardsRevealedEvent,
             is com.wingedsheep.engine.core.CitysBlessingGainedEvent,
             is com.wingedsheep.engine.core.ClassLevelChangedEvent,
-            is com.wingedsheep.engine.core.CoinFlipEvent,
             is com.wingedsheep.engine.core.CardFlippedOntoBattlefieldEvent,
             is com.wingedsheep.engine.core.CreatureDestroyedEvent,
             is com.wingedsheep.engine.core.CreatureGoadedEvent,
@@ -579,6 +585,7 @@ class TriggerIndex(
             is com.wingedsheep.engine.core.ManaPoolChangedEvent,
             is com.wingedsheep.engine.core.StaticAbilityGrantedEvent,
             is com.wingedsheep.engine.core.CopiableCharacteristicsChangedEvent,
+            is com.wingedsheep.engine.core.SpellXChangedEvent,
             is com.wingedsheep.engine.core.CopiableTriggeredAbilityAddedEvent,
             is com.wingedsheep.engine.core.DamagePreventionShieldCreatedEvent,
             is com.wingedsheep.engine.core.BlockerDeclarationPolicyChangedEvent,
@@ -637,6 +644,7 @@ class TriggerIndex(
         private val DISCARD_LIST = listOf(TriggerCategory.DISCARD)
         private val MILLED_LIST = listOf(TriggerCategory.MILLED)
         private val RING_TEMPTED_LIST = listOf(TriggerCategory.RING_TEMPTED)
+        private val VOTING_FINISHED_LIST = listOf(TriggerCategory.VOTING_FINISHED)
         private val VENTURED_LIST = listOf(TriggerCategory.VENTURED)
         private val DUNGEON_COMPLETED_LIST = listOf(TriggerCategory.DUNGEON_COMPLETED)
         private val DESIGNATION_TAKEN_LIST = listOf(TriggerCategory.DESIGNATION_TAKEN)
@@ -658,6 +666,7 @@ class TriggerIndex(
         private val CONNIVED_LIST = listOf(TriggerCategory.CONNIVED)
         private val FOUGHT_LIST = listOf(TriggerCategory.FOUGHT)
         private val EXPLOITED_LIST = listOf(TriggerCategory.EXPLOITED)
+        private val COIN_FLIPPED_LIST = listOf(TriggerCategory.COIN_FLIPPED)
         private val DIE_ROLLED_LIST = listOf(TriggerCategory.DIE_ROLLED)
         private val TRAINED_LIST = listOf(TriggerCategory.TRAINED)
         private val KEYWORD_COST_PAID_LIST = listOf(TriggerCategory.KEYWORD_COST_PAID)

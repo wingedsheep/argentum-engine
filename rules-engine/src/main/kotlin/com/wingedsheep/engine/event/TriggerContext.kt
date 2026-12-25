@@ -358,6 +358,8 @@ data class TriggerContext(
      * (Firemane Commando). Null for every other trigger.
      */
     val capturedAttackerDefenders: Map<EntityId, EntityId>? = null,
+    /** Power at first departure of each declared attacker since this trigger fired. */
+    val departedAttackerPower: Map<EntityId, Int> = emptyMap(),
     /**
      * For [com.wingedsheep.engine.core.PermanentAttachedEvent] /
      * [com.wingedsheep.engine.core.PermanentUnattachedEvent] triggers — the permanent the triggering
@@ -690,6 +692,16 @@ data class TriggerContext(
                     unattachedFromEntityId = event.attachedToId
                 )
                 is BecomesTargetEvent -> fromBecomesTargetEvent(event)
+                // "That player" is the one who just took the designation.
+                is com.wingedsheep.engine.core.MonarchChangedEvent -> TriggerContext(
+                    triggeringPlayerId = event.newMonarchId
+                )
+                is com.wingedsheep.engine.core.InitiativeTakenEvent -> TriggerContext(
+                    triggeringPlayerId = event.newHolderId
+                )
+                is com.wingedsheep.engine.core.PlayerActionTakenEvent -> TriggerContext(
+                    triggeringPlayerId = event.playerId
+                )
                 // A library search (CR 701.23): the searcher is "that player", so a payoff on
                 // "whenever an opponent searches their library, that player …" (Ob Nixilis,
                 // Unshackled) resolves Player.TriggeringPlayer to them.
@@ -706,6 +718,7 @@ data class TriggerContext(
                     triggeringPlayerId = event.chooserId
                 )
                 is AbilityActivatedEvent -> TriggerContext(
+                    damageAmount = event.lifePaid,
                     // The ability's stack entity — copy effects target it (Ertha Jo's
                     // CopyTargetSpellOrAbility(TriggeringEntity)). "That artifact's controller"
                     // reads resolve THROUGH it: ControllerOfTriggeringEntity falls through the
@@ -719,6 +732,7 @@ data class TriggerContext(
                     triggeringEntityId = event.abilityEntityId,
                     triggeringPlayerId = event.controllerId
                 )
+                is com.wingedsheep.engine.core.CoinFlipEvent -> TriggerContext(triggeringPlayerId = event.playerId)
                 is com.wingedsheep.engine.core.DieRolledEvent -> TriggerContext(
                     triggeringPlayerId = event.playerId,
                     dieResult = event.result,

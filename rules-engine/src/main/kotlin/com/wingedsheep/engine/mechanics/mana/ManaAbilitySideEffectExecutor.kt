@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.mana
 
+import com.wingedsheep.engine.handlers.actions.ability.extractManaCost
 import com.wingedsheep.engine.core.AbilityActivatedEvent
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.GameEvent
@@ -165,6 +166,7 @@ class ManaAbilitySideEffectExecutor(
             costsTap = true,
             isManaAbility = true,
             onceOnlyKind = matchingAbility?.onceOnlyKind,
+            hasXInCost = matchingAbility?.cost?.extractManaCost()?.hasX == true,
             // This path only ever taps permanents.
             sourceZone = com.wingedsheep.sdk.core.Zone.BATTLEFIELD,
         )

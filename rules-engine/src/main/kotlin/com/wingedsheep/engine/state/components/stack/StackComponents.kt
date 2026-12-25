@@ -191,6 +191,8 @@ data class SpellOnStackComponent(
      * with this creature's delve ability" (Soulflayer). Empty when delve paid nothing.
      */
     val delvedCards: Map<EntityId, Long> = emptyMap(),
+    /** Track the exiled objects so an escaped permanent links only those still in exile. */
+    val escapedWith: Map<EntityId, Long> = emptyMap(),
     /**
      * Last-known information (CR 113.7a) for each convoker in [convokedCreatures] that has left the
      * battlefield since it convoked this spell, stamped by `ZoneTransitionService` at the moment it
@@ -317,7 +319,9 @@ data class SpellOnStackComponent(
      * card via the `captureAtCast` DSL. A copy (CR 707.10) wasn't cast, so it keeps only the
      * captures an announced division's pool reads (`AnnouncedDivision.poolCaptures`).
      */
-    val castTimeValues: Map<String, Int> = emptyMap()
+    val castTimeValues: Map<String, Int> = emptyMap(),
+    /** "Your next spell has …" keywords, effective for this stack object only. */
+    val castKeywordGrants: Set<Keyword> = emptySet(),
 ) : Component {
     /** The player who cast this spell, whoever controls it now. Meaningless for a copy, which nobody cast. */
     val castBy: EntityId get() = originalCasterId ?: casterId
@@ -511,6 +515,7 @@ data class ActivatedAbilityOnStackComponent(
      * aim counters removed this way", Hankyu). Zero when the costs removed none.
      */
     val countersRemovedAsCost: Int = 0,
+    val lifePaid: Int = 0,
     /**
      * Counters (kind → count) the source had the moment a self-exile /
      * self-sacrifice cost was paid (CR 113.7a). Captured before the cost wipes them so the
@@ -866,6 +871,7 @@ data class CastThisWayEntryRiderComponent(
     val entersWithCounter: com.wingedsheep.sdk.core.CounterType? = null,
     val addedSubtype: String? = null,
     val grantedAbility: com.wingedsheep.sdk.scripting.TriggeredAbility? = null,
+    val exileOnLeave: Boolean = false,
     /** The grant's filters; the permanent enters tapped when it matches every one as it enters. */
     val entersTapped: List<com.wingedsheep.sdk.scripting.GameObjectFilter> = emptyList(),
 ) : Component

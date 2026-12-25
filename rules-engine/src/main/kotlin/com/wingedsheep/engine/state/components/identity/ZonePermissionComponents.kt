@@ -251,10 +251,14 @@ data class PlayWithFixedAlternativeManaCostComponent(
     val grantedPermissionId: EntityId? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val faceCosts: Map<String, com.wingedsheep.sdk.core.ManaCost> = emptyMap(),
+    /** An additional price for the primary face, e.g. its printed foretell alongside a granted one. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val otherFixedCost: com.wingedsheep.sdk.core.ManaCost? = null,
 ) : Component {
     /** The fixed cost of casting the face named [castFaceName] (null: the primary face). */
-    fun costFor(castFaceName: String?): com.wingedsheep.sdk.core.ManaCost =
-        castFaceName?.let { faceCosts[it] } ?: fixedCost
+    fun costFor(castFaceName: String?, useOther: Boolean = false): com.wingedsheep.sdk.core.ManaCost =
+        if (useOther && castFaceName == null) otherFixedCost ?: fixedCost
+        else castFaceName?.let { faceCosts[it] } ?: fixedCost
 
     /** True when this stamp prices [playerId]'s cast in [state] — see [grantedPermissionId]. */
     fun appliesTo(state: com.wingedsheep.engine.state.GameState, playerId: EntityId): Boolean =
@@ -309,7 +313,9 @@ data class AfterResolveDestinationComponent(
     val onlyIfResolved: Boolean = false,
     val linkedSourceId: EntityId? = null,
     val exiledRider: com.wingedsheep.sdk.scripting.effects.ExiledSpellRider? = null,
-    val everyStackExit: Boolean = false
+    val grantSuspend: Boolean = false,
+    val everyStackExit: Boolean = false,
+    val linkedExileSource: com.wingedsheep.engine.state.ObjectRef? = null
 ) : Component {
     /** The zone [destination] names — the members differ in placement, not only in zone. */
     val zone: com.wingedsheep.sdk.core.Zone

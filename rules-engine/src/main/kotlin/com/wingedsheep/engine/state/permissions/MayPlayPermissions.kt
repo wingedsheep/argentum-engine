@@ -79,8 +79,15 @@ fun GameState.spendCappedMayPlayFor(
     cardId: EntityId,
     playerId: EntityId,
     castTypes: Set<com.wingedsheep.sdk.core.CardType> = emptySet(),
+    freeCast: Boolean = false,
 ): GameState {
-    fun covers(permission: MayPlayPermission) = permission.controllerId == playerId && cardId in permission.cardIds
+    // The same card may have an unlimited paid permission and a shared free cast. Only the
+    // grant that supplies the chosen alternative cost is spent. Paying for it saves the waiver.
+    val useWaiver = freeCast && mayPlayPermissions.any {
+        it.controllerId == playerId && cardId in it.cardIds && it.withoutPayingManaCost
+    }
+    fun covers(permission: MayPlayPermission) = permission.controllerId == playerId &&
+        cardId in permission.cardIds && permission.withoutPayingManaCost == useWaiver
     fun capped(permission: MayPlayPermission) = permission.playsRemaining != null || permission.castTypeHistory != null
     if (mayPlayPermissions.none { capped(it) && covers(it) }) return this
     if (mayPlayPermissions.any { !capped(it) && it.condition == null && covers(it) }) return this

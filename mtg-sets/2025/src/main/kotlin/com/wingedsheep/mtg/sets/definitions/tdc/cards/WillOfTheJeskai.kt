@@ -50,13 +50,13 @@ val WillOfTheJeskai = card("Will of the Jeskai") {
             )
         ) {
             mode("Each player may discard their hand and draw five cards") {
-                effect = Effects.ForEachPlayer(
-                    players = Player.Each,
-                    effect = Effects.May(
-                        decisionMaker = EffectTarget.Controller,
-                        effect = Patterns.Hand.discardHand(EffectTarget.Controller) then Effects.DrawCards(5)
-                    )
-                )
+                // Everyone decides in turn order before anyone discards (CR 101.4).
+                effect = Effects.Pipeline {
+                    val participants = collectFrom(Player.ActivePlayerFirst) {
+                        runStoringCollection { key -> Effects.May(Effects.StorePlayerIn(key), prompt = "Discard your hand and draw five cards?") }
+                    }
+                    run(Effects.ForEachPlayer(participants.asPlayers, Patterns.Hand.discardHand() then Effects.DrawCards(5)))
+                }
             }
             mode("Each instant and sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost") {
                 effect = Effects.Pipeline {

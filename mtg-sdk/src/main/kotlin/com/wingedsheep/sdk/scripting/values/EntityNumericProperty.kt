@@ -198,6 +198,13 @@ sealed interface EntityNumericProperty {
             get() = "the number of ${filter?.description?.let { "${it}s" } ?: "creatures"} it devoured"
     }
 
+    /** How many different kinds of counter are on the entity ("each kind of counter on it", Blitzball Stadium). */
+    @SerialName("CounterKindCount")
+    @Serializable
+    data object CounterKindCount : EntityNumericProperty {
+        override val description: String = "the number of kinds of counter"
+    }
+
     /** The number of [counterType] counters on the entity — of every kind when `null`. */
     @SerialName("CounterCount")
     @Serializable
@@ -256,6 +263,13 @@ sealed interface EntityNumericProperty {
     @Serializable
     data object SubtypeCount : EntityNumericProperty {
         override val description: String = "the number of its subtypes"
+    }
+
+    /** Count a permanent's accumulated notes independently of its own subtype line. */
+    @SerialName("NotedCreatureTypeCount")
+    @Serializable
+    data object NotedCreatureTypeCount : EntityNumericProperty {
+        override val description: String = "the number of creature types noted for it"
     }
 
     /**

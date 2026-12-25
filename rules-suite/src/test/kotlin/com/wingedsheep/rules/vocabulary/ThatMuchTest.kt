@@ -146,6 +146,25 @@ class ThatMuchTest : RulesTest({
             resolve()
             you.life shouldBe 52
         }
+        rule("607.3", "their total power, when there are several") {
+            val jar = you.controls(artifact {
+                activatedAbility { cost = Costs.Free; val card = target(TargetFilter(anything, zone = Zone.GRAVEYARD)); effect = Effects.ExileLinkedToSource(card) }
+                activatedAbility { cost = Costs.Free; effect = Effects.GainLife(DynamicAmounts.linkedExileTotalPower()) }
+            })
+            you.hasInExile(creature(5, 5))
+            listOf(bear, creature(3, 3)).forEach { you.activates(jar, you.hasInGraveyard(it)); resolve() }
+            you.activates(jar, index = 1)
+            resolve()
+            you.life shouldBe 25
+        }
+        fact("the greatest mana value noted this turn") {
+            val sergeant = you.controls(creature(0, 5) { dynamicPower(DynamicAmounts.highestExiledManaValueNoted()) })
+            sergeant.power shouldBe 0
+            listOf("{2}", "{4}", "{1}").forEach { cost -> you.does(you.hasInGraveyard(artifact(cost))) { Effects.Exile(it) } }
+            sergeant.power shouldBe 4
+            advanceToNextTurn()
+            sergeant.power shouldBe 0
+        }
     }
 })
 

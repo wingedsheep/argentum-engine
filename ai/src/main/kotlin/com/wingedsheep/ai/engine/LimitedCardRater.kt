@@ -1215,6 +1215,12 @@ object LimitedCardRater {
         // A second helping of a spell already cast: worth as much as the deck's best instant or
         // sorcery, and nothing without one — a little under a redirect.
         IntentTag.SPELL_COPY to 0.4,
+        // The title can change hands before our next payoff. A gift to another player
+        // earns no bonus here, even if the spell also rewards us for making that gift.
+        IntentTag.BECOME_MONARCH to 0.5,
+        IntentTag.TAKE_INITIATIVE to 0.6,
+        IntentTag.CONJURE to 0.2,
+        IntentTag.CHANGE_X to 0.2, // Requires a spell with a variable cost.
         // A graveyard answered before it is used: real against recursion, flashback or delirium,
         // a blank against everything else — a sideboard card's worth in Limited.
         IntentTag.GRAVEYARD_HATE to 0.2,

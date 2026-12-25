@@ -104,7 +104,27 @@ class AIPlayer(
      * Choose the best [LegalAction] from the given list.
      */
     fun chooseFrom(state: GameState, legalActions: List<LegalAction>): LegalAction = deciding {
-        strategist.chooseAction(state, legalActions, playerId)
+        val payable = legalActions.filterNot { offer ->
+            (offer.action as? CastSpell)?.cardId?.let { beyondOwnMana[it] == state.turnNumber } == true
+        }
+        strategist.chooseAction(state, payable, playerId)
+    }
+
+    /** Spells that turned out to need another player's mana (assist), by the turn that was found out. */
+    private val beyondOwnMana = mutableMapOf<EntityId, Int>()
+
+    /**
+     * Assist: this seat never counts on another player's mana. A spell it can't pay for alone comes
+     * back uncast, and is left out of [chooseFrom] for the turn so it isn't announced over and over.
+     */
+    private fun payAlone(state: GameState, decision: PendingDecision): DecisionResponse? {
+        val cast = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
+            ?.answer as? CastAssistContinuation ?: return null
+        val alone = OptionChosenResponse(decision.id, 0)
+        if (cast.helper == null && simulator.undoesCast(state, alone, cast.action.cardId)) {
+            beyondOwnMana[cast.action.cardId] = state.turnNumber
+        }
+        return alone
     }
 
     /** One decision: what the simulator remembers is worth keeping until it's made, and no longer. */
@@ -122,7 +142,7 @@ class AIPlayer(
      * Respond to a pending decision.
      */
     fun respondToDecision(state: GameState, decision: PendingDecision): DecisionResponse = deciding {
-        responder.respond(state, decision, playerId)
+        payAlone(state, decision) ?: responder.respond(state, decision, playerId)
     }
 
     /**

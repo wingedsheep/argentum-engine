@@ -1,0 +1,139 @@
+// Euru, Acorn Scrounger
+{
+    "name": "Euru, Acorn Scrounger",
+    "manaCost": "{2}{B}{G}",
+    "typeLine": "Legendary Creature — Squirrel Soldier",
+    "oracleText": "When Euru enters, you may forage. When you do, conjure a card named Chitterspitter onto the battlefield. (To forage, exile three cards from your graveyard or sacrifice a Food.)\nWhenever one or more Squirrels you control deal combat damage to a player, you may sacrifice a token. If you do, put an acorn counter on each permanent you control named Chitterspitter.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Euru, Acorn Scrounger:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ReflexiveTrigger",
+                    "action": {
+                        "type": "ChooseAction",
+                        "choices": [
+                            {
+                                "label": "Exile three cards from your graveyard",
+                                "effect": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "GatherCards",
+                                            "source": {
+                                                "type": "FromZone",
+                                                "zone": "Graveyard"
+                                            },
+                                            "storeAs": "graveCards"
+                                        },
+                                        {
+                                            "type": "SelectFromCollection",
+                                            "from": "graveCards",
+                                            "selection": {
+                                                "type": "ChooseExactly",
+                                                "count": {
+                                                    "type": "Fixed",
+                                                    "amount": 3
+                                                }
+                                            },
+                                            "storeSelected": "exileCards",
+                                            "prompt": "Choose 3 cards from your graveyard to exile (forage)"
+                                        },
+                                        {
+                                            "type": "MoveCollection",
+                                            "from": "exileCards",
+                                            "destination": {
+                                                "type": "ToZone",
+                                                "zone": "Exile"
+                                            }
+                                        },
+                                        "Foraged"
+                                    ]
+                                },
+                                "feasibilityCheck": {
+                                    "type": "HasCardsInZone",
+                                    "zone": "Graveyard",
+                                    "count": 3
+                                }
+                            },
+                            {
+                                "label": "Sacrifice a Food",
+                                "effect": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "Sacrifice",
+                                            "filter": "Food"
+                                        },
+                                        "Foraged"
+                                    ]
+                                },
+                                "feasibilityCheck": {
+                                    "type": "ControlsPermanentMatching",
+                                    "filter": "Food"
+                                }
+                            }
+                        ]
+                    },
+                    "reflexiveEffect": {
+                        "type": "Conjure",
+                        "cardName": "Chitterspitter",
+                        "destination": "Battlefield"
+                    }
+                }
+            },
+            {
+                "id": "Euru, Acorn Scrounger:2",
+                "trigger": {
+                    "type": "OneOrMoreDealCombatDamageToPlayerEvent",
+                    "sourceFilter": "creature Squirrel ctrl:you"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "Sacrifice",
+                            "filter": "permanent token"
+                        }
+                    },
+                    "then": {
+                        "type": "ForEach",
+                        "space": {
+                            "type": "IterationSpace.Group",
+                            "filter": {
+                                "baseFilter": "permanent name:Chitterspitter ctrl:you"
+                            }
+                        },
+                        "body": {
+                            "type": "AddCounters",
+                            "counterType": "ACORN",
+                            "count": 1,
+                            "target": "IterationEntity"
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "24",
+        "rarity": "MYTHIC",
+        "artist": "Dave Kendall",
+        "flavorText": "No harvest method is too nuts.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/c/7c6c8540-9f2d-4abe-8acf-1d6670608364.jpg?1793866077"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "GREEN"
+    ]
+}

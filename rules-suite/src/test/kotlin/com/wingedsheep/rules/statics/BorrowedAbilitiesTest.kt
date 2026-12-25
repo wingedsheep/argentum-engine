@@ -166,6 +166,16 @@ class BorrowedAbilitiesTest : RulesTest({
             val blocker = opponent.controls(bear)
             illegal { block(blocker to it) }
         }
+        rule("702.167c", "it was crafted from") {
+            val back = creature(1, 1, cost = "", type = "Artifact Creature — Golem") {
+                staticAbility { ability = GainKeywordsOfCards(listOf(Keyword.FLYING, Keyword.TRAMPLE), cards = KeywordCardPool.CRAFT_MATERIALS) }
+            }
+            opponent.hasInExile(creature(1, 1, Keyword.TRAMPLE))
+            val throne = you.controls(CardDefinition.doubleFacedPermanent(artifact { craft(creatures, "{2}", count = 1) }, back))
+            you.activates(throne, paying = "{2}") { copy(costPayment = costs(exiling = listOf(you.hasInGraveyard(creature(1, 1, Keyword.FLYING))))) }
+            resolve()
+            listOf(Keyword.FLYING, Keyword.TRAMPLE).map { k -> throne has k } shouldBe listOf(true, false)
+        }
     }
 
     section("Types, wherever the card is") {
@@ -183,8 +193,21 @@ class BorrowedAbilitiesTest : RulesTest({
         everywhere("an added card type", GrantCardType("ARTIFACT", yours, includeControlledSpells = true, includeOwnedCardsOutsideBattlefield = true), Filter.Artifact)
         everywhere("the chosen creature type", GrantChosenSubtype(yours, includeControlledSpells = true, includeOwnedCardsOutsideBattlefield = true), anything.withSubtype("Elf")) { chooseOption("Elf") }
         everywhere("every creature type", IsAllCreatureTypes(yours, includeControlledSpells = true, includeOwnedCardsOutsideBattlefield = true), anything.withSubtype("Goblin"))
-        rule("205.1a", "another creature type leaves other subtypes alone, but having no subtypes doesn't") {
-            for ((ability, subtypes) in listOf(TransformPermanent(setCreatureSubtypes = setOf("Fish")) to setOf("Fish", "Equipment"), TransformPermanent(clearSubtypes = true) to emptySet())) {
+        everywhere("more power and toughness", ModifyStats(5, 0, yours, includeControlledSpells = true, includeOwnedCardsOutsideBattlefield = true), creatures.powerAtLeast(7))
+        rule("611.3a", "a fixed subtype, for cards and permanents but not spells") {
+            you.controls(static(GrantSubtype("Elf", yours, includeOwnedCardsOutsideBattlefield = true)))
+            val elves = listOf(you.controls(bear), you.holds(bear), you.hasInGraveyard(bear))
+            you.casts(bear)
+            opponent.holds(bear)
+            // Asked of a source: an unsourced question also expects a card in hand to be what it will be as a spell.
+            matching(anything.withSubtype("Elf"), source = elves[0]) shouldBe elves.toSet()
+        }
+        rule("205.1a", "another creature type, or none, leaves other subtypes alone, but having no subtypes doesn't") {
+            for ((ability, subtypes) in listOf(
+                TransformPermanent(setCreatureSubtypes = setOf("Fish")) to setOf("Fish", "Equipment"),
+                TransformPermanent(clearCreatureSubtypes = true) to setOf("Equipment"),
+                TransformPermanent(clearSubtypes = true) to emptySet(),
+            )) {
                 val it = you.controls(creature(2, 2, type = "Artifact Creature — Bear Equipment"))
                 you.resolves(aura { staticAbility { this.ability = ability } }, it)
                 it.subtypes shouldBe subtypes
@@ -221,6 +244,19 @@ class BorrowedAbilitiesTest : RulesTest({
             val first = you.resolves(aura { staticAbility { ability = PreventEnchantment(exceptSource = true, filter = Group.attachedCreature()) } }, it)
             illegal { you.casts(aura(), it) }
             first.onBattlefield shouldBe true
+        }
+        rule("702.16p", "protection that spares what you already attached to it, but nothing later or anyone else's") {
+            val it = you.controls(bear)
+            val ribbon = aura(cost = "{R}") { keywords(Keyword.FLASH) }
+            val (mine, theirs) = you.resolves(ribbon, it) to opponent.resolves(ribbon, it)
+            you.casts(aura {
+                replacementEffect(EntersWithChoice(ChoiceType.COLOR))
+                staticAbility { ability = GrantProtectionFromChosenColorToGroup(filter = Filters.EnchantedCreature, spares = ProtectionSpares.CONTROLLED_ATTACHMENTS) }
+            }, it)
+            resolveTop()
+            chooseColor(Color.RED)
+            (mine.onBattlefield to theirs.onBattlefield) shouldBe (true to false)
+            illegal { you.casts(ribbon, it) }
         }
     }
 })

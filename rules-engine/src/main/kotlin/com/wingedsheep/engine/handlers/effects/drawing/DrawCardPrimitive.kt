@@ -88,7 +88,12 @@ class DrawCardPrimitive(
         // library — it only lingers until the next SBA check removes it (CR 704.5d). A draw passes
         // over it: "shuffle permanents into your library, then draw that many" (The Great Aurora)
         // counts tokens but must never draw one, and a library of only tokens is empty for drawing.
-        val cardId = state.getZone(libraryZone)
+        val projected = state.projectedState
+        val bottom = projected.getBattlefieldControlledBy(playerId).any {
+            projected.hasKeyword(it, com.wingedsheep.sdk.core.AbilityFlag.DRAW_FROM_BOTTOM)
+        }
+        val library = state.getZone(libraryZone)
+        val cardId = (if (bottom) library.asReversed() else library)
             .firstOrNull { state.getEntity(it)?.has<TokenComponent>() != true }
 
         if (cardId == null) {
@@ -116,9 +121,11 @@ class DrawCardPrimitive(
         newState = newState.addToZone(if (destination == Zone.HAND) handZone else ZoneKey(playerId, destination), cardId)
 
         // Track cards-drawn-this-turn and emit reveal on the first draw of the turn.
-        val drawCountBefore = newState.getEntity(playerId)?.get<CardsDrawnThisTurnComponent>()?.count ?: 0
+        val draws = newState.getEntity(playerId)?.get<CardsDrawnThisTurnComponent>() ?: CardsDrawnThisTurnComponent()
+        val drawCountBefore = draws.count
+        val increment = if (newState.nextDrawIsFirstInOwnDrawStep(playerId)) 0 else 1
         newState = newState.updateEntity(playerId) { container ->
-            container.with(CardsDrawnThisTurnComponent(count = drawCountBefore + 1))
+            container.with(CardsDrawnThisTurnComponent(drawCountBefore + 1, draws.outsideNormalDrawCount + increment))
         }
 
         val events = mutableListOf<GameEvent>(

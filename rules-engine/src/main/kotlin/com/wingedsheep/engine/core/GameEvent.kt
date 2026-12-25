@@ -127,6 +127,9 @@ data class ZoneChangeEvent(
     /** The player who put this permanent onto the battlefield, when different from its owner. */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val putOntoBattlefieldBy: EntityId? = null,
+    /** The controller of the exiling spell or ability, kept even for immediate exile-and-return. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val exiledByEffect: EntityId? = null,
 ) : GameEvent {
     /** A meld partner arrives as a card; it is not another permanent leaving (CR 712.21). */
     val isBattlefieldDeparture: Boolean get() = fromZone == Zone.BATTLEFIELD && meldedPermanent == null
@@ -160,7 +163,8 @@ data class LifeChangedEvent(
     val oldLife: Int,
     val newLife: Int,
     val reason: LifeChangeReason,
-    val firstThisTurn: Boolean = false
+    val firstThisTurn: Boolean = false,
+    val causeControllerId: EntityId? = null
 ) : GameEvent
 
 @Serializable
@@ -865,6 +869,11 @@ data class VoteCastEvent(
     val sourceName: String?
 ) : GameEvent
 
+/** A single trigger point, after the last vote (including optional additional votes). */
+@Serializable
+@SerialName("VotingFinishedEvent")
+data class VotingFinishedEvent(val ballots: List<VoteCastEvent>) : GameEvent
+
 /**
  * A creature type that had been chosen secretly is now public information — "Reveal the creature
  * type you chose" (A Killer Among Us), the reveal half of the hidden-agenda pair (CR 702.106c).
@@ -1061,6 +1070,9 @@ data class AbilityActivatedEvent(
      * emitter didn't record it, which the matcher reads as the battlefield.
      */
     val sourceZone: Zone? = null,
+    val spentManaSubtypes: Set<com.wingedsheep.sdk.core.Subtype> = emptySet(),
+    val hasXInCost: Boolean = false,
+    val lifePaid: Int = 0,
 ) : GameEvent
 
 /**
@@ -2386,8 +2398,34 @@ enum class GameEndReason {
 data class PlayerLostEvent(
     val playerId: EntityId,
     val reason: GameEndReason,
-    val message: String? = null
-) : GameEvent
+    val message: String? = null,
+    /**
+     * What each delayed trigger with a `PlayerLostGameEvent.capture` remembers of this player's
+     * permanents, by the trigger's id: taken before CR 800.4a removes them or ends the effects that
+     * gave this player control of them.
+     */
+    val captured: Map<String, List<com.wingedsheep.engine.state.components.stack.EntitySnapshot>> = emptyMap()
+) : GameEvent {
+    /** This event with [captured] read off [state], the game as the player loses. */
+    fun capturePermanents(
+        state: com.wingedsheep.engine.state.GameState,
+        predicateEvaluator: com.wingedsheep.engine.handlers.PredicateEvaluator,
+    ): PlayerLostEvent {
+        val captured = state.delayedTriggers.mapNotNull { delayed ->
+            val filter = (delayed.trigger?.event as? com.wingedsheep.sdk.scripting.EventPattern.PlayerLostGameEvent)
+                ?.capture ?: return@mapNotNull null
+            if (delayed.watchedEntityId != null && delayed.watchedEntityId != playerId) return@mapNotNull null
+            val projected = state.projectedState
+            val context = com.wingedsheep.engine.handlers.PredicateContext(
+                controllerId = delayed.controllerId, sourceId = delayed.sourceId
+            )
+            delayed.id to state.getBattlefield()
+                .filter { projected.getController(it) == playerId && predicateEvaluator.matches(state, projected, it, filter, context) }
+                .mapNotNull { com.wingedsheep.engine.state.components.identity.captureCopiableSnapshot(state, it) }
+        }
+        return if (captured.isEmpty()) this else copy(captured = captured.toMap())
+    }
+}
 
 /**
  * A player left the game and their "leaving the game" processing (CR 800.4a–c) was
@@ -2953,7 +2991,7 @@ data class PlayerActionPermissionsChangedEvent(val playerId: EntityId) : GameEve
 
 @Serializable
 @SerialName("PlayerActionTakenEvent")
-data class PlayerActionTakenEvent(val playerId: EntityId, val description: String) : GameEvent
+data class PlayerActionTakenEvent(val playerId: EntityId, val description: String, val randomChoice: Boolean = false) : GameEvent
 
 /** The rule used to declare blockers changed. */
 @Serializable
@@ -2969,6 +3007,10 @@ data class StaticAbilityGrantedEvent(val entityId: EntityId) : GameEvent
 @Serializable
 @SerialName("CopiableCharacteristicsChangedEvent")
 data class CopiableCharacteristicsChangedEvent(val entityId: EntityId) : GameEvent
+
+@Serializable
+@SerialName("SpellXChangedEvent")
+data class SpellXChangedEvent(val spellId: EntityId, val xValue: Int) : GameEvent
 
 /** A copy exception added intrinsic triggered rules text to an existing permanent. */
 @Serializable

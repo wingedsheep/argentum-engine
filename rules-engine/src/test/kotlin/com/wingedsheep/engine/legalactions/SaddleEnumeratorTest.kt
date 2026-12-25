@@ -11,8 +11,12 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.CanAttackAsThoughHasty
+import com.wingedsheep.sdk.scripting.CantAttackYou
 import com.wingedsheep.sdk.scripting.CrewSaddleContribution
 import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
+import com.wingedsheep.sdk.scripting.references.Player
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
@@ -175,6 +179,35 @@ class SaddleEnumeratorTest : FunSpec({
         val saddle = driver.saddleActionsFor(driver.player1).single()
         saddle.tapForPowerCreatures!!.single { it.entityId == wall }.canAttack shouldBe false
         // It still saddles — saddling is not attacking (CR 702.171a).
+        saddle.affordable shouldBe true
+    }
+
+    test("a new creature with permission to attack opponents still needs a legal defender") {
+        val sprinter = card("Test Sprinter") {
+            manaCost = "{2}"
+            typeLine = "Creature — Horse"
+            power = 2
+            toughness = 2
+            oracleText = "This creature can attack your opponents as though it had haste."
+            staticAbility { ability = CanAttackAsThoughHasty(defendingPlayers = Player.EachOpponent) }
+        }
+        val guard = card("Test Guard") {
+            manaCost = "{3}"
+            typeLine = "Creature — Soldier"
+            power = 2
+            toughness = 2
+            oracleText = "Creatures can't attack you."
+            staticAbility { ability = CantAttackYou(GroupFilter.AllCreatures) }
+        }
+        val driver = driverInMainPhase()
+        driver.registerCards(listOf(sprinter, guard))
+        driver.game.putCreatureOnBattlefield(driver.player1, "Test Mount")
+        driver.game.putCreatureOnBattlefield(driver.player1, sprinter.name)
+        driver.saddleActionsFor(driver.player1).single().tapForPowerCreatures!!.single().canAttack shouldBe true
+
+        driver.game.putCreatureOnBattlefield(driver.player2, guard.name)
+        val saddle = driver.saddleActionsFor(driver.player1).single()
+        saddle.tapForPowerCreatures!!.single().canAttack shouldBe false
         saddle.affordable shouldBe true
     }
 

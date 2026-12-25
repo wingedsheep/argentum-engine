@@ -64,6 +64,20 @@ internal class BlockPhaseManager(
     private val predicateEvaluator = zones.predicateEvaluator
     private val conditionEvaluator = predicateEvaluator.conditions
 
+    // A continuous goad can depend on final power. Check restrictions reading it only
+    // after the power layers, when GoadRules and the attack declaration agree.
+    private fun cantBlockWhileGoaded(state: GameState, blockerId: EntityId): Boolean {
+        val goaded = com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsGoaded
+        val restrictions = CombatStaticScan.collect(state, cardRegistry, predicateEvaluator) {
+            (it as? com.wingedsheep.sdk.scripting.CantBlock)?.takeIf { restriction ->
+                goaded in restriction.filter.baseFilter.statePredicates
+            }
+        }
+        return restrictions.any {
+            CombatStaticScan.covers(state, predicateEvaluator, it.holder, it.controller, it.ability.filter, blockerId)
+        }
+    }
+
     private fun publicName(state: GameState, entityId: EntityId): String =
         nameVisibleToAll(state, entityId, state.getEntity(entityId)?.get<CardComponent>()?.name ?: "Creature")
     /**
@@ -522,7 +536,7 @@ internal class BlockPhaseManager(
         // A creature's own "can't block" reaches the projection as SetCantBlock, which drops out
         // once the creature loses all abilities (CR 604.2) — so read the projection, never the
         // card definition.
-        if (projected.cantBlock(blockerId)) return false
+        if (projected.cantBlock(blockerId) || cantBlockWhileGoaded(state, blockerId)) return false
 
         if (!isFaceDown && hasCantBlockUnlessRestriction(state, blockerId, blockingPlayer, projected)) return false
 
@@ -879,7 +893,7 @@ internal class BlockPhaseManager(
 
         val isFaceDown = container.has<FaceDownComponent>()
 
-        if (projected.cantBlock(blockerId)) {
+        if (projected.cantBlock(blockerId) || cantBlockWhileGoaded(state, blockerId)) {
             return "${publicName(state, blockerId)} can't block"
         }
 
@@ -968,7 +982,7 @@ internal class BlockPhaseManager(
 
         blockerContainer.get<CardComponent>() ?: return false
 
-        if (projected.cantBlock(blockerId)) {
+        if (projected.cantBlock(blockerId) || cantBlockWhileGoaded(state, blockerId)) {
             return false
         }
         val attack = state.getEntity(attackerId)?.get<AttackingComponent>() ?: return false

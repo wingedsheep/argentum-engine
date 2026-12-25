@@ -150,6 +150,7 @@ class SelectFromCollectionExecutor(
                 is SelectionRestriction.OnePerCardName, is SelectionRestriction.OnePerPower,
                 is SelectionRestriction.OnePerManaValue,
                 is SelectionRestriction.TotalManaValueAtMost, is SelectionRestriction.TotalPowerAtMost,
+                is SelectionRestriction.DistinctCardTypesAtLeast,
                 is SelectionRestriction.TotalPowerAtLeast,
                 is SelectionRestriction.OnePerBasicLandType -> true
             }
@@ -395,7 +396,15 @@ class SelectFromCollectionExecutor(
                 val count = availableCount(requestedCount(selection.count))
                 // Preserve the seeded shuffle even at zero for existing game replays.
                 val (shuffledEligible, stateAfterShuffle) = state.nextRandom { shuffle(eligibleCards) }
-                selectedWithoutAsking(shuffledEligible.take(count), stateAfterShuffle)
+                val selected = shuffledEligible.take(count)
+                val result = selectedWithoutAsking(selected, stateAfterShuffle)
+                if (!effect.randomDiscard || selected.isEmpty()) result else {
+                    val owner = state.getEntity(selected.first())?.get<com.wingedsheep.engine.state.components.identity.CardComponent>()?.ownerId
+                        ?: context.controllerId
+                    result.copy(events = result.events + com.wingedsheep.engine.core.PlayerActionTakenEvent(
+                        owner, "Discarded at random", randomChoice = true
+                    ))
+                }
             }
         }
     }
@@ -428,20 +437,22 @@ class SelectFromCollectionExecutor(
         context: EffectContext
     ): SelectFromCollectionEffect {
         if (restrictions.none {
-                it is SelectionRestriction.TotalManaValueAtMost && it.maxAmount != null
+                (it is SelectionRestriction.TotalManaValueAtMost && it.maxAmount != null) ||
+                    (it is SelectionRestriction.TotalPowerAtMost && it.maxAmount != null)
             }
         ) {
             return this
         }
         return copy(
             restrictions = restrictions.map { restriction ->
-                val dynamic = (restriction as? SelectionRestriction.TotalManaValueAtMost)?.maxAmount
-                if (dynamic != null) {
-                    SelectionRestriction.TotalManaValueAtMost(
-                        max = amountEvaluator.evaluate(state, dynamic, context)
-                    )
-                } else {
-                    restriction
+                when (restriction) {
+                    is SelectionRestriction.TotalManaValueAtMost -> restriction.maxAmount?.let {
+                        SelectionRestriction.TotalManaValueAtMost(amountEvaluator.evaluate(state, it, context))
+                    } ?: restriction
+                    is SelectionRestriction.TotalPowerAtMost -> restriction.maxAmount?.let {
+                        SelectionRestriction.TotalPowerAtMost(amountEvaluator.evaluate(state, it, context))
+                    } ?: restriction
+                    else -> restriction
                 }
             }
         )
@@ -449,6 +460,11 @@ class SelectFromCollectionExecutor(
 
     // Payment depends on public resources. Only the card limit can reveal hidden information.
     private data class SelectionLimits(val payment: Int = Int.MAX_VALUE, val cards: Int = Int.MAX_VALUE)
+
+    private fun powerOf(state: GameState, id: EntityId): Int? =
+        com.wingedsheep.engine.mechanics.targeting.NumericTargetEquality.value(
+            state, id, com.wingedsheep.sdk.scripting.values.CardNumericProperty.POWER
+        )
 
     private fun selectionLimits(
         restrictions: List<SelectionRestriction>,
@@ -492,11 +508,7 @@ class SelectFromCollectionExecutor(
                     }.toSet().size.coerceAtLeast(0)
                 }
                 is SelectionRestriction.OnePerPower -> {
-                    // One slot per distinct fixed power present. Cards with no fixed power
-                    // (mapNotNull drops them) can't be kept and so add no slots.
-                    eligibleCards.mapNotNull { cardId ->
-                        state.getEntity(cardId)?.get<CardComponent>()?.baseStats?.basePower
-                    }.toSet().size
+                    eligibleCards.mapNotNull { powerOf(state, it) }.toSet().size
                 }
                 is SelectionRestriction.OnePerManaValue ->
                     // One slot per distinct mana value present; every card has one.
@@ -521,6 +533,12 @@ class SelectFromCollectionExecutor(
                     }
                     picked
                 }
+                is SelectionRestriction.DistinctCardTypesAtLeast -> {
+                    val types = eligibleCards.flatMapTo(mutableSetOf()) {
+                        state.getEntity(it)?.get<CardComponent>()?.typeLine?.cardTypes.orEmpty()
+                    }
+                    if (types.size < restriction.min) 0 else Int.MAX_VALUE
+                }
                 is SelectionRestriction.TotalPowerAtLeast -> {
                     // No nonempty choice can reach the floor if even all positive powers fall short.
                     val available = eligibleCards.sumOf { (state.projectedState.getPower(it) ?: 0).coerceAtLeast(0) }
@@ -531,7 +549,7 @@ class SelectFromCollectionExecutor(
                     // first. Any selection of more cards than this is unsatisfiable. Uses
                     // projected power (CLAUDE.md: battlefield P/T must read projection).
                     val sortedPowers = eligibleCards
-                        .map { state.projectedState.getPower(it) ?: 0 }
+                        .map { powerOf(state, it) ?: 0 }
                         .sorted()
                     var running = 0
                     var picked = 0
@@ -664,9 +682,10 @@ class SelectFromCollectionExecutor(
                 typeLine = cardComponent?.typeLine?.toString() ?: "",
                 imageUri = null,
                 colors = if (cardComponent == null) emptyList() else state.projectedState.colorsOf(cardId).toList(),
-                power = if (effect.restrictions.any { it is SelectionRestriction.TotalPowerAtLeast }) {
-                    state.projectedState.getPower(cardId)
-                } else cardComponent?.baseStats?.basePower,
+                power = if (effect.restrictions.any {
+                        it is SelectionRestriction.OnePerPower || it is SelectionRestriction.TotalPowerAtLeast ||
+                            it is SelectionRestriction.TotalPowerAtMost
+                    }) powerOf(state, cardId) else cardComponent?.baseStats?.basePower,
                 zone = state.logicalZone(cardId)?.zoneType
             )
         }
@@ -680,7 +699,11 @@ class SelectFromCollectionExecutor(
         // `{counter}` names the counter kind a `CounterKindsAmong` loop is visiting ("Choose a
         // token to get a {counter} counter" — Exotic Pets), so each per-kind pick says which.
         val prompt = effect.prompt?.let { template ->
-            context.chosenCounterType?.let { template.replace("{counter}", it.printed) } ?: template
+            val text = context.chosenCounterType?.let { template.replace("{counter}", it.printed) } ?: template
+            if ("{object}" in text) {
+                val name = context.iterationEntityId?.let { state.getEntity(it)?.get<CardComponent>()?.name }
+                text.replace("{object}", name ?: "this permanent")
+            } else text
         } ?: when {
             minSelections == maxSelections -> "Choose $minSelections card${if (minSelections != 1) "s" else ""}$where"
             minSelections == 0 -> "Choose up to $maxSelections card${if (maxSelections != 1) "s" else ""}$where"
@@ -732,6 +755,8 @@ class SelectFromCollectionExecutor(
                     }
                 }
                 .singleOrNull()?.max,
+            minDistinctCardTypes = effect.restrictions.filterIsInstance<SelectionRestriction.DistinctCardTypesAtLeast>()
+                .maxOfOrNull { it.min },
             minTotalPower = effect.restrictions.filterIsInstance<SelectionRestriction.TotalPowerAtLeast>()
                 .maxOfOrNull { it.min },
             maxTotalPower = effect.restrictions

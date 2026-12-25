@@ -951,6 +951,90 @@
     ]
 }
 
+// Experiment Kraj
+{
+    "name": "Experiment Kraj",
+    "manaCost": "{2}{G}{G}{U}{U}",
+    "typeLine": "Legendary Creature — Ooze Mutant",
+    "oracleText": "Experiment Kraj has all activated abilities of each other creature with a +1/+1 counter on it.\n{T}: Put a +1/+1 counter on target creature.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 6
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Experiment Kraj:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 1,
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GainActivatedAbilitiesOfPermanents",
+                "grantedTo": {
+                    "baseFilter": "permanent",
+                    "scope": "Self"
+                },
+                "sourceFilter": {
+                    "cardPredicates": [
+                        "IsCreature"
+                    ],
+                    "statePredicates": [
+                        {
+                            "type": "StateNot",
+                            "predicate": "IsSource"
+                        },
+                        {
+                            "type": "HasCounter",
+                            "counterType": "PLUS_ONE_PLUS_ONE"
+                        }
+                    ]
+                },
+                "abilities": "ALL"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "110",
+        "rarity": "RARE",
+        "artist": "Mark Tedin",
+        "flavorText": "\"Of course it will grow beyond control—it was designed to choose its own evolution.\"\n—Momir Vig",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/b/cb7f42a1-0996-4799-ad3a-9525c8e31343.jpg?1783943401",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "Unlike with cards like Quicksilver Elemental, the costs of the activated abilities Experiment Kraj gains must be paid with the correct colors of mana."
+            },
+            {
+                "date": "2016-06-08",
+                "text": "Activated abilities contain a colon. They’re generally written “[Cost]: [Effect].” Some keywords are activated abilities and will have colons in their reminder text."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "GREEN"
+    ]
+}
+
 // Ghost Quarter
 {
     "name": "Ghost Quarter",
@@ -1554,6 +1638,56 @@
     ]
 }
 
+// Pillar of the Paruns
+{
+    "name": "Pillar of the Paruns",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "{T}: Add one mana of any color. Spend this mana only to cast a multicolored spell.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Pillar of the Paruns:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddManaOfChoice",
+                    "restriction": {
+                        "type": "AnyOf",
+                        "restrictions": [
+                            {
+                                "type": "SpellsWithExactColorCount",
+                                "count": 2
+                            },
+                            {
+                                "type": "SpellsWithExactColorCount",
+                                "count": 3
+                            },
+                            {
+                                "type": "SpellsWithExactColorCount",
+                                "count": 4
+                            },
+                            {
+                                "type": "SpellsWithExactColorCount",
+                                "count": 5
+                            }
+                        ]
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "176",
+        "rarity": "RARE",
+        "artist": "Dany Orizio",
+        "flavorText": "Built on the very ground where the Ten signed the Guildpact, the tower is a monument to the past and a reminder of who holds power in the present.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/3/236dcb39-b81e-4ae2-b153-01be0577ed93.jpg?1783943377"
+    },
+    "colorIdentityOverride": []
+}
+
 // Plaxcaster Frogling
 {
     "name": "Plaxcaster Frogling",
@@ -2076,6 +2210,74 @@
     ]
 }
 
+// Shielding Plax
+{
+    "name": "Shielding Plax",
+    "manaCost": "{2}{G/U}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "({G/U} can be paid with either {G} or {U}.)\nEnchant creature\nWhen this Aura enters, draw a card.\nEnchanted creature can't be the target of spells or abilities your opponents control.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Shielding Plax:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "CardsInZonesCantBeTargeted",
+                "zones": [
+                    "Battlefield"
+                ],
+                "filter": {
+                    "cardPredicates": [
+                        "IsCreature"
+                    ],
+                    "statePredicates": [
+                        "IsAttachedToBySource"
+                    ]
+                },
+                "sourceController": "EachOpponent"
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "147",
+        "artist": "Brian Hagan",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/a/aa2f90be-e76c-4e74-898e-d2848e345599.jpg?1783943388",
+        "rulings": [
+            {
+                "date": "2013-04-15",
+                "text": "This is not the same as hexproof. If, for example, you target one of your opponent's creatures, your opponents won't be able to target their own creature with spells or abilities."
+            },
+            {
+                "date": "2018-12-07",
+                "text": "If the target creature is an illegal target by the time Shielding Plax tries to resolve, the Aura spell doesn't resolve. It won't enter the battlefield, so its enters-the-battlefield ability won't trigger."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "GREEN"
+    ]
+}
+
 // Simic Growth Chamber
 {
     "name": "Simic Growth Chamber",
@@ -2465,6 +2667,49 @@
     ]
 }
 
+// Transguild Courier
+{
+    "name": "Transguild Courier",
+    "manaCost": "{4}",
+    "typeLine": "Artifact Creature — Golem",
+    "oracleText": "Transguild Courier is all colors.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "metadata": {
+        "collectorNumber": "168",
+        "rarity": "UNCOMMON",
+        "artist": "John Avon",
+        "flavorText": "Reluctant to meet face to face, the leaders of the ten guilds prefer to do official business through a go-between immune to bribes and threats.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/4/449a9db4-f219-4a6a-b9a3-3dd3edec2a16.jpg?1783943380",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "Transguild Courier appears in a multicolored card frame, but it's still an artifact."
+            },
+            {
+                "date": "2011-09-22",
+                "text": "This card is white, blue, black, red, and green in all zones. It is multicolored."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE",
+        "BLACK",
+        "RED",
+        "GREEN"
+    ],
+    "colorIndicator": [
+        "WHITE",
+        "BLUE",
+        "BLACK",
+        "RED",
+        "GREEN"
+    ]
+}
+
 // Trial // Error
 {
     "name": "Trial // Error",
@@ -2724,6 +2969,66 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Wakestone Gargoyle
+{
+    "name": "Wakestone Gargoyle",
+    "manaCost": "{3}{W}",
+    "typeLine": "Creature — Gargoyle",
+    "oracleText": "Defender, flying\n{1}{W}: Creatures you control with defender can attack this turn as though they didn't have defender.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 4
+    },
+    "keywords": [
+        "DEFENDER",
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Wakestone Gargoyle:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}{W}"
+                    }
+                },
+                "effect": {
+                    "type": "GrantStaticAbility",
+                    "ability": {
+                        "type": "CanAttackDespiteDefender",
+                        "filter": {
+                            "baseFilter": "creature kw:defender ctrl:you"
+                        }
+                    },
+                    "target": "Controller"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "21",
+        "rarity": "RARE",
+        "artist": "Jim Murray",
+        "flavorText": "Its pulsating cry shatters bonds of iron, granite, and servitude.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/e/1ee52bdb-81a6-45c6-942c-373f1dabc8d8.jpg?1783943441",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "Wakestone Gargoyle’s ability will affect creatures with defender that come under your control after the ability resolves but before you declare attackers (though those creatures still can’t attack unless they have haste)."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "Wakestone Gargoyle’s ability allows itself to attack."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 

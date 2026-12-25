@@ -8,10 +8,7 @@ import com.wingedsheep.sdk.model.Printing
 /**
  * Final Fantasy Commander (2025)
  *
- * Commander preconstructed decks released alongside Final Fantasy. Scaffolded so that Tataru Taru
- * — first printed here — can hold its canonical [CardDefinition] in its earliest real printing.
- * The cards this product reprints that are already implemented carry [Printing] rows here; the
- * rest is still unauthored.
+ * Commander preconstructed decks released alongside Final Fantasy.
  *
  * [sealedSupported] stays false: Commander precons are fixed 100-card decks, not a draftable product.
  *
@@ -24,7 +21,6 @@ object FinalFantasyCommanderSet : MtgSet {
     override val displayName = "Final Fantasy Commander"
     override val releaseDate = "2025-06-13"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

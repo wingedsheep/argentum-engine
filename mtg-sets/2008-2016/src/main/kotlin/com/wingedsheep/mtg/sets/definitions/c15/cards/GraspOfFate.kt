@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.c15.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -23,7 +24,7 @@ val GraspOfFate = card("Grasp of Fate") {
             ownerDistribution = OwnerDistribution.UP_TO_ONE,
             distributeByController = true,
         )
-        effect = Effects.ForEachTarget(Effects.ExileUntilLeaves(EffectTarget.ContextTarget(0)))
+        effect = Effects.ForEachTarget(Effects.MoveUntilSourceLeaves(EffectTarget.ContextTarget(0), Zone.EXILE))
     }
 
     metadata {

@@ -74,6 +74,34 @@ class TriggerFormsTest : RulesTest({
             you.does(Effects.ForEachInGroup(Group(mine)) { Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 2, it) })
         }
         fires("dice are rolled", Triggers.you.rollsDice()) { you.does(Effects.RollDice(Amount.Fixed(2))) }
+        fires("leave the battlefield, dying or not", Triggers.oneOrMore(mine).leave(), times = 2) {
+            repeat(2) { you.controls(bear) }
+            you.does(Effects.DestroyAll(creatures))
+            you.does(you.controls(bear)) { Effects.ReturnToHand(it) }
+        }
+        fires("deal combat damage to an opponent, whoever controls them", Triggers.oneOrMore(creatures).dealCombatDamageToAnOpponent(anyController = true), players = 3) {
+            val raiders = List(2) { thirdPlayer.controls(bear) }
+            advanceTo(Step.PRECOMBAT_MAIN, whose = thirdPlayer)
+            attack(*raiders.toTypedArray(), defender = opponent)
+            combatDamage()
+        }
+        fires("tokens are created by you, not merely put onto the battlefield", Triggers.you.createOneOrMoreTokens()) {
+            you.does(Effects.CreateTreasure(2))
+            you.does(you.casts(bear)) { Effects.CopyTargetSpell(it) }
+            you.tokens.size shouldBe 3
+        }
+        fires("lands enter without being played", Triggers.oneOrMore(Filter.Land.youControl()).enter(excludePlayedLands = true)) {
+            you.plays(you.holds(land()))
+            repeat(2) { you.hasInGraveyard(land()) }
+            you.does(Effects.Pipeline { move(gather(Zone.GRAVEYARD, filter = Filter.Land), CardDestination.ToZone(Zone.BATTLEFIELD, Player.You)) })
+        }
+        fires("are dealt exactly 2 damage by one source, for each source", Triggers.a(anything.youControl()).dealsDamage(exactly = 2, perSource = true), times = 3) {
+            repeat(2) { opponent.controls(creature(0, 9)) }
+            you.resolves(spell(Patterns.Group.dealDamageToAll(2, Group(Filter.Creature.opponentControls()))))
+            attack(you.controls(bear), you.controls(bear), you.controls(creature(1, 1)))
+            block()
+            combatDamage()
+        }
     }
 
     section("Another one, not itself") {
@@ -174,6 +202,35 @@ class TriggerFormsTest : RulesTest({
         }
         fires("you cast your second spell of a kind each turn", Triggers.you.castsNth(2, creatures)) {
             listOf(bear, artifact(), bear, bear).forEach { you.resolves(it) }
+        }
+        fires("an effect of yours makes you lose exactly 1 life", Triggers.you.losesLife(exactly = 1, causedByYourEffectOnly = true)) {
+            you.does(Effects.LoseLife(1, EffectTarget.Controller))
+            you.does(Effects.LoseLife(2, EffectTarget.Controller))
+            opponent.does(you) { Effects.LoseLife(1, it) }
+        }
+        fires("an activated ability targets it", Triggers.a(mine).becomesTarget(activatedOnly = true)) {
+            val target = you.controls(bear)
+            you.does(target) { Effects.Tap(it) }
+            you.resolves(artifact { triggeredAbility { trigger = Triggers.self.enters(); val it = target(TargetFilter.Creature); effect = Effects.Untap(it) } })
+            if (decision != null) { chooseTargets(target); resolve() }
+            you.activates(you.controls(artifact { activatedAbility { cost = Costs.Free; val it = target(TargetFilter.Creature); effect = Effects.Untap(it) } }), target)
+        }
+        fires("you activate an ability by sacrificing something", Triggers.you.activatesAbility(requireSacrificeInCost = true)) {
+            for (price in listOf(Costs.SacrificeSelf, Costs.Tap)) {
+                you.activates(you.controls(artifact { activatedAbility { cost = price; effect = gainLife() } }))
+                resolve()
+            }
+        }
+        fires("you activate an ability with {X} in its cost", Triggers.you.activatesAbility(requireXInCost = true)) {
+            for (price in listOf("{X}", "{1}")) {
+                you.activates(you.controls(artifact { activatedAbility { cost = Costs.Mana(price); effect = gainLife() } }), x = if (price == "{X}") 1 else null, paying = "{1}")
+                resolve()
+            }
+        }
+        fires("a creature entering triggers its own ability", Triggers.you.permanentEnteringTriggersAbility(ofEntering = creatures)) {
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.a(creatures).enters(); effect = Effects.Nothing } })
+            you.resolves(bear)
+            you.resolves(creature(1, 1) { triggeredAbility { trigger = Triggers.self.enters(); effect = Effects.Nothing } })
         }
     }
 
@@ -276,6 +333,20 @@ class TriggerFormsTest : RulesTest({
         }
         amounts("excess damage was dealt", Triggers.a().dealsDamage(requireExcess = true), DynamicAmounts.triggerExcessDamageAmount(), 3) {
             you.resolves(damageSpell(5), opponent.controls(bear))
+        }
+        amounts("the attackers' power was", Triggers.you.attacks(), DynamicAmounts.triggeringAttackersTotalPower(), 5) {
+            you.controls(creature(7, 7))
+            attack(you.controls(bear), you.controls(creature(3, 3)))
+        }
+        val threeTargets = instant {
+            target(TargetFilter.Creature); target(Targets.Player); target(TargetFilter(anything, zone = Zone.GRAVEYARD))
+            effect = Effects.Nothing
+        }
+        for ((words, amount, expected) in listOf(
+            Triple("targets the spell had", DynamicAmounts.triggeringSpellTargetCount(), 3),
+            Triple("permanents and players the spell targeted", DynamicAmounts.triggeringSpellPermanentOrPlayerTargetCount(), 2),
+        )) amounts(words, Triggers.you.casts(), amount, expected) {
+            you.casts(threeTargets, opponent.controls(bear), opponent, you.hasInGraveyard(bear))
         }
     }
 })

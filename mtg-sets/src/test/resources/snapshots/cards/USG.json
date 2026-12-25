@@ -1047,6 +1047,71 @@
     ]
 }
 
+// Carpet of Flowers
+{
+    "name": "Carpet of Flowers",
+    "manaCost": "{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "At the beginning of each of your main phases, if you haven't added mana with this ability this turn, you may add X mana of any one color, where X is the number of Islands target opponent controls.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Carpet of Flowers:1",
+                "trigger": {
+                    "type": "AnyOfEvents",
+                    "events": [
+                        {
+                            "type": "StepEvent",
+                            "step": "PRECOMBAT_MAIN"
+                        },
+                        {
+                            "type": "StepEvent",
+                            "step": "POSTCOMBAT_MAIN"
+                        }
+                    ]
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AddManaOfChoice",
+                        "amount": {
+                            "type": "AggregateBattlefield",
+                            "player": "TargetOpponent",
+                            "filter": "land Island"
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetOpponent",
+                    "id": "t0"
+                },
+                "effectOncePerTurn": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "240",
+        "rarity": "UNCOMMON",
+        "artist": "Rebecca Guay",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/3/93abb48a-85f2-432d-8602-0a1d17fbb409.jpg?1783946318",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "The ability is not a mana ability."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "You can target a different opponent each turn."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Catalog
 {
     "name": "Catalog",
@@ -2817,6 +2882,76 @@
         "imageUri": "https://cards.scryfall.io/normal/front/c/e/ce4630c3-bf8e-46ac-be68-f454c4ca1047.jpg"
     },
     "colorIdentityOverride": []
+}
+
+// Exhume
+{
+    "name": "Exhume",
+    "manaCost": "{1}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Each player puts a creature card from their graveyard onto the battlefield.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst"
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Graveyard",
+                                    "filter": "creature"
+                                },
+                                "storeAs": "gathered1"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered1",
+                                "selection": {
+                                    "type": "ChooseExactly",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeSelected": "selected2",
+                                "prompt": "Choose a creature card to return"
+                            }
+                        ]
+                    },
+                    "collectCollections": {
+                        "selected2": "collected3"
+                    }
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "collected3",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Battlefield"
+                    },
+                    "underOwnersControl": true
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "134",
+        "artist": "Carl Critchlow",
+        "flavorText": "\"Death—an outmoded concept. We sleep, and we change.\"\n—Sitrik, birth priest",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/8/a88b23ce-ce19-47da-b9f2-055a4d6bdc79.jpg?1783946344"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
 }
 
 // Exploration
@@ -7358,6 +7493,49 @@
         "imageUri": "https://cards.scryfall.io/normal/front/2/2/2224d7ef-2e2f-47dd-a4a0-e36b3170b124.jpg"
     },
     "colorIdentityOverride": []
+}
+
+// Worship
+{
+    "name": "Worship",
+    "manaCost": "{3}{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "If you control a creature, damage that would reduce your life total to less than 1 reduces it to 1 instead.",
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "LifeLossFloor",
+                "restrictions": [
+                    {
+                        "type": "Exists",
+                        "player": "You",
+                        "zone": "Battlefield",
+                        "filter": "creature"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "57",
+        "rarity": "RARE",
+        "artist": "Mark Zug",
+        "flavorText": "\"Believe in the ideal, not the idol.\"\n—Serra",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/0/908781a0-1ba4-4027-bd9d-13f9faf08686.jpg?1783946364",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "Worship does not prevent damage. It causes some damage to be unable to lower your life total. So any damage rendered useless by Worship was still dealt and is counted by effects that track the amount of damage done to a player. In addition, Worship does not prevent loss of life, so loss of life bypasses Worship."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "It reduces your life total to 1, not the damage to 1."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
 }
 
 // Zephid

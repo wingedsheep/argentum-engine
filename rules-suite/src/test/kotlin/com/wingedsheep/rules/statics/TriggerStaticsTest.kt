@@ -54,6 +54,16 @@ class TriggerStaticsTest : RulesTest({
             resolve()
             you.hand.size shouldBe 2
         }
+        fact("for a creature turned face up, and nothing else") {
+            you.controls(whenever(Triggers.a().turnedFaceUp()))
+            you.controls(whenever(Triggers.a(creatures).enters()))
+            you.controls(static(AdditionalSourceTriggers(Filter.Permanent, excludeSelf = false, cause = AbilityTriggerCause.TURNED_FACE_UP)))
+            val morph = you.resolves(creature(5, 5, cost = "{5}") { morph = "{0}" }, paying = "{3}", with = { copy(castFaceDown = true) })
+            you.life shouldBe 21
+            you.takes { TurnFaceUp(it, morph.id) }
+            resolve()
+            you.life shouldBe 23
+        }
     }
 
     section("Not at all") {

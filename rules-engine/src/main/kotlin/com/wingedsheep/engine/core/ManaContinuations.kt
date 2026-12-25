@@ -337,6 +337,8 @@ data class CounterUnlessSacrificeContinuation(
     val spellEntityId: EntityId,
     val filter: GameObjectFilter,
     val count: Int = 1,
+    /** When present the selected creature pays by receiving these counters instead of being sacrificed. */
+    val blightAmount: Int? = null,
     val exileOnCounter: Boolean = false,
     val controllerId: EntityId? = null,
     /** See [CounterUnlessPaysManaSelectionContinuation.remainingWardParts]. */

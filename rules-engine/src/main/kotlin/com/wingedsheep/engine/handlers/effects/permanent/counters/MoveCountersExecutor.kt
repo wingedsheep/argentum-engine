@@ -46,6 +46,7 @@ class MoveCountersExecutor(
         if (sourceId == destinationId) return EffectResult.success(state, emptyList())
 
         val counterType = effect.counterType
+        if (!state.projectedState.canRemoveCounters(sourceId, counterType)) return EffectResult.success(state, emptyList())
 
         // CR 122.5: a counter the destination can't have isn't removed from the source either.
         if (!state.projectedState.canReceiveCounters(destinationId, counterType)) {

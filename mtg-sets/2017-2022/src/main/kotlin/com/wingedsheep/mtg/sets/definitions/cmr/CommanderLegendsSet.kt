@@ -18,7 +18,6 @@ import com.wingedsheep.sdk.model.TokenPrinting
  *
  * This package is an mtgish-tooling auto-generated seed: the cards first printed in CMR plus
  * reprint [Printing] rows for cards whose canonical definition already lives in an earlier set.
- * It is intentionally incomplete relative to the official set.
  */
 object CommanderLegendsSet : MtgSet {
 
@@ -26,7 +25,6 @@ object CommanderLegendsSet : MtgSet {
     override val displayName = "Commander Legends"
     override val releaseDate = "2020-11-20"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

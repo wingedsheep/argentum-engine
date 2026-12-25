@@ -51,5 +51,9 @@ data class GrantedStaticAbility(
     val sourceId: EntityId? = null,
     val controllerId: EntityId? = null,
     val layerTimestamp: Long? = null,
-    val isAbility: Boolean = true
+    val isAbility: Boolean = true,
+    /** Turn floor for a grant waiting for the affected player's next turn. */
+    val startsAfterTurn: Int? = null,
+    /** For [Duration.WhileControlledByController]: the player whose control of [entityId] keeps the grant alive. */
+    val whileControlledBy: EntityId? = null
 )

@@ -51,6 +51,16 @@ sealed interface ControllerPredicate {
         override val description: String = "the active player controls"
     }
 
+    /** Unlike [ControlledByActivePlayer] or [ControlledByDefendingPlayer], the title can change
+     * mid-step and can have no holder. */
+    @SerialName("ControlledByDesignationHolder")
+    @Serializable
+    data class ControlledByDesignationHolder(
+        val designation: com.wingedsheep.sdk.core.PlayerDesignation,
+    ) : ControllerPredicate {
+        override val description: String = "${designation.noun} controls"
+    }
+
     /** Any defending player during combat, relative to the active player and attack mode. */
     @SerialName("ControlledByDefendingPlayer")
     @Serializable

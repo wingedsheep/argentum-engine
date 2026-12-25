@@ -171,6 +171,14 @@ class ActivationStaticsTest : RulesTest({
             resolve()
             ship.counters(CounterType.CHARGE) shouldBe 5
         }
+        rule("702.184a", "stationed, but not crewed, by a creature worth three times its power") {
+            val (ship, car) = you.controls(artifact { station() }) to you.controls(vehicle(3))
+            val pilot = you.controls(creature(2, 2) { staticAbility { ability = CrewSaddleContribution(multiplier = 3, costs = setOf(CrewSaddleCost.STATION)) } })
+            illegal { you.takes { CrewVehicle(it, car.id, listOf(pilot.id)) } }
+            you.activates(ship, with = { copy(costPayment = costs(tapping = listOf(pilot))) })
+            resolve()
+            ship.counters(CounterType.CHARGE) shouldBe 6
+        }
     }
 
     section("Cards exiled with it") {
@@ -301,6 +309,19 @@ class ActivationStaticsTest : RulesTest({
             opponent.does(Effects.VentureIntoTheDungeon())
             decision shouldBe null
             you.life shouldBe 17
+        }
+        rule("706.6", "roll three dice, ignore all but the highest") {
+            you.does(Effects.RollDice(count = Amount.Fixed(3), sides = 20, keepHighestOnly = true))
+            val dice = driver.events.filterIsInstance<DieRolledEvent>()
+            dice.size shouldBe 3
+            dice.single { !it.ignored }.result shouldBe dice.maxOf { it.result }
+        }
+        rule("901.9", "a planar die rolls no number, and an extra one is no extra die for anything else") {
+            you.controls(static(RollAdditionalDice(planarOnly = true)))
+            you.does(Effects.RollPlanarDie())
+            driver.events.filterIsInstance<DieRolledEvent>() shouldBe emptyList()
+            you.does(Effects.RollDice(sides = 20))
+            driver.events.filterIsInstance<DieRolledEvent>().size shouldBe 1
         }
     }
 })

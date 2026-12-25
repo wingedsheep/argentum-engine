@@ -152,6 +152,9 @@ class SpellCostEnumeration(
  * candidate pool it contributes; the enumerator turns the result into one `AdditionalCostData`.
  */
 class SpellCostOffer {
+    /** Maximum generic mana the caster can deduct by removing counters. */
+    var counterReduction: Int = 0
+
     var lifeRequired = 0
     val sacrificeTargets = mutableListOf<EntityId>()
     var reducingCost: AdditionalCost.AnyNumberForCostReduction? = null

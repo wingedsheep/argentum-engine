@@ -102,9 +102,11 @@ internal object CrewRequirement {
         val printed = if (Keyword.CREW.name in keywords) {
             state.getEntity(vehicleId)
                 ?.get<CardComponent>()
-                ?.let { cardRegistry.getCard(it.cardDefinitionId) }
-                ?.keywordAbilities
-                ?.filterIsInstance<KeywordAbility.Numeric>()
+                ?.let { card ->
+                    // A copy can have crew in addition to the copied definition's abilities.
+                    cardRegistry.getCard(card.cardDefinitionId)?.keywordAbilities.orEmpty()
+                        .filterIsInstance<KeywordAbility.Numeric>() + card.copyNumericKeywords
+                }
                 ?.filter { it.keyword == Keyword.CREW }
                 ?.map { Crew(it.n, it.onceEachTurn) }
                 .orEmpty()

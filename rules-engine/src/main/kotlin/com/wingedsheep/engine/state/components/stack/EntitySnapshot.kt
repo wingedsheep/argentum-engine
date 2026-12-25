@@ -19,7 +19,9 @@ import com.wingedsheep.engine.state.components.identity.copiableDoubleFacedCompo
 import com.wingedsheep.engine.state.components.identity.copiableNumericKeywords
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.core.Supertype
 import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.model.CharacteristicValue
 import com.wingedsheep.sdk.model.EntityId
@@ -230,6 +232,14 @@ data class EntitySnapshot(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val castBy: EntityId? = null,
+    /** Last-known alternative cost for a triggering permanent that left before resolution. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val castUsing: Keyword? = null,
+    /** What was sacrificed to cast it (`WasCastComponent.sacrificed`). */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val sacrificedToCast: List<EntitySnapshot> = emptyList(),
     /** Whether this permanent was its controller's Ring-bearer at capture. */
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
@@ -266,6 +276,12 @@ data class EntitySnapshot(
      * [com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttacking].
      */
     val wasAttacking: Boolean = false,
+    /** An attack requirement applied to this creature when it was declared as an attacker. */
+    val hadToAttack: Boolean = false,
+    /** Goad is a designation, so it cannot be recovered from the departed creature's keywords. */
+    val wasGoaded: Boolean = false,
+    /** Whether it had been turned face up during the turn it was last seen. */
+    val wasTurnedFaceUpThisTurn: Boolean = false,
     /**
      * True if this permanent was a blocking creature (CR 509.1g) at capture time — the blocking
      * half of [wasAttacking]. Frozen because damage that kills a blocker moves it (and tears down
@@ -275,6 +291,7 @@ data class EntitySnapshot(
      * [com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsBlocking].
      */
     val wasBlocking: Boolean = false,
+    val wasAttackingOrBlockingAlone: Boolean = false,
     /** Attacker-side history independent of whether combat has already ended. */
     val wasBlockedThisTurn: Boolean = false,
     /**
@@ -699,7 +716,10 @@ fun captureLastKnown(state: GameState, entityId: EntityId): EntitySnapshot {
         blockingOrBlockedByIds = (container?.get<BlockedComponent>()?.blockerIds.orEmpty() +
             container?.get<BlockingComponent>()?.blockedAttackerIds.orEmpty()).distinct(),
         wasAttacking = container?.has<AttackingComponent>() ?: false,
+        hadToAttack = container?.get<AttackingComponent>()?.hadToAttack == true,
         wasBlocking = container?.has<BlockingComponent>() ?: false,
+        wasAttackingOrBlockingAlone = attackingOrBlockingAlone(state, entityId),
+        wasTurnedFaceUpThisTurn = container?.has<com.wingedsheep.engine.state.components.identity.TurnedFaceUpThisTurnComponent>() == true,
         wasBlockedThisTurn = container?.get<com.wingedsheep.engine.state.components.combat.CombatPartnersThisTurnComponent>()?.becameBlocked == true,
         enteredOnTurn = com.wingedsheep.engine.handlers.effects.PermanentEntryTracker.enteredOnTurn(state, container),
         // CR 700.9, frozen like the zone-exit snapshot: a cost that sacrifices or exiles the
@@ -711,6 +731,8 @@ fun captureLastKnown(state: GameState, entityId: EntityId): EntitySnapshot {
         damagedCreatureIds = creaturesDamagedBy(state, entityId),
         wasCast = container?.has<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>() == true,
         castBy = container?.get<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>()?.castBy,
+        castUsing = container?.get<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>()?.castUsing,
+        sacrificedToCast = container?.get<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>()?.sacrificed.orEmpty(),
         wasRingBearer = com.wingedsheep.engine.mechanics.targeting.SourceKindProtection.isRingBearer(state, entityId),
         wasMonstrous = container?.has<com.wingedsheep.engine.state.components.battlefield.MonstrousComponent>() == true,
         castFromZone = container?.let(::castFromZoneOf),
@@ -800,11 +822,10 @@ internal val CARD_TYPES_BY_NAME: Map<String, CardType> = CardType.entries.associ
 /** [projectedTypeLine] read through an explicit [projection] (a caller mid-cost holding its own). */
 fun projectedTypeLine(projection: ProjectedState, entityId: EntityId, baseTypeLine: TypeLine): TypeLine {
     val projected = projection.getProjectedValues(entityId) ?: return baseTypeLine
-    val cardTypes = projected.types
-        .mapNotNullTo(LinkedHashSet()) { CARD_TYPES_BY_NAME[it] }
-        .ifEmpty { baseTypeLine.cardTypes }
-    return baseTypeLine.copy(
-        cardTypes = cardTypes,
+    // A face-down permanent must not inherit printed characteristics such as Basic from a Forest.
+    return TypeLine(
+        supertypes = Supertype.fromProjectedTypes(projected.types).toSet(),
+        cardTypes = projected.types.mapNotNullTo(LinkedHashSet()) { CARD_TYPES_BY_NAME[it] },
         subtypes = projected.subtypes.map { Subtype(it) }.toSet(),
     )
 }
@@ -855,3 +876,15 @@ fun damagedBySourcesOf(state: GameState, targetId: EntityId): Set<DamageSourceLk
     state.getEntity(targetId)
         ?.get<com.wingedsheep.engine.state.components.battlefield.DamagedBySourcesThisTurnComponent>()
         ?.sources ?: emptySet()
+
+/** CR 506.5. Capture before combat cleanup removes the departing object's combat role. */
+internal fun attackingOrBlockingAlone(state: GameState, entityId: EntityId): Boolean {
+    val entity = state.getEntity(entityId) ?: return false
+    val attacking = entity.has<AttackingComponent>()
+    if (!attacking && !entity.has<BlockingComponent>()) return false
+    return state.getBattlefield().none { other ->
+        if (other == entityId) return@none false
+        val permanent = state.getEntity(other) ?: return@none false
+        if (attacking) permanent.has<AttackingComponent>() else permanent.has<BlockingComponent>()
+    }
+}

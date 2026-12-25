@@ -313,6 +313,32 @@ class StateFilterTest : RulesTest({
             (old in today) shouldBe false
             matching(It.PutIntoGraveyardThisCombat) shouldBe emptySet()
         }
+        fact("put into a graveyard from a library, or by surveilling") {
+            val milled = you.hasOnTopOfLibrary(creature(1, 1))
+            you.does(Patterns.Library.mill(1))
+            val surveilled = you.hasOnTopOfLibrary(creature(1, 1))
+            you.does(Patterns.Library.surveil(1))
+            choose(surveilled)
+            matching(It.PutIntoGraveyardFromLibraryThisTurn) shouldBe setOf(milled, surveilled)
+            matching(It.SurveilledThisTurn) shouldBe setOf(surveilled)
+            advanceToNextTurn()
+            matching(It.PutIntoGraveyardFromLibraryThisTurn) shouldBe emptySet()
+            matching(It.SurveilledThisTurn) shouldBe emptySet()
+        }
+        fact("that fought or were turned face up") {
+            val (mine, theirs) = you.controls(creature(1, 5)) to opponent.controls(creature(1, 5))
+            you.does(mine, theirs) { one, other -> Effects.Fight(one, other) }
+            matching(It.FoughtThisTurn) shouldBe setOf(mine, theirs)
+            you.does(mine) { Effects.TurnFaceDown(it) }
+            matching(It.TurnedFaceUpThisTurn) shouldBe emptySet()
+            you.does(mine) { Effects.TurnFaceUp(it) }
+            matching(It.TurnedFaceUpThisTurn) shouldBe setOf(mine)
+        }
+        fact("with doctor's companion") {
+            val friend = you.controls(creature(1, 1) { keywordAbility(KeywordAbility.doctorsCompanion()) })
+            you.controls(creature(1, 1) { keywordAbility(KeywordAbility.partner()) })
+            matching(It.HasDoctorsCompanion) shouldBe setOf(friend)
+        }
         fact("sharing a name with a spell cast this turn") {
             val twin = you.hasInGraveyard(creature(1, 1, name = "Echoing Bear"))
             you.hasInGraveyard(creature(1, 1))
@@ -330,6 +356,15 @@ class StateFilterTest : RulesTest({
             matching(It.WasCast(fromZone = Zone.GRAVEYARD)) shouldBe emptySet()
             matching(It.WasCast(nthSpellThisTurn = 2)) shouldBe setOf(plain)
             matching(It.HasSingleTarget) shouldBe setOf(bolt)
+        }
+        fact("a spell with targets, however many") {
+            val bears = List(2) { opponent.controls(creature(1, 1)) }
+            val volley = you.casts(instant { targets(TargetFilter.Creature, count = 2); effect = gainLife() }, *bears.toTypedArray())
+            val plain = you.casts(spell(gainLife()))
+            matching(It.HasTargets) shouldBe setOf(volley)
+            val counter = targeting(TargetFilter.SpellOrAbilityOnStack.withTargets()) { Effects.Nothing }
+            illegal { you.casts(counter, plain) }
+            you.casts(counter, volley)
         }
         fact("exiled by you, or with this permanent") {
             val lens = you.resolves(artifact {

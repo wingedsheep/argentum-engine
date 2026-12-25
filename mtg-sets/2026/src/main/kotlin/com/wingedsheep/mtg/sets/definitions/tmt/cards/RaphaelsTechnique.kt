@@ -33,13 +33,13 @@ val RaphaelsTechnique = card("Raphael's Technique") {
     sneak("{2}{R}")
 
     spell {
-        effect = Effects.ForEachPlayer(
-            players = Player.Each,
-            effect = Effects.May(
-                decisionMaker = EffectTarget.Controller,
-                effect = Patterns.Hand.discardHand(EffectTarget.Controller) then Effects.DrawCards(7)
-            )
-        )
+        effect = Effects.Pipeline {
+            // Everyone decides in turn order before anyone discards (CR 101.4).
+            val participants = collectFrom(Player.ActivePlayerFirst) {
+                runStoringCollection { key -> Effects.May(Effects.StorePlayerIn(key), prompt = "Discard your hand and draw seven cards?") }
+            }
+            run(Effects.ForEachPlayer(participants.asPlayers, Patterns.Hand.discardHand() then Effects.DrawCards(7)))
+        }
     }
 
     metadata {

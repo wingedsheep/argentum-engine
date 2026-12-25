@@ -186,6 +186,11 @@ sealed interface PendingGameEvent {
             context: EffectContext?
         ): Boolean {
             val drawEvent = pattern as? EventPattern.DrawEvent ?: return false
+            if (drawEvent.firstOutsideNormalDraw) {
+                val prior = state.getEntity(playerId)
+                    ?.get<com.wingedsheep.engine.state.components.player.CardsDrawnThisTurnComponent>()
+                if ((prior?.outsideNormalDrawCount ?: 0) > 0 || state.nextDrawIsFirstInOwnDrawStep(playerId)) return false
+            }
             if (drawEvent.firstInDrawStep != DrawStepFirstCard.INCLUDED) {
                 val isFirst = state.nextDrawIsFirstInOwnDrawStep(playerId)
                 val wanted = drawEvent.firstInDrawStep == DrawStepFirstCard.ONLY

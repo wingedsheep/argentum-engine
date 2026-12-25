@@ -84,6 +84,7 @@ object CardEntityFactory {
                 hasActivatedAbility = cardDef.hasActivatedAbility,
                 hasCycling = cardDef.hasCycling,
                 hasKicker = cardDef.hasKicker,
+                hasDoctorsCompanion = KeywordAbility.doctorsCompanion() in cardDef.keywordAbilities,
                 // Original-printing set (canonical, not the pinned printing) — "originally printed in X".
                 originalSetCode = cardDef.setCode,
                 hasAdventure = cardDef.isAdventure,
@@ -133,6 +134,15 @@ object CardEntityFactory {
             }
         }
 
+        cardDef.creatureOutsideBattlefield?.let { extra ->
+            val card = result.get<CardComponent>()!!
+            result = result.with(card.copy(
+                creatureOutsideBattlefield = extra,
+                typeLine = cardDef.characteristicTypeLine,
+                baseStats = extra.stats,
+            ))
+        }
+
         if (cardDef.script.cantBeCountered) {
             result = result.with(CantBeCounteredComponent)
         }
@@ -158,7 +168,7 @@ object CardEntityFactory {
         // so the cost has to ride the card entity in every zone rather than be looked up from the
         // battlefield — see [MadnessComponent].
         (cardDef.keywordAbilities.firstOrNull { it is KeywordAbility.Madness } as? KeywordAbility.Madness)
-            ?.let { result = result.with(MadnessComponent(it.cost)) }
+            ?.let { result = result.with(MadnessComponent(it.cost, it.payLife)) }
 
         // Statics that function from outside the battlefield (CR 113.6b — Anger's "as long as this
         // is in your graveyard", eminence's "as long as this is in the command zone"). Lowered once

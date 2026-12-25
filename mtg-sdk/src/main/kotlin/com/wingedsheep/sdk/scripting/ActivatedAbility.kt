@@ -229,6 +229,8 @@ data class ActivatedAbility(
      * your graveyard" (Corpseweft) is `minimumXValue = 1`.
      */
     val minimumXValue: Int = 0,
+    /** Roll this die as a cost. Its result fixes the ability's X even if the ability is copied. */
+    val rollForX: Int? = null,
     /**
      * The value of the `{X}` in this ability's activation cost, **defined by the ability's own
      * text** (CR 107.3c) instead of chosen by its controller (CR 107.3a).
@@ -1072,6 +1074,9 @@ sealed interface AbilityCost : TextReplaceable<AbilityCost> {
          * [minCount] == [maxCount] == `slots.size`. Build via `craft(slots = ...)`.
          */
         val slots: List<GameObjectFilter> = emptyList(),
+        /** The selected materials must all have a common card type before exile. */
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val sharedCardType: Boolean = false,
     ) : AbilityCost {
         /** The keyword spells out counts and omits the article in "Craft with artifact". */
         internal val materialDescription: String get() = materials(short = true)

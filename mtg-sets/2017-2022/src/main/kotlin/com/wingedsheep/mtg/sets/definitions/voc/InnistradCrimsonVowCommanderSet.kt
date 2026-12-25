@@ -8,9 +8,7 @@ import com.wingedsheep.sdk.model.Printing
 /**
  * Innistrad: Crimson Vow Commander (2021)
  *
- * Commander preconstructed decks released alongside Innistrad: Crimson Vow. Scaffolded to hold the
- * canonical [CardDefinition] for cards that first appeared here and are reprinted in later sets
- * (e.g. Crossway Troublemakers, reprinted in Foundations).
+ * Commander preconstructed decks released alongside Innistrad: Crimson Vow.
  *
  * Set Code: VOC
  * Release Date: November 19, 2021
@@ -21,7 +19,6 @@ object InnistradCrimsonVowCommanderSet : MtgSet {
     override val displayName = "Innistrad: Crimson Vow Commander"
     override val releaseDate = "2021-11-19"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

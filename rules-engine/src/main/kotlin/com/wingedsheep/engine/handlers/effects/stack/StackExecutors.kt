@@ -51,6 +51,7 @@ class StackExecutors(
         ReselectTargetRandomlyExecutor(targetFinder = targetFinder),
         ChangeTriggeringObjectTargetsExecutor(targetFinder = targetFinder),
         GrantKeywordToSpellExecutor(),
+        ChangeSpellXExecutor(),
         MarkSpellExileWithCountersExecutor(),
         MarkSpellExileOnResolveExecutor(),
         EncodeOnCreatureExecutor(),

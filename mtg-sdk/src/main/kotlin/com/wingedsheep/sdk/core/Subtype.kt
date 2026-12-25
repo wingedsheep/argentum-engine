@@ -183,6 +183,7 @@ value class Subtype(val value: String) {
         val VEDALKEN = Subtype("Vedalken")
         val VILLAIN = Subtype("Villain")
         val WEREWOLF = Subtype("Werewolf")
+        val WHALE = Subtype("Whale")
         val WOLF = Subtype("Wolf")
         val WOLVERINE = Subtype("Wolverine")
         val WRAITH = Subtype("Wraith")
@@ -290,6 +291,9 @@ value class Subtype(val value: String) {
          * `notAnyOfSubtypes`, so future outlaw-matters cards reuse the same group.
          */
         val OUTLAW_TYPES: List<Subtype> = listOf(ASSASSIN, MERCENARY, PIRATE, ROGUE, WARLOCK)
+
+        /** The five creature types that qualify a card, spell or permanent as a sea monster. */
+        val SEA_MONSTER_TYPES: List<Subtype> = listOf(KRAKEN, LEVIATHAN, OCTOPUS, SERPENT, WHALE)
 
         /**
          * All official planeswalker types per comprehensive rules 205.3j, alphabetical — the options

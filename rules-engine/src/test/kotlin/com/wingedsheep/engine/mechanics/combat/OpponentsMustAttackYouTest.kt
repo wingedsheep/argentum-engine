@@ -29,7 +29,7 @@ class OpponentsMustAttackYouTest : FunSpec({
         manaCost = "{3}{R}"
         typeLine = "Enchantment"
         oracleText = "Each opponent must attack you or a planeswalker you control with at least one creature each combat if able."
-        staticAbility { ability = OpponentsMustAttackYou }
+        staticAbility { ability = OpponentsMustAttackYou() }
     }
 
     val prison = card("Test Prison") {

@@ -3,6 +3,7 @@ package com.wingedsheep.engine.view
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.state.FACE_DOWN_DISPLAY_NAME
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.isFaceDownInExile
 import com.wingedsheep.sdk.model.EntityId
 
 /**
@@ -22,7 +23,7 @@ import com.wingedsheep.sdk.model.EntityId
  * rather than replaced, since there is no face-down label to show for a card in a hand.
  *
  * Masked fields: [com.wingedsheep.engine.core.DecisionContext]`.sourceName` on any decision, the
- * combat board's nodes and prompt, and the `cardInfo` maps. Other prompts are not rewritten: they
+ * combat board's nodes and prompt, option previews, and the `cardInfo` maps. Other prompts are not rewritten: they
  * are built for their chooser, who controls the source they name. A new decision that names an
  * object to a player who may not see it must mask that text here too.
  */
@@ -85,7 +86,24 @@ class DecisionMasker(private val visibility: Visibility) {
             is ChooseColorDecision -> decision.copy(context = context)
             is ChooseNumberDecision -> decision.copy(context = context)
             is DistributeDecision -> decision.copy(context = context)
-            is ChooseOptionDecision -> decision.copy(context = context)
+            is ChooseOptionDecision -> {
+                val previews = decision.optionCardIds ?: return decision.copy(context = context)
+                val visible = previews.mapValues { (_, cards) ->
+                    cards.filterNot { isFaceDownInExile(state, it) && hidden(it) }
+                }
+                // The client counts preview ids. Give the count of hidden cards separately so
+                // a face-down pile is distinguishable from a genuinely empty one.
+                decision.copy(
+                    context = context,
+                    options = decision.options.mapIndexed { index, label ->
+                        val concealed = previews[index].orEmpty().size - visible[index].orEmpty().size
+                        if (concealed == 0) label else "$label ($concealed face down)"
+                    },
+                    optionCardIds = visible.filter { (index, cards) ->
+                        cards.isNotEmpty() || previews.getValue(index).isEmpty()
+                    },
+                )
+            }
             is ChooseReplacementDecision -> decision.copy(context = context)
             is AssignDamageDecision -> decision.copy(context = context)
             is SearchLibraryDecision -> decision.copy(context = context)

@@ -26,6 +26,7 @@ class RemoveAllCountersOfTypeExecutor : EffectExecutor<RemoveAllCountersOfTypeEf
         val counters = targetEntity.get<CountersComponent>()
             ?: return EffectResult.success(state, emptyList())
         val type = effect.counterType
+        if (!state.projectedState.canRemoveCounters(targetId, type)) return EffectResult.success(state, emptyList())
         val amount = counters.counters[type] ?: 0
         if (amount <= 0) return EffectResult.success(state, emptyList())
 

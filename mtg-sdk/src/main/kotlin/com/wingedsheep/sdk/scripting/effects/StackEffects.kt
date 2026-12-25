@@ -615,6 +615,15 @@ sealed interface WardCost {
         override val clause: String = "discard $description"
     }
 
+    /** Blight is paid on one creature the payer controls, regardless of the number of counters. */
+    @SerialName("WardCost.Blight")
+    @Serializable
+    data class Blight(val amount: Int) : WardCost {
+        init { require(amount > 0) }
+        override val description: String = "Blight $amount"
+        override val clause: String = "blight $amount"
+    }
+
     /**
      * Ward with a sacrifice cost — e.g. Ward—Sacrifice a Food, or
      * Ward—Sacrifice three nonland permanents (Valgavoth, Terror Eater) via [count].
@@ -754,6 +763,7 @@ private fun wardPaymentVerbPhrase(cost: WardCost): String = when (cost) {
     is WardCost.Life -> "pays ${cost.amount} life"
     is WardCost.DynamicLife -> "pays life equal to ${cost.amount.description}"
     is WardCost.Discard -> "discards ${cost.description}"
+    is WardCost.Blight -> "blights ${cost.amount}"
     is WardCost.Sacrifice -> "sacrifices ${cost.description}"
     is WardCost.CollectEvidence ->
         "exiles cards with total mana value ${cost.amount} or greater from their graveyard"
@@ -1214,8 +1224,25 @@ data class CopyForOtherPossibleTargetsEffect(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val collection: String? = null,
     val includePlayers: Boolean = false,
+    /** Limit legal targets to this player and their permanents. Skip the original target's controller. */
+    val otherDefender: EffectTarget? = null,
+    /** Store the legal alternatives for a selection or payment before making copies. */
+    val storeCandidatesAs: String? = null,
+    val differentController: Boolean = false,
 ) : Effect {
     override val description: String = buildString {
+        if (storeCandidatesAs != null) {
+            append("Find other ${candidates.description} that spell could target")
+            return@buildString
+        }
+        if (collection != null && selection == PossibleTargetCopies.EACH) {
+            append("Copy that spell for each chosen target")
+            return@buildString
+        }
+        if (otherDefender != null) {
+            append("Choose that player or a permanent they control as the target of a copy")
+            return@buildString
+        }
         if (includePlayers) {
             append("Copy that spell or ability for each other ${candidates.description} or player it could target")
             return@buildString
@@ -1607,8 +1634,10 @@ data class GrantNextSpellKeywordEffect(
         copy(spellFilter = spellFilter.applyTextReplacement(replacer))
 
     companion object {
-        /** The cost-payment keywords a spell can be granted while it is being cast. */
+        /** Cost-payment keywords and cast triggers supported by the granted keyword resolver. */
         val SUPPORTED_KEYWORDS: Set<com.wingedsheep.sdk.core.Keyword> = setOf(
+            com.wingedsheep.sdk.core.Keyword.CASCADE,
+            com.wingedsheep.sdk.core.Keyword.STORM,
             com.wingedsheep.sdk.core.Keyword.IMPROVISE,
             com.wingedsheep.sdk.core.Keyword.CONVOKE,
             com.wingedsheep.sdk.core.Keyword.DELVE,
@@ -1757,12 +1786,18 @@ data class ModifySpellCostsEffect(
 data class MarkSpellExileWithCountersEffect(
     val target: com.wingedsheep.sdk.scripting.targets.EffectTarget = com.wingedsheep.sdk.scripting.targets.EffectTarget.TriggeringEntity,
     val counterType: CounterType = com.wingedsheep.sdk.core.CounterType.PLUS_ONE_PLUS_ONE,
-    val count: Int = 1
+    val count: Int = 1,
+    val grantSuspend: Boolean = false
 ) : Effect {
+    init {
+        require(count >= 1) { "Without counters, use MarkSpellExileOnResolveEffect" }
+    }
+
     override val description: String = buildString {
         append("Exile that card with ")
         if (count == 1) append("a ${counterType.printed} counter") else append("$count ${counterType.printed} counters")
         append(" on it instead of putting it into your graveyard as it resolves")
+        if (grantSuspend) append(". If it doesn’t have suspend, it gains suspend")
     }
 }
 
@@ -1782,19 +1817,24 @@ data class MarkSpellExileWithCountersEffect(
  * as it resolves. If you do, it becomes plotted." — [ExiledSpellRider.BECOMES_PLOTTED]) and
  * Feather, the Redeemed ("exile that card instead of putting it into your graveyard as it
  * resolves. If you do, return it to your hand at the beginning of the next end step." —
- * [ExiledSpellRider.RETURN_TO_HAND_AT_NEXT_END_STEP]).
+ * [ExiledSpellRider.RETURN_TO_HAND_AT_NEXT_END_STEP]). Rod of Absorption keeps the card with itself
+ * ([ExiledSpellRider.LINK_TO_SOURCE]), and Sail into the West's "exile Sail into the West" is this
+ * effect on [com.wingedsheep.sdk.scripting.targets.EffectTarget.Self] with nothing following.
  *
  * @property target The spell on the stack to mark (typically the triggering entity).
- * @property then What happens to the card once it lands in exile.
+ * @property then What happens to the card once it lands in exile; null for nothing. The riders that
+ *   print "your graveyard" (all but [ExiledSpellRider.LINK_TO_SOURCE]) leave a spell you don't own alone.
  */
 @SerialName("MarkSpellExileOnResolve")
 @Serializable
 data class MarkSpellExileOnResolveEffect(
     val target: com.wingedsheep.sdk.scripting.targets.EffectTarget = com.wingedsheep.sdk.scripting.targets.EffectTarget.TriggeringEntity,
-    val then: ExiledSpellRider,
+    val then: ExiledSpellRider? = null,
 ) : Effect {
     override val description: String =
-        "Exile that spell instead of putting it into your graveyard as it resolves. If you do, ${then.riderText}"
+        if (then == null || then == ExiledSpellRider.LINK_TO_SOURCE)
+            "Exile that spell instead of putting it into a graveyard as it resolves"
+        else "Exile that spell instead of putting it into your graveyard as it resolves. If you do, ${then.riderText}"
 }
 
 /**
@@ -1813,11 +1853,14 @@ enum class ExiledSpellRider {
      * of the next end step. It follows that exiled object only (CR 400.7): if the card has left exile
      * by then, it stays where it is.
      */
-    RETURN_TO_HAND_AT_NEXT_END_STEP;
+    RETURN_TO_HAND_AT_NEXT_END_STEP,
+    /** Exile a resolving spell of any owner under the permanent that marked it. */
+    LINK_TO_SOURCE;
 
     /** The printed "If you do, …" sentence. */
     val riderText: String
         get() = when (this) {
+            LINK_TO_SOURCE -> "it is exiled with this permanent"
             BECOMES_PLOTTED -> "it becomes plotted"
             RETURN_TO_HAND_AT_NEXT_END_STEP -> "return it to your hand at the beginning of the next end step"
         }
@@ -1868,6 +1911,17 @@ data class ReturnSpellOrPermanentToOwnersHandEffect(
     val target: EffectTarget = EffectTarget.ContextTarget(0)
 ) : Effect {
     override val description: String = "Return target spell or permanent to its owner's hand"
+}
+
+/**
+ * Change the X of a spell or activated ability on the stack without changing its payment or its cast
+ * history: double it ([setTo] null, Unbound Flourishing) or set it to [setTo].
+ */
+@Serializable
+@SerialName("ChangeSpellX")
+data class ChangeSpellXEffect(val target: EffectTarget, val setTo: Int? = null) : Effect {
+    override val description: String = if (setTo == null) "Double the value of X for ${target.description}"
+        else "Set the value of X for ${target.description} to $setTo"
 }
 
 /** One upkeep of a spell exiled with delay counters. This puts a spell back without casting it. */

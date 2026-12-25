@@ -29,8 +29,18 @@ object SacrificeCostLegality {
      * it"). [AbilityFlag.CANT_BE_SACRIFICED] says no; a player told to sacrifice a permanent can't
      * choose one that can't be sacrificed, and a forced sacrifice of one simply doesn't happen.
      */
-    fun canBeSacrificed(state: GameState, permanentId: EntityId): Boolean =
-        !state.projectedState.hasKeyword(permanentId, AbilityFlag.CANT_BE_SACRIFICED)
+    fun canBeSacrificed(state: GameState, permanentId: EntityId, context: EffectContext? = null): Boolean =
+        !state.projectedState.hasKeyword(permanentId, AbilityFlag.CANT_BE_SACRIFICED) &&
+            (context == null || !protectedFromTrigger(state, permanentId, context, AbilityFlag.CANT_BE_SACRIFICED_BY_OWN_TRIGGERS))
+
+    fun canBeExiled(state: GameState, permanentId: EntityId, context: EffectContext): Boolean =
+        !protectedFromTrigger(state, permanentId, context, AbilityFlag.CANT_BE_EXILED_BY_OWN_TRIGGERS)
+
+    private fun protectedFromTrigger(
+        state: GameState, permanentId: EntityId, context: EffectContext, flag: AbilityFlag
+    ): Boolean = context.resolvingTriggeredAbility != null &&
+        state.projectedState.hasKeyword(permanentId, flag) &&
+        state.projectedState.getController(permanentId) == (context.effectControllerId ?: context.controllerId)
 
     /**
      * The source permanent, if the ability resolving in [context] can sacrifice it ("sacrifice this
@@ -42,7 +52,7 @@ object SacrificeCostLegality {
         context.resolveTarget(EffectTarget.Self, state)?.takeIf {
             it in state.getBattlefield() &&
                 state.projectedState.getController(it) == context.controllerId &&
-                canBeSacrificed(state, it)
+                canBeSacrificed(state, it, context)
         }
 
     fun canSacrificeForCost(state: GameState, permanentId: EntityId): Boolean =

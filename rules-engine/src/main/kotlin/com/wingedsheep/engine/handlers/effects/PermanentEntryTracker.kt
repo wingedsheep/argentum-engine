@@ -137,7 +137,13 @@ object PermanentEntryTracker {
         // Characteristics as it entered, for filter readers of the log (CR 608.2h-style frozen
         // information: the permanent may be gone or changed by the time the log is read).
         val entrySnapshot = captureEntitySnapshots(listOf(entityId), stamped.projectedState, stamped)
-            .first().copy(wasToken = isToken, battlefieldEntryTimestamp = state.timestamp)
+            .first().copy(
+                wasToken = isToken,
+                battlefieldEntryTimestamp = state.timestamp,
+                // Entry filters ask whether the permanent had the keyword as it entered,
+                // including keywords granted by continuous effects at that moment.
+                keywords = stamped.projectedState.getKeywords(entityId)
+            )
         return stamped.updateEntity(controllerId) { container ->
             val existing = container.get<PermanentsEnteredUnderControlThisTurnComponent>()
                 ?: PermanentsEnteredUnderControlThisTurnComponent()

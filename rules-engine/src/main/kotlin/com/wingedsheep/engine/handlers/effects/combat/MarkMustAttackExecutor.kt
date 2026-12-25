@@ -69,6 +69,17 @@ class MarkMustAttackExecutor : EffectExecutor<MarkMustAttackEffect> {
                 duration = Duration.EndOfCombat,
                 context = context
             )
+            MustAttackWindow.ThroughYourNextTurn -> {
+                val player = effect.defender?.let { context.resolvePlayerTarget(it, state) }
+                    ?: return EffectResult.success(state)
+                state.addFloatingEffect(
+                    layer = Layer.ABILITY,
+                    modification = SerializableModification.SetMustAttack(MustAttackDefender.Source, namedPlayer = player),
+                    affectedEntities = setOf(targetId),
+                    duration = Duration.EndOfYourNextTurn,
+                    context = context
+                )
+            }
             MustAttackWindow.ControllersNextTurn -> {
                 val named = effect.defender?.let {
                     resolveDefender(state, it, context) ?: return EffectResult.success(state)

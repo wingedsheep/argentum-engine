@@ -6,6 +6,10 @@
     "enchantment-removal",
     "planeswalker-removal"
   ],
+  "Collision of Realms": [
+    "removal",
+    "creature-removal"
+  ],
   "Decimate": [
     "removal",
     "creature-removal",
@@ -21,6 +25,11 @@
     "creature-removal",
     "artifact-removal",
     "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Myojin of Roaring Blades": [
+    "removal",
+    "creature-removal",
     "planeswalker-removal"
   ],
   "Reality Shift": [

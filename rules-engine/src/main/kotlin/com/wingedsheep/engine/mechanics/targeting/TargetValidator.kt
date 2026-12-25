@@ -283,6 +283,15 @@ class TargetValidator(
                 }
             }
 
+            if (retainedTargetIndices == null) {
+                DynamicTargetCount.objectOf(requirement)?.otherOwnerCondition?.let { condition ->
+                    val owners = OwnerTargetDistribution.eligibleOwners(state, condition, casterId, sourceId, predicateEvaluator)
+                    if (targetsForReq.any { target ->
+                            state.getEntity(target.toEntityId())
+                                ?.get<com.wingedsheep.engine.state.components.identity.OwnerComponent>()?.playerId !in owners
+                        }) return "That owner does not qualify for this target"
+                }
+            }
             if (DynamicTargetCount.objectOf(requirement)?.ownerDistribution != null &&
                 !OwnerTargetDistribution.isSatisfied(state, requirement, targetsForReq.map { it.toEntityId() })) {
                 return "Targets must come from different owner groups"
@@ -781,6 +790,10 @@ class TargetValidator(
         }
 
         if (filter.excludeSelf && sourceId != null && target.cardId == sourceId) {
+            return "Target must be another card"
+        }
+
+        if (filter.excludeTriggeringEntity && target.cardId == targetContext?.triggeringEntityId) {
             return "Target must be another card"
         }
 

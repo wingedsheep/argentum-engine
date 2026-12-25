@@ -130,7 +130,7 @@ private fun Game.departuresAndArrivalsAgree(filter: GameObjectFilter, by: Seat, 
  * doesn't settle them, so they aren't asked of a permanent that left.
  */
 private val notRememberedAfterLeaving = listOf(
-    "Greatest", "Least", "IsAttackingAlone", "IsAttackingAnOpponent", "IsAttackingABattle", "IsAttackingYouOrYourPlaneswalkers",
+    "Greatest", "Least", "IsAttackingAlone", "IsAttackingAnOpponent", "IsAttackingPlayer(", "IsAttackingABattle", "IsAttackingYouOrYourPlaneswalkers",
     "AttackedYouThisTurn", "BlockedOrWasBlockedSinceLastUpkeep", "BlockPaired", "ControllerMeets", "HasAttached", "AttachedTo(",
     "AttachedToCardType", "IsProtectedBy", "IsPaired", "underYourControl=true", "ReceivedCounterThisTurn", "ControlledContinuouslySince",
     "HasManaAbility", "HasActivatedAbilities",

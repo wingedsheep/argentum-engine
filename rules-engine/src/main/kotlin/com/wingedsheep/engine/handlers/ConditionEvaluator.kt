@@ -390,6 +390,7 @@ class ConditionEvaluator(
             is PlayerIs,
             TriggeringSpellCastWithoutPayingMana,
             TriggeringSpellHasSingleTarget,
+            com.wingedsheep.sdk.scripting.conditions.TriggeringCardPlayedWithSourcePermission,
             is TriggeringSpellManaSpentAtLeast,
             VoidCondition,
             is WasCast,
@@ -604,7 +605,11 @@ class ConditionEvaluator(
                 val sourceId = ctx.sourceId
                 val damage = sourceId?.let { state.getEntity(it) }
                     ?.get<com.wingedsheep.engine.state.components.battlefield.DealtDamageToThisGameComponent>()
-                playerId != null && damage != null && when {
+                if (condition.creatureName != null) {
+                    playerId != null && condition.creatureName in state.getEntity(playerId)
+                        ?.get<com.wingedsheep.engine.state.components.player.CombatDamageCreatureNamesComponent>()
+                        ?.names.orEmpty()
+                } else playerId != null && damage != null && when {
                     condition.thisTurnOnly -> damage.dealtDamageToOnTurn(playerId, state.turnNumber, condition.damageType)
                     condition.damageType == com.wingedsheep.sdk.scripting.events.DamageType.Combat ->
                         playerId in damage.lastCombatDamageTurnByRecipient
@@ -748,8 +753,10 @@ class ConditionEvaluator(
             // CR 725.3 / 726.3 — one holder at most; "an opponent" is existential over every opponent.
             is PlayerHasDesignation -> {
                 val holder = when (condition.designation) {
-                    com.wingedsheep.sdk.core.PlayerDesignation.MONARCH -> state.monarch
-                    com.wingedsheep.sdk.core.PlayerDesignation.INITIATIVE -> state.initiative
+                    com.wingedsheep.sdk.core.PlayerDesignation.MONARCH ->
+                        if (condition.atTurnStart) state.monarchAtTurnStart else state.monarch
+                    com.wingedsheep.sdk.core.PlayerDesignation.INITIATIVE ->
+                        if (condition.atTurnStart) state.initiativeAtTurnStart else state.initiative
                 }
                 if (holder == null) false else when (condition.player) {
                     Player.AnOpponent, Player.EachOpponent -> {
@@ -788,7 +795,10 @@ class ConditionEvaluator(
                 evaluatePermanentTypeEnteredBattlefieldThisTurnCtx(state, condition, ctx)
             is PermanentPutIntoZoneFromBattlefieldThisTurn -> {
                 val player = resolvePlayer(state, condition.player, ctx)?.let { state.getEntity(it) }
-                val types = when (condition.toZone) {
+                val types = if (condition.byController) player
+                    ?.get<com.wingedsheep.engine.state.components.player.ControlledCardTypesPutIntoGraveyardThisTurnComponent>()
+                    ?.types.orEmpty()
+                else when (condition.toZone) {
                     Zone.HAND -> player
                         ?.get<com.wingedsheep.engine.state.components.player.CardTypesReturnedToHandFromBattlefieldThisTurnComponent>()
                         ?.types
@@ -921,6 +931,11 @@ class ConditionEvaluator(
                 ifResolution { it.triggerContext?.clashWon == true }
             is TriggeringEntityWasNotPutByThisSource ->
                 ifResolution { evaluateTriggeringEntityWasNotPutByThisSource(state, it) }
+            is com.wingedsheep.sdk.scripting.conditions.TriggeringCardPlayedWithSourcePermission -> ifResolution { context ->
+                context.triggeringEntityId != null && context.sourceId?.let { state.getEntity(it) }
+                    ?.get<com.wingedsheep.engine.state.components.battlefield.CastFromTopOfLibraryUsesThisTurnComponent>()
+                    ?.lastPlayed == context.triggeringEntityId
+            }
             is TriggeringSpellHasSingleTarget -> ifResolution { evaluateTriggeringSpellHasSingleTarget(state, it) }
             is TargetIsPlayer -> ifResolution { evaluateTargetIsPlayer(condition, it) }
             is TargetIsCreatureCard -> ifResolution { evaluateTargetIsCreatureCard(state, condition, it) }
@@ -1864,18 +1879,37 @@ class ConditionEvaluator(
         condition: com.wingedsheep.sdk.scripting.conditions.PlayerAttackedPlayer,
         ctx: ConditionEvaluationContext
     ): Boolean {
-        val attackerId = resolvePlayer(state, condition.attacker, ctx) ?: return false
         val defenderId = resolvePlayer(state, condition.defender, ctx) ?: return false
-        if (condition.lastOwnTurn) {
-            return defenderId in state.getEntity(attackerId)
-                ?.get<com.wingedsheep.engine.state.components.combat.PlayerAttackersLastTurnComponent>()
-                ?.defendingPlayerIds.orEmpty()
+        fun attacked(attackerId: EntityId): Boolean {
+            val player = state.getEntity(attackerId) ?: return false
+            val filter = condition.attackerFilter
+            if (filter != null) {
+                val attacks = if (condition.lastOwnTurn) {
+                    player.get<com.wingedsheep.engine.state.components.combat.PlayerAttackersLastTurnComponent>()
+                        ?.attackersByDefender
+                } else {
+                    player.get<com.wingedsheep.engine.state.components.combat.PlayerAttackedPlayersThisTurnComponent>()
+                        ?.attackersByDefender
+                }
+                val predicateContext = when (ctx) {
+                    is Resolution -> PredicateContext.fromEffectContext(ctx.effectContext)
+                    is Projection -> PredicateContext(controllerId = resolvePlayer(state, Player.You, ctx) ?: attackerId)
+                }
+                return attacks?.get(defenderId).orEmpty().any {
+                    predicates.matchesSnapshot(state, it, filter, predicateContext, zone = com.wingedsheep.sdk.core.Zone.BATTLEFIELD)
+                }
+            }
+            val defenders = if (condition.lastOwnTurn) {
+                player.get<com.wingedsheep.engine.state.components.combat.PlayerAttackersLastTurnComponent>()
+                    ?.defendingPlayerIds
+            } else {
+                player.get<com.wingedsheep.engine.state.components.combat.PlayerAttackedPlayersThisTurnComponent>()
+                    ?.defendingPlayerIds
+            }
+            return defenderId in defenders.orEmpty()
         }
-        val attackedPlayers = state.getEntity(attackerId)
-            ?.get<com.wingedsheep.engine.state.components.combat.PlayerAttackedPlayersThisTurnComponent>()
-            ?.defendingPlayerIds
-            ?: emptySet()
-        return defenderId in attackedPlayers
+        if (condition.attacker == Player.Any) return state.turnOrder.any(::attacked)
+        return attacked(resolvePlayer(state, condition.attacker, ctx) ?: return false)
     }
 
     private fun evaluateCastSpellsThisTurnCtx(
@@ -1987,7 +2021,12 @@ class ConditionEvaluator(
             ?.takeIf { it.entityId == sourceId }
 
     /** How an object was cast: where from (null when not recorded), by whom, and whose card it is. */
-    private data class CastOrigin(val zone: Zone?, val castBy: EntityId?, val ownerId: EntityId?)
+    private data class CastOrigin(
+        val zone: Zone?,
+        val castBy: EntityId?,
+        val ownerId: EntityId?,
+        val castUsing: Keyword? = null
+    )
 
     /** How the source was cast, or null if it wasn't. */
     private fun sourceCastOrigin(state: GameState, ctx: ConditionEvaluationContext): CastOrigin? {
@@ -2014,11 +2053,11 @@ class ConditionEvaluator(
         departed: com.wingedsheep.engine.state.components.stack.EntitySnapshot?
     ): CastOrigin? {
         if (departed != null) {
-            return if (departed.wasCast) CastOrigin(departed.castFromZone, departed.castBy, departed.ownerId) else null
+            return if (departed.wasCast) CastOrigin(departed.castFromZone, departed.castBy, departed.ownerId, departed.castUsing) else null
         }
         val entity = entityId?.let(state::getEntity) ?: return null
         val marker = entity.get<WasCastComponent>() ?: return null
-        return CastOrigin(castFromZoneOf(entity), marker.castBy, entity.get<CardComponent>()?.ownerId)
+        return CastOrigin(castFromZoneOf(entity), marker.castBy, entity.get<CardComponent>()?.ownerId, marker.castUsing)
     }
 
     /** Whether [origin] fits the axes [WasCast] and [TriggeringEntityWasCast] share; null is "wasn't cast". */
@@ -2423,6 +2462,7 @@ class ConditionEvaluator(
     ): Boolean {
         val entityId = context.triggeringEntityId ?: return false
         val origin = permanentCastOrigin(state, entityId, departedTriggeringSnapshot(context, entityId))
+        if (condition.castUsing != null && condition.castUsing != origin?.castUsing) return false
         return castOriginMatches(state, origin, condition.zone, condition.caster, condition.zoneOwner, ctx)
     }
 
@@ -2678,6 +2718,7 @@ class ConditionEvaluator(
         val entity = state.getEntity(triggeringId) ?: return false
         val card = entity.get<CardComponent>() ?: return false
         val triggeringRecord = CastSpellRecord(
+            manaCost = card.manaCost,
             typeLine = card.typeLine,
             // On the stack an {X} counts as its chosen X (CR 202.3e), matching the SpellCastEvent.
             manaValue = ManaValues.of(state, triggeringId, card),

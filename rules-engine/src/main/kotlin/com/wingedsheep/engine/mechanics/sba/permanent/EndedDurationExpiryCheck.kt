@@ -178,12 +178,13 @@ class EndedDurationExpiryCheck : StateBasedActionCheck {
                 grantedActivatedAbilities = state.grantedActivatedAbilities.filterNot(activatedEnded)
             )
         }
-        if (state.grantedStaticAbilities.any { grantConditionFails(state, it.entityId, it.sourceId, it.duration) }) {
-            result = result.copy(
-                grantedStaticAbilities = state.grantedStaticAbilities.filterNot {
-                    grantConditionFails(state, it.entityId, it.sourceId, it.duration)
-                }
-            )
+        val staticEnded = { grant: com.wingedsheep.engine.event.GrantedStaticAbility ->
+            grantConditionFails(state, grant.entityId, grant.sourceId, grant.duration) ||
+                (grant.whileControlledBy != null && grant.entityId in state.getBattlefield() &&
+                    state.projectedState.getController(grant.entityId) != grant.whileControlledBy)
+        }
+        if (state.grantedStaticAbilities.any(staticEnded)) {
+            result = result.copy(grantedStaticAbilities = state.grantedStaticAbilities.filterNot(staticEnded))
         }
         if (state.grantedTriggeredAbilities.any { grantConditionFails(state, it.entityId, it.sourceId, it.duration) }) {
             result = result.copy(

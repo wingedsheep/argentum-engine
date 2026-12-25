@@ -494,8 +494,8 @@ data class TapForPowerCreatureData(
      */
     val power: Int,
     /**
-     * Whether this creature could legally be declared as an attacker in the current state — the
-     * per-creature attack restrictions of CR 508.1a evaluated by
+     * Whether this creature has a legal defender it could attack in the current state, under
+     * the individual attack restrictions of CR 508.1 evaluated by
      * [com.wingedsheep.engine.mechanics.combat.rules.AttackAvailability]. Tapping a creature to pay
      * a Crew / Saddle / Teamwork cost takes it out of combat (CR 508.1a: an attacker must be
      * untapped), so the client sorts its auto-pick to spend the creatures that weren't going to
@@ -677,6 +677,8 @@ data class AdditionalCostData(
      * remove across all matching permanents.
      */
     val distributedCounterRemovalTotal: Int = 0,
+    /** All counter kinds in this payment must come from the same object. */
+    val counterRemovalSingleObject: Boolean = false,
 
     /**
      * Combined battlefield + graveyard candidate pool for an [AbilityCost.Craft] sub-cost

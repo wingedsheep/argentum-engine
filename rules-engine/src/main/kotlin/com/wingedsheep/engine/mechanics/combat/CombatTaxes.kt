@@ -54,8 +54,22 @@ object CombatTaxes {
         attackers: Map<EntityId, EntityId>,
         projected: ProjectedState,
         predicateEvaluator: PredicateEvaluator
-    ): ManaCost {
-        if (attackers.isEmpty()) return ManaCost.ZERO
+    ): ManaCost = attackCosts(state, cardRegistry, attackers, projected, predicateEvaluator).mana
+
+    data class AttackCosts(val mana: ManaCost, val life: Map<EntityId, Int>) {
+        fun isEmpty(): Boolean = mana.isEmpty() && life.isEmpty()
+    }
+
+    /** Mana and life charged for the same declaration, by defender and protected planeswalker. */
+    fun attackCosts(
+        state: GameState,
+        cardRegistry: CardRegistry,
+        attackers: Map<EntityId, EntityId>,
+        projected: ProjectedState,
+        predicateEvaluator: PredicateEvaluator
+    ): AttackCosts {
+        if (attackers.isEmpty()) return AttackCosts(ManaCost.ZERO, emptyMap())
+        val life = mutableMapOf<EntityId, Int>()
         // Per taxing player: attackers aimed at them directly, and attackers aimed at a planeswalker
         // they control. Battles fall in neither bucket.
         val attackersAtPlayer = mutableMapOf<EntityId, Int>()
@@ -71,20 +85,28 @@ object CombatTaxes {
 
         // One tax ability held on behalf of [you], the player it protects, with [holder] as its source.
         fun taxFrom(ability: AttackTax, holder: EntityId, you: EntityId): ManaCost {
-            val attackerCount = (attackersAtPlayer[you] ?: 0) +
+            val attackerCount = (if (ability.coversPlayer) attackersAtPlayer[you] ?: 0 else 0) +
                 if (ability.coversPlaneswalkers) attackersAtPlaneswalkers[you] ?: 0 else 0
             if (attackerCount == 0) return ManaCost.ZERO
+            fun appliesTo(defender: EntityId) = (ability.coversPlayer && defender == you) ||
+                (ability.coversPlaneswalkers && projected.isPlaneswalker(defender) && projected.getController(defender) == you)
             val ctx = EffectContext(sourceId = holder, controllerId = you)
             // Gate on the source's state (e.g. Archangel of Tithes — only while untapped).
             val condition = ability.condition
             if (condition != null && !predicateEvaluator.conditions.evaluate(state, condition, ctx)) return ManaCost.ZERO
+            if (ability.lifePerAttacker > 0) {
+                for ((attacker, defender) in attackers) {
+                    if (!appliesTo(defender)) continue
+                    val payer = projected.getController(attacker) ?: continue
+                    life[payer] = (life[payer] ?: 0) + ability.lifePerAttacker
+                }
+            }
             // A variable price can read the particular attacker (e.g. its counters).
             val amount = ability.amountPerAttacker
             val generic = if (amount is com.wingedsheep.sdk.scripting.values.DynamicAmount.Fixed) {
                 maxOf(0, predicateEvaluator.amounts.evaluate(state, amount, ctx, projected)) * attackerCount
             } else attackers.entries.sumOf { (attacker, defender) ->
-                if (defender != you && !(ability.coversPlaneswalkers && projected.isPlaneswalker(defender) &&
-                        projected.getController(defender) == you)) return@sumOf 0
+                if (!appliesTo(defender)) return@sumOf 0
                 val binding = com.wingedsheep.engine.handlers.CapturedObjectBinding(attacker, state.objectRef(attacker))
                 val bound = ctx.copy(objectReferences = ctx.objectReferences.copy(iteration = binding))
                 maxOf(0, predicateEvaluator.amounts.evaluate(state, amount, bound, projected))
@@ -122,10 +144,10 @@ object CombatTaxes {
             totalTax += taxFrom(ability, holder, you)
         }
 
-        return totalTax + genericCost(
+        return AttackCosts(totalTax + genericCost(
             perCreatureTax(state, attackers.keys, projected) +
                 selfTax(state, cardRegistry, attackers.keys, projected, taxingBlockers = false, predicateEvaluator = predicateEvaluator)
-        )
+        ), life)
     }
 
     /**

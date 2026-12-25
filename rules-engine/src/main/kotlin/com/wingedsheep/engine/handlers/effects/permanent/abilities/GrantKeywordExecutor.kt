@@ -76,7 +76,11 @@ class GrantKeywordExecutor : EffectExecutor<GrantKeywordEffect> {
         val granted = if (effect.keyword == com.wingedsheep.sdk.core.Keyword.PROTECTION_FROM_EACH_OPPONENT.name) {
             state.getOpponents(context.controllerId).map(com.wingedsheep.engine.mechanics.targeting.ControllerProtection::keywordFor)
         } else listOf(effect.keyword)
-        val newState = granted.fold(state) { current, keyword -> current.addFloatingEffect(
+        val newState = if (effect.perpetual) {
+            // Alter the card itself so the grant survives the removal of floating effects on a move.
+            val keyword = com.wingedsheep.sdk.core.Keyword.valueOf(effect.keyword)
+            state.updateEntity(targetId) { it.with(cardComponent.copy(baseKeywords = cardComponent.baseKeywords + keyword)) }
+        } else granted.fold(state) { current, keyword -> current.addFloatingEffect(
             layer = Layer.ABILITY,
             modification = if (isEvasionRule) SerializableModification.SetCantBeBlocked
                 else SerializableModification.GrantKeyword(keyword),

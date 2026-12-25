@@ -6,10 +6,12 @@ import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.Outcome
 import com.wingedsheep.engine.event.TriggerContext
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
 import com.wingedsheep.engine.handlers.PipelineState
 import com.wingedsheep.engine.handlers.effects.EnteringAttackChoice
 import com.wingedsheep.engine.handlers.effects.TurnedFaceUpChoice
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.ObjectRef
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ExileCounteredSpellInstead
@@ -93,6 +95,9 @@ data class PendingReplacementRider(
     val heldTurnUp: com.wingedsheep.engine.core.TurnFaceUpEvent? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val asEnters: Boolean = false,
+    /** The attachment making a choice as it moves. Keep its identity across decision pauses. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val asAttachedSource: ObjectRef? = null,
 ) {
     init {
         require(listOf(effect != null, chooseEnteringAttackTarget, turnedFaceUpChoice != null).count { it } == 1) {
@@ -162,6 +167,12 @@ object ReplacementRiders {
         val aligned = liveTargets(state, rider)
         return EffectContext(
             sourceId = rider.hostId,
+            objectReferences = ObjectReferenceEnvironment(
+                captured = rider.asAttachedSource != null,
+                origin = rider.asAttachedSource,
+                source = rider.asAttachedSource,
+                triggering = rider.asAttachedSource?.let { state.objectRef(rider.subjectId) }
+            ),
             controllerId = rider.controllerId,
             sourceReferenceLost = rider.sourceDeclined,
             triggeringEntityId = rider.subjectId.takeUnless { subjectIsPlayer },

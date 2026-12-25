@@ -42,7 +42,8 @@ data class CantAttack(
  * control for as long as it has a vow counter on it" grants `CantAttackYou(coversPlaneswalkers =
  * true)` to each chosen creature with `Duration.WhileAffectedHasCounter(CounterType.VOW)`.
  *
- * Attacking a battle is never restricted — no printed wording names battles.
+ * [coversBattles] extends it to battles you control: "can't attack you or a permanent you control"
+ * (Immortal Obligation).
  */
 @SerialName("CantAttackYou")
 @Serializable
@@ -52,18 +53,35 @@ data class CantAttackYou(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val protectedPlayer: Player = Player.You,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val previouslyAttackedThisTurn: Boolean = false,
+    /** Restrict attacks only against matching planeswalkers of the protected player (not that player). */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val planeswalkersOnly: GameObjectFilter? = null,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val coversBattles: Boolean = false,
 ) : StaticAbility {
     init {
         require(protectedPlayer == Player.You || protectedPlayer == Player.OwnerOfSource)
     }
     override val description: String =
-        if (protectedPlayer == Player.OwnerOfSource)
+        if (planeswalkersOnly != null)
+            "${filter.description} can't attack ${planeswalkersOnly.description} you control"
+        else if (previouslyAttackedThisTurn)
+            "${filter.description} can't attack a player it has already attacked this turn"
+        else if (protectedPlayer == Player.OwnerOfSource)
             "${filter.description} can't attack its owner" +
                 if (coversPlaneswalkers) " or planeswalkers its owner controls" else ""
         else "${filter.description} can't attack you${if (coversPlaneswalkers) " or planeswalkers you control" else ""}"
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newDefenders = planeswalkersOnly?.applyTextReplacement(replacer)
+        return if (newFilter !== filter || newDefenders !== planeswalkersOnly)
+            copy(filter = newFilter, planeswalkersOnly = newDefenders)
+        else this
     }
 }
 
@@ -114,6 +132,12 @@ enum class MustAttackDefender(
 ) {
     /** "attacks each combat if able" — any player, planeswalker or battle obeys it. */
     Any(""),
+
+    /**
+     * "attacks **an opponent with the most life among your opponents** each combat if able"
+     * (Galactus, Devourer of Worlds): compared as attackers are declared, and a tied opponent will do.
+     */
+    OpponentWithMostLife(" an opponent with the most life among your opponents"),
 
     /**
      * "attacks **a player** each combat if able" (Nahiri, the Unforgiving): attacking a
@@ -714,20 +738,32 @@ data class AttackTax(
     val condition: Condition? = null,
     val coversPlaneswalkers: Boolean = false,
     val manaPerAttacker: ManaCost = ManaCost.ZERO,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val lifePerAttacker: Int = 0,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val coversPlayer: Boolean = true,
 ) : StaticAbility {
     init {
         require(manaPerAttacker.genericAmount == 0) { "AttackTax's generic part goes in amountPerAttacker, not manaPerAttacker" }
+        require(lifePerAttacker >= 0)
     }
 
     override val description: String = buildString {
         if (condition != null) append("As long as ${condition.description}, ")
-        append("creatures can't attack you")
-        if (coversPlaneswalkers) append(" or planeswalkers you control")
-        val price = when {
+        append("creatures can't attack ")
+        if (coversPlayer) append("you")
+        if (coversPlaneswalkers) append(if (coversPlayer) " or planeswalkers you control" else "planeswalkers you control")
+        val manaPrice = when {
+            lifePerAttacker > 0 && manaPerAttacker.isEmpty() && amountPerAttacker == DynamicAmount.Fixed(0) -> ""
             manaPerAttacker.isEmpty() -> "{${amountPerAttacker.description}}"
             amountPerAttacker == DynamicAmount.Fixed(0) -> manaPerAttacker.toString()
             else -> "{${amountPerAttacker.description}}$manaPerAttacker"
         }
+        val price = listOfNotNull(
+            manaPrice.ifEmpty { null }, if (lifePerAttacker > 0) "$lifePerAttacker life" else null
+        ).joinToString(" and ")
         append(" unless their controller pays $price for each ")
         append(if (coversPlaneswalkers) "of those creatures" else "creature they control that's attacking you")
     }
@@ -944,8 +980,14 @@ data class CantBeAttackedBy(
  */
 @SerialName("OpponentsMustAttackYou")
 @Serializable
-data object OpponentsMustAttackYou : StaticAbility {
-    override val description: String =
+data class OpponentsMustAttackYou(
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val anyDefender: Boolean = false,
+) : StaticAbility {
+    override val description: String = if (anyDefender)
+        "Each opponent must attack with at least one creature each combat if able"
+    else
         "Each opponent must attack you or a planeswalker you control with at least one creature each combat if able"
 }
 
@@ -1070,7 +1112,8 @@ data class BlockerCountLimit(
 @SerialName("CanAttackAsThoughHasty")
 @Serializable
 data class CanAttackAsThoughHasty(
-    val filter: GroupFilter = GroupFilter.source()
+    val filter: GroupFilter = GroupFilter.source(),
+    val defendingPlayers: com.wingedsheep.sdk.scripting.references.Player = com.wingedsheep.sdk.scripting.references.Player.Each,
 ) : StaticAbility {
     override val description: String = "${filter.description} can attack as though they had haste"
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {

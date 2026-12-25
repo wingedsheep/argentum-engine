@@ -262,6 +262,12 @@ export function CardSelectionDecision({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [decision.maxTotalPower, decision.minTotalPower, selectedCards, decision.cardInfo, gameState?.cards])
 
+  const selectedTypeCount = decision.minDistinctCardTypes == null
+    ? 0
+    : new Set(selectedCards.flatMap(cardTypesFor)).size
+  const meetsTypeFloor = decision.minDistinctCardTypes == null ||
+    selectedCards.length === 0 || selectedTypeCount >= decision.minDistinctCardTypes
+
   const meetsPowerFloor =
     decision.minTotalPower == null ||
     selectedCards.length === 0 ||
@@ -315,6 +321,7 @@ export function CardSelectionDecision({
     decision.onePerCardType || decision.onePerCardName || decision.onePerColor ||
     decision.onePerBasicLandType || decision.onePerPower || decision.onePerManaValue ||
     decision.maxTotalManaValue != null || decision.maxTotalPower != null || decision.minTotalPower != null ||
+    decision.minDistinctCardTypes != null ||
     decision.selectionGroups != null
 
   const toggleCard = (cardId: EntityId) => {
@@ -479,6 +486,13 @@ export function CardSelectionDecision({
         </div>
       )}
 
+      {decision.minDistinctCardTypes != null && (
+        <div style={{ margin: '0 0 8px', fontSize: 12 }}>
+          Card types: {selectedTypeCount} / {decision.minDistinctCardTypes}
+          {!meetsTypeFloor && ' (need more)'}
+        </div>
+      )}
+
       {decision.minTotalPower != null && (
         <div style={{ margin: '0 0 8px', fontSize: 12 }}>
           Total power: {totalPowerSelected} / {decision.minTotalPower}
@@ -582,7 +596,7 @@ export function CardSelectionDecision({
         </button>
         <button
           onClick={handleConfirm}
-          disabled={!canConfirm || !meetsManaValueFloor || !meetsPowerFloor}
+          disabled={!canConfirm || !meetsManaValueFloor || !meetsPowerFloor || !meetsTypeFloor}
           className={styles.confirmButton}
         >
           {decision.minSelections === 0 && selectedCards.length === 0

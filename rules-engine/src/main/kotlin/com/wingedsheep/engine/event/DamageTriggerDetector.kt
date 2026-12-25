@@ -284,7 +284,7 @@ class DamageTriggerDetector(
             for (ability in entry.abilities) {
                 val trigger = ability.trigger
                 if (trigger is EventPattern.DealsDamageEvent &&
-                    trigger.recipient == Recipient.You &&
+                    trigger.recipient == Recipient.You && !trigger.batch &&
                     observes(ability, event, entry.entityId) &&
                     matcher.matchesDamageType(trigger.damageType, event) &&
                     matcher.matchesDamageSourceFilter(
@@ -480,17 +480,27 @@ class DamageTriggerDetector(
                 if (trigger !is EventPattern.DealsDamageEvent || !trigger.batch) continue
                 if (!isGeneralDamageObserver(ability)) continue
 
-                val firstMatching = damageEvents.firstOrNull { event ->
+                val matching = damageEvents.filter { event ->
                     observes(ability, event, entry.entityId) && matcher.matchesDealsDamageTrigger(trigger, event, state, entry.controllerId, entry.entityId)
                 }
-                if (firstMatching != null) {
+                val batches = if (trigger.perSource) matching.groupBy { it.sourceId }.values else listOf(matching)
+                for (batch in batches) {
+                    val firstMatching = batch.firstOrNull() ?: continue
+                    val players = batch.filter { it.targetIsPlayer }.map { it.targetId }.distinct()
+                    // "Those creatures" refers to the sources at damage time, even if they
+                    // stop being creatures. Capture battlefield visits so a blink breaks the link.
+                    val sources = batch.mapNotNull { it.sourceId }.distinct()
                     triggers.add(
                         PendingTrigger(
                             ability = ability,
                             sourceId = entry.entityId,
                             sourceName = entry.cardComponent.name,
                             controllerId = entry.controllerId,
-                            triggerContext = TriggerContext.fromEvent(firstMatching)
+                            triggerContext = TriggerContext.fromEvent(firstMatching).copy(
+                                damagedPlayerIds = players,
+                                capturedEntityIds = sources,
+                                capturedObjects = sources.mapNotNull { state.objectRef(it) }
+                            )
                         )
                     )
                 }
@@ -542,11 +552,12 @@ internal fun observes(ability: TriggeredAbility, event: DamageDealtEvent, source
 internal enum class DamageObserverBucket { ToYou, SubtypeToPlayer, General }
 
 /**
- * Every "… deals damage to you" observer goes to the damage-to-you bucket, with or without a
+ * Every single-source "… deals damage to you" observer goes to the damage-to-you bucket, with or without a
  * sourceFilter, and only there: that path binds the damage *source* as the triggering entity
  * ("…exile it", Farsight Mask), and routing it to the general observers as well would fire it twice.
  */
 internal fun damageObserverBucket(trigger: EventPattern.DealsDamageEvent): DamageObserverBucket {
+    if (trigger.batch) return DamageObserverBucket.General
     if (trigger.recipient == Recipient.You) return DamageObserverBucket.ToYou
     val filter = trigger.sourceFilter
     val subtypeCombatToPlayer = trigger.damageType == DamageType.Combat &&

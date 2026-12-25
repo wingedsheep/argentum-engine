@@ -19,7 +19,6 @@ object RealityFractureCommanderSet : MtgSet {
     override val displayName = "Reality Fracture Commander"
     override val releaseDate = "2026-10-02"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

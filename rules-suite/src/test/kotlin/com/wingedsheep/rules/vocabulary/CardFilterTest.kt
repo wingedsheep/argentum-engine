@@ -176,6 +176,9 @@ class CardFilterTest : RulesTest({
         describes("sharing a subtype with each group", Is.HasSubtypeInEachStoredGroup("groups"), "elf", "rite") {
             copy(pipeline = PipelineState(storedSubtypeGroups = mapOf("groups" to listOf(setOf("Elf"), setOf("Elf", "Bear")))))
         }
+        describes("sharing a subtype with any group", Is.HasSubtypeInEachStoredGroup("groups", anyGroup = true), "bear", "elf", "rite") {
+            copy(pipeline = PipelineState(storedSubtypeGroups = mapOf("groups" to listOf(setOf("Elf"), setOf("Bear")))))
+        }
         describes("neither", Is.And(listOf(Is.IsCreature, Is.Not(Is.IsArtifact))), "bear", "elf")
         describes("either", Is.Or(listOf(Is.IsInstant, Is.IsSorcery)), "shock", "rite")
         fact("originally printed in a set") {

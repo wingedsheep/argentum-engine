@@ -63,6 +63,18 @@ function combat(overrides: Record<string, unknown>) {
 }
 
 describe('selectCardInteraction', () => {
+  it('locks other counter sources while allowing another kind on the same permanent', () => {
+    const state = store({
+      counterDistributionState: {
+        actionInfo: { additionalCostInfo: { counterRemovalSingleObject: true } },
+        creatures: [{ entityId: id('golem') }, { entityId: id('vision') }],
+        distribution: { golem: { time: 0, charge: 1 }, vision: { time: 0 } },
+      },
+    })
+    expect(selectCardInteraction(state, input('golem')).counterDistFull).toBe(false)
+    expect(selectCardInteraction(state, input('vision')).counterDistFull).toBe(true)
+  })
+
   it('reports a counter removal as full only for a candidate of a fixed total that is allocated', () => {
     const dist = (n: number, requiredTotal?: number) => store({
       counterDistributionState: {

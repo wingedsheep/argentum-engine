@@ -249,12 +249,12 @@ fun ProtectionScope.protectionDescription(): String = when (this) {
  *   creature *both*.
  * - [Keyword.HEXPROOF] — the "hexproof from [quality]" variants (CR 702.11d). "… gains hexproof if
  *   you control a creature with hexproof" (Majestic Myriarch, Odric, Lunarch Marshal): per their
- *   rulings, a creature with hexproof from white passes on that specific variant. Plain hexproof is
- *   not a variant — grant it with `GrantKeyword(Keyword.HEXPROOF)` behind
- *   `Conditions.ControlCreatureWithKeyword`.
+ *   rulings, a creature with hexproof from white passes on that specific variant. This effect also
+ *   shares plain hexproof when a group member has it. Checking for any creature with hexproof
+ *   would include qualified variants and incorrectly grant unrestricted hexproof.
  *
  * The executor reads each [group] member's projected keyword strings for the family
- * (`PROTECTION_FROM_…`, `HEXPROOF_FROM_…`) once, at resolution, and grants every distinct one as an
+ * (`PROTECTION_FROM_…`, `HEXPROOF`, `HEXPROOF_FROM_…`) once, at resolution, and grants every distinct one as an
  * ordinary keyword grant for [duration], so the gained variants outlast the creature that supplied
  * them. Fan it over a group with
  * `Effects.ForEachInGroup(group, Effects.GrantKeywordVariantsSharedByGroup(keyword, group, IterationEntity))`.

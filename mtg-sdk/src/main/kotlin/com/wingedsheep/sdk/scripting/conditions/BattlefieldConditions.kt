@@ -1,6 +1,7 @@
 package com.wingedsheep.sdk.scripting.conditions
 
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.core.Subtype
@@ -80,13 +81,20 @@ data object TriggeringEntityWasHistoric : Condition {
 data class TriggeringEntityWasCast(
     val zone: Zone? = null,
     val caster: Player? = null,
-    val zoneOwner: Player? = null
+    val zoneOwner: Player? = null,
+    /** Require payment of this keyword's alternative cost, whether printed or granted. */
+    val castUsing: Keyword? = null
 ) : Condition {
     init {
+        require(castUsing == null || castUsing in setOf(Keyword.EMERGE, Keyword.DASH, Keyword.BLITZ))
         require(zoneOwner == null || zone?.hasOwner == true) { "zoneOwner needs a zone each player has their own of" }
     }
 
-    override val description: String = "if " + describeCast("it", zone, caster, zoneOwner)
+    override val description: String = when {
+        castUsing == Keyword.EMERGE && zone == null && caster == null -> "if it emerged"
+        else -> "if " + describeCast("it", zone, caster, zoneOwner) +
+            (castUsing?.let { " using ${it.displayName.lowercase()}" } ?: "")
+    }
 }
 
 /**
@@ -253,6 +261,16 @@ data class TriggeringEntityWas(val filter: GameObjectFilter) : Condition {
 @Serializable
 data object TriggeringSpellHasSingleTarget : Condition {
     override val description: String = "with a single target"
+}
+
+/**
+ * "When you do", for a source whose own once-each-turn permission lets you play a card: the triggering
+ * card is the one just played with that permission, not one played some other way (The Fourth Doctor).
+ */
+@SerialName("TriggeringCardPlayedWithSourcePermission")
+@Serializable
+data object TriggeringCardPlayedWithSourcePermission : Condition {
+    override val description: String = "if you played it this way"
 }
 
 /**

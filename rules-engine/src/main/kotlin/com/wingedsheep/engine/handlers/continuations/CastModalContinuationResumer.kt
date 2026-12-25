@@ -2,6 +2,15 @@ package com.wingedsheep.engine.handlers.continuations
 
 import com.wingedsheep.engine.core.CancelDecisionResponse
 import com.wingedsheep.engine.core.CardsSelectedResponse
+import com.wingedsheep.engine.core.CastAssistContinuation
+import com.wingedsheep.engine.core.ChooseOptionDecision
+import com.wingedsheep.engine.core.DecisionContext
+import com.wingedsheep.engine.core.DecisionPhase
+import com.wingedsheep.engine.core.suspendForDecision
+import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.costs.CostAtom
+import com.wingedsheep.sdk.scripting.costs.PayCost
 import com.wingedsheep.engine.core.CastGiftRecipientContinuation
 import com.wingedsheep.engine.core.CastModalModeSelectionContinuation
 import com.wingedsheep.engine.core.CastModalTargetSelectionContinuation
@@ -11,6 +20,7 @@ import com.wingedsheep.engine.core.EngineServices
 import com.wingedsheep.engine.core.ExecutionResult
 import com.wingedsheep.engine.core.OptionChosenResponse
 import com.wingedsheep.engine.core.TargetsResponse
+import com.wingedsheep.engine.handlers.actions.spell.Assist
 import com.wingedsheep.engine.handlers.actions.spell.CastSpellHandler
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -38,6 +48,7 @@ class CastModalContinuationResumer(
     private val castSpellHandler: CastSpellHandler get() = services.castSpellHandler
 
     override fun resumers(): List<ContinuationResumer<*>> = listOf(
+        resumer(CastAssistContinuation::class, ::resumeAssist),
         resumer(CastGiftRecipientContinuation::class, ::resumeGiftRecipient),
         resumer(CastModalModeSelectionContinuation::class, ::resumeCastModalModeSelection),
         resumer(CastModalTargetSelectionContinuation::class, ::resumeCastModalTargetSelection),
@@ -92,6 +103,49 @@ class CastModalContinuationResumer(
             ?: return ExecutionResult.error(state, "Expected a damage division")
         return finishCast(state, checkForMore) {
             castSpellHandler.execute(state.withPriority(action.playerId), action.copy(damageDistribution = split))
+        }
+    }
+
+    private fun resumeAssist(
+        state: GameState,
+        frame: CastAssistContinuation,
+        response: DecisionResponse,
+        checkForMore: CheckForMore,
+    ): ExecutionResult {
+        val action = frame.action
+        val caster = action.playerId
+        val helper = frame.helper
+        if (helper == null && response is CancelDecisionResponse) {
+            return finishCast(state, checkForMore) { ExecutionResult.success(state.withPriority(caster)) }
+        }
+        val index = (response as? OptionChosenResponse)?.optionIndex
+            ?: return ExecutionResult.error(state, "Invalid assist choice")
+        if (index == 0) return finishCast(state, checkForMore) {
+            val result = castSpellHandler.resumeAssist(state, frame, null)
+            if (result.error == null) result else ExecutionResult.success(state.withPriority(caster))
+        }
+        fun cost(n: Int) = PayCost.Atom(CostAtom.Mana(ManaCost.parse("{$n}")))
+        if (helper == null) {
+            val chosen = frame.candidates.getOrNull(index - 1)
+                ?: return ExecutionResult.error(state, "Invalid assist player")
+            val limit = minOf(frame.cost.genericAmount, services.manaSolver.getAvailableManaCount(state, chosen))
+            val amounts = (1..limit).filter { services.costPaymentService.canAfford(state, chosen, cost(it), action.cardId) }
+            return state.withPriority(chosen).suspendForDecision(
+                question = { id -> ChooseOptionDecision(
+                    id = id, playerId = chosen, prompt = "Help pay for ${frame.sourceName}?",
+                    context = DecisionContext(action.cardId, frame.sourceName, DecisionPhase.CASTING),
+                    options = listOf("Decline") + amounts.map { "Pay {$it}" }
+                ) },
+                answer = frame.copy(helper = chosen, amounts = amounts)
+            )
+        }
+        val amount = frame.amounts.getOrNull(index - 1) ?: return ExecutionResult.error(state, "Invalid assist amount")
+        return finishCast(state, checkForMore) {
+            val result = castSpellHandler.resumeAssist(
+                state, frame, assistPayment(services, Assist.Share(helper, amount), action.cardId)
+            )
+            // An announcement that still cannot be completed is undone.
+            if (result.error != null) ExecutionResult.success(state.withPriority(caster)) else result
         }
     }
 
@@ -288,4 +342,15 @@ class CastModalContinuationResumer(
             currentOrdinal = nextOrdinal
         ) }
     }
+}
+
+/** Charges [share] to the player who agreed to it, when the spell [spellId] is paid for. */
+internal fun assistPayment(
+    services: EngineServices,
+    share: Assist.Share,
+    spellId: EntityId,
+) = CastSpellHandler.AssistPayment(share) { state ->
+    val paid = services.costPaymentService.performPayment(state, share.helper, share.cost, spellId, emptyMap())
+    if (paid.success) ExecutionResult.success(paid.state, paid.events)
+    else ExecutionResult.error(state, "Unable to pay for assist")
 }

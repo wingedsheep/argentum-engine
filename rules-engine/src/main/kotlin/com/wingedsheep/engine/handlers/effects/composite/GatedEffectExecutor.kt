@@ -433,7 +433,7 @@ class GatedEffectExecutor(
             predicateEvaluator = predicateEvaluator
         ).filterNot {
             (cost.excludeSource && it == context.sourceId) ||
-                !com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeSacrificed(state, it)
+                !com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeSacrificed(state, it, context)
         }
 
     /**
@@ -601,6 +601,11 @@ class GatedEffectExecutor(
         if (!gate.spend) {
             return effectExecutor(state, effect.then, context)
         }
+        // A mana grant for zero never produces mana, so it leaves a later main phase eligible.
+        val mana = effect.then as? com.wingedsheep.sdk.scripting.effects.AddManaOfChoiceEffect
+        if (mana != null && dynamicAmountEvaluator.evaluate(state, mana.amount, context) <= 0) {
+            return EffectResult.success(state)
+        }
 
         val stamped = if (sourceId != null && state.getEntity(sourceId) != null) {
             state.updateEntity(sourceId) { container ->
@@ -637,7 +642,7 @@ class GatedEffectExecutor(
             ?: context.controllerId
 
         if (!gate.additionalManaCost.isEmpty() && !manaSolver.canPay(
-                state, playerId, gate.additionalManaCost, allowPhyrexianLife = false,
+                state, playerId, gate.additionalManaCost.withXAs(0), allowPhyrexianLife = false,
                 spellContext = SpellPaymentContext.forResolutionXCost(gate.additionalManaCost),
             )) {
             return effect.otherwise
@@ -1119,6 +1124,17 @@ class GatedEffectExecutor(
             priorEvents: List<GameEvent>
         ): Boolean = when (criterion) {
             is SuccessCriterion.Always -> true
+            is SuccessCriterion.Performed -> priorEvents.any { event ->
+                when (criterion.action) {
+                    SuccessCriterion.Action.DREW_CARD -> event is CardsDrawnEvent && event.count > 0
+                    SuccessCriterion.Action.COUNTERED_ABILITY -> event is AbilityCounteredEvent
+                    SuccessCriterion.Action.FOUGHT -> event is CreatureFoughtEvent
+                    SuccessCriterion.Action.DESTROYED -> event is ZoneChangeEvent && event.isBattlefieldDeparture
+                    SuccessCriterion.Action.EXILED -> event is ZoneChangeEvent && event.toZone == Zone.EXILE
+                    SuccessCriterion.Action.RETURNED_TO_HAND -> event is ZoneChangeEvent && event.toZone == Zone.HAND
+                    SuccessCriterion.Action.MOVED_TO_LIBRARY -> event is ZoneChangeEvent && event.toZone == Zone.LIBRARY
+                }
+            }
             is SuccessCriterion.Auto -> evaluateAuto(state, snapshot)
             is SuccessCriterion.CollectionNonEmpty ->
                 (effectContext.pipeline.storedCollections[criterion.name]?.size ?: 0) >= criterion.min

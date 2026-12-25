@@ -276,6 +276,15 @@ class CharacteristicStaticsTest : RulesTest({
             val bear = you.controls(having(PreventEnchantment()))
             illegal { you.casts(aura(), bear) }
         }
+        rule("702.16b", "protection from the mana value of each artifact you control") {
+            you.controls(static(GrantProtectionFromControlledColors(qualities = ProtectionQualities.ARTIFACT_MANA_VALUES, filter = Group(Filter.Artifact.youControl()))))
+            val relic = you.controls(artifact("{2}"))
+            fun tapSpell(cost: String) = targeting(TargetFilter.Permanent, cost) { Effects.Tap(it) }
+            safeFrom(tapSpell("{2}"), relic)
+            legal { opponent.casts(tapSpell("{1}"), relic) }
+            you.controls(artifact("{1}"))
+            safeFrom(tapSpell("{1}"), relic)
+        }
     }
 
     section("Control and prohibitions") {

@@ -787,19 +787,28 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
      * any modification, counter or switch (7c–7e): a 1/1 with two +1/+1 counters and an anthem
      * still has base power 1, while a 3/3 turned into a 1/1 by a set-P/T effect has base power 1
      * too. Off the battlefield (no projection) it reads the printed power. An object with no
-     * power never matches.
+     * power never matches. [comparison] is [ComparisonOperator.LTE] for "base power 1 or less"
+     * (Angelic Aberration).
      */
     @SerialName("BasePowerEquals")
     @Serializable
-    data class BasePowerEquals(val value: Int) : CardPredicate {
-        override val description: String = "with base power $value"
+    data class BasePowerEquals(
+        val value: Int,
+        val comparison: ComparisonOperator = ComparisonOperator.EQ
+    ) : CardPredicate {
+        fun matches(actual: Int?): Boolean = actual != null && comparison.holds(actual, value)
+        override val description: String = "with base power ${comparison.phraseFor(value)}"
     }
 
     /** The toughness sibling of [BasePowerEquals] — "base toughness 1" (Sword of the Squeak). */
     @SerialName("BaseToughnessEquals")
     @Serializable
-    data class BaseToughnessEquals(val value: Int) : CardPredicate {
-        override val description: String = "with base toughness $value"
+    data class BaseToughnessEquals(
+        val value: Int,
+        val comparison: ComparisonOperator = ComparisonOperator.EQ
+    ) : CardPredicate {
+        fun matches(actual: Int?): Boolean = actual != null && comparison.holds(actual, value)
+        override val description: String = "with base toughness ${comparison.phraseFor(value)}"
     }
 
     @SerialName("PowerAtMost")
@@ -1005,8 +1014,13 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
      */
     @SerialName("HasSubtypeInEachStoredGroup")
     @Serializable
-    data class HasSubtypeInEachStoredGroup(val groupName: String) : CardPredicate {
-        override val description: String = "that shares a creature type with each of them"
+    data class HasSubtypeInEachStoredGroup(
+        val groupName: String,
+        /** One group is enough: "shares a creature type with **a** creature that convoked this spell". */
+        val anyGroup: Boolean = false
+    ) : CardPredicate {
+        override val description: String =
+            if (anyGroup) "that shares a creature type with one of them" else "that shares a creature type with each of them"
     }
 
     // =============================================================================

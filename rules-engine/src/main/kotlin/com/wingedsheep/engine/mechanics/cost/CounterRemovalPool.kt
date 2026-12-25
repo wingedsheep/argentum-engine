@@ -54,6 +54,12 @@ internal object CounterRemovalPool {
         atom: CostAtom.RemoveCounters,
         sourceId: EntityId?,
         predicateEvaluator: PredicateEvaluator,
-    ): Int = members(state, payerId, atom, sourceId, predicateEvaluator)
-        .sumOf { countersOn(state, it, atom.counterType) }
+    ): Int {
+        val pool = members(state, payerId, atom, sourceId, predicateEvaluator)
+        fun count(id: EntityId): Int =
+            if (atom.allowedTypes.isEmpty()) countersOn(state, id, atom.counterType)
+            else atom.allowedTypes.sumOf { countersOn(state, id, it) }
+
+        return if (atom.singleObject) pool.maxOfOrNull(::count) ?: 0 else pool.sumOf(::count)
+    }
 }

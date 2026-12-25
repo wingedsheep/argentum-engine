@@ -560,6 +560,14 @@ object PermanentEntryReplacements {
         )
     }
 
+    /** Preserve the existing single-object representation when exactly one permanent was chosen. */
+    internal fun permanentChoice(state: GameState, selected: List<EntityId>): ChoiceValue =
+        if (selected.size == 1) {
+            ChoiceValue.EntityChoice(selected.single(), state.objectRef(selected.single())?.generation)
+        } else {
+            ChoiceValue.EntitiesChoice(selected.associateWith { state.objectRef(it)?.generation ?: 0L })
+        }
+
     /**
      * Read the player's answer to an [entersChoicePrompt] question into the [ChoiceSlot] it fills
      * and the value to record there, or `null` when the response doesn't fit the question. A chosen
@@ -579,8 +587,8 @@ object PermanentEntryReplacements {
                 ?.let { ChoiceSlot.CREATURE_TYPE to ChoiceValue.TextChoice(it) }
             ChoiceType.PLANESWALKER_TYPE -> option(question.planeswalkerTypes)
                 ?.let { ChoiceSlot.PLANESWALKER_TYPE to ChoiceValue.TextChoice(it) }
-            ChoiceType.CREATURE_ON_BATTLEFIELD -> (response as? CardsSelectedResponse)?.selectedCards?.firstOrNull()
-                ?.let { ChoiceSlot.CREATURE to ChoiceValue.EntityChoice(it, state.objectRef(it)?.generation) }
+            ChoiceType.CREATURE_ON_BATTLEFIELD -> (response as? CardsSelectedResponse)?.selectedCards
+                ?.takeIf { it.isNotEmpty() }?.let { ChoiceSlot.CREATURE to permanentChoice(state, it) }
             ChoiceType.MODE -> option(question.modeOptionIds)
                 ?.let { ChoiceSlot.MODE to (question.playerModes?.finish(it) ?: ChoiceValue.TextChoice(it)) }
             ChoiceType.BASIC_LAND_TYPE, ChoiceType.LAND_TYPE -> option(question.landTypes)
@@ -659,6 +667,7 @@ object PermanentEntryReplacements {
     fun chosenPermanentPrompt(cardComponent: CardComponent, choice: EntersWithChoice): String {
         // A choice with a rider says what the pick is for (Deadpool: "… — exchange the text boxes
         // of this creature and the chosen creature").
+        if (choice.anyNumber) return "Choose any number of ${choice.permanentFilter?.description ?: "permanents"}"
         val purpose = choice.then?.description?.replaceFirstChar { it.lowercase() }?.let { " — $it" } ?: ""
         return choosePermanentPhrase(cardComponent, choice) + purpose
     }
@@ -845,7 +854,7 @@ object PermanentEntryReplacements {
                         context = context(),
                         options = creatures,
                         minSelections = if (choice.mayChooseNothing) 0 else 1,
-                        maxSelections = 1,
+                        maxSelections = if (choice.anyNumber) creatures.size else 1,
                         useTargetingUI = true
                     ) },
                     EntersWithChoiceOnBattlefieldContinuation(

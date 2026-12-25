@@ -86,5 +86,15 @@ class TargetKindsTest : RulesTest({
             you.resolves(trail, one, other)
             (one.damage to other.damage) shouldBe (2 to 1)
         }
+        rule("115.6", "an opponent, or a permanent or player, only if you want one") {
+            for (kind in listOf<(Boolean) -> TargetRequirement>({ TargetOpponent(optional = it) }, { TargetPermanentOrPlayer(optional = it) })) {
+                fun aimed(optional: Boolean) = instant { target(kind(optional)); effect = gainLife() }
+                val before = you.life
+                illegal { you.casts(aimed(optional = false)) }
+                you.resolves(aimed(optional = true))
+                you.resolves(aimed(optional = true), opponent)
+                you.life - before shouldBe 2
+            }
+        }
     }
 })

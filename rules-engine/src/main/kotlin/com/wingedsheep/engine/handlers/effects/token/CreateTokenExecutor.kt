@@ -21,7 +21,6 @@ import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.CreatureStats
@@ -74,6 +73,13 @@ class CreateTokenExecutor(
         effect: CreateTokenEffect,
         context: EffectContext
     ): EffectResult {
+        if (effect.dynamicInitialCounters.isNotEmpty()) {
+            val counters = effect.initialCounters.toMutableMap()
+            for ((kind, amount) in effect.dynamicInitialCounters) {
+                counters[kind] = (counters[kind] ?: 0) + amountEvaluator.evaluate(state, amount, context)
+            }
+            return execute(state, effect.copy(initialCounters = counters, dynamicInitialCounters = emptyMap()), context)
+        }
         val baseCount = amountEvaluator.evaluate(state, effect.count, context)
         if (baseCount <= 0) return EffectResult.success(state)
 
@@ -163,7 +169,15 @@ class CreateTokenExecutor(
         delayedTriggerControllerId: EntityId = tokenControllerId
     ): EffectResult {
         if (count <= 0) return EffectResult.success(state)
-        val normalized = substitution.token.copy(
+        val template = substitution.token
+        if (template is com.wingedsheep.sdk.scripting.effects.CreatePredefinedTokenEffect) {
+            val registry = cardRegistry ?: return EffectResult.error(state, "Predefined tokens require the card registry")
+            return CreatePredefinedTokenExecutor(registry, staticAbilityHandler, amountEvaluator, tokenArtRegistry).execute(
+                state, template.copy(count = count, dynamicCount = null, controller = null, tapped = riders.tapped),
+                context, rootEffect, tokenControllerId, alreadyApplied + substitution.applied
+            )
+        }
+        val normalized = (template as CreateTokenEffect).copy(
             count = com.wingedsheep.sdk.scripting.values.DynamicAmount.Fixed(count),
             controller = null,
             tapped = riders.tapped,
@@ -340,9 +354,9 @@ class CreateTokenExecutor(
             val tokenComponent = CardComponent(
                 cardDefinitionId = tokenCardDefinitionId,
                 name = tokenName,
-                manaCost = ManaCost.ZERO,
+                manaCost = effect.manaCost,
                 typeLine = tokenTypeLine,
-                baseStats = CreatureStats(tokenPower, tokenToughness),
+                baseStats = effect.characteristicStats ?: CreatureStats(tokenPower, tokenToughness),
                 baseKeywords = tokenKeywords,
                 colors = effectiveColors,
                 ownerId = tokenControllerId,
@@ -650,9 +664,9 @@ class CreateTokenExecutor(
         fun prospective(effect: CreateTokenEffect, tokenControllerId: EntityId) = CardComponent(
             cardDefinitionId = cardDefinitionId,
             name = name,
-            manaCost = ManaCost.ZERO,
+            manaCost = effect.manaCost,
             typeLine = typeLine,
-            baseStats = CreatureStats(power, toughness),
+            baseStats = effect.characteristicStats ?: CreatureStats(power, toughness),
             baseKeywords = effect.keywords,
             colors = colors,
             ownerId = tokenControllerId
@@ -679,6 +693,7 @@ class CreateTokenExecutor(
         val typeLinePrefix = buildString {
             if (effect.legendary) append("Legendary ")
             if (effect.artifactToken) append("Artifact ")
+            if (effect.landToken) append("Land ")
             if (effect.enchantmentToken) append("Enchantment ")
             append("Creature")
         }

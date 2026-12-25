@@ -291,6 +291,7 @@ fun untapOrConsumeStun(
     // Rule 122.1d: a stun counter replaces becoming untapped by removing itself.
     val stunCounters = container.get<CountersComponent>()?.getCount(CounterType.STUN) ?: 0
     if (stunCounters > 0) {
+        if (!state.projectedState.canRemoveCounters(entityId, CounterType.STUN)) return state to emptyList()
         val newState = state.updateEntity(entityId) { c ->
             val counters = c.get<CountersComponent>() ?: CountersComponent()
             c.with(counters.withRemoved(CounterType.STUN, 1))

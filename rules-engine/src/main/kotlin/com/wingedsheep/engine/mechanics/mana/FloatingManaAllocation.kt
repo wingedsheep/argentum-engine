@@ -5,6 +5,20 @@ import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.ManaSymbol
 import com.wingedsheep.sdk.scripting.effects.ManaSpentAsAnyColor
 
+/**
+ * A colorless hybrid is a choice between two strict single-pip requirements, never generic.
+ * Expand a run of identical ones by count, leaving all other hybrids to their usual pass.
+ */
+internal fun ManaCost.colorlessHybridChoices(): Sequence<ManaCost>? {
+    val pip = symbols.firstOrNull { it is ManaSymbol.MonocolorHybrid && it.colorlessAlternative }
+        as? ManaSymbol.MonocolorHybrid ?: return null
+    val count = symbols.count { it == pip }
+    val fixed = symbols.filterNot { it == pip }
+    return (count downTo 0).asSequence().map { colored ->
+        ManaCost(fixed + List(colored) { ManaSymbol.Colored(pip.color) } + List(count - colored) { ManaSymbol.Colorless })
+    }
+}
+
 /** An entire pool payment: fixed pips and X compete for the same exact units. */
 internal data class FloatingManaAllocation(
     val pool: ManaPool,
@@ -51,6 +65,11 @@ internal fun ManaPool.allocateFloating(
         if (index == kinds.size) { consider(symbols); return }
         val (symbol, count) = kinds[index]
         for (colored in count downTo 0) {
+            if (symbol.colorlessAlternative) {
+                choose(index + 1, symbols + List(colored) { ManaSymbol.Colored(symbol.color) } +
+                    List(count - colored) { ManaSymbol.Colorless })
+                continue
+            }
             choose(index + 1, symbols + List(colored) { ManaSymbol.Colored(symbol.color) } +
                 ManaSymbol.Generic((count - colored) * symbol.generic))
         }
@@ -109,9 +128,10 @@ private fun ManaPool.matchFloating(
         network.add(origin, unitStart + i, unit.capacity, 0)
     }
     val assignments = mutableListOf<Triple<Int, Int, AllocationNetwork.Edge>>()
+    val permissions = spendingColors.withSubstitute(context?.substituteColor)
     fun acceptsColor(unit: PoolUnits, color: Color) = unit.color !in spendingColors[null].orEmpty() &&
         (unit.color == color ||
-        unit.color in spendingColors[color].orEmpty() || when (context?.spendAsAnyColor) {
+        unit.color in permissions[color].orEmpty() || when (context?.spendAsAnyColor) {
             ManaSpentAsAnyColor.COLORLESS -> unit.color == null
             ManaSpentAsAnyColor.SNOW -> unit.snow
             null -> false

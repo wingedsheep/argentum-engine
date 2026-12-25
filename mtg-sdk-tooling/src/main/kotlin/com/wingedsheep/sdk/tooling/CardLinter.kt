@@ -381,7 +381,8 @@ object CardLinter {
     /** A serialized ability or card definition rather than a step of the effect being scanned. */
     private fun isNestedAbilityOrDefinition(tree: JsonObject): Boolean =
         tree.containsKey("script") || tree.containsKey("trigger") ||
-            tree.containsKey("isManaAbility") || tree.containsKey("chapter")
+            tree.containsKey("isManaAbility") || tree.containsKey("chapter") ||
+            (tree["type"] as? JsonPrimitive)?.contentOrNull == "TriggersWhenSpent"
 
     /**
      * Flag a `Scope.AttachedTo` filter on a card that can never host an attachment.
@@ -746,7 +747,8 @@ object CardLinter {
                         findings,
                         withinTriggeredAbility ||
                             key == "triggeredAbilities" || key == "addedTriggeredAbilities" ||
-                            key == "stateTriggeredAbilities",
+                            key == "stateTriggeredAbilities" ||
+                            (type == "ReflexiveTrigger" && key == "reflexiveTargetRequirements"),
                         // A card's or face's `script.targetRequirements` — not a mode's, a kicked
                         // or cleaved variant's, or an Aura's enchant target.
                         withinSpellTargets || (parentKey == "script" && key == "targetRequirements"),
@@ -912,6 +914,12 @@ object CardLinter {
         put("StoreNumber" to "name", write(Space.NUMBER))
         put("FlipCoins" to "storeHeadsAs", write(Space.NUMBER))
         put("FlipCoinsUntilLoss" to "storeWinsAs", write(Space.NUMBER))
+        put("Vote" to "storeBallotsAs", write(Space.COLLECTION))
+        put("Vote" to "from", read(Space.COLLECTION))
+        put("Vote" to "storeWinnersAs", write(Space.COLLECTION))
+        put("Goad" to "storeGoadedAs", write(Space.COLLECTION))
+        put("RollDice" to "storeHighestPlayersAs", write(Space.COLLECTION))
+        put("SecretNumberChoice" to "storeHighestPlayers", write(Space.COLLECTION))
         put("RollDice" to "storeTotalAs", write(Space.NUMBER))
         put("PlayerGuessesConditionEffect" to "storeGuessedRightAs", write(Space.NUMBER))
         put("ForEachCapturedController" to "countVariable", write(Space.NUMBER))
@@ -948,6 +956,7 @@ object CardLinter {
         )) put(type to "from", read(Space.COLLECTION))
         put("GrantCantBeBlockedExceptByCollection" to "collection", read(Space.COLLECTION))
         put("CopyForOtherPossibleTargets" to "collection", read(Space.COLLECTION))
+        put("CopyForOtherPossibleTargets" to "storeCandidatesAs", write(Space.COLLECTION))
         put("CantAttackGroup" to "exceptCollection", read(Space.COLLECTION))
         put("AggregateBattlefield" to "withinCollection", read(Space.COLLECTION))
         put("ChoosePile" to "pileA", read(Space.COLLECTION))
@@ -1020,9 +1029,13 @@ object CardLinter {
     private fun implicitAccesses(type: String?, obj: JsonObject): List<Pair<Kind, Pair<Space, String>>> =
         when {
             type == "RollDice" ->
-                (obj["resultCounts"] as? JsonObject)?.keys.orEmpty().map { Kind.WRITE to (Space.NUMBER to it) }
+                (obj["storeResultsAs"] as? JsonArray).orEmpty().map { Kind.WRITE to (Space.NUMBER to it.jsonPrimitive.content) } +
+                    (obj["resultCounts"] as? JsonObject)?.keys.orEmpty().map { Kind.WRITE to (Space.NUMBER to it) }
+            type == "SecretWordChoice" ->
+                (obj["storeChoosers"] as? JsonObject)?.keys.orEmpty().map { Kind.WRITE to (Space.COLLECTION to it) }
             type == "Vote" ->
-                (obj["voteCounts"] as? JsonObject)?.keys.orEmpty().map { Kind.WRITE to (Space.NUMBER to it) }
+                (obj["voteCounts"] as? JsonObject)?.keys.orEmpty().map { Kind.WRITE to (Space.NUMBER to it) } +
+                    (obj["storeVoters"] as? JsonObject)?.keys.orEmpty().map { Kind.WRITE to (Space.COLLECTION to it) }
             type == "ChooseCreatureType" ->
                 listOf(Kind.WRITE to (Space.CHOSEN to "chosenCreatureType"))
             // Paying "Reveal the creature type you chose" publishes the source's secret note into
@@ -1212,6 +1225,17 @@ object CardLinter {
             is JsonObject -> {
                 val type = element.typeName()
                 slotDeclarers[type]?.let { slots.declared.addAll(it) }
+                if (type == "ChooseOption") {
+                    val explicit = (element["sourceSlot"] as? JsonPrimitive)?.contentOrNull
+                    val record = (element["recordOnSource"] as? JsonPrimitive)?.booleanOrNull == true
+                    if (explicit != null) {
+                        slots.declared.add(explicit)
+                    } else if (record) {
+                        val option = (element["optionType"] as? JsonPrimitive)?.contentOrNull
+                        com.wingedsheep.sdk.scripting.effects.OptionType.entries
+                            .firstOrNull { it.name == option }?.let { slots.declared.add(it.recordSlot.name) }
+                    }
+                }
                 if (type == "EntersWithChoice") {
                     val choiceType = (element["choiceType"] as? JsonPrimitive)?.contentOrNull
                     choiceTypeToSlot[choiceType]?.let { slots.declared.add(it) }
@@ -1394,6 +1418,8 @@ object CardLinter {
                 requirementSlotCount(baseReqs),
                 requirementSlotCount(kickerReqs),
                 requirementSlotCount(cleaveReqs),
+                // An Aura spell's one target is its enchant ability's (CR 303.4a): "flash if it targets a commander".
+                if (script["auraTarget"] is JsonObject) 1 else 0,
             ),
             targetIds = requirementIds(baseReqs) + requirementIds(kickerReqs) + requirementIds(cleaveReqs),
             multiSlotTargetIds = multiSlotRequirementIds(baseReqs) +
@@ -1757,6 +1783,8 @@ object CardLinter {
             val seeded = listOf(
                 com.wingedsheep.sdk.scripting.effects.IterationSpace.TRIGGER_CAPTURED_COLLECTION,
                 com.wingedsheep.sdk.scripting.effects.IterationSpace.TRIGGER_DAMAGED_PLAYERS,
+                com.wingedsheep.sdk.scripting.effects.IterationSpace.VOTED_TOGETHER,
+                com.wingedsheep.sdk.scripting.effects.IterationSpace.VOTED_DIFFERENTLY,
             )
             return when (read.space) {
                 Space.COLLECTION -> read.name in seeded

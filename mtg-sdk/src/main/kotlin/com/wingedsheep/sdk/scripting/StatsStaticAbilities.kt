@@ -13,18 +13,30 @@ import kotlinx.serialization.Serializable
  * Use [GroupFilter.attachedCreature] for "Equipped/Enchanted creature gets +X/+Y"
  * (Equipment, Auras), [GroupFilter.source] for "this creature gets +X/+Y", or any
  * battlefield-scoped filter for lord effects like "Other Bird creatures get +1/+1".
+ *
+ * The two cross-zone flags extend the bonus beyond the battlefield, as on [GrantCardType]: only the
+ * card predicates of [filter] decide which objects qualify there (The Muckslinger Gang).
+ *
+ * @property includeControlledSpells Whether matching spells the controller controls get the bonus.
+ * @property includeOwnedCardsOutsideBattlefield Whether matching cards the controller owns outside
+ *   the battlefield and the stack get the bonus.
  */
 @SerialName("ModifyStats")
 @Serializable
 data class ModifyStats(
     val powerBonus: Int,
     val toughnessBonus: Int,
-    val filter: GroupFilter = GroupFilter.attachedCreature()
+    val filter: GroupFilter = GroupFilter.attachedCreature(),
+    val includeControlledSpells: Boolean = false,
+    val includeOwnedCardsOutsideBattlefield: Boolean = false
 ) : StaticAbility {
     override val description: String = buildString {
         val powerStr = if (powerBonus >= 0) "+$powerBonus" else "$powerBonus"
         val toughStr = if (toughnessBonus >= 0) "+$toughnessBonus" else "$toughnessBonus"
         append("${filter.description} get $powerStr/$toughStr")
+        if (includeControlledSpells && includeOwnedCardsOutsideBattlefield) append("; so do your matching spells and cards outside the battlefield")
+        else if (includeControlledSpells) append("; so do your matching spells")
+        else if (includeOwnedCardsOutsideBattlefield) append("; so do your matching cards outside the battlefield")
     }
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)

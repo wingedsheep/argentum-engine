@@ -172,6 +172,9 @@ internal class PermanentSpellResolver(
             newState = com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
                 .linkExiledToSource(newState, spellId, redirect.linkSourceId)
         }
+        val shuffle = destZone == Zone.LIBRARY && redirect.libraryPlacementFor(destZone) ==
+            com.wingedsheep.engine.handlers.effects.LibraryPlacement.Shuffled
+        if (shuffle) newState = SpellZoneMoves.shuffleOwnerLibrary(newState, ownerId)
         val (afterRider, riderEvents) = redirect.additionalEffect
             ?.takeIf { destZone == redirect.destinationZone }
             ?.let { extra ->
@@ -180,7 +183,9 @@ internal class PermanentSpellResolver(
                     sourceId = redirect.effectSourceId, riderTiming = redirect.riderTiming
                 )
             } ?: (newState to emptyList())
-        return ExecutionResult.success(afterRider, listOf(event) + riderEvents)
+        val shuffled = if (shuffle) listOf(LibraryShuffledEvent(ownerId, causeControllerId = redirect.effectControllerId))
+            else emptyList()
+        return ExecutionResult.success(afterRider, listOf(event) + shuffled + riderEvents)
     }
 
     /**
@@ -422,7 +427,7 @@ internal class PermanentSpellResolver(
         val grantedRiotCount = com.wingedsheep.engine.mechanics.RiotSynthesis
             .grantedRiotInstanceCount(state, spellId, cardRegistry, predicateEvaluator)
         val syntheticRiotChoice = if (grantedRiotCount > 0) {
-            com.wingedsheep.engine.mechanics.RiotSynthesis.RIOT_CHOICE
+            com.wingedsheep.engine.mechanics.RiotSynthesis.grantedChoice(state, spellId, cardRegistry, predicateEvaluator, grantedRiotCount)
         } else null
         // Granted read ahead ("Sagas you control have read ahead") likewise synthesizes the Saga's
         // NUMBER choice; it is answered like a printed one.

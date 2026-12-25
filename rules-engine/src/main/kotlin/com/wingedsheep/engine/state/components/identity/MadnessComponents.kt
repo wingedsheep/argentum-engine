@@ -18,7 +18,8 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class MadnessComponent(
-    val cost: ManaCost
+    val cost: ManaCost,
+    val payLife: Int = 0
 ) : Component
 
 /**

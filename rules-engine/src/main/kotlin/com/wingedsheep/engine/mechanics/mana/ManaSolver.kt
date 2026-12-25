@@ -508,6 +508,11 @@ class ManaSolver private constructor(
          */
         xManaRestriction: Set<Color> = emptySet()
     ): ManaSolution? {
+        cost.colorlessHybridChoices()?.let { choices ->
+            return choices.firstNotNullOfOrNull {
+                solve(state, playerId, it, xValue, excludeSources, spellContext, precomputedSources, xManaRestriction)
+            }
+        }
         if (cost.snowCount > 0) {
             return solveWithSnow(state, playerId, cost, xValue, excludeSources, spellContext, precomputedSources, xManaRestriction)
         }
@@ -767,7 +772,7 @@ class ManaSolver private constructor(
             return spendBonusMana(color)
         }
 
-        val spendingColors = ManaSpendingRules.colors(state, playerId)
+        val spendingColors = ManaSpendingRules.colors(state, playerId).withSubstitute(spellContext?.substituteColor)
         // "Spend colorless mana / mana from snow sources as though it were mana of any color" for
         // this spell (CR 609.4b): every colored pip may fall back to a colorless (or any snow)
         // source once its own colors run out.
@@ -2727,6 +2732,7 @@ class ManaSolver private constructor(
         var totalBonus = 0
         var bonusColor: Color? = null
         var totalColorlessBonus = 0
+        var anyColorBonus = false
 
         for (entry in manaStatics.sourceTapBonuses) {
             val onSourceTap = entry.static
@@ -2775,6 +2781,12 @@ class ManaSolver private constructor(
             val amount = dynamicAmountEvaluator.evaluate(state, onSourceTap.amount, effectContext)
             if (amount <= 0) continue
 
+            if (onSourceTap.anyColor) {
+                totalBonus += amount
+                anyColorBonus = true
+                continue
+            }
+
             // A colorless bonus arises when the ability adds {C}: either it's explicitly gated to
             // colorless taps, or it's a mirror (color = null) over a colorless-only source.
             val isColorlessBonus = onSourceTap.color == null &&
@@ -2794,6 +2806,7 @@ class ManaSolver private constructor(
             source.copy(
                 bonusManaPerTap = source.bonusManaPerTap + totalBonus,
                 bonusManaColor = source.bonusManaColor ?: bonusColor,
+                bonusManaIsAnyColor = source.bonusManaIsAnyColor || anyColorBonus,
                 bonusManaColorlessPerTap = source.bonusManaColorlessPerTap + totalColorlessBonus
             )
         } else {
@@ -3161,6 +3174,12 @@ class ManaSolver private constructor(
         /** False to ask about [cost] with its monocolored hybrids left to the solver, none committed to generic. */
         monoHybridsAsGeneric: Boolean = true,
     ): Boolean {
+        cost.colorlessHybridChoices()?.let { choices ->
+            return choices.any {
+                canPay(state, playerId, it, xValue, excludeSources, spellContext, precomputedSources,
+                    xManaRestriction, phyrexianLifePipsCommitted, allowPhyrexianLife, colorFixersCommitted)
+            }
+        }
         // A Phyrexian pip may be paid with 2 life instead of its color. Try each distinct pip
         // choice before the mana-only solver below; recursive calls see a strictly smaller cost.
         // Paying down to exactly 0 is legal, though state-based actions will make the player lose.

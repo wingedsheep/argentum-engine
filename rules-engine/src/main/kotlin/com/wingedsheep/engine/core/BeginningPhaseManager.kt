@@ -529,7 +529,9 @@ class BeginningPhaseManager(
         StatePredicate.HasManaAbility, is StatePredicate.HasActivatedAbilities -> predicateEvaluator.matchesStatePredicate(state, entityId, predicate, projected = projected)
         StatePredicate.SharesNameWithSpellCastThisTurn -> false
         StatePredicate.PutIntoGraveyardThisTurn -> false
+        StatePredicate.PutIntoGraveyardFromLibraryThisTurn -> false
         StatePredicate.MilledThisTurn -> false
+        StatePredicate.SurveilledThisTurn -> false
         StatePredicate.DiscardedThisTurn -> false
         StatePredicate.PutIntoGraveyardThisCombat -> false
         // Hand-only predicate; untap candidates are battlefield permanents.
@@ -541,6 +543,7 @@ class BeginningPhaseManager(
         is StatePredicate.IsBlockingEntity -> false
         is StatePredicate.IsPairedWith -> false
         // Reference-relative identity; untap filtering carries no references.
+        is StatePredicate.InStoredCollection -> false
         is StatePredicate.IsEntity -> false
         // Untap candidates are battlefield permanents, so back face up is the whole CR 701.27g test.
         StatePredicate.IsTransformed ->
@@ -626,6 +629,8 @@ class BeginningPhaseManager(
         StatePredicate.IsPrepared,
         StatePredicate.IsAttacking,
         StatePredicate.IsAttackingAlone,
+        StatePredicate.AttackingOrBlockingAlone,
+        StatePredicate.IsAttackingAnOpponentOrTheirPlaneswalkers,
         StatePredicate.IsAttackingAnOpponent,
         StatePredicate.IsAttackingABattle,
         StatePredicate.IsAttackingYouOrYourPlaneswalkers,
@@ -653,6 +658,8 @@ class BeginningPhaseManager(
         StatePredicate.AttackedYouThisTurn,
         StatePredicate.AttackedABattleThisTurn,
         StatePredicate.CouldNotHaveAttackedThisTurn,
+        StatePredicate.FoughtThisTurn,
+        StatePredicate.TurnedFaceUpThisTurn,
         StatePredicate.AttackedLastTurn,
         StatePredicate.AttackedThisCombat,
         StatePredicate.BlockedThisCombat,
@@ -660,7 +667,7 @@ class BeginningPhaseManager(
         StatePredicate.BlockedThisTurn,
         StatePredicate.IsFaceDown,
         StatePredicate.IsFaceUp,
-        StatePredicate.HasMorphAbility,
+        StatePredicate.HasMorphAbility, StatePredicate.HasDoctorsCompanion,
         StatePredicate.HasDisguiseAbility,
         StatePredicate.IsRingBearer,
         StatePredicate.HasAnyCounter,
@@ -673,6 +680,7 @@ class BeginningPhaseManager(
         StatePredicate.IsModified,
         StatePredicate.IsSaddled,
         StatePredicate.IsSuspected,
+        StatePredicate.IsGoaded,
         StatePredicate.HasLockedDoor,
         StatePredicate.CrewedOrSaddledSourceThisTurn,
         StatePredicate.CrewedOrSaddledBySourceThisTurn,
@@ -687,7 +695,7 @@ class BeginningPhaseManager(
         StatePredicate.ExiledByYou,
         StatePredicate.WasCastForWarp -> true
         is StatePredicate.WasCast -> true
-        StatePredicate.HasSingleTarget -> true
+        StatePredicate.HasSingleTarget, StatePredicate.HasTargets -> true
         is StatePredicate.AttachedToCardType -> true
         is StatePredicate.AttachedTo -> true
         is StatePredicate.HasAttached -> true

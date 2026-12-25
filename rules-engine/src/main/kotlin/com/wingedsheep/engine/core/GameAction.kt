@@ -269,6 +269,8 @@ data class CastSpell(
     val topLibraryCastRider: com.wingedsheep.sdk.scripting.effects.ManaSpellRider? = null,
     /** Use this card's flash permission with delayed sacrifice. Null prefers a free timing grant. */
     val useFlashSacrifice: Boolean? = null,
+    /** Choose the second fixed price when a card in exile has two foretell costs. */
+    val useOtherFixedCost: Boolean = false,
     /**
      * Internal resume marker: the opponent who picked this spell's targets "of an opponent's choice"
      * (Evangelize), now merged into [targets]. Until it is set, [targets] holds only the caster's own
@@ -310,7 +312,12 @@ data class GraveyardCastRiderSelection(
      * graveyard from the battlefield, exile it and you gain 2 life.'"). Part of the identity so a
      * player holding a riderless grant beside it picks whether their permanent takes the ability.
      */
-    val grantedAbilityOnEntry: com.wingedsheep.sdk.scripting.TriggeredAbility? = null
+    val grantedAbilityOnEntry: com.wingedsheep.sdk.scripting.TriggeredAbility? = null,
+    /** Distinguish a one-shot grant relaxing colored costs from a normal-cost permission. */
+    val withAnyManaColor: Boolean = false,
+    /** A permanent played under this permission is exiled if it would leave the battlefield. */
+    val exileOnLeave: Boolean = false,
+    val entersTapped: Boolean = false,
 )
 
 /**
@@ -584,7 +591,9 @@ data class ActivateAbility(
     /** Explicit per-requirement target counts for each mode occurrence. */
     val modeTargetGroupCountsOrdered: List<List<Int>> = emptyList(),
     /** Per-mode target bindings, aligned with chosenModes, in addition to outer ability targets. */
-    val modeTargetsOrdered: List<List<ChosenTarget>> = emptyList()
+    val modeTargetsOrdered: List<List<ChosenTarget>> = emptyList(),
+    /** Decline the optional {0} alternative and pay the ordinary power-up cost, including reductions. */
+    val payPrintedCost: Boolean = false
 ) : GameAction {
     companion object {
         // The hand menu uses an ability id as its wire handle. This is a permission on the

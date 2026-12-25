@@ -52,7 +52,7 @@ class SneakCastEnumerator : ActionEnumerator {
 
             // Honor cast restrictions exactly like the normal cast path (CR 601.3).
             if (!context.legality.castRestrictionsMet(
-                    state, playerId, cardDef.script.castRestrictions
+                    state, playerId, cardDef.script.castRestrictions, cardId
                 )
             ) continue
 
@@ -62,7 +62,7 @@ class SneakCastEnumerator : ActionEnumerator {
             )
             val sneakMana = sneakPricing.min
             val sneakManaByTargetCount = sneakPricing.byCountStrings()
-            if (!context.manaSolver.canPay(state, playerId, sneakMana, spellContext = context.paymentFor(cardId), precomputedSources = cachedSources)) {
+            if (!context.canPayForSpell(state, sneakMana, context.paymentFor(cardId))) {
                 continue
             }
 
@@ -135,7 +135,7 @@ class SneakCastEnumerator : ActionEnumerator {
 
                 val cardDef = context.cardRegistry.getCard(cardComponent.name) ?: continue
                 if (!context.legality.castRestrictionsMet(
-                        state, playerId, cardDef.script.castRestrictions
+                        state, playerId, cardDef.script.castRestrictions, cardId
                     )
                 ) continue
 
@@ -145,7 +145,7 @@ class SneakCastEnumerator : ActionEnumerator {
                 )
                 val sneakMana = sneakPricing.min
                 val sneakManaByTargetCount = sneakPricing.byCountStrings()
-                if (!context.manaSolver.canPay(state, playerId, sneakMana, spellContext = context.paymentFor(cardId), precomputedSources = cachedSources)) continue
+                if (!context.canPayForSpell(state, sneakMana, context.paymentFor(cardId))) continue
 
                 val targetReqs = buildList {
                     addAll(cardDef.script.targetRequirements)

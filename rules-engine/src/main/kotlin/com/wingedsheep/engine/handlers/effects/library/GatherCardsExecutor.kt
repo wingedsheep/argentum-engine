@@ -4,40 +4,44 @@ import com.wingedsheep.engine.core.CardsRevealedEvent
 import com.wingedsheep.engine.core.ChooseOptionDecision
 import com.wingedsheep.engine.core.DecisionContext
 import com.wingedsheep.engine.core.DecisionPhase
+import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.KeywordActionOrderContinuation
 import com.wingedsheep.engine.core.suspendForDecision
-import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.handlers.effects.BattlefieldFilterUtils
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
-import com.wingedsheep.engine.handlers.effects.BattlefieldFilterUtils
+import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.isPlayerControlledByEffect
 import com.wingedsheep.engine.state.ZoneKey
+import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
+import com.wingedsheep.engine.state.components.battlefield.CraftedFromExiledComponent
+import com.wingedsheep.engine.state.components.battlefield.CrewSaddleContributorsComponent
+import com.wingedsheep.engine.state.components.battlefield.LastKnownPermanentComponent
+import com.wingedsheep.engine.state.components.battlefield.entitiesChoice
+import com.wingedsheep.engine.state.components.combat.BlockedComponent
+import com.wingedsheep.engine.state.components.combat.BlockingComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
+import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
+import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
+import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
+import com.wingedsheep.engine.state.components.stack.entityIds
+import com.wingedsheep.engine.state.faceDownDisplayName
+import com.wingedsheep.engine.state.isPlayerControlledByEffect
+import com.wingedsheep.engine.view.Visibility
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
-import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.scripting.ChoiceSlot
+import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.ReplaceKeywordAction
+import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
 import com.wingedsheep.sdk.scripting.effects.LookAudience
 import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
-import com.wingedsheep.engine.state.components.battlefield.LastKnownPermanentComponent
-import com.wingedsheep.engine.state.components.combat.BlockedComponent
-import com.wingedsheep.engine.state.components.combat.BlockingComponent
-import com.wingedsheep.engine.state.components.battlefield.CrewSaddleContributorsComponent
-import com.wingedsheep.engine.state.components.battlefield.CraftedFromExiledComponent
-import com.wingedsheep.engine.state.components.battlefield.entitiesChoice
-import com.wingedsheep.sdk.scripting.ChoiceSlot
-import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
-import com.wingedsheep.engine.state.components.stack.entityIds
-import com.wingedsheep.engine.registry.CardRegistry
-import com.wingedsheep.engine.state.faceDownDisplayName
-import com.wingedsheep.engine.view.Visibility
 import kotlin.reflect.KClass
 
 /**
@@ -98,6 +102,24 @@ class GatherCardsExecutor(
                             ?: return EffectResult.error(state, "No replacement order chosen for a ${action.verb.lowercase()}")
                     }
                 }
+                if (source.isScry && playerIds.size == 1) {
+                    val player = playerIds.first()
+                    val countToReplace = effectiveCounts.getValue(player)
+                    if (countToReplace > 0) for (permanent in state.getBattlefield()) {
+                        if (state.projectedState.getController(permanent) != player) continue
+                        val replacements = state.activeReplacementSource(permanent)?.replacementEffects ?: continue
+                        if (replacements.none { it is ReplaceKeywordAction && it.appliesTo == EventPattern.ScryEvent() }) continue
+                        // The normal split and moves see no cards. The tail executes the replacement
+                        // with X bound to the would-be scry count, not limited by library size.
+                        return EffectResult.success(state).copy(
+                            updatedCollections = mapOf(
+                                effect.storeAs to emptyList(),
+                                "scryReplacement:${effect.storeAs}" to listOf(permanent),
+                            ),
+                            updatedStoredNumbers = mapOf("scryCount:${effect.storeAs}" to countToReplace),
+                        )
+                    }
+                }
                 playerIds.flatMap { playerId ->
                     state.getZone(ZoneKey(playerId, Zone.LIBRARY)).take(effectiveCounts.getValue(playerId))
                 }
@@ -115,7 +137,20 @@ class GatherCardsExecutor(
             is CardSource.FromZone -> {
                 val playerIds = resolvePlayers(source.player, context, state)
                     ?: return EffectResult.error(state, "Could not resolve player for GatherCards")
-                val allCards = playerIds.flatMap { playerId ->
+                val allCards = if (source.zone == Zone.STACK) {
+                    // What is resolving stays on the stack until it has finished (CR 608.2n).
+                    val resolving = if (source.excludeResolving) context.programOrigin?.resolving?.entityId else null
+                    state.stack.filter { id ->
+                        if (id == resolving) return@filter false
+                        val objectOnStack = state.getEntity(id) ?: return@filter false
+                        val spell = objectOnStack.get<SpellOnStackComponent>()
+                        val controller = spell?.casterId
+                            ?: objectOnStack.get<ActivatedAbilityOnStackComponent>()?.controllerId
+                            ?: objectOnStack.get<TriggeredAbilityOnStackComponent>()?.controllerId
+                        (source.stackSpells == null || source.stackSpells == (spell != null)) &&
+                            (source.player == Player.Each || controller in playerIds)
+                    }
+                } else playerIds.flatMap { playerId ->
                     if (source.zone == Zone.SIDEBOARD && state.isPlayerControlledByEffect(playerId)) emptyList()
                     else zoneCards(state, playerId, source.zone)
                 }
@@ -195,7 +230,7 @@ class GatherCardsExecutor(
                 val projected = state.projectedState
                 val allControlled = projected.getBattlefieldControlledBy(playerId)
                 val controlled = if (source.forSacrifice) {
-                    allControlled.filter { com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeSacrificed(state, it) }
+                    allControlled.filter { com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeSacrificed(state, it, context) }
                 } else allControlled
                 if (source.filter != GameObjectFilter.Any) {
                     val predicateContext = PredicateContext.fromEffectContext(context)

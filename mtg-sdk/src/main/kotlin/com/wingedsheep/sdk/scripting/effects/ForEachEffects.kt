@@ -100,7 +100,11 @@ sealed interface IterationSpace {
      */
     @SerialName("IterationSpace.Collection")
     @Serializable
-    data class Collection(val collection: String) : IterationSpace
+    data class Collection(
+        val collection: String,
+        /** Parallel collection of player ids, for a per-object "when you do" trigger. */
+        val pairedPlayers: String? = null,
+    ) : IterationSpace
 
     /**
      * Iterate battlefield permanents matching [filter], snapshotted before any
@@ -221,6 +225,8 @@ sealed interface IterationSpace {
          * `Player.InCollection(TRIGGER_DAMAGED_PLAYERS)` (Hordewing Skaab).
          */
         const val TRIGGER_DAMAGED_PLAYERS = "trigger.damagedPlayers"
+        const val VOTED_TOGETHER = "trigger.votedTogether"
+        const val VOTED_DIFFERENTLY = "trigger.votedDifferently"
     }
 }
 

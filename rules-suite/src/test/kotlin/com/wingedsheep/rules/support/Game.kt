@@ -188,11 +188,25 @@ class Game(
             val refused = refusal(action)
             driver.replaceState(before)
             when {
-                refused != null && offers.any { sameWay(it.action, action) } -> "Offered $words, but refused ($refused)"
+                refused != null && offers.any { sameWay(it.action, action) && it.allowsTargetsOf(action) } -> "Offered $words, but refused ($refused)"
                 refused == null && offers.isEmpty() -> "Accepted $words, but not offered"
                 else -> null
             }
         }
+    }
+
+    /** Whether every target of [action] is among those this offer lists; one that lists none has them chosen later. */
+    private fun LegalAction.allowsTargetsOf(action: GameAction): Boolean {
+        val listed = targetsListed()
+        return listed.isEmpty() || targetsOf(action).all { it.toEntityId() in listed }
+    }
+
+    private fun LegalAction.targetsListed() = validTargets.orEmpty() + targetRequirements.orEmpty().flatMap { it.validTargets }
+
+    private fun targetsOf(action: GameAction) = when (action) {
+        is CastSpell -> action.targets
+        is ActivateAbility -> action.targets
+        else -> emptyList()
     }
 
     /** Whether both cast the card the same way: for the same kind of cost, from the same face. */
@@ -272,15 +286,10 @@ class Game(
         if (offers.isEmpty()) throw AssertionError("The engine accepted a move it doesn't offer: $action")
         if (action is CastSpell && offers.none { way(it.action as CastSpell) == way(action) })
             throw AssertionError("The engine accepted a way to cast that it doesn't offer: $action")
-        val targets = when (action) {
-            is CastSpell -> action.targets
-            is ActivateAbility -> action.targets
-            else -> emptyList()
-        }
         checkPaymentOffered(action, offers)
-        val offered = offers.flatMap { offer -> offer.validTargets.orEmpty() + offer.targetRequirements.orEmpty().flatMap { it.validTargets } }
+        val offered = offers.flatMap { it.targetsListed() }
         if (offered.isEmpty()) return // its targets are chosen later, with its modes
-        targets.map { it.toEntityId() }.filter { it !in offered }.let {
+        targetsOf(action).map { it.toEntityId() }.filter { it !in offered }.let {
             if (it.isNotEmpty()) throw AssertionError("The engine accepted a target it doesn't offer: $it for $action")
         }
     }
@@ -340,7 +349,7 @@ class Game(
         }
         if (targets == null || targets.size > 1) return
         val wrong = offers.filter { it.isPlain() && it.minTargets <= targets.size.coerceAtLeast(1) }.firstOrNull { offer ->
-            val offered = offer.validTargets.orEmpty() + offer.targetRequirements.orEmpty().flatMap { it.validTargets }
+            val offered = offer.targetsListed()
             if (targets.isEmpty()) offered.isEmpty() else targets.single().toEntityId() in offered
         }
         if (wrong != null) throw AssertionError("The engine offers a move it refuses ($why): $wrong")

@@ -82,6 +82,6 @@ class SetLifeTotalExecutor(
             }
         }
 
-        return EffectResult.success(newState, events)
+        return EffectResult.success(newState, events.lifeLossCausedBy(context))
     }
 }

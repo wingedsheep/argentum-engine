@@ -1,0 +1,66 @@
+// Overcooked
+{
+    "name": "Overcooked",
+    "manaCost": "{2}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "Players can't gain life.\nCelebration — At the beginning of your end step, create a Food token. If two or more nonland permanents entered the battlefield under your control this turn, instead conjure a card named Food Fight onto the battlefield.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Overcooked:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "TurnTracking",
+                                "player": "You",
+                                "tracker": "NONLAND_PERMANENTS_ENTERED"
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 2
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "Conjure",
+                        "cardName": "Food Fight",
+                        "destination": "Battlefield"
+                    },
+                    "otherwise": {
+                        "type": "CreatePredefinedToken",
+                        "tokenType": "Food"
+                    }
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "PreventLifeGain",
+                "appliesTo": {
+                    "type": "LifeGainEvent",
+                    "player": "Each"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "11",
+        "rarity": "MYTHIC",
+        "artist": "David Szabo",
+        "flavorText": "\"You'll eat it and you'll like it! Anyone care to argue?\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/d/fd9452a2-4c6c-4080-b9fe-a81b215caae4.jpg?1793866828"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}

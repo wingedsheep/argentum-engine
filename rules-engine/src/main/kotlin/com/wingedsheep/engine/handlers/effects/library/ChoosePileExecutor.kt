@@ -79,6 +79,8 @@ class ChoosePileExecutor : EffectExecutor<ChoosePileEffect> {
             options = if (effect.faceDown) effect.pileLabels.mapIndexed { i, label ->
                 "$label (${piles[i].size} cards)"
             } else effect.pileLabels,
+            // Keep complete piles here. DecisionMasker applies look permissions separately
+            // for each viewer, including cards exiled face down and later revealed.
             optionCardIds = if (effect.faceDown) emptyMap()
                 else piles.withIndex().associate { (index, pile) -> index to pile }
         ) }

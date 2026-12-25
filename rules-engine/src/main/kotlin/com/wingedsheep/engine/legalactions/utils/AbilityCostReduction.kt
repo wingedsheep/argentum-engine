@@ -104,12 +104,25 @@ object AbilityCostReduction {
         targetUtils: TargetEnumerationUtils,
         evaluator: DynamicAmountEvaluator
     ): Int {
-        val validTargets = targetUtils
-            .buildTargetInfos(
-                state, controllerId, ability.targetRequirements, sourceId = sourceId,
-                targetingSourceType = com.wingedsheep.engine.handlers.TargetingSourceType.ACTIVATED_ABILITY
-            )
-            .firstOrNull()?.validTargets ?: emptyList()
+        val infos = targetUtils.buildTargetInfos(
+            state, controllerId, ability.targetRequirements, sourceId = sourceId,
+            targetingSourceType = com.wingedsheep.engine.handlers.TargetingSourceType.ACTIVATED_ABILITY
+        )
+        // A fight can cost less based on the *second* target. Evaluate legal pairs
+        // before payment so a player with only the reduced cost can still activate it.
+        if (infos.size == 2) {
+            var best = 0
+            for (first in infos[0].validTargets) for (second in infos[1].validTargets) {
+                if (first == second) continue
+                val context = EffectContext(
+                    sourceId = sourceId, controllerId = controllerId,
+                    targets = listOf(ChosenTarget.Permanent(first), ChosenTarget.Permanent(second))
+                )
+                best = maxOf(best, evaluator.evaluate(state, reduction, context))
+            }
+            return best
+        }
+        val validTargets = infos.firstOrNull()?.validTargets ?: emptyList()
         if (validTargets.isEmpty()) return 0
         return validTargets.maxOf { targetId ->
             evaluator.evaluate(

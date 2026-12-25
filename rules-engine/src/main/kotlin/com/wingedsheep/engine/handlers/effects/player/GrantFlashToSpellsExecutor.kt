@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.player
 
+import com.wingedsheep.engine.handlers.effects.bindSpellGrantChoices
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
@@ -50,7 +51,7 @@ class GrantFlashToSpellsExecutor : EffectExecutor<GrantFlashToSpellsEffect> {
         val expiresFor = if (removeOn == PlayerEffectRemoval.UntilYourNextTurn && grantingPlayer != targetId)
             grantingPlayer else null
         val grant = FlashGrant(
-            effect.spellFilter, removeOn, expiresFor,
+            effect.spellFilter.bindSpellGrantChoices(state, context) ?: return EffectResult.success(state), removeOn, expiresFor,
             nextSpellOnly = effect.duration is Duration.NextUse,
             scope = effect.scope
         )

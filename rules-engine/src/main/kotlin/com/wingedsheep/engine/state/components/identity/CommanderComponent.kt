@@ -30,4 +30,5 @@ import kotlinx.serialization.Serializable
 data class CommanderComponent(
     val ownerId: EntityId,
     val castsFromCommandZone: Int = 0,
+    val colorIdentity: Set<com.wingedsheep.sdk.core.Color>? = null,
 ) : Component

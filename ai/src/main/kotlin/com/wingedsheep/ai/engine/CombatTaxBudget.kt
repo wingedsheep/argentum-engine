@@ -49,7 +49,10 @@ object CombatTaxBudget {
         val predicateEvaluator = PredicateEvaluator(cardRegistry)
         val solver = ManaSolver(cardRegistry, predicateEvaluator)
         val payable = { plan: Map<EntityId, EntityId> ->
-            payable(state, playerId, solver, CombatTaxes.attackTax(state, cardRegistry, plan, projected, predicateEvaluator))
+            val cost = CombatTaxes.attackCosts(state, cardRegistry, plan, projected, predicateEvaluator)
+            cost.life.all { (controller, owed) ->
+                owed < state.lifeTotal(controller) && state.canPayLife(controller, owed, LifePaymentPurpose.OTHER)
+            } && payable(state, playerId, solver, cost.mana)
         }
         if (payable(attackers)) return attackers
 

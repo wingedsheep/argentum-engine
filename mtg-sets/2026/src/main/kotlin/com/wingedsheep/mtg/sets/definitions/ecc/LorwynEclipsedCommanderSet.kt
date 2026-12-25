@@ -19,7 +19,6 @@ object LorwynEclipsedCommanderSet : MtgSet {
     override val displayName = "Lorwyn Eclipsed Commander"
     override val releaseDate = "2026-01-23"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

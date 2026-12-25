@@ -529,11 +529,11 @@ class CleanupPhaseManager(
         val activeTeam = newState.sharedTurnTeam(activePlayer).toHashSet()
         for (entityId in newState.getBattlefield()) {
             val goaded = newState.getEntity(entityId)?.get<GoadedComponent>() ?: continue
-            if (goaded.goaderIds.none { it in activeTeam }) continue
-            val remaining = goaded.goaderIds - activeTeam
+            val remaining = goaded.goaderIds - (activeTeam - goaded.permanentGoaders)
+            if (remaining == goaded.goaderIds) continue
             newState = newState.updateEntity(entityId) { container ->
                 if (remaining.isEmpty()) container.without<GoadedComponent>()
-                else container.with(GoadedComponent(remaining))
+                else container.with(goaded.copy(goaderIds = remaining))
             }
             val creatureName = newState.getEntity(entityId)?.get<CardComponent>()?.name ?: "Creature"
             events += CreatureNoLongerGoadedEvent(
@@ -641,7 +641,7 @@ class CleanupPhaseManager(
      * KEPT_UNTIL_END_OF_TURN mana (Brazen Collector) is preserved too, until [cleanupEndOfTurn]
      * downgrades it.
      */
-    fun emptyManaPools(state: GameState): GameState {
+    fun emptyManaPools(state: GameState, events: MutableList<GameEvent> = mutableListOf()): GameState {
         // Runs on every step/phase boundary; almost always every pool is already empty (no mana
         // floated), so skip the battlefield scans below in that common case.
         if (state.turnOrder.all { state.getEntity(it)?.get<ManaPoolComponent>()?.isEmpty != false }) return state
@@ -668,7 +668,7 @@ class CleanupPhaseManager(
                 }
             }
         }
-        return newState
+        return applyManaLoss(state, newState, cardRegistry, dynamicAmountEvaluator.predicates, events)
     }
 
     /**
@@ -686,25 +686,14 @@ class CleanupPhaseManager(
         return false
     }
 
-    /**
-     * Clean up end-of-turn effects.
-     *
-     * This is called at the end of each turn and handles:
-     * 1. Expiring "until end of turn" floating effects (Giant Growth, etc.)
-     * 2. Emptying mana pools
-     * 3. Resetting per-turn trackers (land drops)
-     */
-    fun cleanupEndOfTurn(state: GameState): GameState {
-        var newState = state
-
-        // 1. Expire floating effects with EndOfTurn duration
+    private fun expireFloatingEffectsAtCleanup(state: GameState): GameState {
         // Read only by EndOfAffectedControllersNextTurn — lazy so ordinary cleanups don't project.
         val activeTeam by lazy {
-            newState.activePlayerId?.let { newState.sharedTurnTeam(it).toHashSet() }.orEmpty()
+            state.activePlayerId?.let { state.sharedTurnTeam(it).toHashSet() }.orEmpty()
         }
-        val projectedForCleanup by lazy { newState.projectedState }
+        val projectedForCleanup by lazy { state.projectedState }
         fun projectedController(entityId: EntityId) = projectedForCleanup.getController(entityId)
-        val remainingEffects = newState.floatingEffects.filter { floatingEffect ->
+        val remainingEffects = state.floatingEffects.filter { floatingEffect ->
             when (floatingEffect.duration) {
                 is Duration.EndOfTurn -> false  // Remove it
                 is Duration.NextUse -> false  // Consumed on use or expired at end of turn
@@ -722,19 +711,19 @@ class CleanupPhaseManager(
                         // `createFloatingEffect`. Fail closed: expire it here like an "until end of
                         // turn" effect rather than stranding a control change permanently.
                         null -> false
-                        else -> !(newState.turnNumber >= floor &&
-                            newState.isActiveTurnFor(floatingEffect.controllerId))
+                        else -> !(state.turnNumber >= floor &&
+                            state.isActiveTurnFor(floatingEffect.controllerId))
                     }
                 }
                 // The next turn's cleanup, whoever's turn it is. No floor: fail closed, as above.
-                is Duration.EndOfNextTurn -> floatingEffect.expiresAfterTurn?.let { newState.turnNumber < it } ?: false
+                is Duration.EndOfNextTurn -> floatingEffect.expiresAfterTurn?.let { state.turnNumber < it } ?: false
                 is Duration.UntilYourNextUpkeep -> true  // Keep until upkeep
                 // Normally expired as that upkeep step ends (expireEndOfYourNextUpkeepEffects).
                 // Backstop: a turn that ended mid-upkeep (CR 724, "end the turn") never left its
                 // upkeep step normally, so drop it at that turn's cleanup instead.
                 is Duration.EndOfYourNextUpkeep -> !(
-                    newState.isActiveTurnFor(floatingEffect.controllerId) &&
-                        (floatingEffect.expiresAfterTurn ?: 0) <= newState.turnNumber
+                    state.isActiveTurnFor(floatingEffect.controllerId) &&
+                        (floatingEffect.expiresAfterTurn ?: 0) <= state.turnNumber
                     )
                 is Duration.EndOfAffectedControllersNextTurn -> {
                     // Ends at the cleanup of the affected entity's controller's next turn: the
@@ -742,7 +731,7 @@ class CleanupPhaseManager(
                     // the affected object's controller (as UntilAfterAffectedControllersNextUntap).
                     when (val floor = floatingEffect.expiresAfterTurn) {
                         null -> false  // Fail closed, as for EndOfYourNextTurn
-                        else -> !(newState.turnNumber >= floor &&
+                        else -> !(state.turnNumber >= floor &&
                             floatingEffect.effect.affectedEntities.any { projectedController(it) in activeTeam })
                     }
                 }
@@ -750,7 +739,7 @@ class CleanupPhaseManager(
                 // then) and dropped at that turn's cleanup. One recorded without a player never
                 // applies, so it fails closed like an "until end of turn" effect.
                 is Duration.DuringAffectedPlayersNextTurn ->
-                    floatingEffect.duringTurnOf != null && !floatingEffect.inAffectedPlayersTurn(newState)
+                    floatingEffect.duringTurnOf != null && !floatingEffect.inAffectedPlayersTurn(state)
                 is Duration.UntilNextEndStep -> true  // Expired on entry to the next end step (performNextEndStepExpiry)
                 is Duration.UntilTurnedFaceDown -> true  // Copy-only: the copy ends in TurnFaceDownExecutor; no floating effect carries it
                 is Duration.Permanent -> true  // Never expires
@@ -763,14 +752,14 @@ class CleanupPhaseManager(
                 is Duration.WhileSourceOnBattlefield -> {
                     // Keep if source is still on battlefield
                     val sourceId = floatingEffect.sourceId
-                    sourceId != null && newState.getBattlefield().contains(sourceId)
+                    sourceId != null && state.getBattlefield().contains(sourceId)
                 }
                 is Duration.WhileYouControlSource -> {
                     // Keep if source is still on battlefield. The source-controller half is gated
                     // per-frame by StateProjector and physically latched by EndedDurationExpiryCheck,
                     // so end-of-turn cleanup only enforces the battlefield half here.
                     val sourceId = floatingEffect.sourceId
-                    sourceId != null && newState.getBattlefield().contains(sourceId)
+                    sourceId != null && state.getBattlefield().contains(sourceId)
                 }
                 is Duration.WhileSourceTapped,
                 is Duration.WhileSourceTappedAndAffectedPowerAtMostSource,
@@ -779,7 +768,7 @@ class CleanupPhaseManager(
                     // of WhileSourceTappedAndAffectedPowerAtMostSource and the source-controller
                     // half of WhileYouControlSourceAndSourceTapped are gated per-frame by
                     // StateProjector, so cleanup only enforces the source-tapped condition.
-                    GrantDurationGate.sourceTapped(newState, floatingEffect)
+                    GrantDurationGate.sourceTapped(state, floatingEffect)
                 }
                 Duration.WhileSourceAttachedToAffected -> {
                     // Keep if the source (Aura/Equipment) is still on the battlefield. The
@@ -787,31 +776,44 @@ class CleanupPhaseManager(
                     // and latched off by EndedDurationExpiryCheck; cleanup only drops it once the
                     // source itself has left.
                     val sourceId = floatingEffect.sourceId
-                    sourceId != null && newState.getBattlefield().contains(sourceId)
+                    sourceId != null && state.getBattlefield().contains(sourceId)
                 }
                 Duration.WhileSourceAttached -> {
                     // Keep while the source is on the battlefield and attached to something. Only
                     // copy effects use this duration today; they live in CopyHistoryComponent and
                     // are moved/ended by AttachedCopyExpiryCheck, not as floating effects.
                     val sourceId = floatingEffect.sourceId
-                    sourceId != null && newState.getBattlefield().contains(sourceId) &&
-                        newState.getEntity(sourceId)?.has<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>() == true
+                    sourceId != null && state.getBattlefield().contains(sourceId) &&
+                        state.getEntity(sourceId)?.has<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>() == true
                 }
                 Duration.WhileAffectedAttachedToSource -> {
                     // Keep while the host (the source) is on the battlefield; the per-affected
                     // "still attached to it" half is gated per-frame by StateProjector and latched
                     // off by EndedDurationExpiryCheck.
                     val sourceId = floatingEffect.sourceId
-                    sourceId != null && newState.getBattlefield().contains(sourceId)
+                    sourceId != null && state.getBattlefield().contains(sourceId)
                 }
                 is Duration.WhileControlledByController -> true  // Gated at projection by controller; cleared on leaving play
                 is Duration.WhileAffectedHasCounter -> true  // Gated per-frame by StateProjector (counter present); latched off by EndedDurationExpiryCheck when the counter leaves
                 is Duration.WhileAffectedTapped -> true  // Gated per-frame by StateProjector / activation-legality checks; latched off by EndedDurationExpiryCheck when the permanent untaps
                 is Duration.WhileAffectedEnchanted -> true  // Gated per-frame by StateProjector; latched off by EndedDurationExpiryCheck when its last Aura leaves
                 is Duration.UntilAfterAffectedControllersNextUntap -> true  // Expires after affected entity's controller's untap
+                is Duration.WhilePlayerHasDesignation -> true  // Ended by DesignationDurations when the title passes on
             }
         }
-        newState = newState.copy(floatingEffects = remainingEffects)
+        return state.copy(floatingEffects = remainingEffects)
+    }
+
+    /**
+     * Clean up end-of-turn effects.
+     *
+     * This is called at the end of each turn and handles:
+     * 1. Expiring "until end of turn" floating effects (Giant Growth, etc.)
+     * 2. Emptying mana pools
+     * 3. Resetting per-turn trackers (land drops)
+     */
+    fun cleanupEndOfTurn(state: GameState, events: MutableList<GameEvent> = mutableListOf()): GameState {
+        var newState = expireFloatingEffectsAtCleanup(state)
 
         // 1a. Expire "yield until end of turn" preferences (backlog §C). Whole-game yields and
         // auto-answers persist; only the per-turn auto-pass opt-in is cleared here at cleanup
@@ -842,7 +844,9 @@ class CleanupPhaseManager(
             val expired = pool.expireTurnKeptMana()
             if (expired !== pool) newState = newState.updateEntity(playerId) { it.with(expired) }
         }
-        newState = emptyManaPools(newState)
+        newState = emptyManaPools(newState, events)
+        if (newState.barredFromMonarchThisTurn.isNotEmpty()) newState = newState.copy(barredFromMonarchThisTurn = emptySet())
+        if (newState.notedExileManaValues.isNotEmpty()) newState = newState.copy(notedExileManaValues = emptyMap())
 
         // 3. Reset per-turn trackers (land drops reset at start of turn, but clean up here too)
         for (playerId in newState.turnOrder) {
@@ -1159,6 +1163,9 @@ class CleanupPhaseManager(
                 if (result.has<CardTypesPutIntoGraveyardFromBattlefieldThisTurnComponent>()) {
                     result = result.without<CardTypesPutIntoGraveyardFromBattlefieldThisTurnComponent>()
                 }
+                if (result.has<com.wingedsheep.engine.state.components.player.ControlledCardTypesPutIntoGraveyardThisTurnComponent>()) {
+                    result = result.without<com.wingedsheep.engine.state.components.player.ControlledCardTypesPutIntoGraveyardThisTurnComponent>()
+                }
                 if (result.has<CardTypesReturnedToHandFromBattlefieldThisTurnComponent>()) {
                     result = result.without<CardTypesReturnedToHandFromBattlefieldThisTurnComponent>()
                 }
@@ -1230,7 +1237,8 @@ class CleanupPhaseManager(
             if (container.has<DamageUnpreventableThisTurnComponent>()) {
                 needsUpdate = true
             }
-            if (container.has<BlockedThisTurnComponent>()) {
+            if (container.has<BlockedThisTurnComponent>() || container.has<com.wingedsheep.engine.state.components.identity.TurnedFaceUpThisTurnComponent>() ||
+                container.has<com.wingedsheep.engine.state.components.combat.FoughtThisTurnComponent>()) {
                 needsUpdate = true
             }
             if (container.has<ExertedThisTurnComponent>()) {
@@ -1276,6 +1284,8 @@ class CleanupPhaseManager(
                         .without<WasDealtDamageThisTurnComponent>()
                         .without<DamageUnpreventableThisTurnComponent>()
                         .without<BlockedThisTurnComponent>()
+                        .without<com.wingedsheep.engine.state.components.combat.FoughtThisTurnComponent>()
+                        .without<com.wingedsheep.engine.state.components.identity.TurnedFaceUpThisTurnComponent>()
                         .without<ExertedThisTurnComponent>()
                         .without<com.wingedsheep.engine.state.components.combat.CombatPartnersThisTurnComponent>()
                         .without<DamageDealtByPlayersThisTurnComponent>()
@@ -1312,6 +1322,8 @@ class CleanupPhaseManager(
                     c.with(
                         PlayerAttackersLastTurnComponent(
                             attackerIds = attackedThisTurn.attackerIds,
+                            attackersByDefender = state.getEntity(activePlayerId)
+                                ?.get<PlayerAttackedPlayersThisTurnComponent>()?.attackersByDefender.orEmpty(),
                             defendingPlayerIds = state.getEntity(activePlayerId)
                                 ?.get<PlayerAttackedPlayersThisTurnComponent>()?.defendingPlayerIds.orEmpty(),
                             attackers = attackedThisTurn.declaredAs.mapNotNullTo(mutableSetOf()) { it.objectRef }
@@ -1381,7 +1393,9 @@ class CleanupPhaseManager(
         // used (Chainer, Nightmare Adept's "cast a creature spell from your graveyard this turn").
         if (newState.grantedStaticAbilities.isNotEmpty()) {
             val remainingGrants = newState.grantedStaticAbilities.filter { grant ->
-                grant.duration !is Duration.EndOfTurn && grant.duration !is Duration.NextUse
+                val nextTurnEnded = grant.startsAfterTurn != null &&
+                    state.turnNumber > grant.startsAfterTurn && state.isActiveTurnFor(grant.entityId)
+                !nextTurnEnded && grant.duration !is Duration.EndOfTurn && grant.duration !is Duration.NextUse
             }
             newState = newState.copy(grantedStaticAbilities = remainingGrants)
         }

@@ -80,6 +80,9 @@ class PlayerTriggersTest : RulesTest({
         fires("you give a gift", Triggers.you.givesAGift()) {
             you.resolves(creature(2, 2) { gift(GiftKind.CARD) }) { copy(giftRecipient = opponent.id) }
         }
+        fires("your first upkeep of the game begins", Triggers.you.beginningOfFirstUpkeep(), times = 0, theirs = 1) {
+            repeat(4) { advanceToNextTurn() }
+        }
     }
 
     section("Keyword actions") {

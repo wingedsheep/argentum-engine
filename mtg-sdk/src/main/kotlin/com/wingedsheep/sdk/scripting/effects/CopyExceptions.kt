@@ -117,6 +117,7 @@ data class CopyExceptions(
     val retainResolvingTriggeredAbility: Boolean = false,
     /** Abilities added as copiable rules text, including multiple identical instances. */
     val addedTriggeredAbilities: List<com.wingedsheep.sdk.scripting.TriggeredAbility> = emptyList(),
+    val addedStaticAbilities: List<com.wingedsheep.sdk.scripting.StaticAbility> = emptyList(),
     /**
      * Activated abilities added as copiable rules text — "except it has '{X}: This creature has base
      * power and toughness X/X'" (Gigantoplasm). Like [addedTriggeredAbilities] they are copiable
@@ -126,6 +127,10 @@ data class CopyExceptions(
      */
     val addedActivatedAbilities: List<com.wingedsheep.sdk.scripting.ActivatedAbility> = emptyList(),
     val conditional: List<IfCardType> = emptyList(),
+    /** Copiable keyword exceptions such as Mirage Phalanx's loss of soulbond. */
+    val removedKeywords: Set<Keyword> = emptySet(),
+    /** "Except it has [keyword] if that creature doesn't have [keyword]". */
+    val numericKeywordsIfAbsent: List<com.wingedsheep.sdk.scripting.KeywordAbility.Numeric> = emptyList(),
 ) {
     /**
      * "if it's a [cardType], [exceptions]" — one [CopyExceptions.conditional] clause. Its
@@ -186,7 +191,8 @@ data class CopyExceptions(
         if (base.isEmpty) return this
         return CopyExceptions(
             nameOverride = nameOverride ?: base.nameOverride,
-            addedKeywords = base.addedKeywords + addedKeywords,
+            addedKeywords = (base.addedKeywords + addedKeywords) - removedKeywords,
+            removedKeywords = (base.removedKeywords - addedKeywords) + removedKeywords,
             addedSupertypes = base.addedSupertypes + addedSupertypes,
             removedSupertypes = base.removedSupertypes + removedSupertypes,
             addedCardTypes = base.addedCardTypes + addedCardTypes,
@@ -203,8 +209,10 @@ data class CopyExceptions(
             noManaCost = noManaCost || base.noManaCost,
             startingLoyalty = startingLoyalty ?: base.startingLoyalty,
             addedNumericKeywords = base.addedNumericKeywords + addedNumericKeywords,
+            numericKeywordsIfAbsent = base.numericKeywordsIfAbsent + numericKeywordsIfAbsent,
             retainResolvingTriggeredAbility = base.retainResolvingTriggeredAbility || retainResolvingTriggeredAbility,
             addedTriggeredAbilities = base.addedTriggeredAbilities + addedTriggeredAbilities,
+            addedStaticAbilities = base.addedStaticAbilities + addedStaticAbilities,
             addedActivatedAbilities = base.addedActivatedAbilities + addedActivatedAbilities,
             conditional = base.conditional + conditional,
         )
@@ -216,13 +224,14 @@ data class CopyExceptions(
         val colors = addedColors.replaceColorWords(replacer)
         val overrides = overrideColors?.replaceColorWords(replacer)
         val triggered = addedTriggeredAbilities.applyTextReplacement(replacer)
+        val statics = addedStaticAbilities.map { it.applyTextReplacement(replacer) }
         val activated = addedActivatedAbilities.applyTextReplacement(replacer)
         val conditions = conditional.applyTextReplacement(replacer)
         return if (colors == addedColors && overrides == overrideColors &&
-            triggered == addedTriggeredAbilities && activated == addedActivatedAbilities &&
+            triggered == addedTriggeredAbilities && statics == addedStaticAbilities && activated == addedActivatedAbilities &&
             conditions == conditional) this
         else copy(addedColors = colors, overrideColors = overrides,
-            addedTriggeredAbilities = triggered, addedActivatedAbilities = activated, conditional = conditions)
+            addedStaticAbilities = statics, addedTriggeredAbilities = triggered, addedActivatedAbilities = activated, conditional = conditions)
     }
 
     /**
@@ -264,12 +273,20 @@ data class CopyExceptions(
         if (removedSupertypes.isNotEmpty()) {
             add("it isn't ${removedSupertypes.joinToString(" or ") { it.displayName.lowercase() }}")
         }
+        if (removedKeywords.isNotEmpty()) {
+            add("it loses ${removedKeywords.joinToString(", ") { it.name.lowercase().replace('_', ' ') }}")
+        }
         if (addedKeywords.isNotEmpty()) {
             add("it has ${addedKeywords.joinToString(", ") { it.name.lowercase().replace('_', ' ') }}")
+        }
+        for (numeric in numericKeywordsIfAbsent) {
+            val keyword = numeric.keyword.displayName.lowercase()
+            add("it has $keyword ${numeric.n} if it doesn't have $keyword")
         }
         for (numeric in addedNumericKeywords) add("it has ${numeric.keyword.displayName.lowercase()} ${numeric.n}")
         if (noManaCost) add("it has no mana cost")
         if (retainResolvingTriggeredAbility) add("it has this ability")
+        for (ability in addedStaticAbilities) add("it has \"${ability.description}\"")
         for (ability in addedTriggeredAbilities) add("it has \"${ability.description}\"")
         for (ability in addedActivatedAbilities) add("it has \"${ability.description}\"")
         for (clause in conditional) {

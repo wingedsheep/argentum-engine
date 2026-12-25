@@ -40,12 +40,14 @@ class MarkSpellExileWithCountersExecutor : EffectExecutor<MarkSpellExileWithCoun
             val merged = if (existing != null) {
                 existing.copy(
                     withCounters = existing.withCounters + counters,
+                    grantSuspend = existing.grantSuspend || effect.grantSuspend,
                     onlyIfResolved = existing.onlyIfResolved || true,
                     linkedSourceId = existing.linkedSourceId ?: sourceId
                 )
             } else {
                 AfterResolveDestinationComponent(
                     withCounters = counters,
+                    grantSuspend = effect.grantSuspend,
                     onlyIfResolved = true,
                     linkedSourceId = sourceId
                 )

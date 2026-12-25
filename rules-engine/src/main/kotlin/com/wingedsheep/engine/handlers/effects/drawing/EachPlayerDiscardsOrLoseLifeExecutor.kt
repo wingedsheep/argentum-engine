@@ -72,7 +72,8 @@ class EachPlayerDiscardsOrLoseLifeExecutor(
             state: GameState,
             discardedCreature: Map<EntityId, Boolean>,
             lifeLoss: Int,
-            predicateEvaluator: com.wingedsheep.engine.handlers.PredicateEvaluator
+            predicateEvaluator: com.wingedsheep.engine.handlers.PredicateEvaluator,
+            causeControllerId: com.wingedsheep.sdk.model.EntityId
         ): EffectResult {
             var currentState = state
             val events = mutableListOf<com.wingedsheep.engine.core.GameEvent>()
@@ -84,7 +85,7 @@ class EachPlayerDiscardsOrLoseLifeExecutor(
                     predicateEvaluator = predicateEvaluator
                 )
                 currentState = afterLoss
-                if (event != null) events.add(event)
+                if (event != null) events.add(event.copy(causeControllerId = causeControllerId))
             }
 
             return EffectResult.success(currentState, events)

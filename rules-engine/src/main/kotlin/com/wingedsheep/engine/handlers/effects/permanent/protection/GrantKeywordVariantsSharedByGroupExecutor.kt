@@ -18,7 +18,7 @@ import kotlin.reflect.KClass
 
 /**
  * Executor for [GrantKeywordVariantsSharedByGroupEffect] — Concerted Effort's protection clause,
- * Majestic Myriarch's and Odric's hexproof-from variants.
+ * Majestic Myriarch's and Odric's hexproof abilities.
  *
  * Every protection ability lives in projected state as a `PROTECTION_FROM_…` keyword string
  * (colour, `CARDTYPE_`, `SUBTYPE_`, `SUPERTYPE_`, `EACH_OPPONENT`), and every hexproof-from ability
@@ -50,7 +50,9 @@ class GrantKeywordVariantsSharedByGroupExecutor(
         val prefix = VARIANT_PREFIXES.getValue(effect.keyword)
         val variants = members
             .flatMap { projected.getKeywords(it) }
-            .filter { it.startsWith(prefix) }
+            // A filter for creatures with hexproof includes every variant. Only a member
+            // with the bare keyword can pass on unrestricted hexproof.
+            .filter { it.startsWith(prefix) || (effect.keyword == Keyword.HEXPROOF && it == Keyword.HEXPROOF.name) }
             .toSortedSet()
         // A grant the target already has is redundant (multiple instances of the
         // same variant are redundant), but granting it again is harmless and keeps the grant

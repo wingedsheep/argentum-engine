@@ -1,85 +1,88 @@
 package com.wingedsheep.engine.handlers.effects
 
-import com.wingedsheep.engine.state.components.identity.revertTextBoxExchange
-import com.wingedsheep.engine.state.components.battlefield.chosenCreatureChoice
-import com.wingedsheep.engine.state.components.identity.copiableDoubleFacedComponent
-import com.wingedsheep.engine.state.components.identity.copiableNumericKeywords
-import com.wingedsheep.engine.state.components.identity.copiableCardComponent
-import com.wingedsheep.engine.state.components.identity.TextChanges
-import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
-import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.core.CardExiledWithMadnessEvent
 import com.wingedsheep.engine.core.CardsDiscardedEvent
 import com.wingedsheep.engine.core.CardsMilledEvent
 import com.wingedsheep.engine.core.CountersAddedEvent
+import com.wingedsheep.engine.core.GameEvent as EngineGameEvent
 import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.core.ZoneTransitionCause
-import com.wingedsheep.engine.core.GameEvent as EngineGameEvent
+import com.wingedsheep.engine.event.LookBackGrants
+import com.wingedsheep.engine.event.withHostDeparture
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.handlers.effects.copy.withCopyIdentity
+import com.wingedsheep.engine.handlers.effects.permanent.types.restoreDfcFrontFace
+import com.wingedsheep.engine.handlers.effects.permanent.types.stampDoubleFacedFrontFace
+import com.wingedsheep.engine.handlers.effects.permanent.types.withFaceIntrinsicComponents
+import com.wingedsheep.engine.handlers.effects.zones.EntryLocks
+import com.wingedsheep.engine.mechanics.daynight.DayNightService
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
 import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
-import com.wingedsheep.engine.mechanics.daynight.DayNightService
 import com.wingedsheep.engine.registry.CardRegistry
-import com.wingedsheep.engine.handlers.effects.zones.EntryLocks
 import com.wingedsheep.engine.state.ComponentContainer
-import com.wingedsheep.engine.event.withHostDeparture
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.stack.withHostDeparture
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.*
+import com.wingedsheep.engine.state.components.battlefield.chosenCreatureChoice
+import com.wingedsheep.engine.state.components.battlefield.withCastChoice
 import com.wingedsheep.engine.state.components.combat.*
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.CommanderComponent
 import com.wingedsheep.engine.state.components.identity.CommanderZoneChoiceAskedComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
-import com.wingedsheep.engine.handlers.effects.permanent.types.restoreDfcFrontFace
-import com.wingedsheep.engine.handlers.effects.permanent.types.stampDoubleFacedFrontFace
-import com.wingedsheep.engine.handlers.effects.permanent.types.withFaceIntrinsicComponents
 import com.wingedsheep.engine.state.components.identity.DoubleFacedComponent
-import com.wingedsheep.engine.handlers.effects.copy.withCopyIdentity
-import com.wingedsheep.engine.state.components.identity.FlippedComponent
-import com.wingedsheep.engine.state.components.identity.PutIntoGraveyardThisTurnComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
-import com.wingedsheep.engine.state.components.identity.MadnessExiledComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownModeComponent
-import com.wingedsheep.sdk.scripting.effects.FaceDownMode
-import com.wingedsheep.engine.state.components.identity.PlayWithFixedAlternativeManaCostComponent
+import com.wingedsheep.engine.state.components.identity.FlippedComponent
+import com.wingedsheep.engine.state.components.identity.MadnessExiledComponent
 import com.wingedsheep.engine.state.components.identity.MorphDataComponent
+import com.wingedsheep.engine.state.components.identity.PlayWithFixedAlternativeManaCostComponent
+import com.wingedsheep.engine.state.components.identity.PutIntoGraveyardThisTurnComponent
 import com.wingedsheep.engine.state.components.identity.RevealedToComponent
+import com.wingedsheep.engine.state.components.identity.TextChanges
+import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
-import com.wingedsheep.engine.state.components.player.CardsDiscardedThisTurnComponent
-import com.wingedsheep.engine.state.components.player.CardsLeftGraveyardThisTurnComponent
-import com.wingedsheep.engine.state.components.player.PermanentsPutIntoHandFromBattlefieldThisTurnComponent
-import com.wingedsheep.engine.state.components.player.PermanentDestructionRecord
-import com.wingedsheep.engine.state.components.player.PermanentsDestroyedThisTurnComponent
-import com.wingedsheep.engine.state.components.player.CardsPutIntoExileThisTurnComponent
-import com.wingedsheep.engine.state.components.player.CreatureDeathsThisTurnComponent
+import com.wingedsheep.engine.state.components.identity.copiableCardComponent
+import com.wingedsheep.engine.state.components.identity.copiableDoubleFacedComponent
+import com.wingedsheep.engine.state.components.identity.copiableNumericKeywords
+import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
+import com.wingedsheep.engine.state.components.identity.revertTextBoxExchange
 import com.wingedsheep.engine.state.components.player.ArtifactsDiedThisTurnComponent
-import com.wingedsheep.engine.state.components.player.PermanentsPutIntoGraveyardFromBattlefieldThisTurnComponent
-import com.wingedsheep.engine.state.components.player.PermanentsWithCountersPutIntoGraveyardThisTurnComponent
 import com.wingedsheep.engine.state.components.player.CardTypesPutIntoGraveyardFromBattlefieldThisTurnComponent
 import com.wingedsheep.engine.state.components.player.CardTypesReturnedToHandFromBattlefieldThisTurnComponent
+import com.wingedsheep.engine.state.components.player.CardsDiscardedThisTurnComponent
+import com.wingedsheep.engine.state.components.player.CardsLeftGraveyardThisTurnComponent
+import com.wingedsheep.engine.state.components.player.CardsPutIntoExileThisTurnComponent
+import com.wingedsheep.engine.state.components.player.CardsPutIntoGraveyardByOriginThisTurnComponent
+import com.wingedsheep.engine.state.components.player.CardsPutIntoGraveyardThisTurnComponent
+import com.wingedsheep.engine.state.components.player.CreatureCardsPutIntoGraveyardThisTurnComponent
+import com.wingedsheep.engine.state.components.player.CreatureDeathsThisTurnComponent
+import com.wingedsheep.engine.state.components.player.CreatureLeftBattlefieldThisTurnComponent
 import com.wingedsheep.engine.state.components.player.CreaturesDiedThisTurnComponent
 import com.wingedsheep.engine.state.components.player.NonTokenCreaturesDiedThisTurnComponent
 import com.wingedsheep.engine.state.components.player.OpponentCreaturesExiledThisTurnComponent
+import com.wingedsheep.engine.state.components.player.PermanentDestructionRecord
 import com.wingedsheep.engine.state.components.player.PermanentEnteredFaceDownThisTurnComponent
 import com.wingedsheep.engine.state.components.player.PermanentLeftBattlefieldThisTurnComponent
-import com.wingedsheep.engine.state.components.player.CreatureLeftBattlefieldThisTurnComponent
+import com.wingedsheep.engine.state.components.player.PermanentsDestroyedThisTurnComponent
+import com.wingedsheep.engine.state.components.player.PermanentsPutIntoGraveyardFromBattlefieldThisTurnComponent
+import com.wingedsheep.engine.state.components.player.PermanentsPutIntoHandFromBattlefieldThisTurnComponent
 import com.wingedsheep.engine.state.components.player.PermanentsSacrificedThisTurnComponent
-import com.wingedsheep.engine.state.components.player.CreatureCardsPutIntoGraveyardThisTurnComponent
-import com.wingedsheep.engine.state.components.player.CardsPutIntoGraveyardByOriginThisTurnComponent
-import com.wingedsheep.engine.state.components.player.CardsPutIntoGraveyardThisTurnComponent
+import com.wingedsheep.engine.state.components.player.PermanentsWithCountersPutIntoGraveyardThisTurnComponent
 import com.wingedsheep.engine.state.components.player.PlayerDescendedThisTurnComponent
+import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
+import com.wingedsheep.engine.state.components.stack.withHostDeparture
+import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.TypeLine
-import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.DynamicAmounts
+import com.wingedsheep.sdk.model.CharacteristicValue
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.EntersTapped
-import com.wingedsheep.engine.event.LookBackGrants
-import com.wingedsheep.engine.state.components.battlefield.withCastChoice
-import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
+import com.wingedsheep.sdk.scripting.effects.FaceDownMode
 import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
 
 
@@ -302,6 +305,19 @@ class ZoneTransitionService(
     /** Evaluates the `unless` clause of an entering card's own [EntersTapped]. */
     private val conditionEvaluator = predicateEvaluator.conditions
 
+    /** Phases in what the departed [sources] held "until it leaves the battlefield". */
+    fun phaseInHeldBy(state: GameState, sources: Collection<EntityId>): Pair<GameState, List<EngineGameEvent>> {
+        var current = state
+        val events = mutableListOf<EngineGameEvent>()
+        for (source in sources) {
+            val (next, more) = com.wingedsheep.engine.handlers.effects.permanent.phasing.LinkedPhaseIn
+                .onSourceLeft(current, source, cardRegistry, predicateEvaluator)
+            current = next
+            events += more
+        }
+        return current to events
+    }
+
     /**
      * Move one entity between zones with full cleanup + setup.
      *
@@ -371,6 +387,7 @@ class ZoneTransitionService(
                 predicateEvaluator = predicateEvaluator,
                 // A wipe moved one object at a time froze each member's granted abilities first.
                 frozenOwnGrants = options.lookBackGrants?.ownGrantedReplacements,
+                entryCopy = options.entryCopy, entryController = options.controllerId, faceDownEntry = options.faceDown,
                 entersAsCreature = {
                     // Judged on the same board as the entry itself: without the others entering with it.
                     EntryCharacteristics.wouldBeCreature(
@@ -700,6 +717,7 @@ class ZoneTransitionService(
                 grantedStaticAbilities = newState.grantedStaticAbilities.filter { it.entityId != entityId }
             )
             newState = ZoneMovementUtils.unpinPlayerTargetLocks(newState, entityId)
+            newState = ZoneMovementUtils.unpinCombatRestrictions(newState, entityId)
 
             // Re-attach LinkedExileComponent on any non-battlefield destination so LTB triggers
             // that reference it (like Seam Rip's return effect or Champion of the Clachan's
@@ -917,6 +935,9 @@ class ZoneTransitionService(
                 // counts derive from its `counters` map (plusOnePlusOneCounters / etc.).
                 lastKnown = lastKnownSnapshot,
                 simultaneousEntryGroup = options.simultaneousEntryGroup.takeIf { actualDestZone == Zone.BATTLEFIELD },
+                exiledByEffect = options.exiledBy?.takeIf {
+                    destinationZone == Zone.EXILE && actualDestZone == Zone.EXILE
+                },
                 putOntoBattlefieldBy = options.moverId?.takeIf { actualDestZone == Zone.BATTLEFIELD && it != ownerId },
                 enteredBattlefieldTimestamp = if (actualDestZone == Zone.BATTLEFIELD)
                     newState.getEntity(entityId)?.get<BattlefieldEntryTimestampComponent>()?.timestamp else null,
@@ -1008,49 +1029,15 @@ class ZoneTransitionService(
             // and a face-down creature has no name (CR 708.2a).
             lastKnownSnapshot?.let { lki ->
                 val death = filterSnapshotOf(lki)
-                newState = newState.updateEntity(controllerId) { playerContainer ->
-                    val existing = playerContainer.get<CreatureDeathsThisTurnComponent>()
-                        ?: CreatureDeathsThisTurnComponent()
-                    playerContainer.with(CreatureDeathsThisTurnComponent(existing.deaths + death))
-                }
+                newState = recordCreatureDeath(newState, controllerId, death)
             }
         }
 
-        // 8b1. Track artifacts put into a graveyard from the battlefield (Anzrag's Rampage).
-        // The artifact-typed sibling of 8b, credited to the same last-known controller. Reads the
-        // last-known *projected* type line (like 8a3, unlike 8b's base read) so an artifact that
-        // was only an artifact through a continuous effect still counts, and an animated artifact
-        // creature counts as both. Summed over Player.Each this is the game-wide "artifacts that
-        // were put into graveyards from the battlefield this turn".
-        if (leavingBattlefield && actualDestZone == Zone.GRAVEYARD &&
-            (lastKnownTypeLine ?: cardComponent.typeLine).isArtifact
-        ) {
-            newState = newState.updateEntity(controllerId) { playerContainer ->
-                val existing = playerContainer.get<ArtifactsDiedThisTurnComponent>()
-                    ?: ArtifactsDiedThisTurnComponent()
-                playerContainer.with(ArtifactsDiedThisTurnComponent(existing.count + 1))
-            }
-        }
-
-        // 8b1a. Track permanents of any type put into a graveyard from the battlefield (Ashen
-        // Reaper). The type-agnostic sibling of 8b / 8b1, credited to the same last-known controller.
+        // 8b1. The turn's record of permanents put into a graveyard from the battlefield.
         if (leavingBattlefield && actualDestZone == Zone.GRAVEYARD) {
-            newState = newState.updateEntity(controllerId) { playerContainer ->
-                val existing = playerContainer.get<PermanentsPutIntoGraveyardFromBattlefieldThisTurnComponent>()
-                    ?: PermanentsPutIntoGraveyardFromBattlefieldThisTurnComponent()
-                playerContainer.with(PermanentsPutIntoGraveyardFromBattlefieldThisTurnComponent(existing.count + 1))
-            }
-        }
-
-        // 8b1b. Track the kinds of counter on permanents put into a graveyard from the battlefield
-        // ("a permanent with an oil counter on it was put into a graveyard this turn" — Churning
-        // Reservoir). Read off the last-known counters, credited to the same last-known controller.
-        if (leavingBattlefield && actualDestZone == Zone.GRAVEYARD && lastKnownCounters.isNotEmpty()) {
-            newState = newState.updateEntity(controllerId) { playerContainer ->
-                val existing = playerContainer.get<PermanentsWithCountersPutIntoGraveyardThisTurnComponent>()
-                    ?: PermanentsWithCountersPutIntoGraveyardThisTurnComponent()
-                playerContainer.with(existing.with(lastKnownCounters.keys))
-            }
+            newState = recordPermanentPutIntoGraveyard(
+                newState, controllerId, (lastKnownTypeLine ?: cardComponent.typeLine).isArtifact, lastKnownCounters.keys
+            )
         }
 
         // 8b1c. Track the card types of permanents put into their *owner's* graveyard or hand from
@@ -1058,20 +1045,9 @@ class ZoneTransitionService(
         // turn" — Kami of Transience; "if a permanent was returned to your hand from the battlefield
         // this turn" — Miles O'Brien). Last-known projected type line, like 8b1; tokens count.
         if (leavingBattlefield && (actualDestZone == Zone.GRAVEYARD || actualDestZone == Zone.HAND)) {
-            val leftTypes = (lastKnownTypeLine ?: cardComponent.typeLine).cardTypes
-            if (leftTypes.isNotEmpty()) {
-                newState = newState.updateEntity(ownerId) { playerContainer ->
-                    if (actualDestZone == Zone.GRAVEYARD) {
-                        val existing = playerContainer.get<CardTypesPutIntoGraveyardFromBattlefieldThisTurnComponent>()
-                            ?: CardTypesPutIntoGraveyardFromBattlefieldThisTurnComponent()
-                        playerContainer.with(existing.with(leftTypes))
-                    } else {
-                        val existing = playerContainer.get<CardTypesReturnedToHandFromBattlefieldThisTurnComponent>()
-                            ?: CardTypesReturnedToHandFromBattlefieldThisTurnComponent()
-                        playerContainer.with(existing.with(leftTypes))
-                    }
-                }
-            }
+            newState = recordDepartedCardTypes(
+                newState, (lastKnownTypeLine ?: cardComponent.typeLine).cardTypes, controllerId, ownerId, actualDestZone
+            )
         }
 
         // 8b1d. Record a permanent destroyed by a spell or ability (CR 701.8a: moved from the
@@ -1083,51 +1059,33 @@ class ZoneTransitionService(
         // performs (`destroyedBy` is null there).
         val destroyedBy = options.destroyedBy
         if (leavingBattlefield && actualDestZone == Zone.GRAVEYARD && destroyedBy != null && lastKnownSnapshot != null) {
-            val record = PermanentDestructionRecord(filterSnapshotOf(lastKnownSnapshot), destroyedBy)
-            newState = newState.updateEntity(controllerId) { playerContainer ->
-                val existing = playerContainer.get<PermanentsDestroyedThisTurnComponent>()
-                    ?: PermanentsDestroyedThisTurnComponent()
-                playerContainer.with(PermanentsDestroyedThisTurnComponent(existing.destructions + record))
-            }
+            newState = recordDestruction(newState, controllerId, PermanentDestructionRecord(filterSnapshotOf(lastKnownSnapshot), destroyedBy))
         }
 
         // 8b2. Track creatures exiled from battlefield for opponent's tracking
         // Used by Vren, the Relentless: "creatures exiled under your opponents' control this turn"
         if (leavingBattlefield && actualDestZone == Zone.EXILE && cardComponent.typeLine.isCreature) {
-            // For each opponent of the creature's controller, increment their exile count
-            val allPlayers = newState.turnOrder
-            for (opponentId in allPlayers) {
-                if (newState.areOpponents(opponentId, controllerId)) {
-                    newState = newState.updateEntity(opponentId) { playerContainer ->
-                        val existing = playerContainer.get<OpponentCreaturesExiledThisTurnComponent>()
-                            ?: OpponentCreaturesExiledThisTurnComponent()
-                        playerContainer.with(OpponentCreaturesExiledThisTurnComponent(existing.count + 1))
-                    }
-                }
-            }
+            newState = recordOpponentCreatureExiled(newState, controllerId)
         }
+
+        newState = updateExileManaValues(
+            newState, entityId, leavingBattlefield,
+            exiledCard = cardComponent.takeIf { actualDestZone == Zone.EXILE && !options.faceDownExile && !container.has<TokenComponent>() }
+        )
 
         // 8b2b. Track cards put into exile this turn, keyed on the card's owner. Summed across
         // all players this gives the game-wide "cards put into exile this turn" count (Ennis,
         // Debate Moderator). Tokens are excluded — a token briefly placed in exile isn't a card —
         // and exile→exile shuffles don't count as a card being "put into exile".
         if (actualDestZone == Zone.EXILE && fromZone != Zone.EXILE && !container.has<TokenComponent>()) {
-            newState = newState.updateEntity(ownerId) { playerContainer ->
-                val existing = playerContainer.get<CardsPutIntoExileThisTurnComponent>()
-                    ?: CardsPutIntoExileThisTurnComponent()
-                playerContainer.with(CardsPutIntoExileThisTurnComponent(existing.count + 1))
-            }
+            newState = recordCardExiled(newState, ownerId)
         }
 
         // 8b4. "A permanent was put into your hand from the battlefield this turn" (Barrin,
         // Tolarian Archmage). Keyed on the owner, whose hand it goes to; tokens count — a bounced
         // token is put into its owner's hand before it ceases to exist.
         if (leavingBattlefield && actualDestZone == Zone.HAND) {
-            newState = newState.updateEntity(ownerId) { playerContainer ->
-                val existing = playerContainer.get<PermanentsPutIntoHandFromBattlefieldThisTurnComponent>()
-                    ?: PermanentsPutIntoHandFromBattlefieldThisTurnComponent()
-                playerContainer.with(PermanentsPutIntoHandFromBattlefieldThisTurnComponent(existing.count + 1))
-            }
+            newState = recordPermanentReturnedToHand(newState, ownerId)
         }
 
         // Discard record: "you discarded this card this turn" names the discarded object only while
@@ -1152,7 +1110,10 @@ class ZoneTransitionService(
             newState = newState.updateEntity(ownerId) { playerContainer ->
                 val existing = playerContainer.get<CardsLeftGraveyardThisTurnComponent>()
                     ?: CardsLeftGraveyardThisTurnComponent()
-                playerContainer.with(CardsLeftGraveyardThisTurnComponent(existing.count + 1))
+                playerContainer.with(existing.copy(
+                    count = existing.count + 1,
+                    creatures = existing.creatures + if (cardComponent.typeLine.isCreature) 1 else 0,
+                ))
             }
         }
 
@@ -1187,10 +1148,7 @@ class ZoneTransitionService(
             }
         }
 
-        val immediateReturns = ZoneReturnService.returnDepartedSources(this, newState)
-        newState = immediateReturns.state
-        events.addAll(immediateReturns.events)
-        transitions.addAll(immediateReturns.transitions)
+        newState = releaseWhatDepartedSourcesHeld(newState, entityId.takeIf { leavingBattlefield }, events, transitions)
 
         // 9. Apply redirect additional effects if any
         if (redirectResult.additionalEffect != null) {
@@ -1223,6 +1181,131 @@ class ZoneTransitionService(
 
     // Stages of [move], kept out of its body so it stays below HotSpot's 8000-byte limit for JIT
     // compilation (see MethodSizeTest).
+
+    /**
+     * Counts a permanent put into a graveyard from the battlefield under its last-known controller:
+     * as a permanent (Ashen Reaper), as an artifact if its last-known projected type line says so,
+     * so an animated or type-changed one counts (Anzrag's Rampage), and by the kinds of counter it
+     * had (Churning Reservoir).
+     */
+    private fun recordPermanentPutIntoGraveyard(
+        state: GameState,
+        controllerId: EntityId,
+        wasArtifact: Boolean,
+        counterKinds: Set<CounterType>,
+    ): GameState = state.updateEntity(controllerId) { player ->
+        var updated = player.with(PermanentsPutIntoGraveyardFromBattlefieldThisTurnComponent(
+            (player.get<PermanentsPutIntoGraveyardFromBattlefieldThisTurnComponent>()?.count ?: 0) + 1
+        ))
+        if (wasArtifact) {
+            updated = updated.with(ArtifactsDiedThisTurnComponent((player.get<ArtifactsDiedThisTurnComponent>()?.count ?: 0) + 1))
+        }
+        if (counterKinds.isNotEmpty()) {
+            val existing = player.get<PermanentsWithCountersPutIntoGraveyardThisTurnComponent>()
+                ?: PermanentsWithCountersPutIntoGraveyardThisTurnComponent()
+            updated = updated.with(existing.with(counterKinds))
+        }
+        updated
+    }
+
+    private fun recordDestruction(state: GameState, controllerId: EntityId, record: PermanentDestructionRecord): GameState =
+        state.updateEntity(controllerId) { player ->
+            val existing = player.get<PermanentsDestroyedThisTurnComponent>() ?: PermanentsDestroyedThisTurnComponent()
+            player.with(PermanentsDestroyedThisTurnComponent(existing.destructions + record))
+        }
+
+    /** Counts a creature exiled from [controllerId]'s side for each of their opponents. */
+    private fun recordOpponentCreatureExiled(state: GameState, controllerId: EntityId): GameState =
+        state.turnOrder.filter { state.areOpponents(it, controllerId) }.fold(state) { current, opponentId ->
+            current.updateEntity(opponentId) { player ->
+                val existing = player.get<OpponentCreaturesExiledThisTurnComponent>() ?: OpponentCreaturesExiledThisTurnComponent()
+                player.with(OpponentCreaturesExiledThisTurnComponent(existing.count + 1))
+            }
+        }
+
+    private fun recordCardExiled(state: GameState, playerId: EntityId): GameState =
+        state.updateEntity(playerId) { player ->
+            val existing = player.get<CardsPutIntoExileThisTurnComponent>() ?: CardsPutIntoExileThisTurnComponent()
+            player.with(CardsPutIntoExileThisTurnComponent(existing.count + 1))
+        }
+
+    private fun recordPermanentReturnedToHand(state: GameState, playerId: EntityId): GameState =
+        state.updateEntity(playerId) { player ->
+            val existing = player.get<PermanentsPutIntoHandFromBattlefieldThisTurnComponent>() ?: PermanentsPutIntoHandFromBattlefieldThisTurnComponent()
+            player.with(PermanentsPutIntoHandFromBattlefieldThisTurnComponent(existing.count + 1))
+        }
+
+    private fun recordCreatureDeath(state: GameState, playerId: EntityId, death: com.wingedsheep.engine.state.components.stack.EntitySnapshot): GameState =
+        state.updateEntity(playerId) { player ->
+            val existing = player.get<CreatureDeathsThisTurnComponent>() ?: CreatureDeathsThisTurnComponent()
+            player.with(CreatureDeathsThisTurnComponent(existing.deaths + death))
+        }
+
+    /** Phases in and returns what was held "until [departed] leaves the battlefield", adding to [events] and [transitions]. */
+    private fun releaseWhatDepartedSourcesHeld(
+        state: GameState,
+        departed: EntityId?,
+        events: MutableList<EngineGameEvent>,
+        transitions: MutableList<ZoneTransitionOutcome>,
+    ): GameState {
+        val (phasedIn, phaseEvents) = phaseInHeldBy(state, listOfNotNull(departed))
+        events.addAll(phaseEvents)
+        val returns = ZoneReturnService.returnDepartedSources(this, phasedIn)
+        events.addAll(returns.events)
+        transitions.addAll(returns.transitions)
+        return returns.state
+    }
+
+    /** The card types this departure adds to the turn's record, under its controller and its owner. */
+    private fun recordDepartedCardTypes(
+        state: GameState,
+        leftTypes: Set<com.wingedsheep.sdk.core.CardType>,
+        controllerId: EntityId,
+        ownerId: EntityId,
+        destination: Zone,
+    ): GameState {
+        if (leftTypes.isEmpty()) return state
+        if (destination != Zone.GRAVEYARD) return state.updateEntity(ownerId) { player ->
+            val existing = player.get<CardTypesReturnedToHandFromBattlefieldThisTurnComponent>()
+                ?: CardTypesReturnedToHandFromBattlefieldThisTurnComponent()
+            player.with(existing.with(leftTypes))
+        }
+        return state.updateEntity(controllerId) { player ->
+            val existing = player.get<com.wingedsheep.engine.state.components.player.ControlledCardTypesPutIntoGraveyardThisTurnComponent>()
+                ?: com.wingedsheep.engine.state.components.player.ControlledCardTypesPutIntoGraveyardThisTurnComponent()
+            player.with(existing.with(leftTypes))
+        }.updateEntity(ownerId) { player ->
+            val existing = player.get<CardTypesPutIntoGraveyardFromBattlefieldThisTurnComponent>()
+                ?: CardTypesPutIntoGraveyardFromBattlefieldThisTurnComponent()
+            player.with(existing.with(leftTypes))
+        }
+    }
+
+    private fun updateExileManaValues(
+        state: GameState,
+        entityId: EntityId,
+        leavingBattlefield: Boolean,
+        exiledCard: CardComponent?,
+    ): GameState {
+        var newState = state
+        // Notes belong to this incarnation of the permanent. The exiled card need not stay
+        // in exile, and a face-down card has no mana cost to contribute.
+        if (leavingBattlefield && entityId in newState.notedExileManaValues) {
+            newState = newState.copy(notedExileManaValues = newState.notedExileManaValues - entityId)
+        }
+        if (exiledCard != null) {
+            val manaValue = cardRegistry.getCard(exiledCard.cardDefinitionId)?.cmc ?: exiledCard.manaValue
+            for (observer in newState.getBattlefield()) {
+                if (manaValue <= (newState.notedExileManaValues[observer] ?: 0)) continue
+                val definition = newState.getEntity(observer)?.faceUpCardDefinition(cardRegistry) ?: continue
+                val power = definition.creatureStats?.power as? CharacteristicValue.Dynamic ?: continue
+                if (power.source != DynamicAmounts.highestExiledManaValueNoted()) continue
+                if (newState.projectedState.hasLostAllAbilities(observer)) continue
+                newState = newState.copy(notedExileManaValues = newState.notedExileManaValues + (observer to manaValue))
+            }
+        }
+        return newState
+    }
 
     /**
      * The permanent [entityId] as it last existed on the battlefield, read off the state before the
@@ -1358,6 +1441,8 @@ class ZoneTransitionService(
             wasModified = lastKnownWasModified,
             wasCast = container.has<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>(),
             castBy = container.get<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>()?.castBy,
+            castUsing = container.get<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>()?.castUsing,
+            sacrificedToCast = container.get<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>()?.sacrificed.orEmpty(),
             wasRingBearer = com.wingedsheep.engine.mechanics.targeting.SourceKindProtection.isRingBearer(state, entityId),
             wasMonstrous = container.has<com.wingedsheep.engine.state.components.battlefield.MonstrousComponent>(),
             castFromZone = com.wingedsheep.engine.state.components.stack.castFromZoneOf(container),
@@ -1366,7 +1451,12 @@ class ZoneTransitionService(
                 >()?.zone,
             blockingOrBlockedByIds = lastKnownBlockingOrBlockedByIds,
             wasAttacking = lastKnownWasAttacking,
+            hadToAttack = container.get<AttackingComponent>()?.hadToAttack == true,
+            wasGoaded = projected.isCreature(entityId) &&
+                com.wingedsheep.engine.mechanics.combat.GoadRules(state, cardRegistry, predicateEvaluator)
+                    .isGoaded(entityId),
             wasBlocking = lastKnownWasBlocking,
+            wasAttackingOrBlockingAlone = com.wingedsheep.engine.state.components.stack.attackingOrBlockingAlone(state, entityId),
             wasBlockedThisTurn = container.get<com.wingedsheep.engine.state.components.combat.CombatPartnersThisTurnComponent>()?.becameBlocked == true,
             wasTapped = container.has<com.wingedsheep.engine.state.components.battlefield.TappedComponent>(),
             attackedDefenderId = lastKnownAttackedDefenderId,
@@ -1375,6 +1465,7 @@ class ZoneTransitionService(
             damageDealtByPlayers = lastKnownDamageDealtByPlayers,
             damageSources = lastKnownDamageSources,
             wasFaceDown = lastKnownWasFaceDown,
+            wasTurnedFaceUpThisTurn = container.has<com.wingedsheep.engine.state.components.identity.TurnedFaceUpThisTurnComponent>(),
             wasBlitzed = container.has<com.wingedsheep.engine.state.components.battlefield.BlitzedComponent>(),
             enteredOnTurn = state.turnNumber.takeIf {
                 container.has<com.wingedsheep.engine.state.components.battlefield.EnteredThisTurnComponent>()
@@ -1481,8 +1572,20 @@ class ZoneTransitionService(
         // convoked counts: the entry stamp must match the one recorded at the tap, so a
         // convoker that was blinked and then leaves again doesn't overwrite its first exit.
         for (stackItemId in newState.stack) {
-            val spell = newState.getEntity(stackItemId)
-                ?.get<com.wingedsheep.engine.state.components.stack.SpellOnStackComponent>() ?: continue
+            val item = newState.getEntity(stackItemId) ?: continue
+            // An attack trigger refers to the creatures that caused it. Preserve this visit's
+            // power if one leaves, even if the same card comes back before resolution.
+            val ability = item.get<com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent>()
+            val trigger = ability?.triggerContext
+            if (ability != null && trigger != null && trigger.capturedAttackerDefenders?.containsKey(entityId) == true &&
+                entityId !in trigger.departedAttackerPower
+            ) {
+                val powers = trigger.departedAttackerPower + (entityId to (lastKnownSnapshot.power ?: 0))
+                newState = newState.updateEntity(stackItemId) { c ->
+                    c.with(ability.copy(triggerContext = trigger.copy(departedAttackerPower = powers)))
+                }
+            }
+            val spell = item.get<com.wingedsheep.engine.state.components.stack.SpellOnStackComponent>() ?: continue
             if (spell.convokedCreatures[entityId] != (lastKnownSnapshot.battlefieldEntryTimestamp ?: 0L)) continue
             if (entityId in spell.convokedLastKnown) continue
             newState = newState.updateEntity(stackItemId) { c ->
@@ -2487,6 +2590,7 @@ class ZoneTransitionService(
                 c.with(
                     PutIntoGraveyardThisTurnComponent(
                         fromBattlefield = fromZone == Zone.BATTLEFIELD,
+                        fromLibrary = fromZone == Zone.LIBRARY,
                         duringCombat = state.phase == Phase.COMBAT
                     )
                 )
@@ -2652,6 +2756,7 @@ private fun filterSnapshotOf(
         typeLine = lki.typeLine,
         cardDefinitionId = lki.cardDefinitionId,
         name = lki.name.takeUnless { lki.wasFaceDown },
+        wasModified = lki.wasModified,
         wasToken = lki.wasToken,
         wasFaceDown = lki.wasFaceDown,
     )

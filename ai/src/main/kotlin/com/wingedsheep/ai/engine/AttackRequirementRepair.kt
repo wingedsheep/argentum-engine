@@ -42,6 +42,17 @@ object AttackRequirementRepair {
         /** Whether the engine lets this attacker attack this player (per-defender restrictions). */
         canAttack: (EntityId, EntityId) -> Boolean = { _, _ -> true },
     ): Map<EntityId, EntityId> {
+        if (plan.isEmpty() && cardRegistry != null && OpponentsMustAttackYouRequirement.requiringPlayers(
+                state, cardRegistry, PredicateEvaluator(cardRegistry), playerId, anyDefender = true
+            ).isNotEmpty() && requiredPlayers(state, cardRegistry, playerId).isEmpty()) {
+            val defenders = com.wingedsheep.engine.mechanics.combat.CombatDefenders.attackTargets(
+                state, state.projectedState, playerId
+            )
+            for (attacker in candidateOrder(state, validAttackers)) {
+                val defender = defenders.firstOrNull { canAttack(attacker, it) } ?: continue
+                return withJoiningAttackers(state, mapOf(attacker to defender), validAttackers, canAttack)
+            }
+        }
         val required = requiredPlayers(state, cardRegistry, playerId)
         if (required.isEmpty()) return withJoiningAttackers(state, plan, validAttackers, canAttack)
         val projected = state.projectedState

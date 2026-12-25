@@ -3178,7 +3178,8 @@
                             "amount": 1
                         }
                     },
-                    "storeSelected": "discarded"
+                    "storeSelected": "discarded",
+                    "randomDiscard": true
                 },
                 {
                     "type": "MoveCollection",

@@ -1,3 +1,73 @@
+// Day of Destiny
+{
+    "name": "Day of Destiny",
+    "manaCost": "{3}{W}",
+    "typeLine": "Legendary Enchantment",
+    "oracleText": "Legendary creatures you control get +2/+2.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 2,
+                "toughnessBonus": 2,
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            "IsLegendary"
+                        ],
+                        "controllerPredicate": "ControlledByYou"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "1",
+        "rarity": "RARE",
+        "artist": "Daren Bader",
+        "flavorText": "\"Rise like the sun, stand like the mountain, charge like the lion, die as a hero.\"\n—General Takeno",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/9/99f49ff1-54f6-4825-987b-c50a152f7275.jpg?1783944216"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Final Judgment
+{
+    "name": "Final Judgment",
+    "manaCost": "{4}{W}{W}",
+    "typeLine": "Sorcery",
+    "oracleText": "Exile all creatures.",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": {
+                "type": "IterationSpace.Group",
+                "filter": {
+                    "baseFilter": "creature"
+                }
+            },
+            "body": {
+                "type": "MoveToZone",
+                "target": "IterationEntity",
+                "destination": "Exile"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "4",
+        "rarity": "RARE",
+        "artist": "Kev Walker",
+        "flavorText": "\"The clashing warriors turned to face O-Kagachi, the greatest kami, and their sigh of awe was their last breath.\"\n—*Great Battles of Kamigawa*",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/5/2503e136-031f-498a-b042-4077baebe8f8.jpg?1783944215"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Frost Ogre
 {
     "name": "Frost Ogre",
@@ -98,6 +168,107 @@
     ]
 }
 
+// Goryo's Vengeance
+{
+    "name": "Goryo's Vengeance",
+    "manaCost": "{1}{B}",
+    "typeLine": "Instant — Arcane",
+    "oracleText": "Return target legendary creature card from your graveyard to the battlefield. That creature gains haste. Exile it at the beginning of the next end step.\nSplice onto Arcane {2}{B} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)",
+    "keywords": [
+        "SPLICE"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Splice",
+            "cost": "{2}{B}"
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Battlefield",
+                    "fromZone": "Graveyard"
+                },
+                {
+                    "type": "GrantKeyword",
+                    "keyword": "HASTE",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "duration": "Permanent"
+                },
+                {
+                    "type": "CreateDelayedTrigger",
+                    "step": "END",
+                    "effect": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "destination": "Exile"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            "IsLegendary"
+                        ],
+                        "controllerPredicate": "OwnedByYou"
+                    },
+                    "zone": "Graveyard"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "67",
+        "rarity": "RARE",
+        "artist": "Ittoku",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/0/3027e6c5-eed3-44e7-bb12-67569721af99.jpg?1783944199",
+        "rulings": [
+            {
+                "date": "2013-06-07",
+                "text": "You choose all targets for the spell after revealing cards you want to splice, including any targets required by the text of any of those cards. You may choose a different target for each instance of the word \"target\" on the resulting spell."
+            },
+            {
+                "date": "2013-06-07",
+                "text": "If all of the spell's targets are illegal when the spell tries to resolve, it won't resolve and none of its effects will happen."
+            },
+            {
+                "date": "2013-06-07",
+                "text": "You reveal all cards you intend to splice at the same time. Each individual card can be spliced only once onto any one spell."
+            },
+            {
+                "date": "2013-06-07",
+                "text": "A card with a splice ability can't be spliced onto itself because the spell is on the stack (and not in your hand) when you reveal the cards you want to splice onto it."
+            },
+            {
+                "date": "2018-12-07",
+                "text": "If the returned creature leaves the battlefield before the end step, it will remain in its current zone. It won't be exiled."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Heart of Light
 {
     "name": "Heart of Light",
@@ -147,6 +318,59 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Heartless Hidetsugu
+{
+    "name": "Heartless Hidetsugu",
+    "manaCost": "{3}{R}{R}",
+    "typeLine": "Legendary Creature — Ogre Shaman",
+    "oracleText": "{T}: Heartless Hidetsugu deals damage to each player equal to half that player's life total, rounded down.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Heartless Hidetsugu:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "Each"
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Divide",
+                            "numerator": {
+                                "type": "LifeTotal",
+                                "player": "You"
+                            },
+                            "denominator": {
+                                "type": "Fixed",
+                                "amount": 2
+                            },
+                            "roundUp": false
+                        },
+                        "target": "Controller"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "107",
+        "rarity": "RARE",
+        "artist": "Carl Critchlow",
+        "flavorText": "Hidetsugu held over a dozen oni in blood oath. At his touch, rocks scorched. At his word, cities burned.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/a/4a3ab177-d9ab-46bf-bd92-20a9ecf2d0ad.jpg?1783944189"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -774,6 +998,74 @@
     ]
 }
 
+// Oyobi, Who Split the Heavens
+{
+    "name": "Oyobi, Who Split the Heavens",
+    "manaCost": "{6}{W}",
+    "typeLine": "Legendary Creature — Spirit",
+    "oracleText": "Flying\nWhenever you cast a Spirit or Arcane spell, create a 3/3 white Spirit creature token with flying.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 6
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Oyobi, Who Split the Heavens:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    {
+                                        "type": "HasSubtype",
+                                        "subtype": "Spirit"
+                                    },
+                                    {
+                                        "type": "HasSubtype",
+                                        "subtype": "Arcane"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 3,
+                    "toughness": 3,
+                    "colors": [
+                        "WHITE"
+                    ],
+                    "creatureTypes": [
+                        "Spirit"
+                    ],
+                    "keywords": [
+                        "FLYING"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/e/6/e6e361f5-a662-495f-a8e5-e4a647833af5.jpg?1783924703"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "18",
+        "rarity": "RARE",
+        "artist": "Christopher Moeller",
+        "flavorText": "Her angry call split the sky. From that rift descended her champions.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/1/313bd276-2f69-447e-a2b1-240cf839614a.jpg?1783944211"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Patron of the Nezumi
 {
     "name": "Patron of the Nezumi",
@@ -831,6 +1123,133 @@
             {
                 "date": "2005-02-01",
                 "text": "Patron of the Nezumi’s ability triggers even if an event puts this and multiple other permanents into the graveyard at the same time (Wrath of God, gang blocks, etc.)"
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Sakiko, Mother of Summer
+{
+    "name": "Sakiko, Mother of Summer",
+    "manaCost": "{4}{G}{G}",
+    "typeLine": "Legendary Creature — Snake Shaman",
+    "oracleText": "Whenever a creature you control deals combat damage to a player, add that much {G}. Until end of turn, you don't lose this mana as steps and phases end.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Sakiko, Mother of Summer:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    },
+                    "sourceFilter": "creature ctrl:you"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "AddMana",
+                    "color": "GREEN",
+                    "amount": {
+                        "type": "ContextProperty",
+                        "key": "TRIGGER_DAMAGE_AMOUNT"
+                    },
+                    "expiry": "KEPT_UNTIL_END_OF_TURN"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "141",
+        "rarity": "RARE",
+        "artist": "Michael Sutfin",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/7/774ec405-5127-4475-8c74-b8858bd84379.jpg?1783944181"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Shirei, Shizo's Caretaker
+{
+    "name": "Shirei, Shizo's Caretaker",
+    "manaCost": "{4}{B}",
+    "typeLine": "Legendary Creature — Spirit",
+    "oracleText": "Whenever a creature with power 1 or less is put into your graveyard from the battlefield, you may return that card to the battlefield at the beginning of the next end step if Shirei is still on the battlefield.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Shirei, Shizo's Caretaker:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature pow<=1 own:you",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "CreateDelayedTrigger",
+                    "step": "END",
+                    "effect": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.WhenCondition",
+                            "condition": {
+                                "type": "SourceInZone",
+                                "zones": [
+                                    "Battlefield"
+                                ]
+                            }
+                        },
+                        "then": {
+                            "type": "Gated",
+                            "gate": "Gate.MayDecide",
+                            "then": {
+                                "type": "MoveToZone",
+                                "target": "TriggeringEntity",
+                                "destination": "Battlefield",
+                                "fromZone": "Graveyard"
+                            }
+                        }
+                    },
+                    "watchedTarget": "TriggeringEntity"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "81",
+        "rarity": "RARE",
+        "artist": "Wayne Reynolds",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/d/7db7ced3-08b8-4599-9f44-3c6c8f905c9b.jpg?1783944195",
+        "rulings": [
+            {
+                "date": "2018-12-07",
+                "text": "Shirei's ability only triggers if the creature's power immediately before leaving the battlefield is 1 or less, regardless of its power in your graveyard."
+            },
+            {
+                "date": "2018-12-07",
+                "text": "Shirei's ability triggers if a creature you own with power 1 or less dies under another player's control."
+            },
+            {
+                "date": "2018-12-07",
+                "text": "If Shirei leaves the battlefield and returns to the battlefield after a creature with power 1 or less is put into your graveyard, Shirei is considered a new object. The delayed triggered ability won't return the creature to the battlefield."
+            },
+            {
+                "date": "2018-12-07",
+                "text": "Shirei's ability can't return any creatures that died before Shirei entered the battlefield."
             }
         ]
     },
@@ -1031,6 +1450,66 @@
     "colorIdentityOverride": [
         "BLACK"
     ]
+}
+
+// Tendo Ice Bridge
+{
+    "name": "Tendo Ice Bridge",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "This land enters with a charge counter on it.\n{T}: Add {C}.\n{T}, Remove a charge counter from this land: Add one mana of any color.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Tendo Ice Bridge:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddColorlessMana",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Tendo Ice Bridge:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomRemoveCounters",
+                                "counterType": "CHARGE",
+                                "self": true
+                            }
+                        }
+                    ]
+                },
+                "effect": "AddManaOfChoice",
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "counterType": "CHARGE",
+                "count": 1,
+                "selfOnly": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "165",
+        "rarity": "RARE",
+        "artist": "Rob Alexander",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/2/d246f521-b9a0-4b4f-b38c-0e4eb4066212.jpg?1783944176"
+    },
+    "colorIdentityOverride": []
 }
 
 // Throat Slitter

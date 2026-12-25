@@ -572,7 +572,10 @@ class StateProjector {
                         is com.wingedsheep.sdk.scripting.filters.unified.Scope.Battlefield -> AffectsFilter.Generic(ability.filter)
                     }
                     for (id in filterResolver.resolveAffectedEntities(state, holder, filter, projectedValues)) {
-                        projectedValues[id]?.canAttackAsThoughHasty = true
+                        if (ability.defendingPlayers == com.wingedsheep.sdk.scripting.references.Player.EachOpponent) {
+                            val controller = projectedValues[holder]?.controllerId ?: continue
+                            projectedValues[id]?.let { it.hastyAttackDefenders = it.hastyAttackDefenders + state.getOpponents(controller) }
+                        } else projectedValues[id]?.canAttackAsThoughHasty = true
                     }
                 }
                 is com.wingedsheep.sdk.scripting.ConditionalStaticAbility -> {
@@ -606,7 +609,7 @@ class StateProjector {
         // non-battlefield subtype read-sites (spells on the stack, cards in hand/library/graveyard/
         // exile) can honor it. Reads the source's *projected* controller (so it follows control
         // changes) and, for the chosen-type form, the creature type it was made with.
-        val crossZoneGrants = collectCrossZoneSubtypes(state, sortedEffects, projectedValues)
+        val crossZoneGrants = collectCrossZoneSubtypes(state, sortedEffects, projectedValues, finalValues)
 
         return ProjectedState(
             state,
@@ -615,6 +618,9 @@ class StateProjector {
             collectCrossZoneCardTypes(state, sortedEffects, projectedValues, finalValues),
             collectOffBattlefieldColors(state, sortedEffects, projectedValues, finalValues),
             collectOffBattlefieldKeywords(state, sortedEffects, projectedValues, finalValues),
+            // Reuse the layer 7 ability-loss checks even when no battlefield creature qualifies.
+            outsideStats = collectCrossZoneStats(state, sortedEffects, resolvedLayer7Effects, projectedValues, finalValues),
+            outsideAmounts = dynamicAmountEvaluator,
             // An effect on something that isn't a permanent added an entry for it.
             readsOnlyPermanents = projectedValues.size == permanents && dynamicStatEntities.isEmpty() &&
                 regrant == null && ProjectionReuse.readsOnlyPermanents(state, sortedEffects)
@@ -709,9 +715,21 @@ class StateProjector {
         state: GameState,
         sortedEffects: List<ContinuousEffect>,
         projectedValues: Map<EntityId, MutableProjectedValues>,
+        finalValues: Map<EntityId, ProjectedValues>,
     ): List<CrossZoneSubtypeGrant> {
+        val eligibilityProjection by lazy { ProjectedState(state, finalValues) }
         return sortedEffects.mapNotNull { effect ->
             val (spells, ownedCards, subtypes) = when (val mod = effect.modification) {
+                is Modification.AddSubtype -> {
+                    val reach = mod.crossZone ?: return@mapNotNull null
+                    val owner = projectedValues[effect.sourceId]?.controllerId ?: return@mapNotNull null
+                    return@mapNotNull CrossZoneSubtypeGrant(
+                        controllerId = owner, subtypes = setOf(mod.subtype),
+                        includeControlledSpells = reach.includeControlledSpells,
+                        includeOwnedCardsOutsideBattlefield = reach.includeOwnedCardsOutsideBattlefield,
+                        eligible = eligibilityOf(reach, owner, effect.sourceId) { eligibilityProjection }
+                    )
+                }
                 is Modification.AddChosenSubtype -> {
                     if (!mod.includeControlledSpells && !mod.includeOwnedCardsOutsideBattlefield) return@mapNotNull null
                     val chosenType = state.getEntity(effect.sourceId)?.chosenCreatureType() ?: return@mapNotNull null
@@ -788,15 +806,7 @@ class StateProjector {
         finalValues: Map<EntityId, ProjectedValues>
     ): List<OffBattlefieldKeywordRule> {
         if (sortedEffects.none { it.modification is Modification.GrantKeywordOffBattlefield }) return emptyList()
-        val eligibilityProjection by lazy {
-            ProjectedState(
-                state,
-                finalValues,
-                collectCrossZoneSubtypes(state, sortedEffects, projectedValues),
-                collectCrossZoneCardTypes(state, sortedEffects, projectedValues, finalValues),
-                collectOffBattlefieldColors(state, sortedEffects, projectedValues, finalValues),
-            )
-        }
+        val eligibilityProjection by lazy { throughColors(state, sortedEffects, projectedValues, finalValues) }
         return finalValues.flatMap { (sourceId, values) ->
             val ownerId = values.controllerId
             if (ownerId == null) emptyList() else values.offBattlefieldKeywordGrants.map { grant ->
@@ -805,6 +815,57 @@ class StateProjector {
                     predicateEvaluator.matches(described, eligibilityProjection, id, grant.eligibility, context)
                 })
             }
+        }
+    }
+
+    /** What objects off the battlefield are after Layers 4 and 5, for judging which ones a later layer reaches. */
+    private fun throughColors(
+        state: GameState,
+        sortedEffects: List<ContinuousEffect>,
+        projectedValues: Map<EntityId, MutableProjectedValues>,
+        finalValues: Map<EntityId, ProjectedValues>
+    ) = ProjectedState(
+        state,
+        finalValues,
+        collectCrossZoneSubtypes(state, sortedEffects, projectedValues, finalValues),
+        collectCrossZoneCardTypes(state, sortedEffects, projectedValues, finalValues),
+        collectOffBattlefieldColors(state, sortedEffects, projectedValues, finalValues),
+    )
+
+    /** Whether an object matches [reach]'s card predicates, read for [playerId]'s permanent [sourceId]. */
+    private fun eligibilityOf(
+        reach: Modification.CrossZoneReach,
+        playerId: EntityId,
+        sourceId: EntityId,
+        projection: () -> ProjectedState,
+    ): (GameState, EntityId) -> Boolean {
+        val context = com.wingedsheep.engine.handlers.PredicateContext(controllerId = playerId, sourceId = sourceId)
+        return { described, id -> predicateEvaluator.matches(described, projection(), id, reach.eligibility, context) }
+    }
+
+    /**
+     * The off-battlefield half of stat bonuses (The Muckslinger Gang: "Creature spells you control and
+     * creature cards you own in any zone other than the battlefield or the stack get +3/+3"). Takes
+     * [layer7Effects], whose sources still have their abilities, so it needs no permanent in reach.
+     */
+    private fun collectCrossZoneStats(
+        state: GameState,
+        sortedEffects: List<ContinuousEffect>,
+        layer7Effects: List<ContinuousEffect>,
+        projectedValues: Map<EntityId, MutableProjectedValues>,
+        finalValues: Map<EntityId, ProjectedValues>
+    ): List<CrossZoneStatBonus> {
+        if (layer7Effects.none { (it.modification as? Modification.ModifyPowerToughness)?.crossZone != null }) return emptyList()
+        val eligibilityProjection by lazy { throughColors(state, sortedEffects, projectedValues, finalValues) }
+        return layer7Effects.mapNotNull { effect ->
+            val modifier = effect.modification as? Modification.ModifyPowerToughness ?: return@mapNotNull null
+            val reach = modifier.crossZone ?: return@mapNotNull null
+            val player = projectedValues[effect.sourceId]?.controllerId ?: return@mapNotNull null
+            CrossZoneStatBonus(
+                player, modifier.powerMod, modifier.toughnessMod,
+                reach.includeControlledSpells, reach.includeOwnedCardsOutsideBattlefield,
+                eligibilityOf(reach, player, effect.sourceId) { eligibilityProjection }
+            )
         }
     }
 
@@ -853,7 +914,7 @@ class StateProjector {
                     }
                 }
                 if (reach.includeOwnedCardsOutsideBattlefield) {
-                    for (zone in OWNED_ZONES_OUTSIDE_BATTLEFIELD) {
+                    for (zone in reach.ownedZones ?: OWNED_ZONES_OUTSIDE_BATTLEFIELD) {
                         state.getZone(controllerId, zone).filterTo(this) { id ->
                             state.getEntity(id)?.get<CardComponent>()?.ownerId == controllerId
                         }

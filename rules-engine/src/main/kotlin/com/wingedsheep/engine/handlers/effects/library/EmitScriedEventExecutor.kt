@@ -1,5 +1,4 @@
 package com.wingedsheep.engine.handlers.effects.library
-import com.wingedsheep.sdk.dsl.Patterns
 
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.ScriedEvent
@@ -9,6 +8,10 @@ import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.player.ScriedOrSurveiledThisTurnComponent
+import com.wingedsheep.sdk.dsl.Patterns
+import com.wingedsheep.sdk.scripting.EventPattern
+import com.wingedsheep.sdk.scripting.ReplaceKeywordAction
+import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.EmitScriedEventEffect
 import kotlin.reflect.KClass
 
@@ -25,7 +28,9 @@ import kotlin.reflect.KClass
  * A literal "scry 0" (CR 701.22b: no scry event occurs) never reaches this executor —
  * [com.wingedsheep.sdk.dsl.Patterns.Library.scry] omits the tail entirely for N == 0.
  */
-class EmitScriedEventExecutor : EffectExecutor<EmitScriedEventEffect> {
+class EmitScriedEventExecutor(
+    private val executeEffect: ((GameState, Effect, EffectContext) -> EffectResult)? = null,
+) : EffectExecutor<EmitScriedEventEffect> {
 
     override val effectType: KClass<EmitScriedEventEffect> = EmitScriedEventEffect::class
 
@@ -42,6 +47,16 @@ class EmitScriedEventExecutor : EffectExecutor<EmitScriedEventEffect> {
         // The scrying player — the target of "Target player scries X", else the controller.
         val playerId = TargetResolutionUtils.resolvePlayerRef(effect.player, context, state)
             ?: context.controllerId
+        val replacer = context.pipeline.storedCollections["scryReplacement:${effect.gatherCollection}"]?.firstOrNull()
+        if (replacer != null && executeEffect != null) {
+            val replacement = state.activeReplacementSource(replacer)?.replacementEffects
+                ?.filterIsInstance<ReplaceKeywordAction>()?.firstOrNull { it.appliesTo == EventPattern.ScryEvent() }
+            val x = context.pipeline.storedNumbers["scryCount:${effect.gatherCollection}"]
+            if (replacement != null && x != null) {
+                return executeEffect(state, replacement.replacementEffect,
+                    EffectContext(controllerId = playerId, sourceId = replacer, xValue = x))
+            }
+        }
         val sourceName = context.sourceId
             ?.let { state.getEntity(it)?.get<CardComponent>()?.name }
             ?: "Scry"

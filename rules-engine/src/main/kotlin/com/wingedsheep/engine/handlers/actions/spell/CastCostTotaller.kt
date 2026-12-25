@@ -185,6 +185,12 @@ internal class CastCostTotaller(
         // (Torgaar, Explosive Singularity, the Marches): the declared picks take generic mana off.
         if (cardDef != null && action.additionalCostPayment != null) {
             for (cost in CastCharacteristics.scriptForCast(cardDef, action).additionalCosts) {
+                val atom = (cost as? AdditionalCost.Atom)?.atom
+                if (atom is com.wingedsheep.sdk.scripting.costs.CostAtom.RemoveCounters && atom.reductionPerCounter > 0) {
+                    // Validation requires the distributed removals to total the announced X.
+                    val count = action.additionalCostPayment.distributedCounterRemovals.sumOf { it.count }
+                    effectiveCost = effectiveCost.reduceGeneric(count * atom.reductionPerCounter)
+                }
                 if (cost is AdditionalCost.AnyNumberForCostReduction) {
                     val picks = AnyNumberForCostReductionCostKind.chosen(cost, action.additionalCostPayment)
                     val reduction = picks.size * cost.reductionPerUnit
@@ -301,7 +307,7 @@ internal class CastCostTotaller(
         state.getEntity(action.cardId)
             ?.get<PlayWithFixedAlternativeManaCostComponent>()
             ?.takeIf { it.appliesTo(state, action.playerId) }
-            ?.costFor(castFaceName(state, action, cardDef))
+            ?.costFor(castFaceName(state, action, cardDef), action.useOtherFixedCost)
 
     /** The name of the alternative face [action] casts — a `cardFaces` entry or a modal DFC's back — or null for the primary. */
     private fun castFaceName(state: GameState, action: CastSpell, cardDef: CardDefinition?): String? =
@@ -334,7 +340,8 @@ internal class CastCostTotaller(
         return when {
             // "Without paying its mana cost" is a {0} alternative cost (CR 118.9): increases still
             // land on it, and reductions then take them back off (CR 601.2f).
-            playForFree && castSpell != null -> calc.calculateFreeCastCost(
+            castSpell != null && (playForFree || zoneResolver.graveyardGrantAdditionalCost(state, action)
+                is AdditionalCost.PayLifeEqualToManaValueOfSpell) -> calc.calculateFreeCastCost(
                 state,
                 castSpell,
                 action.playerId,
@@ -630,7 +637,7 @@ internal class CastCostTotaller(
         // Blitz (CR 702.152a — hand, or a graveyard cast permission restricted to blitz). The bundled
         // non-mana half (Tenacious Underdog's "Pay 2 life") is paid with the additional costs.
         AlternativeCostType.BLITZ to {
-            cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Blitz>().firstOrNull()
+            com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver(cardRegistry).blitz(state, playerId, cardDef, cardId)
                 ?.takeIf { zoneResolver.hasBlitzPermission(state, playerId, cardId) }
                 ?.let { priced(it.cost) }
         },

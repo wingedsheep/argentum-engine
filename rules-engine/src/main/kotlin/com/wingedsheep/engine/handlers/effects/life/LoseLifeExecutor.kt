@@ -51,7 +51,7 @@ class LoseLifeExecutor(
             newState = updatedState
             if (event != null) {
                 totalLost += (event.oldLife - event.newLife).coerceAtLeast(0)
-                events.add(event)
+                events.add(event.copy(causeControllerId = context.effectControllerId ?: context.controllerId))
             }
         }
 

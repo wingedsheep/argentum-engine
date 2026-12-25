@@ -2146,11 +2146,12 @@
                     "type": "ForEach",
                     "space": "IterationSpace.Targets",
                     "body": {
-                        "type": "ExileUntilLeaves",
+                        "type": "MoveUntilSourceLeaves",
                         "target": {
                             "type": "ContextTarget",
                             "index": 0
-                        }
+                        },
+                        "destination": "Exile"
                     }
                 },
                 "targetRequirement": {

@@ -14,7 +14,7 @@ import { poolCardCommanderView, poolCardToSummary } from './poolCardSummary'
 import {
   canCrown,
   canPairAsCommanders,
-  commanderIdentityOf,
+  deckIdentityOf,
   isWithinIdentity,
   toggleCommanderDesignation,
 } from '../deckbuilder/commanderPairing'
@@ -275,8 +275,9 @@ function DeckBuilder({ state }: { state: DeckBuildingState }) {
   // Null = no commander chosen. Used to decide which deck rows are off-identity.
   const commanderIdentity = useMemo<ReadonlySet<string> | null>(() => {
     if (!isCommanderShape || commanders.length === 0) return null
-    return commanderIdentityOf(commanders.flatMap((name) => state.cardPool.find((c) => c.name === name) ?? []))
-  }, [state.cardPool, commanders, isCommanderShape])
+    const inPool = (name: string) => state.cardPool.find((c) => c.name === name) ?? []
+    return deckIdentityOf(commanders.flatMap(inPool), state.deck.flatMap(inPool))
+  }, [state.cardPool, state.deck, commanders, isCommanderShape])
 
   // Reset the identity filter to ON whenever a new commander is designated, so picking a
   // commander immediately restricts the pool view. Clearing the commander leaves the toggle's

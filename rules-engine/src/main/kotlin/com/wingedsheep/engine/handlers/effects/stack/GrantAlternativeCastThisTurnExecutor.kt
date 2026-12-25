@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.stack
 
+import com.wingedsheep.engine.handlers.effects.bindSpellGrantChoices
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
@@ -38,7 +39,7 @@ class GrantAlternativeCastThisTurnExecutor : EffectExecutor<GrantAlternativeCast
 
         val pending = PendingFreeCastSpell(
             controllerId = context.controllerId,
-            spellFilter = effect.spellFilter,
+            spellFilter = effect.spellFilter.bindSpellGrantChoices(state, context) ?: return EffectResult.success(state),
             nextSpellOnly = effect.nextSpellOnly,
             fromZones = effect.fromZones,
             alternativeCost = effect.alternativeCost,

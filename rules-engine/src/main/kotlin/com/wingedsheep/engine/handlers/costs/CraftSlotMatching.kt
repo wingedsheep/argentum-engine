@@ -1,5 +1,8 @@
 package com.wingedsheep.engine.handlers.costs
 
+import com.wingedsheep.sdk.core.CardType
+import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.mechanics.BipartiteMatching
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -23,6 +26,17 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
  * (offering the ability) can share one definition of "these materials can satisfy these slots".
  */
 object CraftSlotMatching {
+
+    /** A card in a graveyard or exile contributes its printed types. On the battlefield
+     * even a type-changing effect may be what makes a pair of materials eligible. */
+    fun sharedTypes(state: GameState, materials: Collection<EntityId>, minimum: Int): Set<CardType> {
+        val battlefield = state.getBattlefield().toSet()
+        val types = materials.distinct().flatMap { id ->
+            if (id in battlefield) state.projectedState.getTypes(id).mapNotNull { CardType.fromString(it) }
+            else state.getEntity(id)?.get<CardComponent>()?.typeLine?.cardTypes.orEmpty()
+        }
+        return types.groupingBy { it }.eachCount().filterValues { it >= minimum }.keys
+    }
 
     /**
      * True iff every slot in [slots] can be assigned its own distinct material from [materials]

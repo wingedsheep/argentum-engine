@@ -156,6 +156,22 @@ class AlternativeCostsTest : RulesTest({
             )
             fodder.inGraveyard shouldBe true
         }
+        rule("702.119a", "the permanent emerged, and is remembered so as it dies, but not once it comes back") {
+            val fodder = you.controls(creature(1, 1, cost = "{9}"))
+            val horror = you.casts(creature(5, 5, cost = "{9}") {
+                emerge("{5}")
+                triggeredAbility { trigger = Triggers.self.enters(); effect = Effects.If(Conditions.TriggeringEntityEmerged, gainLife(1), gainLife(10)) }
+                triggeredAbility { trigger = Triggers.self.dies(); effect = Effects.If(Conditions.TriggeringEntityEmerged, gainLife(100), gainLife(1000)) }
+            }, paying = "", with = via(EMERGE, costs(sacrificing = listOf(fodder))))
+            resolve()
+            you.life shouldBe 21
+            you.does(horror) { Effects.Destroy(it) }
+            you.life shouldBe 121
+            you.does(horror) { Effects.PutOntoBattlefield(it) }
+            you.life shouldBe 131
+            you.does(horror) { Effects.Destroy(it) }
+            you.life shouldBe 1131
+        }
     }
 
     keyword(Keyword.OFFERING) {

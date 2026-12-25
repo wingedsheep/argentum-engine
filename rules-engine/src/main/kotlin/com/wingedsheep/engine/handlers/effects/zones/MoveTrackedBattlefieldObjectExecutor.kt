@@ -32,7 +32,8 @@ class MoveTrackedBattlefieldObjectExecutor(private val zones: ZoneTransitionServ
             state,
             targetId,
             effect.destination,
-            effect.enteredBattlefieldTimestamp
+            effect.enteredBattlefieldTimestamp,
+            context.effectControllerId ?: context.controllerId,
         ) ?: return EffectResult.success(state)
 
         return EffectResult.success(transitionResult.state, transitionResult.events)
@@ -49,7 +50,8 @@ internal fun moveTrackedBattlefieldObject(
     state: GameState,
     targetId: EntityId,
     destination: Zone,
-    enteredBattlefieldTimestamp: Long?
+    enteredBattlefieldTimestamp: Long?,
+    effectControllerId: EntityId,
 ): ZoneTransitionResult? {
     val container = state.getEntity(targetId) ?: return null
     if (targetId !in state.getBattlefield()) return null
@@ -60,6 +62,7 @@ internal fun moveTrackedBattlefieldObject(
     return zones.moveToZone(
         state = state,
         entityId = targetId,
-        destinationZone = destination
+        destinationZone = destination,
+        options = com.wingedsheep.engine.handlers.effects.ZoneEntryOptions(exiledBy = effectControllerId)
     )
 }

@@ -42,7 +42,8 @@ class WarpExileExecutor(private val zones: ZoneTransitionService) : EffectExecut
             state,
             targetId,
             Zone.EXILE,
-            effect.enteredBattlefieldTimestamp
+            effect.enteredBattlefieldTimestamp,
+            context.effectControllerId ?: context.controllerId,
         ) ?: return EffectResult.success(state)
 
         // Grant cast-from-exile permission (regular mana cost — warp's alt cost is

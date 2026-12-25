@@ -22,6 +22,12 @@ class MoveUntilSourceLeavesExecutor(private val zones: ZoneTransitionService) : 
     override val effectType: KClass<MoveUntilSourceLeavesEffect> = MoveUntilSourceLeavesEffect::class
 
     override fun execute(state: GameState, effect: MoveUntilSourceLeavesEffect, context: EffectContext): EffectResult {
+        if (effect.untilOpponentIsMonarch) {
+            // Nothing on the battlefield bounds this, so it works even if the source has left.
+            val moving = context.resolveTarget(effect.target, state) ?: return EffectResult.success(state)
+            val object0 = state.objectRef(moving) ?: return EffectResult.success(state)
+            return move(state, effect, context, object0, linkTo = null)
+        }
         if (effect.anchor != EffectTarget.Self) {
             // Another permanent bounds the duration: it must still be on the battlefield now.
             val anchorId = context.resolveTarget(effect.anchor, state) ?: return EffectResult.success(state)
@@ -90,7 +96,10 @@ class MoveUntilSourceLeavesExecutor(private val zones: ZoneTransitionService) : 
             for ((card, _) in moved) linked = ZoneMovementUtils.linkExiledToSource(linked, card.entityId, linkTo)
         }
         val recorded = linked.copy(
-            zoneReturns = linked.zoneReturns + moved.map { (card, from) -> ZoneReturn(anchor, card, from) }
+            zoneReturns = linked.zoneReturns + moved.map { (card, from) -> ZoneReturn(
+                anchor, card, from,
+                untilMonarchOpposes = (context.effectControllerId ?: context.controllerId).takeIf { effect.untilOpponentIsMonarch }
+            ) }
         )
         // Moving the anchor itself (a group that includes the source) ends the duration as part of
         // the initial move: every object it moved returns at once, the source included.

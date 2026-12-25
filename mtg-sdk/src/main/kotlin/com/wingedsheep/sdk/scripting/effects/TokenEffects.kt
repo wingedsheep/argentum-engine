@@ -160,6 +160,7 @@ data class CreateTokenEffect(
     val sacrificeAtStep: Step? = null,
     /** Counters to place on the token when it enters the battlefield. */
     val initialCounters: Map<CounterType, Int> = emptyMap(),
+    val dynamicInitialCounters: Map<CounterType, DynamicAmount> = emptyMap(),
     /**
      * If set, the token's color is the color the source locked into this cast-choice slot
      * (rather than the fixed [colors]) — e.g. Riptide Replicator "of the chosen color".
@@ -235,6 +236,10 @@ data class CreateTokenEffect(
      */
     val devour: com.wingedsheep.sdk.scripting.EntersWithDevour? = null,
     val templateSource: TokenTemplateSource = TokenTemplateSource.RULES_TEXT,
+    /** Copiable characteristics of a token with a mana cost, a CDA or the land card type. */
+    val manaCost: com.wingedsheep.sdk.core.ManaCost = com.wingedsheep.sdk.core.ManaCost.ZERO,
+    val characteristicStats: com.wingedsheep.sdk.model.CreatureStats? = null,
+    val landToken: Boolean = false,
 ) : Effect {
     init {
         require(attackDefender != EnteringAttackDefender.RETURNED_ATTACKER) { "RETURNED_ATTACKER is for MoveToZoneEffect only" }
@@ -306,11 +311,13 @@ data class CreateTokenEffect(
         val newPower = dynamicPower?.applyTextReplacement(replacer)
         val newToughness = dynamicToughness?.applyTextReplacement(replacer)
         val newStatics = staticAbilities.applyTextReplacement(replacer)
-        return if (newCount === count && newPower === dynamicPower && newToughness === dynamicToughness &&
+        val newCounters = dynamicInitialCounters.mapValues { (_, amount) -> amount.applyTextReplacement(replacer) }
+        return if (newCounters == dynamicInitialCounters && newCount === count && newPower === dynamicPower && newToughness === dynamicToughness &&
             newStatics === staticAbilities && newTypes == creatureTypes && newColors == colors &&
             newAbilities === activatedAbilities) this
         else copy(count = newCount, creatureTypes = newTypes, colors = newColors, activatedAbilities = newAbilities,
-            dynamicPower = newPower, dynamicToughness = newToughness, staticAbilities = newStatics)
+            dynamicPower = newPower, dynamicToughness = newToughness, staticAbilities = newStatics,
+            dynamicInitialCounters = newCounters)
     }
 }
 
@@ -361,19 +368,37 @@ data class CreatePredefinedTokenEffect(
      * art in every set. A card can pass its set's printing here so it mints the in-set version;
      * `null` falls back to the predefined token's own image.
      */
-    val imageUri: String? = null
+    val imageUri: String? = null,
+    /** When the token shares its name with a printed card, its registry key must be distinct. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val nameOverride: String? = null,
+    /** Copiable power and toughness fixed at creation, including on noncreature Vehicles. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val dynamicPower: DynamicAmount? = null,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val dynamicToughness: DynamicAmount? = null
 ) : Effect {
+    init {
+        require((dynamicPower == null) == (dynamicToughness == null)) { "Supply both power and toughness" }
+    }
+
     override val description: String = buildString {
         append(if (dynamicCount != null) "Create " else if (count == 1) "Create a " else "Create $count ")
         if (dynamicCount != null) append("X ")
         if (tapped) append("tapped ")
-        append(tokenType)
+        append(nameOverride ?: tokenType)
         append(if (dynamicCount != null || count != 1) " tokens" else " token")
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newDynamicCount = dynamicCount?.applyTextReplacement(replacer)
-        return if (newDynamicCount === dynamicCount) this else copy(dynamicCount = newDynamicCount)
+        val newPower = dynamicPower?.applyTextReplacement(replacer)
+        val newToughness = dynamicToughness?.applyTextReplacement(replacer)
+        return if (newDynamicCount === dynamicCount && newPower === dynamicPower && newToughness === dynamicToughness) this
+        else copy(dynamicCount = newDynamicCount, dynamicPower = newPower, dynamicToughness = newToughness)
     }
 }
 

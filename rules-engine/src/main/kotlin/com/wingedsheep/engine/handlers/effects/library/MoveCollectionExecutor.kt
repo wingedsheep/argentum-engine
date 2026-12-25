@@ -76,7 +76,10 @@ class MoveCollectionExecutor(
         var context = context
         val stored = context.pipeline.storedCollections[effect.from]
             ?: return EffectResult.error(state, "No collection named '${effect.from}' in storedCollections")
-        val allCards = stored.flatMap { context.objectReferences.meldedCards(it, state) ?: listOf(it) }.distinct()
+        val unfiltered = stored.flatMap { context.objectReferences.meldedCards(it, state) ?: listOf(it) }.distinct()
+        val allCards = if ((effect.destination as? CardDestination.ToZone)?.zone == Zone.EXILE) {
+            unfiltered.filter { com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeExiled(state, it, context) }
+        } else unfiltered
 
         // Optional per-card filter: only move cards matching it; the rest stay put. Lets a single
         // gathered pile be split by type across multiple MoveCollection steps.
@@ -117,7 +120,7 @@ class MoveCollectionExecutor(
                 // A permanent that "can't be sacrificed" (Zurgo, Thunder's Decree's Warrior tokens)
                 // stays put, and out of the collection, as the targeted sacrifice leaves it.
                 compelled != com.wingedsheep.sdk.scripting.CompelledAction.SACRIFICE ||
-                    com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeSacrificed(state, it)
+                    com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeSacrificed(state, it, context)
             }
             if (kept.size < cards.size) {
                 val rest = stored.filter { it in kept || it !in cards }
@@ -244,11 +247,15 @@ class MoveCollectionExecutor(
             destination is CardDestination.ToZone && destination.zone == Zone.BATTLEFIELD
         ) {
             val attackController = resolvePlayer(destination.player, context, state) ?: context.controllerId
-            chosenDefenders = EnteringAttackDefenderChooser.defenders(state, context, attackController, cards.size)
+            val attackedPlayer = effect.attackedPlayer?.let { context.resolvePlayerTarget(it, state) }
+            chosenDefenders = EnteringAttackDefenderChooser.defenders(
+                state, context, attackController, cards.size, restrictTo = attackedPlayer
+            )
                 ?: return EnteringAttackDefenderChooser.pause(
                     state, effect, context, attackController, count = cards.size,
                     tokenName = state.getEntity(cards[context.entryAttackDefenders.size])
                         ?.get<CardComponent>()?.name ?: "that card",
+                    restrictTo = attackedPlayer,
                 )
         }
 
@@ -259,7 +266,7 @@ class MoveCollectionExecutor(
 
         var result = when (destination) {
             is CardDestination.ToZone ->
-                moveToZone(state, context, cards, destination, effect.order, effect.revealed, effect.moveType, effect.faceDown, effect.noRegenerate, effect.storeMovedAs, effect.underOwnersControl, effect.revealToSelf, fromCollection = effect.from, entryCounterType = effect.addCounterType, countHidden = countHidden, entersWith = effect.entersWith)
+                moveToZone(state, context, cards, destination, effect.order, effect.revealed, effect.moveType, effect.faceDown, effect.noRegenerate, effect.storeMovedAs, effect.underOwnersControl, effect.revealToSelf, fromCollection = effect.from, entryCounterType = effect.addCounterType, countHidden = countHidden, entersWith = effect.entersWith, tappedIf = effect.tappedIf)
             is CardDestination.ToZoneExiledFrom ->
                 moveToZonesExiledFrom(state, context, cards, destination, effect)
         }
@@ -496,7 +503,7 @@ class MoveCollectionExecutor(
             newState, context, others, destination, effect.order, effect.revealed, effect.moveType,
             effect.faceDown, effect.noRegenerate, storeMovedAs, effect.underOwnersControl, effect.revealToSelf,
             entryCounterType = effect.addCounterType, replacementSourceState = state,
-            entersWith = effect.entersWith
+            entersWith = effect.entersWith, tappedIf = effect.tappedIf
         )
         val collections = if (storeMovedAs != null) {
             rest.updatedCollections + (storeMovedAs to (moved + (rest.updatedCollections[storeMovedAs] ?: emptyList())))
@@ -730,7 +737,8 @@ class MoveCollectionExecutor(
         entryCounterType: com.wingedsheep.sdk.core.CounterType? = null,
         replacementSourceState: GameState? = null,
         countHidden: Boolean = false,
-        entersWith: EntersWithCharacteristics? = null
+        entersWith: EntersWithCharacteristics? = null,
+        tappedIf: com.wingedsheep.sdk.scripting.GameObjectFilter? = null
     ): EffectResult {
         val destPlayerId = resolvePlayer(destination.player, context, state)
             ?: return EffectResult.error(state, "Could not resolve destination player for MoveCollection")
@@ -773,7 +781,7 @@ class MoveCollectionExecutor(
             cards to state
         }
 
-        val result = moveCardsToZone(stateForMove, context, orderedCards, destination, destPlayerId, revealed, moveType, faceDown, noRegenerate, storeMovedAs, underOwnersControl, revealToSelf, entryCounterType, replacementSourceState, entersWith)
+        val result = moveCardsToZone(stateForMove, context, orderedCards, destination, destPlayerId, revealed, moveType, faceDown, noRegenerate, storeMovedAs, underOwnersControl, revealToSelf, entryCounterType, replacementSourceState, entersWith, tappedIf)
 
         // Random library placement: the mover doesn't know where the cards landed, so strip
         // their reveal markers. moveCardsToZone marks moved cards as revealed to the controller
@@ -886,7 +894,8 @@ class MoveCollectionExecutor(
         revealToSelf: Boolean = true,
         entryCounterType: com.wingedsheep.sdk.core.CounterType? = null,
         replacementSourceState: GameState? = null,
-        entersWith: EntersWithCharacteristics? = null
+        entersWith: EntersWithCharacteristics? = null,
+        tappedIf: com.wingedsheep.sdk.scripting.GameObjectFilter? = null
     ): EffectResult {
         val destZone = destination.zone
         // The whole batch enters in one event, the Auras placed after their hosts are chosen included.
@@ -914,7 +923,7 @@ class MoveCollectionExecutor(
 
                 if (nonAuraCards.isNotEmpty()) {
                     val nonAuraResult = moveCardsToZoneInternal(
-                        newState, context, nonAuraCards, destination, destPlayerId, revealed, moveType, faceDown, noRegenerate, storeMovedAs, underOwnersControl, revealToSelf, entryCounterType, replacementSourceState, entersWith, entryGroup
+                        newState, context, nonAuraCards, destination, destPlayerId, revealed, moveType, faceDown, noRegenerate, storeMovedAs, underOwnersControl, revealToSelf, entryCounterType, replacementSourceState, entersWith, entryGroup, tappedIf
                     )
                     newState = nonAuraResult.state
                     events.addAll(nonAuraResult.events)
@@ -948,7 +957,7 @@ class MoveCollectionExecutor(
             }
         }
 
-        return moveCardsToZoneInternal(state, context, cards, destination, destPlayerId, revealed, moveType, faceDown, noRegenerate, storeMovedAs, underOwnersControl, revealToSelf, entryCounterType, replacementSourceState, entersWith, entryGroup)
+        return moveCardsToZoneInternal(state, context, cards, destination, destPlayerId, revealed, moveType, faceDown, noRegenerate, storeMovedAs, underOwnersControl, revealToSelf, entryCounterType, replacementSourceState, entersWith, entryGroup, tappedIf)
     }
 
     /**
@@ -1130,7 +1139,8 @@ class MoveCollectionExecutor(
         entryCounterType: com.wingedsheep.sdk.core.CounterType? = null,
         replacementSourceState: GameState? = null,
         entersWith: EntersWithCharacteristics? = null,
-        entryGroup: String? = null
+        entryGroup: String? = null,
+        tappedIf: com.wingedsheep.sdk.scripting.GameObjectFilter? = null
     ): EffectResult {
         val destZone = destination.zone
         val events = mutableListOf<GameEvent>()
@@ -1305,7 +1315,7 @@ class MoveCollectionExecutor(
             }
             val entryOptions = com.wingedsheep.engine.handlers.effects.ZoneEntryOptions(
                 controllerId = actualDestPlayerId,
-                exiledBy = context.controllerId,
+                exiledBy = context.effectControllerId ?: context.controllerId,
                 destroyedBy = (context.effectControllerId ?: context.controllerId).takeIf { moveType == MoveType.Destroy },
                 simultaneousEntryGroup = entryGroup,
                 entryCounters = listOfNotNull(entryCounterType?.takeIf { destZone == Zone.BATTLEFIELD }
@@ -1319,7 +1329,10 @@ class MoveCollectionExecutor(
                 auraHostId = context.entryAuraHosts[cardId],
                 entersWith = entersWith?.takeIf { destZone == Zone.BATTLEFIELD },
                 libraryPlacement = chosenPlacement,
-                tapped = destination.placement == ZonePlacement.Tapped || destination.placement == ZonePlacement.TappedAndAttacking,
+                tapped = destination.placement == ZonePlacement.Tapped || destination.placement == ZonePlacement.TappedAndAttacking ||
+                    (tappedIf != null && predicateEvaluator.matches(
+                        newState, newState.projectedState, cardId, tappedIf, com.wingedsheep.engine.handlers.PredicateContext.fromEffectContext(context)
+                    )),
                 tappedAndAttacking = destination.placement == ZonePlacement.TappedAndAttacking,
                 faceDown = isBattlefieldFaceDown,
                 morphData = morphData,
@@ -1345,15 +1358,22 @@ class MoveCollectionExecutor(
                 undefinedDiscards.add(cardId)
             }
 
-            // Apply "enters with counters" replacement effects when a permanent enters the
-            // battlefield from a non-stack zone (e.g., Celestial Reunion tutoring directly to
-            // play, Hideaway's free-cast pile). Face-down entries skip this — morphed creatures
-            // enter as 2/2 nameless with no replacement effects from their face-up identity.
-            if (transitionResult.actualDestination == Zone.BATTLEFIELD && faceDown == null && entryCounterType == null) {
-                val (counterState, counterEvents) = EntersWithReplacements.applyOnEntry(
-                    newState, cardId, actualDestPlayerId, cardRegistry,
-                    predicateEvaluator = predicateEvaluator, preEntryZone = fromZoneKey
-                )
+            // A face-down entrant has no printed replacements, but other permanents still see
+            // it enter as a colorless creature. Supplied counters already ran the global sweep
+            // inside ZoneTransitionService alongside those counters.
+            if (transitionResult.actualDestination == Zone.BATTLEFIELD && entryCounterType == null) {
+                val (counterState, counterEvents) = if (faceDown == null) {
+                    EntersWithReplacements.applyOnEntry(
+                        newState, cardId, actualDestPlayerId, cardRegistry,
+                        predicateEvaluator = predicateEvaluator, preEntryZone = fromZoneKey
+                    )
+                } else {
+                    EntersWithReplacements.applyGlobal(
+                        newState, cardId, actualDestPlayerId, cardRegistry,
+                        predicateEvaluator = predicateEvaluator, preEntryZone = fromZoneKey,
+                        replacementSourceState = replacementSourceState ?: state
+                    )
+                }
                 newState = counterState
                 events.addAll(counterEvents)
             }

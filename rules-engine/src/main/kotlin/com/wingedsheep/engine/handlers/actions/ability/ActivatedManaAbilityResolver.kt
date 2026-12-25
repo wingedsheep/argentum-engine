@@ -128,12 +128,14 @@ internal class ActivatedManaAbilityResolver(
             costsTap = costsTap,
             isManaAbility = true,
             onceOnlyKind = ability.onceOnlyKind,
+            hasXInCost = ability.cost.extractManaCost()?.hasX == true,
             // A Treasure sacrificed for its own mana is gone (CR 704.5d) before any trigger is
             // matched; "an ability of an artifact" reads it as it last existed (CR 113.7a).
             sourceLastKnown = activationSourceLastKnown(
                 stateBeforeActivation, state, action.sourceId, manaActivatedFrom
             ) { null },
             sourceZone = manaActivatedFrom,
+            spentManaSubtypes = manaSpent.provenance.spentSubtypes,
         )
         val activationEvents = events + manaAbilityActivatedEvent
 

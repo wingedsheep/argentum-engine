@@ -6,6 +6,7 @@ import com.wingedsheep.engine.core.PhasedInEvent
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.registry.CardRegistry
+import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent
@@ -41,11 +42,26 @@ class PhaseInLinkedToSourceExecutor(
         context: EffectContext
     ): EffectResult {
         val sourceId = context.sourceId ?: return EffectResult.success(state)
+        val (newState, events) = LinkedPhaseIn.phaseIn(state, sourceId, cardRegistry, predicateEvaluator) { true }
+        return EffectResult.success(newState, events)
+    }
+}
 
+/** Phases in what a source phased out "until it leaves": as it leaves, or when its own ability says so. */
+internal object LinkedPhaseIn {
+    /** [sourceId] left the battlefield: what it held phases in at once, unless an ability of its own does that. */
+    fun onSourceLeft(
+        state: GameState, sourceId: EntityId, cardRegistry: CardRegistry, predicateEvaluator: PredicateEvaluator
+    ): Pair<GameState, List<GameEvent>> = phaseIn(state, sourceId, cardRegistry, predicateEvaluator) { !it.returnsByAbility }
+
+    fun phaseIn(
+        state: GameState, sourceId: EntityId, cardRegistry: CardRegistry, predicateEvaluator: PredicateEvaluator,
+        which: (PhasedOutComponent) -> Boolean
+    ): Pair<GameState, List<GameEvent>> {
         val toPhaseIn = state.allBattlefieldEntities().filter { entityId ->
-            state.getEntity(entityId)?.get<PhasedOutComponent>()?.phaseInOnSourceLeaves == sourceId
+            state.getEntity(entityId)?.get<PhasedOutComponent>()?.let { it.phaseInOnSourceLeaves == sourceId && which(it) } == true
         }
-        if (toPhaseIn.isEmpty()) return EffectResult.success(state)
+        if (toPhaseIn.isEmpty()) return state to emptyList()
 
         val locked = PhaseInLocks.locked(state, cardRegistry, predicateEvaluator)
         var newState = state
@@ -67,6 +83,6 @@ class PhaseInLinkedToSourceExecutor(
             events.add(PhasedInEvent(entityId, name))
         }
 
-        return EffectResult.success(newState, events)
+        return newState to events
     }
 }

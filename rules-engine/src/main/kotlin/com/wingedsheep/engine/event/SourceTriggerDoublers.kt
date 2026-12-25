@@ -67,9 +67,11 @@ internal class SourceTriggerDoublers(
     }
 
     /** True when [doubler] doubles a triggered ability of [triggerSourceId] controlled by [triggerControllerId]. */
-    fun doubles(state: GameState, doubler: Doubler, triggerSourceId: EntityId, triggerControllerId: EntityId): Boolean {
+    fun doubles(state: GameState, doubler: Doubler, triggerSourceId: EntityId, triggerControllerId: EntityId,
+                cause: com.wingedsheep.sdk.scripting.AbilityTriggerCause? = null): Boolean {
         if (triggerControllerId != doubler.controllerId) return false
         val ability = doubler.ability
+        if (ability.cause != null && ability.cause != cause) return false
         // `alsoSource` doubles the doubler's own triggered abilities regardless of the filter — the
         // "or ~ itself" leg of "a triggered ability of ~ or an Equipment attached to it" (Cloud).
         if (ability.alsoSource && triggerSourceId == doubler.holderId) return true
