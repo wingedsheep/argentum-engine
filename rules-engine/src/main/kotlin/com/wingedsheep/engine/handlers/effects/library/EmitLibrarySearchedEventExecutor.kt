@@ -65,7 +65,7 @@ class EmitLibrarySearchedEventExecutor : EffectExecutor<EmitLibrarySearchedEvent
 
         return EffectResult.success(
             recorded,
-            listOf(LibrarySearchedEvent(playerId = playerId, sourceName = sourceName))
+            listOf(LibrarySearchedEvent(playerId = playerId, sourceName = sourceName, searchedOwn = searchedOwn))
         )
     }
 }

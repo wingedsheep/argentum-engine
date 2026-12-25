@@ -842,7 +842,9 @@ data class ManifestedDreadEvent(
 @SerialName("LibrarySearchedEvent")
 data class LibrarySearchedEvent(
     val playerId: EntityId,
-    val sourceName: String
+    val sourceName: String,
+    /** A search of another player's library does not trigger "searches their library". */
+    val searchedOwn: Boolean = true
 ) : GameEvent
 
 /**

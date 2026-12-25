@@ -756,7 +756,7 @@ class TriggerMatcher(
                     matchingDiscardedCards(trigger, event, sourceId, controllerId, state).isNotEmpty()
             }
             is EventPattern.SearchLibraryEvent -> {
-                event is com.wingedsheep.engine.core.LibrarySearchedEvent &&
+                event is com.wingedsheep.engine.core.LibrarySearchedEvent && event.searchedOwn &&
                     matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId)
             }
             is EventPattern.ShuffleLibraryEvent -> {
