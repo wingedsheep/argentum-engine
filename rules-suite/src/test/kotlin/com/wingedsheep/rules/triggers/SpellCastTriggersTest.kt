@@ -108,6 +108,13 @@ class SpellCastTriggersTest : RulesTest({
         val teamUp = instant(text = { teamwork(1) }) { effect = gainLife() }
         casting("using teamwork", SpellCastPredicate.UsedTeamwork, "702.194a",
             yes = { you.casts(teamUp, with = paying(ChoiceSlot.TEAMWORK, costs = costs(choosing = listOf(it)))) }, no = { you.casts(teamUp) })
+        rule("702.51a", "a spell with convoke, printed or given, however it is paid for") {
+            you.controls(enchantment { countsEach(Triggers.you.casts(Filter.Any.withKeyword(Keyword.CONVOKE))) })
+            you.resolves(spell(Effects.Nothing))
+            you.does(Effects.GrantNextSpellKeyword(Keyword.CONVOKE))
+            you.resolves(creature(1, 1, cost = "{1}"))
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
     }
 
     section("What it targets") {

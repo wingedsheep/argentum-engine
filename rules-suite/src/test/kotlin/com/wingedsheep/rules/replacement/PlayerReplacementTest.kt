@@ -117,7 +117,7 @@ class PlayerReplacementTest : RulesTest({
         }
         rule("614.1a", "yours alone, when each player makes one") {
             you.controls(replacing(ReplaceTokenCreationWithToken(listOf(Effects.CreateToken(5, 5, creatureTypes = setOf("Dragon"))), appliesTo = EventPattern.TokenCreationEvent(controller = Player.You), optional = true)))
-            opponent.does(Effects.ForEachPlayer(Player.Each, Effects.CreateToken(1, 1, creatureTypes = setOf("Soldier"))))
+            opponent.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Soldier"), controller = EffectTarget.PlayerRef(Player.Each)))
             chooseOption(0)
             resolve()
             seats.map { seat -> seat.tokens.map { it.stats } } shouldBe listOf(listOf(5 to 5), listOf(1 to 1))

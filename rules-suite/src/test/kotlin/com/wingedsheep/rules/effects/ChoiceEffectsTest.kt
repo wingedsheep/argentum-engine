@@ -461,6 +461,7 @@ class ChoiceEffectsTest : RulesTest({
             val (bear, aura) = you.hasInGraveyard(creature(1, 1)) to you.hasInGraveyard(enchantment())
             illegal { you.activates(eye, paying = "{6}") { copy(costPayment = costs(exiling = listOf(bear, aura))) } }
             legal { you.activates(eye, paying = "{6}") { copy(costPayment = costs(exiling = listOf(bear, golems[0]))) } }
+            illegal { you.activates(eye, paying = "{6}") { copy(costPayment = costs(exiling = golems + bear)) } }
             you.activates(eye, paying = "{6}") { copy(costPayment = costs(exiling = golems)) }
             resolve()
             pending<ChooseOptionDecision>().options.toSet() shouldBe setOf("Artifact", "Creature")
@@ -562,6 +563,21 @@ class ChoiceEffectsTest : RulesTest({
             chooseOption(0)
             resolve()
             (you.life to you.floatingMana) shouldBe (21 to 0)
+        }
+        rule("608.2d", "but not with what you can't do: no such card in hand, or too few in the graveyard") {
+            you.holds(land())
+            you.does(Effects.ReflexiveTrigger(Patterns.Hand.discardCards(1, filter = Filter.Creature), optional = true) { effect = gainLife() })
+            // The question itself would tell an opponent what is in your hand, so it is still asked.
+            pending<YesNoDecision>().yesAvailable shouldBe false
+            no()
+            resolve()
+            val buried = List(3) { you.hasInGraveyard(land()) }
+            fun exiling() = Effects.May(Effects.IfYouDo(
+                Effects.Pipeline { exile(chooseExactly(count = 4, from = gather(Zone.GRAVEYARD, filter = Filter.Land), prompt = "Exile four", name = "four")) },
+                then = gainLife(), successCriterion = SuccessCriterion.CollectionNonEmpty("four", min = 4)))
+            you.does(exiling())
+            (decision to buried.count { it.inGraveyard }) shouldBe (null to 3)
+            you.life shouldBe 20
         }
     }
 })

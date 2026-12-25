@@ -222,6 +222,23 @@ class CharacteristicStaticsTest : RulesTest({
             you.does(mountain) { Effects.Destroy(it) }
             (bear has Keyword.HASTE) shouldBe false
         }
+        rule("613.1f", "to others of its type that you control, not to itself, other types or theirs") {
+            fun soldier() = creature(1, 1, type = "Creature — Soldier")
+            val lord = you.controls(creature(2, 2, type = "Creature — Soldier") {
+                staticAbility { ability = ModifyStats(0, 1, Group(Filter.Creature.withSubtype("Soldier").youControl(), excludeSelf = true)) }
+            })
+            listOf(lord, you.controls(soldier()), you.controls(creature(1, 1, type = "Creature — Rat")), opponent.controls(soldier())).map { it.stats.second } shouldBe listOf(2, 2, 1, 1)
+        }
+        rule("613.7", "an activated ability is lost with all others, unless it is given afterwards") {
+            fun Game.ready(first: Boolean): Boolean {
+                val bear = you.controls(creature(1, 1))
+                val gives = { you.does(bear) { Effects.GrantActivatedAbility(grantedActivatedAbility { cost = Costs.Free; effect = gainLife() }, it, Duration.Permanent) } }
+                val takes = { you.does(bear) { Effects.RemoveAllAbilities(it, Duration.Permanent) } }
+                if (first) { gives(); takes() } else { takes(); gives() }
+                return you.legalActions.any { it is ActivateAbility && it.sourceId == bear.id }
+            }
+            (ready(first = true) to ready(first = false)) shouldBe (false to true)
+        }
     }
 
     section("Protection and targeting") {

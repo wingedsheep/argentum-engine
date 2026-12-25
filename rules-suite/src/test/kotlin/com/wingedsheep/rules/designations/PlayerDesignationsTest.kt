@@ -60,6 +60,20 @@ class PlayerDesignationsTest : RulesTest({
             opponent.does(Effects.LoseGame(EffectTarget.Controller))
             you.isMonarch() shouldBe true
         }
+        fact("is still the monarch as every creature of one attack deals its damage") {
+            you.does(Effects.BecomeMonarch())
+            you.controls(enchantment { triggeredAbility {
+                trigger = Triggers.a(Filter.Creature).dealsCombatDamage(Recipient.You, batch = true)
+                triggerRestriction = Conditions.YouAreTheMonarch
+                effect = Effects.AddCountersToCollection(CollectionSlot.TriggerCaptured, CounterType.STUN)
+            } })
+            val bears = List(2) { opponent.controls(creature(1, 1)) }
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            attack(*bears.toTypedArray())
+            combatDamage()
+            opponent.isMonarch() shouldBe true
+            bears.map { it.counters(CounterType.STUN) } shouldBe listOf(1, 1)
+        }
     }
 
     section("The initiative") {

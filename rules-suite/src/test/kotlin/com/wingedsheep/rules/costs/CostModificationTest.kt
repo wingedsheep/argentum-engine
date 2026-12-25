@@ -192,6 +192,16 @@ class CostModificationTest : RulesTest({
             resolve()
             lure.isTapped shouldBe true
         }
+        rule("601.2f", "target, which a mode without any doesn't get") {
+            you.controls(static(ModifySpellCost(SpellCostTarget.YouCast(anything), CostModification.ReduceGenericBy(Per.ChosenTargets()))))
+            val bear = you.controls(creature(1, 1))
+            val card = you.holds(instant("{2}") { modal(chooseCount = 1) {
+                mode("Tap") { val it = target(TargetFilter.Creature); effect = Effects.Tap(it) }
+                mode("Gain") { effect = gainLife() }
+            } })
+            illegal { you.casts(card, paying = "{1}") { copy(chosenModes = listOf(1)) } }
+            you.casts(card, bear, paying = "{1}") { copy(chosenModes = listOf(0), modeTargetsOrdered = listOf(listOf(chosenTarget(bear)))) }
+        }
     }
 
     section("Taxes and discounts on colored mana and life") {

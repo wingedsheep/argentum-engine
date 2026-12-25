@@ -94,6 +94,12 @@ class ObjectTriggersTest : RulesTest({
             you.does(agent) { Effects.Untap(it) }
             you.casts(sorcery(text = { teamwork(2) }) { effect = gainLife() }, with = paying(ChoiceSlot.TEAMWORK, costs = costs(choosing = listOf(agent))))
         }
+        fact("nothing, when it was untapped or tapped already") {
+            val bear = you.controls(creature(1, 1) { countsEach(Triggers.self.becomesUntapped()); countsEach(Triggers.self.becomesTapped()) })
+            you.does(bear) { Effects.Untap(it) }
+            you.does(bear) { Effects.Tap(it) then Effects.Tap(it) }
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
     }
 
     section("Counters and attachments") {
