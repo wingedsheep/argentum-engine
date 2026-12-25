@@ -4,22 +4,22 @@ import com.wingedsheep.engine.core.*
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
-import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.costs.*
 import com.wingedsheep.sdk.scripting.effects.*
 import com.wingedsheep.sdk.scripting.events.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
 import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
-import com.wingedsheep.sdk.dsl.Targets
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
-import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
-import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 
 /** Where two keywords or rules about permanents and spells meet. Each on its own is tested in its home. */
 class PermanentCombinationsTest : RulesTest({
@@ -90,6 +90,14 @@ class PermanentCombinationsTest : RulesTest({
             curse.inGraveyard shouldBe true
             you.resolves(spell(Effects.DestroyAll(Filter.Creature), "{R}"), paying = "{R}")
             bear.inGraveyard shouldBe true
+        }
+        rule("702.16e", "protection from a kind of spell prevents damage from one that doesn't target") {
+            val (monk, sage) = listOf(ProtectionScope.Spells, ProtectionScope.ColoredSpells).map { you.controls(creature(2, 2) { keywordAbility(KeywordAbility.Protection(it)) }) }
+            fun quake(cost: String) = opponent.resolves(spell(Patterns.Group.dealDamageToAll(1, Group.AllCreatures), cost))
+            quake("{R}")
+            (monk.damage to sage.damage) shouldBe (0 to 0)
+            quake("{1}")
+            (monk.damage to sage.damage) shouldBe (0 to 1)
         }
     }
 

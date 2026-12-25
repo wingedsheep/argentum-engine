@@ -131,6 +131,12 @@ class SpellCostsTest : RulesTest({
             resolve()
             (you.life to helper.isTapped) shouldBe (23 to true)
         }
+        fact("putting an opponent's exiled card into their graveyard") {
+            val processor = sorcery(text = { additionalCost(Costs.additional.PutFromExileIntoGraveyard()) }) { effect = gainLife() }
+            val theirs = opponent.hasInExile(land())
+            you.resolves(processor) { copy(additionalCostPayment = costs(exiling = listOf(theirs))) }
+            (theirs.inGraveyard to you.life) shouldBe (true to 21)
+        }
     }
 
     section("Additional costs that choose or give") {
@@ -190,6 +196,13 @@ class SpellCostsTest : RulesTest({
             attack(bear)
             you.casts(limited { castOnlyDuring(Step.DECLARE_ATTACKERS) })
             you.casts(limited { castOnlyDuring(Phase.COMBAT) })
+        }
+        rule("205.4e", "a legendary instant or sorcery, only while you control a legendary creature or planeswalker") {
+            val card = you.holds(instant(type = "Legendary Instant") { effect = gainLife() })
+            you.controls(artifact())
+            illegal { you.casts(card) }
+            you.controls(creature(1, 1, type = "Legendary Creature — Elf"))
+            you.casts(card)
         }
     }
 

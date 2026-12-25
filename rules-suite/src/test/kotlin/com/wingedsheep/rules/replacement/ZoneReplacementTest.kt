@@ -80,6 +80,27 @@ class ZoneReplacementTest : RulesTest({
             you.does(Effects.Discard(1))
             lost.zone shouldBe Zone.GRAVEYARD
         }
+        rule("707.10a", "exiled unless it was cast: a copy of a creature spell isn't, nor is a token") {
+            val moonlight = replacing(RedirectZoneChange(newDestination = Zone.EXILE, appliesTo = EventPattern.ZoneChangeEvent(filter = Filter.Creature.notCast(), to = Zone.BATTLEFIELD)))
+            opponent.controls(moonlight)
+            val bear = you.casts(creature(2, 2))
+            you.does(bear) { Effects.CopyTargetSpell(it) }
+            resolve()
+            you.creatures shouldBe listOf(bear)
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Elf")))
+            you.creatures shouldBe listOf(bear)
+            you.does(Effects.CreateTreasure(1))
+            you.tokens.size shouldBe 1
+        }
+        rule("603.10a", "exiled by a permanent that dies along with them") {
+            you.controls(creature(3, 4) { replacementEffect(RedirectZoneChangeWith(
+                newDestination = Zone.EXILE, additionalEffect = gainLife(),
+                appliesTo = EventPattern.ZoneChangeEvent(filter = Filter.Creature.opponentControls(), from = Zone.BATTLEFIELD, to = Zone.GRAVEYARD),
+            )) })
+            val two = List(2) { opponent.controls(creature(1, 1)) }
+            you.does(Effects.DestroyAll(Filter.Creature))
+            (two.map { it.zone } to you.life) shouldBe (listOf(Zone.EXILE, Zone.EXILE) to 22)
+        }
     }
 
     section("Itself") {
@@ -142,6 +163,18 @@ class ZoneReplacementTest : RulesTest({
             val forced = you.holds(golem)
             opponent.does(you) { Effects.Discard(1, it) }
             forced.onBattlefield shouldBe true
+        }
+        rule("614.12", "exiled instead of entering, unless mana was spent on it") {
+            val spawn = creature(3, 3, cost = "{3}") {
+                replacementEffect(RedirectZoneChange(
+                    newDestination = Zone.EXILE, selfOnly = true, appliesTo = EventPattern.ZoneChangeEvent(to = Zone.BATTLEFIELD),
+                    restrictions = listOf(Conditions.CompareAmounts(DynamicAmounts.manaSpentToCast(EffectTarget.Self), ComparisonOperator.EQ, 0)),
+                ))
+            }
+            val put = you.hasInGraveyard(spawn)
+            you.does(put) { Effects.PutOntoBattlefield(it) }
+            put.zone shouldBe Zone.EXILE
+            you.resolves(spawn, paying = "{3}").onBattlefield shouldBe true
         }
     }
 })

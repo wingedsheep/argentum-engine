@@ -402,6 +402,14 @@ class TriggerFormsTest : RulesTest({
             you.does(lizard) { Effects.ReturnToHand(it) }
             you.life shouldBe 21
         }
+        fact("the enchanted creature's controller's upkeep, nobody else's") {
+            val bear = opponent.controls(bear)
+            you.resolves(aura { triggeredAbility { trigger = Triggers.attached.beginningOf(Step.UPKEEP); effect = gainLife() } }, bear)
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            you.life shouldBe 21
+            advanceTo(Step.PRECOMBAT_MAIN, whose = you)
+            you.life shouldBe 21
+        }
     }
 
     section("How much") {

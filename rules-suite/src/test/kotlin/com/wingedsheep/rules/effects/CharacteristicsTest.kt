@@ -425,5 +425,15 @@ class CharacteristicsTest : RulesTest({
             }
             listOf(forever, now).map { it has Keyword.FLYING } shouldBe listOf(true, false)
         }
+        fact("a triggered ability, for as long as a counter is on it") {
+            val mannequin = you.controls(creature(2, 2)).withCounters(CounterType.CHARGE, 1)
+            you.does(mannequin) { Effects.GrantTriggeredAbility(TriggeredAbility.create(trigger = Triggers.self.becomesTarget(), effect = gainLife()), it, Duration.WhileAffectedHasCounter(CounterType.CHARGE)) }
+            opponent.does(mannequin) { Effects.Tap(it) }
+            you.life shouldBe 21
+            you.does(mannequin) { Effects.RemoveCounters(CounterType.CHARGE, 1, it) }
+            you.life shouldBe 22
+            opponent.does(mannequin) { Effects.Untap(it) }
+            you.life shouldBe 22
+        }
     }
 })

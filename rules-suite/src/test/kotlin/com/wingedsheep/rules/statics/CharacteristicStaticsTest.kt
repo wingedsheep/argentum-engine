@@ -331,5 +331,13 @@ class CharacteristicStaticsTest : RulesTest({
             advanceTo(Step.PRECOMBAT_MAIN, you)
             you.creatures shouldBe emptyList()
         }
+        fact("lands or spells of a kind can't be played, by anyone, while others can") {
+            val swamp = Filter.Land.withSubtype("Swamp")
+            you.controls(enchantment {
+                staticAbility { ability = PlayersCantPlayLands(affected = Player.Each, landFilter = swamp) }
+            })
+            illegal { you.plays(you.holds(land("Basic Land — Swamp"))) }
+            you.plays(you.holds(land("Basic Land — Island")))
+        }
     }
 })

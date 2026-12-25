@@ -221,6 +221,14 @@ class PlayerReplacementTest : RulesTest({
             if (decision is ChooseOptionDecision) chooseOption(0)
             (you.hand.size to you.life) shouldBe (3 to 18)
         }
+        fact("something else only if two or more cards would be drawn at once") {
+            you.controls(replacing(ReplaceDrawWith(gainLife(), appliesTo = EventPattern.DrawCardsEvent(Player.EachOpponent, amount = 2))))
+            val hand = opponent.hand.size
+            opponent.does(Effects.DrawCards(1))
+            (opponent.hand.size to you.life) shouldBe (hand + 1 to 20)
+            opponent.does(Effects.DrawCards(2))
+            opponent.hand.size shouldBe hand + 1
+        }
     }
 
     section("Keyword actions") {
@@ -261,6 +269,19 @@ class PlayerReplacementTest : RulesTest({
             you.does(Patterns.Mechanic.learn())
             yes()
             you.life shouldBe 21
+        }
+        rule("701.22a", "draw instead of scrying, without looking at anything") {
+            you.controls(replacing(ReplaceKeywordAction(replacementEffect = Effects.DrawCards(DynamicAmounts.xValue()), appliesTo = EventPattern.ScryEvent())))
+            val hand = you.hand.size
+            you.does(Effects.Scry(2))
+            (decision to you.hand.size) shouldBe (null to hand + 2)
+        }
+        rule("701.44a", "scry first, then explore") {
+            you.controls(replacing(ModifyKeywordAction(prefixEffect = Effects.Scry(1), appliesTo = EventPattern.ExploredEvent(filter = Filter.Creature.youControl()))))
+            val scout = you.controls(creature(1, 1))
+            you.does(scout) { Effects.Explore(it) }
+            decision shouldNotBe null
+            scout.counters() shouldBe 0
         }
     }
 

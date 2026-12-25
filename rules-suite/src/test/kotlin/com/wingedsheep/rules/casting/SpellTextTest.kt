@@ -283,5 +283,16 @@ class SpellTextTest : RulesTest({
             you.resolves(back, paying = "{1}", with = { copy(faceIndex = 0) })
             Triple(front.onBattlefield, back.zone, you.life) shouldBe Triple(true, Zone.GRAVEYARD, 21)
         }
+        rule("702.102d", "fused halves are done in order, so the second sees what the first did") {
+            val card = you.holds(card("Turn // Burn") {
+                layout = CardLayout.SPLIT
+                keywords(Keyword.FUSE)
+                face("Turn") { manaCost = "{1}"; typeLine = "Instant"; spell { val it = target(TargetFilter.Creature); effect = Effects.SetBasePowerAndToughness(0, 1, it, Duration.EndOfTurn) } }
+                face("Burn") { manaCost = "{1}"; typeLine = "Instant"; spell { val it = target(Targets.Any); effect = Effects.DealDamage(1, it) } }
+            })
+            val giant = opponent.controls(creature(6, 6))
+            you.resolves(card, giant, giant, paying = "{2}") { copy(castFused = true) }
+            giant.inGraveyard shouldBe true
+        }
     }
 })

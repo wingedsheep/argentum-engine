@@ -231,6 +231,15 @@ class TriggeredAbilitiesTest : RulesTest({
             decision shouldBe null
             opponent.creatures.size shouldBe 1
         }
+        rule("608.2b", "gone by the time it resolves, so nothing happens at all") {
+            val bear = opponent.controls(creature(2, 2))
+            you.casts(creature(1, 1) { triggeredAbility { trigger = Triggers.self.enters(); val it = target(TargetFilter.CreatureOpponentControls); effect = Effects.Tap(it) then gainLife() } })
+            resolveTop()
+            if (decision is ChooseTargetsDecision) chooseTargets(bear)
+            opponent.does(bear) { Effects.Destroy(it) }
+            resolve()
+            you.life shouldBe 20
+        }
     }
 
     section("Modes") {

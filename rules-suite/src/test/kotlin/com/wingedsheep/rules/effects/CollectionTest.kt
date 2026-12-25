@@ -329,6 +329,19 @@ class CollectionTest : RulesTest({
             gains("Artifact") shouldBe 1
             gains() shouldBe 0
         }
+        fact("only what this very permanent exiled can be its target") {
+            val sage = you.controls(artifact {
+                activatedAbility { cost = Costs.Free; val it = target(TargetFilter.CardInGraveyard); effect = Effects.ExileLinkedToSource(it) }
+                activatedAbility { cost = Costs.Free; val it = target(TargetFilter(Filter.Any.exiledWithSource(), zone = Zone.EXILE)); effect = Effects.ReturnToHand(it) }
+            })
+            val (kept, other) = you.hasInGraveyard(creature(1, 1)) to you.hasInExile(creature(1, 1))
+            you.activates(sage, kept)
+            resolve()
+            illegal { you.activates(sage, other, index = 1) }
+            you.activates(sage, kept, index = 1)
+            resolve()
+            kept.zone shouldBe Zone.HAND
+        }
     }
 
     section("Choosing") {
