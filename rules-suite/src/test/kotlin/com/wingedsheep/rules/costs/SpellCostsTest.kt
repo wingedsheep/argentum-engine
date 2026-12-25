@@ -32,6 +32,12 @@ class SpellCostsTest : RulesTest({
     fun Game.cast(cost: AdditionalCost, payment: AdditionalCostPayment, paying: String = "") =
         you.resolves(costing(cost), paying = paying, with = { copy(additionalCostPayment = payment) })
 
+    fun atRandom(filter: Filter = Filter.Any, minCount: Int = 0) =
+        Costs.additional.DiscardVariableCards(minCount, filter, random = true)
+
+    fun Game.offer(card: Obj) = driver.legalActions(you.id).filter { it.affordable }
+        .singleOrNull { (it.action as? CastSpell)?.cardId == card.id }
+
     section("Additional costs") {
         rule("601.2h", "a spell can't be cast without its additional cost") {
             illegal { you.casts(costing(Costs.additional.DiscardCards())) }
@@ -55,19 +61,75 @@ class SpellCostsTest : RulesTest({
             you.resolves(both, with = { copy(additionalCostPayment = costs(discarding = cards.take(1), sacrificing = listOf(two))) })
             cards[0].inGraveyard && two.inGraveyard shouldBe true
         }
-        rule("601.2h", "a card discarded at random goes last, after the mana") {
-            // The spell and the card are still in hand while the mana is made: {C}{C}, or {C} once one is discarded.
-            val library = you.controls(artifact { activatedAbility {
-                cost = Costs.Tap
-                manaAbility = true
-                effect = Effects.AddColorlessMana(DynamicAmounts.cardsInYourHand())
-            } })
-            val card = you.holds(land())
-            you.resolves(
-                costing(Costs.additional.Composite(listOf(Costs.additional.PayLife(1), Costs.additional.DiscardCards(random = true))), mana = "{2}"),
-                paying = "", with = { copy(paymentStrategy = PaymentStrategy.AutoPay) }
-            )
-            (library.isTapped to card.inGraveyard) shouldBe (true to true)
+        rule("601.2h", "a card, or X cards, discarded at random go last, after the mana") {
+            for ((random, x) in listOf(Costs.additional.DiscardCards(random = true) to null, Costs.additional.DiscardVariableCards(random = true) to 1)) {
+                // The spell and the card are still in hand while the mana is made: {C}{C}, or {C} once one is discarded.
+                val library = you.controls(artifact { activatedAbility {
+                    cost = Costs.Tap
+                    manaAbility = true
+                    effect = Effects.AddColorlessMana(DynamicAmounts.cardsInYourHand())
+                } })
+                val card = you.holds(land())
+                you.resolves(
+                    costing(Costs.additional.Composite(listOf(Costs.additional.PayLife(1), random)), mana = "{2}"),
+                    x = x, paying = "", with = { copy(paymentStrategy = PaymentStrategy.AutoPay) }
+                )
+                (library.isTapped to card.inGraveyard) shouldBe (true to true)
+            }
+        }
+        rule("701.9b", "X cards discarded at random: you announce X, but don't choose the cards") {
+            val cards = List(4) { you.holds(land()) }
+            val dreams = you.holds(costing(atRandom(), life = DynamicAmounts.xValue()))
+            // The spell itself is on the stack by then, so it is never one of the cards.
+            with(offer(dreams)!!) { Triple(hasXCost, maxAffordableX, additionalCostInfo) shouldBe Triple(true, 4, null) }
+            illegal { you.casts(dreams, x = 5) }
+            illegal { you.casts(dreams, x = 1) { copy(additionalCostPayment = costs(discarding = cards.take(1))) } }
+            you.casts(dreams, x = 3)
+            decision shouldBe null
+            (you.hand.size to cards.count { it.inGraveyard }) shouldBe (1 to 3)
+            resolve()
+            you.life shouldBe 23
+            you.resolves(costing(atRandom(), life = DynamicAmounts.xValue()), x = 0)
+            (you.life to you.hand.size) shouldBe (23 to 1)
+        }
+        fact("X cards of a kind at random, no fewer than it says") {
+            val (land, bear) = you.holds(land()) to you.holds(creature(1, 1))
+            val spell = costing(atRandom(creatures, minCount = 1))
+            illegal { you.casts(spell, x = 0) }
+            illegal { you.casts(spell, x = 2) }
+            you.resolves(spell, x = 1)
+            (land.zone to bear.zone) shouldBe (Zone.HAND to Zone.GRAVEYARD)
+            you.canCast(you.holds(spell)) shouldBe false
+        }
+        rule("601.2c", "X targets, for X cards discarded at random") {
+            val bears = List(2) { opponent.controls(creature(1, 1)) }
+            repeat(2) { you.holds(land()) }
+            val spell = instant(text = { additionalCost(atRandom()) }) {
+                targets(TargetObject(filter = TargetFilter.Creature, optional = true, dynamicMaxCount = DynamicAmounts.xValue()))
+                effect = Effects.ForEachTarget(Effects.Destroy(EffectTarget.ContextTarget(0)))
+            }
+            illegal { you.casts(spell, *bears.toTypedArray(), x = 1) }
+            you.resolves(spell, *bears.toTypedArray(), x = 2)
+            (opponent.creatures.size to you.hand.size) shouldBe (0 to 0)
+        }
+        fact("a card you choose, and more at random") {
+            for ((random, x) in listOf(Costs.additional.DiscardCards(random = true) to null, atRandom() to 1)) {
+                val (chosen, other) = you.holds(land()) to you.holds(land())
+                val both = costing(Costs.additional.Composite(listOf(Costs.additional.DiscardCards(), random)))
+                illegal { you.casts(both, x = x) { copy(additionalCostPayment = costs(discarding = listOf(chosen, other))) } }
+                you.resolves(both, x = x) { copy(additionalCostPayment = costs(discarding = listOf(chosen))) }
+                chosen.inGraveyard && other.inGraveyard shouldBe true
+            }
+        }
+        fact("a random discard to cast it from the graveyard asks for no card either") {
+            for ((random, x) in listOf(Costs.additional.DiscardCards(random = true) to null, atRandom(minCount = 1) to 1)) {
+                val spell = you.hasInGraveyard(instant("{5}", text = { keywordAbility(KeywordAbility.flashback("{0}", random)) }) { effect = gainLife() })
+                offer(spell) shouldBe null
+                val card = you.holds(land())
+                offer(spell)!!.additionalCostInfo shouldBe null
+                you.resolves(spell, x = x, paying = "") { copy(useAlternativeCost = true, alternativeCostType = AlternativeCostType.FLASHBACK) }
+                (card.zone to spell.zone) shouldBe (Zone.GRAVEYARD to Zone.EXILE)
+            }
         }
         fact("discarding cards, or the whole hand") {
             val cards = List(3) { you.holds(land()) }

@@ -40,6 +40,13 @@ class ChanceAndChoiceTriggersTest : RulesTest({
             repeat(2) { you.holds(land()) }
             you.does(Effects.Pipeline { discard(chooseRandom(1, gather(Zone.HAND))) })
         }
+        fires("whenever you discard at random to cast a spell", Triggers.you.makesRandomChoice(), times = 2) {
+            repeat(3) { you.holds(land()) }
+            fun paying(cost: AdditionalCost) = instant(text = { additionalCost(cost) }) { effect = gainLife() }
+            you.resolves(paying(Costs.additional.DiscardCards(random = true)))
+            you.resolves(paying(Costs.additional.DiscardVariableCards(random = true)), x = 2)
+            you.resolves(paying(Costs.additional.DiscardVariableCards(random = true)), x = 0)
+        }
         fact("whenever a die shows its highest number, whatever is added to it") {
             you.controls(enchantment { countsEach(Triggers.you.rollsDie(highestNatural = true)) })
             you.does(Effects.RollDice(Amount.Fixed(20), sides = 2, modifier = Amount.Fixed(1)))

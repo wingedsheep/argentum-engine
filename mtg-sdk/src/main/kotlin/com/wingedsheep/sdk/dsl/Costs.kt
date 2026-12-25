@@ -1041,12 +1041,15 @@ object Costs {
         /**
          * Discard X (at least [minCount]) cards matching [filter] — "as an additional cost to cast this
          * spell, discard X cards" (Channeled Force). X may be 0 by default; the number discarded is the
-         * spell's X, read with `DynamicAmount.XValue`.
+         * spell's X, read with `DynamicAmount.XValue`. With [random], "discard X cards at random"
+         * (Devastating Dreams): the caster announces X and the engine picks the cards.
          */
         fun DiscardVariableCards(
             minCount: Int = 0,
             filter: GameObjectFilter = GameObjectFilter.Any,
-        ): AdditionalCost = AdditionalCost.VariableCards(CardCostAction.DISCARD, minCount, filter, CostZone.HAND)
+            random: Boolean = false,
+        ): AdditionalCost =
+            AdditionalCost.VariableCards(CardCostAction.DISCARD, minCount, filter, CostZone.HAND, random)
 
         /**
          * "You may sacrifice any number of [filter]. This spell costs {[reductionPerUnit]} less to cast

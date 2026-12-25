@@ -9,6 +9,7 @@ import com.wingedsheep.engine.mechanics.cost.PlayerCounterPayment
 import com.wingedsheep.engine.core.CardsRevealedEvent
 import com.wingedsheep.engine.core.CountersAddedEvent
 import com.wingedsheep.engine.core.CountersRemovedEvent
+import com.wingedsheep.engine.core.PlayerActionTakenEvent
 import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.core.tap
 import com.wingedsheep.engine.handlers.CostHandler
@@ -212,7 +213,49 @@ internal object SacrificeAllCostKind : SpellCostKind<CostAtom.SacrificeAll> {
     }
 }
 
-/** "Discard a card" (Force of Will). */
+/** The [DISCARDED][PaymentChannel.DISCARDED] draw of a random discard: a share of its own, always empty. */
+internal val RANDOM_DISCARD_DRAWS: List<Draw> = listOf(mapOf(PaymentChannel.DISCARDED to 0))
+
+/** The cards a random discard draws from: the payer's hand cards matching [filter], never the spell itself (CR 601.2a). */
+private fun randomDiscardPool(
+    state: GameState, playerId: EntityId, spellId: EntityId, filter: GameObjectFilter, handler: CostHandler
+) = handler.findMatchingCardsUnified(state, state.getZone(ZoneKey(playerId, Zone.HAND)) - spellId, filter, playerId)
+
+/** Rejects a discard of [count] cards at random that can't be paid in full, or whose cards the caster named (CR 701.9b). */
+internal fun validateRandomDiscard(check: SpellCostCheck, count: Int, filter: GameObjectFilter): String? = when {
+    !check.payment?.discardedCards.isNullOrEmpty() -> "Cards discarded at random can't be chosen"
+    randomDiscardPool(check.state, check.playerId, check.action.cardId, filter, check.costHandler).size < count ->
+        "Not enough cards to discard at random"
+    else -> null
+}
+
+/**
+ * Discards [count] cards matching [filter] at random as a cost. The replayable RNG only advances
+ * here, at payment, over the hand that earlier costs and mana abilities have left (CR 601.2h).
+ */
+internal fun payRandomDiscard(ledger: SpellCostLedger, count: Int, filter: GameObjectFilter): String? {
+    val pool = randomDiscardPool(ledger.state, ledger.playerId, ledger.action.cardId, filter, ledger.costHandler)
+    if (pool.size < count) return "Not enough cards to discard at random"
+    if (count == 0) return null
+    val (shuffled, advanced) = ledger.state.nextRandom { shuffle(pool) }
+    ledger.state = advanced
+    discardAsCost(ledger, shuffled.take(count))
+    ledger.events.add(PlayerActionTakenEvent(ledger.playerId, "Discarded at random", randomChoice = true))
+    return null
+}
+
+/**
+ * Discards [cardIds] as a cost through the shared discard path, so a card-intrinsic discard
+ * replacement (madness, CR 702.35a) and discard triggers see them.
+ */
+internal fun discardAsCost(ledger: SpellCostLedger, cardIds: List<EntityId>) {
+    ledger.discardedAsCostCards.addAll(cardIds)
+    val discardResult = ledger.zones.discardCards(ledger.state, ledger.playerId, cardIds)
+    ledger.state = discardResult.state
+    ledger.events.addAll(discardResult.events)
+}
+
+/** "Discard a card" (Force of Will), or "discard a card at random" (Sonic Burst). */
 internal object DiscardCostKind : SpellCostKind<CostAtom.Discard> {
     // A same-name discard (Sphinx of the Chimes) is wired for activated-ability costs only; no
     // printed spell asks for it, so it is unpayable here rather than paid without the constraint.
@@ -239,17 +282,15 @@ internal object DiscardCostKind : SpellCostKind<CostAtom.Discard> {
     // Costs with random elements are paid after every other cost, mana included (CR 601.2h).
     override fun payAfterMana(cost: CostAtom.Discard) = cost.random
 
-    private fun eligible(
-        state: GameState, playerId: EntityId, spellId: EntityId, cost: CostAtom.Discard, handler: CostHandler
-    ) = handler.findMatchingCardsUnified(
-        state, state.getZone(ZoneKey(playerId, Zone.HAND)) - spellId, cost.filter, playerId
-    )
+    // A random discard selects nothing, yet still needs the cards.
+    override fun canPayFrom(env: SpellCostEnumeration, cost: CostAtom.Discard, candidates: List<EntityId>) =
+        candidates.size >= cost.count
 
     override fun draws(cost: CostAtom.Discard): List<Draw> =
-        if (cost.random) NO_DRAWS else listOf(mapOf(PaymentChannel.DISCARDED to cost.count))
+        if (cost.random) RANDOM_DISCARD_DRAWS else listOf(mapOf(PaymentChannel.DISCARDED to cost.count))
 
     override fun present(env: SpellCostEnumeration, cost: CostAtom.Discard, candidates: List<EntityId>) =
-        "Discard" to AdditionalCostData(
+        if (cost.random) null else "Discard" to AdditionalCostData(
             description = cost.leadingDescription,
             costType = "DiscardCard",
             validDiscardTargets = candidates,
@@ -257,14 +298,11 @@ internal object DiscardCostKind : SpellCostKind<CostAtom.Discard> {
         )
 
     override fun selectionSupplied(cost: CostAtom.Discard, payment: AdditionalCostPayment) =
-        payment.discardedCards.isNotEmpty()
+        !cost.random && payment.discardedCards.isNotEmpty()
 
     override fun validate(check: SpellCostCheck, cost: CostAtom.Discard): String? {
+        if (cost.random) return validateRandomDiscard(check, cost.count, cost.filter)
         val state = check.state
-        if (cost.random) {
-            val candidates = eligible(state, check.playerId, check.action.cardId, cost, check.costHandler)
-            return if (candidates.size < cost.count) "Not enough cards to discard at random" else null
-        }
         val discarded = check.payment?.discardedCards ?: emptyList()
         if (discarded.size != cost.count) {
             return "You must discard ${cost.count} card(s) to cast this spell"
@@ -289,21 +327,8 @@ internal object DiscardCostKind : SpellCostKind<CostAtom.Discard> {
     }
 
     override fun pay(ledger: SpellCostLedger, cost: CostAtom.Discard): String? {
-        val discardedCards = if (cost.random) {
-            // The caster cannot supply the result of a random discard. Advance the replayable RNG
-            // only at payment, after removing the spell and cards paid for earlier costs.
-            val candidates = eligible(ledger.state, ledger.playerId, ledger.action.cardId, cost, ledger.costHandler)
-            if (candidates.size < cost.count) return "Not enough cards to discard at random"
-            val (shuffled, advanced) = ledger.state.nextRandom { shuffle(candidates) }
-            ledger.state = advanced
-            shuffled.take(cost.count)
-        } else ledger.payment.discardedCards
-        ledger.discardedAsCostCards.addAll(discardedCards)
-        // Through the shared discard path so a card-intrinsic discard replacement (madness,
-        // CR 702.35a) applies to a card discarded as an additional cost of casting a spell.
-        val discardResult = ledger.zones.discardCards(ledger.state, ledger.playerId, discardedCards)
-        ledger.state = discardResult.state
-        ledger.events.addAll(discardResult.events)
+        if (cost.random) return payRandomDiscard(ledger, cost.count, cost.filter)
+        discardAsCost(ledger, ledger.payment.discardedCards)
         return null
     }
 }

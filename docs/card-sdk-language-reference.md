@@ -1316,7 +1316,8 @@ only its own share, and one object named for two costs is rejected.
 Use `Costs.additional.DiscardCards(random = true)` for a random discard as a spell cost
 (Sonic Burst) or as part of buyback (Flowstone Flood). The engine selects eligible cards from
 the caster's hand after every other cost is paid (CR 601.2h), excluding the spell being cast. No
-player selection is required.
+picker is offered, and a payment that names the cards is rejected (CR 701.9b). The discard also counts for
+`Triggers.you.makesRandomChoice()`.
 
 - `Costs.additional.SacrificePermanent(filter = Any, count = 1)` — sacrifice exactly `count` distinct
   matching permanents you control as a casting cost. Extra selections and repeated entities are rejected
@@ -1348,13 +1349,16 @@ player selection is required.
   Both are `AdditionalCost.VariableCards` with a `CardCostAction` axis (`EXILE` here, `DISCARD` below).
 - `Costs.additional.DiscardHand` — discard the entire remaining hand as a casting cost
   (Kaervek's Spite). An empty hand pays the cost without a selection.
-- `Costs.additional.DiscardVariableCards(minCount = 0, filter = Any)` — "as an additional cost to cast this
+- `Costs.additional.DiscardVariableCards(minCount = 0, filter = Any, random = false)` — "as an additional cost to cast this
   spell, discard X cards" (Channeled Force). The cost defines X, so — like `SacrificeX` — the caster announces
   X with the spell (CR 601.2b), before targets, and the payment discards exactly X (zero included); the spell
   reads it as `DynamicAmount.XValue`, so "up to X target creatures" is `dynamicMaxCount = DynamicAmounts.xValue()`.
   The cast offer carries `hasXCost` with `maxAffordableX` = the hand cards that could be discarded (never the
   spell itself), and the `DiscardCard` picker sets `countIsX`: the client asks X, then requires exactly X picks
   (skipping the picker at X = 0). A cast with no announced X (an engine-made cast) lets the discard define X.
+  `random = true` is "discard X cards **at random**" (Devastating Dreams): the caster still announces X, but the
+  offer has no picker; the engine draws X matching cards after the mana is paid (CR 601.2h), a payment that names
+  cards is rejected, and an unannounced X is 0.
   It's a real discard through the shared discard path, so discard triggers and madness see it. "The total mana value of the discarded
   cards" is `DynamicAmounts.discardedAsCostTotalManaValue()` (`ContextPropertyKey.DISCARDED_AS_COST_TOTAL_MANA_VALUE`):
   it sums every card the cost discarded wherever it is now (madness exile included), X in a discarded card's
