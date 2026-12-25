@@ -24,6 +24,7 @@ import com.wingedsheep.ai.engine.knowledge.TargetPolarityAnalyzer
 import com.wingedsheep.ai.engine.knowledge.RemovalBreadth
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.Rarity
@@ -45,6 +46,7 @@ import com.wingedsheep.sdk.scripting.CascadeMayPutOntoBattlefield
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.EntersAsCopy
+import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.ModifyStats
 import com.wingedsheep.sdk.scripting.ReplacementEffect
@@ -247,6 +249,9 @@ object LimitedCardRater {
     /** A creature with 0 toughness and no way of its own to survive entering: near-unplayable. */
     private const val DIES_AS_IT_ENTERS_BASE = 0.5
 
+    /** What a creature loses when it is sacrificed at the end of the turn it arrives. */
+    private const val FLEETING_BODY_PENALTY = -1.0
+
     /** Heuristic base rating of a planeswalker, before its loyalty abilities and rarity. */
     private const val PLANESWALKER_BASE = 3.0
 
@@ -262,6 +267,7 @@ object LimitedCardRater {
         rating += curveBonus(card)
         rating += selfDiscountBonus(card)
         rating += sorceryPumpPenalty(card)
+        rating += fleetingBodyPenalty(card)
         return rating.coerceIn(0.0, 5.0)
     }
 
@@ -317,6 +323,25 @@ object LimitedCardRater {
         sorceryPumpPenalty(card).takeIf { it != 0.0 }?.let {
             add(Term("Sorcery pump", it, "temporary single-creature stats without surprise or lasting value, mana value ${card.cmc}"))
         }
+        fleetingBodyPenalty(card).takeIf { it != 0.0 }?.let {
+            add(Term("Fleeting body", it, "sacrificed at the end step, so it attacks once and never blocks"))
+        }
+    }
+
+    /**
+     * "At the beginning of the end step, sacrifice this creature" (Ball Lightning, Lightning
+     * Serpent): the base prices a body that stays, and this one gets a single attack and never
+     * blocks. Only the unconditional sacrifice qualifies — "unless it was kicked" (Skizzik) can stay.
+     */
+    private fun fleetingBodyPenalty(card: CardDefinition): Double {
+        if (!card.typeLine.isCreature) return 0.0
+        val leaves = card.script.triggeredAbilities.any { trigger ->
+            val step = trigger.trigger as? EventPattern.StepEvent
+            step?.step == Step.END && trigger.interveningIf == null && Zone.BATTLEFIELD in trigger.activeZones &&
+                (trigger.effect == SacrificeSelfEffect ||
+                    (trigger.effect as? SacrificeTargetEffect)?.target == EffectTarget.Self)
+        }
+        return if (leaves) FLEETING_BODY_PENALTY else 0.0
     }
 
     /**
