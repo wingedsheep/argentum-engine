@@ -37,9 +37,8 @@ object JudgmentSet : MtgSet {
     }
 
     /**
-     * Judgment predates token *cards* — Scryfall has no `tjud` set to sync from — so its
-     * token art is self-hosted under `web-client/public/images/tokens/` and declared here, the
-     * same route Invasion, Apocalypse and Odyssey take.
+     * Scryfall has no dedicated token set for Judgment. The Bird uses the same white 1/1
+     * printing as Beck // Call. The other five images are served by the client.
      */
     override val tokenArt: List<TokenPrinting> = listOf(
         TokenPrinting("Bear", "/images/tokens/ons-bear.jpeg", 2, 2, setOf(Color.GREEN)),
