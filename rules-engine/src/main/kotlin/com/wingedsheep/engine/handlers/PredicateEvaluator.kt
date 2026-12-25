@@ -1908,9 +1908,7 @@ class PredicateEvaluator(
     ): Boolean {
         val container = state.getEntity(entityId) ?: return false
 
-        // OwnedByYou/OwnedByOpponent check the card's owner, not controller.
-        // These predicates are used for cards in graveyards/exile which don't have ControllerComponent —
-        // so handle them before the controller lookup below.
+        // Ownership predicates still apply to cards without a controller.
         return when (predicate) {
             is ControllerPredicate.And -> predicate.predicates.all {
                 matchesControllerPredicate(state, projected, entityId, it, context)
@@ -1959,6 +1957,9 @@ class PredicateEvaluator(
             ControllerPredicate.ControlledByTargetPlayer,
             ControllerPredicate.ControlledByTriggeringPlayer,
             is ControllerPredicate.ControlledByReferencedPlayer -> {
+                // A live card in exile can retain its initial ControllerComponent through a mill.
+                // It has no controller (CR 108.4). A departed source uses matchesSnapshot instead.
+                if (state.logicalZone(entityId)?.zoneType == Zone.EXILE) return false
                 // Use projected controller if available; otherwise fall back to the base
                 // ControllerComponent, for stack objects (spells and abilities) the controllerId
                 // stored on their stack components, and for a departed permanent its last-known one.

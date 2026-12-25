@@ -845,11 +845,15 @@ object DamageUtils {
     internal fun damageSourceController(
         state: GameState, projected: ProjectedState, sourceId: EntityId,
         sourceSnapshot: EntitySnapshot? = null
-    ): EntityId? = if (sourceSnapshot != null) sourceSnapshot.controllerId else
-        projected.getController(sourceId)
+    ): EntityId? {
+        if (sourceSnapshot != null) return sourceSnapshot.controllerId
+        // A live exiled card has no controller. damageResultPlayer still uses its owner for life and counters.
+        if (state.logicalZone(sourceId)?.zoneType == Zone.EXILE) return null
+        return projected.getController(sourceId)
             ?: state.getEntity(sourceId)?.get<SpellOnStackComponent>()?.casterId
             ?: state.getEntity(sourceId)?.get<ControllerComponent>()?.playerId
             ?: state.getEntity(sourceId)?.get<LastKnownPermanentComponent>()?.snapshot?.controllerId
+    }
 
     fun sourceHasInfect(
         state: GameState, projected: ProjectedState, sourceId: EntityId,

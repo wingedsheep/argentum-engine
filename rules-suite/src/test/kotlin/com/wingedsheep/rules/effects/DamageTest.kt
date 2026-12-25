@@ -37,10 +37,7 @@ class DamageTest : RulesTest({
             resolve()
             listOf(one.damage, other.damage) shouldBe listOf(1, 3)
         }
-        fact("a newly exiled card deals damage with deathtouch and gives its owner the life") {
-            val source = opponent.controls(creature(1, 1, Keyword.DEATHTOUCH, Keyword.LIFELINK))
-            you.does(source) { Effects.Destroy(it) }
-            val victim = wall(4)
+        fun Game.exileAndHit(source: Obj, victim: Obj) {
             you.resolves(instant {
                 val card = target(TargetFilter.CreatureInGraveyard)
                 val hit = target(TargetFilter.Creature)
@@ -51,9 +48,49 @@ class DamageTest : RulesTest({
                 }
             }, source, victim)
             source.zone shouldBe Zone.EXILE
+        }
+        fact("a newly exiled card deals damage with deathtouch and gives its owner the life") {
+            val source = opponent.controls(creature(1, 1, Keyword.DEATHTOUCH, Keyword.LIFELINK))
+            you.does(source) { Effects.Destroy(it) }
+            val victim = wall(4)
+            exileAndHit(source, victim)
             victim.inGraveyard shouldBe true
             opponent.life shouldBe 21
             you.life shouldBe 20
+        }
+        for ((scope, bonus) in listOf(
+            "creatures you control" to replacing(DoubleDamage(
+                appliesTo = EventPattern.DamageEvent(source = creatures.youControl())
+            )),
+            "sources you control" to static(NoncombatDamageBonus(2)),
+        )) {
+            rule("108.4", "a card exiled after milling or dying gets no damage bonus for $scope") {
+                opponent.controls(bonus)
+                val bear = creature(2, 2, Keyword.LIFELINK)
+                val milled = opponent.hasOnTopOfLibrary(bear)
+                opponent.does(Patterns.Library.mill(1))
+                val died = opponent.controls(bear)
+                you.does(died) { Effects.Destroy(it) }
+                for (card in listOf(milled, died)) {
+                    val victim = wall(4)
+                    exileAndHit(card, victim)
+                    victim.damage shouldBe 2
+                }
+                opponent.life shouldBe 24
+            }
+            rule("608.2h", "a creature exiled to activate its own ability still gets the bonus for $scope") {
+                you.controls(bonus)
+                val source = you.controls(creature(2, 2) {
+                    activatedAbility {
+                        cost = Costs.ExileSelf
+                        effect = Effects.DealDamage(2, EffectTarget.PlayerRef(Player.EachOpponent))
+                    }
+                })
+                you.activates(source)
+                resolve()
+                source.zone shouldBe Zone.EXILE
+                opponent.life shouldBe 16
+            }
         }
         rule("120.1a", "an ability still exiles the card when its source can no longer be dealt damage") {
             val card = opponent.hasInGraveyard(creature(2, 2, Keyword.LIFELINK))
