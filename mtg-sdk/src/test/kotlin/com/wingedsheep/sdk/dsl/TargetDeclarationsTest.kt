@@ -248,6 +248,8 @@ class TargetDeclarationsTest : DescribeSpec({
                 .description shouldBe "X target creatures"
             TargetObject(filter = TargetFilter(GameObjectFilter.Any, zone = Zone.GRAVEYARD), count = 2, optional = true, sameOwner = true)
                 .description shouldBe "up to two target cards from a single graveyard"
+            TargetObject(filter = TargetFilter(GameObjectFilter.Any.ownedByOpponent(), zone = Zone.GRAVEYARD), count = 2, sameOwner = true)
+                .description shouldBe "two target cards from one opponent's graveyard"
             TargetObject(
                 filter = TargetFilter.CreatureOpponentControls,
                 optional = true,

@@ -27,6 +27,19 @@ describe('reachableUnderX', () => {
     expect(reachableUnderX([id('me'), id('them')], requirements, 0, [], null)).toEqual([id('me'), id('them')])
   })
 
+  it('starts a single-graveyard selection only in a pool large enough for X', () => {
+    const me = [id('m1')]
+    const them = [id('t1'), id('t2')]
+    const all = [...me, ...them]
+    const slot = {
+      index: 0, description: 'X cards in one graveyard', minTargets: 0, maxTargets: 3,
+      validTargets: all, selectionGroups: [me, them], xConstrainsCount: true, xConstrainsCountExactly: true,
+    }
+    expect(reachableUnderX(all, [slot], 0, [], 2)).toEqual(them)
+    expect(reachableUnderX(all, [slot], 0, [], 1)).toEqual(all)
+    expect(reachableUnderX(all, [{ ...slot, xConstrainsCountExactly: false }], 0, [], 2)).toEqual(all)
+  })
+
   it('ignores slots whose count is not exactly X', () => {
     const upTo = requirements.map((r) => ({ ...r, xConstrainsCountExactly: false }))
     expect(reachableUnderX([id('me'), id('them')], upTo, 0, [], 2)).toEqual([id('me'), id('them')])

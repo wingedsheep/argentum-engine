@@ -795,7 +795,9 @@ data class TargetObject(
         val qualified = when {
             sameController -> "$base controlled by the same player"
             differentControllers && !perOpponent -> "$base controlled by different players"
-            sameOwner -> "${base.replace(" in a graveyard", "")} from a single graveyard"
+            sameOwner && base.endsWith(" in an opponent's graveyard") ->
+                base.removeSuffix(" in an opponent's graveyard") + " from one opponent's graveyard"
+            sameOwner -> "${base.removeSuffix(" in a graveyard")} from a single graveyard"
             sameCreatureType -> "$base that share a creature type"
             noSharedCreatureType -> "$base that share no creature types"
             sameCardType -> "$base that share a card type"
