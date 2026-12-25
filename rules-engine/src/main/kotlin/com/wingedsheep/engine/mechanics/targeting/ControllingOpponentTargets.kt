@@ -23,7 +23,8 @@ internal object ControllingOpponentTargets {
 
     /** Whether an opponent, rather than the ability's controller, picks this requirement's target. */
     fun isOpponentChosen(requirement: TargetRequirement): Boolean =
-        requirement.chooser == TargetChooser.Opponent || requirement.chooser == TargetChooser.ControllingOpponent
+        requirement.chooser == TargetChooser.Opponent || requirement.chooser == TargetChooser.ControllingOpponent ||
+            requirement.chooser == TargetChooser.OpponentControllingFirstTarget
 
     /**
      * Which of [opponents] could make the choice (CR 602.3a): those controlling one of [legalTargets],

@@ -1,0 +1,1 @@
+- #TBD The AI uses Exodus draft ratings and ten color-pair strategies. It recognizes when Volrath's Dungeon takes a card from a player's hand and weighs the risk of Paroxysm on either player's creature.

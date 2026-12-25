@@ -1,0 +1,102 @@
+{
+  "Aether Tide": [
+    "removal",
+    "creature-removal"
+  ],
+  "Cataclysm": [
+    "removal",
+    "creature-removal"
+  ],
+  "Cursed Flesh": [
+    "removal",
+    "creature-removal"
+  ],
+  "Dauthi Cutthroat": [
+    "removal",
+    "creature-removal"
+  ],
+  "Dauthi Jackal": [
+    "removal",
+    "creature-removal"
+  ],
+  "Dizzying Gaze": [
+    "removal",
+    "creature-removal"
+  ],
+  "Dominating Licid": [
+    "removal",
+    "creature-removal"
+  ],
+  "Equilibrium": [
+    "removal",
+    "creature-removal"
+  ],
+  "Erratic Portal": [
+    "removal",
+    "creature-removal"
+  ],
+  "Fade Away": [
+    "removal",
+    "creature-removal"
+  ],
+  "Keeper of the Dead": [
+    "removal",
+    "creature-removal"
+  ],
+  "Kor Chant": [
+    "removal",
+    "creature-removal"
+  ],
+  "Mage il-Vec": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Mogg Assassin": [
+    "removal",
+    "creature-removal"
+  ],
+  "Nausea": [
+    "removal",
+    "creature-removal"
+  ],
+  "Ogre Shaman": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Paroxysm": [
+    "removal",
+    "creature-removal"
+  ],
+  "Plaguebearer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Scalding Salamander": [
+    "removal",
+    "creature-removal"
+  ],
+  "Seismic Assault": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Shackles": [
+    "removal",
+    "creature-removal"
+  ],
+  "Slaughter": [
+    "removal",
+    "creature-removal"
+  ],
+  "Sonic Burst": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Wall of Nets": [
+    "removal",
+    "creature-removal"
+  ]
+}

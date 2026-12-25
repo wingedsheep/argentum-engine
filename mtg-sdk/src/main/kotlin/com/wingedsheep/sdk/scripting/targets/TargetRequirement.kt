@@ -75,6 +75,13 @@ enum class TargetChooser {
     Opponent,
 
     /**
+     * "Target creature an opponent controls, and that opponent chooses target creature"
+     * (Mogg Assassin). The first target fixes the opponent, but places no restriction on
+     * which legal creature they may choose, including the one already chosen.
+     */
+    OpponentControllingFirstTarget,
+
+    /**
      * "Target creature **of an opponent's choice they control**" (Magus of the Arena, Preacher): the
      * ability's controller picks an opponent, and that opponent picks among what *they* control.
      * [Opponent] lets the chosen opponent pick anything the filter allows, so with three or more

@@ -1296,6 +1296,10 @@ their picks, and a later picker doesn't offer what an earlier one took. The engi
 among the costs that draw from it (`SharedPayment`, each kind's `draws`): each cost validates and pays
 only its own share, and one object named for two costs is rejected.
 
+Use `Costs.additional.DiscardCards(random = true)` for a random discard as a spell cost
+(Sonic Burst) or as part of buyback (Flowstone Flood). The engine selects eligible cards from
+the caster's hand at payment time, excluding the spell being cast. No player selection is required.
+
 - `Costs.additional.SacrificePermanent(filter = Any, count = 1)` — sacrifice exactly `count` distinct
   matching permanents you control as a casting cost. Extra selections and repeated entities are rejected
   before payment; the battlefield picker uses the same fixed count.
@@ -8039,6 +8043,10 @@ Every `TargetRequirement` carries count semantics (defaults shown):
   carries `chooser` too, for opponent-chosen *permanent* targets — Diaochan, Artful Beauty's "target
   creature of an opponent's choice" is `target(TargetFilter.Creature, chooser = TargetChooser.Opponent)`.
 
+  `TargetChooser.OpponentControllingFirstTarget` routes a later choice to the opponent who
+  controls the first target of a spell or activated ability (Mogg Assassin). That opponent
+  may choose any creature allowed by the second filter, including the first creature.
+
   `TargetChooser.ControllingOpponent` is "**… of an opponent's choice they control**" (Magus of the
   Arena, Preacher): `target(TargetFilter.CreatureOpponentControls, chooser =
   TargetChooser.ControllingOpponent)`. The chosen opponent picks among *their own* permanents, which
@@ -11142,6 +11150,8 @@ caster with `EffectTarget.PlayerRef(Player.TriggeringPlayer)`.
   `FilterCollectionEffect(from = TRIGGER_CAPTURED_COLLECTION, …)` if it must act on fewer objects
   than the gate matched.
 
+- `Triggers.you.playsLand(excludeSelf = true)` watches for another land being played (City of
+  Traitors). Playing the source land itself does not trigger the ability.
 - `Triggers.you.playsLand(fromZoneOtherThan)` — "whenever you play a land" (CR 305.1, the special
   land-play action). Pass `fromZoneOtherThan = Zone.HAND` for "whenever you play a land … from anywhere
   other than your hand" (Shadow of the Goblin). Backed by the engine's `LandPlayedEvent`, emitted **only**
@@ -17330,6 +17340,9 @@ MacCready, Lamplight Mayor (granted).
   graveyard-worded replacement (a cast-this-way rider, rebound) the engine always applies buyback rather
   than asking the controller to choose (CR 616.1) — a rare pairing, e.g. a buyback spell cast through Kylox's Voltstrider. A rest-in-peace redirect sees a move to hand and leaves it alone. The spell's effect is
   untouched — Sprout Swarm, Lab Rats.
+  Each permanent with `flags(AbilityFlag.REDUCE_BUYBACK_BY_TWO)` (Memory Crystal) reduces everyone's
+  buyback payments by up to two generic mana. Multiple copies stack. The reduction leaves colored
+  mana, the base spell cost and nonmana payments intact.
 - `Bushido(n)` — **engine-live.** Declare it and nothing else: `keywordAbility(KeywordAbility.bushido(2))`
   (Numai Outcast). The engine supplies the CR 702.45a trigger from
   [`Bushido`](../mtg-sdk/src/main/kotlin/com/wingedsheep/sdk/scripting/Bushido.kt) — partner-less
