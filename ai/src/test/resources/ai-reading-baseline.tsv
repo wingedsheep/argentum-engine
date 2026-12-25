@@ -924,7 +924,9 @@ Anticognition
 Antiquities on the Loose
 Antler Skulkin
 Anurid Barkripper
+Anurid Brushhopper
 Anurid Murkdiver
+Anurid Swarmsnapper
 Anvil of Bogardan
 Anvilwrought Raptor
 Anya, Merciless Angel
@@ -1609,6 +1611,7 @@ Aven Surveyor
 Aven Tactician
 Aven Trailblazer
 Aven Trooper
+Aven Warcraft
 Aven Warhawk
 Aven Wind Guide
 Aven Wind Mage
@@ -1857,6 +1860,7 @@ Baral and Kari Zev
 Baral's Expertise
 Baral, Chief of Compliance
 Barbara Wright
+Barbarian Bully
 Barbarian Class
 Barbarian General
 Barbarian Guides
@@ -2868,6 +2872,7 @@ Bontu the Glorified
 Bontu's Last Reckoning
 Bontu's Monument
 Booby Trap
+Book Burning
 Book Devourer
 Book of Mazarbul
 Book of Rass
@@ -3095,6 +3100,7 @@ Break the Spell
 Breaker of Armies
 Breaker of Creation
 Breaking // Entering
+Breaking Point
 Breaking Wave
 Breaking of the Fellowship
 Breakneck Berserker
@@ -3417,6 +3423,7 @@ Cabal Ritual
 Cabal Slaver
 Cabal Stronghold
 Cabal Surgeon
+Cabal Therapy
 Cabal Torturer
 Cabal Trainee
 Cabaretti Ascendancy
@@ -3449,6 +3456,7 @@ Caesar, Legion's Emperor
 Cage of Hands
 Caged Sun
 Caged Zombie
+Cagemail
 Cairn Wanderer
 Cait Sith, Fortune Teller
 Cait, Cage Brawler
@@ -3554,6 +3562,7 @@ Canoptek Spyder
 Canoptek Tomb Sentinel
 Canoptek Wraith
 Canopy Baloth
+Canopy Claws
 Canopy Cover
 Canopy Crawler
 Canopy Dragon
@@ -5346,6 +5355,7 @@ Cunning Rhetoric
 Cunning Sparkmage
 Cunning Strike
 Cunning Survivor
+Cunning Wish
 Cuombajj Witches
 Curate
 Curator Beastie
@@ -5837,6 +5847,7 @@ Death Tyrant
 Death Ward
 Death Watch
 Death Wind
+Death Wish
 Death by Dragons
 Death in Heaven	intent: Pipeline(FromLinkedExile→battlefield)
 Death in the Family
@@ -7126,6 +7137,7 @@ Dwarven Bloodboiler
 Dwarven Castle Guard
 Dwarven Catapult
 Dwarven Demolition Team
+Dwarven Driller
 Dwarven Forge-Chanter
 Dwarven Grunt
 Dwarven Hammer
@@ -7141,6 +7153,7 @@ Dwarven Priest
 Dwarven Provisioner
 Dwarven Reinforcements
 Dwarven Ruins
+Dwarven Scorcher
 Dwarven Sea Clan
 Dwarven Shortsword
 Dwarven Soldier
@@ -7187,6 +7200,7 @@ Early Frost
 Early Harvest
 Early Winter
 Earnest Fellowship
+Earsplitting Rats
 Earth Elemental
 Earth King's Lieutenant
 Earth Kingdom General
@@ -7422,6 +7436,7 @@ Elenda, the Dusk Rose
 Elephant Ambush
 Elephant Grass
 Elephant Graveyard
+Elephant Guide
 Elesh Norn
 Elesh Norn, Grand Cenobite
 Elesh Norn, Mother of Machines
@@ -7810,6 +7825,7 @@ Epic Downfall
 Epic Experiment
 Epic Fight
 Epic Proportions
+Epic Struggle
 Epicure of Blood
 Epiphany Storm
 Epiphany at the Drownyard
@@ -8087,6 +8103,7 @@ Exocomp
 Exocrine
 Exorcise
 Exorcist
+Exoskeletal Armor
 Exosuit Savior
 Exotic Curse
 Exotic Orchard
@@ -8728,6 +8745,7 @@ Filigree Sages
 Filigree Vector
 Fill with Fright
 Filter Out
+Filth
 Fin Fang Foom
 Fin-Clade Fugitives
 Final Act
@@ -8812,6 +8830,7 @@ Firebrand Archer
 Firebrand Ranger
 Firebreathing
 Firecannon Blast
+Firecat Blitz
 Firedrinker Satyr
 Firefiend Elemental
 Firefist Adept
@@ -8942,12 +8961,14 @@ Flare of Faith
 Flare of Fortitude	timing: ForEach>GrantKeywordEffect; timing: LockLifeGainEffect; timing: LockLifeLossEffect
 Flare of Malice
 Flaring Cinder
+Flaring Pain
 Flash
 Flash Conscription	polarity: mixed(GainControlEffect+GrantKeywordEffect+GrantTriggeredAbilityEffect+TapUntapEffect); timing: GrantTriggeredAbilityEffect
 Flash Counter
 Flash Flood
 Flash Photography
 Flash Thompson, Spider-Fan
+Flash of Insight
 Flashback
 Flashfires
 Flashfreeze
@@ -9188,6 +9209,7 @@ Forced Retreat
 Forced Worship
 Forcefield	intent: PreventNextDamageLeavingAmountEffect; timing: PreventNextDamageLeavingAmountEffect
 Forceful Denial
+Forcemage Advocate
 Forebear's Blade
 Foreboding Fruit
 Foreboding Landscape
@@ -10233,6 +10255,7 @@ Glorious Gale
 Glorious Protector
 Glorious Purpose
 Glorious Sunrise
+Glory
 Glory Bearers
 Glory Seeker
 Glory of Warfare
@@ -10495,6 +10518,7 @@ Golden Guardian
 Golden Hind
 Golden Ratio
 Golden Urn
+Golden Wish
 Golden-Scale Aeronaut
 Golden-Tail Disciple
 Golden-Tail Trainer
@@ -10907,6 +10931,7 @@ Grizzled Outrider
 Grizzled Wolverine
 Grizzlegom, Hurloon Hero
 Grizzly Bears
+Grizzly Fate
 Grizzly Ghoul
 Groffskithur
 Grolnok, the Omnivore
@@ -11311,6 +11336,7 @@ Harvest Hand
 Harvest Pyre
 Harvest Season
 Harvest Wurm
+Harvester Druid
 Harvester Troll
 Harvester of Misery
 Harvester of Souls
@@ -12108,6 +12134,7 @@ Hunter's Talent
 Hunters' Feast
 Hunting Cheetah
 Hunting Drake
+Hunting Grounds
 Hunting Kavu
 Hunting Moa
 Hunting Pack
@@ -14516,6 +14543,7 @@ Lightning Shrieker
 Lightning Spear
 Lightning Stormkin
 Lightning Strike
+Lightning Surge
 Lightning Talons
 Lightning Visionary
 Lightning Volley
@@ -14640,6 +14668,7 @@ Living Totem
 Living Tsunami
 Living Twister
 Living Wall
+Living Wish
 Livio, Oathsworn Sentinel
 Livonya Silone
 Lizard Blades
@@ -16045,6 +16074,7 @@ Mirror Sheen
 Mirror Shield
 Mirror Universe
 Mirror Universe Intrusion
+Mirror Wall
 Mirror of Fate
 Mirror of Galadriel
 Mirror of Life Trapping
@@ -17308,6 +17338,7 @@ Null Summoner
 Nulldrifter
 Nullhide Ferox	timing: RemoveAllAbilitiesEffect
 Nullify
+Nullmage Advocate
 Nullmage Shepherd
 Nullpriest of Oblivion
 Nullstone Gargoyle
@@ -18332,13 +18363,17 @@ Phantasmal Terrain
 Phantatog
 Phantom Beast
 Phantom Carriage
+Phantom Centaur
+Phantom Flock
 Phantom General
 Phantom Interference
 Phantom Monster
 Phantom Nantuko
 Phantom Ninja
 Phantom Nishoba
+Phantom Nomad
 Phantom Steed
+Phantom Tiger
 Phantom Train
 Phantom Warrior
 Phantom Wings
@@ -18591,6 +18626,7 @@ Plan the Heist
 Planar Ally
 Planar Atlas
 Planar Bridge
+Planar Chaos
 Planar Cleansing
 Planar Disruption
 Planar Engineering
@@ -19134,6 +19170,7 @@ Pulsar Squadron Ace
 Pulse Tracker
 Pulse of Llanowar
 Pulse of Murasa
+Pulsemage Advocate
 Pummeler for Hire
 Pumpkin Bombardment
 Pumpkin Bombs
@@ -22241,6 +22278,7 @@ Shielded Passage
 Shielded by Faith
 Shieldhide Dragon
 Shielding Plax
+Shieldmage Advocate
 Shieldmage Elder
 Shieldmate's Blessing
 Shields Up!
@@ -22559,6 +22597,7 @@ Silver Myr
 Silver Raven
 Silver Sable, Mercenary Leader
 Silver Scrutiny
+Silver Seraph
 Silver Shroud Costume
 Silver Surfer, Cosmic Voyager	intent: Pipeline(ChosenTargets→battlefield|exile); polarity: CreateDelayedTriggerEffect; polarity: Pipeline(ChosenTargets→exile)
 Silver Surfer, Galactus's Herald
@@ -23477,9 +23516,11 @@ Spellbook Vendor
 Spellbound Dragon
 Spellbreaker Behemoth
 Spelleater Wolverine
+Spellgorger Barbarian
 Spellgorger Weird
 Spellgyre
 Spellheart Chimera
+Spelljack
 Spellkeeper Weird
 Spellpyre Phoenix
 Spellrune Painter
@@ -24739,6 +24780,7 @@ Swiftwing Assailant
 Swimmer in Nightmares
 Swindler's Scheme
 Swirl the Mists
+Swirling Sandstorm
 Swirling Spriggan
 Swirling Torrent
 Switcheroo
@@ -26455,6 +26497,7 @@ Toxic Deluge
 Toxic Iguanar
 Toxic Nim
 Toxic Scorpion
+Toxic Stench
 Toxicrene
 Toxin Analysis	timing: GrantKeywordEffect
 Toxin Sliver
@@ -26577,6 +26620,8 @@ Treacherous Greed
 Treacherous Pit-Dweller
 Treacherous Terrain
 Treacherous Urge
+Treacherous Vampire
+Treacherous Werewolf
 Tread Upon
 Treason of Isengard
 Treasure Chest
@@ -27768,6 +27813,7 @@ Vigilance
 Vigilant Baloth
 Vigilant Drake
 Vigilant Martyr
+Vigilant Sentry
 Vigilante Justice
 Vigor
 Vigor Mortis
@@ -29125,6 +29171,7 @@ World War Hulk
 World at War
 World-Weary
 Worldfire
+Worldgorger Dragon
 Worldheart Phoenix
 Worldly Counsel
 Worldly Tutor
@@ -29136,6 +29183,8 @@ Worldsoul's Rage
 Worldspine Wurm
 Worldwalker Helm
 Worm Harvest
+Wormfang Behemoth
+Wormfang Manta
 Wormhole Serpent
 Worms of the Earth
 Wormwood Dryad
