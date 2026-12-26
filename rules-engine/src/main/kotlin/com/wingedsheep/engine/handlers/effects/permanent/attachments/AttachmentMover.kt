@@ -18,6 +18,7 @@ import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
+import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
@@ -70,7 +71,6 @@ object AttachmentMover {
             }
             projected.hasSubtype(attachmentId, "Equipment") ->
                 projected.isCreature(hostId) &&
-                    !(projected.isCreature(attachmentId) && !projected.hasKeyword(attachmentId, Keyword.RECONFIGURE)) &&
                     !EnchantRestriction.hostProtectedFromAttachment(
                         state, projected, attachmentId, card, hostId
                     ) &&
@@ -127,9 +127,9 @@ object AttachmentMover {
     }
 
     /**
-     * Whether the Equipment [equipmentId]'s own "can be attached only to …" restrictions
-     * ([EquipmentAttachRestriction]) admit [hostId]. True when it has none — including when it is
-     * face down or has lost all abilities, since the restriction is a static ability of the Equipment.
+     * Whether the host allows Equipment and [equipmentId]'s "can be attached only to …" restrictions
+     * ([EquipmentAttachRestriction]) admit [hostId]. A face-down Equipment or one that has lost all
+     * abilities has no restrictions of its own, but the host may still forbid it.
      * The host is matched on the projected state with the Equipment as predicate source and its
      * controller as "you" — or [controllerId], for an Equipment card that isn't on the battlefield
      * yet ([couldAttachCard]). Shared by [canAttach], [couldAttachCard], the equip ability's
@@ -143,9 +143,12 @@ object AttachmentMover {
         hostId: EntityId,
         controllerId: EntityId? = null
     ): Boolean {
+        val projected = state.projectedState
+        if (equipmentId == hostId) return false
+        if (projected.isCreature(equipmentId) && !projected.hasKeyword(equipmentId, Keyword.RECONFIGURE)) return false
+        if (projected.hasKeyword(hostId, AbilityFlag.CANT_BE_EQUIPPED)) return false
         val container = state.getEntity(equipmentId) ?: return true
         if (container.has<FaceDownComponent>()) return true
-        val projected = state.projectedState
         if (projected.hasLostAllAbilities(equipmentId)) return true
         val card = container.get<CardComponent>() ?: return true
         val restrictions = cardRegistry.getCard(card.cardDefinitionId)?.staticAbilities

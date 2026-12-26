@@ -366,7 +366,9 @@ class SelectFromCollectionExecutor(
                 state, context, effect, emptyList(), 0, 0, decidingPlayerId,
                 allCards = cards, nonSelectableCards = if (effect.showAllCards) cards else emptyList(),
                 controllerPermanentColors = controllerPermanentColors, hiddenDeciders = hiddenDeciders,
-                lookOnly = requested == 0
+                // An explicit look still conveys information when all cards are ineligible.
+                // Don't let the server auto-answer this as an unseen failed search.
+                lookOnly = requested == 0 || (look && cards.isNotEmpty())
             )
         }
 

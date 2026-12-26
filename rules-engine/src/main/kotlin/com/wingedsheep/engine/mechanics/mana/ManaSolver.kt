@@ -36,7 +36,6 @@ import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
@@ -2873,6 +2872,8 @@ class ManaSolver private constructor(
         manaStatics: ManaStaticsIndex
     ): ManaSource {
         val attachedBonuses = manaStatics.auraBonusManaByTarget[source.entityId] ?: return source
+        val landController = state.projectedState.getController(source.entityId) ?: playerId
+        if (landController != playerId) return source
 
         var totalBonus = 0
         var snowBonus = 0
@@ -2881,9 +2882,6 @@ class ManaSolver private constructor(
 
         for (bonus in attachedBonuses) {
             val additionalMana = bonus.static
-
-            val landController = state.getEntity(source.entityId)
-                ?.get<ControllerComponent>()?.playerId ?: playerId
 
             val context = EffectContext(
                 sourceId = bonus.auraId,

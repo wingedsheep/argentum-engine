@@ -1272,7 +1272,7 @@ internal class PermanentEntry(
             newState = ownState
             events.addAll(ownEvents)
 
-            // Each instance of sunburst is a separate entry replacement (CR 702.44c).
+            // Each instance of sunburst is a separate entry replacement (CR 702.44d).
             val printedSunburst = if (Keyword.SUNBURST in cardDef.keywords) 1 else 0
             val grantedSunburst = enteringSpell?.entryKeywordGrants.orEmpty().count { it.keyword == Keyword.SUNBURST.name }
             repeat(printedSunburst + grantedSunburst) {
@@ -1293,18 +1293,9 @@ internal class PermanentEntry(
     }
 
     /**
-     * Sunburst (CR 702.44a) — "If this object is entering the battlefield from the stack as a
-     * creature, it enters with a +1/+1 counter on it for each color of mana spent to cast it.
-     * Otherwise, it enters with a charge counter on it for each color of mana spent to cast it."
-     *
-     * Synthesized here, on the stack-resolution path only, because the keyword functions only as
-     * the object enters *from the stack*: a sunburst permanent put onto the battlefield any other way
-     * gets no counters. Whether it enters as a creature — and whether it still has sunburst at all —
-     * is read off the object as it would exist on the battlefield (CR 614.12,
-     * [com.wingedsheep.engine.handlers.effects.EntryCharacteristics]), so an artifact March of the
-     * Machines animates gets +1/+1 counters. Printed and granted instances gate the projection so
-     * ordinary permanents never pay for it. Colorless mana is not a color (CR 105.1), so a spell paid
-     * only with colorless mana enters with no counters.
+     * Sunburst only applies to resolving spells. Check for the keyword as the permanent
+     * would exist on the battlefield, but ignore type-changing effects when choosing
+     * the counter kind (CR 702.44a). The underlying card already reflects entry copies.
      */
     private fun applySunburst(
         state: GameState,
@@ -1331,10 +1322,10 @@ internal class PermanentEntry(
             com.wingedsheep.sdk.scripting.values.DynamicAmount.DistinctColorsManaSpent(),
             EffectContext(sourceId = entityId, controllerId = controllerId),
         )
-        val kind = if (entering.isCreature(entityId)) CounterType.PLUS_ONE_PLUS_ONE else CounterType.CHARGE
-        val name = state.getEntity(entityId)?.get<CardComponent>()?.name ?: ""
+        val card = state.getEntity(entityId)?.get<CardComponent>() ?: return state to emptyList()
+        val kind = if (card.typeLine.isCreature) CounterType.PLUS_ONE_PLUS_ONE else CounterType.CHARGE
         return EntersWithReplacements.placeEntryCounters(
-            state, entityId, kind, colors, controllerId, name, predicateEvaluator = predicates
+            state, entityId, kind, colors, controllerId, card.name, predicateEvaluator = predicates
         )
     }
 }

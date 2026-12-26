@@ -14,6 +14,7 @@ import com.wingedsheep.engine.handlers.effects.ChooserResolution
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.ZoneEntryOptions
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+import com.wingedsheep.engine.handlers.effects.permanent.attachments.AttachmentMover
 import com.wingedsheep.engine.handlers.predicates.EnchantRestriction
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
@@ -125,10 +126,18 @@ class PutOntoBattlefieldAttachedToChosenExecutor(
                 // No enchant target defined — the Aura can't be attached to anything.
                 legalHosts = emptyList()
             }
+        } else if (isEquipment) {
+            // Choosing a host as the card enters differs from targeting with equip. Only a
+            // legal attachment can be chosen, so never offer a creature that can't be equipped.
+            legalHosts = legalHosts.filter { host ->
+                AttachmentMover.couldAttachCard(
+                    state, zones.predicateEvaluator, cardRegistry, cardId, cardComponent, host, controllerId
+                )
+            }
         }
 
         if (legalHosts.isEmpty()) {
-            // No legal host. Equipment still enters the battlefield (unattached, Rule 301.5c);
+            // No legal host. Equipment still enters the battlefield (unattached, Rule 301.5e);
             // an Aura can't enter and stays in its current zone (Rule 303.4g).
             return if (isEquipment) {
                 val fromZone = findCurrentZone(state, cardId)

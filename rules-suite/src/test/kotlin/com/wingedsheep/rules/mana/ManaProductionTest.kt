@@ -899,6 +899,21 @@ class ManaProductionTest : RulesTest({
 
     section("Extra mana, and mana that lasts") {
         fun Game.taps(type: String): Obj = you.controls(land(type)).also { you.activates(it) }
+        fact("a borrowed land gives the extra mana and color choices to its controller") {
+            val forest = opponent.controls(land("Basic Land — Forest"))
+            you.resolves(aura(enchants = TargetFilter.Land) {
+                staticAbility { ability = AdditionalManaOnTap(amount = DynamicAmounts.fixed(2), anyColor = true) }
+            }, forest)
+            you.does(Effects.TapForManaPermanentsYouDontControl())
+            you.canCast(you.holds(spell(idle, "{G}{U}"))) shouldBe false
+            you.activates(forest)
+            for (color in listOf(Color.BLUE, Color.RED)) {
+                pending<ChooseColorDecision>().playerId shouldBe opponent.id
+                chooseColor(color)
+            }
+            you.floatingMana shouldBe 1
+            (opponent.pool.blue to opponent.pool.red) shouldBe (1 to 1)
+        }
         fact("of any color, or of the chosen color only") {
             val forest = you.controls(land("Basic Land — Forest"))
             you.resolves(aura(enchants = TargetFilter.Land) { staticAbility { ability = AdditionalManaOnTap(amount = DynamicAmounts.fixed(1), anyColor = true) } }, forest)

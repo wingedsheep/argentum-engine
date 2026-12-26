@@ -548,6 +548,7 @@ class ZoneTransitionService(
                         attachmentId = entityId,
                         attachmentName = cardComponent.name,
                         attachedToId = attached.targetId,
+                        formerHost = newState.objectRef(attached.targetId),
                         // `controllerId` above is already the projected last-known controller.
                         controllerId = controllerId,
                     )

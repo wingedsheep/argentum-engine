@@ -273,6 +273,19 @@ class SeveralTargetsTest : RulesTest({
             val (a, b, c) = Triple(you.hasInGraveyard(artifact("{R}")), you.hasInGraveyard(artifact("{R}")), you.hasInGraveyard(artifact("{G}")))
             listOf(a, c) to listOf(a, b)
         }
+        fact("a multicolored card must still match the specific color it was chosen for") {
+            val spell = instant {
+                target(anywhere.withColor(Color.WHITE), optional = true)
+                target(TargetOther(TargetObject(filter = anywhere.withColor(Color.BLUE), optional = true), excludeSource = false))
+                effect = Effects.Pipeline { toHand(gather(CardSource.ChosenTargets)) }
+            }
+            val card = you.hasInGraveyard(artifact("{W}{U}"))
+            illegal { you.casts(spell, card, card) }
+            you.casts(spell, card) { copy(targetGroupCounts = listOf(0, 1)) }
+            you.controls(static(SetColors(setOf(Color.WHITE), Group(Filter.Any), offBattlefield = Player.Each)))
+            resolve()
+            card.inGraveyard shouldBe true
+        }
         allows("up to one for each player", TargetObject(filter = creatures, ownerDistribution = OwnerDistribution.UP_TO_ONE, distributeByController = true)) {
             val (a, b, c) = Triple(opponent.controls(typed("Elf")), opponent.controls(typed("Elf")), seats[2].controls(typed("Elf")))
             listOf(a, c) to listOf(a, b)

@@ -4,7 +4,7 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.Serializable
 
 /**
- * Represents a creature's power and toughness.
+ * Represents a creature's power and toughness. Both can be negative before entry counters apply.
  *
  * Supports both fixed values (most creatures) and dynamic values
  * (characteristic-defining abilities like Tarmogoyf).
@@ -33,14 +33,6 @@ data class CreatureStats(
         CharacteristicValue.Fixed(basePower),
         CharacteristicValue.Fixed(baseToughness)
     )
-
-    init {
-        // Base toughness is never printed negative. Base power can be: Loot, the Anomaly is a
-        // printed -2/4, and CR 107.1b allows a creature's power to be less than zero.
-        if (toughness is CharacteristicValue.Fixed) {
-            require(toughness.value >= 0) { "Base toughness cannot be negative: ${toughness.value}" }
-        }
-    }
 
     /**
      * Get base power as Int (for fixed stats only).
