@@ -1005,7 +1005,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         'Sort by colour, mana value or rarity. Filter by colour (Includes, Exactly or At most), type and Legendary, or type a query in the Scryfall-style search box.',
         'Your Deck shows the spell and land counts, the mana curve, colour pips against your mana sources, and your top creature types.',
         'Basic Lands has + / − per type and a Suggest button that fills the land count from your colours.',
-        'In a Commander pool, the crown on a legendary creature (or a card that says it can be your commander) makes it your commander, and the ♛ Identity toggle restricts the pool to its colour identity. With one commander crowned, crowning a legal partner — another Partner card, a Background for a “Choose a Background” commander, and so on — adds it as a second commander; the identity is then both commanders’ combined.',
+        'In a Commander pool, the crown on a legendary creature, Vehicle or Spacecraft (or a card that says it can be your commander) makes it your commander, and the ♛ Identity toggle restricts the pool to its colour identity. With one commander crowned, crowning a legal partner — another Partner card, a Background for a “Choose a Background” commander, and so on — adds it as a second commander; the identity is then both commanders’ combined.',
       ] },
       { kind: 'p', text: 'You can play every copy of a card you opened or drafted — five Shocks in your pool means up to five Shocks in your deck. The host can turn on Copy limit → Max 4 under Rules in the lobby to cap every card except basic lands at 4 copies, as in constructed. Cube Pool Play always caps at 4.' },
       { kind: 'p', text: 'Submit Deck stays disabled until the deck is big enough, and says how many cards it still needs. After submitting you can still press Edit Deck until the first round begins. Export gives an MTG Arena-format list to copy or download.' },
@@ -1617,9 +1617,9 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     section: 'decks',
     title: 'Commander decks',
     summary:
-      'Click the crown on a legendary creature in your deck — or a card that says it can be your commander — to make it the commander. Choose the Commander, Brawl or Standard Brawl format to have singleton and colour identity checked for you.',
+      'Click the crown on a legendary creature, Vehicle or Spacecraft in your deck — or a card that says it can be your commander — to make it the commander. Choose the Commander, Brawl or Standard Brawl format to have singleton and colour identity checked for you.',
     body: [
-      { kind: 'p', text: 'Planeswalkers are not commanders by default: only the ones whose text says “can be your commander” get a working crown.' },
+      { kind: 'p', text: 'A Spacecraft needs a printed power and toughness to be a commander. Planeswalkers are not commanders by default: only the ones whose text says “can be your commander” get a working crown.' },
       { kind: 'h', text: 'Two commanders' },
       { kind: 'p', text: 'A deck can have two commanders when they are a legal pair: two cards with Partner; two with the same “Partner—” ability, such as Partner—Friends forever; a “Partner with” card and the card it names; a commander with Choose a Background and a legendary Background enchantment; or a Doctor’s companion and a legendary Time Lord Doctor. With one commander crowned, click the crown on its partner to add it as the second; clicking a crowned card un-crowns it.' },
       { kind: 'ul', items: [

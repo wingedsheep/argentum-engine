@@ -27,8 +27,8 @@ import org.slf4j.LoggerFactory
  *
  * ## The rules it implements
  *
- * - **CR 903.3 / 903.3a** — the commander is a legendary creature, or a card whose text says it can
- *   be one. Read through [CommanderEligibility], the same predicate the server validates against.
+ * - **CR 903.3 / 903.3a** — the commander is a legendary creature, Vehicle, or Spacecraft with power
+ *   and toughness, or a card whose text says it can be one. Read through [CommanderEligibility], the same predicate the server validates against.
  * - **CR 903.5a / 903.12d** — the deck is exactly [DeckFormat]'s size *including* the commander, so
  *   the library is one short of it.
  * - **CR 903.5b** — singleton: every non-basic name appears once.
