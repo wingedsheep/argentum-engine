@@ -31,6 +31,8 @@ import com.wingedsheep.engine.state.components.player.bindingCastBans
 import com.wingedsheep.engine.state.components.player.CantCastFromNonHandZonesComponent
 import com.wingedsheep.engine.state.components.player.PlayerCantPlayFromHandComponent
 import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.engine.legality.abilitiesSharedByOthers
+import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.CommanderComponent
 import com.wingedsheep.sdk.core.Keyword
@@ -105,6 +107,11 @@ class EnumerationContext(
     // Battlefield permanents controlled by player (via projected state)
     val battlefieldPermanents: List<EntityId> by lazy {
         projected.getBattlefieldControlledBy(playerId)
+    }
+
+    // Both the mana and regular action menus need the same scan of other players' permanents.
+    val otherPlayersSharedAbilities: Map<EntityId, List<ActivatedAbility>> by lazy {
+        abilitiesSharedByOthers(state, playerId, cardRegistry)
     }
 
     // Available mana sources (cached per enumeration pass — avoids redundant battlefield scans)

@@ -350,6 +350,23 @@ class PlayerStaticsTest : RulesTest({
             you.activates(other)
             listOf(you.pool.green, you.pool.white) shouldBe listOf(1, 1)
         }
+        fact("one mana of the chosen color replaces a land's entire output") {
+            you.does(Effects.GrantStaticAbility(
+                ReplaceLandManaColor(Filter.Land.youControl(), singleMana = true),
+                EffectTarget.Controller, gainsAbility = false,
+            ))
+            val double = you.controls(land { activatedAbility {
+                cost = Costs.Tap
+                manaAbility = true
+                effect = Effects.AddMana(Color.RED, 2)
+            } })
+            you.canCast(you.holds(creature(1, 1, cost = "{U}"))) shouldBe true
+            you.canCast(you.holds(creature(1, 1, cost = "{U}{U}"))) shouldBe false
+            you.activates(double)
+            chooseColor(Color.GREEN)
+            you.floatingMana shouldBe 1
+            you.pool.green shouldBe 1
+        }
         fact("a single replacement mana replaces the whole event, even for the same color") {
             opponent.controls(static(ReplaceLandManaColor(Filter.Land, ManaSymbol.B, singleMana = true)))
             val double = you.controls(land { activatedAbility {

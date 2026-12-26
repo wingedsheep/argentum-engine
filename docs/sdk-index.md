@@ -355,6 +355,7 @@ Families:
 - `CollectionFilter.GreatestManaValue` — Keep only the cards with the greatest mana value in the collection.
 - `CollectionFilter.GreatestPower` — Keep only creatures with the greatest power in the collection.
 - `CollectionFilter.LastAdded` — Keep only the entry added to the collection last; an empty collection keeps nothing.
+- `CollectionFilter.LeastManaValue` — Keep all ties for the lowest mana value among the eligible members (Stronghold Gambit).
 - `CollectionFilter.LeastToughness` — Keep only creatures with the least toughness in the collection.
 - `CollectionFilter.SharesManaTypeWith(land: EffectTarget.SingleEntity)` — Keep lands that can make any mana type the referenced land could produce.
 - `CollectionFilter.SharesSubtypeWithSacrificed` — Keep only entities that share at least one subtype with the sacrificed creature.

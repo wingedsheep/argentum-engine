@@ -274,6 +274,24 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Rampage', inPlay: 'A creature with rampage gets a bonus for each blocker beyond the first.' },
     ],
   },
+  NEM: {
+    tagline: 'How much can you do before the last fade counter runs out?',
+    setting: 'On Rath, the rebels rally behind Lin Sivvi as Crovax takes command of the Stronghold.',
+    gameplay: 'Fading gives you powerful creatures for a few turns. Seals let you pay for a trick now and use it later, even with all your lands tapped.',
+    tips: [
+      'Attack early with Cloudskate. It sticks around for one more turn after you remove the last fade counter.',
+      'Use Seal of Removal to return a fading creature to your hand. Cast it again for a fresh set of counters.',
+      'Keep a Defiant Falcon untapped so you can find a Rebel after your opponent declares attackers.',
+    ],
+    tryIf: 'short-lived threats, Rebel chains and combat tricks',
+    power: 3, speed: 3, complexity: 4,
+    themes: ['tribal', 'flyers', 'bigThings'],
+    mechanics: [
+      { name: 'Fading', inPlay: 'Remove a fade counter at the start of your upkeep. If you cannot, sacrifice the permanent.' },
+      { name: 'Seals', inPlay: 'Sacrifice one of these enchantments for an effect like the two damage from Seal of Fire.' },
+      { name: 'Laccoliths', inPlay: 'When a Laccolith becomes blocked, you can have it deal its power in damage to a creature instead of dealing combat damage.' },
+    ],
+  },
   UDS: {
     tagline: 'How long can you afford to hold your cards?',
     setting: 'Urza builds a bloodline he hopes will resist Phyrexia. In the Keldon mountains, Gatha pursues his own experiments.',

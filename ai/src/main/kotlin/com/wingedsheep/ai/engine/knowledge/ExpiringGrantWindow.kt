@@ -17,6 +17,7 @@ import com.wingedsheep.ai.engine.evaluation.CardAdvantage
 import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.ReplaceLandManaColor
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
@@ -240,6 +241,9 @@ internal object ExpiringGrantWindow {
         readBorrows: Boolean = false,
     ): Boolean {
         if (ability.isManaAbility) return false
+        if (refuseUnspendable && landManaReplacement(ability.effect) != null) {
+            return noLandToChange(ability.effect, state, playerId, intents)
+        }
         if (refuseUnspendable) {
             when (groupActivationWindow(ability.effect)) {
                 // The price of a block is paid at declaration. Wait to see the attackers.
@@ -744,6 +748,7 @@ internal object ExpiringGrantWindow {
         /** The spell is an instant: a hexproof grant can wait for a target — see [nothingCanSpend]. */
         canWaitForATarget: Boolean = false,
     ): Boolean = effects.isNotEmpty() && effects.all { effect ->
+        if (landManaReplacement(effect) != null) return@all noLandToChange(effect, state, playerId, intents)
         // A one-turn grant is fixed to the permanents present at resolution. A tapped land can
         // still pay a sacrifice cost. A land played afterwards cannot use this grant.
         if (effect is GrantActivatedAbilityToGroupEffect && grantsSacrificeForMana(effect)) {
@@ -1178,6 +1183,24 @@ internal object ExpiringGrantWindow {
         isPlainBattlefieldGroup(group) && group.baseFilter.anyOf.isEmpty() &&
             group.baseFilter.controllerPredicate == ControllerPredicate.ControlledByYou
 
+    private fun landManaReplacement(effect: Effect): ReplaceLandManaColor? =
+        (effect as? GrantStaticAbilityEffect)?.takeIf {
+            it.duration == Duration.EndOfTurn && it.target == EffectTarget.Controller
+        }?.ability as? ReplaceLandManaColor
+
+    // Mana fixing needs one of our lands, mana denial one of theirs. With no untapped
+    // match, wait until a land enters or untaps before spending the spell or a discard.
+    private fun noLandToChange(effect: Effect, state: GameState, playerId: EntityId, intents: IntentCatalog): Boolean {
+        val replacement = landManaReplacement(effect) ?: return false
+        val lands = groupMembers(state, state.projectedState, playerId, GroupFilter(replacement.filter),
+            null, intents, creaturesOnly = false) ?: return false
+        return lands.none { land ->
+            val controller = state.projectedState.getController(land) ?: return@none false
+            val relevant = if (replacement.produces == null) controller == playerId else state.isOpponentOf(playerId, controller)
+            relevant && state.getEntity(land)?.has<TappedComponent>() == false
+        }
+    }
+
     private fun grantsSacrificeForMana(effect: GrantActivatedAbilityToGroupEffect): Boolean =
         effect.duration == Duration.EndOfTurn && isOurPlainGroup(effect.filter) &&
             effect.ability.isManaAbility && effect.ability.cost == AbilityCost.SacrificeSelf
@@ -1331,6 +1354,7 @@ internal object ExpiringGrantWindow {
      * Read only by the AI card-reading audit (`just ai-reading-audit`); nothing decides on it.
      */
     fun hasExpiringReading(effect: Effect, creatureGrants: Boolean, source: CardDefinition? = null): Boolean {
+        if (landManaReplacement(effect) != null) return true
         if (effect is GrantActivatedAbilityToGroupEffect && grantsSacrificeForMana(effect)) return true
         if (!creatureGrants && effect is CantBlockGroupEffect && effect.duration == Duration.EndOfTurn &&
             isPlainBattlefieldGroup(effect.filter)
@@ -2379,7 +2403,9 @@ internal object ExpiringGrantWindow {
                 leaf is SwitchPowerToughnessEffect && leaf.duration == Duration.EndOfTurn ->
                     payoffs += Payoff(PayoffKind.CREATURE, leaf.target)
                 leaf is ModifyStatsEffect && leaf.duration == Duration.EndOfTurn &&
-                    (isPump(leaf) || leaf.target == EffectTarget.Self) ->
+                    (isPump(leaf) || leaf.target == EffectTarget.Self ||
+                        (leaf.toughnessModifier == DynamicAmount.XValue &&
+                            leaf.powerModifier == DynamicAmount.Multiply(DynamicAmount.XValue, -1))) ->
                     payoffs += Payoff(PayoffKind.CREATURE, leaf.target)
                 // "This creature has base power 8 until end of turn" (Crater Elemental): the
                 // holder's own body reset for this fight, read as the self-pump it is — spent in a
