@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.ogw.cards
 
+import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
@@ -13,11 +14,11 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Until end of turn, target creature loses all abilities and becomes a green Elephant with base
  * power and toughness 3/3.
  *
- * The until-end-of-turn form of Lizard, Connors's Curse's shape: [Effects.RemoveAllAbilities]
- * (Layer 6) then [Effects.BecomeCreature] with `creatureTypes` (Layer 4 set — it loses all other
- * creature types), `colors` (Layer 5 set — it loses all other colors) and base 3/3 (Layer 7b).
- * BecomeCreature only *adds* CREATURE and removes nothing, so an artifact creature stays an
- * artifact creature and a legendary one stays legendary, as the 2016-01-22 ruling requires.
+ * The Turn to Frog shape: [Effects.RemoveAllAbilities] (Layer 6), [Effects.SetCreatureSubtypes]
+ * (Layer 4 — it loses all other creature types), [Effects.ChangeColor] (Layer 5 — it loses all
+ * other colors) and base 3/3 (Layer 7b). Card types and supertypes are left alone, so an artifact
+ * creature stays an artifact creature and a legendary one stays legendary, as the 2016-01-22
+ * ruling requires.
  * Counters and pumps still apply on top of the base 3/3.
  */
 val GiftOfTusks = card("Gift of Tusks") {
@@ -30,14 +31,9 @@ val GiftOfTusks = card("Gift of Tusks") {
     spell {
         val creature = target(TargetFilter.Creature)
         effect = Effects.RemoveAllAbilities(creature, Duration.EndOfTurn) then
-            Effects.BecomeCreature(
-                target = creature,
-                power = 3,
-                toughness = 3,
-                creatureTypes = setOf("Elephant"),
-                colors = setOf("GREEN"),
-                duration = Duration.EndOfTurn
-            )
+            Effects.SetCreatureSubtypes(setOf("Elephant"), creature, Duration.EndOfTurn) then
+            Effects.ChangeColor(creature, setOf(Color.GREEN), Duration.EndOfTurn) then
+            Effects.SetBasePowerAndToughness(3, 3, creature, Duration.EndOfTurn)
     }
 
     metadata {
