@@ -107,8 +107,10 @@ data class Mode(
     override fun applyTextReplacement(replacer: TextReplacer): Mode {
         val newEffect = effect.applyTextReplacement(replacer)
         val newTargets = targetRequirements.applyTextReplacement(replacer)
-        return if (newEffect === effect && newTargets === targetRequirements) this
-        else copy(effect = newEffect, targetRequirements = newTargets)
+        val newAdditionalCosts = additionalCosts?.applyTextReplacement(replacer)
+        return if (newEffect === effect && newTargets === targetRequirements &&
+            newAdditionalCosts === additionalCosts) this
+        else copy(effect = newEffect, targetRequirements = newTargets, additionalCosts = newAdditionalCosts)
     }
 
     companion object {
@@ -344,7 +346,15 @@ data class ModalEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newModes = modes.applyTextReplacement(replacer)
-        return if (newModes === modes) this else copy(modes = newModes)
+        val newDynamicChooseCount = dynamicChooseCount?.applyTextReplacement(replacer)
+        val newDynamicMinChooseCount = dynamicMinChooseCount?.applyTextReplacement(replacer)
+        val newAdditionalCostPerExtraMode = additionalCostPerExtraMode?.applyTextReplacement(replacer)
+        return if (newModes === modes && newDynamicChooseCount === dynamicChooseCount &&
+            newDynamicMinChooseCount === dynamicMinChooseCount &&
+            newAdditionalCostPerExtraMode === additionalCostPerExtraMode) this
+        else copy(modes = newModes, dynamicChooseCount = newDynamicChooseCount,
+            dynamicMinChooseCount = newDynamicMinChooseCount,
+            additionalCostPerExtraMode = newAdditionalCostPerExtraMode)
     }
 
     companion object {
@@ -725,8 +735,11 @@ data class ReflexiveTriggerEffect(
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newAction = action.applyTextReplacement(replacer)
         val newReflexiveEffect = reflexiveEffect.applyTextReplacement(replacer)
-        return if (newAction !== action || newReflexiveEffect !== reflexiveEffect)
-            copy(action = newAction, reflexiveEffect = newReflexiveEffect) else this
+        val newReflexiveTargetRequirements = reflexiveTargetRequirements.applyTextReplacement(replacer)
+        return if (newAction !== action || newReflexiveEffect !== reflexiveEffect ||
+            newReflexiveTargetRequirements !== reflexiveTargetRequirements)
+            copy(action = newAction, reflexiveEffect = newReflexiveEffect,
+                reflexiveTargetRequirements = newReflexiveTargetRequirements) else this
     }
 }
 
@@ -1047,7 +1060,13 @@ data class CreateDelayedTriggerEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newEffect = effect.applyTextReplacement(replacer)
-        return if (newEffect !== effect) copy(effect = newEffect) else this
+        val newTrigger = trigger?.applyTextReplacement(replacer)
+        val newTargetRequirement = targetRequirement?.applyTextReplacement(replacer)
+        val newAdditionalTargetRequirements = additionalTargetRequirements.applyTextReplacement(replacer)
+        return if (newEffect !== effect || newTrigger !== trigger || newTargetRequirement !== targetRequirement ||
+            newAdditionalTargetRequirements !== additionalTargetRequirements)
+            copy(effect = newEffect, trigger = newTrigger, targetRequirement = newTargetRequirement,
+                additionalTargetRequirements = newAdditionalTargetRequirements) else this
     }
 }
 
@@ -1452,7 +1471,7 @@ data class BudgetModalEffect(
  * - [WhileCondition]: Synchronous — checks a game-state [Condition].
  */
 @Serializable
-sealed interface RepeatCondition {
+sealed interface RepeatCondition : TextReplaceable<RepeatCondition> {
 
     /**
      * A player decides each iteration whether to repeat.
@@ -1474,7 +1493,12 @@ sealed interface RepeatCondition {
         val yesText: String = "Repeat",
         val noText: String = "Stop",
         val onlyIf: Condition? = null
-    ) : RepeatCondition
+    ) : RepeatCondition {
+        override fun applyTextReplacement(replacer: TextReplacer): RepeatCondition {
+            val newOnlyIf = onlyIf?.applyTextReplacement(replacer)
+            return if (newOnlyIf !== onlyIf) copy(onlyIf = newOnlyIf) else this
+        }
+    }
 
     /**
      * Repeat while a game-state condition is true (checked after each body execution).
@@ -1485,7 +1509,12 @@ sealed interface RepeatCondition {
     @Serializable
     data class WhileCondition(
         val condition: Condition
-    ) : RepeatCondition
+    ) : RepeatCondition {
+        override fun applyTextReplacement(replacer: TextReplacer): RepeatCondition {
+            val newCondition = condition.applyTextReplacement(replacer)
+            return if (newCondition !== condition) copy(condition = newCondition) else this
+        }
+    }
 }
 
 /**
@@ -1546,7 +1575,9 @@ data class RepeatWhileEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newBody = body.applyTextReplacement(replacer)
-        return if (newBody !== body) copy(body = newBody) else this
+        val newRepeatCondition = repeatCondition.applyTextReplacement(replacer)
+        return if (newBody !== body || newRepeatCondition !== repeatCondition)
+            copy(body = newBody, repeatCondition = newRepeatCondition) else this
     }
 
     companion object {
@@ -1606,7 +1637,7 @@ data class RepeatDynamicTimesEffect(
  * For example, "sacrifice a nonland permanent" is infeasible if the player controls none.
  */
 @Serializable
-sealed interface FeasibilityCheck {
+sealed interface FeasibilityCheck : TextReplaceable<FeasibilityCheck> {
 
     /**
      * The player controls at least [count] permanents matching [filter] — or, when [dynamicCount]
@@ -1624,7 +1655,14 @@ sealed interface FeasibilityCheck {
         val filter: GameObjectFilter,
         val count: Int = 1,
         val dynamicCount: DynamicAmount? = null
-    ) : FeasibilityCheck
+    ) : FeasibilityCheck {
+        override fun applyTextReplacement(replacer: TextReplacer): FeasibilityCheck {
+            val newFilter = filter.applyTextReplacement(replacer)
+            val newDynamicCount = dynamicCount?.applyTextReplacement(replacer)
+            return if (newFilter !== filter || newDynamicCount !== dynamicCount)
+                copy(filter = newFilter, dynamicCount = newDynamicCount) else this
+        }
+    }
 
     /**
      * The player has at least [count] cards in [zone] matching [filter].
@@ -1635,7 +1673,12 @@ sealed interface FeasibilityCheck {
         val zone: Zone,
         val filter: GameObjectFilter = GameObjectFilter.Any,
         val count: Int = 1
-    ) : FeasibilityCheck
+    ) : FeasibilityCheck {
+        override fun applyTextReplacement(replacer: TextReplacer): FeasibilityCheck {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter !== filter) copy(filter = newFilter) else this
+        }
+    }
 
     /**
      * The player can pay [cost] right now — from floating mana or untapped mana sources. Hides a
@@ -1665,7 +1708,9 @@ data class EffectChoice(
 ) : TextReplaceable<EffectChoice> {
     override fun applyTextReplacement(replacer: TextReplacer): EffectChoice {
         val newEffect = effect.applyTextReplacement(replacer)
-        return if (newEffect !== effect) copy(effect = newEffect) else this
+        val newFeasibilityCheck = feasibilityCheck?.applyTextReplacement(replacer)
+        return if (newEffect !== effect || newFeasibilityCheck !== feasibilityCheck)
+            copy(effect = newEffect, feasibilityCheck = newFeasibilityCheck) else this
     }
 }
 

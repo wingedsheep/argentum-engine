@@ -393,7 +393,9 @@ data class CantBeBlockedWhilePropertyAtMost(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter === filter) this else copy(filter = newFilter)
+        val newProperties = properties.mapTo(linkedSetOf()) { it.applyTextReplacement(replacer) }
+        return if (newFilter === filter && newProperties == properties) this
+        else copy(filter = newFilter, properties = newProperties)
     }
 }
 

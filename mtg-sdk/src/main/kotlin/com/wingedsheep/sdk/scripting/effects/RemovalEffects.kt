@@ -1022,4 +1022,9 @@ data class MoveUntilSourceLeavesEffect(
         "Move ${target.description} to ${destination.name.lowercase()} until " +
             if (untilOpponentIsMonarch) "an opponent becomes the monarch"
             else (if (anchor == EffectTarget.Self) "this permanent" else anchor.description) + " leaves the battlefield"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newTarget = target.applyTextReplacement(replacer)
+        return if (newTarget !== target) copy(target = newTarget) else this
+    }
 }

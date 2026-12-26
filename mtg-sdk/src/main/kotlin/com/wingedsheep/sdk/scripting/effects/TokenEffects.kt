@@ -304,20 +304,30 @@ data class CreateTokenEffect(
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newCount = count.applyTextReplacement(replacer)
         val printed = templateSource == TokenTemplateSource.RULES_TEXT
-        val newTypes = if (printed && creatureTypesFromChoice == null)
+        val newCounters = dynamicInitialCounters.mapValues { (_, amount) -> amount.applyTextReplacement(replacer) }
+        if (!printed) {
+            return if (newCount === count && newCounters == dynamicInitialCounters) this
+            else copy(count = newCount, dynamicInitialCounters = newCounters)
+        }
+        val newTypes = if (creatureTypesFromChoice == null)
             creatureTypes.mapTo(linkedSetOf(), replacer::replaceCreatureType) else creatureTypes
-        val newAbilities = activatedAbilities.applyTextReplacement(replacer)
-        val newColors = if (printed && colorsFromChoice == null) colors.replaceColorWords(replacer) else colors
+        val newColors = if (colorsFromChoice == null) colors.replaceColorWords(replacer) else colors
         val newPower = dynamicPower?.applyTextReplacement(replacer)
         val newToughness = dynamicToughness?.applyTextReplacement(replacer)
+        val newStats = characteristicStats?.applyTextReplacement(replacer)
         val newStatics = staticAbilities.applyTextReplacement(replacer)
-        val newCounters = dynamicInitialCounters.mapValues { (_, amount) -> amount.applyTextReplacement(replacer) }
-        return if (newCounters == dynamicInitialCounters && newCount === count && newPower === dynamicPower && newToughness === dynamicToughness &&
-            newStatics === staticAbilities && newTypes == creatureTypes && newColors == colors &&
-            newAbilities === activatedAbilities) this
-        else copy(count = newCount, creatureTypes = newTypes, colors = newColors, activatedAbilities = newAbilities,
-            dynamicPower = newPower, dynamicToughness = newToughness, staticAbilities = newStatics,
-            dynamicInitialCounters = newCounters)
+        val newTriggered = triggeredAbilities.applyTextReplacement(replacer)
+        val newActivated = activatedAbilities.applyTextReplacement(replacer)
+        val newNumeric = numericKeywords.map { it.applyTextReplacement(replacer) }
+        val newDevour = devour?.applyTextReplacement(replacer) as com.wingedsheep.sdk.scripting.EntersWithDevour?
+        return if (newCount === count && newCounters == dynamicInitialCounters && newTypes == creatureTypes &&
+            newColors == colors && newPower === dynamicPower && newToughness === dynamicToughness &&
+            newStats === characteristicStats && newStatics === staticAbilities && newTriggered === triggeredAbilities &&
+            newActivated === activatedAbilities && newNumeric == numericKeywords && newDevour === devour) this
+        else copy(count = newCount, dynamicInitialCounters = newCounters, creatureTypes = newTypes, colors = newColors,
+            dynamicPower = newPower, dynamicToughness = newToughness, characteristicStats = newStats,
+            staticAbilities = newStatics, triggeredAbilities = newTriggered, activatedAbilities = newActivated,
+            numericKeywords = newNumeric, devour = newDevour)
     }
 }
 
@@ -948,9 +958,23 @@ data class CreateTokenCopyOfTargetEffect(
         val overrides = overrideColors?.replaceColorWords(replacer)
         val newCount = count.applyTextReplacement(replacer)
         val newStatics = addedStaticAbilities.applyTextReplacement(replacer)
-        return if (newCount === count && newStatics === addedStaticAbilities && newExceptions === exceptions && added == addedColors && overrides == overrideColors) this
-        else copy(exceptions = newExceptions, addedColors = added, overrideColors = overrides,
-            count = newCount, addedStaticAbilities = newStatics)
+        val newOverrideSubtypes = overrideSubtypes?.mapTo(linkedSetOf(), replacer::replaceSubtype)
+        val newAddedSubtypes = addedSubtypes.mapTo(linkedSetOf(), replacer::replaceSubtype)
+        val newTriggeredAbilities = triggeredAbilities.applyTextReplacement(replacer)
+        val newActivatedAbilities = activatedAbilities.applyTextReplacement(replacer)
+        val newBasePower = basePower?.applyTextReplacement(replacer)
+        val newBaseToughness = baseToughness?.applyTextReplacement(replacer)
+        val newInitialCounters = initialCounters.mapValues { (_, amount) -> amount.applyTextReplacement(replacer) }
+        return if (newCount === count && newStatics === addedStaticAbilities && newExceptions === exceptions &&
+            added == addedColors && overrides == overrideColors && newOverrideSubtypes == overrideSubtypes &&
+            newAddedSubtypes == addedSubtypes && newTriggeredAbilities === triggeredAbilities &&
+            newActivatedAbilities === activatedAbilities && newBasePower === basePower &&
+            newBaseToughness === baseToughness && newInitialCounters == initialCounters) this
+        else copy(exceptions = newExceptions, addedColors = added, overrideColors = overrides, count = newCount,
+            addedStaticAbilities = newStatics, overrideSubtypes = newOverrideSubtypes,
+            addedSubtypes = newAddedSubtypes, triggeredAbilities = newTriggeredAbilities,
+            activatedAbilities = newActivatedAbilities, basePower = newBasePower, baseToughness = newBaseToughness,
+            initialCounters = newInitialCounters)
     }
 
 }

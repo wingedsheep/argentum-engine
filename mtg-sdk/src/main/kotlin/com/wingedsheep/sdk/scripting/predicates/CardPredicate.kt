@@ -341,6 +341,11 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
     @Serializable
     data class HasBasicLandType(val landType: String) : CardPredicate {
         override val description: String = landType
+
+        override fun applyTextReplacement(replacer: TextReplacer): CardPredicate {
+            val newLandType = replacer.replaceCreatureType(landType)
+            return if (newLandType != landType) copy(landType = newLandType) else this
+        }
     }
 
     // =============================================================================

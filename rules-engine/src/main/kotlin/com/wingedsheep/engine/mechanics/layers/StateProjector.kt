@@ -32,6 +32,7 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.model.CharacteristicValue
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.text.replaceKeywordText
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 /**
@@ -967,41 +968,14 @@ class StateProjector {
             values.types.removeAll(oldSubtypesInTypes)
             values.types.addAll(transformedSubtypes)
 
-            // Rewrite the original set together: Forestwalk -> Islandwalk must not consume
-            // a separate printed Islandwalk before its own replacement is applied.
-            val landwalkKeywords = values.keywords.filter { keyword ->
-                com.wingedsheep.sdk.core.Subtype.ALL_BASIC_LAND_TYPES.any { "${it.uppercase()}WALK" == keyword }
-            }
-            values.keywords.removeAll(landwalkKeywords.toSet())
-            landwalkKeywords.forEach { keyword ->
-                val landType = com.wingedsheep.sdk.core.Subtype.ALL_BASIC_LAND_TYPES.first { "${it.uppercase()}WALK" == keyword }
-                values.keywords.add("${textReplacement.replaceCreatureType(landType).uppercase()}WALK")
-            }
-
-            val protectionSubtypePrefix = TypeQualityProtection.SUBTYPE_PREFIX
-            val protectionKeywords = values.keywords.filter { it.startsWith(protectionSubtypePrefix) }
-            values.keywords.removeAll(protectionKeywords.toSet())
-            for (keyword in protectionKeywords) {
-                val (originalSubtype, cardType, negated) = TypeQualityProtection.split(keyword.removePrefix(protectionSubtypePrefix))
-                val transformed = textReplacement.applyToCreatureType(originalSubtype)
-                values.keywords.add(TypeQualityProtection.subtypeKeyword(transformed, cardType, negated))
-            }
-
-            // Rewrite protection-from-color keywords for color-word changes (Crystal Spray:
-            // "protection from red" -> "protection from blue"). Color protection keywords are
-            // "PROTECTION_FROM_<COLOR.name>"; skip the SUBTYPE_/SUPERTYPE_ variants by only
-            // matching suffixes that name an actual Color.
-            val colorPrefix = "PROTECTION_FROM_"
-            val colorProtectionKeywords = values.keywords.filter { kw ->
-                kw.startsWith(colorPrefix) &&
-                    com.wingedsheep.sdk.core.Color.entries.any { it.name == kw.removePrefix(colorPrefix) }
-            }
-            values.keywords.removeAll(colorProtectionKeywords.toSet())
-            for (keyword in colorProtectionKeywords) {
-                val originalColor = com.wingedsheep.sdk.core.Color.valueOf(keyword.removePrefix(colorPrefix))
-                val transformed = textReplacement.replaceColor(originalColor)
-                values.keywords.add("$colorPrefix${transformed.name}")
-            }
+            // Rewrite the original set together: Forestwalk -> Islandwalk must not consume a separate
+            // printed Islandwalk. A "hexproof from" here can come from a counter, whose keyword is not
+            // this object's text (CR 612.3), so it stays.
+            val changed = values.keywords
+                .filterNot { it.startsWith("HEXPROOF_FROM_") }
+                .mapNotNull { keyword -> replaceKeywordText(keyword, textReplacement).takeIf { it != keyword }?.let { keyword to it } }
+            changed.forEach { (printed, _) -> values.keywords.remove(printed) }
+            changed.forEach { (_, new) -> values.keywords.add(new) }
         }
     }
 

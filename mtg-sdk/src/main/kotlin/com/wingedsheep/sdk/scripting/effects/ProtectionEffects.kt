@@ -212,6 +212,11 @@ data class GrantPlayerProtectionEffect(
         append(fromPlayer?.description ?: scope.protectionDescription())
         if (duration.description.isNotEmpty()) append(" ${duration.description}")
     }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newScope = scope.applyTextReplacement(replacer)
+        return if (newScope !== scope) copy(scope = newScope) else this
+    }
 }
 
 /** Human-readable "from X" phrase for a [ProtectionScope], reused in effect descriptions. */

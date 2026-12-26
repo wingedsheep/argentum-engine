@@ -3555,7 +3555,9 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   Confers a `RetainUnspentManaComponent` on the resolving controller; at every step/phase-end mana
   emptying (CR 500.5, `CleanupPhaseManager.emptyManaPools` → `ManaPoolComponent.emptyAtBoundary(...)`)
   the kept colours survive while everything else empties, until the marker clears at end-of-turn
-  cleanup. The Last Agni Kai (`RetainUnspentMana(Color.RED)`).
+  cleanup. The Last Agni Kai (`RetainUnspentMana(Color.RED)`). `colors` are the color words the card
+  prints, so a text change rewrites them. "Until end of turn, you don't lose **this mana**" names only the
+  mana just added: use `AddMana(..., expiry = ManaExpiry.KEPT_UNTIL_END_OF_TURN)` (Alluring Suitor).
 - `AddManaOfChoice(colorSet, amount?, restriction?, riders?, recipient?, colorChosenByRecipient?)` — **unified primitive.** Add N mana of one color the controller picks from a resolved [ManaColorSet](#manacolorset). All "any-color from a constrained pool" cards (any color, commander identity, among permanents, lands could produce, source-chosen color) are expressed as this effect plus a different `ManaColorSet`. `riders` is a `Set<ManaSpellRider>` consumed when the mana pays for a spell (e.g. Path of Ancestry tags its mana with `ScryOnSharedTypeWithCommander`); when riders are set without a `restriction`, the engine stores the entries under `ManaRestriction.AnySpend` to preserve the rider through the pool. `recipient` is an `EffectTarget` naming **whose pool** the mana lands in — it defaults to `EffectTarget.Controller` (the only shape a mana ability can have, CR 605.1a) and takes a chosen target for "**target player** adds …" (Radiant Lotus). Only the pool moves: the *colour* is still chosen by the ability's controller, because "Choose a color" names no other chooser. An ability whose `recipient` is a *target* isn't a mana ability — it uses the stack, can be responded to, and the mana arrives in the recipient's pool at resolution (and empties at end of step like any other mana, CR 500.4). A recipient chosen **without targeting** (an `EffectTarget.PipelineTarget` filled by a preceding `SelectTarget`) keeps a `{T}:` ability a mana ability. `colorChosenByRecipient = true` hands the colour choice to the recipient too ("that player adds one mana of any color **they** choose"): the colour decision goes to that player at resolution, an activation-time `manaColorChoice` is discarded (`ManaColorChoiceTiming`), the legal action doesn't ask the activator for a colour, and auto-pay never taps such a source (who gets the mana is a real choice).
 - `ChoosePlayerThenTheyAddManaOfAnyColor(amount = 1)` — "Choose a player. That player adds one mana of any color they choose." (Spectral Searchlight): `SelectTarget(TargetPlayer("a player"), nonTargeting = true)` + `AddManaOfChoice(AnyColor, recipient = PipelineTarget(chosen), colorChosenByRecipient = true)`. Non-targeting, so usable as a `manaAbility`. Hexproof and shroud don't limit the choice.
 - `AddAnyColorMana(amount?, restriction?)` — sugar for `AddManaOfChoice(ManaColorSet.AnyColor, amount)`. "Add N mana of any **one** color" (Gilded Lotus): one chosen color, N of it. For "any **combination** of colors" use `AddManaInAnyCombination`.
@@ -12838,9 +12840,13 @@ staticAbility {
   one granted by a static ability. An ability an object was *granted* never takes that object's text
   changes (CR 612.3), and one a resolved effect granted takes nobody's.
   When implementing a nested SDK node, import `com.wingedsheep.sdk.scripting.text.applyTextReplacement`
+  (or `replaceColorWords` for a set or list of colors, `replaceKeywordText` for a projected keyword string)
   and use `children.applyTextReplacement(replacer)` on lists of `TextReplaceable` values. It preserves
   order and duplicates and returns the original list when the replacer is absent or every child
   returns itself. Compare with `===` to reuse the parent on an unchanged path.
+  `TextReplacementCoverageTest` fails for an SDK field that can hold a color, subtype, keyword or nested
+  rules text and that its type's `applyTextReplacement` never reads; a field that prints a mana symbol is
+  listed there with the reason.
 - `GrantLandwalkOfChosenType(filter = attachedCreature())` — "Enchanted creature has landwalk of
   the chosen type" — grants the landwalk keyword matching the source's `ChosenLandTypeComponent`
   (Plains→Plainswalk, Island→Islandwalk, …) at projection time. Chosen-value counterpart to
@@ -20543,7 +20549,7 @@ forbids `DynamicAmount.X` in card definitions.
   spent to activate the *resolving ability* instead, read off its own saved payment and never the
   source's cast record — Paragon of Modernity's "if exactly three colors of mana were spent to
   activate this ability" is `Compare(colorsOfManaSpent(ACTIVATION) == 3)`. 0 for a triggered ability.
-- `ManaOfColorSpent(color, payment = ManaPayment.CAST)` — how much mana of one `color` was spent to cast the current spell, across
+- `ManaOfColorSpent(color, payment = ManaPayment.CAST, fixedColor = false)` — how much mana of one `color` was spent to cast the current spell, across
   the whole cost (generic and `{X}` included, unlike `ManaSpentOnX`). "**For each {U}{U} spent to cast
   it**" (The Brothers' War — Bladecoil Serpent, Clay Champion) is this halved, rounded down:
   `DynamicAmounts.manaOfColorSpent(Color.BLUE) / 2`. Same source-entity read as `SnowManaSpent` (a cast
@@ -20555,6 +20561,9 @@ forbids `DynamicAmount.X` in card definitions.
   this way" is `manaOfColorSpent(BLACK, KEYWORD_COST) + manaOfColorSpent(RED, KEYWORD_COST)` (Balduvian Fallen).
   Only a cumulative upkeep paid in mana records one (not echo); 0 everywhere else, so `KEYWORD_COST` can't be used in
   a continuously re-evaluated amount. The two siblings with a `payment` axis accept it too.
+  `color` is a color word by default ("the amount of red mana spent"), which a text change rewrites. Set
+  `fixedColor = true` when the card prints a mana symbol ("for each {U}{U} spent") or names no color: CR 612.2
+  never changes those.
 - `ManaSpentFromSubtype(subtype, payment = ManaPayment.CAST)` — how many mana units produced by a source with `subtype` were spent
   to cast the current spell. Bat Colony's "create a 1/1 black Bat with flying **for each mana from a
   Cave spent to cast it**" is `ManaSpentFromSubtype(Subtype.CAVE)`. Like `DistinctColorsManaSpent`, it

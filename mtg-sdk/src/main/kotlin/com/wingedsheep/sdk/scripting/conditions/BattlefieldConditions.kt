@@ -432,7 +432,8 @@ data class ColorIsMostCommon(
 
     override fun applyTextReplacement(replacer: TextReplacer): Condition {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter === filter) this
-        else copy(filter = newFilter)
+        val newColor = color?.let(replacer::replaceColor)
+        return if (newFilter === filter && newColor == color) this
+        else copy(filter = newFilter, color = newColor)
     }
 }

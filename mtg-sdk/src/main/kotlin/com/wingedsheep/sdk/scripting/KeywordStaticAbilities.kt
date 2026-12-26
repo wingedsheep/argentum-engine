@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.scripting.effects.WardCost
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.replaceKeywordText
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -60,7 +61,9 @@ data class GrantKeyword(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newKeyword = replaceKeywordText(keyword, replacer)
+        return if (newFilter !== filter || newKeyword != keyword)
+            copy(filter = newFilter, keyword = newKeyword) else this
     }
 }
 
@@ -216,7 +219,9 @@ data class RemoveKeywordStatic(
     }
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newKeyword = replaceKeywordText(keyword, replacer)
+        return if (newFilter !== filter || newKeyword != keyword)
+            copy(filter = newFilter, keyword = newKeyword) else this
     }
 }
 
@@ -260,7 +265,8 @@ data class GrantWard(
     }
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newCost = cost.applyTextReplacement(replacer)
+        return if (newFilter !== filter || newCost !== cost) copy(filter = newFilter, cost = newCost) else this
     }
 }
 

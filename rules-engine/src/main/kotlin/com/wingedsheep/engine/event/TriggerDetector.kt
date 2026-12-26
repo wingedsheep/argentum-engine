@@ -5486,7 +5486,7 @@ class TriggerDetector(
                         effect = chapter.effect,
                         targetRequirement = chapter.targetRequirement,
                         additionalTargetRequirements = chapter.additionalTargetRequirements
-                    )
+                    ).let { ability -> TextChanges.of(state, entityId)?.let(ability::applyTextReplacement) ?: ability }
 
                     triggers.add(
                         PendingTrigger(

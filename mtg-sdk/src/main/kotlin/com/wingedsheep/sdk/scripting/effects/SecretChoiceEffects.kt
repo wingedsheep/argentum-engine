@@ -1,6 +1,7 @@
 package com.wingedsheep.sdk.scripting.effects
 
 import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
@@ -13,7 +14,7 @@ import kotlinx.serialization.Serializable
  * neither aggregates ballots nor keeps earlier participants' choices secret.
  */
 @Serializable
-sealed interface SecretChoice {
+sealed interface SecretChoice : TextReplaceable<SecretChoice> {
     /**
      * A bounded integer choice. Highest/lowest/tied branches run per qualifying participant with
      * controller = that participant and X = their number. [outcomeMinValue] limits the values
@@ -38,7 +39,24 @@ sealed interface SecretChoice {
         val guessUnusedNumber: Boolean = false,
         /** Capture all tied high bidders so the controller can choose one after the reveal. */
         val storeHighestPlayers: String? = null,
-    ) : SecretChoice
+    ) : SecretChoice {
+        override fun applyTextReplacement(replacer: TextReplacer): SecretChoice {
+            val newMaxValue = maxValue.applyTextReplacement(replacer)
+            val newHighestEffect = highestEffect?.applyTextReplacement(replacer)
+            val newLowestEffect = lowestEffect?.applyTextReplacement(replacer)
+            val newTiedEffect = tiedEffect?.applyTextReplacement(replacer)
+            val newMatchedEffect = matchedEffect?.applyTextReplacement(replacer)
+            val newUnmatchedEffect = unmatchedEffect?.applyTextReplacement(replacer)
+            val newAboveLowestEffect = aboveLowestEffect?.applyTextReplacement(replacer)
+            return if (newMaxValue !== maxValue || newHighestEffect !== highestEffect ||
+                newLowestEffect !== lowestEffect || newTiedEffect !== tiedEffect ||
+                newMatchedEffect !== matchedEffect || newUnmatchedEffect !== unmatchedEffect ||
+                newAboveLowestEffect !== aboveLowestEffect)
+                copy(maxValue = newMaxValue, highestEffect = newHighestEffect, lowestEffect = newLowestEffect,
+                    tiedEffect = newTiedEffect, matchedEffect = newMatchedEffect,
+                    unmatchedEffect = newUnmatchedEffect, aboveLowestEffect = newAboveLowestEffect) else this
+        }
+    }
 
     /**
      * Each participant chooses one entity from [from], or abstains when [optional] is true.
@@ -123,19 +141,9 @@ data class SecretChoiceEffect(
         then?.let { append(" ${it.description}") }
     }
 
-    override fun applyTextReplacement(replacer: TextReplacer): Effect = copy(
-        choice = when (val spec = choice) {
-            is SecretChoice.Number -> spec.copy(
-                maxValue = spec.maxValue.applyTextReplacement(replacer),
-                highestEffect = spec.highestEffect?.applyTextReplacement(replacer),
-                lowestEffect = spec.lowestEffect?.applyTextReplacement(replacer),
-                tiedEffect = spec.tiedEffect?.applyTextReplacement(replacer),
-                matchedEffect = spec.matchedEffect?.applyTextReplacement(replacer),
-                unmatchedEffect = spec.unmatchedEffect?.applyTextReplacement(replacer),
-                aboveLowestEffect = spec.aboveLowestEffect?.applyTextReplacement(replacer),
-            )
-            is SecretChoice.Entity, is SecretChoice.Word -> spec
-        },
-        then = then?.applyTextReplacement(replacer),
-    )
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newChoice = choice.applyTextReplacement(replacer)
+        val newThen = then?.applyTextReplacement(replacer)
+        return if (newChoice !== choice || newThen !== then) copy(choice = newChoice, then = newThen) else this
+    }
 }

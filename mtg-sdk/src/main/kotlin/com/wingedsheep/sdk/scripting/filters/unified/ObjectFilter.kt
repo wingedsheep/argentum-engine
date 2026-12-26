@@ -504,7 +504,9 @@ data class GameObjectFilter(
     override fun applyTextReplacement(replacer: TextReplacer): GameObjectFilter {
         val newPredicates = cardPredicates.applyTextReplacement(replacer)
         val newAnyOf = anyOf.applyTextReplacement(replacer)
-        return if (newPredicates !== cardPredicates || newAnyOf !== anyOf) copy(cardPredicates = newPredicates, anyOf = newAnyOf) else this
+        val newStatePredicates = statePredicates.applyTextReplacement(replacer)
+        return if (newPredicates !== cardPredicates || newAnyOf !== anyOf || newStatePredicates !== statePredicates)
+            copy(cardPredicates = newPredicates, anyOf = newAnyOf, statePredicates = newStatePredicates) else this
     }
 }
 

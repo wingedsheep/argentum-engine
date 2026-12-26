@@ -59,7 +59,8 @@ data class GrantProtection(
         spares.describe("${filter.description} have protection from ${color.displayName.lowercase()}")
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newColor = replacer.replaceColor(color)
+        return if (newFilter !== filter || newColor != color) copy(filter = newFilter, color = newColor) else this
     }
 }
 
@@ -175,7 +176,8 @@ data class GrantHexproofFromToGroup(
     override val description: String = "${filter.description} have hexproof from ${scope.protectionDescription()}"
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newScope = scope.applyTextReplacement(replacer)
+        return if (newFilter !== filter || newScope !== scope) copy(filter = newFilter, scope = newScope) else this
     }
 
     companion object {
@@ -224,7 +226,8 @@ data class GrantProtectionFromToGroup(
     override val description: String = "${filter.description} have protection from ${scope.protectionDescription()}"
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newScope = scope.applyTextReplacement(replacer)
+        return if (newFilter !== filter || newScope !== scope) copy(filter = newFilter, scope = newScope) else this
     }
 
     companion object {
@@ -615,6 +618,11 @@ data class GrantProtectionToController(
             is ProtectionScope.ManaValueParity -> "each ${s.parity.displayName} mana value"
             is ProtectionScope.ManaValue -> s.describe()
         }
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newScope = scope.applyTextReplacement(replacer)
+        return if (newScope !== scope) copy(scope = newScope) else this
+    }
 }
 
 /**

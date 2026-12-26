@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.scripting.AbilityId
 import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.SELF_NOUN_TOKEN
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
@@ -41,7 +42,13 @@ import kotlinx.serialization.Serializable
 data class DynamicHint(
     val template: String,
     val amount: DynamicAmount
-) {
+) : TextReplaceable<DynamicHint> {
+
+    override fun applyTextReplacement(replacer: TextReplacer): DynamicHint {
+        val newAmount = amount.applyTextReplacement(replacer)
+        return if (newAmount !== amount) copy(amount = newAmount) else this
+    }
+
     companion object {
         /** The placeholder [template] substitutes. */
         const val PLACEHOLDER: String = "{n}"
@@ -76,7 +83,12 @@ data class ChoiceLabels(
     val yesDetail: String? = null,
     val noDetail: String? = null,
     val amount: DynamicAmount? = null
-)
+) : TextReplaceable<ChoiceLabels> {
+    override fun applyTextReplacement(replacer: TextReplacer): ChoiceLabels {
+        val newAmount = amount?.applyTextReplacement(replacer)
+        return if (newAmount !== amount) copy(amount = newAmount) else this
+    }
+}
 
 // =============================================================================
 // Gated effects — one resolution frame for the optional / gated-effect cluster
@@ -253,7 +265,15 @@ sealed interface Gate {
         val feasibility: FeasibilityCheck? = null,
         val choiceLabels: ChoiceLabels? = null
     ) : Gate {
-        override fun applyTextReplacement(replacer: TextReplacer): Gate = this
+        override fun applyTextReplacement(replacer: TextReplacer): Gate {
+            val newDynamicHint = dynamicHint?.applyTextReplacement(replacer)
+            val newFeasibility = feasibility?.applyTextReplacement(replacer)
+            val newChoiceLabels = choiceLabels?.applyTextReplacement(replacer)
+            return if (newDynamicHint !== dynamicHint || newFeasibility !== feasibility ||
+                newChoiceLabels !== choiceLabels)
+                copy(dynamicHint = newDynamicHint, feasibility = newFeasibility,
+                    choiceLabels = newChoiceLabels) else this
+        }
     }
 
     /**

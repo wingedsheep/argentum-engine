@@ -3,6 +3,7 @@ package com.wingedsheep.sdk.scripting.effects
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -55,7 +56,7 @@ data class GainControlByActivePlayerEffect(
  * different quantity (cards in hand, poison counters, etc.).
  */
 @Serializable
-sealed interface PlayerRankMetric {
+sealed interface PlayerRankMetric : TextReplaceable<PlayerRankMetric> {
     /** Each player's life total. (Ghazbán Ogre.) */
     @SerialName("LifeTotal")
     @Serializable
@@ -64,7 +65,12 @@ sealed interface PlayerRankMetric {
     /** How many creatures of [subtype] each player controls. (Thoughtbound Primoc.) */
     @SerialName("CreaturesOfSubtype")
     @Serializable
-    data class CreaturesOfSubtype(val subtype: Subtype) : PlayerRankMetric
+    data class CreaturesOfSubtype(val subtype: Subtype) : PlayerRankMetric {
+        override fun applyTextReplacement(replacer: TextReplacer): PlayerRankMetric {
+            val newSubtype = replacer.replaceSubtype(subtype)
+            return if (newSubtype != subtype) copy(subtype = newSubtype) else this
+        }
+    }
 }
 
 /**
@@ -149,10 +155,8 @@ data class GainControlByRankEffect(
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
-        val metric = metric
-        if (metric !is PlayerRankMetric.CreaturesOfSubtype) return this
-        val new = replacer.replaceSubtype(metric.subtype)
-        return if (new == metric.subtype) this else copy(metric = PlayerRankMetric.CreaturesOfSubtype(new))
+        val newMetric = metric.applyTextReplacement(replacer)
+        return if (newMetric !== metric) copy(metric = newMetric) else this
     }
 }
 

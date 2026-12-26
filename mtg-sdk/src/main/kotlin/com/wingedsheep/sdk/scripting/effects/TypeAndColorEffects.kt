@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.replaceColorNames
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -178,6 +179,11 @@ data class AddSubtypeEffect(
         }
         if (duration.description.isNotEmpty()) append(" ${duration.description}")
     }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newSubtype = replacer.replaceCreatureType(subtype)
+        return if (newSubtype != subtype) copy(subtype = newSubtype) else this
+    }
 }
 
 /**
@@ -212,6 +218,11 @@ data class SetLandTypeEffect(
             append(" becomes a $landType")
         }
         if (duration.description.isNotEmpty()) append(" ${duration.description}")
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newLandType = replacer.replaceCreatureType(landType)
+        return if (newLandType != landType) copy(landType = newLandType) else this
     }
 }
 
@@ -264,7 +275,8 @@ data class ChangeGroupColorEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newColors = colors.replaceColorNames(replacer)
+        return if (newFilter !== filter || newColors != colors) copy(filter = newFilter, colors = newColors) else this
     }
 }
 
@@ -293,6 +305,11 @@ data class ChangeColorEffect(
         else if (colors.size == 5) append("all colors")
         else append(colors.joinToString(", ") { it.lowercase() })
         if (duration.description.isNotEmpty()) append(" ${duration.description}")
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newColors = colors.replaceColorNames(replacer)
+        return if (newColors != colors) copy(colors = newColors) else this
     }
 }
 
@@ -323,6 +340,11 @@ data class AddColorEffect(
         append(colors.joinToString(", ") { it.lowercase() })
         append(" in addition to its other colors")
         if (duration.description.isNotEmpty()) append(" ${duration.description}")
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newColors = colors.replaceColorNames(replacer)
+        return if (newColors != colors) copy(colors = newColors) else this
     }
 }
 

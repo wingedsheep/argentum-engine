@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.text.replaceColorWords
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -313,7 +314,9 @@ data class GrantColor(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter === filter) this else copy(filter = newFilter)
+        val newColor = replacer.replaceColor(color)
+        return if (newFilter === filter && newColor == color) this
+        else copy(filter = newFilter, color = newColor)
     }
 }
 
@@ -372,7 +375,7 @@ data class SetColors(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        val newColors = colors.mapTo(linkedSetOf()) { replacer.replaceColor(it) }
+        val newColors = colors.replaceColorWords(replacer)
         return if (newFilter === filter && newColors == colors) this else copy(colors = newColors, filter = newFilter)
     }
 }
@@ -565,6 +568,11 @@ data class SetEnchantedLandType(
     override val description: String = "Enchanted land is ${
         if (landType.first().lowercaseChar() in "aeiou") "an" else "a"
     } $landType"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newLandType = replacer.replaceCreatureType(landType)
+        return if (newLandType != landType) copy(landType = newLandType) else this
+    }
 }
 
 /**
@@ -610,7 +618,9 @@ data class GrantAdditionalTypesToGroup(
     }
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newAddSubtypes = addSubtypes.map(replacer::replaceCreatureType)
+        return if (newFilter !== filter || newAddSubtypes != addSubtypes)
+            copy(filter = newFilter, addSubtypes = newAddSubtypes) else this
     }
 }
 
@@ -663,7 +673,9 @@ data class SetLandTypesForGroup(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newLandTypes = landTypes.mapTo(linkedSetOf(), replacer::replaceCreatureType)
+        return if (newFilter !== filter || newLandTypes != landTypes)
+            copy(filter = newFilter, landTypes = newLandTypes) else this
     }
 }
 
@@ -700,7 +712,9 @@ data class AnimateLandGroup(
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
         val newSubtypes = creatureSubtypes.map { replacer.replaceCreatureType(it) }
-        return if (newFilter !== filter || newSubtypes != creatureSubtypes) copy(filter = newFilter, creatureSubtypes = newSubtypes) else this
+        val newColors = colors.replaceColorWords(replacer)
+        return if (newFilter !== filter || newSubtypes != creatureSubtypes || newColors != colors)
+            copy(filter = newFilter, creatureSubtypes = newSubtypes, colors = newColors) else this
     }
 }
 
@@ -770,8 +784,12 @@ data class TransformPermanent(
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
         val newCreatureSubtypes = setCreatureSubtypes.map { replacer.replaceCreatureType(it) }.toSet()
-        return if (newFilter !== filter || newCreatureSubtypes != setCreatureSubtypes)
-            copy(filter = newFilter, setCreatureSubtypes = newCreatureSubtypes) else this
+        val newSetSubtypes = setSubtypes.mapTo(linkedSetOf(), replacer::replaceCreatureType)
+        val newSetColors = setColors?.replaceColorWords(replacer)
+        return if (newFilter !== filter || newCreatureSubtypes != setCreatureSubtypes ||
+            newSetSubtypes != setSubtypes || newSetColors != setColors)
+            copy(filter = newFilter, setCreatureSubtypes = newCreatureSubtypes, setSubtypes = newSetSubtypes,
+                setColors = newSetColors) else this
     }
 }
 

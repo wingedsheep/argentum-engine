@@ -385,7 +385,6 @@ data class ActivatedAbility(
         return "$prefixed: ${effect.description}"
     }
 
-    /** [payOnlyWithManaOf] stays: it names a chosen color or prints mana symbols, never a color word. */
     override fun applyTextReplacement(replacer: TextReplacer): ActivatedAbility {
         val newCost = cost.applyTextReplacement(replacer)
         val newEffect = effect.applyTextReplacement(replacer)
@@ -396,15 +395,16 @@ data class ActivatedAbility(
         val newConditionalReduction = conditionalCostReduction?.applyTextReplacement(replacer)
         val newXMana = xManaRestriction.replaceColorWords(replacer)
         val newDefinedX = xDefinedAs?.applyTextReplacement(replacer)
+        val newPayOnlyWithManaOf = payOnlyWithManaOf?.applyTextReplacement(replacer)
         return if (newCost !== cost || newEffect !== effect || newTargetReqs !== targetRequirements ||
             newRestrictions !== restrictions || newEquipQuality != equipQuality ||
             newGenericReduction !== genericCostReduction || newConditionalReduction !== conditionalCostReduction ||
-            newXMana != xManaRestriction || newDefinedX !== xDefinedAs
-        ) copy(
-            cost = newCost, effect = newEffect, targetRequirements = newTargetReqs, restrictions = newRestrictions,
-            equipQuality = newEquipQuality, genericCostReduction = newGenericReduction,
-            conditionalCostReduction = newConditionalReduction, xManaRestriction = newXMana, xDefinedAs = newDefinedX,
-        ) else this
+            newXMana != xManaRestriction || newDefinedX !== xDefinedAs || newPayOnlyWithManaOf !== payOnlyWithManaOf)
+            copy(cost = newCost, effect = newEffect, targetRequirements = newTargetReqs,
+                restrictions = newRestrictions, equipQuality = newEquipQuality,
+                genericCostReduction = newGenericReduction, conditionalCostReduction = newConditionalReduction,
+                xManaRestriction = newXMana, xDefinedAs = newDefinedX,
+                payOnlyWithManaOf = newPayOnlyWithManaOf) else this
     }
 
     companion object {

@@ -11,6 +11,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.selfNounToken
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.replaceColorWords
+import com.wingedsheep.sdk.scripting.text.replaceKeywordText
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -66,8 +68,9 @@ data class GrantKeywordEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newCondition = condition?.applyTextReplacement(replacer)
-        return if (newCondition === condition) this
-        else copy(condition = newCondition)
+        val newKeyword = replaceKeywordText(keyword, replacer)
+        return if (newCondition === condition && newKeyword == keyword) this
+        else copy(condition = newCondition, keyword = newKeyword)
     }
 }
 
@@ -92,6 +95,11 @@ data class RemoveKeywordEffect(
     override val description: String = buildString {
         append(com.wingedsheep.sdk.scripting.util.describeKeywordLoss(target.description, keyword))
         if (duration.description.isNotEmpty()) append(" ${duration.description}")
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newKeyword = replaceKeywordText(keyword, replacer)
+        return if (newKeyword != keyword) copy(keyword = newKeyword) else this
     }
 }
 
@@ -589,5 +597,10 @@ data class GrantToEnchantedCreatureTypeGroupEffect(
             append(protectionColors.joinToString(" and from ") { it.displayName.lowercase() })
         }
         if (duration.description.isNotEmpty()) append(" ${duration.description}")
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newProtectionColors = protectionColors.replaceColorWords(replacer)
+        return if (newProtectionColors != protectionColors) copy(protectionColors = newProtectionColors) else this
     }
 }

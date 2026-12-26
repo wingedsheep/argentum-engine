@@ -4,6 +4,9 @@ import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.events.DamageType
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
+import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -22,7 +25,7 @@ import kotlinx.serialization.Serializable
  * Combinators (`Or` / `And` / `Not`) live at the root so they can mix Entity and History.
  */
 @Serializable
-sealed interface StatePredicate {
+sealed interface StatePredicate : TextReplaceable<StatePredicate> {
     val description: String
 
     /** Predicates that read the entity's current (projected) state. */
@@ -804,6 +807,11 @@ sealed interface StatePredicate {
     @Serializable
     data class WasDealtDamageThisTurnBy(val sourceFilter: GameObjectFilter) : History {
         override val description: String = "dealt damage this turn by a ${sourceFilter.description} source"
+
+        override fun applyTextReplacement(replacer: TextReplacer): History {
+            val newSourceFilter = sourceFilter.applyTextReplacement(replacer)
+            return if (newSourceFilter !== sourceFilter) copy(sourceFilter = newSourceFilter) else this
+        }
     }
 
     /**
@@ -1170,6 +1178,11 @@ sealed interface StatePredicate {
         private companion object {
             val VOWELS = setOf('a', 'e', 'i', 'o', 'u')
         }
+
+        override fun applyTextReplacement(replacer: TextReplacer): History {
+            val newPartner = partner.applyTextReplacement(replacer)
+            return if (newPartner !== partner) copy(partner = newPartner) else this
+        }
     }
 
     /**
@@ -1385,6 +1398,11 @@ sealed interface StatePredicate {
         val candidates: GameObjectFilter
     ) : Entity {
         override val description: String = "with the least mana value among ${candidates.description}"
+
+        override fun applyTextReplacement(replacer: TextReplacer): Entity {
+            val newCandidates = candidates.applyTextReplacement(replacer)
+            return if (newCandidates !== candidates) copy(candidates = newCandidates) else this
+        }
     }
 
     /** Has the least power among creatures its controller controls */
@@ -1433,6 +1451,11 @@ sealed interface StatePredicate {
     @Serializable
     data class IsPairedWith(val partner: GameObjectFilter) : Entity {
         override val description: String = "paired with ${partner.description}"
+
+        override fun applyTextReplacement(replacer: TextReplacer): Entity {
+            val newPartner = partner.applyTextReplacement(replacer)
+            return if (newPartner !== partner) copy(partner = newPartner) else this
+        }
     }
 
     // =============================================================================
@@ -1552,6 +1575,11 @@ sealed interface StatePredicate {
     @Serializable
     data class AttachedTo(val filter: com.wingedsheep.sdk.scripting.GameObjectFilter) : Entity {
         override val description: String = "attached to ${filter.description}"
+
+        override fun applyTextReplacement(replacer: TextReplacer): Entity {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter !== filter) copy(filter = newFilter) else this
+        }
     }
 
     /**
@@ -1574,6 +1602,11 @@ sealed interface StatePredicate {
     @Serializable
     data class HasAttached(val filter: com.wingedsheep.sdk.scripting.GameObjectFilter) : Entity {
         override val description: String = "with ${filter.description} attached"
+
+        override fun applyTextReplacement(replacer: TextReplacer): Entity {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter !== filter) copy(filter = newFilter) else this
+        }
     }
 
     /**
@@ -1604,6 +1637,11 @@ sealed interface StatePredicate {
                     else -> "whose controller satisfies: $text"
                 }
             }
+
+        override fun applyTextReplacement(replacer: TextReplacer): Entity {
+            val newCondition = condition.applyTextReplacement(replacer)
+            return if (newCondition !== condition) copy(condition = newCondition) else this
+        }
     }
 
     // =============================================================================
@@ -2062,12 +2100,22 @@ sealed interface StatePredicate {
     @Serializable
     data class Or(val predicates: List<StatePredicate>) : StatePredicate {
         override val description: String = predicates.joinToString(" or ") { it.description }
+
+        override fun applyTextReplacement(replacer: TextReplacer): StatePredicate {
+            val newPredicates = predicates.applyTextReplacement(replacer)
+            return if (newPredicates !== predicates) copy(predicates = newPredicates) else this
+        }
     }
 
     @SerialName("StateAnd")
     @Serializable
     data class And(val predicates: List<StatePredicate>) : StatePredicate {
         override val description: String = predicates.joinToString(" and ") { it.description }
+
+        override fun applyTextReplacement(replacer: TextReplacer): StatePredicate {
+            val newPredicates = predicates.applyTextReplacement(replacer)
+            return if (newPredicates !== predicates) copy(predicates = newPredicates) else this
+        }
     }
 
     @SerialName("StateNot")
@@ -2077,6 +2125,11 @@ sealed interface StatePredicate {
         // creature", never "a nonland permanent not target creature".
         override val description: String =
             if (predicate is IsEntity) "other than ${predicate.description}" else "not ${predicate.description}"
+
+        override fun applyTextReplacement(replacer: TextReplacer): StatePredicate {
+            val newPredicate = predicate.applyTextReplacement(replacer)
+            return if (newPredicate !== predicate) copy(predicate = newPredicate) else this
+        }
     }
 }
 

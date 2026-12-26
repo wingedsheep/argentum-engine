@@ -212,6 +212,99 @@ class CharacteristicsTest : RulesTest({
             sacrificing(sage, blue()) shouldBe 0
             sacrificing(sage, red()) shouldBe 1
         }
+        rule("612.2", "in the color or the protection its effect gives, once") {
+            val sage = you.controls(creature(1, 1, cost = "{G}") {
+                activatedAbility { cost = Costs.Free; effect = Effects.GrantProtectionFromColor(Color.GREEN, EffectTarget.Self) }
+                activatedAbility { cost = Costs.Free; effect = Effects.ChangeColor(EffectTarget.Self, setOf(Color.GREEN, Color.WHITE)) }
+                activatedAbility { cost = Costs.Free; effect = Effects.ChangeColor(EffectTarget.Self, Color.entries.toSet()) }
+            })
+            recolor(sage, "Red", "Blue")
+            recolor(sage, "Green", "Red")
+            for (index in 0..1) { you.activates(sage, index = index); resolve() }
+            sage.colors shouldBe setOf("RED", "WHITE")
+            illegal { you.casts(damageSpell(0, "{R}"), sage) }
+            for (cost in listOf("{G}", "{U}")) { you.casts(damageSpell(0, cost), sage); resolve() }
+            you.activates(sage, index = 2)
+            resolve()
+            sage.colors shouldBe Color.entries.map { it.name }.toSet()
+        }
+        rule("612.3", "not in a protection a resolved effect gave") {
+            val sage = you.controls(creature(1, 1) {
+                activatedAbility { cost = Costs.Free; effect = Effects.GrantProtectionFromColor(Color.RED, EffectTarget.Self) }
+            })
+            you.activates(sage)
+            resolve()
+            recolor(sage, "Red", "Blue")
+            illegal { you.casts(damageSpell(0, "{R}"), sage) }
+            you.casts(damageSpell(0, "{U}"), sage)
+        }
+        rule("612.2", "in the color of the token it creates, but not the token's mana symbols") {
+            val maker = you.controls(creature(1, 1) {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.CreateToken(1, 1, colors = setOf(Color.RED), creatureTypes = setOf("Elf"), activatedAbilities = listOf(
+                        grantedActivatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddMana(Color.RED) }))
+                }
+            })
+            recolor(maker, "Red", "Blue")
+            you.activates(maker)
+            resolve()
+            val token = you.tokens.single()
+            token.colors shouldBe setOf("BLUE")
+            advanceToNextTurn()
+            advanceToNextTurn()
+            you.activates(token)
+            (you.pool.red to you.pool.blue) shouldBe (1 to 0)
+        }
+        rule("612.2", "in the color its devotion counts, but not a mana symbol") {
+            val oracle = you.controls(creature(1, 1, cost = "{U}{U}") {
+                activatedAbility { cost = Costs.Free; effect = Effects.GainLife(DynamicAmounts.devotionTo(Color.RED)) }
+                activatedAbility { cost = Costs.Mana("{R}"); effect = gainLife() }
+            })
+            recolor(oracle, "Red", "Blue")
+            gained { you.activates(oracle) } shouldBe 2
+            you.addMana("{R}")
+            gained { you.activates(oracle, index = 1) } shouldBe 1
+        }
+        rule("612.2", "in the color of mana it asks was spent, but not when it shows a mana symbol") {
+            for ((symbol, life) in listOf(false to 2, true to 1)) {
+                val spell = you.casts(instant("{3}") { effect = Effects.GainLife(DynamicAmounts.manaOfColorSpent(Color.RED, fixedColor = symbol)) }, paying = "{R}{U}{U}")
+                recolor(spell, "Red", "Blue")
+                gained { } shouldBe life
+            }
+        }
+        rule("612.2", "in the color of mana its {X} may be paid with") {
+            val drain = you.holds(instant("{X}{G}") { xManaRestriction = setOf(Color.RED); effect = Effects.Nothing })
+            you.casts(enchantment { replacementEffect(EntersWithChoice(ChoiceType.COLOR)); staticAbility { ability = ChangeAllColorWordsToChosenColor } })
+            resolve()
+            chooseColor(Color.BLUE)
+            illegal { you.casts(drain, x = 2, paying = "{R}{R}{G}") }
+            you.does(Effects.LoseUnspentMana(EffectTarget.Controller))
+            you.casts(drain, x = 2, paying = "{U}{U}{G}")
+        }
+        rule("612.2", "in the chapter of a Saga") {
+            val saga = you.resolves(permanent("Enchantment — Saga") {
+                sagaChapter(1) { effect = Effects.Nothing }
+                sagaChapter(2) { effect = lifePer(Color.RED) }
+                sagaChapter(3) { effect = Effects.Nothing }
+            })
+            recolor(saga, "Red", "Blue")
+            you.controls(blue())
+            gained { you.does(saga) { Effects.AddCounters(CounterType.LORE, 1, it) } } shouldBe 1
+        }
+        rule("612.2", "in what a ward cost asks for") {
+            val guarded = opponent.controls(creature(2, 2) { keywordAbility(KeywordAbility.Ward(WardCost.Sacrifice(of(Color.RED)))) })
+            opponent.does(guarded) { Effects.ChangeWordInText(setOf(TextWordCategory.COLOR_WORD), it) }
+            changeWord("Red", "Blue")
+            val (kept, fodder) = you.controls(red()) to you.controls(blue())
+            val bolt = you.casts(damageSpell(0), guarded)
+            resolveTop()
+            if (decision is YesNoDecision) yes()
+            if (decision is SelectCardsDecision) choose(fodder)
+            fodder.inGraveyard shouldBe true
+            kept.inGraveyard shouldBe false
+            bolt.inGraveyard shouldBe false
+        }
         for ((how, group) in listOf("an Aura" to false, "every creature" to true)) {
             rule("612.3", "not in a trigger gained from $how: only a change to what grants it counts") {
                 val bear = you.controls(creature(2, 9))

@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.replaceColorWords
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.values.ManaColorSet
 import kotlinx.serialization.SerialName
@@ -215,7 +216,10 @@ data class AddManaEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newAmount = amount.applyTextReplacement(replacer)
-        return if (newAmount === amount) this else copy(amount = newAmount)
+        val newRestriction = restriction?.applyTextReplacement(replacer)
+        val newRiders = riders.mapTo(linkedSetOf()) { it.applyTextReplacement(replacer) }
+        return if (newAmount === amount && newRestriction === restriction && newRiders == riders) this
+        else copy(amount = newAmount, restriction = newRestriction, riders = newRiders)
     }
 }
 
@@ -261,7 +265,10 @@ data class AddColorlessManaEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newAmount = amount.applyTextReplacement(replacer)
-        return if (newAmount === amount) this else copy(amount = newAmount)
+        val newRestriction = restriction?.applyTextReplacement(replacer)
+        val newRiders = riders.mapTo(linkedSetOf()) { it.applyTextReplacement(replacer) }
+        return if (newAmount === amount && newRestriction === restriction && newRiders == riders) this
+        else copy(amount = newAmount, restriction = newRestriction, riders = newRiders)
     }
 }
 
@@ -352,7 +359,12 @@ data class AddManaOfChoiceEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newAmount = amount.applyTextReplacement(replacer)
-        return if (newAmount === amount) this else copy(amount = newAmount)
+        val newColorSet = colorSet.applyTextReplacement(replacer)
+        val newRestriction = restriction?.applyTextReplacement(replacer)
+        val newRiders = riders.mapTo(linkedSetOf()) { it.applyTextReplacement(replacer) }
+        return if (newAmount === amount && newColorSet === colorSet && newRestriction === restriction &&
+            newRiders == riders) this
+        else copy(amount = newAmount, colorSet = newColorSet, restriction = newRestriction, riders = newRiders)
     }
 }
 
@@ -409,7 +421,9 @@ data class AddDynamicManaEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newAmount = amountSource.applyTextReplacement(replacer)
-        return if (newAmount !== amountSource) copy(amountSource = newAmount) else this
+        val newRestriction = restriction?.applyTextReplacement(replacer)
+        return if (newAmount !== amountSource || newRestriction !== restriction)
+            copy(amountSource = newAmount, restriction = newRestriction) else this
     }
 }
 
@@ -427,7 +441,9 @@ data class AddDynamicManaEffect(
  * retention manifests there: the retained colours survive that emptying once, then the turn-scoped
  * marker is cleared.
  *
- * @property colors Mana colours the controller keeps through mana-pool emptying this turn.
+ * "You don't lose *this* mana" is the added mana's own [ManaExpiry.KEPT_UNTIL_END_OF_TURN] instead.
+ *
+ * @property colors Mana colours the controller keeps through mana-pool emptying this turn. They are color words.
  */
 @SerialName("RetainUnspentMana")
 @Serializable
@@ -436,8 +452,13 @@ data class RetainUnspentManaEffect(
 ) : Effect {
     override val description: String = buildString {
         append("Until end of turn, you don't lose unspent ")
-        append(colors.joinToString(" and ") { "{${it.symbol}}" })
+        append(colors.joinToString(" and ") { it.displayName.lowercase() })
         append(" mana as steps and phases end")
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newColors = colors.replaceColorWords(replacer)
+        return if (newColors != colors) copy(colors = newColors) else this
     }
 }
 
@@ -475,7 +496,9 @@ data class AddOneManaOfEachColorAmongEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter === filter) this else copy(filter = newFilter)
+        val newRestriction = restriction?.applyTextReplacement(replacer)
+        return if (newFilter === filter && newRestriction === restriction) this
+        else copy(filter = newFilter, restriction = newRestriction)
     }
 }
 

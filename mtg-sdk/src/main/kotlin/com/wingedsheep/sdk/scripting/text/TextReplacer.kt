@@ -2,6 +2,8 @@ package com.wingedsheep.sdk.scripting.text
 
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.ProtectionScope
 
 /**
  * Abstraction for performing text replacements on game data.
@@ -67,5 +69,52 @@ fun <T : TextReplaceable<T>> List<T>.applyTextReplacement(replacer: TextReplacer
  * Token templates encode “all colors” with the full set. That phrase contains no color word.
  * Explicit words can collapse to one color, so keep the result a set.
  */
-internal fun Set<Color>.replaceColorWords(replacer: TextReplacer): Set<Color> =
+fun Set<Color>.replaceColorWords(replacer: TextReplacer): Set<Color> =
     if (isEmpty() || size == Color.entries.size) this else mapTo(linkedSetOf(), replacer::replaceColor)
+
+/** The same for words kept in printed order ("devotion to white and black"). */
+internal fun List<Color>.replaceColorWords(replacer: TextReplacer): List<Color> =
+    toSet().let { words -> words.replaceColorWords(replacer).takeIf { it != words }?.toList() ?: this }
+
+/** The same for colors spelled by enum name. */
+internal fun Set<String>.replaceColorNames(replacer: TextReplacer): Set<String> {
+    val colors = Color.entries.filter { it.name in this }.toSet()
+    val changed = colors.replaceColorWords(replacer)
+    return if (changed == colors) this else changed.mapTo(linkedSetOf()) { it.name }
+}
+
+/**
+ * The words inside a keyword stored by its projected name: the quality of "protection from" and
+ * "hexproof from" (`PROTECTION_FROM_RED`, `HEXPROOF_FROM_NON_RED`, `PROTECTION_FROM_SUBTYPE_!HUMAN@CREATURE`),
+ * the land type of a landwalk (`FORESTWALK`, `SNOW_FORESTWALK`), and the creature type of "bands with other".
+ * Any other keyword holds no word.
+ */
+fun replaceKeywordText(keyword: String, replacer: TextReplacer): String {
+    for (prefix in COLOR_QUALITIES) {
+        if (!keyword.startsWith(prefix)) continue
+        val color = Color.entries.firstOrNull { it.name.length == keyword.length - prefix.length && keyword.endsWith(it.name) }
+        if (color != null) return prefix + replacer.replaceColor(color).name
+    }
+    if (keyword.startsWith(SUBTYPE_QUALITY)) {
+        val quality = keyword.removePrefix(SUBTYPE_QUALITY)
+        val negation = if (quality.startsWith(ProtectionScope.Subtype.NEGATION_MARK)) "${ProtectionScope.Subtype.NEGATION_MARK}" else ""
+        val subtype = quality.removePrefix(negation).substringBefore(ProtectionScope.Subtype.CARD_TYPE_SEPARATOR)
+        return rename(keyword, SUBTYPE_QUALITY + negation, subtype, replacer)
+    }
+    if (keyword.endsWith(LANDWALK)) {
+        val prefix = if (keyword.startsWith(SNOW)) SNOW else ""
+        return rename(keyword, prefix, keyword.removePrefix(prefix).removeSuffix(LANDWALK), replacer)
+    }
+    return KeywordAbility.BandsWithOther.fromKeyword(keyword)?.applyTextReplacement(replacer)?.projectedKeyword ?: keyword
+}
+
+/** [keyword] with the type after [prefix] changed, or the same string. */
+private fun rename(keyword: String, prefix: String, type: String, replacer: TextReplacer): String {
+    val changed = replacer.replaceCreatureType(type)
+    return if (changed == type) keyword else prefix + changed.uppercase() + keyword.substring(prefix.length + type.length)
+}
+
+private val COLOR_QUALITIES = listOf("PROTECTION_FROM_", "HEXPROOF_FROM_NON_", "HEXPROOF_FROM_")
+private const val SUBTYPE_QUALITY = ProtectionScope.Subtype.KEYWORD_PREFIX
+private const val LANDWALK = "WALK"
+private const val SNOW = "SNOW_"

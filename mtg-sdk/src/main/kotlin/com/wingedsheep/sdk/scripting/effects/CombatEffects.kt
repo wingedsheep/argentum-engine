@@ -11,7 +11,10 @@ import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.replaceColorWords
+import com.wingedsheep.sdk.scripting.text.replaceKeywordText
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -51,7 +54,7 @@ enum class PreventionDirection {
  * source of your choice", "a creature of the chosen type") is always a [GameObjectFilter].
  */
 @Serializable
-sealed interface PreventionSourceFilter {
+sealed interface PreventionSourceFilter : TextReplaceable<PreventionSourceFilter> {
     /** Any damage source. */
     @SerialName("AnySource") @Serializable data object AnySource : PreventionSourceFilter
 
@@ -62,7 +65,12 @@ sealed interface PreventionSourceFilter {
      * Circle of Solace) is bound to the choice when the shield is created.
      */
     @SerialName("PreventFromMatching") @Serializable
-    data class Matching(val filter: GameObjectFilter) : PreventionSourceFilter
+    data class Matching(val filter: GameObjectFilter) : PreventionSourceFilter {
+        override fun applyTextReplacement(replacer: TextReplacer): PreventionSourceFilter {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter !== filter) copy(filter = newFilter) else this
+        }
+    }
 
     /**
      * The controller chooses one damage source at resolution among permanents and spells matching
@@ -72,7 +80,12 @@ sealed interface PreventionSourceFilter {
      * relative to the ability's source, so it can name something hanging off it (Mourner's Shield).
      */
     @SerialName("PreventFromChosen") @Serializable
-    data class Chosen(val eligible: GameObjectFilter = GameObjectFilter.Any) : PreventionSourceFilter
+    data class Chosen(val eligible: GameObjectFilter = GameObjectFilter.Any) : PreventionSourceFilter {
+        override fun applyTextReplacement(replacer: TextReplacer): PreventionSourceFilter {
+            val newEligible = eligible.applyTextReplacement(replacer)
+            return if (newEligible !== eligible) copy(eligible = newEligible) else this
+        }
+    }
 
     /**
      * Only damage dealt by the one object [source] names, bound to that object's id at resolution
@@ -305,28 +318,19 @@ data class PreventDamageEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newAmount = amount?.applyTextReplacement(replacer)
-        val newFilter = when (sourceFilter) {
-            is PreventionSourceFilter.Matching -> {
-                val newObjFilter = sourceFilter.filter.applyTextReplacement(replacer)
-                if (newObjFilter !== sourceFilter.filter) PreventionSourceFilter.Matching(newObjFilter) else sourceFilter
-            }
-            is PreventionSourceFilter.Chosen -> {
-                val newObjFilter = sourceFilter.eligible.applyTextReplacement(replacer)
-                if (newObjFilter !== sourceFilter.eligible) PreventionSourceFilter.Chosen(newObjFilter) else sourceFilter
-            }
-            PreventionSourceFilter.AnySource, is PreventionSourceFilter.Specific,
-            PreventionSourceFilter.TargetingRecipient -> sourceFilter
-        }
+        val newFilter = sourceFilter.applyTextReplacement(replacer)
         val newOnPrevented = onPrevented?.applyTextReplacement(replacer)
         val newRecipientGroup = recipientGroup?.applyTextReplacement(replacer)
+        val newLifeColors = gainLifeFromColors.replaceColorWords(replacer)
         return if (newAmount !== amount || newFilter !== sourceFilter || newOnPrevented !== onPrevented ||
-            newRecipientGroup !== recipientGroup
+            newRecipientGroup !== recipientGroup || newLifeColors != gainLifeFromColors
         ) {
             copy(
                 amount = newAmount,
                 sourceFilter = newFilter,
                 onPrevented = newOnPrevented,
                 recipientGroup = newRecipientGroup,
+                gainLifeFromColors = newLifeColors,
             )
         } else {
             this
@@ -409,7 +413,9 @@ data class GrantCantBeBlockedExceptByColorEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newCanOnlyBeBlockedByColor = replacer.replaceColor(canOnlyBeBlockedByColor)
+        return if (newFilter !== filter || newCanOnlyBeBlockedByColor != canOnlyBeBlockedByColor)
+            copy(filter = newFilter, canOnlyBeBlockedByColor = newCanOnlyBeBlockedByColor) else this
     }
 }
 
@@ -1124,9 +1130,6 @@ data class RedirectNextDamageEffect(
     }
 }
 
-
-
-
 /**
  * Grant a creature "can't attack or block unless its controller pays {X} for each [creature type]
  * on the battlefield" until end of turn.
@@ -1185,6 +1188,11 @@ data class GrantKeywordToAttackersBlockedByEffect(
         com.wingedsheep.sdk.scripting.util.describeKeywordGrant(
             "Creatures that were blocked by ${target.description}", keyword, plural = true
         ) + " ${duration.description}"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newKeyword = replaceKeywordText(keyword, replacer)
+        return if (newKeyword != keyword) copy(keyword = newKeyword) else this
+    }
 }
 
 @SerialName("RedirectCombatDamageToController")
@@ -1244,8 +1252,6 @@ data class RemoveSuspectedEffect(
 ) : Effect {
     override val description: String = "${target.description} is no longer suspected"
 }
-
-
 
 /**
  * Establish a blocking relationship during resolution, without declaring blockers.

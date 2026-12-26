@@ -5,6 +5,8 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
+import com.wingedsheep.sdk.scripting.text.TextReplacer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -20,7 +22,7 @@ import kotlinx.serialization.Serializable
  * (CR 400.7), while a value read of it falls back to last-known information (CR 608.2h).
  */
 @Serializable
-sealed interface EffectTarget {
+sealed interface EffectTarget : TextReplaceable<EffectTarget> {
     val description: String
 
     /**
@@ -256,6 +258,11 @@ sealed interface EffectTarget {
     @Serializable
     data class GroupRef(val filter: GroupFilter) : EffectTarget {
         override val description: String = filter.description
+
+        override fun applyTextReplacement(replacer: TextReplacer): EffectTarget {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter !== filter) copy(filter = newFilter) else this
+        }
     }
 
     /**
@@ -678,6 +685,11 @@ sealed interface EffectTarget {
     data class LastDamageSourceController(val filter: GameObjectFilter) : EffectTarget {
         override val description: String =
             "the controller of the last ${filter.description} that dealt noncombat damage to you this turn"
+
+        override fun applyTextReplacement(replacer: TextReplacer): EffectTarget {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter !== filter) copy(filter = newFilter) else this
+        }
     }
 }
 

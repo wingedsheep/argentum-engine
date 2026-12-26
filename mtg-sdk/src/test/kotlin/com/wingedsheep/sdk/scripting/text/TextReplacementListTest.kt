@@ -31,6 +31,7 @@ import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetObject
+import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -186,5 +187,28 @@ class TextReplacementListTest : FunSpec({
         }
         val override = copy.copy(overrideColors = colors)
         override.applyTextReplacement(redToBlue) shouldBe copy.copy(overrideColors = setOf(Color.BLUE))
+    }
+
+    test("a keyword string is rewritten where it names a color, a land type or a creature type") {
+        val replacer = object : TextReplacer {
+            override fun replaceCreatureType(subtype: String) = when (subtype) { "GOBLIN" -> "Elf"; "FOREST" -> "Island"; else -> subtype }
+            override fun replaceSubtype(subtype: Subtype) = Subtype(replaceCreatureType(subtype.value))
+            override fun replaceColor(color: Color) = redToBlue.replaceColor(color)
+        }
+        mapOf(
+            "PROTECTION_FROM_RED" to "PROTECTION_FROM_BLUE",
+            "HEXPROOF_FROM_NON_RED" to "HEXPROOF_FROM_NON_BLUE",
+            "PROTECTION_FROM_SUBTYPE_!GOBLIN@CREATURE" to "PROTECTION_FROM_SUBTYPE_!ELF@CREATURE",
+            "SNOW_FORESTWALK" to "SNOW_ISLANDWALK",
+            "PROTECTION_FROM_EVERYTHING" to "PROTECTION_FROM_EVERYTHING",
+            "FLYING" to "FLYING",
+        ).forEach { (printed, read) -> replaceKeywordText(printed, replacer) shouldBe read }
+    }
+
+    test("a color word changes, a mana symbol does not") {
+        val word = DynamicAmount.ManaOfColorSpent(Color.RED)
+        word.applyTextReplacement(redToBlue) shouldBe DynamicAmount.ManaOfColorSpent(Color.BLUE)
+        val symbol = word.copy(fixedColor = true)
+        symbol.applyTextReplacement(redToBlue) shouldBeSameInstanceAs symbol
     }
 })
