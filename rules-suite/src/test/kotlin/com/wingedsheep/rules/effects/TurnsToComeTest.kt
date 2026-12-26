@@ -40,6 +40,19 @@ class TurnsToComeTest : RulesTest({
             advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
             you.counters(CounterType.ENERGY) shouldBe 0
         }
+        rule("500.11", "the draw step, with nothing that would happen at its beginning") {
+            you.controls(enchantment { countsEach(Triggers.anyPlayer.beginningOf(Step.DRAW)) })
+            fun Game.drawStepsOfNextTurn() {
+                advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+                advanceTo(Step.PRECOMBAT_MAIN, whose = you)
+            }
+            you.does(opponent) { Effects.SkipNextStepOrPhase(TurnPart.DRAW_STEP, it) }
+            drawStepsOfNextTurn()
+            (you.counters(CounterType.ENERGY) to opponent.hand.size) shouldBe (1 to 0)
+            opponent.controls(static(SkipStepOrPhase(TurnPart.DRAW_STEP)))
+            drawStepsOfNextTurn()
+            (you.counters(CounterType.ENERGY) to opponent.hand.size) shouldBe (2 to 0)
+        }
         rule("614.10", "the next combat phase") {
             you.does(opponent) { Effects.SkipNextStepOrPhase(TurnPart.COMBAT_PHASE, it) }
             opponent.controls(creature(2, 2) { staticAbility { ability = MustAttack() } })

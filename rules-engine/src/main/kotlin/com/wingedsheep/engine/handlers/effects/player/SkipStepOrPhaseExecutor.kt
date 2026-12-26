@@ -19,7 +19,7 @@ import kotlin.reflect.KClass
  *
  * [SkipDuration.NEXT] arms a one-shot marker for the target player's next part:
  * - [TurnPart.DRAW_STEP] adds one pending skip to [SkipDrawStepComponent], consumed by
- *   [com.wingedsheep.engine.core.DrawPhaseManager.performDrawStep].
+ *   [com.wingedsheep.engine.core.DrawPhaseManager.skipDrawStep].
  * - [TurnPart.UNTAP_STEP] adds one pending skip to [SkipNextUntapStepComponent]; a second skip on
  *   the same player stacks rather than overwriting (CR 614.10a — they skip the next two untap
  *   steps).

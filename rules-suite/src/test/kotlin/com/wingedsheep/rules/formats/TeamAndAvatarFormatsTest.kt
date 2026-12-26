@@ -37,6 +37,15 @@ class TeamAndAvatarFormatsTest : RulesTest({
             you.resolves(damageSpell(30), seats[3])
             seats.map { it.hasLost } shouldBe listOf(false, false, true, true)
         }
+        rule("805.8", "and skips a draw step together", players = 4, format = Format.TwoHeadedGiant()) {
+            val enemies = listOf(seats[2], seats[3])
+            you.does(seats[3]) { Effects.SkipNextStepOrPhase(TurnPart.DRAW_STEP, it) }
+            for (drawn in listOf(0, 1)) {
+                advanceTo(Step.PRECOMBAT_MAIN, seats[2])
+                enemies.map { it.hand.size } shouldBe listOf(drawn, drawn)
+                advanceTo(Step.PRECOMBAT_MAIN, you)
+            }
+        }
         rule("810.1", "and a teammate isn't an opponent", players = 4, format = Format.TwoHeadedGiant()) {
             you.controls(enchantment { countsEach(Triggers.a().controlChanges(ControlChangeDirection.LOST, toOpponent = true)) })
             for ((taker, counted) in listOf(seats[1] to 0, seats[2] to 1)) {

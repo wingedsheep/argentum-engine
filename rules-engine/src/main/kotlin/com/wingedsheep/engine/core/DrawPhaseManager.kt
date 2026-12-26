@@ -29,7 +29,8 @@ import com.wingedsheep.sdk.scripting.effects.Effect
  * with spell/ability draws.
  *
  * This manager's only job is the draw-step setup: first-turn skip, teammate
- * draws, skip-draw-step markers, and the draw-count announcement.
+ * draws, and the draw-count announcement. Whether the step is skipped by an effect is
+ * asked before it begins, by [TurnManager] through [skipDrawStep].
  */
 class DrawPhaseManager(
     private val cardRegistry: CardRegistry,
@@ -70,7 +71,7 @@ class DrawPhaseManager(
         // before the turn-based draw (CR 504.1). The first card drawn from here on is "the first
         // card they draw in this draw step" — the one `DrawEvent.firstInDrawStep` singles out (skipped
         // by Orcish Bowmasters, the only one Wiretapping sees). Captured for
-        // every draw-step entry (including the skip/first-turn paths below) so a later in-step draw
+        // every draw-step entry (including the first-turn path below) so a later in-step draw
         // is still identified correctly. See GameState.drawStepStartDrawCountByPlayer.
         val drawnSoFar = stateIn.getEntity(activePlayer)
             ?.get<CardsDrawnThisTurnComponent>()?.count ?: 0
@@ -84,12 +85,7 @@ class DrawPhaseManager(
         // singleton team), or a 2-team Two-Headed Giant pod where the two teams alternate shared
         // turns. A Team vs. Team pod (4/6/8 players taking individual turns) is a 3+-player game, so
         // no one skips — which is why this is gated on sharesTeamTurns, not just `teams.size == 2`.
-        val isHeadsUp = state.activePlayers.size == 2 ||
-            (state.format.sharesTeamTurns && state.teams.size == 2)
-        val isFirstTurnFirstTeam = state.turnNumber == 1 &&
-            activePlayer == state.turnOrder.first() &&
-            isHeadsUp
-        if (isFirstTurnFirstTeam) {
+        if (isStartingDrawSkip(state, activePlayer)) {
             return ExecutionResult.success(
                 state.withPriority(activePlayer),
                 listOf(StepChangedEvent(Step.DRAW))
@@ -112,11 +108,6 @@ class DrawPhaseManager(
         var s = state
         val teammateEvents = mutableListOf<GameEvent>()
         for ((index, teammate) in teammates.withIndex()) {
-            if (s.getEntity(teammate)?.has<SkipDrawStepComponent>() == true) {
-                s = consumeDrawStepSkip(s, teammate)
-                continue
-            }
-            if (skipsDrawStep(s, teammate)) continue
             val rest = DrawStepTeamDrawsContinuation(activePlayer, teammates.drop(index + 1))
             val r = drawCards(s.pushContinuation(rest), teammate, 1)
             if (r.outcome is Outcome.Paused) {
@@ -126,25 +117,6 @@ class DrawPhaseManager(
             check(popped == rest) { "A completed teammate draw must leave the team's frame on top" }
             s = afterPop
             teammateEvents.addAll(r.events)
-        }
-
-        // Skip the active player's draw if a "skip your next draw step" marker is present (e.g.,
-        // Elfhame Sanctuary). Consume one skip per draw step.
-        if (s.getEntity(activePlayer)?.has<SkipDrawStepComponent>() == true) {
-            val consumed = consumeDrawStepSkip(s, activePlayer)
-            return ExecutionResult.success(
-                consumed.withPriority(activePlayer),
-                teammateEvents + StepChangedEvent(Step.DRAW)
-            )
-        }
-
-        // A standing "Skip your draw step" static (Colfenor's Plans) — unlike the marker above it
-        // is not consumed, so it applies every turn for as long as the permanent is around.
-        if (skipsDrawStep(s, activePlayer)) {
-            return ExecutionResult.success(
-                s.withPriority(activePlayer),
-                teammateEvents + StepChangedEvent(Step.DRAW)
-            )
         }
 
         // "You draw a card during each opponent's draw step" (Teferi, Who Slows the Sunset's emblem):
@@ -207,7 +179,29 @@ class DrawPhaseManager(
         return state.apnapOrder.flatMap { player -> List(countFor { it == player }) { player } }
     }
 
-    /** One skipped draw step satisfies one skip effect; the rest wait for later ones (CR 614.10a). */
+    /** The opening draw skip of CR 103.8a/b; see [performDrawStep] for which games have one. */
+    private fun isStartingDrawSkip(state: GameState, activePlayer: EntityId): Boolean {
+        val isHeadsUp = state.activePlayers.size == 2 ||
+            (state.format.sharesTeamTurns && state.teams.size == 2)
+        return state.turnNumber == 1 && activePlayer == state.turnOrder.first() && isHeadsUp
+    }
+
+    /**
+     * Asked as [activePlayer]'s draw step would begin: null when the step happens, otherwise the
+     * state with the skip that took it accounted for. Once the step has begun it can no longer be
+     * skipped (CR 614.10), so nothing in the step itself asks again.
+     *
+     * A player's skip is their team's (CR 805.8). One skipped step uses up one pending skip on the
+     * team and the rest wait for later ones (CR 614.10a); a standing skip isn't used up. A pending
+     * skip also waits out the starting player's opening skip, which it had no part in.
+     */
+    fun skipDrawStep(state: GameState, activePlayer: EntityId): GameState? {
+        val team = state.sharedTurnTeam(activePlayer)
+        val pending = team.firstOrNull { state.getEntity(it)?.has<SkipDrawStepComponent>() == true }
+        if (pending != null && !isStartingDrawSkip(state, activePlayer)) return consumeDrawStepSkip(state, pending)
+        return state.takeIf { team.any { member -> skipsDrawStep(state, member) } }
+    }
+
     private fun consumeDrawStepSkip(state: GameState, playerId: EntityId): GameState =
         state.updateEntity(playerId) { container ->
             val remaining = (container.get<SkipDrawStepComponent>()?.steps ?: 1) - 1
@@ -218,7 +212,7 @@ class DrawPhaseManager(
     /**
      * Whether a standing [SkipStepOrPhase] for the draw step applies to [playerId] ("Skip your
      * draw step" — Colfenor's Plans). A turn-based scan rather than a continuous-projection value,
-     * because a skipped draw step is a turn-based action, not a characteristic; the same reader as
+     * because a skipped step belongs to the turn, not to a characteristic; the same reader as
      * the untap step's ([hasStandingSkip]), so a Room face's static counts only while its door is
      * unlocked (CR 709.5) and a permanent that lost its abilities no longer skips anything.
      */
