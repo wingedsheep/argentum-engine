@@ -671,10 +671,10 @@ data class CanOnlyAttackAlone(
 
 /**
  * This creature can't block unless a condition is met.
- * Checked at block declaration time when the attacking player is known.
+ * Checked separately for each attacker the creature would block.
  *
- * The condition is evaluated with "you" = the creature's controller and
- * "opponent" = the attacking player.
+ * The condition is evaluated with "you" = the creature's controller. The attacking player is
+ * `Player.ControllerOfIterationEntity`; `Player.EachOpponent` still means every opponent.
  *
  * @property condition The condition that must be met for the creature to block
  * @property filter What this ability applies to

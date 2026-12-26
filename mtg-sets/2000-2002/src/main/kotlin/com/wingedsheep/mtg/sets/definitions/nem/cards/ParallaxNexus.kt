@@ -8,12 +8,9 @@ import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.TimingRule
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.Chooser
-import com.wingedsheep.sdk.scripting.references.Player
 
 val ParallaxNexus = card("Parallax Nexus") {
     manaCost = "{2}{B}"
@@ -44,13 +41,7 @@ val ParallaxNexus = card("Parallax Nexus") {
 
     triggeredAbility {
         trigger = Triggers.self.leaves()
-        effect = Effects.ForEachPlayer(
-            players = Player.OwnersOfLinkedExile,
-            Effects.Pipeline {
-                val exiled = gather(CardSource.FromLinkedExile())
-                toHand(filter(exiled, GameObjectFilter.Any.ownedByYou()))
-            }
-        )
+        effect = Effects.ReturnLinkedExileToHand()
     }
 
     metadata {

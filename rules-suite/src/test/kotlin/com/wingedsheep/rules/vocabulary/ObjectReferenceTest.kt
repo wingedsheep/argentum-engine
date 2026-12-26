@@ -225,6 +225,24 @@ class ObjectReferenceTest : RulesTest({
             resolve()
             grime.zone shouldBe Zone.EXILE
         }
+        rule("400.7", "a creator that left and came back before the token was made is a new object") {
+            val burst = you.controls(enchantment {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.CreateToken(
+                        1, 1, creatureTypes = setOf("Saproling"), stampCreator = true,
+                        activatedAbilities = listOf(grantedActivatedAbility { cost = Costs.Free; effect = exile(EffectTarget.TokenCreator) }),
+                    )
+                }
+            })
+            val blink = targeting(TargetFilter.Enchantment) { Effects.Move(it, Zone.EXILE) then Effects.Move(it, Zone.BATTLEFIELD) }
+            you.activates(burst)
+            you.casts(blink, burst)
+            resolve()
+            you.activates(you.tokens.single())
+            resolve()
+            burst.zone shouldBe Zone.BATTLEFIELD
+        }
     }
 
     section("Read continuously") {

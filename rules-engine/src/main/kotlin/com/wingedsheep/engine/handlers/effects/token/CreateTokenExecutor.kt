@@ -387,7 +387,10 @@ class CreateTokenExecutor(
                 context.sourceId?.let { creatorId ->
                     components.add(
                         com.wingedsheep.engine.state.components.identity.CreatedByComponent(
-                            creatorId, state.objectRef(creatorId)?.generation
+                            creatorId,
+                            // The object whose ability this is, not a new one it has since become (CR 400.7).
+                            context.objectReferences.origin?.takeIf { it.entityId == creatorId }?.generation
+                                ?: state.objectRef(creatorId)?.generation
                         )
                     )
                 }

@@ -8,8 +8,6 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.effects.CardDestination
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 val ParallaxTide = card("Parallax Tide") {
@@ -32,10 +30,7 @@ val ParallaxTide = card("Parallax Tide") {
 
     triggeredAbility {
         trigger = Triggers.self.leaves()
-        effect = Effects.Pipeline {
-            val exiled = gather(CardSource.FromLinkedExile())
-            move(exiled, CardDestination.ToZone(Zone.BATTLEFIELD), underOwnersControl = true)
-        }
+        effect = Effects.ReturnLinkedExileUnderOwnersControl()
     }
 
     metadata {
