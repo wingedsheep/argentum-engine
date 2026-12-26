@@ -40,6 +40,8 @@ import kotlinx.serialization.Serializable
  *   correctly stops applying if another player gains control of the permanent mid-turn. Unlike the
  *   `Duration.While…` family this never latches off: the keyword comes back if the condition
  *   becomes true again within [duration].
+ * @property fixedColor The text prints no word for the color in [keyword], as one of the five of "protection
+ *   from each color", so a text change leaves it (CR 612.2).
  */
 @SerialName("GrantKeyword")
 @Serializable
@@ -48,7 +50,8 @@ data class GrantKeywordEffect(
     val target: EffectTarget,
     val duration: Duration = Duration.EndOfTurn,
     val condition: com.wingedsheep.sdk.scripting.conditions.Condition? = null,
-    val perpetual: Boolean = false
+    val perpetual: Boolean = false,
+    val fixedColor: Boolean = false
 ) : Effect {
     constructor(
         keyword: Keyword,
@@ -68,7 +71,7 @@ data class GrantKeywordEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newCondition = condition?.applyTextReplacement(replacer)
-        val newKeyword = replaceKeywordText(keyword, replacer)
+        val newKeyword = if (fixedColor) keyword else replaceKeywordText(keyword, replacer)
         return if (newCondition === condition && newKeyword == keyword) this
         else copy(condition = newCondition, keyword = newKeyword)
     }

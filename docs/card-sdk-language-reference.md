@@ -3644,7 +3644,8 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   colors supplied by a choice and the colors of previously created tokens alone. Use
   `Color.entries.toSet()` for “all colors”, which contains no individual color words to replace.
   Keyword implementations set `templateSource = TokenTemplateSource.KEYWORD` for token and copy
-  templates defined by the keyword itself. Color and type words in reminder text stay fixed.
+  templates defined by the keyword itself. A token named for a card ("create a Tarmogoyf token") does the
+  same. Color and type words in reminder text stay fixed.
   Ordinary card definitions use the default `RULES_TEXT`.
   `triggeredAbilitiesOf: List<CollectionSlot>` creates the token "with all triggered abilities of the exiled
   cards" (The Book of Vile Darkness: `listOf(gather(CardSource.Entity(Self)), gather(CardSource.ExiledAsCost))`).
@@ -6025,6 +6026,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
 - `GrantBushido(amount, target, duration = EndOfTurn)` — "[target] gains bushido N"; a thin recipe over `GrantKeyword("BUSHIDO_<n>")`, the same `<KEYWORD>_<n>` form as `GrantToxic`. The engine derives the bushido trigger from it and `KeywordValue(BUSHIDO)` counts it. Sensei Golden-Tail: `AddCounters(TRAINING, 1, t) then GrantBushido(1, t, Duration.Permanent) then AddCreatureType("Samurai", t)`.
 - `GrantRampage(amount, target, duration = EndOfTurn)` — "[target] gains rampage N"; `GrantKeyword("RAMPAGE_<n>")`, the `GrantBushido` shape. The engine derives the rampage trigger from it (see `Rampage(n)`). Rapid Fire: `GrantKeyword(FIRST_STRIKE, t) then If(Not(EntityMatches(t, Any.withKeyword(RAMPAGE))), GrantRampage(2, t))`.
 - `GrantProtectionFromColor(color, target, duration)` — grant protection from a **fixed** color to a target (no player choice); a thin recipe over `GrantKeyword("PROTECTION_FROM_<COLOR>")`. "{W}: Target creature gains protection from red until end of turn." (Crimson Acolyte).
+- `GrantProtectionFromEachColor(target, duration = EndOfTurn)` — "gains protection from each color until end of turn" (Eldritch Immunity). Never write it as five `GrantProtectionFromColor`s: the card prints no color word, so a text change must leave all five.
 - `RemoveProtectionFromColor(color, target, duration = EndOfTurn)` — the inverse: "Target creature loses protection from black until end of turn." (Cephalid Snitch). A thin recipe over `RemoveKeywordEffect("PROTECTION_FROM_<COLOR>")`. Every instance of protection from that color goes, printed or granted, but one granted *later* applies (CR 613.7). Protection from other qualities is separate (CR 702.16g) and stays, protection from everything included. For a target that never had it, the effect does nothing.
 - `GrantProtectionFromCardType(cardType, target, duration, controller = null)` — the card-type sibling: grant protection from a **fixed** `CardType` (no player choice), a thin recipe over `GrantKeyword("PROTECTION_FROM_CARDTYPE_<TYPE>")` — the same projected keyword the printed `Protection(ProtectionScope.CardType(...))` static and the player-chosen `GrantProtectionFromChosenCardType` produce, so targeting, blocking, and combat damage all read one keyword. Reach for it when the card names the type outright rather than letting the player pick ("gains protection from artifacts" — Razor Barrier). Its optional `controller = ControllerPredicate.ControlledByOpponent` narrows it to "protection from creatures your opponents control" (Crypsis — `PROTECTION_FROM_OPPONENTS_CARDTYPE_<TYPE>`, see `ProtectionScope.CardType`).
 - `GrantProtectionFromSubtype(subtype, target, duration, cardType = null, negated = false)` — the subtype sibling: grant protection from a **fixed** subtype, a thin recipe over `GrantKeyword(ProtectionScope.Subtype(...).protectionKeyword())` (`PROTECTION_FROM_SUBTYPE_<X>[@<CARDTYPE>]`, the keyword a printed `Protection(ProtectionScope.Subtype(...))` projects). `negated = true` is the complement — "creatures you control gain protection from non-Human creatures until end of turn" (Spare from Evil) = `ForEachInGroup(GroupFilter(Creature.youControl()), GrantProtectionFromSubtype("Human", IterationEntity, cardType = "Creature", negated = true))`.
@@ -8480,6 +8482,9 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
   excluding the lands already on the chain — so a Pool's own `{C}` never unlocks itself.
 - `.ofColor(c)` / `.ofColors(set)` — color predicate.
 - `.withColor(c)` / `.withAnyColor(c…)` / `.notColor(c)` — fixed-color predicates (`CardPredicate.HasColor`/`NotColor`).
+  The color is a word of the card, which a text change rewrites. Pass `fixedColor = true` when the card
+  prints no such word: "shares a color with" or "for each color" spelled one color at a time (Common Cause,
+  Grindstone). `UnprintedColorWordTest` fails for a card definition holding a color word its text doesn't print.
 - `.nonartifact()` — appends `CardPredicate.IsNonartifact` ("nonartifact creature", the Terror template);
   the type-negation analogue of `.notColor(c)` / `.notSubtype(s)`.
 - `.notCreature()` — appends `CardPredicate.Not(CardPredicate.IsCreature)` ("noncreature artifact",
@@ -12742,6 +12747,8 @@ staticAbility {
 - `GrantKeyword(keyword)` — grant a keyword.
 - `RemoveKeyword(keyword)` — remove a keyword.
 - `GrantProtection(color, spares = NONE)` — grant protection from a color; `spares` is the "doesn't remove this Aura" clause (see `ProtectionSpares` below).
+  `GrantProtection.fromEachColor(filter, spares)` is "protection from each color" (Pristine Angel): five
+  grants no text change alters, since the card prints no color word.
 - `Custom(...)` — escape hatch for one-off modifications.
 
 **Composite static abilities**
@@ -12855,7 +12862,8 @@ staticAbility {
   holds a word rewrites it in `applyTextReplacement`; `ModificationTextTest` fails for one that forgets. A
   "hexproof from" counter's keyword isn't its permanent's text and stays.
   When implementing a nested SDK node, import `com.wingedsheep.sdk.scripting.text.applyTextReplacement`
-  (or `replaceColorWords` for a set or list of colors, `replaceKeywordText` for a projected keyword string)
+  (or `replaceColorWords` for a set or list of colors, `replaceKeywordText` for a projected keyword string,
+  `replaceKeywordTexts` for a permanent's whole keyword set, where all five colors are "from each color")
   and use `children.applyTextReplacement(replacer)` on lists of `TextReplaceable` values. It preserves
   order and duplicates and returns the original list when the replacer is absent or every child
   returns itself. Compare with `===` to reuse the parent on an unchanged path.
@@ -12993,7 +13001,7 @@ staticAbility {
   `GrantProtectionFromChosenColorToGroup` and `GrantProtectionFromControlledColors`. `NONE` (default):
   ordinary protection, every attachment with the quality falls off (CR 704.5m/n). `SELF` — "This effect
   doesn't remove this Aura" (White Ward, Flickering Ward, Pledge of Loyalty). `AURAS` — "This effect
-  doesn't remove Auras" (Spectra Ward: one `GrantProtection(color, spares = AURAS)` per color). Only the
+  doesn't remove Auras" (Spectra Ward: `GrantProtection.fromEachColor(spares = AURAS)`). Only the
   removal leg is spared, and only for attachments already on the host: targeting, blocking and damage
   are still protected against, and an Aura can't newly attach. The sparing is **per effect**: the same
   protection from any source that doesn't spare the attachment (printed, a later grant, or another
@@ -22553,7 +22561,8 @@ EntersWithChoice(
 
 **Other `ChoiceType`s** — `ChoiceType.COLOR` writes `ChosenColorComponent` (read by
 `GrantChosenColor`), and takes `excludedColors` for "choose a color other than red" (the Thriving lands — the
-`ChooseColorDecision` offers only the remaining colors and the validator rejects an excluded one), and
+`ChooseColorDecision` offers only the remaining colors and the validator rejects an excluded one), `allowedColors` for "choose black or red" (Mangara's Equity; name the
+colors the card prints, not those it leaves out), and
 `colorCount` for "choose two colors" (Tablet of the Guilds: `EntersWithChoice(ChoiceType.COLOR, colorCount = 2)`
 — the `ChooseColorDecision` carries `minColors = maxColors = colorCount`, the answer names exactly that many
 distinct colors, and they are recorded together as a `ChoiceValue.ColorsChoice`; one-color readers such as

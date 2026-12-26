@@ -1206,7 +1206,7 @@ class StaticAbilityHandler(
             }
             is GrantProtection -> {
                 ContinuousEffectData(
-                    modification = Modification.GrantProtectionFromColor(ability.color.name, ability.spares),
+                    modification = Modification.GrantProtectionFromColor(ability.color.name, ability.spares, ability.fixedColor),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
             }

@@ -11,6 +11,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.effects.CardDestination
+import com.wingedsheep.sdk.scripting.effects.TokenTemplateSource
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -37,7 +38,7 @@ val Greensleeves = card("Greensleeves") {
                 trigger = Triggers.self.blocks(),
                 effect = Effects.ModifyStats(2, 2, EffectTarget.Self)
             )),
-        )
+        ).copy(templateSource = TokenTemplateSource.KEYWORD)
     }
 
     loyaltyAbility(-3) {

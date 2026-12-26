@@ -4448,6 +4448,15 @@ object Effects {
     ): Effect = GrantKeywordEffect("PROTECTION_FROM_${color.name}", target, duration)
 
     /**
+     * "Target creature gains protection from each color until end of turn." (Eldritch Immunity)
+     *
+     * Five [GrantProtectionFromColor] grants. The card prints no color word, so unlike five separate
+     * grants these stay when a text-changing effect changes one (CR 612.2).
+     */
+    fun GrantProtectionFromEachColor(target: EffectTarget, duration: Duration = Duration.EndOfTurn): Effect =
+        Composite(Color.entries.map { GrantKeywordEffect("PROTECTION_FROM_${it.name}", target, duration, fixedColor = true) })
+
+    /**
      * The inverse of [GrantProtectionFromColor]: "Target creature loses protection from black until
      * end of turn." (Cephalid Snitch)
      *

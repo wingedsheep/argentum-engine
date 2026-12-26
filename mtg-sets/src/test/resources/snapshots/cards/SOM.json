@@ -3049,7 +3049,8 @@
                     "filter": {
                         "baseFilter": "permanent",
                         "scope": "Self"
-                    }
+                    },
+                    "fixedColor": true
                 },
                 "condition": {
                     "type": "Compare",
@@ -3073,7 +3074,8 @@
                     "filter": {
                         "baseFilter": "permanent",
                         "scope": "Self"
-                    }
+                    },
+                    "fixedColor": true
                 },
                 "condition": {
                     "type": "Compare",
@@ -3097,7 +3099,8 @@
                     "filter": {
                         "baseFilter": "permanent",
                         "scope": "Self"
-                    }
+                    },
+                    "fixedColor": true
                 },
                 "condition": {
                     "type": "Compare",
@@ -3121,7 +3124,8 @@
                     "filter": {
                         "baseFilter": "permanent",
                         "scope": "Self"
-                    }
+                    },
+                    "fixedColor": true
                 },
                 "condition": {
                     "type": "Compare",
@@ -3145,7 +3149,8 @@
                     "filter": {
                         "baseFilter": "permanent",
                         "scope": "Self"
-                    }
+                    },
+                    "fixedColor": true
                 },
                 "condition": {
                     "type": "Compare",

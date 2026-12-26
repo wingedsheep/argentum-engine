@@ -1,6 +1,5 @@
 package com.wingedsheep.mtg.sets.definitions.m15.cards
 
-import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GrantProtection
@@ -17,7 +16,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
  * Enchanted creature gets +2/+2 and has protection from each color. This effect doesn't remove
  * Auras.
  *
- * Protection from each color is one [GrantProtection] per color (as Favor of the Mighty), each
+ * Protection from each color is [GrantProtection.fromEachColor], one per color, each
  * sparing every Aura ([ProtectionSpares.AURAS]): Auras already on the creature stay, but colored
  * Aura spells still can't target it, and protection from a color gained another way still removes
  * Auras of that color — Spectra Ward included.
@@ -33,9 +32,9 @@ val SpectraWard = card("Spectra Ward") {
     staticAbility {
         ability = ModifyStats(2, 2)
     }
-    for (color in Color.entries) {
+    for (protection in GrantProtection.fromEachColor(spares = ProtectionSpares.AURAS)) {
         staticAbility {
-            ability = GrantProtection(color, spares = ProtectionSpares.AURAS)
+            ability = protection
         }
     }
     metadata {

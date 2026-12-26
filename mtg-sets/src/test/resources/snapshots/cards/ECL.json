@@ -17569,7 +17569,8 @@
                                     "type": "BoundVariable",
                                     "name": "t0"
                                 },
-                                "duration": "UntilYourNextTurn"
+                                "duration": "UntilYourNextTurn",
+                                "fixedColor": true
                             },
                             {
                                 "type": "GrantKeyword",
@@ -17578,7 +17579,8 @@
                                     "type": "BoundVariable",
                                     "name": "t0"
                                 },
-                                "duration": "UntilYourNextTurn"
+                                "duration": "UntilYourNextTurn",
+                                "fixedColor": true
                             },
                             {
                                 "type": "GrantKeyword",
@@ -17587,7 +17589,8 @@
                                     "type": "BoundVariable",
                                     "name": "t0"
                                 },
-                                "duration": "UntilYourNextTurn"
+                                "duration": "UntilYourNextTurn",
+                                "fixedColor": true
                             },
                             {
                                 "type": "GrantKeyword",
@@ -17596,7 +17599,8 @@
                                     "type": "BoundVariable",
                                     "name": "t0"
                                 },
-                                "duration": "UntilYourNextTurn"
+                                "duration": "UntilYourNextTurn",
+                                "fixedColor": true
                             },
                             {
                                 "type": "GrantKeyword",
@@ -17605,7 +17609,8 @@
                                     "type": "BoundVariable",
                                     "name": "t0"
                                 },
-                                "duration": "UntilYourNextTurn"
+                                "duration": "UntilYourNextTurn",
+                                "fixedColor": true
                             }
                         ]
                     },

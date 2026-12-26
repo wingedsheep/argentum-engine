@@ -19,7 +19,7 @@ val CommonCause = card("Common Cause") {
     staticAbility {
         // A single color must be present on every nonartifact creature, across all players.
         condition = Conditions.Any(*Color.entries.map { color ->
-            Conditions.AnyPlayerControls(creatures.notColor(color), negate = true)
+            Conditions.AnyPlayerControls(creatures.notColor(color, fixedColor = true), negate = true)
         }.toTypedArray())
         ability = ModifyStats(2, 2, GroupFilter(creatures))
     }

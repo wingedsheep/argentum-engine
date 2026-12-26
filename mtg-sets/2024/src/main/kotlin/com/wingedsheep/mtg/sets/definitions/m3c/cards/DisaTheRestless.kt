@@ -11,6 +11,7 @@ import com.wingedsheep.sdk.model.CharacteristicValue
 import com.wingedsheep.sdk.model.CreatureStats
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.TokenTemplateSource
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -43,7 +44,7 @@ val DisaTheRestless = card("Disa the Restless") {
                 CharacteristicValue.dynamic(DynamicAmounts.zone(Player.Each, Zone.GRAVEYARD).distinctTypes()),
                 CharacteristicValue.dynamic(DynamicAmounts.zone(Player.Each, Zone.GRAVEYARD).distinctTypes(), 1),
             ),
-        )
+        ).copy(templateSource = TokenTemplateSource.KEYWORD)
     }
 
     metadata {

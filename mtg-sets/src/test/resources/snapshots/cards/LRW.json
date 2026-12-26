@@ -5612,7 +5612,8 @@
                             "HasGreatestManaValueAmongAllCreatures"
                         ]
                     }
-                }
+                },
+                "fixedColor": true
             },
             {
                 "type": "GrantProtection",
@@ -5626,7 +5627,8 @@
                             "HasGreatestManaValueAmongAllCreatures"
                         ]
                     }
-                }
+                },
+                "fixedColor": true
             },
             {
                 "type": "GrantProtection",
@@ -5640,7 +5642,8 @@
                             "HasGreatestManaValueAmongAllCreatures"
                         ]
                     }
-                }
+                },
+                "fixedColor": true
             },
             {
                 "type": "GrantProtection",
@@ -5654,7 +5657,8 @@
                             "HasGreatestManaValueAmongAllCreatures"
                         ]
                     }
-                }
+                },
+                "fixedColor": true
             },
             {
                 "type": "GrantProtection",
@@ -5668,7 +5672,8 @@
                             "HasGreatestManaValueAmongAllCreatures"
                         ]
                     }
-                }
+                },
+                "fixedColor": true
             }
         ]
     },

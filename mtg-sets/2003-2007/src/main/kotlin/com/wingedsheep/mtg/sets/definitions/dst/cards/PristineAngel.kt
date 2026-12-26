@@ -1,7 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.dst.cards
 
 import com.wingedsheep.sdk.core.CardType
-import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
@@ -25,9 +24,9 @@ val PristineAngel = card("Pristine Angel") {
 
     keywords(Keyword.FLYING)
 
-    Color.entries.forEach { color ->
+    GrantProtection.fromEachColor(GroupFilter.source()).forEach { protection ->
         staticAbility {
-            ability = GrantProtection(color, GroupFilter.source())
+            ability = protection
             condition = Conditions.SourceIsUntapped
         }
     }

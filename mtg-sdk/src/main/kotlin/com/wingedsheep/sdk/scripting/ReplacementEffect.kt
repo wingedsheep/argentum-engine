@@ -3432,6 +3432,12 @@ data class EntersWithChoice(
      */
     val excludedColors: Set<Color> = emptySet(),
     /**
+     * When [choiceType] is [ChoiceType.COLOR], the colors the chooser picks from — "choose black or red"
+     * (Mangara's Equity). `null` means any of the five colors not in [excludedColors]. Name whichever of
+     * the two the card prints: a text change rewrites the named colors (CR 612.2).
+     */
+    val allowedColors: Set<Color>? = null,
+    /**
      * When [choiceType] is [ChoiceType.COLOR], how many **distinct** colors are chosen — "As Tablet
      * of the Guilds enters, choose two colors" is `2`. `1` (the default) records a single color in
      * [ChoiceSlot.COLOR], read by every "the chosen color" reader; more records the whole set there,
@@ -3530,25 +3536,36 @@ data class EntersWithChoice(
             "cardNameSource applies only to ChoiceType.CARD_NAME, and never with lookAtOpponentHand"
         }
         require(!playerPair || choiceType == ChoiceType.PLAYER)
+        require(allowedColors == null ||
+            (choiceType == ChoiceType.COLOR && allowedColors.isNotEmpty() && excludedColors.isEmpty() && colorCount == 1)) {
+            "allowedColors names the colors of a single ChoiceType.COLOR choice, without excludedColors"
+        }
         require(colorCount == 1 || (choiceType == ChoiceType.COLOR && colorCount in 2..(5 - excludedColors.size))) {
             "colorCount applies only to ChoiceType.COLOR, between 1 and the number of choosable colors"
         }
     }
 
+    /** The colors a [ChoiceType.COLOR] choice offers. */
+    val choosableColors: Set<Color>
+        get() = allowedColors ?: (Color.entries.toSet() - excludedColors)
+
     override val description: String = choiceDescription() + (then?.let { ". ${it.description}" } ?: "")
+
+    /** What a [ChoiceType.COLOR] choice names: "a color", "two colors", "a color other than red", "black or red". */
+    val colorPhrase: String
+        get() {
+            fun Set<Color>.words() = sortedBy { it.ordinal }.joinToString(" or ") { it.displayName.lowercase() }
+            if (allowedColors != null) return allowedColors.words()
+            val what = if (colorCount == 1) "a color" else "${com.wingedsheep.sdk.scripting.util.numberToWord(colorCount)} colors"
+            return if (excludedColors.isEmpty()) what else "$what other than ${excludedColors.words()}"
+        }
 
     private fun choiceDescription(): String = when (choiceType) {
         ChoiceType.COLOR -> {
-            val otherThan = if (excludedColors.isEmpty()) "" else
-                " other than " + excludedColors.sortedBy { it.ordinal }.joinToString(" or ") { it.displayName.lowercase() }
-            val what = when (colorCount) {
-                1 -> "a color"
-                else -> "${com.wingedsheep.sdk.scripting.util.numberToWord(colorCount)} colors"
-            }
             if (chooser == Player.AnOpponent) {
-                "As this permanent enters, an opponent chooses $what$otherThan"
+                "As this permanent enters, an opponent chooses $colorPhrase"
             } else {
-                "As this permanent enters, choose $what$otherThan"
+                "As this permanent enters, choose $colorPhrase"
             }
         }
         ChoiceType.CREATURE_TYPE -> if (chooser == Player.AnOpponent) {
@@ -3629,12 +3646,13 @@ data class EntersWithChoice(
         val newAllowedCreatureTypes = allowedCreatureTypes?.map(replacer::replaceCreatureType)
         val newModeOptions = modeOptions.applyTextReplacement(replacer)
         val newExcludedColors = excludedColors.replaceColorWords(replacer)
+        val newAllowedColors = allowedColors?.replaceColorWords(replacer)
         return if (newAppliesTo !== appliesTo || newFilter !== permanentFilter || newThen !== then ||
             newAllowedCreatureTypes != allowedCreatureTypes || newModeOptions !== modeOptions ||
-            newExcludedColors != excludedColors)
+            newExcludedColors != excludedColors || newAllowedColors != allowedColors)
             copy(appliesTo = newAppliesTo, permanentFilter = newFilter, then = newThen,
                 allowedCreatureTypes = newAllowedCreatureTypes, modeOptions = newModeOptions,
-                excludedColors = newExcludedColors) else this
+                excludedColors = newExcludedColors, allowedColors = newAllowedColors) else this
     }
 }
 

@@ -108,6 +108,16 @@ fun replaceKeywordText(keyword: String, replacer: TextReplacer): String {
     return KeywordAbility.BandsWithOther.fromKeyword(keyword)?.applyTextReplacement(replacer)?.projectedKeyword ?: keyword
 }
 
+/**
+ * These keywords with the words inside them changed by [change], each read as printed. A quality held for
+ * all five colors is "from each color", which prints no color word, so those five stay (CR 612.2).
+ */
+fun Set<String>.replaceKeywordTexts(change: (String) -> String): Set<String> {
+    val eachColor = COLOR_QUALITIES.map { quality -> Color.entries.map { quality + it.name } }.filter { containsAll(it) }.flatten().toSet()
+    val changed = mapTo(linkedSetOf()) { if (it in eachColor) it else change(it) }
+    return if (changed == this) this else changed
+}
+
 /** [keyword] with the type after [prefix] changed, or the same string. */
 private fun rename(keyword: String, prefix: String, type: String, replacer: TextReplacer): String {
     val changed = replacer.replaceCreatureType(type)

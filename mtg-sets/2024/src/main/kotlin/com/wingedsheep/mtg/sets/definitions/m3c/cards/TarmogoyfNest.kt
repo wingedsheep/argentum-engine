@@ -12,6 +12,7 @@ import com.wingedsheep.sdk.model.CreatureStats
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.GrantActivatedAbility
+import com.wingedsheep.sdk.scripting.effects.TokenTemplateSource
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
@@ -43,7 +44,7 @@ val TarmogoyfNest = card("Tarmogoyf Nest") {
                         CharacteristicValue.dynamic(DynamicAmounts.zone(Player.Each, Zone.GRAVEYARD).distinctTypes()),
                         CharacteristicValue.dynamic(DynamicAmounts.zone(Player.Each, Zone.GRAVEYARD).distinctTypes(), 1),
                     ),
-                ),
+                ).copy(templateSource = TokenTemplateSource.KEYWORD),
             ),
             filter = GroupFilter.attachedCreature()
         )

@@ -12,6 +12,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
 import com.wingedsheep.sdk.scripting.TriggeredAbility
+import com.wingedsheep.sdk.scripting.effects.TokenTemplateSource
 
 /**
  * Infantry Shield — Tarkir: Dragonstorm Commander #35
@@ -55,7 +56,7 @@ val InfantryShield = card("Infantry Shield") {
                     tapped = true,
                     attacking = true,
                     sacrificeAtStep = Step.END
-                ),
+                ).copy(templateSource = TokenTemplateSource.KEYWORD),
                 descriptionOverride = "Mobilize X, where X is this creature's power (Whenever this " +
                     "creature attacks, create X tapped and attacking 1/1 red Warrior creature tokens. " +
                     "Sacrifice them at the beginning of the next end step.)"

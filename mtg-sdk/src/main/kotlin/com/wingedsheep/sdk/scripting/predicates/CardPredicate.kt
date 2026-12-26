@@ -12,6 +12,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.replaceColorWords
 import com.wingedsheep.sdk.scripting.util.numberToWord
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -226,21 +227,28 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
     // Color Predicates
     // =============================================================================
 
+    /**
+     * @property fixedColor The text prints no word for [color], as one of the five that "shares a color" or
+     *   "the number of colors" asks about, so a text change leaves it (CR 612.2).
+     */
     @SerialName("HasColor")
     @Serializable
-    data class HasColor(val color: Color) : CardPredicate {
+    data class HasColor(val color: Color, val fixedColor: Boolean = false) : CardPredicate {
         override val description: String = color.displayName.lowercase()
         override fun applyTextReplacement(replacer: TextReplacer): CardPredicate {
+            if (fixedColor) return this
             val replaced = replacer.replaceColor(color)
             return if (replaced != color) copy(color = replaced) else this
         }
     }
 
+    /** @property fixedColor As for [HasColor]. */
     @SerialName("NotColor")
     @Serializable
-    data class NotColor(val color: Color) : CardPredicate {
+    data class NotColor(val color: Color, val fixedColor: Boolean = false) : CardPredicate {
         override val description: String = "non${color.displayName.lowercase()}"
         override fun applyTextReplacement(replacer: TextReplacer): CardPredicate {
+            if (fixedColor) return this
             val replaced = replacer.replaceColor(color)
             return if (replaced != color) copy(color = replaced) else this
         }
@@ -770,7 +778,7 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
             "with ${numberToWord(min)} or more ${colorPhrase(colors)} mana symbols in its mana cost"
 
         override fun applyTextReplacement(replacer: TextReplacer): CardPredicate {
-            val replaced = colors.map { replacer.replaceColor(it) }.distinct()
+            val replaced = colors.replaceColorWords(replacer)
             return if (replaced != colors) copy(colors = replaced) else this
         }
     }

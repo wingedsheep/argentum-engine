@@ -14280,36 +14280,14 @@
     "script": {
         "staticAbilities": [
             {
-                "type": "GrantColor",
-                "color": "WHITE",
-                "filter": {
-                    "baseFilter": "nonland permanent ctrl:you"
-                }
-            },
-            {
-                "type": "GrantColor",
-                "color": "BLUE",
-                "filter": {
-                    "baseFilter": "nonland permanent ctrl:you"
-                }
-            },
-            {
-                "type": "GrantColor",
-                "color": "BLACK",
-                "filter": {
-                    "baseFilter": "nonland permanent ctrl:you"
-                }
-            },
-            {
-                "type": "GrantColor",
-                "color": "RED",
-                "filter": {
-                    "baseFilter": "nonland permanent ctrl:you"
-                }
-            },
-            {
-                "type": "GrantColor",
-                "color": "GREEN",
+                "type": "SetColors",
+                "colors": [
+                    "WHITE",
+                    "BLUE",
+                    "BLACK",
+                    "RED",
+                    "GREEN"
+                ],
                 "filter": {
                     "baseFilter": "nonland permanent ctrl:you"
                 }

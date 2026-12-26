@@ -1701,7 +1701,8 @@
                     "filter": {
                         "baseFilter": "permanent",
                         "scope": "Self"
-                    }
+                    },
+                    "fixedColor": true
                 },
                 "condition": {
                     "type": "EntityMatches",
@@ -1717,7 +1718,8 @@
                     "filter": {
                         "baseFilter": "permanent",
                         "scope": "Self"
-                    }
+                    },
+                    "fixedColor": true
                 },
                 "condition": {
                     "type": "EntityMatches",
@@ -1733,7 +1735,8 @@
                     "filter": {
                         "baseFilter": "permanent",
                         "scope": "Self"
-                    }
+                    },
+                    "fixedColor": true
                 },
                 "condition": {
                     "type": "EntityMatches",
@@ -1749,7 +1752,8 @@
                     "filter": {
                         "baseFilter": "permanent",
                         "scope": "Self"
-                    }
+                    },
+                    "fixedColor": true
                 },
                 "condition": {
                     "type": "EntityMatches",
@@ -1765,7 +1769,8 @@
                     "filter": {
                         "baseFilter": "permanent",
                         "scope": "Self"
-                    }
+                    },
+                    "fixedColor": true
                 },
                 "condition": {
                     "type": "EntityMatches",

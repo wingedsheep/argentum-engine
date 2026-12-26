@@ -49,15 +49,15 @@ interface ObjectFilterBuilder<out Self> {
     // Fluent Builder Methods - Card Predicates
     // =============================================================================
 
-    /** Add a color requirement */
-    fun withColor(color: Color) = withCardPredicate(CardPredicate.HasColor(color))
+    /** Add a color requirement. [fixedColor]: the card prints no word for it ([CardPredicate.HasColor.fixedColor]). */
+    fun withColor(color: Color, fixedColor: Boolean = false) = withCardPredicate(CardPredicate.HasColor(color, fixedColor))
 
     /** Match any of the specified colors (OR logic) */
-    fun withAnyColor(vararg colors: Color) =
-        withCardPredicate(CardPredicate.Or(colors.map { CardPredicate.HasColor(it) }))
+    fun withAnyColor(vararg colors: Color, fixedColor: Boolean = false) =
+        withCardPredicate(CardPredicate.Or(colors.map { CardPredicate.HasColor(it, fixedColor) }))
 
-    /** Exclude a color */
-    fun notColor(color: Color) = withCardPredicate(CardPredicate.NotColor(color))
+    /** Exclude a color. [fixedColor]: as for [withColor]. */
+    fun notColor(color: Color, fixedColor: Boolean = false) = withCardPredicate(CardPredicate.NotColor(color, fixedColor))
 
     /**
      * Match the color chosen during the current effect's resolution (e.g. via ChooseColorThen); in a

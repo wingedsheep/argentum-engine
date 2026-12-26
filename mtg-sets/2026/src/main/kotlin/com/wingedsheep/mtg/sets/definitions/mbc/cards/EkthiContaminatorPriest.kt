@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
 import com.wingedsheep.sdk.scripting.ModifyStats
 import com.wingedsheep.sdk.scripting.TriggeredAbility
+import com.wingedsheep.sdk.scripting.effects.TokenTemplateSource
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 val EkthiContaminatorPriest = card("Ekthi, Contaminator Priest") {
@@ -31,10 +32,10 @@ val EkthiContaminatorPriest = card("Ekthi, Contaminator Priest") {
             ability = TriggeredAbility.create(
                 trigger = Triggers.self.enters(),
                 effect = Effects.CreateToken(
-            power = 0, toughness = 0, count = 1,
-            creatureTypes = setOf("Phyrexian", "Germ"),
-            colors = setOf(Color.BLACK),
-        ) then
+                    power = 0, toughness = 0, count = 1,
+                    creatureTypes = setOf("Phyrexian", "Germ"),
+                    colors = setOf(Color.BLACK),
+                ).copy(templateSource = TokenTemplateSource.KEYWORD) then
                     Effects.AttachEquipment(CollectionSlot.CreatedTokens.asTarget)
             ),
             filter = GroupFilter(GameObjectFilter.Artifact.withSubtype("Equipment").youControl())

@@ -2172,6 +2172,7 @@
                     ],
                     "name": "Tarmogoyf",
                     "imageUri": "https://cards.scryfall.io/normal/front/f/2/f26e1f55-284c-4540-bf5c-ebc7ab9687ab.jpg?1783911122",
+                    "templateSource": "KEYWORD",
                     "manaCost": "{1}{G}",
                     "characteristicStats": {
                         "power": {
@@ -2387,7 +2388,8 @@
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "fixedColor": true
                 },
                 {
                     "type": "GrantKeyword",
@@ -2395,7 +2397,8 @@
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "fixedColor": true
                 },
                 {
                     "type": "GrantKeyword",
@@ -2403,7 +2406,8 @@
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "fixedColor": true
                 },
                 {
                     "type": "GrantKeyword",
@@ -2411,7 +2415,8 @@
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "fixedColor": true
                 },
                 {
                     "type": "GrantKeyword",
@@ -2419,7 +2424,8 @@
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "fixedColor": true
                 }
             ]
         },
@@ -2446,27 +2452,32 @@
                     {
                         "type": "GrantKeyword",
                         "keyword": "PROTECTION_FROM_WHITE",
-                        "target": "IterationEntity"
+                        "target": "IterationEntity",
+                        "fixedColor": true
                     },
                     {
                         "type": "GrantKeyword",
                         "keyword": "PROTECTION_FROM_BLUE",
-                        "target": "IterationEntity"
+                        "target": "IterationEntity",
+                        "fixedColor": true
                     },
                     {
                         "type": "GrantKeyword",
                         "keyword": "PROTECTION_FROM_BLACK",
-                        "target": "IterationEntity"
+                        "target": "IterationEntity",
+                        "fixedColor": true
                     },
                     {
                         "type": "GrantKeyword",
                         "keyword": "PROTECTION_FROM_RED",
-                        "target": "IterationEntity"
+                        "target": "IterationEntity",
+                        "fixedColor": true
                     },
                     {
                         "type": "GrantKeyword",
                         "keyword": "PROTECTION_FROM_GREEN",
-                        "target": "IterationEntity"
+                        "target": "IterationEntity",
+                        "fixedColor": true
                     }
                 ]
             }
@@ -6227,7 +6238,8 @@
                                                                 "IsPermanent",
                                                                 {
                                                                     "type": "NotColor",
-                                                                    "color": "WHITE"
+                                                                    "color": "WHITE",
+                                                                    "fixedColor": true
                                                                 }
                                                             ]
                                                         }
@@ -6277,7 +6289,8 @@
                                                                 "IsPermanent",
                                                                 {
                                                                     "type": "NotColor",
-                                                                    "color": "BLUE"
+                                                                    "color": "BLUE",
+                                                                    "fixedColor": true
                                                                 }
                                                             ]
                                                         }
@@ -6327,7 +6340,8 @@
                                                                 "IsPermanent",
                                                                 {
                                                                     "type": "NotColor",
-                                                                    "color": "BLACK"
+                                                                    "color": "BLACK",
+                                                                    "fixedColor": true
                                                                 }
                                                             ]
                                                         }
@@ -6377,7 +6391,8 @@
                                                                 "IsPermanent",
                                                                 {
                                                                     "type": "NotColor",
-                                                                    "color": "RED"
+                                                                    "color": "RED",
+                                                                    "fixedColor": true
                                                                 }
                                                             ]
                                                         }
@@ -6427,7 +6442,8 @@
                                                                 "IsPermanent",
                                                                 {
                                                                     "type": "NotColor",
-                                                                    "color": "GREEN"
+                                                                    "color": "GREEN",
+                                                                    "fixedColor": true
                                                                 }
                                                             ]
                                                         }
@@ -7307,6 +7323,7 @@
                         ],
                         "name": "Tarmogoyf",
                         "imageUri": "https://cards.scryfall.io/normal/front/f/2/f26e1f55-284c-4540-bf5c-ebc7ab9687ab.jpg?1783911122",
+                        "templateSource": "KEYWORD",
                         "manaCost": "{1}{G}",
                         "characteristicStats": {
                             "power": {

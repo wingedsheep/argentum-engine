@@ -167,6 +167,8 @@ object FilterQueryLanguage {
 
             // Color
             "HasColor" -> {
+                // `fixedColor` has no term: keep the structured form, or it is lost.
+                if ("fixedColor" in element) return null
                 val color = element["color"]?.jsonPrimitive?.content
                 COLOR_NAMES[color]
             }

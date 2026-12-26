@@ -40,7 +40,6 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.PlayerComponent
 import com.wingedsheep.engine.state.components.identity.RevealedToComponent
-import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.CardDefinition
@@ -796,7 +795,7 @@ object PermanentEntryReplacements {
                 pause(
                     { id -> ChooseColorDecision(
                         id, chooserId, colorChoicePrompt(choice), context(),
-                        availableColors = Color.entries.toSet() - choice.excludedColors,
+                        availableColors = choice.choosableColors,
                         maxColors = choice.colorCount,
                         minColors = choice.colorCount
                     ) },

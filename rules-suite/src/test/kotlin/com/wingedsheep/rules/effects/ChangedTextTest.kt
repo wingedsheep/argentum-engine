@@ -161,6 +161,12 @@ class ChangedTextTest : RulesTest({
             clone.colors shouldBe setOf("RED")
             colors { refuses { you.casts(damageSpell(0, cost(it)), clone) } } shouldBe listOf(red)
         }
+        rule("614.12", "the colors it offers") {
+            val equity = you.casts(creature(1, 1) { replacementEffect(EntersWithChoice(ChoiceType.COLOR, allowedColors = setOf(red, green))) })
+            recolor(equity, red, blue)
+            resolve()
+            pending<ChooseColorDecision>().availableColors shouldBe setOf(blue, green)
+        }
         fact("a spell not changed by the time it enters is read as printed") {
             you.controls(bear(green))
             you.resolves(with(EntersTapped(unlessCondition = control(green)))).isTapped shouldBe false
@@ -404,6 +410,59 @@ class ChangedTextTest : RulesTest({
         }
         meddled("at random") { Effects.ReselectTargetRandomly() }
         meddled("by whoever may") { Effects.ChangeTriggeringObjectTargets() }
+    }
+
+    section("But not in text that prints no color word") {
+        fun Section.unchanged(words: String, body: Game.() -> Unit) = rule("612.2", words, body = body)
+        fun Game.guarded(it: Obj) = Color.entries.count { color -> refuses { you.casts(damageSpell(0, "{${color.symbol}}"), it) } }
+
+        unchanged("protection from each color") {
+            val champion = you.controls(creature(2, 2) {
+                GrantProtection.fromEachColor(Group.source()).forEach { staticAbility { ability = it } }
+            })
+            everyWordBecomes(blue)
+            guarded(champion) shouldBe 5
+        }
+        unchanged("or that a spell gives") {
+            val bear = you.controls(bear())
+            everyWordBecomes(blue)
+            you.does(bear) { Effects.GrantProtectionFromEachColor(it) }
+            guarded(bear) shouldBe 5
+        }
+        unchanged("hexproof from each color") {
+            val breaker = opponent.controls(creature(2, 2) { keywordAbility(KeywordAbility.Hexproof(ProtectionScope.Colors(Color.entries.toSet()))) })
+            everyWordBecomes(blue)
+            guarded(breaker) shouldBe 5
+        }
+        unchanged("being all colors") {
+            you.controls(static(SetColors(Color.entries.toSet(), Group.AllCreaturesYouControl)))
+            val bear = you.controls(bear())
+            everyWordBecomes(blue)
+            bear.colors.size shouldBe 5
+        }
+        unchanged("sharing a color") {
+            val shared = Conditions.Any(*Color.entries.map { Conditions.AnyPlayerControls(creatures.notColor(it, fixedColor = true), negate = true) }.toTypedArray())
+            val bear = you.controls(bear(red))
+            you.controls(enchantment { staticAbility { condition = shared; ability = ModifyStats(2, 2, Group.AllCreatures) } })
+            everyWordBecomes(blue)
+            bear.power shouldBe 4
+            you.controls(bear(green))
+            bear.power shouldBe 2
+        }
+        unchanged("two cards that share a color") {
+            everyWordBecomes(blue)
+            fun repeats(vararg milled: Color): Boolean = wouldBe {
+                milled.forEach { you.hasOnTopOfLibrary(bear(it)) }
+                you.does(Effects.Pipeline {
+                    val cards = mill(2)
+                    val shared = Color.entries.map { Conditions.CompareAmounts(
+                        DynamicAmounts.distinctEntitiesIn(filter(cards, Filter.Any.withColor(it, fixedColor = true))), ComparisonOperator.EQ, 2) }
+                    run(Effects.If(Conditions.Any(*shared.toTypedArray()), gainLife()))
+                })
+                you.life == 21
+            }
+            (repeats(red, red) to repeats(red, green)) shouldBe (true to false)
+        }
     }
 
     section("In a copy") {

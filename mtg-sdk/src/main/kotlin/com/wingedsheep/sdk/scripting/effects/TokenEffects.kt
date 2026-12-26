@@ -23,7 +23,11 @@ import kotlinx.serialization.Serializable
 // Token Effects
 // =============================================================================
 
-/** Keyword rules define fixed token characteristics outside the card's editable rules text. */
+/**
+ * Where a token's characteristics are written. [KEYWORD] ones are fixed outside the card's editable rules
+ * text: by a keyword's rules, or by the card a token is named for ("create a Tarmogoyf token"), which stand on
+ * the creating card at most as reminder text.
+ */
 @Serializable
 enum class TokenTemplateSource { RULES_TEXT, KEYWORD }
 

@@ -8349,27 +8349,32 @@
             {
                 "type": "GrantProtection",
                 "color": "WHITE",
-                "spares": "AURAS"
+                "spares": "AURAS",
+                "fixedColor": true
             },
             {
                 "type": "GrantProtection",
                 "color": "BLUE",
-                "spares": "AURAS"
+                "spares": "AURAS",
+                "fixedColor": true
             },
             {
                 "type": "GrantProtection",
                 "color": "BLACK",
-                "spares": "AURAS"
+                "spares": "AURAS",
+                "fixedColor": true
             },
             {
                 "type": "GrantProtection",
                 "color": "RED",
-                "spares": "AURAS"
+                "spares": "AURAS",
+                "fixedColor": true
             },
             {
                 "type": "GrantProtection",
                 "color": "GREEN",
-                "spares": "AURAS"
+                "spares": "AURAS",
+                "fixedColor": true
             }
         ],
         "auraTarget": {

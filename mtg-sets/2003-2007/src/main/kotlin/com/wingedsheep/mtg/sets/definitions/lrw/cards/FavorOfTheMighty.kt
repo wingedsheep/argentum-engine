@@ -30,7 +30,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
  *    creature sharing the maximum in the set, and X in a mana cost counts as 0 (CR 202.3b), both
  *    of which the rulings call out.
  *
- * Protection from each color is five [GrantProtection] statics, one per color — the same shape
+ * Protection from each color is [GrantProtection.fromEachColor], one static per color — the shape
  * Mask of Law and Grace pairs for two colors, and the static counterpart of the five keyword
  * grants Sygg, Wanderbrine Shield composes for the until-your-next-turn version. There is no
  * "from each color" [com.wingedsheep.sdk.scripting.ProtectionScope]; `Colors(Color.entries)` would
@@ -47,9 +47,9 @@ val FavorOfTheMighty = card("Favor of the Mighty") {
     typeLine = "Kindred Enchantment — Giant"
     oracleText = "Each creature with the greatest mana value has protection from each color."
 
-    Color.entries.forEach { color ->
+    GrantProtection.fromEachColor(greatestManaValueCreatures).forEach { protection ->
         staticAbility {
-            ability = GrantProtection(color, greatestManaValueCreatures)
+            ability = protection
         }
     }
 

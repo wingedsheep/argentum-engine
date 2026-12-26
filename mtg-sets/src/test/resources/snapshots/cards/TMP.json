@@ -6115,31 +6115,71 @@
                                     {
                                         "type": "FilterCollection",
                                         "from": "gathered1",
-                                        "filter": "white",
+                                        "filter": {
+                                            "cardPredicates": [
+                                                {
+                                                    "type": "HasColor",
+                                                    "color": "WHITE",
+                                                    "fixedColor": true
+                                                }
+                                            ]
+                                        },
                                         "storeMatching": "matching3"
                                     },
                                     {
                                         "type": "FilterCollection",
                                         "from": "gathered1",
-                                        "filter": "blue",
+                                        "filter": {
+                                            "cardPredicates": [
+                                                {
+                                                    "type": "HasColor",
+                                                    "color": "BLUE",
+                                                    "fixedColor": true
+                                                }
+                                            ]
+                                        },
                                         "storeMatching": "matching4"
                                     },
                                     {
                                         "type": "FilterCollection",
                                         "from": "gathered1",
-                                        "filter": "black",
+                                        "filter": {
+                                            "cardPredicates": [
+                                                {
+                                                    "type": "HasColor",
+                                                    "color": "BLACK",
+                                                    "fixedColor": true
+                                                }
+                                            ]
+                                        },
                                         "storeMatching": "matching5"
                                     },
                                     {
                                         "type": "FilterCollection",
                                         "from": "gathered1",
-                                        "filter": "red",
+                                        "filter": {
+                                            "cardPredicates": [
+                                                {
+                                                    "type": "HasColor",
+                                                    "color": "RED",
+                                                    "fixedColor": true
+                                                }
+                                            ]
+                                        },
                                         "storeMatching": "matching6"
                                     },
                                     {
                                         "type": "FilterCollection",
                                         "from": "gathered1",
-                                        "filter": "green",
+                                        "filter": {
+                                            "cardPredicates": [
+                                                {
+                                                    "type": "HasColor",
+                                                    "color": "GREEN",
+                                                    "fixedColor": true
+                                                }
+                                            ]
+                                        },
                                         "storeMatching": "matching7"
                                     }
                                 ]

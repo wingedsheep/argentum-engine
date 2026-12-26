@@ -291,6 +291,14 @@ class FilterQueryLanguageTest : DescribeSpec({
             }
             FilterQueryLanguage.formatFilter(color) shouldBe "blue"
 
+            // Which would be read back as a color word of the card.
+            val fixedColor = buildJsonObject {
+                put("cardPredicates", buildJsonArray {
+                    addJsonObject { put("type", "HasColor"); put("color", "BLUE"); put("fixedColor", true) }
+                })
+            }
+            FilterQueryLanguage.formatFilter(fixedColor) shouldBe null
+
             val keyword = buildJsonObject {
                 put("cardPredicates", buildJsonArray {
                     addJsonObject { put("type", "HasKeyword"); put("keyword", "TRAMPLE") }

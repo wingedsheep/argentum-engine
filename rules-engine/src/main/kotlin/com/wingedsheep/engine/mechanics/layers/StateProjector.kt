@@ -35,6 +35,7 @@ import com.wingedsheep.sdk.model.CharacteristicValue
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import com.wingedsheep.sdk.scripting.text.replaceKeywordText
+import com.wingedsheep.sdk.scripting.text.replaceKeywordTexts
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 /**
@@ -967,10 +968,11 @@ class StateProjector {
 
         // Rewrite the original set together: Forestwalk -> Islandwalk must not consume a separate
         // printed Islandwalk.
-        val changed = values.keywords
-            .mapNotNull { keyword -> replaceKeywordText(keyword, text).takeIf { it != keyword }?.let { keyword to it } }
-        changed.forEach { (printed, _) -> values.keywords.remove(printed) }
-        changed.forEach { (_, new) -> values.keywords.add(new) }
+        val printed = values.keywords.toSet()
+        val changed = printed.replaceKeywordTexts { replaceKeywordText(it, text) }
+        if (changed === printed) return
+        values.keywords.clear()
+        values.keywords.addAll(changed)
     }
 
     /** Whether [filter] reads what Layers 5-6 change, so a set resolved before them can be stale. */

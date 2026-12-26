@@ -17,6 +17,7 @@ import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import com.wingedsheep.sdk.scripting.text.replaceColorNames
 import com.wingedsheep.sdk.scripting.text.replaceKeywordText
+import com.wingedsheep.sdk.scripting.text.replaceKeywordTexts
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.Serializable
 
@@ -795,14 +796,19 @@ sealed interface Modification : TextReplaceable<Modification> {
         }
     }
 
-    /** [spares]: which attachments this protection doesn't remove — see [ProjectedState.protectionRemovesAttachment]. */
+    /**
+     * [spares]: which attachments this protection doesn't remove — see [ProjectedState.protectionRemovesAttachment].
+     * [fixedColor]: the ability's text prints no word for the color ([com.wingedsheep.sdk.scripting.GrantProtection.fixedColor]).
+     */
     @Serializable
     data class GrantProtectionFromColor(
         val color: String,
-        val spares: ProtectionSpares = ProtectionSpares.NONE
+        val spares: ProtectionSpares = ProtectionSpares.NONE,
+        val fixedColor: Boolean = false
     ) : Modification {
         override val layer get() = Layer.ABILITY
         override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            if (fixedColor) return this
             val changed = setOf(color).replaceColorNames(replacer).single()
             return if (changed == color) this else copy(color = changed)
         }
@@ -860,7 +866,7 @@ sealed interface Modification : TextReplaceable<Modification> {
     data class GrantHexproofFrom(val keywords: Set<String>) : Modification {
         override val layer get() = Layer.ABILITY
         override fun applyTextReplacement(replacer: TextReplacer): Modification {
-            val changed = keywords.replaceEach { replaceKeywordWords(it, replacer) }
+            val changed = keywords.replaceKeywordTexts { replaceKeywordWords(it, replacer) }
             return if (changed === keywords) this else copy(keywords = changed)
         }
     }
@@ -875,7 +881,7 @@ sealed interface Modification : TextReplaceable<Modification> {
     data class GrantProtectionFrom(val keywords: Set<String>) : Modification {
         override val layer get() = Layer.ABILITY
         override fun applyTextReplacement(replacer: TextReplacer): Modification {
-            val changed = keywords.replaceEach { replaceKeywordWords(it, replacer) }
+            val changed = keywords.replaceKeywordTexts { replaceKeywordWords(it, replacer) }
             return if (changed === keywords) this else copy(keywords = changed)
         }
     }
@@ -944,7 +950,7 @@ sealed interface Modification : TextReplaceable<Modification> {
     ) : Modification {
         override val layer get() = Layer.ABILITY
         override fun applyTextReplacement(replacer: TextReplacer): Modification {
-            val changed = keywords.replaceEach { replaceKeywordWords(it, replacer) }
+            val changed = keywords.replaceKeywordTexts { replaceKeywordWords(it, replacer) }
             return if (changed === keywords) this else copy(keywords = changed)
         }
     }

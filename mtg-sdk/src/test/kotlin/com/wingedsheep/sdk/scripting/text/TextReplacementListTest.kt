@@ -4,12 +4,20 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.forMirrodin
 import com.wingedsheep.sdk.dsl.giftEffect
+import com.wingedsheep.sdk.dsl.jobSelect
+import com.wingedsheep.sdk.dsl.livingWeapon
 import com.wingedsheep.sdk.scripting.ChoiceSlot
+import com.wingedsheep.sdk.scripting.ChoiceType
 import com.wingedsheep.sdk.scripting.EntersAs
+import com.wingedsheep.sdk.scripting.EntersWithChoice
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GiftKind
+import com.wingedsheep.sdk.scripting.GrantProtection
 import com.wingedsheep.sdk.scripting.ModifyDrawAmount
 import com.wingedsheep.sdk.scripting.ReplaceDrawWith
 import com.wingedsheep.sdk.scripting.conditions.Exists
@@ -170,6 +178,15 @@ class TextReplacementListTest : FunSpec({
         fish.applyTextReplacement(blueToRed) shouldBeSameInstanceAs fish
     }
 
+    test("nor does an Equipment that makes its own bearer") {
+        val blackToRed = object : TextReplacer by redToBlue {
+            override fun replaceColor(color: Color) = if (color == Color.BLACK) Color.RED else redToBlue.replaceColor(color)
+        }
+        val equipment = card("Bearers") { typeLine = "Artifact — Equipment"; livingWeapon(); forMirrodin(); jobSelect() }
+        equipment.triggeredAbilities.size shouldBe 3
+        equipment.triggeredAbilities.applyTextReplacement(blackToRed) shouldBeSameInstanceAs equipment.triggeredAbilities
+    }
+
     test("all colors contains no individual color word to replace") {
         val allColors = goblin.copy(colors = Color.entries.toSet())
         allColors.applyTextReplacement(redToBlue) shouldBeSameInstanceAs allColors
@@ -203,6 +220,37 @@ class TextReplacementListTest : FunSpec({
             "PROTECTION_FROM_EVERYTHING" to "PROTECTION_FROM_EVERYTHING",
             "FLYING" to "FLYING",
         ).forEach { (printed, read) -> replaceKeywordText(printed, replacer) shouldBe read }
+    }
+
+    test("keywords for all five colors are from each color, which names none") {
+        fun Set<String>.read() = replaceKeywordTexts { replaceKeywordText(it, redToBlue) }
+        val each = Color.entries.map { "HEXPROOF_FROM_${it.name}" }.toSet()
+        each.read() shouldBeSameInstanceAs each
+        (each + "PROTECTION_FROM_RED").read() shouldBe each + "PROTECTION_FROM_BLUE"
+        (each - "HEXPROOF_FROM_GREEN").read() shouldBe setOf("HEXPROOF_FROM_WHITE", "HEXPROOF_FROM_BLUE", "HEXPROOF_FROM_BLACK")
+    }
+
+    test("a color the text prints no word for stays") {
+        val fixed = GameObjectFilter.Any.withColor(Color.RED, fixedColor = true).notColor(Color.RED, fixedColor = true)
+        fixed.applyTextReplacement(redToBlue) shouldBeSameInstanceAs fixed
+        GrantProtection.fromEachColor().forEach { it.applyTextReplacement(redToBlue) shouldBeSameInstanceAs it }
+        val each = Effects.GrantProtectionFromEachColor(EffectTarget.Self)
+        each.applyTextReplacement(redToBlue) shouldBeSameInstanceAs each
+        Effects.GrantProtectionFromColor(Color.RED, EffectTarget.Self).applyTextReplacement(redToBlue) shouldBe
+            Effects.GrantProtectionFromColor(Color.BLUE, EffectTarget.Self)
+        fun symbols(vararg colors: Color) = CardPredicate.ColoredManaSymbolsAtLeast(colors.toList(), 3)
+        val any = symbols(*Color.entries.toTypedArray())
+        any.applyTextReplacement(redToBlue) shouldBeSameInstanceAs any
+        symbols(Color.RED, Color.GREEN).applyTextReplacement(redToBlue) shouldBe symbols(Color.BLUE, Color.GREEN)
+    }
+
+    test("the color words of a choice change, whether it offers them or leaves them out") {
+        val choice = EntersWithChoice(ChoiceType.COLOR, allowedColors = setOf(Color.BLACK, Color.RED))
+        val changed = choice.applyTextReplacement(redToBlue) as EntersWithChoice
+        changed.choosableColors shouldBe setOf(Color.BLACK, Color.BLUE)
+        choice.description shouldBe "As this permanent enters, choose black or red"
+        val otherThan = EntersWithChoice(ChoiceType.COLOR, excludedColors = setOf(Color.RED)).applyTextReplacement(redToBlue) as EntersWithChoice
+        otherThan.choosableColors shouldBe Color.entries.toSet() - Color.BLUE
     }
 
     test("a color word changes, a mana symbol does not") {
