@@ -506,7 +506,8 @@ class TriggerDetector(
                 pending.copy(enteredViaAnyOfAtom = enteredViaAnyOfAtom, triggerContext = eventContext, objectReferences = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(
                     captured = true,
                     permittedMoves = (com.wingedsheep.engine.handlers.meldArrivalMoves(events, sourceEventContext?.triggeringObject) +
-                        com.wingedsheep.engine.handlers.meldArrivalMoves(events, eventContext.triggeringObject)).distinct(),
+                        com.wingedsheep.engine.handlers.meldArrivalMoves(events, eventContext.triggeringObject) +
+                        com.wingedsheep.engine.handlers.discardedIntoExile(event, state)).distinct(),
                     origin = if (selfZoneEvent) sourceEventContext?.triggeringOrigin else boundSourceAtEvent,
                     // CR 400.7f allows the Aura's immediate graveyard object, including the unattached SBA.
                     source = if (attachedDeparture && event.toZone != Zone.GRAVEYARD)

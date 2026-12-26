@@ -10,6 +10,7 @@ import com.wingedsheep.engine.core.ZoneTransitionCause
 import com.wingedsheep.engine.event.LookBackGrants
 import com.wingedsheep.engine.event.withHostDeparture
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.PUBLIC_OBJECT_ZONES
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.copy.withCopyIdentity
 import com.wingedsheep.engine.handlers.effects.permanent.types.restoreDfcFrontFace
@@ -22,6 +23,7 @@ import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.ObjectRef
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.*
 import com.wingedsheep.engine.state.components.battlefield.chosenCreatureChoice
@@ -186,6 +188,11 @@ data class ZoneEntryOptions(
      * Left `null` by callers with no player behind the move, which yields no knowledge for anyone.
      */
     val moverId: EntityId? = null,
+    /**
+     * True when a resolving madness ability moves the card it didn't cast out of exile, the one move
+     * after which effects referencing the discarded card still find it (CR 400.7k).
+     */
+    val uncastMadness: Boolean = false,
     /** Original spell/ability controller, even when a player loop rebinds the mover. */
     val shuffleControllerId: EntityId? = null,
     /**
@@ -1088,16 +1095,7 @@ class ZoneTransitionService(
             newState = recordPermanentReturnedToHand(newState, ownerId)
         }
 
-        // Discard record: "you discarded this card this turn" names the discarded object only while
-        // it stays that object (CR 400.7). Any later moveToZone — out of the graveyard (reanimation,
-        // exile, bounce), off the battlefield a replacement diverted the discard onto — makes a new
-        // object that was not discarded. The one move that keeps it is an uncast madness card going
-        // from exile to the graveyard (CR 400.7k: effects
-        // referencing the discarded card can still find it — Shadow of the Grave's ruling).
-        // A cast bypasses moveToZone and prunes in SpellCaster instead.
-        if (!(fromZone == Zone.EXILE && actualDestZone == Zone.GRAVEYARD && container.has<MadnessExiledComponent>())) {
-            newState = untrackDiscardedCard(newState, entityId)
-        }
+        newState = updateDiscardReferences(newState, entityId, oldObject, newObject, actualDestZone, options)
 
         // 8c. Track cards leaving the graveyard
         if (fromZone == Zone.GRAVEYARD) {
@@ -1662,6 +1660,46 @@ class ZoneTransitionService(
             newState = newState.updateEntity(entityId) { c ->
                 c.without<MadnessExiledComponent>()
                     .without<PlayWithFixedAlternativeManaCostComponent>()
+            }
+        }
+        return newState
+    }
+
+    /**
+     * "You discarded this card this turn" names the discarded object only while it stays that object
+     * (CR 400.7). Any later move — out of the graveyard (reanimation, exile, bounce), off the
+     * battlefield a replacement diverted the discard onto — makes a new object that was not discarded.
+     *
+     * The one move that keeps it is the one a resolving madness ability makes when the card wasn't
+     * cast (CR 400.7k, 702.35c): effects referencing the discarded card can still find it. Those are the
+     * discard record (Shadow of the Grave's ruling) and the abilities waiting to resolve that
+     * discarded the card or triggered on the discard, on the stack or delayed.
+     *
+     * A cast bypasses [moveToZone] and prunes the record in SpellCaster instead.
+     */
+    private fun updateDiscardReferences(
+        state: GameState,
+        entityId: EntityId,
+        oldObject: ObjectRef?,
+        newObject: ObjectRef?,
+        destination: Zone,
+        options: ZoneEntryOptions,
+    ): GameState {
+        if (!options.uncastMadness || oldObject == null || newObject == null || destination !in PUBLIC_OBJECT_ZONES) {
+            return untrackDiscardedCard(state, entityId)
+        }
+        var newState = state.copy(delayedTriggers = state.delayedTriggers.map {
+            it.copy(objectReferences = it.objectReferences.followingUncastMadness(oldObject, newObject))
+        })
+        for (stackId in newState.stack) newState = newState.updateEntity(stackId) { ability ->
+            val triggered = ability.get<TriggeredAbilityOnStackComponent>()
+            val activated = ability.get<ActivatedAbilityOnStackComponent>()
+            when {
+                triggered != null -> ability.with(triggered.copy(
+                    objectReferences = triggered.objectReferences.followingUncastMadness(oldObject, newObject)))
+                activated != null -> ability.with(activated.copy(
+                    objectReferences = activated.objectReferences.followingUncastMadness(oldObject, newObject)))
+                else -> ability
             }
         }
         return newState

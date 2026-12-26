@@ -1,9 +1,11 @@
 package com.wingedsheep.engine.handlers
 
+import com.wingedsheep.engine.core.CardsDiscardedEvent
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ObjectRef
+import com.wingedsheep.engine.state.components.identity.MadnessExiledComponent
 import com.wingedsheep.sdk.core.Zone
 import kotlinx.serialization.Serializable
 
@@ -99,6 +101,16 @@ data class ObjectReferenceEnvironment(
         binding.entityId in state.turnOrder || binding.objectRef?.let { isCurrent(it, state) } == true
     } ?: false
 
+    /**
+     * CR 400.7k: a madness ability put the uncast card [exiled] elsewhere, as [moved]. Only an
+     * effect that refers to the discarded card can find it there — one that was permitted to find
+     * [exiled] because its own instructions or costs discarded the card, or because it triggered on
+     * the discard ([discardedIntoExile]).
+     */
+    fun followingUncastMadness(exiled: ObjectRef, moved: ObjectRef): ObjectReferenceEnvironment =
+        if (permittedMoves.none { it.newObject == exiled }) this
+        else copy(permittedMoves = (permittedMoves + PermittedObjectMove(exiled, moved)).distinct())
+
     fun authorize(events: List<GameEvent>): ObjectReferenceEnvironment {
         val zoneEvents = events.filterIsInstance<ZoneChangeEvent>()
         val partnerArrivals = zoneEvents.filter { it.meldedPermanent != null }
@@ -128,6 +140,16 @@ internal val PUBLIC_OBJECT_ZONES = setOf(Zone.BATTLEFIELD, Zone.GRAVEYARD, Zone.
 /** A present binding with a missing object reference is lost, never an instruction to recapture. */
 @Serializable
 data class CapturedObjectBinding(val entityId: com.wingedsheep.sdk.model.EntityId, val objectRef: ObjectRef?)
+
+/**
+ * What marks an ability that triggered on [event] as referring to the discarded cards: a permission
+ * to find each one that madness put into exile, where the discard left it
+ * ([ObjectReferenceEnvironment.followingUncastMadness]).
+ */
+internal fun discardedIntoExile(event: GameEvent, state: GameState): List<PermittedObjectMove> =
+    if (event !is CardsDiscardedEvent) emptyList()
+    else event.cardIds.filter { state.getEntity(it)?.has<MadnessExiledComponent>() == true }
+        .mapNotNull(state::objectRef).map { PermittedObjectMove(it, it) }
 
 /** A zone-change trigger can find both cards that its triggering meld became in a public zone. */
 internal fun meldArrivalMoves(events: List<GameEvent>, reference: ObjectRef?): List<PermittedObjectMove> {

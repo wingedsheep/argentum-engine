@@ -37,6 +37,9 @@ object Madness {
     /** Pipeline collection key the cast offer uses to hand the exiled card to the cast step. */
     const val CAST_COLLECTION: String = "madness_cast"
 
+    /** The id of [castAbility], by which the engine knows that a madness ability is resolving. */
+    val CAST_ABILITY_ID: AbilityId = AbilityId("madness_cast")
+
     /**
      * The synthesized triggered ability the engine puts on the stack for a card exiled by the
      * madness discard replacement. Functions only in exile.
@@ -53,7 +56,7 @@ object Madness {
      * look the card up.
      */
     fun castAbility(cost: ManaCost, payLife: Int = 0): TriggeredAbility = TriggeredAbility(
-        id = AbilityId("madness_cast"),
+        id = CAST_ABILITY_ID,
         trigger = EventPattern.ZoneChangeEvent(
             filter = GameObjectFilter.Any,
             from = Zone.HAND,
