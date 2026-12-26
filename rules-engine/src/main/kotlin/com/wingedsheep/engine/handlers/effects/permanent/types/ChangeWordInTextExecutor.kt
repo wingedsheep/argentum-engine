@@ -6,6 +6,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.model.EntityId
@@ -64,7 +65,10 @@ class ChangeWordInTextExecutor(
             val projected = state.projectedState
             val subtypes = projected.getSubtypes(targetId)
             val keywords = projected.getKeywords(targetId)
-            val words = oracleWords(state.getEntity(targetId)?.get<CardComponent>()?.oracleText)
+            // A face-down object has no text (CR 708.2): its card's words are neither there nor known.
+            val words = oracleWords(
+                state.getEntity(targetId)?.takeUnless { it.has<FaceDownComponent>() }?.get<CardComponent>()?.oracleText
+            )
             val text = com.wingedsheep.engine.state.components.identity.TextChanges.of(state, targetId)
             return buildSet {
                 Subtype.ALL_BASIC_LAND_TYPES.forEach { landType ->

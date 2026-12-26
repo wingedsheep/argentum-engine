@@ -28,6 +28,7 @@ import com.wingedsheep.engine.mechanics.layers.ActiveFloatingEffect
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
 import com.wingedsheep.engine.mechanics.targeting.NumericTargetEquality
 import com.wingedsheep.sdk.scripting.values.CardNumericProperty
+import com.wingedsheep.engine.handlers.effects.permanent.types.ChangeWordInTextExecutor
 import com.wingedsheep.engine.handlers.effects.player.VoteExecutor
 import com.wingedsheep.engine.handlers.effects.stack.ContestedRetargetLogic
 import com.wingedsheep.engine.state.GameState
@@ -246,7 +247,7 @@ class DecisionResponder(
             is OrderTriggersDecision -> TriggerOrderResponse(decision.id, decision.triggers.indices.toList())
             is SplitPilesDecision -> respondSplitPiles(state, decision, playerId)
             is ChooseOptionDecision -> respondOption(state, decision, playerId)
-            is ChooseReplacementDecision -> respondReplacement(decision)
+            is ChooseReplacementDecision -> respondReplacement(state, decision, playerId)
             is BudgetModalDecision -> respondBudgetModal(state, decision, playerId)
             is FlipOntoBattlefieldDecision -> FlipAim.respond(state, decision, playerId)
             is AssignDamageDecision -> respondDamageAssignment(state, decision)
@@ -294,11 +295,37 @@ class DecisionResponder(
     // ── Text-change replacement (Crystal Spray, Artificial Evolution) ────
 
     /**
-     * Picks the pre-selected (on-card) FROM word and a valid same-category replacement. A heuristic
-     * default — text-changing rarely matters to the AI, so this just makes a legal, non-degenerate
-     * choice rather than simulating.
+     * Which word becomes which. A color word or basic land type change (Alter Reality, Glamerdye,
+     * Crystal Spray) simulates every legal replacement of each word the target carries, plus one
+     * that changes a word it doesn't carry, which leaves the target as it is: the best board wins,
+     * so "nonblack" on an opposing Terror becomes "nonwhite" to save a white creature, and our own
+     * protection is never turned away from the opponent's colour for nothing. The first replacement
+     * was the old answer whatever the board, so the spell was judged, and cast, by a random edit.
+     *
+     * A creature-type change (Artificial Evolution) offers hundreds of types a side, too many to
+     * simulate: it keeps the pre-selected word and the first valid replacement.
      */
-    private fun respondReplacement(decision: ChooseReplacementDecision): DecisionResponse {
+    private fun respondReplacement(
+        state: GameState,
+        decision: ChooseReplacementDecision,
+        playerId: EntityId,
+    ): DecisionResponse {
+        val change = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
+            ?.answer as? ChooseReplacementContinuation
+        if (change?.mode == ReplacementMode.WORD) {
+            val carried = ChangeWordInTextExecutor.relevantWords(state, change.targetId)
+            val (onTarget, absent) = decision.fromOptions.indices.partition { decision.fromOptions[it] in carried }
+            val pairs = absent.take(1).flatMap { from -> decision.allowedToByFrom[from].take(1).map { from to it } } +
+                onTarget.flatMap { from -> decision.allowedToByFrom[from].map { from to it } }
+            // The harmless replacement is listed first, so it keeps every tie.
+            if (pairs.isNotEmpty()) {
+                val (from, to) = if (onTarget.isEmpty()) pairs.first() else bestWithTieBreak(pairs, { 0.0 }) { (from, to) ->
+                    val answer = ReplacementChosenResponse(decision.id, from, to)
+                    evaluateResult(state, simulator.simulateDecision(state, answer), playerId)
+                }
+                return ReplacementChosenResponse(decision.id, from, to)
+            }
+        }
         val fromIndex = decision.defaultFromIndex?.takeIf { it in decision.fromOptions.indices } ?: 0
         val allowed = decision.allowedToByFrom.getOrNull(fromIndex)
         val toIndex = allowed?.firstOrNull()
