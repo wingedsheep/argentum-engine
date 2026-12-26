@@ -58,6 +58,38 @@ class CopyDetailsTest : RulesTest({
             }
             repeat(2) { you.activates(stage, opponent.controls(land())); resolve() }
         }
+        fact("a retained activation is copied, hidden by a temporary copy and restored at cleanup") {
+            val original = you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Free
+                    val model = target(TargetFilter.Artifact)
+                    effect = Effects.EachPermanentBecomesCopyOfTarget(
+                        model, affected = EffectTarget.Self, retainActivatingAbility = true
+                    )
+                }
+            })
+            val (plain, other, clone) = List(3) { you.controls(artifact()) }
+            you.activates(original, plain)
+            resolve()
+            you.does(original) { Effects.EachPermanentBecomesCopyOfTarget(it, affected = EffectTarget.SpecificEntity(clone.id)) }
+            you.activates(clone, other)
+            resolve()
+            clone.name shouldBe other.name
+
+            you.does(other) {
+                Effects.EachPermanentBecomesCopyOfTarget(
+                    it, affected = EffectTarget.SpecificEntity(original.id), duration = Duration.EndOfTurn
+                )
+            }
+            original.name shouldBe other.name
+            illegal { you.activates(original, plain) }
+            advanceToNextTurn()
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            original.name shouldBe plain.name
+            you.activates(original, other)
+            resolve()
+            original.name shouldBe other.name
+        }
         rule("707.2", "of a card in a graveyard, or as last known") {
             val card = opponent.hasInGraveyard(dragon)
             for ((read, effect) in listOf(CopySourceRead.CARD to null, CopySourceRead.ANY_ZONE to { t: EffectTarget -> Effects.Exile(t) })) {
