@@ -293,6 +293,25 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Flagbearers', inPlay: 'When an opponent casts a spell or activates an ability that could target a Flagbearer, one of its targets must be a Flagbearer.' },
     ],
   },
+  DST: {
+    tagline: 'Turn a fallen Arcbound Worker into an extra point of damage in the air.',
+    setting: 'Deep inside Mirrodin, Memnarch commands an army of metal creatures. Glissa and her allies descend into the plane to confront him.',
+    gameplay: 'Artifact creatures fit every colour pair. Modular lets you pass their counters on when they die, so a small flier can become your biggest threat mid-combat.',
+    tips: [
+      'Block with Arcbound Worker before attacking with Arcbound Stinger next turn. If the Worker dies, the Stinger can take its counter.',
+      'Save Oxidize for a valuable artifact. Destroying a creature with modular can leave you facing a bigger flier.',
+      'Echoing Ruin destroys every artifact with the same name as its target. Check both sides of the battlefield first.',
+    ],
+    tryIf: 'artifact creatures, Equipment and combat tricks',
+    power: 4, speed: 3, complexity: 4,
+    themes: ['artifacts', 'counters', 'sacrifice'],
+    mechanics: [
+      { name: 'Modular', inPlay: 'A creature with modular enters with +1/+1 counters. When it dies, you may put that many counters, including any it gained later, on a target artifact creature.' },
+      { name: 'Indestructible', inPlay: 'Destruction and lethal damage leave Darksteel Gargoyle in play. You can still bounce it with Echoing Truth.' },
+      { name: 'Affinity', inPlay: 'Each Plains you control cuts one generic mana from the cost of Razor Golem.' },
+      { name: 'Entwine', inPlay: 'Choose one mode on Barbed Lightning or pay extra to hit both a creature and a player.' },
+    ],
+  },
   PCY: {
     tagline: 'Do you spend your last mana or keep it for a Rhystic spell?',
     setting: 'The Keldons invade Jamuraa, where the Kipamu League and the spellshapers of the land stand in their way.',

@@ -546,6 +546,32 @@ object SetArchetypes {
                     "Llanowar Dead supplies black mana and counts as a black permanent. Add Gaea’s Skyfolk and Ana Sanctuary can send a 7/7 flier into combat each turn."),
             )
         ),
+        "DST" to SetSynergies(
+            setCode = "DST",
+            setName = "Darksteel",
+            archetypes = listOf(
+                Archetype("Equipment in the air", listOf(Color.WHITE, Color.BLUE),
+                    "Equip Emissary of Hope with Vulshok Morningstar and race in the air. Tap a blocker with Leonin Bola before attacking."),
+                Archetype("Evasive pressure", listOf(Color.BLUE, Color.BLACK),
+                    "Force a repeat draw with Chittering Rats. Keep Emissary of Despair attacking and use Echoing Decay on a flying blocker."),
+                Archetype("Modular sacrifice", listOf(Color.BLACK, Color.RED),
+                    "Feed Arcbound Worker to Vulshok War Boar. Move the counter onto Dross Golem so it can hit harder through a narrow defense."),
+                Archetype("Break through artifacts", listOf(Color.RED, Color.GREEN),
+                    "Open a path for Vulshok War Boar with Oxidize. Save Barbed Lightning for the creatures that Tel-Jilad Outrider cannot slip past."),
+                Archetype("Protected attackers", listOf(Color.GREEN, Color.WHITE),
+                    "Equip Auriok Glaivemaster and attack alongside Tel-Jilad Outrider. Spread counters with Stand Together after blocks."),
+                Archetype("Steal their gear", listOf(Color.WHITE, Color.BLACK),
+                    "Use Murderous Spoils on an equipped creature, then move the stolen gear onto Grimclaw Bats or Auriok Glaivemaster."),
+                Archetype("Power out artifacts", listOf(Color.BLUE, Color.RED),
+                    "Spend Vedalken Engineer mana on large artifact creatures. Use Krark-Clan Stoker to turn a spare artifact into two more points of Fireball damage."),
+                Archetype("Hold the ground", listOf(Color.BLACK, Color.GREEN),
+                    "Block artifact creatures with Infested Roothold. Use its Insects to buy time for Grimclaw Bats and Essence Drain."),
+                Archetype("Equipment rush", listOf(Color.RED, Color.WHITE),
+                    "Attack early with Auriok Glaivemaster wearing Vulshok Morningstar. Turn a close combat into permanent growth with Test of Faith."),
+                Archetype("Build a trampler", listOf(Color.GREEN, Color.BLUE),
+                    "Cast Arcbound Crusher early with Vedalken Engineer. Follow it with cheap artifacts and keep Echoing Courage ready for combat."),
+            )
+        ),
         "PCY" to SetSynergies(
             setCode = "PCY",
             setName = "Prophecy",

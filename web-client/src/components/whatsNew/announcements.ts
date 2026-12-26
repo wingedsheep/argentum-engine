@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-dst',
+    date: '2026-12-26',
+    kind: 'set',
+    setCode: 'DST',
+    title: 'Darksteel is complete',
+    body:
+      'Draft or play Sealed with all 165 Darksteel cards. Sacrifice Arcbound Worker to Arcbound Ravager, then move the Worker’s counter onto a flying Arcbound Stinger.',
+    tryIf: 'modular, indestructible artifacts and Equipment',
+  },
+  {
     id: 'set-apc',
     date: '2026-12-26',
     kind: 'set',

@@ -56,6 +56,24 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
 
+    "Darksteel has ten colour pairs built around artifacts and their answers" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("dst"))
+        synergies.setName shouldBe "Darksteel"
+        synergies.archetypes.map { it.name to it.colors.toSet() } shouldContainExactly listOf(
+            "Equipment in the air" to setOf(Color.WHITE, Color.BLUE),
+            "Evasive pressure" to setOf(Color.BLUE, Color.BLACK),
+            "Modular sacrifice" to setOf(Color.BLACK, Color.RED),
+            "Break through artifacts" to setOf(Color.RED, Color.GREEN),
+            "Protected attackers" to setOf(Color.GREEN, Color.WHITE),
+            "Steal their gear" to setOf(Color.WHITE, Color.BLACK),
+            "Power out artifacts" to setOf(Color.BLUE, Color.RED),
+            "Hold the ground" to setOf(Color.BLACK, Color.GREEN),
+            "Equipment rush" to setOf(Color.RED, Color.WHITE),
+            "Build a trampler" to setOf(Color.GREEN, Color.BLUE),
+        )
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
     "Visions follows the five allied gold uncommons" {
         val synergies = requireNotNull(SetArchetypes.getForSet("vis"))
 

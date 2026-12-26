@@ -1208,6 +1208,72 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  DST: {
+    setCode: 'DST',
+    setName: 'Darksteel',
+    archetypes: [
+      {
+        name: 'Equipment in the air',
+        colors: ['W', 'U'],
+        keyCard: 'Emissary of Hope',
+        description: 'Equip Emissary of Hope with Vulshok Morningstar and race in the air. Tap a blocker with Leonin Bola before attacking.',
+      },
+      {
+        name: 'Evasive pressure',
+        colors: ['U', 'B'],
+        keyCard: 'Emissary of Despair',
+        description: 'Force a repeat draw with Chittering Rats. Keep Emissary of Despair attacking and use Echoing Decay on a flying blocker.',
+      },
+      {
+        name: 'Modular sacrifice',
+        colors: ['B', 'R'],
+        keyCard: 'Vulshok War Boar',
+        description: 'Feed Arcbound Worker to Vulshok War Boar. Move the counter onto Dross Golem so it can hit harder through a narrow defense.',
+      },
+      {
+        name: 'Break through artifacts',
+        colors: ['R', 'G'],
+        keyCard: 'Oxidize',
+        description: 'Open a path for Vulshok War Boar with Oxidize. Save Barbed Lightning for the creatures that Tel-Jilad Outrider cannot slip past.',
+      },
+      {
+        name: 'Protected attackers',
+        colors: ['G', 'W'],
+        keyCard: 'Stand Together',
+        description: 'Equip Auriok Glaivemaster and attack alongside Tel-Jilad Outrider. Spread counters with Stand Together after blocks.',
+      },
+      {
+        name: 'Steal their gear',
+        colors: ['W', 'B'],
+        keyCard: 'Murderous Spoils',
+        description: 'Use Murderous Spoils on an equipped creature, then move the stolen gear onto Grimclaw Bats or Auriok Glaivemaster.',
+      },
+      {
+        name: 'Power out artifacts',
+        colors: ['U', 'R'],
+        keyCard: 'Fireball',
+        description: 'Spend Vedalken Engineer mana on large artifact creatures. Use Krark-Clan Stoker to turn a spare artifact into two more points of Fireball damage.',
+      },
+      {
+        name: 'Hold the ground',
+        colors: ['B', 'G'],
+        keyCard: 'Infested Roothold',
+        description: 'Block artifact creatures with Infested Roothold. Use its Insects to buy time for Grimclaw Bats and Essence Drain.',
+      },
+      {
+        name: 'Equipment rush',
+        colors: ['R', 'W'],
+        keyCard: 'Test of Faith',
+        description: 'Attack early with Auriok Glaivemaster wearing Vulshok Morningstar. Turn a close combat into permanent growth with Test of Faith.',
+      },
+      {
+        name: 'Build a trampler',
+        colors: ['G', 'U'],
+        keyCard: 'Arcbound Crusher',
+        description: 'Cast Arcbound Crusher early with Vedalken Engineer. Follow it with cheap artifacts and keep Echoing Courage ready for combat.',
+      },
+    ],
+  },
   PCY: {
     setCode: 'PCY',
     setName: 'Prophecy',
