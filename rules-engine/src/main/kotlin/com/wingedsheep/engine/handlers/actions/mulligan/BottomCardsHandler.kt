@@ -30,11 +30,11 @@ class BottomCardsHandler(
         val mullState = state.getEntity(action.playerId)?.get<MulliganStateComponent>()
             ?: return "Player mulligan state not found"
 
-        if (!mullState.hasKept) {
+        if (!mullState.hasKept && !MulliganHandler.needsEarlyBottom(state, action.playerId)) {
             return "You have not kept your hand yet"
         }
 
-        if (action.cardIds.size != mullState.cardsToBottom) {
+        if (action.cardIds.distinct().size != action.cardIds.size || action.cardIds.size != mullState.cardsToBottom) {
             return "Must put exactly ${mullState.cardsToBottom} cards on bottom, got ${action.cardIds.size}"
         }
 

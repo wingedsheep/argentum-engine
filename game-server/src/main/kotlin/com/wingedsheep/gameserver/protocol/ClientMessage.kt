@@ -116,6 +116,10 @@ sealed interface ClientMessage {
     @SerialName("mulligan")
     data object Mulligan : ClientMessage
 
+    @Serializable
+    @SerialName("exileAndRedraw")
+    data object ExileAndRedraw : ClientMessage
+
     /**
      * Choose which cards to put on the bottom of the library after keeping a mulliganed hand.
      * The number of cards must equal the mulligan count (number of mulligans taken).

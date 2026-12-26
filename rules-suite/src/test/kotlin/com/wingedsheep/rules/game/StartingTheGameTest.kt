@@ -41,6 +41,28 @@ class StartingTheGameTest : RulesTest({
             you.hand.size shouldBe 5
             you.library.takeLast(2).toSet() shouldBe setOf(first, second)
         }
+        rule("103.5", "an optional exile and redraw neither shuffles nor changes the mulligan count", openingHands = true) {
+            fun redraw() = submit(TakeMulligan(you.id, exileAndRedraw = true))
+            illegal { redraw() }
+            mulligans(you)
+            val powder = artifact { flags(AbilityFlag.EXILE_HAND_BEFORE_MULLIGAN) }
+            val enabler = you.holds(powder)
+            illegal { redraw() }
+            val bottom = you.hand.first { it != enabler }
+            submit(BottomCards(you.id, listOf(bottom.id)))
+            val oldHand = you.hand.toList()
+            val expected = you.library.take(oldHand.size)
+            redraw()
+            you.exile.toSet() shouldBe oldHand.toSet()
+            you.hand shouldBe expected
+            you.library.last() shouldBe bottom
+            mulligans(you)
+            keeps(you)
+            illegal { redraw() }
+            submit(BottomCards(you.id, you.hand.take(2).map { it.id }))
+            you.hand.size shouldBe 5
+            you.exile.toSet() shouldBe oldHand.toSet()
+        }
         rule("103.5", "a kept hand is final", openingHands = true) {
             keeps(you)
             illegal { mulligans(you) }

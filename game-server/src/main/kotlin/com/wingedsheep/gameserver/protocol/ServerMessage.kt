@@ -323,6 +323,7 @@ sealed interface ServerMessage {
         val hand: List<EntityId>,
         /** How many times this player has mulliganed (0 = first look at opening hand) */
         val mulliganCount: Int,
+        val canExileAndRedraw: Boolean = false,
         /** If keeping, how many cards must be put on bottom */
         val cardsToPutOnBottom: Int,
         /** Card info for display (entity ID -> card info) */
