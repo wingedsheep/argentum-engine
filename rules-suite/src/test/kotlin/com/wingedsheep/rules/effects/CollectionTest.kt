@@ -528,6 +528,25 @@ class CollectionTest : RulesTest({
             you.does(Effects.Pipeline { exile(chooseRandom(2, gather(Zone.GRAVEYARD, filter = Filter.Land))) })
             you.exile.size shouldBe 2
         }
+        fact("one player can choose the same land for two basic land types before destruction") {
+            val island = you.controls(land("Basic Land — Island", name = "Island"))
+            val forest = opponent.controls(land("Basic Land — Forest", name = "Forest"))
+            val dual = opponent.controls(land("Land — Forest Island"))
+            you.does(Effects.Pipeline {
+                val lands = gather(Filter.Land)
+                destroy(chooseOnePerCategory(
+                    lands, Filters.BasicLandTypes, chooser = Player.You, purpose = CategoryPickPurpose.DESTROY
+                ))
+            })
+            repeat(2) {
+                val choice = pending<SelectCardsDecision>()
+                choice.playerId shouldBe you.id
+                choice.prompt.endsWith("to destroy") shouldBe true
+                dual.onBattlefield shouldBe true
+                choose(dual)
+            }
+            listOf(island, forest, dual).map { it.inGraveyard } shouldBe listOf(false, false, true)
+        }
         fact("one of each kind asked for") {
             val lands = listOf("Forest", "Forest", "Island").map { you.controls(land("Basic Land — $it", name = it)) }
             you.does(Effects.Pipeline {
