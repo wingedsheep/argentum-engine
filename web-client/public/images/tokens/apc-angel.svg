@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="600" height="840" viewBox="0 0 600 840">
+  <title>Angel · Black token creature · Flying · 3/3</title>
+  <defs>
+    <radialGradient id="sky" cy=".36" r=".65">
+      <stop stop-color="#fff4c3"/><stop offset=".27" stop-color="#ecc491"/>
+      <stop offset=".55" stop-color="#a16c7e"/><stop offset=".82" stop-color="#453758"/><stop offset="1" stop-color="#171525"/>
+    </radialGradient>
+    <linearGradient id="wing" x2=".45" y2="1">
+      <stop stop-color="#20172e"/><stop offset=".48" stop-color="#463856"/><stop offset=".83" stop-color="#171324"/>
+    </linearGradient>
+    <linearGradient id="gown" x2=".4" y2="1">
+      <stop stop-color="#171421"/><stop offset=".57" stop-color="#21182f"/><stop offset="1" stop-color="#100e19"/>
+    </linearGradient>
+    <g id="half">
+      <path fill="#30233f" d="M272 383Q213 326 173 345T31 124V389Q71 449 136 477L101 458Q142 503 212 516L171 495Q222 543 257 544Z"/>
+      <path fill="url(#wing)" stroke="#a27583" stroke-width="2" d="M275 386Q221 290 165 253T46 97Q39 157 84 221L49 180Q44 233 101 282L51 249Q52 295 119 333L58 309Q75 355 137 377L73 364Q101 405 162 418L115 419Q158 460 219 458L184 469Q215 485 260 477Z"/>
+      <path fill="none" stroke="#c78d89" stroke-width="2" d="M84 221Q147 273 192 292M101 282Q142 313 205 321M119 333Q170 354 206 353M137 377Q175 389 222 388M162 418Q192 423 223 416"/>
+      <path fill="#191627" d="M260 385Q232 320 166 285Q193 327 211 332L171 319Q191 350 235 369L180 353Q191 380 235 403L190 392Q204 422 245 430L225 441L253 454Z"/>
+      <path fill="#171422" d="M33 555L75 536V469L84 446L94 472V507L112 493V534L144 520V488L153 464L164 493V557L218 576V618H33Z"/>
+      <path fill="#ffdea8" d="M81 480h5v22h-5zM151 500h5v27h-5z"/>
+    </g>
+  </defs>
+  <rect width="600" height="840" rx="34" fill="#100e17"/>
+  <rect x="17" y="17" width="566" height="806" rx="24" fill="#282334" stroke="#b3997d" stroke-width="3"/>
+  <rect x="35" y="90" width="530" height="525" fill="url(#sky)"/>
+  <g stroke="#fae4bb" fill="none">
+    <circle cx="300" cy="295" r="141" stroke-width="3"/><circle cx="300" cy="295" r="151"/>
+    <path d="M300 99V445M100 295H500M151 146L449 444M449 146L151 444"/>
+  </g>
+  <circle cx="300" cy="295" r="111" fill="#382c47" stroke="#ffeec2" stroke-width="5"/>
+  <use xlink:href="#half"/><use xlink:href="#half" transform="translate(600 0) scale(-1 1)"/>
+  <ellipse cx="300" cy="253" rx="52" ry="13" stroke="#ffe1a1" stroke-width="5" fill="none"/>
+  <path fill="url(#gown)" stroke="#e8b98d" stroke-width="2" d="M297 271Q269 267 270 311Q258 332 233 328L253 339Q223 349 223 375L172 452L140 459L157 467L181 461L248 403L262 439Q224 527 119 575L186 560L132 611L467 617L392 568L476 584Q377 521 338 439L352 403L419 461L443 467L460 459L428 452L377 375Q377 350 347 339L365 326Q335 330 329 298Q325 266 297 271Z"/>
+  <path d="M265 350L300 388L335 350L300 365Z M262 429L300 444L338 429L300 454Z" fill="#cfac82"/>
+  <path d="M281 460Q254 565 192 611M316 462Q335 557 397 611M300 493V612" fill="none" stroke="#493752" stroke-width="6"/>
+  <path d="M287 303L295 306M313 303L305 306" stroke="#fff6d6" stroke-width="3"/>
+  <rect x="34" y="90" width="532" height="522" fill="none" stroke="#d4b894" stroke-width="5"/>
+  <rect x="34" y="679" width="532" height="124" rx="9" fill="#e2d6c6"/>
+  <rect x="419" y="749" width="145" height="54" rx="12" fill="#100e17" stroke="#d4b894" stroke-width="3"/>
+  <g font-family="DejaVu Serif,serif" font-weight="bold" fill="#f7e6ca">
+    <text x="45" y="70" font-size="40">Angel</text>
+    <text x="45" y="655" font-size="30">Token Creature — Angel</text>
+    <text x="56" y="734" font-size="30" fill="#211927" font-weight="normal">Flying</text>
+    <text x="492" y="788" text-anchor="middle" font-size="34">3/3</text>
+  </g>
+</svg>

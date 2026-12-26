@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-apc',
+    date: '2026-12-26',
+    kind: 'set',
+    setCode: 'APC',
+    title: 'Apocalypse is complete',
+    body:
+      'Enemy colours join forces in the final battle for Dominaria. Start with Gaea’s Skyfolk, add a black permanent and let Ana Sanctuary turn your 2/2 flier into a 7/7.',
+    tryIf: 'enemy-colour pairs, split cards and paying both kicker costs',
+  },
+  {
     id: 'set-csp',
     date: '2026-12-26',
     kind: 'set',
