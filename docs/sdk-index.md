@@ -2140,6 +2140,7 @@ Families:
 - `ReduceEquipCost(amount: Int, targetFilter: GameObjectFilter?, onlyOwnEquip: Boolean, onlyOtherEquip: Boolean)` — The controller's equip abilities cost amount generic mana less to activate (Éowyn, Lady of Rohan: "Equip abilities you activate cost {1} less to activate").
 - `RemoveCardType(cardType: String, filter: GroupFilter)` — Removes a card type (e.g., "CREATURE") from the target permanent.
 - `RemoveKeywordStatic(keyword: String, filter: GroupFilter, cantHaveOrGain: Boolean)` — Removes a keyword from the affected permanents (continuous static ability).
+- `ReplaceColoredMana(color: Color)` — Spells and abilities you control add color mana in place of colored mana, even for another recipient.
 - `ReplaceLandManaColor(filter: GameObjectFilter, produces: ManaSymbol?, replaces: Color?, coloredOnly: Boolean, singleMana: Boolean)` — Lands matching filter produce other mana instead of their normal mana — a replacement on the land's mana ability's output (the land still taps as a mana ability).
 - `ReplaceUntapWithCounterRemoval(counterType: CounterType)` — Replaces this permanent's normal untap with removing all counters of one kind (CR 614).
 - `RestrictCardsDrawnPerTurn(affected: Player, maxPerTurn: Int)` — A per-turn cap on how many cards a player can draw (CR 121.2b): "Each opponent can't draw more than one card each turn." (Narset, Parter of Veils; Leovold, Emissary of Trest), "Each player can't dr…

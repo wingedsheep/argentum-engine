@@ -922,6 +922,70 @@ class ManaProductionTest : RulesTest({
         }
     }
 
+    section("Replacing colored mana from spells and abilities") {
+        val convert = Effects.GrantStaticAbility(ReplaceColoredMana(Color.WHITE), EffectTarget.Controller)
+        fact("a printed replacement applies while its permanent has the ability") {
+            you.controls(static(ReplaceColoredMana(Color.BLUE)))
+            you.does(Effects.AddMana(Color.GREEN))
+            you.pool.blue shouldBe 1
+        }
+        fact("only newly produced colored mana changes, including abilities without a tap cost") {
+            you.addMana("{R}")
+            you.does(convert)
+            you.does(Effects.AddMana(Color.GREEN, 2) then Effects.AddColorlessMana(1))
+            you.activates(you.controls(land("Basic Land — Forest")))
+            you.activates(you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Free
+                    manaAbility = true
+                    effect = Effects.AddMana(Color.BLUE)
+                }
+            }))
+            you.pool.red shouldBe 1
+            you.pool.white shouldBe 4
+            you.pool.colorless shouldBe 1
+            opponent.does(Effects.AddMana(Color.GREEN))
+            opponent.pool.green shouldBe 1
+            advanceToNextTurn()
+            you.does(Effects.AddMana(Color.GREEN))
+            you.pool.green shouldBe 1
+        }
+        fact("the spell controller determines replacement even when someone else gets the mana") {
+            you.does(convert)
+            you.does(opponent) { recipient ->
+                Effects.AddManaOfChoice(ManaColorSet.Specific(setOf(Color.RED)), recipient = recipient)
+            }
+            opponent.pool.white shouldBe 1
+        }
+        fact("the amount can depend on the chosen color before the output changes") {
+            you.controls(creature(1, 1, cost = "{G}{G}"))
+            you.does(convert)
+            you.does(Effects.AddAnyColorMana(DynamicAmounts.devotionToChosenColor()))
+            chooseColor(Color.GREEN)
+            you.pool.white shouldBe 2
+        }
+        fact("automatic payment can use converted sources of different kinds") {
+            you.controls(land("Basic Land — Forest"))
+            you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Tap
+                    manaAbility = true
+                    effect = Effects.AddMana(Color.BLUE, 2)
+                }
+            })
+            you.does(convert)
+            you.resolves(spell(gainLife(), "{W}{W}{W}"), paying = "") { copy(paymentStrategy = PaymentStrategy.AutoPay) }
+            you.life shouldBe 21
+        }
+        fact("a separate spending permission lets converted mana pay another color") {
+            you.does(convert then Effects.GrantStaticAbility(SpendManaAsColor(Color.WHITE, null), EffectTarget.Controller))
+            you.does(Effects.AddMana(Color.BLACK))
+            you.resolves(spell(gainLife(), "{U}"), paying = "")
+            you.floatingMana shouldBe 0
+            you.life shouldBe 21
+        }
+    }
+
     section("Spent as though it were something else") {
         rule("609.4b", "mana as any color, but {C} still needs colorless") {
             you.controls(static(SpendAnyManaTypeForSpells(Filter.Creature, asThoughAnyColor = true)))

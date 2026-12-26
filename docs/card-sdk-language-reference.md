@@ -14936,6 +14936,10 @@ staticAbility {
   `sourceFilter = GameObjectFilter.ChosenBySource`, `abilities = CopiedAbilities.NON_LOYALTY`,
   `spendAsThoughAnyColor = true`; Nicol Bolas, Dragon-God — `sourceFilter = GameObjectFilter.Planeswalker`,
   `abilities = CopiedAbilities.LOYALTY`.)
+- `ReplaceColoredMana(color)` changes the colored mana produced by your spells and abilities,
+  even when another player receives it. Colorless mana and mana already in a pool stay unchanged.
+  **False Dawn** grants the controller this rule and `SpendManaAsColor(Color.WHITE, null)`
+  until end of turn.
 - `SpendManaAsColor(fromColor, toColor, players = Player.You, otherManaOnlyAsColorless = false)` — the controller may spend mana of one color as though it were
   another for **any** mana payment (Sunglasses of Urza: `WHITE` → `RED`). `fromColor = null` is "mana" of every
   type — each color **and colorless** — and `toColor = null` is "mana of any color", so

@@ -857,6 +857,7 @@ class StaticAbilityHandler(
             // and a ConditionalStaticAbility gate is honored by projection itself.
             // Read by the untap step (BeginningPhaseManager) from each permanent's projected statics,
             // so a printed one and one granted by GrantStaticAbility (Urban Burgeoning) both count.
+            is com.wingedsheep.sdk.scripting.ReplaceColoredMana,
             is SacrificePerManaSymbol,
             is ReplaceUntapWithCounterRemoval,
             is UntapSelfDuringOtherUntapSteps -> ContinuousEffectData(
