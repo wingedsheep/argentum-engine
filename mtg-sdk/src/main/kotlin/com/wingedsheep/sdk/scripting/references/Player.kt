@@ -493,7 +493,7 @@ sealed interface Player {
         val entity: EffectTarget.SingleEntity = EffectTarget.ContextTarget(0),
     ) : Player {
         override val description: String
-            get() = if (entity == EffectTarget.TriggeringEntity) "that creature's owner" else "its owner"
+            get() = if (entity == EffectTarget.TriggeringEntity) "$targetDescription's owner" else "its owner"
     }
 
     /**

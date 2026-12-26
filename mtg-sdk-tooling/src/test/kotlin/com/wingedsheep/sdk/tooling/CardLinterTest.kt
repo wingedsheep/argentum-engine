@@ -377,6 +377,18 @@ class CardLinterTest : DescribeSpec({
         }
 
 
+        it("allows a spell with no kicker to check another spell's kicker") {
+            val counter = card("Kicker check") {
+                manaCost = "{U}"
+                typeLine = "Instant"
+                spell {
+                    val spell = target(TargetFilter.SpellOnStack)
+                    effect = Effects.If(CastChoiceMade(ChoiceSlot.KICKED, spell), Effects.CounterSpell())
+                }
+            }
+            CardLinter.lint(counter).shouldBeEmpty()
+        }
+
         it("flags a slot read with no declaration") {
             val card = instant(
                 "Unkicked",

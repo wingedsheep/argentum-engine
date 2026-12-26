@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-pls',
+    date: '2026-12-26',
+    kind: 'set',
+    setCode: 'PLS',
+    title: 'Planeshift is complete',
+    body:
+      'As Rath crashes into Dominaria, put all three colours of a Lair to work. Pay both kicker costs on Thornscape Battlemage, return it to your hand with Horned Kavu and do it again.',
+    tryIf: 'three-colour Charms and replaying your best creatures',
+  },
+  {
     id: 'set-csp',
     date: '2026-12-26',
     kind: 'set',

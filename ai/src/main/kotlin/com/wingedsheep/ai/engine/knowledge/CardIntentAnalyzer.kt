@@ -2467,6 +2467,10 @@ object CardIntentAnalyzer {
         requirements: List<TargetRequirement>,
     ): Set<IntentTag> = buildSet {
         addAll(markerCounterTags(source, leaves, requirements))
+        // A land that buys back its own tap for mana (Forsaken City).
+        if (source?.isLand == true && source.script.activatedAbilities.any { it.isManaAbility } &&
+            leaves.any { it is TapUntapEffect && !it.tap && it.target == EffectTarget.Self }
+        ) add(IntentTag.RAMP)
         if (TargetPolarityAnalyzer.flashbackTutorSlot(leaves, requirements) != null) add(IntentTag.TUTOR)
         // The upkeep choice determines which permanents escape the source's normal untap cap.
         if (EffectWalker.untapSelection(leaves)?.chooser == Chooser.TriggeringPlayer &&
@@ -3496,7 +3500,9 @@ object CardIntentAnalyzer {
         // An upkeep or end-step discard can also name the active player directly.
         Player.ActivePlayer, Player.TargetPlayer, Player.EachTargetedPlayer, Player.TriggeringPlayer,
         is Player.ContextPlayer, is Player.BoundVariable -> !draws
-        is Player.OwnerOf -> player.entity is EffectTarget.ContextTarget && !draws
+        // Warped Devotion names the owner of the permanent that triggered it.
+        is Player.OwnerOf -> !draws && (player.entity is EffectTarget.ContextTarget ||
+            player.entity == EffectTarget.TriggeringEntity)
         else -> false
     }
 
@@ -5199,6 +5205,12 @@ object CardIntentAnalyzer {
             else -> emptySet()
         }
 
+        // A secret bid charges each bidder in their own context, including opponents.
+        is SecretChoiceEffect -> {
+            val loss = (effect.choice as? SecretChoice.Number)?.eachEffect as? LoseLifeEffect
+            if (Player.Each in effect.participants && loss?.target == EffectTarget.Controller)
+                setOf(IntentTag.DAMAGE_TO_PLAYERS) else emptySet()
+        }
         is EachPlayerDiscardsOrLoseLifeEffect -> setOf(IntentTag.DISCARD)
         is ReturnSameNamedFromGraveyardEffect -> setOf(IntentTag.RECURSION)
         // "Return this card to the battlefield (transformed) attached to target opponent" (Accursed

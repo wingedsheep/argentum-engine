@@ -282,6 +282,7 @@ class CreateDelayedTriggerExecutor(
             stopCost = stopPayerId?.let { effect.stopCost?.cost },
             stopPayerId = stopPayerId,
             stopPayerObject = stopPayerObject,
+            interveningIf = effect.interveningIf,
             carriedCollections = effect.carryCollections.associateWith { name ->
                 (context.pipeline.storedCollections[name] ?: emptyList()).map { id ->
                     CapturedObjectBinding(id, state.objectRef(id))

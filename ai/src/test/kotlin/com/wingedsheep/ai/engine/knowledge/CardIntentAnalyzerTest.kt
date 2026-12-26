@@ -41,6 +41,25 @@ class CardIntentAnalyzerTest : ScenarioTestBase() {
     )
 
     init {
+        test("secret life bids hurt opponents and a bounced permanent can cost its owner a card") {
+            intentOf("Goblin Game").tags shouldContain IntentTag.DAMAGE_TO_PLAYERS
+            intentOf("Warped Devotion").tags shouldContain IntentTag.DISCARD
+        }
+
+        test("revealing a random card harms the opponent regardless of who receives the payoff") {
+            for (name in listOf("Planeswalker's Favor", "Planeswalker's Mirth", "Planeswalker's Scorn")) {
+                val card = cardRegistry.requireCard(name)
+                TargetPolarityAnalyzer.forAbility(card, card.script.activatedAbilities.single()).first() shouldBe
+                    TargetPolarity.HARMFUL
+            }
+        }
+
+        test("the source of protection colors is a reference") {
+            val card = cardRegistry.requireCard("Samite Elder")
+            TargetPolarityAnalyzer.forAbility(card, card.script.activatedAbilities.single()) shouldBe
+                listOf(TargetPolarity.FLEXIBLE)
+        }
+
         test("a controller's payment can reduce damage or spare a target without reversing its polarity") {
             for (name in listOf("Excise", "Rhystic Lightning")) {
                 TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard(name)) shouldBe listOf(TargetPolarity.HARMFUL)

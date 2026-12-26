@@ -196,6 +196,34 @@ class ObjectEffectsTest : RulesTest({
             you.does(Effects.ForEachInGroup(Group(Filter.Creature), Effects.Move(EffectTarget.IterationEntity, Zone.GRAVEYARD, byDestruction = true), noRegenerate = true))
             second.inGraveyard shouldBe true
         }
+        fact("each controller gets tokens for the creatures they controlled that were actually destroyed") {
+            val stolen = opponent.controls(creature(2, 2))
+            you.does(stolen) { Effects.GainControl(it) }
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Elf")))
+            val troll = opponent.controls(creature(3, 3))
+            opponent.does(troll) { Effects.Regenerate(it) }
+            val survivor = opponent.controls(creature(4, 4, Keyword.INDESTRUCTIBLE))
+
+            you.does(Effects.Pipeline {
+                val all = gather(Filter.Creature)
+                val controllers = captureControllers(all)
+                val dead = moveTracked(
+                    all, CardDestination.ToZone(Zone.GRAVEYARD),
+                    moveType = MoveType.Destroy, noRegenerate = true
+                )
+                forEachCaptured(dead, all, controllers) { count ->
+                    run(Effects.CreateToken(
+                        count = count.amount, power = 1, toughness = 1,
+                        creatureTypes = setOf("Spirit"), controller = EffectTarget.Controller
+                    ))
+                }
+            })
+
+            opponent.graveyard shouldContainAll listOf(stolen, troll)
+            survivor.onBattlefield shouldBe true
+            you.tokens.map { it.subtypes } shouldBe List(2) { setOf("Spirit") }
+            opponent.tokens.single().subtypes shouldBe setOf("Spirit")
+        }
         rule("702.12b", "all at once, so whoever makes the rest indestructible still does as it dies") {
             val captain = you.controls(creature(2, 2) { staticAbility { ability = GrantKeyword(Keyword.INDESTRUCTIBLE, Group(Filter.Creature.youControl()).other()) } })
             val (before, after) = List(2) { you.controls(creature(1, 1)) }

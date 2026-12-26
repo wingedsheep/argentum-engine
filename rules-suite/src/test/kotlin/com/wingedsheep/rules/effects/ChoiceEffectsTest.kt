@@ -49,6 +49,23 @@ class ChoiceEffectsTest : RulesTest({
     }
 
     section("Votes, contests and secrets") {
+        fact("the owner of a returned permanent chooses their own discard") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.a(Filter.Permanent).leaves(to = Zone.HAND)
+                    val owner = Player.OwnerOf("that permanent", EffectTarget.TriggeringEntity)
+                    effect = Effects.Discard(1, EffectTarget.PlayerRef(owner))
+                }
+            })
+            val returned = opponent.controls(creature(2, 2))
+            val other = opponent.holds(land())
+            you.does(returned) { Effects.ReturnToHand(it) }
+            resolve()
+            decision!!.playerId shouldBe opponent.id
+            choose(other)
+            other.inGraveyard shouldBe true
+            returned.zone shouldBe Zone.HAND
+        }
         rule("701.38a", "each player votes in turn order, starting with you", players = 3) {
             val held = you.hand.size
             you.does(Effects.Pipeline {
@@ -73,6 +90,18 @@ class ChoiceEffectsTest : RulesTest({
             chooseNumber(3)
             chooseNumber(5)
             listOf(you.life, opponent.life) shouldBe listOf(20, 15)
+        }
+        for (other in listOf(3, 5)) fact("each number applies before halving all tied minima, bids 3 and $other") {
+            you.does(Effects.SecretNumbers(
+                minValue = 1,
+                eachEffect = Effects.LoseLife(Amount.XValue, EffectTarget.Controller),
+                lowestEffect = Effects.LoseHalfLife()
+            ))
+            chooseNumber(3)
+            you.life shouldBe 20
+            chooseNumber(other)
+            you.life shouldBe 8
+            opponent.life shouldBe if (other == 3) 8 else 15
         }
         fact("objects chosen secretly, and the most chosen one suffers") {
             val (bear, other) = List(2) { opponent.controls(creature(1, 1)) }

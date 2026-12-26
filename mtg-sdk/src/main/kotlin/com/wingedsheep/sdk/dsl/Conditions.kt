@@ -1439,6 +1439,10 @@ object Conditions {
     fun CastChoiceMade(slot: com.wingedsheep.sdk.scripting.ChoiceSlot): ConditionInterface =
         CastChoiceMadeCondition(slot)
 
+    /** Test a spell's announced cost at resolution without restricting which spells may be targeted. */
+    fun CastChoiceMade(slot: com.wingedsheep.sdk.scripting.ChoiceSlot, spell: EffectTarget.SingleEntity): ConditionInterface =
+        CastChoiceMadeCondition(slot, spell)
+
     /**
      * If the value locked in for [slot] equals [value] (text compare; color uses the enum name).
      * The generic slot reader, e.g. `CastChoiceIs(ChoiceSlot.MODE, "Khans")`.

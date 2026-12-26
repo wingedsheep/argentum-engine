@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.mode
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.ModalEffect
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
@@ -27,9 +28,9 @@ val HullBreach = card("Hull Breach") {
                 effect = Effects.Destroy(enchantment)
             },
             mode("Destroy target artifact and target enchantment") {
-                val artifact = target(TargetFilter.Artifact)
-                val enchantment = target(TargetFilter.Enchantment)
-                effect = Effects.Destroy(artifact) then Effects.Destroy(enchantment)
+                target(TargetFilter.Artifact)
+                target(TargetFilter.Enchantment)
+                effect = Effects.Pipeline { destroy(gather(CardSource.ChosenTargets)) }
             }
         )
     }

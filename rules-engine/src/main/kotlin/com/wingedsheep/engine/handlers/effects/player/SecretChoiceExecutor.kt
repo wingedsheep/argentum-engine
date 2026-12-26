@@ -197,6 +197,7 @@ object SecretChoiceLogic {
                     }
                     val lowest = eligible.values.min()
                     val groups = listOfNotNull(
+                        choice.eachEffect?.let { it to eligible },
                         choice.highestEffect?.let { it to eligible.filterValues { n -> n == highest } },
                         choice.lowestEffect?.let { it to eligible.filterValues { n -> n == lowest } },
                         choice.tiedEffect?.takeIf { highest == lowest }?.let { it to eligible },

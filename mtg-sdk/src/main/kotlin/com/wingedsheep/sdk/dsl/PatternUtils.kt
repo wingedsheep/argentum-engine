@@ -62,7 +62,7 @@ internal fun effectTargetToChooser(target: EffectTarget): Chooser = when (target
         // the controller or an opponent. The discarding player chooses from their own hand, so
         // derive the chooser from the gathered cards rather than the spell's controller.
         is Player.OwnerOf -> when (target.player.entity) {
-            is EffectTarget.ContextTarget, in ATTACHMENT_HOSTS -> Chooser.ControllerOfSelection
+            is EffectTarget.ContextTarget, EffectTarget.TriggeringEntity, in ATTACHMENT_HOSTS -> Chooser.ControllerOfSelection
             else -> Chooser.Controller
         }
         // "Defending player discards three cards" (Mindstab Thrull): the discard is the defending

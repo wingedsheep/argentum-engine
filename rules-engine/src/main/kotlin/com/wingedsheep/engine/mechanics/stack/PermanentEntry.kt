@@ -1265,7 +1265,8 @@ internal class PermanentEntry(
             val (ownState, ownEvents) = EntersWithReplacements.applyFromDefinition(
                 newState, entityId, cardDef, controllerId, xValue, totalManaSpent,
                 predicateEvaluator = conditionEvaluator.predicates,
-                grantedReplacements = grantedReplacements
+                grantedReplacements = grantedReplacements,
+                discardedAsCostCards = enteringSpell?.discardedAsCostCards.orEmpty()
             )
             newState = ownState
             events.addAll(ownEvents)

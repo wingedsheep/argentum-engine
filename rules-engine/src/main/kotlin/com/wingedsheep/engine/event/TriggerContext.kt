@@ -942,6 +942,23 @@ internal fun com.wingedsheep.engine.handlers.EffectContext.withoutDepartedCaptur
     return copy(pipeline = pipeline.copy(storedCollections = pipeline.storedCollections + (key to captured - departed)))
 }
 
+/**
+ * The context a delayed trigger's intervening "if" is rechecked in: its carried collections without
+ * the objects that changed zones after it triggered. Only the check narrows them; the effect still
+ * resolves with everything it named, and handles departed objects itself.
+ */
+internal fun com.wingedsheep.engine.handlers.EffectContext.withoutDepartedCarries(
+    state: com.wingedsheep.engine.state.GameState,
+    carried: com.wingedsheep.engine.handlers.PipelineState?,
+): com.wingedsheep.engine.handlers.EffectContext {
+    val departed = carried?.carriedObjects.orEmpty()
+        .filterNot { objectReferences.isCurrent(it, state) }.mapTo(HashSet()) { it.entityId }
+    if (carried == null || departed.isEmpty()) return this
+    return copy(pipeline = pipeline.copy(storedCollections = pipeline.storedCollections.mapValues { (name, ids) ->
+        if (name in carried.storedCollections) ids - departed else ids
+    }))
+}
+
 /** Carries [departed] onto the triggering attachment's own snapshot when that was its last host. */
 internal fun TriggerContext.withHostDeparture(
     departed: com.wingedsheep.engine.state.components.stack.EntitySnapshot,

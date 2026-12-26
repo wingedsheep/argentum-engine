@@ -415,6 +415,30 @@ class CollectionTest : RulesTest({
     }
 
     section("Choosing") {
+        fact("comparing a target with an object chosen during resolution uses both projected colors") {
+            val gold = opponent.controls(creature(2, 2, cost = "{G}{W}"))
+            val white = you.controls(creature(1, 1, cost = "{W}"))
+            val blue = you.controls(creature(1, 1, cost = "{U}"))
+            val compare = instant {
+                val subject = target(TargetFilter.Creature)
+                effect = Effects.Pipeline {
+                    val selected = chooseExactly(1, gather(Filter.Creature.youControl()), useTargetingUI = true)
+                    ifThen(Conditions.TargetMatchesFilter(Filter.Any.sharingColorWith(selected.asTarget), subject)) {
+                        run(gainLife())
+                    }
+                }
+            }
+            you.resolves(compare, gold)
+            choose(white)
+            you.life shouldBe 21
+            you.does(gold) { Effects.ChangeColor(it, setOf(Color.BLUE)) }
+            you.resolves(compare, gold)
+            choose(white)
+            you.life shouldBe 21
+            you.resolves(compare, gold)
+            choose(blue)
+            you.life shouldBe 22
+        }
         fact("any number, none included") {
             val cards = List(3) { you.hasInGraveyard(land()) }
             you.does(Effects.Pipeline { exile(chooseAnyNumber(gather(Zone.GRAVEYARD, filter = Filter.Land))) })
@@ -794,6 +818,20 @@ class CollectionTest : RulesTest({
             val gold = you.controls(creature(1, 1, cost = "{G}{W}"))
             you.does(gold) { Effects.ForEachColorOf(it as EffectTarget.SingleEntity, gainLife()) }
             you.life shouldBe 22
+        }
+        fact("each color survives a nested group iteration and is fixed when protection is granted") {
+            val gold = you.controls(creature(1, 1, cost = "{G}{W}"))
+            val bear = you.controls(creature(2, 2))
+            you.does(gold) {
+                Effects.ForEachColorOf(it as EffectTarget.SingleEntity, Effects.ForEachInGroup(
+                    Group.AllCreaturesYouControl,
+                    Effects.GrantProtectionFromChosenColor(EffectTarget.IterationEntity)
+                ))
+            }
+            you.does(gold) { Effects.ChangeColor(it, setOf(Color.BLUE)) }
+            illegal { you.casts(damageSpell(1, "{G}"), bear) }
+            illegal { you.casts(damageSpell(1, "{W}"), bear) }
+            you.casts(damageSpell(1, "{U}"), bear)
         }
         rule("708.2", "color of a spell, which has none while it is face down") {
             you.controls(enchantment { triggeredAbility {

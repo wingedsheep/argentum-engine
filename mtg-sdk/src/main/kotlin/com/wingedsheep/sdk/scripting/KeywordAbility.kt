@@ -1992,6 +1992,10 @@ sealed interface KeywordAbility {
         fun kicker(additionalCost: AdditionalCost): KeywordAbility =
             OptionalAdditionalCost(additionalCost = additionalCost)
 
+        /** A single kicker whose payment includes both mana and a non-mana cost. */
+        fun kicker(cost: String, additionalCost: AdditionalCost): KeywordAbility =
+            OptionalAdditionalCost(manaCost = ManaCost.parse(cost), additionalCost = additionalCost)
+
         /**
          * Create an unnamed optional additional cost — "As an additional cost to cast this spell,
          * you may [additionalCost]" (Voltage Surge: "you may sacrifice an artifact"). Rides the

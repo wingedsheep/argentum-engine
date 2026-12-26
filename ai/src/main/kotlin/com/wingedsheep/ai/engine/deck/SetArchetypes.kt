@@ -955,6 +955,32 @@ object SetArchetypes {
                     "Mutants make Mutagen tokens that you sacrifice to put +1/+1 counters on your creatures, while Lessons from Life keeps the land drops coming. A ramp-and-counters midrange deck that wins with big tramplers."),
             )
         ),
+        "PLS" to SetSynergies(
+            setCode = "PLS",
+            setName = "Planeshift",
+            archetypes = listOf(
+                Archetype("Returning Fliers", listOf(Color.WHITE, Color.BLUE),
+                    "Return Hunting Drake with Sawtooth Loon and put spare lands on the bottom of your library. Replay the Drake to send a red or green blocker back to the top of its owner’s library."),
+                Archetype("Empty Hands", listOf(Color.BLUE, Color.BLACK),
+                    "Cast Marsh Crocodile as your last card. Let each player discard before you return a creature to your hand, then replay it next turn."),
+                Archetype("Land Pressure", listOf(Color.BLACK, Color.RED),
+                    "Attack with Lava Zombie while Terminate clears blockers. Once you have the lead, cast Razing Snidd to take a land from each player and return a cheap Familiar."),
+                Archetype("Kavu Assault", listOf(Color.RED, Color.GREEN),
+                    "Start with Thornscape Familiar to bring out Sparkcaster early. Later, return Flametongue Kavu with Horned Kavu and replay it to clear another blocker."),
+                Archetype("Ambush and Rescue", listOf(Color.GREEN, Color.WHITE),
+                    "Flash in Fleetfoot Panther to rescue a creature targeted by removal. Keep green and white mana open for Gerrard’s Command to turn an attacker into a surprise blocker."),
+                Archetype("Protected Fliers", listOf(Color.WHITE, Color.BLUE, Color.BLACK),
+                    "Attack with Silver Drake while Samite Pilgrim protects your creatures. Hold Dromar’s Charm to counter a threat or shrink a blocker."),
+                Archetype("Bounce and Discard", listOf(Color.BLUE, Color.BLACK, Color.RED),
+                    "With Warped Devotion in play, return an opposing permanent with Crosis’s Charm to force a discard. Kick Rushing River to do it twice."),
+                Archetype("Battlemage Recovery", listOf(Color.BLACK, Color.RED, Color.GREEN),
+                    "Trade a kicked Thornscape Battlemage in combat. Use Darigaaz’s Charm to bring it back for a second shot or deal the last three damage directly."),
+                Archetype("Saproling Reinforcements", listOf(Color.RED, Color.GREEN, Color.WHITE),
+                    "Make three Saprolings with Rith’s Charm before blockers. Sacrifice a survivor to kick Primal Growth and find the colours for both of Thornscape Battlemage’s kickers."),
+                Archetype("Domain and Draw", listOf(Color.GREEN, Color.WHITE, Color.BLUE),
+                    "Fetch different basics with Primal Growth to draw more cards with Allied Strategies. Keep Treva’s Charm ready to exile the largest attacker."),
+            )
+        ),
         "INV" to SetSynergies(
             setCode = "INV",
             setName = "Invasion",
