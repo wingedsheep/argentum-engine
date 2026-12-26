@@ -7,7 +7,7 @@ import com.wingedsheep.engine.core.DeclareBlockers
 import com.wingedsheep.engine.legalactions.LegalActionEnumerator
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
-import com.wingedsheep.mtg.sets.definitions.ons.cards.TauntingElf
+import com.wingedsheep.mtg.sets.definitions.uds.cards.TauntingElf
 import com.wingedsheep.mtg.sets.definitions.xln.cards.SpikeTailedCeratops
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.Deck

@@ -364,6 +364,7 @@ val engineSerializersModule = SerializersModule {
         subclass(AnyPlayerMayPayContinuation::class)
         subclass(UntapChoiceContinuation::class)
         subclass(UntapStepSkipChoiceContinuation::class)
+        subclass(UntapTypeContinuation::class)
         subclass(ReturnFromGraveyardContinuation::class)
         subclass(PayOrSufferManaSelectionContinuation::class)
         subclass(ChooseDoorContinuation::class)

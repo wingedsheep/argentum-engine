@@ -40,6 +40,16 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     tryIf: 'Rhystic spells, Avatars and land sacrifices',
   },
   {
+    id: 'set-uds',
+    date: '2026-12-25',
+    kind: 'set',
+    setCode: 'UDS',
+    title: 'Urza’s Destiny is complete',
+    body:
+      "Reveal a hand of red cards to Cinder Seer, turn Goblins into removal with Attrition, or steal a creature with Treachery. All 143 cards are available for draft and sealed play.",
+    tryIf: 'Seers, growing Auras and sacrifice tricks',
+  },
+  {
     id: 'set-jud',
     date: '2026-12-25',
     kind: 'set',
