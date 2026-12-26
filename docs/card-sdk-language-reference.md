@@ -13350,7 +13350,8 @@ staticAbility {
   effect that re-resolves its own affected set per layer (so the set can drift between layers) and drops its later-layer
   parts if the source loses the ability in Layer 6. Bundling them tags the parts as one group so the engine locks the
   affected-object set once (when the effect first starts to apply) and keeps applying every layer to that same set, even
-  if the ability is removed mid-sequence. Abilities granted by an effect that begins before Layer 6 (it changes a type or
+  if the ability is removed mid-sequence. Parts with different filters each keep their own set — Angelic Field Marshal:
+  "this creature gets +2/+2 and creatures you control have vigilance". Abilities granted by an effect that begins before Layer 6 (it changes a type or
   a color) are lost to a newer "loses all abilities" and kept after an older one, even on the source itself. An activated
   ability among the parts is written `GrantStaticAbility(GrantActivatedAbility(ability, GroupFilter.source()), group)`: a
   bare `GrantActivatedAbility` inside a composite is never offered (`CardLinter.UnreadAbilityGrantInComposite` fails the

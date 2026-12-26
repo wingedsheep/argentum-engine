@@ -61,8 +61,8 @@ data class ContinuousEffectData(
      * Non-null and shared across every [ContinuousEffectData] a single static ability lowers to
      * when that ability touches more than one layer (e.g. an animate/transform ability, or a
      * [com.wingedsheep.sdk.scripting.CompositeStaticAbility]). Effects sharing a groupId (within
-     * one source permanent) resolve their affected-object set once — when the group first starts
-     * to apply — and reuse it in every later layer, and keep applying even if the source loses the
+     * one source permanent) and an [affectsFilter] resolve their affected-object set once — when it
+     * first starts to apply — and reuse it in every later layer, and all of them keep applying even if the source loses the
      * generating ability in Layer 6. Null for single-layer abilities, which need no grouping.
      */
     val groupId: String? = null
@@ -227,8 +227,9 @@ data class ContinuousEffect(
     /**
      * See [ContinuousEffectData.groupId]. Identifies the single multi-layer static ability this
      * effect belongs to (CR 613.6); shared across the group's per-layer effects from one source.
-     * The lock key is `(sourceId, groupId)`, so the same groupId string on two different source
-     * permanents stays independent. Null for single-layer and floating effects.
+     * The lock key is `(sourceId, groupId, affectsFilter)` ([AffectedGroup]), so the same groupId
+     * string on two different source permanents stays independent, and so do two parts that name
+     * different objects. Null for single-layer and floating effects.
      */
     val groupId: String? = null,
     /**

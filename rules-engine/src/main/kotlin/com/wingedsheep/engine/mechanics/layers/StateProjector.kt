@@ -117,19 +117,16 @@ class StateProjector {
         // Sort effects by layer and dependency
         val sortedEffects = effectSorter.sortByLayerAndDependency(effects)
 
-        // CR 613.6 group locking. A single multi-layer static ability lowers to several effects
-        // that share a groupId (within one source permanent). Such an effect must affect the *same
-        // set of objects* in every layer it applies in, with that set locked in when it first
-        // starts to apply. [lockAffected] records the affected set the first time a group is
-        // resolved (bands run in ascending layer order, so that's the group's earliest layer) and
-        // returns that frozen set for every later layer, ignoring per-layer re-resolution. Keyed by
-        // (sourceId, groupId) so the same groupId on two permanents never merges. A no-op (returns
-        // the freshly-resolved set) for ungrouped single-layer effects.
-        val lockedGroups = HashMap<Pair<EntityId, String>, Set<EntityId>>()
-        fun lockAffected(effect: ContinuousEffect, resolved: Set<EntityId>): Set<EntityId> {
-            val groupId = effect.groupId ?: return resolved
-            return lockedGroups.getOrPut(effect.sourceId to groupId) { resolved }
-        }
+        // CR 613.6 locking. A single multi-layer static ability lowers to several effects that share
+        // a groupId (within one source permanent). Such an effect must affect the *same set of
+        // objects* in every layer it applies in, with that set locked in when it first starts to
+        // apply. [AffectedSets] records a set the first time it is resolved (bands run in ascending
+        // layer order, so that's its earliest layer) and returns it for every later layer, ignoring
+        // per-layer re-resolution. Parts that name different objects ("this creature gets +2/+2 and
+        // creatures you control have vigilance") each have their own set. A no-op (returns the
+        // freshly-resolved set) for ungrouped single-layer effects.
+        val affectedSets = AffectedSets()
+        val lockAffected = affectedSets::lock
 
         // Which groups started applying before Layer 6. Those keep applying their later parts "even
         // if the ability generating the effect is removed during this process" (CR 613.6), so the
@@ -173,7 +170,7 @@ class StateProjector {
             effectApplicator.applyEffect(
                 effect.copy(affectedEntities = lockAffected(effect, effect.affectedEntities)), state, projectedValues)
         }
-        typeLayerPass.apply(nonControlNonPTEffects.filter { it.layer == Layer.TYPE }, state, projectedValues, lockedGroups) {
+        typeLayerPass.apply(nonControlNonPTEffects.filter { it.layer == Layer.TYPE }, state, projectedValues, affectedSets) {
             applyControllerGate(it, projectedValues)
         }
 
@@ -226,7 +223,7 @@ class StateProjector {
                 val settlesLater = effect.modification.isRulesEffect() ||
                     effect.affectsFilter?.let(::readsColorsOrAbilities) == true
                 val affected = if (settlesLater) {
-                    effect.groupId?.let { lockedGroups[effect.sourceId to it] } ?: resolved
+                    affectedSets[effect] ?: resolved
                 } else {
                     lockAffected(effect, resolved)
                 }

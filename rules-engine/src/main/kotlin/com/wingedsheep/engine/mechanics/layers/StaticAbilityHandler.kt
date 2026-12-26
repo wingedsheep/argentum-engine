@@ -621,8 +621,8 @@ class StaticAbilityHandler(
      *
      * An ability that lowers to more than one effect (an animate/transform ability, a
      * [com.wingedsheep.sdk.scripting.CompositeStaticAbility], Blood Moon's type+ability pair, ...)
-     * is one continuous effect spanning multiple layers: its affected-object set must be locked in
-     * at the first layer and reused in the rest, and it keeps applying even if the ability is
+     * is one continuous effect spanning multiple layers: each affected-object set it names must be
+     * locked in at the first layer that uses it and reused in the rest, and it keeps applying even if the ability is
      * removed mid-sequence. The shared groupId lets [StateProjector] enforce that. Single-effect
      * abilities need no grouping and keep a null groupId. The id is the ability's index in this
      * list — stable and unique per source permanent (the lock key also includes the source id, so
@@ -651,7 +651,7 @@ class StaticAbilityHandler(
             is TransformPermanent -> convertTransformPermanent(ability)
             // A CompositeStaticAbility is one printed ability whose single effect spans several
             // layers (CR 613.6): flatten its component abilities. The shared groupId is stamped by
-            // toGroupedEffectData at the call site, so the whole bundle locks one affected set.
+            // toGroupedEffectData at the call site, so parts with the same filter lock one affected set.
             is CompositeStaticAbility -> ability.abilities.flatMap { convertStaticAbilities(it) }
             // A ConditionalStaticAbility wrapping a multi-effect ability (e.g. TransformPermanent)
             // must lower through the plural converter too, then gate every resulting effect on the

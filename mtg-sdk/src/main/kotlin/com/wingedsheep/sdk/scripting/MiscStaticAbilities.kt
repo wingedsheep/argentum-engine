@@ -256,7 +256,9 @@ data class ZoneScopedStaticAbility(
  * treat each layer as an independent effect: it re-resolves its own affected set per layer (so the
  * set can drift between layers) and drops the later-layer parts if the source loses the ability in
  * Layer 6. Bundling the parts here tags them as one grouped effect, so the engine locks the
- * affected set once at the first layer and keeps applying every layer to that same set.
+ * affected set once at the first layer and keeps applying every layer to that same set. Parts with
+ * different filters each keep their own set ("this creature gets +2/+2 and creatures you control
+ * have vigilance").
  *
  * Used for Bello, Bard of the Brambles: "each ... permanent ... is a 4/4 Elemental creature in
  * addition to its other types and has indestructible [and] haste" — one printed ability touching
