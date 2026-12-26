@@ -48,6 +48,7 @@ class SacrificeAndPayContinuationResumer(
         resumer(PayOrSufferMillOrderContinuation::class, ::resumePayOrSufferMillOrder),
         resumer(PayOrSufferChoiceContinuation::class, ::resumePayOrSufferChoice),
         resumer(AnyPlayerMayPayContinuation::class, ::resumeAnyPlayerMayPay),
+        resumer(UntapTypeContinuation::class, ::resumeUntapType),
         resumer(UntapChoiceContinuation::class, ::resumeUntapChoice),
         resumer(UntapStepSkipChoiceContinuation::class, ::resumeUntapStepSkipChoice)
     )
@@ -1132,6 +1133,12 @@ class SacrificeAndPayContinuationResumer(
     fun resumeUntapStepSkipChoice(state: GameState, continuation: UntapStepSkipChoiceContinuation,
         response: DecisionResponse, checkForMore: CheckForMore): ExecutionResult {
         val result = services.turnManager.beginningPhaseManager.resumeUntapStepSkipChoice(state, continuation, response)
+        return if (result.outcome is Outcome.Done) checkForMore(result.state, result.events) else result
+    }
+
+    private fun resumeUntapType(state: GameState, continuation: UntapTypeContinuation,
+        response: DecisionResponse, checkForMore: CheckForMore): ExecutionResult {
+        val result = services.turnManager.beginningPhaseManager.resumeUntapType(state, continuation, response)
         return if (result.outcome is Outcome.Done) checkForMore(result.state, result.events) else result
     }
 

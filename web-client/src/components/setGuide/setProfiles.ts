@@ -292,6 +292,24 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Alternative costs', inPlay: 'A spell like Snuff Out can trade life for mana if you meet its condition.' },
     ],
   },
+  UDS: {
+    tagline: 'How long can you afford to hold your cards?',
+    setting: 'Urza builds a bloodline he hopes will resist Phyrexia. In the Keldon mountains, Gatha pursues his own experiments.',
+    gameplay: 'Seers and Scents reward a hand full of one color. Auras build up counters over several turns, and creatures with echo give you a choice between keeping a body and spending mana on your next spell.',
+    tips: [
+      'Cast Scent of Cinder before playing the other red spells in your hand. You can reveal the same cards to Cinder Seer later.',
+      'Put Sigil of Sleep on a creature that can slip past blockers. Its damage can return a defending creature to hand each turn.',
+      'With Attrition in play, sacrifice an echo creature while its upkeep trigger is on the stack to destroy a nonblack creature.',
+    ],
+    tryIf: 'color-heavy decks, growing Auras and sacrifice tricks',
+    power: 4, speed: 3, complexity: 4,
+    themes: ['aggro', 'flyers', 'bigThings'],
+    mechanics: [
+      { name: 'Echo', inPlay: 'At your first upkeep after gaining control of the permanent, pay its echo cost or sacrifice it.' },
+      { name: 'Seers and Scents', inPlay: 'Reveal cards of the matching color from your hand to scale the effect. You keep the cards you reveal.' },
+      { name: 'Cycling', inPlay: 'Pay the cycling cost and discard the card to draw another.' },
+    ],
+  },
   ULG: {
     tagline: 'When should a land join the attack?',
     setting: 'Urza builds the Legacy, a collection of artifacts and allies he hopes will stop the Phyrexian invasion.',

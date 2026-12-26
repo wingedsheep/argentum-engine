@@ -1076,6 +1076,7 @@ value class CounterType(val name: String) {
         val POLYP = CounterType("POLYP")
         val ORE = CounterType("ORE")
         val WINCH = CounterType("WINCH")
+        val ARROW = CounterType("ARROW")
         val ARROWHEAD = CounterType("ARROWHEAD")
 
         /**
@@ -1374,6 +1375,7 @@ value class CounterType(val name: String) {
             POLYP,
             ORE,
             WINCH,
+            ARROW,
             ARROWHEAD,
             UNITY,
             VELOCITY,

@@ -865,15 +865,15 @@ data class SkippedTurnPartsComponent(
 ) : Component
 
 /**
- * Marker component indicating that a player should skip their next draw step.
+ * This player skips their next [steps] draw steps, stacking per CR 614.10a.
  * Applied by effects like Elfhame Sanctuary ("you skip your draw step this turn").
  *
- * This component is consumed (removed) the next time that player's draw step would
+ * One skip is consumed the next time that player's draw step would
  * occur — the same turn when applied during that turn's upkeep, or the player's next
  * turn otherwise. When consumed, the draw step performs no draw.
  */
 @Serializable
-data object SkipDrawStepComponent : Component
+data class SkipDrawStepComponent(val steps: Int = 1) : Component
 
 /**
  * Component marking that a player has lost the game.

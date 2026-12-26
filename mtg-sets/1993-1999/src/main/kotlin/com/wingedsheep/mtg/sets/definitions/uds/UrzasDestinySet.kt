@@ -1,8 +1,11 @@
 package com.wingedsheep.mtg.sets.definitions.uds
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.sdk.limited.BoosterStrategy
+import com.wingedsheep.sdk.limited.StandardBooster
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
+import com.wingedsheep.sdk.model.TokenPrinting
 import com.wingedsheep.sdk.model.Printing
 
 /**
@@ -10,10 +13,6 @@ import com.wingedsheep.sdk.model.Printing
  *
  * Set Code: UDS
  * Release Date: 1999-06-07
- *
- * Scaffolded as the canonical home for cards reprinted in later sets (e.g. Eighth
- * Edition). Only the cards relocated here so far are implemented; the set is
- * otherwise incomplete.
  */
 object UrzasDestinySet : MtgSet {
 
@@ -21,8 +20,10 @@ object UrzasDestinySet : MtgSet {
     override val displayName = "Urza's Destiny"
     override val releaseDate = "1999-06-07"
     override val block = "Urza's Saga"
-    override val basicLandsFallbackCode = "POR"
-    override val incomplete = true
+    override val basicLandsFallbackCode = "USG"
+
+    // The original packs have no mythic or basic land slot (mtg.wtf/pack/uds).
+    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 11, mythicChance = 0.0)
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)
@@ -31,6 +32,10 @@ object UrzasDestinySet : MtgSet {
     override val printings: List<Printing> by lazy {
         CardDiscovery.findPrintingsIn(CARDS_PACKAGE)
     }
+
+    override val tokenArt = listOf(
+        TokenPrinting("Goblin", "https://cards.scryfall.io/normal/front/0/c/0c7f299e-4774-4e8b-bb0e-db27d57d2621.jpg?1789737534", power = 1, toughness = 1)
+    )
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.uds.cards"
 }

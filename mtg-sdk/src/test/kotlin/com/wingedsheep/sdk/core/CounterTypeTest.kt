@@ -77,6 +77,7 @@ class CounterTypeTest : DescribeSpec({
             CounterType.POLYP.printed shouldBe "polyp"
             CounterType.ORE.printed shouldBe "ore"
             CounterType.WINCH.printed shouldBe "winch"
+            CounterType.ARROW.printed shouldBe "arrow"
             CounterType.ARROWHEAD.printed shouldBe "arrowhead"
             CounterType.RAD.printed shouldBe "rad"
             CounterType.GLYPH.printed shouldBe "glyph"
@@ -200,7 +201,7 @@ class CounterTypeTest : DescribeSpec({
             CounterType.SHELL, CounterType.MINING,
             CounterType.INFECTION, CounterType.WAGE, CounterType.MINUS_TWO_MINUS_ONE,
             CounterType.ECHO, CounterType.VORTEX, CounterType.FUNGUS,
-            CounterType.CURRENCY, CounterType.POLYP, CounterType.ORE, CounterType.WINCH, CounterType.ARROWHEAD,
+            CounterType.CURRENCY, CounterType.POLYP, CounterType.ORE, CounterType.WINCH, CounterType.ARROW, CounterType.ARROWHEAD,
             CounterType.STORY, CounterType.RALLY, CounterType.COMPONENT,
             CounterType.TAKEOVER, CounterType.DUTY, CounterType.DESCENT,
             CounterType.ROPE, CounterType.CELL, CounterType.SAURIAN,

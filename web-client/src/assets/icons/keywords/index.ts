@@ -319,5 +319,6 @@ export const counterManaClass: Record<string, string> = {
   POLYP: 'counter-flood',
   ORE: 'counter-charge',
   WINCH: 'counter-charge',
+  ARROW: 'counter-arrow',
   ARROWHEAD: 'counter-arrow',
 }
