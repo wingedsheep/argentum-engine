@@ -7581,7 +7581,8 @@
                     "type": "AssignCombatDamageAsUnblocked",
                     "filter": {
                         "baseFilter": "creature ctrl:you"
-                    }
+                    },
+                    "optional": false
                 },
                 "target": "Controller",
                 "gainsAbility": false
