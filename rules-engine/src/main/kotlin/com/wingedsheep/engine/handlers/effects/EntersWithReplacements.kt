@@ -560,6 +560,8 @@ object EntersWithReplacements {
     fun prospectiveEntryView(state: GameState, entityId: EntityId, beforeEntry: GameState?): GameState {
         if (beforeEntry == null) return state
         val priorPermanents = beforeEntry.getBattlefield().toSet()
+        // Nothing entered alongside: keep the instance, and with it the projection already computed.
+        if (state.getBattlefield().all { it == entityId || it in priorPermanents }) return state
         return state.copy(zones = state.zones.mapValues { (zone, ids) ->
             if (zone.zoneType == Zone.BATTLEFIELD) ids.filter { it == entityId || it in priorPermanents }
             else ids
@@ -603,7 +605,9 @@ object EntersWithReplacements {
         counterTotals: MutableMap<CounterType, Int>? = null,
         replacementSourceState: GameState? = null
     ): Pair<GameState, List<GameEvent>> {
-        var newState = state
+        // The permanents entering alongside it aren't there yet, so no count or condition sees them;
+        // the battlefield they stand on is restored at the end.
+        var newState = prospectiveEntryView(state, enteringEntityId, replacementSourceState)
         val events = mutableListOf<GameEvent>()
         // A face-down entrant (CR 708.2a) is named as it will be once it stands on the battlefield.
         val entityName = newState.getEntity(enteringEntityId)?.get<CardComponent>()?.name.orEmpty().let { name ->
@@ -726,6 +730,7 @@ object EntersWithReplacements {
                 if (applied) newState = spendGrant(newState, source)
             }
         }
+        if (replacementSourceState != null) newState = newState.copy(zones = state.zones)
         return newState to events
     }
 

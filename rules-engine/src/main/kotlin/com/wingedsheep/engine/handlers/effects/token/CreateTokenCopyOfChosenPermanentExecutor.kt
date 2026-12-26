@@ -170,6 +170,8 @@ class CreateTokenCopyOfChosenPermanentExecutor(
             val mintedEntry = cardRegistry?.let { MintedEntry(it, predicateEvaluator) }
             mintedEntry?.prepare(state, effect, remembered, controllerId, listOf(tokenCard))?.let { return it }
 
+            // The board before the creation event: see CreateTokenCopyOfTargetExecutor.
+            val board = TokenEntryGroups.boardBefore(state, remembered)
             val (tokenId, stateWithId) = state.newEntity()
 
             var container = ComponentContainer.of(
@@ -194,10 +196,10 @@ class CreateTokenCopyOfChosenPermanentExecutor(
             }
 
             var newState = stateWithId.withEntity(tokenId, container)
-            if (mintedEntry?.refused(newState, tokenId, controllerId, tokenCard, index = 0, remembered) == true) return EffectResult.success(state)
-            if (cardRegistry != null) newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, predicateEvaluator)
+            if (mintedEntry?.refused(newState, tokenId, controllerId, tokenCard, index = 0, remembered, board) == true) return EffectResult.success(state)
+            if (cardRegistry != null) newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, predicateEvaluator, board)
             // A battlefield-entry replacement sends it elsewhere instead (Hallowed Moonlight).
-            TokenEntryRedirect.divert(newState, tokenId, state, predicateEvaluator, cardRegistry)
+            TokenEntryRedirect.divert(newState, tokenId, board, predicateEvaluator, cardRegistry)
                 ?.let { return EffectResult.success(it.state, listOf(it.event)) }
             newState = com.wingedsheep.engine.handlers.effects.BattlefieldEntry
                 .place(newState, controllerId, tokenId)
@@ -205,8 +207,8 @@ class CreateTokenCopyOfChosenPermanentExecutor(
             // A token copy honors global "[filter] enter tapped" replacements (Authority of the
             // Consuls taps an opponent's token copy of a creature).
             newState = com.wingedsheep.engine.handlers.effects.EnterTappedReplacements
-                .applyCreatedTokenEntryTap(newState, tokenId, controllerId, predicateEvaluator = predicateEvaluator)
-            val (arrived, arrivalEvents) = mintedEntry?.arrive(newState, tokenId, controllerId, index = 0, remembered)
+                .applyCreatedTokenEntryTap(newState, tokenId, controllerId, beforeEntry = board, predicateEvaluator = predicateEvaluator)
+            val (arrived, arrivalEvents) = mintedEntry?.arrive(newState, tokenId, controllerId, index = 0, remembered, board)
                 ?: (newState to emptyList())
             newState = arrived
 
@@ -215,9 +217,9 @@ class CreateTokenCopyOfChosenPermanentExecutor(
             // permanents (Gev, Scaled Scorch). Fall back to the global-only path when no registry is
             // available (the token's own definition can't be resolved without it).
             val (stateWithCounters, ownCounterEvents) = if (cardRegistry != null) {
-                EntersWithReplacements.applyOnEntry(newState, tokenId, controllerId, cardRegistry, predicateEvaluator = predicateEvaluator)
+                EntersWithReplacements.applyOnEntry(newState, tokenId, controllerId, cardRegistry, predicateEvaluator = predicateEvaluator, replacementSourceState = board)
             } else {
-                EntersWithReplacements.applyGlobal(newState, tokenId, controllerId, cardRegistry, predicateEvaluator = predicateEvaluator)
+                EntersWithReplacements.applyGlobal(newState, tokenId, controllerId, cardRegistry, predicateEvaluator = predicateEvaluator, replacementSourceState = board)
             }
             newState = stateWithCounters
             val counterEvents = arrivalEvents + ownCounterEvents
@@ -227,7 +229,7 @@ class CreateTokenCopyOfChosenPermanentExecutor(
             // resume; the entry ZoneChangeEvent is omitted on a pause (the choice resumer synthesizes
             // it after the choice resolves so ETB triggers fire once). Counters ride along.
             if (cardRegistry != null) {
-                val choicePlan = TokenEntryReplacements.firstEntersWithChoice(newState, tokenId, cardRegistry, predicateEvaluator = predicateEvaluator)
+                val choicePlan = TokenEntryReplacements.firstEntersWithChoice(newState, tokenId, board, cardRegistry, predicateEvaluator = predicateEvaluator)
                 if (choicePlan != null) {
                     val paused = com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements
                         .pauseForEntersWithChoice(

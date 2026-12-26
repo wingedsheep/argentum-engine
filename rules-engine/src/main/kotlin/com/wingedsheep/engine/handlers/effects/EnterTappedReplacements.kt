@@ -107,25 +107,29 @@ object EnterTappedReplacements {
      * replacement wins over a global "enters tapped".
      *
      * The token must already carry its `ControllerComponent` / `CardComponent` so the replacement
-     * filters ("artifacts your opponents control", …) resolve.
+     * filters ("artifacts your opponents control", …) resolve. [beforeEntry] is the board before the
+     * token's creation event ([com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups.boardBefore]):
+     * a token created alongside it doesn't apply its own replacement to it (CR 614.12).
      */
     fun applyCreatedTokenEntryTap(
         state: GameState,
         tokenId: EntityId,
         controllerId: EntityId,
+        beforeEntry: GameState,
         definedTapped: Boolean = false,
         attacking: Boolean = false,
         predicateEvaluator: PredicateEvaluator
     ): GameState {
-        if (!attacking && entersAttacking(state, tokenId, predicateEvaluator)) {
+        val view = EntersWithReplacements.prospectiveEntryView(state, tokenId, beforeEntry)
+        if (!attacking && entersAttacking(view, tokenId, predicateEvaluator)) {
             return enterTappedAndAttacking(state, tokenId, controllerId)
         }
-        val entersUntapped = EnterUntappedReplacements.entersUntapped(state, tokenId, controllerId, predicateEvaluator = predicateEvaluator)
+        val entersUntapped = EnterUntappedReplacements.entersUntapped(view, tokenId, controllerId, predicateEvaluator = predicateEvaluator)
         return when {
             definedTapped && !attacking && entersUntapped ->
                 state.updateEntity(tokenId) { it.without<TappedComponent>() }
             !definedTapped && !entersUntapped &&
-                entersTapped(state, tokenId, controllerId, predicateEvaluator = predicateEvaluator) ->
+                entersTapped(view, tokenId, controllerId, predicateEvaluator = predicateEvaluator) ->
                 state.updateEntity(tokenId) { it.with(TappedComponent) }
             else -> state
         }

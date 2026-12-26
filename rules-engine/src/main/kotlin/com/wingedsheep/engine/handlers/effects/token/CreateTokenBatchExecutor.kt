@@ -19,11 +19,8 @@ import kotlin.reflect.KClass
 /** The saved snapshot is also the scope marker carried through existing resolution continuations. */
 internal object TokenCreationBatch {
     const val BEFORE = "__tokenCreationBatchBefore"
-    const val SOURCES = "__tokenCreationBatchSources"
     /** The player the batch was for before a controller redirect (Crafty Cutpurse). */
     const val WOULD_BE_CONTROLLER = "__tokenCreationBatchWouldBeController"
-    fun sources(context: EffectContext): Set<com.wingedsheep.sdk.model.EntityId>? =
-        context.pipeline.storedCollections[SOURCES]?.toSet()
     fun active(context: EffectContext): Boolean = BEFORE in context.pipeline.storedCollections
 
     /**
@@ -58,7 +55,7 @@ class CreateTokenBatchExecutor(
                 state, context.controllerId, created,
                 originalTapped = created.isNotEmpty() && created.all { state.getEntity(it)?.has<TappedComponent>() == true },
                 cardRegistry, staticAbilityHandler, amountEvaluator.predicates,
-                eligibleSources = TokenCreationBatch.sources(context),
+                board = TokenEntryGroups.boardBefore(state, context),
             )
             return EffectResult(after, events, updatedCollections = mapOf(CREATED_TOKENS to created))
         }
@@ -87,11 +84,13 @@ class CreateTokenBatchExecutor(
             return executeEffect(state, CompositeEffect(parts), context)
         }
         val controller = redirected.first()
+        // The board before the creation event: see CreateTokenExecutor.
+        val board = TokenEntryGroups.boardBefore(state, context)
         val counts = effect.groups.map {
             when (it) {
-                is CreateTokenEffect -> amountEvaluator.evaluate(state, it.count, context).coerceAtLeast(0)
+                is CreateTokenEffect -> amountEvaluator.evaluate(board, it.count, context).coerceAtLeast(0)
                 is CreatePredefinedTokenEffect -> it.dynamicCount?.let { amount ->
-                    amountEvaluator.evaluate(state, amount, context).coerceAtLeast(0)
+                    amountEvaluator.evaluate(board, amount, context).coerceAtLeast(0)
                 } ?: it.count.coerceAtLeast(0)
                 else -> error("Unsupported token group")
             }
@@ -99,7 +98,7 @@ class CreateTokenBatchExecutor(
         val baseCount = counts.fold(0) { total, count -> GameLimits.addClamped(total, count) }
         if (baseCount == 0) return EffectResult.success(state)
         val adjustedCounts = TokenCreationReplacementHelper.applyBatchCountReplacements(
-            state, controller, counts, amountEvaluator.predicates,
+            board, controller, counts, amountEvaluator.predicates,
         )
         val totalCount = GameLimits.cappedTokenCount(
             adjustedCounts.fold(0) { total, count -> GameLimits.addClamped(total, count) }, "token batch",
@@ -111,8 +110,8 @@ class CreateTokenBatchExecutor(
             when (group) {
                 is CreateTokenEffect -> group.copy(
                     count = DynamicAmount.Fixed(count),
-                    dynamicPower = group.dynamicPower?.let { DynamicAmount.Fixed(amountEvaluator.evaluate(state, it, context)) },
-                    dynamicToughness = group.dynamicToughness?.let { DynamicAmount.Fixed(amountEvaluator.evaluate(state, it, context)) },
+                    dynamicPower = group.dynamicPower?.let { DynamicAmount.Fixed(amountEvaluator.evaluate(board, it, context)) },
+                    dynamicToughness = group.dynamicToughness?.let { DynamicAmount.Fixed(amountEvaluator.evaluate(board, it, context)) },
                 )
                 is CreatePredefinedTokenEffect -> group.copy(count = count, dynamicCount = null)
                 else -> error("Unsupported token group")
@@ -122,9 +121,9 @@ class CreateTokenBatchExecutor(
         // asks once for all of it, before any group is created; every group then reads the answer.
         if (totalCount > 0) {
             for (group in groups) {
-                val prospective = prospectiveToken(state, group, context, controller) ?: continue
+                val prospective = prospectiveToken(board, group, context, controller) ?: continue
                 val lookup = TokenCreationReplacementHelper.findTokenSubstitution(
-                    state, controller, prospective, amountEvaluator.predicates,
+                    board, controller, prospective, amountEvaluator.predicates,
                     choices = context.pipeline.chosenValues,
                 )
                 if (lookup is TokenSubstitutionChoice) {
@@ -135,7 +134,6 @@ class CreateTokenBatchExecutor(
         val batchContext = context.copy(controllerId = controller, pipeline = context.pipeline.copy(
             storedCollections = context.pipeline.storedCollections + mapOf(
                 TokenCreationBatch.BEFORE to state.getBattlefield(),
-                TokenCreationBatch.SOURCES to com.wingedsheep.engine.replacement.ActiveReplacements.all(state).map { it.sourceId }.distinct(),
                 TokenCreationBatch.WOULD_BE_CONTROLLER to listOf(wouldBeController),
             ),
         ))

@@ -65,7 +65,9 @@ class CreatePredefinedTokenExecutor(
         substituteController: EntityId? = null,
         alreadyApplied: Set<com.wingedsheep.engine.replacement.ActiveReplacement> = emptySet()
     ): EffectResult {
-        val cardDef = definitionAtCreation(state, effect, context)
+        // The board before the creation event: see CreateTokenExecutor.
+        val board = TokenEntryGroups.boardBefore(state, context)
+        val cardDef = definitionAtCreation(board, effect, context)
             ?: return EffectResult.error(state, "No CardDefinition registered for predefined token '${effect.tokenType}'")
 
         // A named controller that resolves to nobody ("its controller" after an "up to one
@@ -92,7 +94,7 @@ class CreatePredefinedTokenExecutor(
         // otherwise use the fixed count. Coerced to >= 0 — a negative count would be a
         // bug elsewhere, but clamping defends against odd dynamic-amount edge cases.
         val baseTokenCount = effect.dynamicCount?.let { dyn ->
-            amountEvaluator.evaluate(state, dyn, context).coerceAtLeast(0)
+            amountEvaluator.evaluate(board, dyn, context).coerceAtLeast(0)
         } ?: effect.count
 
         // Token-count replacements (Doubling Season, Mondrak, Glory Dominus) apply to predefined
@@ -100,7 +102,7 @@ class CreatePredefinedTokenExecutor(
         // the same order CreateTokenExecutor uses.
         val tokenCount = com.wingedsheep.engine.core.GameLimits.cappedTokenCount(
             if (substituteController != null || TokenCreationBatch.active(context)) baseTokenCount else TokenCreationReplacementHelper.applyCountReplacements(
-                state, tokenControllerId, baseTokenCount,
+                board, tokenControllerId, baseTokenCount,
                 predicateEvaluator = amountEvaluator.predicates
             ),
             "predefined tokens"
@@ -118,9 +120,8 @@ class CreatePredefinedTokenExecutor(
         // Clue, Food, Map and the rest are artifact tokens, so this is the path it bites hardest.
         val prospective = prospectiveToken(cardDef, effect, tokenControllerId)
         TokenCreationReplacementHelper.findTokenSubstitution(
-            state, tokenControllerId, prospective,
+            board, tokenControllerId, prospective,
             predicateEvaluator = amountEvaluator.predicates,
-            eligibleSources = TokenCreationBatch.sources(context),
             alreadyApplied = alreadyApplied,
             choices = context.pipeline.chosenValues,
         )?.let { lookup ->
@@ -221,9 +222,9 @@ class CreatePredefinedTokenExecutor(
 
             newState = newState.withEntity(tokenId, container)
 
-            newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, amountEvaluator.predicates)
+            newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, amountEvaluator.predicates, board)
             // A battlefield-entry replacement sends it elsewhere instead (Hallowed Moonlight).
-            TokenEntryRedirect.divert(newState, tokenId, state, amountEvaluator.predicates, cardRegistry)?.let { diverted ->
+            TokenEntryRedirect.divert(newState, tokenId, board, amountEvaluator.predicates, cardRegistry)?.let { diverted ->
                 newState = diverted.state
                 createdTokenIds.remove(tokenId)
                 divertedEvents.add(diverted.event)
@@ -236,7 +237,7 @@ class CreatePredefinedTokenExecutor(
             // replacements (Dauntless Dismantler taps an opponent's artifact token).
             newState = com.wingedsheep.engine.handlers.effects.EnterTappedReplacements
                 .applyCreatedTokenEntryTap(
-                    newState, tokenId, tokenControllerId, definedTapped = effect.tapped,
+                    newState, tokenId, tokenControllerId, beforeEntry = board, definedTapped = effect.tapped,
                     predicateEvaluator = amountEvaluator.predicates
                 )
         }
@@ -261,7 +262,7 @@ class CreatePredefinedTokenExecutor(
             .applyAdditionalTokenReplacements(
                 // Tokens a redirect sent elsewhere were still created (Worldwalker Helm still adds).
                 newState, tokenControllerId, createdTokenIds + divertedEvents.map { it.entityId }, effect.tapped,
-                cardRegistry, staticAbilityHandler, amountEvaluator.predicates
+                cardRegistry, staticAbilityHandler, amountEvaluator.predicates, board
             )
         newState = afterAdditional
         events.addAll(additionalEvents)

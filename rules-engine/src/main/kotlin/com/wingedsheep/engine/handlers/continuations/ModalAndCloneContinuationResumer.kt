@@ -1864,8 +1864,9 @@ class ModalAndCloneContinuationResumer(
                 services.cardRegistry
             ),
             devoured = devour.devoured,
-            predicateEvaluator = services.predicateEvaluator
-        ), group = null, services.cardRegistry, services.predicateEvaluator).toExecutionResult()
+            predicateEvaluator = services.predicateEvaluator,
+            entryGroup = continuation.entryGroup
+        ), group = continuation.entryGroup, services.cardRegistry, services.predicateEvaluator).toExecutionResult()
 
         // The mint can pause again (a devour creature that also has an as-enters choice); carry the
         // sacrifice events across that pause so they are not lost.

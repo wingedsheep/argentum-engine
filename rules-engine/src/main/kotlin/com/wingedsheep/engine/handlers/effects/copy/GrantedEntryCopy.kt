@@ -300,15 +300,20 @@ object GrantedEntryCopy {
     /**
      * For an entrant that is inserted onto the battlefield directly (a token, a played land): if a
      * granted copy applies, install the copy [decide] picks — its copied identity with its static and replacement payload
-     * ([withCopyIdentity]) before the entrant is placed, and spend the grant.
+     * ([withCopyIdentity]) before the entrant is placed, and spend the grant. [beforeEntry] is the
+     * board before the entry event when others enter in it too: their printed "enter as a copy"
+     * replacements don't apply to this one (CR 614.12).
      */
     fun applyBeforeEntry(
         state: GameState,
         entityId: EntityId,
         registry: CardRegistry,
         evaluator: PredicateEvaluator,
+        beforeEntry: GameState? = null,
     ): GameState {
-        val found = find(state, entityId, evaluator) ?: return state
+        val view = com.wingedsheep.engine.handlers.effects.EntersWithReplacements
+            .prospectiveEntryView(state, entityId, beforeEntry)
+        val found = find(view, entityId, evaluator) ?: return state
         val entity = state.getEntity(entityId) ?: return state
         val original = entity.get<CardComponent>() ?: return state
         val controllerId = entity.get<ControllerComponent>()?.playerId

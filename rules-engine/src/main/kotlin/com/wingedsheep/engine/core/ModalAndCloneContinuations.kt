@@ -610,13 +610,15 @@ data class DevourEntersContinuation(
  * @property controllerId The player creating (and controlling) the token
  * @property multiplier Counters placed per sacrificed permanent
  * @property counterType The kind of counter devour places
+ * @property entryGroup The creation event the token belongs to, shared by all its tokens
  */
 @Serializable
 data class DevourMintedTokenContinuation(
     val cardDefinitionId: String,
     val controllerId: EntityId,
     val multiplier: Int,
-    val counterType: CounterType
+    val counterType: CounterType,
+    val entryGroup: String? = null
 ) : AnswerContinuation
 
 /**

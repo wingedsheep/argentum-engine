@@ -76,11 +76,11 @@ class CreateTokenExecutor(
         if (effect.dynamicInitialCounters.isNotEmpty()) {
             val counters = effect.initialCounters.toMutableMap()
             for ((kind, amount) in effect.dynamicInitialCounters) {
-                counters[kind] = (counters[kind] ?: 0) + amountEvaluator.evaluate(state, amount, context)
+                counters[kind] = (counters[kind] ?: 0) + amountEvaluator.evaluate(TokenEntryGroups.boardBefore(state, context), amount, context)
             }
             return execute(state, effect.copy(initialCounters = counters, dynamicInitialCounters = emptyMap()), context)
         }
-        val baseCount = amountEvaluator.evaluate(state, effect.count, context)
+        val baseCount = amountEvaluator.evaluate(TokenEntryGroups.boardBefore(state, context), effect.count, context)
         if (baseCount <= 0) return EffectResult.success(state)
 
         // Resolve who receives the token — defaults to the spell/ability controller. A
@@ -120,7 +120,13 @@ class CreateTokenExecutor(
                     )
                 )
             )
+            // Every player's tokens are created at once: mark this player's as entered in the event, so
+            // the next player's are judged without them (TokenEntryGroups.boardBefore).
             val result = createTokensFor(currentState, effect, playerContext, baseCount, tokenControllerId, rootEffect = effect)
+                .let { made ->
+                    if (tokenControllerIds.size == 1 || cardRegistry == null || made.error != null) made
+                    else TokenEntryGroups.finishEntries(made, TokenEntryGroups.group(context), cardRegistry, amountEvaluator.predicates)
+                }
             if (result.error != null) return result
             // A question raised before this player's tokens exist (a CR 508.4 defender, a token
             // substitution): the earlier players' tokens are already on the battlefield, so their
@@ -220,7 +226,10 @@ class CreateTokenExecutor(
         val delayedController =
             (if (TokenCreationBatch.active(context)) TokenCreationBatch.wouldBeController(context) else null)
                 ?: delayedTriggerControllerId
-        val identity = identity(state, effect, context)
+        // How many, what replaces them, what they are and how they enter is judged by the board
+        // before the event: in a "for each …" loop, without the tokens it already made.
+        val board = TokenEntryGroups.boardBefore(state, context)
+        val identity = identity(board, effect, context)
         // "Created under your control instead" (Crafty Cutpurse, Gather Specimens) comes before
         // every other token replacement, so the doublers and substitutions below judge the event
         // under the new controller. Substitutes belong to an event already redirected, and a batch
@@ -236,7 +245,7 @@ class CreateTokenExecutor(
         // Apply token-count replacements (Doubling Season / Exalted Sunborn,
         // and per-N modifiers) before downstream replacements get a look.
         val requestedCount = if (substituted || TokenCreationBatch.active(context)) baseCount else TokenCreationReplacementHelper.applyCountReplacements(
-            state, tokenControllerId, baseCount,
+            board, tokenControllerId, baseCount,
             predicateEvaluator = amountEvaluator.predicates
         )
         if (requestedCount <= 0) return EffectResult.success(state)
@@ -267,10 +276,9 @@ class CreateTokenExecutor(
         // substitutions already applied (Fisher's Talent: Fish → Shark → Octopus).
         val prospective = identity.prospective(effect, tokenControllerId)
         TokenCreationReplacementHelper.findTokenSubstitution(
-            state, tokenControllerId, prospective,
+            board, tokenControllerId, prospective,
             predicateEvaluator = amountEvaluator.predicates,
             alreadyApplied = appliedSubstitutions,
-            eligibleSources = TokenCreationBatch.sources(context),
             choices = context.pipeline.chosenValues,
         )?.let { lookup ->
             return when (lookup) {
@@ -417,10 +425,10 @@ class CreateTokenExecutor(
                 )
             }
             newState = newState.withEntity(tokenId, container)
-            if (cardRegistry != null) newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, amountEvaluator.predicates)
+            if (cardRegistry != null) newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, amountEvaluator.predicates, board)
 
             // A battlefield-entry replacement sends it elsewhere instead (Hallowed Moonlight).
-            TokenEntryRedirect.divert(newState, tokenId, state, amountEvaluator.predicates, cardRegistry)?.let { diverted ->
+            TokenEntryRedirect.divert(newState, tokenId, board, amountEvaluator.predicates, cardRegistry)?.let { diverted ->
                 newState = diverted.state
                 createdTokens.remove(tokenId)
                 divertedEvents.add(diverted.event)
@@ -455,12 +463,12 @@ class CreateTokenExecutor(
             // (Dauntless Dismantler, Authority of the Consuls, …) — BattlefieldEntry.place doesn't
             // set tapped state, so resolve it here now the token carries its controller/type.
             newState = EnterTappedReplacements.applyCreatedTokenEntryTap(
-                newState, tokenId, tokenControllerId,
+                newState, tokenId, tokenControllerId, beforeEntry = board,
                 definedTapped = effect.tapped, attacking = effect.attacking,
                 predicateEvaluator = amountEvaluator.predicates
             )
             newState = TokenEntryReplacements.applyInitialCounters(
-                newState, tokenId, preCreationState = state, controllerId = tokenControllerId,
+                newState, tokenId, preCreationState = board, controllerId = tokenControllerId,
                 initialCounters = effect.initialCounters, predicateEvaluator = amountEvaluator.predicates
             )
             // Devour's counters: multiplier × what this token sacrificed as it entered, placed
@@ -471,7 +479,7 @@ class CreateTokenExecutor(
                 }
                 val (devourState, events) = EntersWithReplacements.placeEntryCounters(
                     newState, tokenId, devour.counterType, devoured.size * devour.multiplier, tokenControllerId, tokenName,
-                    predicateEvaluator = amountEvaluator.predicates, replacementSourceState = state
+                    predicateEvaluator = amountEvaluator.predicates, replacementSourceState = board
                 )
                 newState = devourState
                 devourEvents.addAll(events)
@@ -487,10 +495,10 @@ class CreateTokenExecutor(
                 ?.has<com.wingedsheep.engine.state.components.identity.CopyOfComponent>() == true
             val (nextState, events) = if (enteredAsCopy && cardRegistry != null) EntersWithReplacements.applyOnEntry(
                 newState, tokenId, tokenControllerId, cardRegistry,
-                predicateEvaluator = amountEvaluator.predicates
+                predicateEvaluator = amountEvaluator.predicates, replacementSourceState = board
             ) else EntersWithReplacements.applyGlobal(
                 newState, tokenId, tokenControllerId, cardRegistry,
-                predicateEvaluator = amountEvaluator.predicates
+                predicateEvaluator = amountEvaluator.predicates, replacementSourceState = board
             )
             newState = nextState
             counterEvents.addAll(events)
@@ -634,7 +642,7 @@ class CreateTokenExecutor(
             .applyAdditionalTokenReplacements(
                 // Tokens a redirect sent elsewhere were still created (Worldwalker Helm still adds).
                 newState, tokenControllerId, createdTokens + divertedEvents.map { it.entityId }, effect.tapped,
-                cardRegistry, staticAbilityHandler, amountEvaluator.predicates
+                cardRegistry, staticAbilityHandler, amountEvaluator.predicates, board
             )
         newState = afterAdditional
 
