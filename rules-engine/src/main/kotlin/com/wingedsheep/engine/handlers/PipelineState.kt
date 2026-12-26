@@ -46,6 +46,13 @@ data class PipelineState(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val manaPaid: com.wingedsheep.engine.mechanics.mana.SpentMana? = null,
+    /**
+     * Which objects a delayed trigger's carried collections named when it triggered, so its
+     * intervening "if" can tell on resolution which are still the same objects (CR 603.4, 603.7c).
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val carriedObjects: List<com.wingedsheep.engine.state.ObjectRef> = emptyList(),
 ) {
     companion object {
         val EMPTY = PipelineState()

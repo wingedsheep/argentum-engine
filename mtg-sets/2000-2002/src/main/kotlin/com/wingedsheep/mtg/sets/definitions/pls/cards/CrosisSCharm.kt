@@ -2,7 +2,6 @@ package com.wingedsheep.mtg.sets.definitions.pls.cards
 
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.effects.CardSource
@@ -18,11 +17,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * • Destroy target nonblack creature. It can't be regenerated.
  * • Destroy target artifact.
  *
- * A plain choose-one `modal(chooseCount = 1)`, one target per mode. The bounce mode is
- * [Effects.ReturnToHand] over an unfiltered [TargetPermanent]; the removal mode is
- * [Effects.Destroy] with `noRegenerate = true` (the facade composes the "can't be regenerated"
- * marker ahead of the destroy) over [TargetFilter.Creature]`.notColor(BLACK)`; the last mode is a
- * bare [Effects.Destroy] on [Targets.Artifact].
+ * The no-regeneration rider covers only this destruction: a creature that survives it (indestructible)
+ * can still regenerate later in the turn.
  */
 val CrosisSCharm = card("Crosis's Charm") {
     manaCost = "{U}{B}{R}"

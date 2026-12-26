@@ -12393,9 +12393,10 @@ Dominant back faces that "stay" instead self-exile on their final chapter, dodgi
   projected state and supports leaves-battlefield-to-zone triggers.
 - `CreateDelayedTriggerEffect(step, effect, fireOnPlayer, timing, …, carryCollections = [])` —
   pass typed handles with `Effects.CreateDelayedTrigger(carry = listOf(exiled), …)` in card scripts.
-  For conditional step triggers, `onlyIfCardsRemain = true` checks the carried objects before
-  creating the stack item. Planeswalker's Mischief skips the return trigger when the exiled
-  card has been cast. Its move also checks the exile zone on resolution.
+  A step trigger may take an `interveningIf` condition (CR 603.4), checked when the step arrives and
+  again on resolution. Both checks see only the carried objects still in the zone they were captured
+  in, so `interveningIf = Conditions.CollectionContainsMatch(exiled)` is Planeswalker's Mischief's
+  "if you haven't cast it". A clause that is false when the step arrives uses the trigger up.
   The underlying `carryCollections` names pipeline collections of the creating effect that the
   delayed ability remembers ("return **those cards**" — CR 603.7c): their entity ids are frozen onto
   the `DelayedTriggeredAbility` and seeded into the pipeline its `effect` resolves in, under the same

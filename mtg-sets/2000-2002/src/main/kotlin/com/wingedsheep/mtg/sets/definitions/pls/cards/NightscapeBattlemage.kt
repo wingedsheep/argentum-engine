@@ -7,8 +7,8 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val NightscapeBattlemage = card("Nightscape Battlemage") {
     manaCost = "{2}{B}"
@@ -29,7 +29,7 @@ val NightscapeBattlemage = card("Nightscape Battlemage") {
         trigger = Triggers.self.enters()
         interveningIf = Conditions.WasKickedWithFirstKicker
         targets(TargetFilter.Creature.notColor(Color.BLACK), count = 2, optional = true)
-        effect = Effects.ForEachTarget(Effects.ReturnToHand(EffectTarget.ContextTarget(0)))
+        effect = Effects.Pipeline { toHand(gather(CardSource.ChosenTargets)) }
     }
 
     triggeredAbility {

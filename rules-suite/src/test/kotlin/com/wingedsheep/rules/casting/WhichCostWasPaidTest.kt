@@ -133,6 +133,12 @@ class WhichCostWasPaidTest : RulesTest({
             fuel.inGraveyard shouldBe true
             resolve()
             (card.counters() to (card has Keyword.FLYING)) shouldBe (4 to true)
+
+            // CR 707.10: a copy of the kicked spell keeps the discard that paid for it.
+            val original = you.casts(entrant, paying = "{1}{B}",
+                with = paying(ChoiceSlot.KICKED, costs = costs(discarding = listOf(you.holds(creature(2, 2, cost = "{2}{G}"))))))
+            you.does(original) { Effects.CopyTargetSpell(it) }
+            you.tokens.map { it.counters() to (it has Keyword.FLYING) } shouldBe listOf(3 to true)
         }
         fact("a counterspell may target any spell and check the target's kicker at resolution") {
             val creatureSpell = creature(1, 1) { keywordAbility(KeywordAbility.kicker("{1}")) }
@@ -150,6 +156,25 @@ class WhichCostWasPaidTest : RulesTest({
                 paying = "{1}", with = paying(ChoiceSlot.KICKED))
             opponent.resolves(counter, offspring)
             offspring.onBattlefield shouldBe true
+
+            val original = you.casts(creatureSpell, paying = "{1}", with = paying(ChoiceSlot.KICKED))
+            you.casts(targeting(TargetFilter.SpellOnStack) { Effects.CopyTargetSpell(it) }, original)
+            resolveTop()
+            opponent.resolves(counter, obj(state.stack.last()))
+            (you.tokens.size to original.onBattlefield) shouldBe (0 to true)
+        }
+        rule("702.33f", "a counterspell can ask which of its target's two kickers was paid") {
+            val spell = creature(1, 1) { for (cost in listOf("{B}", "{R}")) keywordAbility(KeywordAbility.kicker(cost)) }
+            val counter = instant {
+                val target = target(TargetFilter.SpellOnStack)
+                effect = Effects.If(Conditions.CastChoiceMade(ChoiceSlot.SECOND_KICKER, target), Effects.CounterSpell())
+            }
+            fun survives(paying: String, kicker: Int): Boolean {
+                val cast = you.casts(spell, paying = paying, with = { copy(declaredCostSlot = ChoiceSlot.KICKED, declaredCostIndices = setOf(kicker)) })
+                opponent.resolves(counter, cast)
+                return cast.onBattlefield
+            }
+            (survives("{B}", 0) to survives("{R}", 1)) shouldBe (true to false)
         }
         fact("a kicked spell requires a distinct second target and keeps the remaining legal target") {
             val spell = instant(text = { keywordAbility(KeywordAbility.kicker(Costs.additional.SacrificePermanent(Filter.Land))) }) {

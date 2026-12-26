@@ -2,6 +2,7 @@ package com.wingedsheep.mtg.sets.definitions.pls.cards
 
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Targets
@@ -38,7 +39,8 @@ val PlaneswalkersMischief = card("Planeswalker's Mischief") {
                     nonLandOnly = true, withoutPayingManaCost = true
                 ))
                 run(Effects.CreateDelayedTrigger(
-                    step = Step.END, carry = listOf(exiled), onlyIfCardsRemain = true,
+                    step = Step.END, carry = listOf(exiled),
+                    interveningIf = Conditions.CollectionContainsMatch(exiled),
                     effect = Effects.ForEachInCollection(
                         exiled, Effects.Move(EffectTarget.IterationEntity, Zone.HAND, fromZone = Zone.EXILE)
                     )

@@ -60,6 +60,7 @@ import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
 import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect
 import com.wingedsheep.sdk.scripting.effects.SecretChoice
+import com.wingedsheep.sdk.scripting.effects.LoseLifeEffect
 import com.wingedsheep.sdk.scripting.effects.SelectFromCollectionEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.serialization.CardSerialization
@@ -180,6 +181,20 @@ class DecisionResponder(
 
     var forcedPlayPicker: (GameState, EntityId) -> GameAction = simulator::completeForcedPlay
 
+    /**
+     * Everyone loses the life they bid and the lowest bidder is punished on top (Goblin Game): the
+     * floor is always the lowest bid, so go over it by an amount nobody can predict, up to a third of
+     * our life. Null for every other bid, and when we are too low to afford more than the floor.
+     */
+    private fun lowestPaysExtraBid(
+        state: GameState, decision: ChooseNumberDecision, bid: SecretChoice.Number?, playerId: EntityId,
+    ): Int? {
+        if (bid?.lowestEffect == null || bid.highestEffect != null || bid.eachEffect !is LoseLifeEffect) return null
+        val most = minOf(state.lifeTotal(playerId) / 3, decision.maxValue)
+        val least = decision.minValue + 1
+        return if (most < least) null else secretChoiceRandom.nextInt(least, most + 1)
+    }
+
     fun respond(state: GameState, decision: PendingDecision, playerId: EntityId): DecisionResponse {
         // Secret commitments must bypass both simulation and advisors: either can inspect the
         // saved private answers and let the last chooser respond to information they cannot see.
@@ -192,6 +207,7 @@ class DecisionResponder(
                     val numeric = secret.effect.choice as? SecretChoice.Number
                     // Ranked bids can cost the chosen amount of life. Stay at the allowed floor
                     // rather than risking a lethal bid or consulting opponents' hidden numbers.
+                    lowestPaysExtraBid(state, decision, numeric, playerId)?.let { return NumberChosenResponse(decision.id, it) }
                     val ranked = numeric != null && (numeric.eachEffect != null || numeric.highestEffect != null ||
                         numeric.lowestEffect != null || numeric.tiedEffect != null)
                     return NumberChosenResponse(decision.id, if (ranked) decision.minValue else

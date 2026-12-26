@@ -5321,11 +5321,11 @@ object Effects {
         fireOnPlayer: EffectTarget? = null,
         carry: List<CollectionSlot> = emptyList(),
         stopCost: com.wingedsheep.sdk.scripting.effects.DelayedTriggerStopCost? = null,
-        onlyIfCardsRemain: Boolean = false
+        interveningIf: Condition? = null
     ): Effect = com.wingedsheep.sdk.scripting.effects.CreateDelayedTriggerEffect(
         step, effect, trigger, watchedTarget, watchedRecipient, expiry, fireOnce, repeatAtEachMatchingStep,
         timing, stepScope, targetRequirement, additionalTargetRequirements, fireOnPlayer,
-        carry.map { it.key }, stopCost, onlyIfCardsRemain
+        carry.map { it.key }, stopCost, interveningIf
     )
 
     /**

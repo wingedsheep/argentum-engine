@@ -852,18 +852,15 @@ class TriggerDetector(
 
         val triggers = matching.mapNotNull { delayed ->
             val carried = delayed.carriedPipelineFor(state)
-            // Consume the scheduled step even when the last card has already left (CR 603.4).
-            if (delayed.onlyIfCardsRemain && carried?.storedCollections?.values?.any { it.isNotEmpty() } != true) {
-                return@mapNotNull null
-            }
-            PendingTrigger(
+            val pending = PendingTrigger(
                 ability = TriggeredAbility.create(
                     id = AbilityId("delayed_${delayed.id}"),
                     trigger = EventPattern.StepEvent(Step.END, Player.Each),
                     binding = TriggerBinding.ANY,
                     effect = delayed.effect,
                     targetRequirement = delayed.targetRequirement,
-                    additionalTargetRequirements = delayed.additionalTargetRequirements
+                    additionalTargetRequirements = delayed.additionalTargetRequirements,
+                    interveningIf = delayed.interveningIf
                 ),
                 sourceId = delayed.sourceId,
                 objectReferences = delayed.objectReferences.copy(captured = true),
@@ -881,6 +878,20 @@ class TriggerDetector(
                 ),
                 carriedPipeline = carried
             )
+            // CR 603.4's first check. A false clause still uses up "the next" step.
+            pending.takeIf {
+                delayed.interveningIf == null || conditionEvaluator.evaluate(
+                    state, delayed.interveningIf, EffectContext(
+                        sourceId = pending.sourceId,
+                        controllerId = pending.controllerId,
+                        objectReferences = pending.objectReferences,
+                        triggerContext = pending.triggerContext,
+                        triggeringEntityId = pending.triggerContext.triggeringEntityId,
+                        triggeringPlayerId = pending.triggerContext.triggeringPlayerId,
+                        pipeline = carried ?: com.wingedsheep.engine.handlers.PipelineState.EMPTY,
+                    )
+                )
+            }
         }
         val consumedIds = matching.filterNot { it.repeatAtEachMatchingStep }.map { it.id }.toSet()
         return matcher.sortByApnapOrder(state, triggers) to consumedIds

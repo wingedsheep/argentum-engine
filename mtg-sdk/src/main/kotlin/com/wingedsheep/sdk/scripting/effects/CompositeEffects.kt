@@ -1031,12 +1031,21 @@ data class CreateDelayedTriggerEffect(
      * (the default): nobody can stop it. See [DelayedTriggerStopCost].
      */
     val stopCost: DelayedTriggerStopCost? = null,
-    /** For a scheduled step, require at least one carried object to still be in its original zone. */
-    val onlyIfCardsRemain: Boolean = false
+    /**
+     * For step-based delayed triggers: the intervening "if" clause (CR 603.4) — "at the beginning of
+     * the next end step, *if you haven't cast it*, …" (Planeswalker's Mischief). Checked when the step
+     * arrives, where a false clause uses the trigger up without putting it on the stack, and again as
+     * it resolves. Both checks see [carryCollections] reduced to the objects still in the zone they
+     * were captured in, so `Conditions.CollectionContainsMatch(carried)` asks whether any remain.
+     */
+    val interveningIf: Condition? = null
 ) : Effect {
     init {
         require(stepScope != DelayedTriggerStepScope.ANY_MAIN_PHASE || step?.isMainPhase == true) {
             "DelayedTriggerStepScope.ANY_MAIN_PHASE needs a main-phase step, got $step"
+        }
+        require(interveningIf == null || (step != null && trigger == null)) {
+            "interveningIf is only checked for a step-based delayed trigger"
         }
     }
 
@@ -1049,7 +1058,8 @@ data class CreateDelayedTriggerEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newEffect = effect.applyTextReplacement(replacer)
-        return if (newEffect !== effect) copy(effect = newEffect) else this
+        val newIf = interveningIf?.applyTextReplacement(replacer)
+        return if (newEffect !== effect || newIf !== interveningIf) copy(effect = newEffect, interveningIf = newIf) else this
     }
 }
 

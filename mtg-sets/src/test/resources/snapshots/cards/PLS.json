@@ -5570,16 +5570,22 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "ForEach",
-                    "space": "IterationSpace.Targets",
-                    "body": {
-                        "type": "MoveToZone",
-                        "target": {
-                            "type": "ContextTarget",
-                            "index": 0
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": "ChosenTargets",
+                            "storeAs": "gathered0"
                         },
-                        "destination": "Hand"
-                    }
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        }
+                    ]
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -6763,7 +6769,10 @@
                                         "carryCollections": [
                                             "moved5"
                                         ],
-                                        "onlyIfCardsRemain": true
+                                        "interveningIf": {
+                                            "type": "CollectionContainsMatch",
+                                            "collection": "moved5"
+                                        }
                                     }
                                 ]
                             }

@@ -134,8 +134,11 @@ data class DelayedTriggeredAbility(
      * to exist — is dropped when the trigger fires ([carriedPipelineFor]).
      */
     val carriedCollections: Map<String, List<com.wingedsheep.engine.handlers.CapturedObjectBinding>> = emptyMap(),
-    /** Check the captured zone identities before putting this step trigger on the stack. */
-    val onlyIfCardsRemain: Boolean = false,
+    /**
+     * The CR 603.4 intervening "if" of a step trigger, from
+     * [com.wingedsheep.sdk.scripting.effects.CreateDelayedTriggerEffect.interveningIf].
+     */
+    val interveningIf: com.wingedsheep.sdk.scripting.conditions.Condition? = null,
     /**
      * Copiable values of departed objects the delayed effect copies, frozen when it was scheduled
      * ("when this dies, … create a token that's a copy of it at the beginning of the next end step"
@@ -180,10 +183,12 @@ data class DelayedTriggeredAbility(
  */
 fun DelayedTriggeredAbility.carriedPipelineFor(state: com.wingedsheep.engine.state.GameState): com.wingedsheep.engine.handlers.PipelineState? {
     if (carriedCollections.isEmpty()) return null
+    val current = carriedCollections.mapValues { (_, bindings) ->
+        bindings.filter { b -> b.objectRef?.let { objectReferences.isCurrent(it, state) } == true }
+    }
     return com.wingedsheep.engine.handlers.PipelineState(
-        storedCollections = carriedCollections.mapValues { (_, bindings) ->
-            bindings.filter { b -> b.objectRef?.let { objectReferences.isCurrent(it, state) } == true }.map { it.entityId }
-        }
+        storedCollections = current.mapValues { (_, bindings) -> bindings.map { it.entityId } },
+        carriedObjects = current.values.flatten().mapNotNull { it.objectRef }.distinct()
     )
 }
 
