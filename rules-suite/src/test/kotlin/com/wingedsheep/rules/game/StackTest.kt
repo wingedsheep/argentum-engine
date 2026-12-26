@@ -62,6 +62,90 @@ class StackTest : RulesTest({
         }
     }
 
+    section("Exile, and a separate ability that returns the exiled cards when its source leaves") {
+        fun CardBuilder.returning(to: Effect) = triggeredAbility { trigger = Triggers.self.leaves(); effect = to }
+        fun CardBuilder.entering(theirs: TriggeredAbilityBuilder.() -> Unit) = triggeredAbility { trigger = Triggers.self.enters(); theirs() }
+        val toBattlefield = Effects.ReturnLinkedExileUnderOwnersControl()
+        /** Casts [thief], and in response to its enters ability [targets] destroys it: the leaves ability resolves first. */
+        fun Game.leavesFirst(thief: CardDefinition, vararg targets: com.wingedsheep.rules.support.Target) {
+            val it = you.casts(thief)
+            resolveTop()
+            if (decision != null) chooseTargets(*targets)
+            stackSize shouldBe 1
+            opponent.casts(destroySpell, it)
+            resolveTop()
+            stackSize shouldBe 2
+            resolve()
+        }
+
+        rule("607.2a", "finds nothing if it resolves first, so the permanent stays in exile") {
+            val rock = opponent.controls(artifact())
+            leavesFirst(creature(2, 2) {
+                entering { val it = target(TargetFilter.Artifact); effect = Effects.ExileLinkedToSource(it) }
+                returning(toBattlefield)
+            }, rock)
+            rock.zone shouldBe Zone.EXILE
+        }
+        rule("607.2a", "nor do both of two permanents return") {
+            val rocks = List(2) { opponent.controls(artifact()) }
+            leavesFirst(creature(2, 2) {
+                entering { targets(TargetFilter.Artifact, count = 2); effect = Effects.Pipeline { exile(gather(CardSource.ChosenTargets), linkToSource = true) } }
+                returning(toBattlefield)
+            }, *rocks.toTypedArray())
+            rocks.map { it.zone } shouldBe listOf(Zone.EXILE, Zone.EXILE)
+        }
+        rule("607.2a", "nor cards from a graveyard") {
+            val cards = List(2) { opponent.hasInGraveyard(land()) }
+            leavesFirst(creature(2, 2) {
+                entering {
+                    targets(TargetFilter.CardInGraveyard, count = 2, optional = true, sameOwner = true)
+                    effect = Effects.Pipeline { exile(gather(CardSource.ChosenTargets), linkToSource = true) }
+                }
+                returning(Patterns.Exile.returnLinkedExile(destination = CardDestination.ToZone(Zone.GRAVEYARD)))
+            }, *cards.toTypedArray())
+            cards.map { it.zone } shouldBe listOf(Zone.EXILE, Zone.EXILE)
+        }
+        /** "When this enters, if you cast it from your hand, exile all cards from target opponent's hand." */
+        val emptier = creature(2, 2) {
+            entering {
+                interveningIf = Conditions.YouCastIt(Zone.HAND)
+                val them = target(Targets.Opponent)
+                effect = Effects.Pipeline { exile(gather(CardSource.FromZone(Zone.HAND, them.asPlayer)), them.asPlayer, linkToSource = true) }
+            }
+            returning(Effects.ReturnLinkedExileToHand())
+        }
+        rule("608.2h", "nor a hand: that it was cast from hand still holds once it's gone") {
+            val cards = List(2) { opponent.holds(land()) }
+            leavesFirst(emptier, opponent)
+            cards.map { it.zone } shouldBe listOf(Zone.EXILE, Zone.EXILE)
+        }
+        rule("607.2a", "returns the hand if the source leaves later, and never takes one if it wasn't cast from hand") {
+            val card = opponent.holds(land())
+            val it = you.casts(emptier)
+            resolve()
+            if (decision != null) chooseTargets(opponent)
+            resolve()
+            card.zone shouldBe Zone.EXILE
+            opponent.resolves(destroySpell, it)
+            card.zone shouldBe Zone.HAND
+            you.does(it) { t -> Effects.PutOntoBattlefield(t) }
+            (decision to card.zone) shouldBe (null to Zone.HAND)
+        }
+        rule("400.7", "returned as a new permanent, the source has nothing to do with what its old self exiled") {
+            val rock = opponent.controls(artifact())
+            val it = you.controls(creature(2, 2) {
+                activatedAbility { cost = Costs.Free; val t = target(TargetFilter.Artifact); effect = Effects.ExileLinkedToSource(t) }
+                returning(toBattlefield)
+            })
+            you.activates(it, rock)
+            you.does(it) { t -> Effects.Exile(t) then Effects.PutOntoBattlefield(t) }
+            resolve()
+            it.onBattlefield shouldBe true
+            you.resolves(destroySpell, it)
+            rock.onBattlefield shouldBe true
+        }
+    }
+
     section("Targets") {
         rule("608.2b", "a spell does nothing once its only target is gone") {
             val bear = opponent.controls(creature(2, 2))
