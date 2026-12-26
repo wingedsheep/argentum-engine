@@ -37,11 +37,13 @@ val SoulScourge = card("Soul Scourge") {
         linksTargetedPlayer = true
         val player = target(Targets.Player)
         effect = Effects.LoseLife(3, player)
+        description = "When this creature enters, target player loses 3 life."
     }
 
     triggeredAbility {
         trigger = Triggers.self.leaves()
         effect = Effects.GainLife(3, EffectTarget.PlayerRef(Player.TargetedByLinkedAbility))
+        description = "When this creature leaves the battlefield, that player gains 3 life."
     }
 
     metadata {

@@ -9,6 +9,7 @@ import com.wingedsheep.engine.handlers.actions.ActionHandler
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.nameVisibleToAll
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.PlayerComponent
 import kotlin.reflect.KClass
 
 /**
@@ -192,7 +193,7 @@ class SubmitDecisionHandler(
                 val targetNames = response.selectedTargets.values.flatten().mapNotNull { targetId ->
                     state.getEntity(targetId)?.get<CardComponent>()?.name
                         ?.let { nameVisibleToAll(state, targetId, it) }
-                        ?: if (state.turnOrder.contains(targetId)) "player" else null
+                        ?: state.getEntity(targetId)?.get<PlayerComponent>()?.name
                 }
                 if (targetNames.isNotEmpty()) {
                     "${sourcePrefix}Targeting ${targetNames.joinToString(", ")}"
@@ -203,7 +204,7 @@ class SubmitDecisionHandler(
                 val parts = response.distribution.mapNotNull { (targetId, amount) ->
                     val name = state.getEntity(targetId)?.get<CardComponent>()?.name
                         ?.let { nameVisibleToAll(state, targetId, it) }
-                        ?: if (state.turnOrder.contains(targetId)) "player" else null
+                        ?: state.getEntity(targetId)?.get<PlayerComponent>()?.name
                     name?.let { "$amount to $it" }
                 }
                 if (parts.isNotEmpty()) {

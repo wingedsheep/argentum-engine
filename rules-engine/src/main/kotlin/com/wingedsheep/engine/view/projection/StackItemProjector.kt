@@ -179,11 +179,7 @@ internal class StackItemProjector(
             cardTypes = setOf("Ability"),
             subtypes = emptySet(),
             colors = sourceColors(state, triggeredAbility.sourceId, sourceCard),
-            oracleText = triggeredAbility.descriptionOverride
-                ?: stackText.runtimeAbilityText(state, entityId, triggeredAbility)
-                ?: StackTextRenderer.effectDisplayText(
-                    triggeredAbility.effect, StackTextRenderer.selfNounFor(state, triggeredAbility.sourceId)
-                ),
+            oracleText = stackText.triggeredText(state, entityId, triggeredAbility),
             power = null,
             toughness = null,
             basePower = null,
