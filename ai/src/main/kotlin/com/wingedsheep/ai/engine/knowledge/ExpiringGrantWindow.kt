@@ -2,6 +2,7 @@ package com.wingedsheep.ai.engine.knowledge
 
 import com.wingedsheep.engine.handlers.effects.composite.asConditional
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.scripting.AttackTax
 import com.wingedsheep.sdk.scripting.BlockTax
 import com.wingedsheep.sdk.scripting.GraveyardPlayRule
 import com.wingedsheep.sdk.scripting.MayCastFromGraveyard
@@ -31,6 +32,7 @@ import com.wingedsheep.engine.state.components.combat.BlockingComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
+import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.state.components.stack.TargetsComponent
@@ -102,6 +104,7 @@ import com.wingedsheep.sdk.scripting.effects.MustBeBlockedEffect
 import com.wingedsheep.sdk.scripting.effects.RemoveAllAbilitiesEffect
 import com.wingedsheep.sdk.scripting.effects.RemoveKeywordEffect
 import com.wingedsheep.sdk.scripting.effects.GrantTriggeredAbilityEffect
+import com.wingedsheep.sdk.scripting.effects.MassAnimateEffect
 import com.wingedsheep.sdk.scripting.effects.GrantStaticAbilityEffect
 import com.wingedsheep.sdk.scripting.PreventActivatedAbilities
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
@@ -242,6 +245,14 @@ internal object ExpiringGrantWindow {
         if (ability.isManaAbility) return false
         if (refuseUnspendable) {
             when (groupActivationWindow(ability.effect)) {
+                // An attack tax must resolve before anyone declares attackers.
+                GroupWindow.ATTACK_TAX -> return state.isActiveTurnFor(playerId) ||
+                    state.step != Step.BEGIN_COMBAT
+                // Preventing a point from our own source matters while its damage is pending.
+                GroupWindow.SELF_SHIELD -> return activation != null && state.stack.none { id ->
+                    val trigger = state.getEntity(id)?.get<TriggeredAbilityOnStackComponent>()
+                    trigger?.sourceId == activation.sourceId && EffectWalker.leaves(trigger.effect).any { it is DealDamageEffect }
+                }
                 // The price of a block is paid at declaration. Wait to see the attackers.
                 GroupWindow.BLOCK_TAX -> return !state.isActiveTurnFor(playerId) ||
                     state.step != Step.DECLARE_ATTACKERS ||
@@ -744,6 +755,18 @@ internal object ExpiringGrantWindow {
         /** The spell is an instant: a hexproof grant can wait for a target — see [nothingCanSpend]. */
         canWaitForATarget: Boolean = false,
     ): Boolean = effects.isNotEmpty() && effects.all { effect ->
+        if (animatesAllLands(effect)) {
+            // Leave room for a response to removal. Otherwise the lands must still be
+            // able to join combat as attackers or blockers before the animation expires.
+            if (state.stack.isNotEmpty()) return@all false
+            val ours = state.isActiveTurnFor(playerId)
+            val lastStep = if (ours) Step.BEGIN_COMBAT else Step.DECLARE_ATTACKERS
+            if (state.step != lastStep) return@all true
+            val board = state.projectedState
+            return@all board.getBattlefieldControlledBy(playerId).none {
+                board.hasType(it, "LAND") && state.getEntity(it)?.has<TappedComponent>() == false
+            }
+        }
         // A one-turn grant is fixed to the permanents present at resolution. A tapped land can
         // still pay a sacrifice cost. A land played afterwards cannot use this grant.
         if (effect is GrantActivatedAbilityToGroupEffect && grantsSacrificeForMana(effect)) {
@@ -1245,7 +1268,7 @@ internal object ExpiringGrantWindow {
         !ability.isManaAbility &&
             expiringPayoffs(ability.effect)?.all { it.kind == PayoffKind.CREATURE && !it.animates } == true
 
-    private enum class GroupWindow { BLOCK_TAX, TARGETING, PROTECTION, GRAVEYARD }
+    private enum class GroupWindow { ATTACK_TAX, SELF_SHIELD, BLOCK_TAX, TARGETING, PROTECTION, GRAVEYARD }
     private val MAIN_STEPS = setOf(Step.PRECOMBAT_MAIN, Step.POSTCOMBAT_MAIN)
 
     // Read a permission and the accompanying replacement as a unit. The exile
@@ -1256,6 +1279,13 @@ internal object ExpiringGrantWindow {
                     it is GrantPlayerProtectionEffect && it.duration == Duration.EndOfTurn && it.fromPlayer != null
                 }
             }) return GroupWindow.PROTECTION
+        if (effect is GrantStaticAbilityEffect && effect.duration == Duration.EndOfTurn &&
+            effect.ability is AttackTax
+        ) return GroupWindow.ATTACK_TAX
+        if (effect is PreventDamageEffect && effect.direction == PreventionDirection.FromTarget &&
+            effect.target == EffectTarget.Self && effect.preventDamage && effect.amount != null &&
+            effect.duration == Duration.EndOfTurn
+        ) return GroupWindow.SELF_SHIELD
         if (effect is GrantStaticAbilityEffect && effect.duration == Duration.EndOfTurn &&
             effect.ability is BlockTax
         ) return GroupWindow.BLOCK_TAX
@@ -1319,6 +1349,9 @@ internal object ExpiringGrantWindow {
         }
     }
 
+    private fun animatesAllLands(effect: Effect) = effect is MassAnimateEffect &&
+        effect.filter == GameObjectFilter.Land && effect.duration == Duration.EndOfTurn
+
     /**
      * Whether [effect] has an end-of-turn timing reading at all — every shape [holds] and
      * [castBuysNothing] can judge under some profile flag. With [creatureGrants] false the
@@ -1331,6 +1364,7 @@ internal object ExpiringGrantWindow {
      * Read only by the AI card-reading audit (`just ai-reading-audit`); nothing decides on it.
      */
     fun hasExpiringReading(effect: Effect, creatureGrants: Boolean, source: CardDefinition? = null): Boolean {
+        if (!creatureGrants && animatesAllLands(effect)) return true
         if (effect is GrantActivatedAbilityToGroupEffect && grantsSacrificeForMana(effect)) return true
         if (!creatureGrants && effect is CantBlockGroupEffect && effect.duration == Duration.EndOfTurn &&
             isPlainBattlefieldGroup(effect.filter)

@@ -104,6 +104,37 @@ class CardIntentAnalyzerTest : ScenarioTestBase() {
             intentOf("Noetic Scales").tags shouldContain IntentTag.SWEEPER
         }
 
+        test("putting every player's revealed lands into play accelerates both sides") {
+            val tags = intentOf("Clear the Land").tags
+            tags shouldContain IntentTag.RAMP
+            tags shouldContain IntentTag.SYMMETRIC_RULE
+        }
+
+        test("combat triggers reward the enchanted creature's side") {
+            for (name in listOf("Ferocity", "Charisma", "Pretender's Claim")) {
+                withClue(name) {
+                    TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard(name)) shouldBe
+                        listOf(TargetPolarity.BENEFICIAL)
+                }
+            }
+        }
+
+        test("a blocking change can save the defender, delayed destruction still harms the blocker") {
+            intentOf("Trap Runner").tags shouldContain IntentTag.PROTECTION
+            val assassin = cardRegistry.requireCard("Silent Assassin")
+            TargetPolarityAnalyzer.forAbility(assassin, assassin.activatedAbilities.single()) shouldBe
+                listOf(TargetPolarity.HARMFUL)
+        }
+
+        test("a free permanent for each other player is a drawback, even when they enter together") {
+            for (name in listOf("Hunted Wumpus", "Charmed Griffin", "Enslaved Horror")) {
+                val trigger = cardRegistry.requireCard(name).script.triggeredAbilities.single()
+                CardIntentAnalyzer.givesOthersFreeEntry(trigger.effect) shouldBe true
+                intentOf(name).tags shouldNotContain IntentTag.FREE_SPELL
+            }
+            CardIntentAnalyzer.givesOthersFreeEntry(cardRegistry.requireCard("Show and Tell").spellEffect!!) shouldBe false
+        }
+
         test("a simultaneous put from hand includes our own free play") {
             intentOf("Show and Tell").tags shouldContain IntentTag.FREE_SPELL
         }

@@ -896,6 +896,10 @@ object AiReadingAudit {
             sink += Finding(Check.INTENT, read = true, reason = "knows what it's for: ${tags.sorted().joinToString(", ", transform = ::tagPhrase)}")
             return
         }
+        if (CardIntentAnalyzer.givesOthersFreeEntry(root)) {
+            sink += Finding(Check.INTENT, read = true, reason = "prices a free permanent for other players as a drawback")
+            return
+        }
         val unread = "no intent: the AI doesn't know what this effect is for"
         val before = sink.findings.size
         // A delayed trigger is read as the effect it fires (CardIntentAnalyzer), so an unread one is
