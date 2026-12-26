@@ -919,6 +919,11 @@ object LimitedCardRater {
                 // life off a player, a clock like "target player loses 4 life", not an answer to a
                 // creature — the same line the intent reader draws.
                 LIFE_LOSS_SCORE
+            } else if (effect is GatedEffect && CardIntentAnalyzer.taxesAttacksOnUs(effect)) {
+                // "They may pay {X}. If they don't, they can't attack you this combat" (Champions of Minas
+                // Tirith): paying is no clean escape, because the next attack costs them again. Worth the
+                // shield, discounted like a conditional because any one attack can be bought.
+                conditional(EffectWalker.fold(effect.otherwise!!, this), null)
             } else if (effect is GatedEffect && effect.decisionMaker != null && effect.otherwise != null) {
                 // A punisher — another player picks the branch (Risk Factor's four damage or three
                 // cards, Combustible Gearhulk's cards or a milled-damage hit): they take the one

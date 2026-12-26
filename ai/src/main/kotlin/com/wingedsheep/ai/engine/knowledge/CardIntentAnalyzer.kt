@@ -4292,7 +4292,22 @@ object CardIntentAnalyzer {
         else -> leafTagsOf(effect)
     }
 
-    /** Upkeep choices that unlock attackers and payments to avert a forced attack. */
+    /**
+     * "At the beginning of combat on each opponent's turn, they may pay {2}. If they don't, creatures they
+     * control can't attack Jaces you control this turn" (Jace, Multiverse Architect), Champions of Minas
+     * Tirith: every attack on us is paid for or doesn't happen. The active player deciding is what makes
+     * it recur — each attacker, each of their turns — unlike a one-time tax a target buys out of. The
+     * grant's own reading says whether it is us it shields.
+     */
+    internal fun taxesAttacksOnUs(gate: GatedEffect): Boolean {
+        val unpaid = gate.otherwise ?: return false
+        return gate.gate is Gate.MayPay && gate.decisionMaker == EffectTarget.PlayerRef(Player.ActivePlayer) &&
+            EffectWalker.leaves(unpaid).any {
+                it is GrantStaticAbilityEffect && it.ability is CantAttackYou && IntentTag.PROTECTION in tagsOf(it)
+            }
+    }
+
+    /** Upkeep choices that unlock attackers, payments to avert a forced attack, and payments to be allowed to attack us. */
     private fun paymentChoiceIntent(effect: GatedEffect): IntentTag? {
         if (effect.gate !is Gate.MayPay) return null
         val paid = EffectWalker.leaves(effect.then)
@@ -4306,6 +4321,7 @@ object CardIntentAnalyzer {
         if (unpaid != null && EffectWalker.leaves(unpaid).any { it is MarkMustAttackEffect }) {
             return IntentTag.FORCED_ATTACK
         }
+        if (taxesAttacksOnUs(effect)) return IntentTag.PROTECTION
         val paidUntap = paid.filterIsInstance<ForEachEffect>().any { each ->
             EffectWalker.leaves(each.body).any { it is TapUntapEffect && !it.tap && it.target == EffectTarget.IterationEntity }
         }
@@ -7588,9 +7604,14 @@ object CardIntentAnalyzer {
             val lossShield = scripts.any { script -> script.replacementEffects.any(LossShields::reads) }
             // Removing the source stops future counters. Creatures already in play keep theirs.
             val growsEntrants = scripts.any { it.replacementEffects.any(::growsAllEntrants) }
+            // Every attack on us paid for or called off while this stands (Champions of Minas Tirith): the
+            // noncreature rung for protection is 1.0 over a permanent nothing reads, less the share of
+            // attacks that get bought — the discount LimitedCardRater gives the same tax.
+            val attackTax = scripts.any { it.triggeredAbilities.any { trigger -> (trigger.effect as? GatedEffect)?.let(::taxesAttacksOnUs) == true } }
             val ability = when {
                 repeatableRemoval || lossShield -> 1.5
                 shieldsItself || repeatableDraw || growsEntrants -> 1.0
+                attackTax -> 0.6
                 repeatableHate -> 0.5
                 else -> 0.0
             }
