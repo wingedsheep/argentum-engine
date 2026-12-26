@@ -273,6 +273,60 @@ class CombatOrdersTest : RulesTest({
             attack(blocker)
             decision shouldBe null
         }
+        rule("508.1h", "a tax on all attackers locks in X and counts each defender once", players = 3) {
+            val source = you.controls(enchantment {
+                activatedAbility {
+                    cost = Costs.Mana("{X}")
+                    effect = Effects.GrantStaticAbility(
+                        AttackTax(DynamicAmounts.xValue(), coversAllDefenders = true), EffectTarget.Controller
+                    )
+                }
+            })
+            you.activates(source, x = 2, paying = "{X}")
+            resolve()
+            you.does(source) { Effects.Destroy(it) }
+            val walker = thirdPlayer.controls(planeswalker(4))
+            attackEach(you.controls(bear) to opponent, you.controls(bear) to walker)
+            pending<SelectManaSourcesDecision>().requiredCost shouldBe "{4}"
+            payMana("{4}")
+        }
+        rule("508.1d", "a creature required to attack may stay home under a cost of zero") {
+            you.controls(creature(2, 2) { staticAbility { ability = MustAttack() } })
+            you.does(Effects.GrantStaticAbility(
+                AttackTax(DynamicAmounts.fixed(0), coversAllDefenders = true), EffectTarget.Controller
+            ))
+            attack()
+        }
+        for (x in 0..1) rule("509.1c", "a blocker may decline a granted cost of {$x} even when every creature must block") {
+            val attacker = you.controls(creature(1, 9) {
+                staticAbility { ability = MustBeBlocked(quota = BlockerQuota.EVERY) }
+            })
+            val blocker = opponent.controls(bear)
+            val source = you.controls(enchantment {
+                activatedAbility {
+                    cost = Costs.Mana("{X}{R}")
+                    effect = Effects.GrantStaticAbility(BlockTax(DynamicAmounts.xValue()), EffectTarget.Controller)
+                }
+            })
+            you.activates(source, x = x, paying = "{X}{R}")
+            resolve()
+            you.does(source) { Effects.Destroy(it) }
+            attack(attacker)
+            block(blocker to attacker)
+            pending<SelectManaSourcesDecision>().requiredCost shouldBe "{$x}"
+            pending<SelectManaSourcesDecision>().autoPayable shouldBe (x == 0)
+            declineToPay()
+            legal {
+                block()
+                decision shouldBe null
+                combatDamage()
+                opponent.life shouldBe 19
+            }
+            block(blocker to attacker)
+            if (x == 0) pay() else payMana("{1}")
+            combatDamage()
+            opponent.life shouldBe 20
+        }
         rule("508.1d", "a tax to attack your planeswalkers too, or only you") {
             val walker = opponent.controls(planeswalker(3))
             opponent.controls(static(AttackTax(DynamicAmounts.fixed(1), coversPlaneswalkers = true)))

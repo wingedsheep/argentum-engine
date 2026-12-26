@@ -562,6 +562,33 @@ class ActivationCostsTest : RulesTest({
             theirs.inGraveyard shouldBe false
             you.life shouldBe 21
         }
+        fact("a shared mana ability spends the source's counters for the active player before their end step") {
+            val source = opponent.controls(artifact {
+                activatedAbility {
+                    cost = Costs.RemoveCounterFromSelf(CounterType.CHARGE)
+                    manaAbility = true
+                    effect = Effects.AddColorlessMana(1)
+                    restrictions = listOf(
+                        ActivationRestriction.AnyPlayerMay,
+                        ActivationRestriction.OnlyDuringYourTurn,
+                        ActivationRestriction.BeforeStep(Step.END)
+                    )
+                }
+                activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddMana(Color.RED, 1) }
+            }).withCounters(CounterType.CHARGE, 2)
+            you.legalActions.filterIsInstance<ActivateAbility>().count { it.sourceId == source.id } shouldBe 1
+            you.activates(source)
+            (you.pool.colorless to opponent.floatingMana) shouldBe (1 to 0)
+            source.counters(CounterType.CHARGE) shouldBe 1
+            illegal { opponent.activates(source) }
+            advanceTo(Step.END, you)
+            illegal { you.activates(source) }
+            advanceTo(Step.UPKEEP, opponent)
+            opponent.activates(source)
+            opponent.pool.colorless shouldBe 1
+            source.counters(CounterType.CHARGE) shouldBe 0
+            illegal { opponent.activates(source) }
+        }
         fact("by any player, for their own life") {
             val dungeon = you.controls(artifact {
                 activatedAbility { cost = Costs.PayLife(5); restrictions = listOf(ActivationRestriction.AnyPlayerMay); effect = Effects.Destroy(EffectTarget.Self) }

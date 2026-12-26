@@ -25,6 +25,7 @@ import com.wingedsheep.sdk.scripting.AbilityId
 import com.wingedsheep.sdk.scripting.ControlEnchantedPermanent
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.effects.GatedEffect
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 
 /**
@@ -297,6 +298,24 @@ class IntentCatalog private constructor(private val registry: CardRegistry?) {
             grants.getEmblemGrantedActivatedAbilities(permanentId, state)
         return (printed + granted).filter { it.isPlaneswalkerAbility }
     }
+
+    /**
+     * The triggers of the card called [name] that make an opponent pay to attack
+     * ([CardIntentAnalyzer.taxesAttacksOnUs]) every turn, with no "if" of their own. Read per
+     * battlefield permanent by the evaluator, so memoized. Empty for [NONE].
+     */
+    fun attackTaxes(name: String): List<GatedEffect> = attackTaxesByName.getOrPut(name) {
+        definition(name)?.script?.triggeredAbilities.orEmpty()
+            .filter { it.interveningIf == null && CardIntentAnalyzer.taxesAttacksOnUs(it) }
+            .flatMap { EffectWalker.leaves(it.effect) }
+            .filterIsInstance<GatedEffect>()
+            .filter { CardIntentAnalyzer.taxesAttacksOnUs(it) }
+    }
+
+    private val attackTaxesByName = java.util.concurrent.ConcurrentHashMap<String, List<GatedEffect>>()
+
+    /** Whether the card called [name] prints a mana ability (a mana rock, a mana creature). */
+    fun makesMana(name: String): Boolean = definition(name)?.script?.activatedAbilities.orEmpty().any { it.isManaAbility }
 
     private val grants: CastPermissionUtils? by lazy {
         val registry = registry ?: return@lazy null

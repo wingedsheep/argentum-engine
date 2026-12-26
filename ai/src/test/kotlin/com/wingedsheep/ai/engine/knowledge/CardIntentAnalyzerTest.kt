@@ -60,6 +60,22 @@ class CardIntentAnalyzerTest : ScenarioTestBase() {
                 listOf(TargetPolarity.BENEFICIAL)
         }
 
+        test("a shared hand reveal can filter the winning creatures before they enter") {
+            intentOf("Stronghold Gambit").tags shouldContain IntentTag.FREE_SPELL
+        }
+
+        test("becoming blocked protects the defending player") {
+            intentOf("Fog Patch").tags shouldContain IntentTag.PROTECTION
+        }
+
+        test("combat trades and a fading bonus with delayed destruction work on either side") {
+            val armor = cardRegistry.requireCard("Belbe's Armor")
+            TargetPolarityAnalyzer.forAbility(armor, armor.script.activatedAbilities.single()) shouldBe
+                listOf(TargetPolarity.FLEXIBLE)
+            TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard("Parallax Dementia")) shouldBe
+                listOf(TargetPolarity.FLEXIBLE)
+        }
+
         test("an Aura that rewards a death belongs on a creature we can sacrifice") {
             for (name in listOf("Incendiary", "Dying Wail", "Chime of Night", "Pattern of Rebirth")) {
                 withClue(name) {
@@ -145,6 +161,37 @@ class CardIntentAnalyzerTest : ScenarioTestBase() {
 
         test("returning the active player's creatures each upkeep can sweep either side") {
             intentOf("Noetic Scales").tags shouldContain IntentTag.SWEEPER
+        }
+
+        test("putting every player's revealed lands into play accelerates both sides") {
+            val tags = intentOf("Clear the Land").tags
+            tags shouldContain IntentTag.RAMP
+            tags shouldContain IntentTag.SYMMETRIC_RULE
+        }
+
+        test("combat triggers reward the enchanted creature's side") {
+            for (name in listOf("Ferocity", "Charisma", "Pretender's Claim")) {
+                withClue(name) {
+                    TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard(name)) shouldBe
+                        listOf(TargetPolarity.BENEFICIAL)
+                }
+            }
+        }
+
+        test("a blocking change can save the defender, delayed destruction still harms the blocker") {
+            intentOf("Trap Runner").tags shouldContain IntentTag.PROTECTION
+            val assassin = cardRegistry.requireCard("Silent Assassin")
+            TargetPolarityAnalyzer.forAbility(assassin, assassin.activatedAbilities.single()) shouldBe
+                listOf(TargetPolarity.HARMFUL)
+        }
+
+        test("a free permanent for each other player is a drawback, even when they enter together") {
+            for (name in listOf("Hunted Wumpus", "Charmed Griffin", "Enslaved Horror")) {
+                val trigger = cardRegistry.requireCard(name).script.triggeredAbilities.single()
+                CardIntentAnalyzer.givesOthersFreeEntry(trigger.effect) shouldBe true
+                intentOf(name).tags shouldNotContain IntentTag.FREE_SPELL
+            }
+            CardIntentAnalyzer.givesOthersFreeEntry(cardRegistry.requireCard("Show and Tell").spellEffect!!) shouldBe false
         }
 
         test("a simultaneous put from hand includes our own free play") {

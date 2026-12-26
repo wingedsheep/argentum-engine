@@ -2457,7 +2457,7 @@ class Strategist(
         val counters = leaf.getEntity(sourceId)?.get<CountersComponent>() ?: return 0.0
         val spent = before - counters.getCount(CounterType.LOYALTY)
         if (spent <= 0) return 0.0
-        if (defendPlaneswalkers && PlaneswalkerThreat.doomed(leaf, leaf.projectedState, sourceId)) return 0.0
+        if (defendPlaneswalkers && PlaneswalkerThreat.doomed(leaf, leaf.projectedState, sourceId, intents)) return 0.0
         val restored = leaf.updateEntity(sourceId) { it.with(counters.withAdded(CounterType.LOYALTY, spent)) }
         val charge = evaluator.evaluate(restored, restored.projectedState, playerId) -
             evaluator.evaluate(leaf, leaf.projectedState, playerId)

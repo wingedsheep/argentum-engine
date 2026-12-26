@@ -274,6 +274,7 @@ class PayOrSufferExecutor(
             abilityControllerId = context.controllerId,
             xValue = context.xValue,
             chosenColor = context.chosenColor,
+            effectControllerId = context.effectControllerId,
             storedCollections = context.pipeline.storedCollections,
         )
 
@@ -356,6 +357,7 @@ class PayOrSufferExecutor(
             abilityControllerId = context.controllerId,
             xValue = context.xValue,
             chosenColor = context.chosenColor,
+            effectControllerId = context.effectControllerId,
             storedCollections = context.pipeline.storedCollections,
         )
 
@@ -414,6 +416,7 @@ class PayOrSufferExecutor(
             abilityControllerId = context.controllerId,
             xValue = context.xValue,
             chosenColor = context.chosenColor,
+            effectControllerId = context.effectControllerId,
             storedCollections = context.pipeline.storedCollections,
         )
 
@@ -464,6 +467,7 @@ class PayOrSufferExecutor(
             abilityControllerId = context.controllerId,
             xValue = context.xValue,
             chosenColor = context.chosenColor,
+            effectControllerId = context.effectControllerId,
             storedCollections = context.pipeline.storedCollections,
         )
 
@@ -533,6 +537,7 @@ class PayOrSufferExecutor(
             abilityControllerId = context.controllerId,
             xValue = context.xValue,
             chosenColor = context.chosenColor,
+            effectControllerId = context.effectControllerId,
             storedCollections = context.pipeline.storedCollections,
         )
 
@@ -610,6 +615,7 @@ class PayOrSufferExecutor(
             abilityControllerId = context.controllerId,
             xValue = context.xValue,
             chosenColor = context.chosenColor,
+            effectControllerId = context.effectControllerId,
             storedCollections = context.pipeline.storedCollections,
         )
 
@@ -685,6 +691,7 @@ class PayOrSufferExecutor(
             abilityControllerId = context.controllerId,
             xValue = context.xValue,
             chosenColor = context.chosenColor,
+            effectControllerId = context.effectControllerId,
             storedCollections = context.pipeline.storedCollections,
         )
 
@@ -803,6 +810,7 @@ class PayOrSufferExecutor(
             abilityControllerId = context.controllerId,
             xValue = context.xValue,
             chosenColor = context.chosenColor,
+            effectControllerId = context.effectControllerId,
             storedCollections = context.pipeline.storedCollections,
         )
 
@@ -864,6 +872,7 @@ class PayOrSufferExecutor(
             abilityControllerId = context.controllerId,
             xValue = context.xValue,
             chosenColor = context.chosenColor,
+            effectControllerId = context.effectControllerId,
             storedCollections = context.pipeline.storedCollections,
         )
 
@@ -912,6 +921,7 @@ class PayOrSufferExecutor(
             abilityControllerId = context.controllerId,
             xValue = context.xValue,
             chosenColor = context.chosenColor,
+            effectControllerId = context.effectControllerId,
             zone = cost.zone
         )
 
@@ -989,6 +999,7 @@ class PayOrSufferExecutor(
             abilityControllerId = context.controllerId,
             xValue = context.xValue,
             chosenColor = context.chosenColor,
+            effectControllerId = context.effectControllerId,
             manaCost = cost.cost
         )
 
@@ -1059,6 +1070,7 @@ class PayOrSufferExecutor(
             abilityControllerId = context.controllerId,
             xValue = context.xValue,
             chosenColor = context.chosenColor,
+            effectControllerId = context.effectControllerId,
             // Carried so the follow-up prompt for the chosen cost asks in the same words as this
             // one. Dropping it here is invisible until a card routes `player` elsewhere, and then
             // the second question silently reverts to the controller's-side phrasing.

@@ -69,11 +69,13 @@ class ManaStaticDescriptionTest : DescribeSpec({
                 "If a land is tapped for mana, it produces {B} instead of any other type and amount"
         }
 
-        it("rejects a whole-amount replacement with no fixed output or a constraint on the input") {
+        it("can replace the whole amount with one mana of a chosen color") {
+            ReplaceLandManaColor(filter = GameObjectFilter.Land, singleMana = true).description shouldBe
+                "If a land is tapped for mana, it produces one mana of a color of its controller's choice instead of any other type and amount"
+        }
+
+        it("rejects a whole-amount replacement with a constraint on the input") {
             val black = ManaSymbol.Colored(Color.BLACK)
-            shouldThrow<IllegalArgumentException> {
-                ReplaceLandManaColor(filter = GameObjectFilter.Land, singleMana = true)
-            }
             shouldThrow<IllegalArgumentException> {
                 ReplaceLandManaColor(GameObjectFilter.Land, produces = black, replaces = Color.WHITE, singleMana = true)
             }

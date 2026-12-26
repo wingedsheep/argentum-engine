@@ -97,6 +97,56 @@ class PlayerReferenceTest : RulesTest({
         }
         combat("each defending player, attacked or not", "506.2", Player.EachDefendingPlayer, 1, 2)
         combat("each player being attacked", "506.2", Player.EachAttackedPlayer, 1)
+        rule("805.10e", "each attacker has its own defending player even on shared team turns",
+            players = 4, format = Format.TwoHeadedGiant()) {
+            val first = seats[2]
+            val second = seats[3]
+            first.controls(land())
+            repeat(2) { second.controls(land()) }
+            val walker = second.controls(planeswalker(5))
+            val direct = you.controls(creature(1, 1))
+            val indirect = you.controls(creature(1, 1))
+            val ward = second.controls(static(GrantDynamicStats(
+                Group(Filter.Creature.attackingDefenderOf(EffectTarget.Self, includeTeammates = false)),
+                Amount.Fixed(0), Amount.Fixed(1),
+            )))
+            attackEach(direct to first, indirect to walker)
+            // Either teammate may block both attackers. Only the second player defends the walker.
+            matching(Filter.Creature.attackingDefenderOf(EffectTarget.Self), ward, by = second) shouldBe setOf(direct, indirect)
+            you.does(Effects.Pipeline {
+                forEachPlayer(Player.EachDefendingPlayer) {
+                    val defender = storePlayer()
+                    val lands = DynamicAmounts.battlefield(Player.You, Filter.Land.nonbasic()).count()
+                    run(Effects.ForEachInGroup(
+                        Group(Filter.Creature.attackingDefenderOf(defender.asTarget, includeTeammates = false)),
+                        Effects.ModifyStats(lands, Amount.Fixed(0), EffectTarget.IterationEntity)
+                    ))
+                }
+            })
+            direct.stats shouldBe (2 to 1)
+            indirect.stats shouldBe (3 to 2)
+        }
+        rule("508.5", "a blocked attacker's defending player is remembered after it leaves", players = 3) {
+            val attacker = you.controls(creature(1, 1))
+            val blocker = opponent.controls(creature(1, 2))
+            val defended = opponent.controls(land())
+            val unrelated = thirdPlayer.controls(land())
+            you.resolves(aura {
+                triggeredAbility {
+                    trigger = Triggers.attached.becomesBlocked()
+                    effect = Effects.ForEachInGroup(
+                        Group(Filter.Land.targetPlayerControls(EffectTarget.PlayerRef(Player.DefendingPlayer))),
+                        Effects.Tap(EffectTarget.IterationEntity)
+                    )
+                }
+            }, attacker)
+            attack(attacker, defender = opponent)
+            block(blocker to attacker)
+            stackSize shouldBe 1
+            you.does(attacker) { Effects.Destroy(it) }
+            defended.isTapped shouldBe true
+            unrelated.isTapped shouldBe false
+        }
     }
 
     section("Of something else") {

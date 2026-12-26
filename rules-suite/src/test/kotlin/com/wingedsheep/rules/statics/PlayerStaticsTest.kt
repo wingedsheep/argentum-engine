@@ -145,6 +145,17 @@ class PlayerStaticsTest : RulesTest({
             opponent.does(you) { Effects.Sacrifice(creatures, 1, it) }
             listOf(card.zone, creature.zone) shouldBe listOf(Zone.HAND, Zone.BATTLEFIELD)
         }
+        fact("declining a payment in a player loop preserves the opponent who demanded the sacrifice") {
+            you.controls(static(OpponentsCantCauseYouTo(setOf(CompelledAction.SACRIFICE))))
+            val victim = you.controls(bear)
+            opponent.does(Effects.ForEachPlayer(Player.EachOpponent, Effects.PayOrSuffer(
+                cost = Costs.pay.PayLife(1),
+                suffer = Effects.Sacrifice(creatures, target = EffectTarget.Controller)
+            )))
+            no()
+            victim.onBattlefield shouldBe true
+            you.life shouldBe 20
+        }
         fact("unlocking a door costs less") {
             you.controls(static(ModifySpecialActionCost(SpecialActionKind.UNLOCK_DOOR, CostModification.ReduceGeneric(1))))
             val room = you.resolves(card("Shed // Cellar") {
@@ -361,6 +372,23 @@ class PlayerStaticsTest : RulesTest({
             you.resolves(aura(enchants = TargetFilter.Land) { staticAbility { ability = OverrideEnchantedLandManaColor(Color.WHITE) } }, other)
             you.activates(other)
             listOf(you.pool.green, you.pool.white) shouldBe listOf(1, 1)
+        }
+        fact("one mana of the chosen color replaces a land's entire output") {
+            you.does(Effects.GrantStaticAbility(
+                ReplaceLandManaColor(Filter.Land.youControl(), singleMana = true),
+                EffectTarget.Controller, gainsAbility = false,
+            ))
+            val double = you.controls(land { activatedAbility {
+                cost = Costs.Tap
+                manaAbility = true
+                effect = Effects.AddMana(Color.RED, 2)
+            } })
+            you.canCast(you.holds(creature(1, 1, cost = "{U}"))) shouldBe true
+            you.canCast(you.holds(creature(1, 1, cost = "{U}{U}"))) shouldBe false
+            you.activates(double)
+            chooseColor(Color.GREEN)
+            you.floatingMana shouldBe 1
+            you.pool.green shouldBe 1
         }
         fact("a single replacement mana replaces the whole event, even for the same color") {
             opponent.controls(static(ReplaceLandManaColor(Filter.Land, ManaSymbol.B, singleMana = true)))

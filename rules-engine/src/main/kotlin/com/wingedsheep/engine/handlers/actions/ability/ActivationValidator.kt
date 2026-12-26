@@ -105,6 +105,12 @@ internal class ActivationValidator(
         val abilityLookup = abilityResolver.lookup(state, action.sourceId, action.abilityId)
             ?: return "Ability not found on this card"
         val ability = abilityLookup.ability
+        if (action.xPlayerId != null || ability.xPlayerChoices != null) {
+            val candidates = castPermissionUtils.playersDefiningX(state, ability, action.playerId)
+            if (candidates.isEmpty() || (action.xPlayerId != null && action.xPlayerId !in candidates)) {
+                return "Invalid player choice for X"
+            }
+        }
         checkFaceDownInExile(state, action, abilityLookup)?.let { return it }
 
         checkManaPaymentWindow(state, action, ability, manaPaymentWindow)?.let { return it }

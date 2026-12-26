@@ -163,6 +163,12 @@ class PlayerEffectsTest : RulesTest({
             card.inGraveyard shouldBe true
             you.hand.size shouldBe 1
         }
+        rule("121.3", "a player may choose to draw from an empty library") {
+            you.does(Patterns.Library.mill(you.library.size))
+            you.does(Effects.DrawUpTo(3))
+            chooseNumber(1)
+            state.winnerId shouldBe opponent.id
+        }
         fact("draw up to some number") {
             you.does(Effects.DrawUpTo(3))
             chooseNumber(2)

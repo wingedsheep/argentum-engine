@@ -159,11 +159,13 @@ enum class SkipDuration {
      * combat phase created later in the turn is skipped too.
      */
     THIS_TURN,
+
+    /** One pending skip that expires at cleanup, as on Moment of Silence. */
+    NEXT_THIS_TURN,
 }
 
 /**
- * [target] skips [part] for [duration]: their next one ([SkipDuration.NEXT]) or every one left this
- * turn ([SkipDuration.THIS_TURN]).
+ * [target] skips [part] once, once before this turn ends, or each time it occurs this turn.
  *
  * A skipped step or phase is proceeded past as though it didn't exist (CR 500.11 / 614.10): no
  * player receives priority in it and no "at the beginning of ..." ability triggers for it. In a
@@ -187,16 +189,20 @@ data class SkipStepOrPhaseEffect(
         if (duration == SkipDuration.NEXT) {
             require(part in NEXT_SUPPORTED) { "A next-instance skip supports only $NEXT_SUPPORTED, not $part" }
         }
+        if (duration == SkipDuration.NEXT_THIS_TURN) {
+            require(part == TurnPart.COMBAT_PHASE) { "A one-shot skip this turn supports only combat phases" }
+        }
     }
 
     override val description: String = run {
         val what = when (duration) {
             SkipDuration.NEXT -> "next ${part.displayName}"
             SkipDuration.THIS_TURN -> "each ${part.displayName} this turn"
+            SkipDuration.NEXT_THIS_TURN -> "next ${part.displayName} this turn"
         }
         when (target) {
-            EffectTarget.Controller -> "You skip ${if (duration == SkipDuration.NEXT) "your " else ""}$what"
-            else -> "${target.description.replaceFirstChar { it.uppercase() }} skips ${if (duration == SkipDuration.NEXT) "their " else ""}$what"
+            EffectTarget.Controller -> "You skip ${if (duration != SkipDuration.THIS_TURN) "your " else ""}$what"
+            else -> "${target.description.replaceFirstChar { it.uppercase() }} skips ${if (duration != SkipDuration.THIS_TURN) "their " else ""}$what"
         }
     }
 

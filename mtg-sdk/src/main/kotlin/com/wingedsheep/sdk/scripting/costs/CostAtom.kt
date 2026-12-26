@@ -1149,10 +1149,15 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
     data class RevealFromHand(
         val filter: GameObjectFilter = GameObjectFilter.Any,
         val count: Int = 1,
-        val sharedColor: Boolean = false
+        val sharedColor: Boolean = false,
+        /** The complete hand is revealed automatically when paying a spell cost. */
+        val entireHand: Boolean = false,
     ) : CostAtom {
+        init {
+            require(!entireHand || (filter == GameObjectFilter.Any && !sharedColor && count == 0))
+        }
         override val selectionCount: Int get() = count
-        override val description: String get() = buildString {
+        override val description: String get() = if (entireHand) "reveal your hand" else buildString {
             append("reveal ")
             append(quantify(count, filter.description))
             append(" in your hand")

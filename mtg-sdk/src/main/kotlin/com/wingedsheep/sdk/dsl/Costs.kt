@@ -433,8 +433,7 @@ object Costs {
      * ability's X from what was exiled. Use this one whenever the card names a specific number and
      * nothing downstream reads an X.
      *
-     * Pass a controller-scoped [filter] (`.youControl()`): the battlefield zone map is keyed by
-     * **owner**, so the filter is what actually enforces "you control". Pass [excludeSelf] for
+     * Only permanents you control can pay it, whoever owns them. Pass [excludeSelf] for
      * "exile **another** …" (Curie, Emergent Intelligence), which the source can't pay with itself.
      *
      * The exile is a full zone transition, and the resolving ability can name what it exiled as
@@ -1163,6 +1162,9 @@ object Costs {
          */
         fun OrPay(cost: AdditionalCost, alternativeManaCost: String): AdditionalCost =
             AdditionalCost.OrPay(cost, alternativeManaCost)
+
+        /** Reveal every card remaining in the caster's hand, including an empty hand. */
+        val RevealHand: AdditionalCost = AdditionalCost.Atom(CostAtom.RevealFromHand(count = 0, entireHand = true))
 
         /**
          * Reveal [count] cards matching [filter] from your hand. The cards stay in hand

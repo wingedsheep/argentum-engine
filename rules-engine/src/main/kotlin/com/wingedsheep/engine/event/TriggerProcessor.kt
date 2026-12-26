@@ -10,6 +10,7 @@ import com.wingedsheep.engine.handlers.DependentTargetSelection
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.DecisionHandler
 import com.wingedsheep.engine.handlers.TargetFinder
+import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.mechanics.modal.ChosenModeMemory
 import com.wingedsheep.engine.mechanics.stack.StackResolver
 import com.wingedsheep.engine.state.GameState
@@ -1229,6 +1230,10 @@ class TriggerProcessor(
                 trigger.triggerContext.triggeringPlayerId
                     ?: trigger.triggerContext.triggeringEntityId
                     ?: controller
+            TargetChooser.DefendingPlayer ->
+                TargetResolutionUtils.defendingPlayerOfTriggerOrSource(
+                    state, trigger.triggerContext.triggeringEntityId, trigger.sourceId
+                ) ?: controller
             TargetChooser.ControllerOfTriggeringEntity ->
                 // One that is already gone (0 toughness, the legend rule) is asked for by its
                 // last-known controller (CR 608.2h).

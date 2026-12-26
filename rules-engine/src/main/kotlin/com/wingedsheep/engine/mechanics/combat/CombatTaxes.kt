@@ -45,8 +45,8 @@ object CombatTaxes {
      * [AttackTax] is a per-defender restriction: only permanents controlled by the player being
      * attacked tax, and only for the attackers aimed at them — at that player, or at a planeswalker
      * they control when the tax says "or planeswalkers you control" ([AttackTax.coversPlaneswalkers]).
-     * An attack on a battle is taxed by nobody: no printed tax names battles, and the battle's
-     * controller (who may be the attacker, for a Siege) is certainly not the one taxing it.
+     * A tax covering all defenders instead charges for each attacking creature once, including
+     * those attacking battles.
      */
     fun attackTax(
         state: GameState,
@@ -56,8 +56,14 @@ object CombatTaxes {
         predicateEvaluator: PredicateEvaluator
     ): ManaCost = attackCosts(state, cardRegistry, attackers, projected, predicateEvaluator).mana
 
-    data class AttackCosts(val mana: ManaCost, val life: Map<EntityId, Int>, val requiresTapping: Boolean = false) {
-        fun isEmpty(): Boolean = mana.isEmpty() && life.isEmpty() && !requiresTapping
+    data class AttackCosts(
+        val mana: ManaCost,
+        val life: Map<EntityId, Int>,
+        val taxed: Boolean = false,
+        val requiresTapping: Boolean = false,
+    ) {
+        // A player may decline a cost of {0} even to satisfy an attack requirement (CR 508.1d).
+        fun isEmpty(): Boolean = !taxed && mana.isEmpty() && life.isEmpty() && !requiresTapping
     }
 
     /** Mana and life charged for the same declaration, by defender and protected planeswalker. */
@@ -70,6 +76,7 @@ object CombatTaxes {
     ): AttackCosts {
         if (attackers.isEmpty()) return AttackCosts(ManaCost.ZERO, emptyMap())
         val life = mutableMapOf<EntityId, Int>()
+        var taxed = false
         // Per taxing player: attackers aimed at them directly, and attackers aimed at a planeswalker
         // they control. Battles fall in neither bucket.
         val attackersAtPlayer = mutableMapOf<EntityId, Int>()
@@ -85,15 +92,17 @@ object CombatTaxes {
 
         // One tax ability held on behalf of [you], the player it protects, with [holder] as its source.
         fun taxFrom(ability: AttackTax, holder: EntityId, you: EntityId): ManaCost {
-            val attackerCount = (if (ability.coversPlayer) attackersAtPlayer[you] ?: 0 else 0) +
-                if (ability.coversPlaneswalkers) attackersAtPlaneswalkers[you] ?: 0 else 0
+            val attackerCount = if (ability.coversAllDefenders) attackers.size else
+                (if (ability.coversPlayer) attackersAtPlayer[you] ?: 0 else 0) +
+                    (if (ability.coversPlaneswalkers) attackersAtPlaneswalkers[you] ?: 0 else 0)
             if (attackerCount == 0) return ManaCost.ZERO
-            fun appliesTo(defender: EntityId) = (ability.coversPlayer && defender == you) ||
+            fun appliesTo(defender: EntityId) = ability.coversAllDefenders || (ability.coversPlayer && defender == you) ||
                 (ability.coversPlaneswalkers && projected.isPlaneswalker(defender) && projected.getController(defender) == you)
             val ctx = EffectContext(sourceId = holder, controllerId = you)
             // Gate on the source's state (e.g. Archangel of Tithes — only while untapped).
             val condition = ability.condition
             if (condition != null && !predicateEvaluator.conditions.evaluate(state, condition, ctx)) return ManaCost.ZERO
+            taxed = true
             if (ability.lifePerAttacker > 0) {
                 for ((attacker, defender) in attackers) {
                     if (!appliesTo(defender)) continue
@@ -115,15 +124,13 @@ object CombatTaxes {
         }
 
         var totalTax = ManaCost.ZERO
-        for (defenderId in attackersAtPlayer.keys + attackersAtPlaneswalkers.keys) {
-            val defenderPermanents = projected.getBattlefieldControlledBy(defenderId)
-            for (entityId in defenderPermanents) {
-                val container = state.getEntity(entityId) ?: continue
-                val cardDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
-                for (ability in cardDef.staticAbilities) {
-                    if (ability !is AttackTax) continue
-                    totalTax += taxFrom(ability, entityId, defenderId)
-                }
+        // A tax covering all defenders can also be held by someone who isn't being attacked.
+        for (entityId in state.getBattlefield()) {
+            val cardDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
+            for (ability in cardDef.staticAbilities) {
+                if (ability !is AttackTax) continue
+                val controller = projected.getController(entityId) ?: continue
+                totalTax += taxFrom(ability, entityId, controller)
             }
         }
 
@@ -147,7 +154,7 @@ object CombatTaxes {
         return AttackCosts(totalTax + genericCost(
             perCreatureTax(state, attackers.keys, projected) +
                 selfTax(state, cardRegistry, attackers.keys, projected, taxingBlockers = false, predicateEvaluator = predicateEvaluator)
-        ), life, CombatTapCosts.requirements(state, cardRegistry, predicateEvaluator, attackers.keys).isNotEmpty())
+        ), life, taxed, CombatTapCosts.requirements(state, cardRegistry, predicateEvaluator, attackers.keys).isNotEmpty())
     }
 
     /**
@@ -162,6 +169,12 @@ object CombatTaxes {
         private val active: List<Active>
     ) {
         internal class Active(val tax: BlockTax, val context: EffectContext, val mana: Int)
+
+        fun isEmpty(): Boolean = active.isEmpty()
+
+        /** Even a cost of {0} may be declined (CR 118.5, 509.1c). */
+        fun appliesTo(blockers: Map<EntityId, List<EntityId>>): Boolean =
+            active.any { chargedCount(it, blockers) > 0 }
 
         /** Generic mana owed for [blockers] (blocker → the attackers it blocks), all one player's. */
         fun mana(blockers: Map<EntityId, List<EntityId>>): Int =

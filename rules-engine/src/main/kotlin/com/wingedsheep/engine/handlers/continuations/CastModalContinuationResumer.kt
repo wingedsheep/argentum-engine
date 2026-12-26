@@ -15,6 +15,7 @@ import com.wingedsheep.engine.core.CastGiftRecipientContinuation
 import com.wingedsheep.engine.core.CastModalModeSelectionContinuation
 import com.wingedsheep.engine.core.CastModalTargetSelectionContinuation
 import com.wingedsheep.engine.core.CastSpellAdditionalCostContinuation
+import com.wingedsheep.engine.core.CastWithCreatureTypeContinuation
 import com.wingedsheep.engine.core.DecisionResponse
 import com.wingedsheep.engine.core.EngineServices
 import com.wingedsheep.engine.core.ExecutionResult
@@ -50,6 +51,7 @@ class CastModalContinuationResumer(
     override fun resumers(): List<ContinuationResumer<*>> = listOf(
         resumer(CastAssistContinuation::class, ::resumeAssist),
         resumer(CastGiftRecipientContinuation::class, ::resumeGiftRecipient),
+        resumer(CastWithCreatureTypeContinuation::class, ::resumeCreatureType),
         resumer(CastModalModeSelectionContinuation::class, ::resumeCastModalModeSelection),
         resumer(CastModalTargetSelectionContinuation::class, ::resumeCastModalTargetSelection),
         resumer(CastSpellAdditionalCostContinuation::class, ::resumeCastSpellAdditionalCost),
@@ -167,6 +169,26 @@ class CastModalContinuationResumer(
             val bound = if (continuation.choosingMode) action.copy(modeChooserId = recipient)
                 else action.copy(giftRecipient = recipient)
             castSpellHandler.execute(casting, bound)
+        }
+    }
+
+    /** The creature type is chosen before anything is paid, so cancelling just takes the cast back. */
+    private fun resumeCreatureType(
+        state: GameState,
+        continuation: CastWithCreatureTypeContinuation,
+        response: DecisionResponse,
+        checkForMore: CheckForMore,
+    ): ExecutionResult {
+        val action = continuation.action
+        val casting = state.withPriority(action.playerId)
+        if (response is CancelDecisionResponse) {
+            return finishCast(state, checkForMore) { ExecutionResult.success(casting) }
+        }
+        val type = (response as? OptionChosenResponse)?.optionIndex
+            ?.let { continuation.creatureTypes.getOrNull(it) }
+            ?: return ExecutionResult.error(state, "Invalid creature type")
+        return finishCast(state, checkForMore) {
+            castSpellHandler.execute(casting, action.copy(chosenCreatureType = type))
         }
     }
 

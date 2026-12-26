@@ -416,7 +416,20 @@ internal class PlayerActiveEffectsProjector(
 
         // Turn-scoped step/phase skips (Fatespinner). One badge per chosen part, so a player who
         // has been hit by two of them sees both.
-        container.get<SkippedTurnPartsComponent>()?.parts?.forEach { part ->
+        val thisTurn = container.get<SkippedTurnPartsComponent>()
+        val combats = thisTurn?.nextCombatPhases ?: 0
+        if (combats > 0) {
+            effects.add(
+                ClientPlayerEffect(
+                    effectId = "skip_next_combat_this_turn",
+                    name = "Skip Combat Phase",
+                    description = if (combats == 1) "You skip your next combat phase this turn"
+                    else "You skip your next $combats combat phases this turn",
+                    icon = "shield-off"
+                )
+            )
+        }
+        thisTurn?.parts?.forEach { part ->
             effects.add(
                 ClientPlayerEffect(
                     effectId = "skip_turn_part_${part.name.lowercase()}",

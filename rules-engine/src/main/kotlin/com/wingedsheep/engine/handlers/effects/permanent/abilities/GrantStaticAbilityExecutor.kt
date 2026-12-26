@@ -11,6 +11,9 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.scripting.AttackTax
+import com.wingedsheep.sdk.scripting.BlockTax
+import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.CantBeBlockedIfDefenderControls
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
@@ -57,10 +60,11 @@ class GrantStaticAbilityExecutor : EffectExecutor<GrantStaticAbilityEffect> {
         // one to. The holder then only supplies the "you" of any controller predicate in the
         // static's own filters; it is not the thing the static acts on.
         if (state.turnOrder.contains(targetId)) {
-            val held = if (ability is com.wingedsheep.sdk.scripting.BlockTax &&
-                ability.amountPerBlocker == com.wingedsheep.sdk.scripting.values.DynamicAmount.XValue
-            ) {
-                ability.copy(amountPerBlocker = com.wingedsheep.sdk.scripting.values.DynamicAmount.Fixed(context.xValue ?: 0))
+            // A declaration can happen long after the activation that set X has left the stack.
+            val held = if (ability is BlockTax && ability.amountPerBlocker == DynamicAmount.XValue) {
+                ability.copy(amountPerBlocker = DynamicAmount.Fixed(context.xValue ?: 0))
+            } else if (ability is AttackTax && ability.amountPerAttacker == DynamicAmount.XValue) {
+                ability.copy(amountPerAttacker = DynamicAmount.Fixed(context.xValue ?: 0))
             } else if (ability is SuppressTargetingKeywordForGroup) {
                 // Autumn Willow: "this creature" is the ability's source, but read off the grant
                 // later it would name the player holding it. Gone already, there is nothing to free.

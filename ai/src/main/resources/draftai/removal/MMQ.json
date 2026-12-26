@@ -1,0 +1,171 @@
+{
+  "Afterlife": [
+    "removal",
+    "creature-removal"
+  ],
+  "Arrest": [
+    "removal",
+    "creature-removal"
+  ],
+  "Ballista Squad": [
+    "removal",
+    "creature-removal"
+  ],
+  "Cave-In": [
+    "removal",
+    "creature-removal"
+  ],
+  "Charisma": [
+    "removal",
+    "creature-removal"
+  ],
+  "Cinder Elemental": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Close Quarters": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Cowardice": [
+    "removal",
+    "creature-removal"
+  ],
+  "Crooked Scales": [
+    "removal",
+    "creature-removal"
+  ],
+  "Crossbow Infantry": [
+    "removal",
+    "creature-removal"
+  ],
+  "Dehydration": [
+    "removal",
+    "creature-removal"
+  ],
+  "Desert Twister": [
+    "removal",
+    "creature-removal"
+  ],
+  "Forced March": [
+    "removal",
+    "creature-removal"
+  ],
+  "Kris Mage": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Last Breath": [
+    "removal",
+    "creature-removal"
+  ],
+  "Lunge": [
+    "removal",
+    "creature-removal"
+  ],
+  "Maggot Therapy": [
+    "removal",
+    "creature-removal"
+  ],
+  "Muzzle": [
+    "removal",
+    "creature-removal"
+  ],
+  "Notorious Assassin": [
+    "removal",
+    "creature-removal"
+  ],
+  "Overtaker": [
+    "removal",
+    "creature-removal"
+  ],
+  "Puffer Extract": [
+    "removal",
+    "creature-removal"
+  ],
+  "Puppet's Verdict": [
+    "removal",
+    "creature-removal"
+  ],
+  "Sand Squid": [
+    "removal",
+    "creature-removal"
+  ],
+  "Sever Soul": [
+    "removal",
+    "creature-removal"
+  ],
+  "Shock Troops": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Silent Assassin": [
+    "removal",
+    "creature-removal"
+  ],
+  "Snuff Out": [
+    "removal",
+    "creature-removal"
+  ],
+  "Squall": [
+    "removal",
+    "creature-removal"
+  ],
+  "Squallmonger": [
+    "removal",
+    "creature-removal"
+  ],
+  "Stinging Barrier": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Thrashing Wumpus": [
+    "removal",
+    "creature-removal"
+  ],
+  "Thunderclap": [
+    "removal",
+    "creature-removal"
+  ],
+  "Tremor": [
+    "removal",
+    "creature-removal"
+  ],
+  "Unnatural Hunger": [
+    "removal",
+    "creature-removal"
+  ],
+  "Vendetta": [
+    "removal",
+    "creature-removal"
+  ],
+  "Venomous Breath": [
+    "removal",
+    "creature-removal"
+  ],
+  "Volcanic Wind": [
+    "removal",
+    "creature-removal"
+  ],
+  "Warmonger": [
+    "removal",
+    "creature-removal"
+  ],
+  "Warpath": [
+    "removal",
+    "creature-removal"
+  ],
+  "Waterfront Bouncer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Wave of Reckoning": [
+    "removal",
+    "creature-removal"
+  ]
+}
