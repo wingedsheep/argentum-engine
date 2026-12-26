@@ -16746,8 +16746,10 @@ copy of it (CR 707.10e). The activated-ability analogue of the spell-level `cant
 > regenerated" doesn't stop it, and the permanent is neither tapped nor removed from combat. Only one
 > Aura is spent per destruction (the oldest). A simultaneous batch (a wipe, one SBA pass) reads the
 > shielding Auras off the pre-batch state, so a wipe that destroys the creature *and* its umbra still
-> saves the creature. Sacrifice, the legend rule and 0 toughness aren't destruction and ignore it.
-> Engine test: `UmbraArmorTest`.
+> saves the creature. An umbra spent that way counts as "destroyed this way" (`storeDestroyedAs`,
+> `moveTracked`) if it was itself in the batch, whichever of the two is processed first; an umbra
+> outside the batch ("destroy all creatures") doesn't. Sacrifice, the legend rule and 0 toughness aren't destruction and ignore it.
+> Tests: `UmbraArmorTest`, `ProtectionKeywordsTest`.
 
 > **Split second** (`Keyword.SPLIT_SECOND`, CR 702.61). "As long as this spell is on the stack,
 > players can't cast other spells or activate abilities that aren't mana abilities." A plain
