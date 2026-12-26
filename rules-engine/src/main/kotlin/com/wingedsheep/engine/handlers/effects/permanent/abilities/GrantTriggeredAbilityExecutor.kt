@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.handlers.effects.permanent.abilities
 
 import com.wingedsheep.engine.core.EffectResult
+import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.engine.event.GrantedTriggeredAbility
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
@@ -45,6 +46,16 @@ class GrantTriggeredAbilityExecutor : EffectExecutor<GrantTriggeredAbilityEffect
         // resolved, and no trigger ever fired). Whether a given effect may legally pick a
         // noncreature is the TargetRequirement's job, not this executor's.
 
+        return grant(state, targetId, effect, context)
+    }
+
+    /** Also used for an entering object, before it necessarily appears in the battlefield zone. */
+    internal fun grant(
+        state: GameState,
+        targetId: EntityId,
+        effect: GrantTriggeredAbilityEffect,
+        context: EffectContext
+    ): EffectResult {
         // The printed ability ID is shared by copies of the same granting card. Other
         // triggers with the same event but a different effect still stack normally.
         if (effect.onlyIfAbsent && state.grantedTriggeredAbilities.any {

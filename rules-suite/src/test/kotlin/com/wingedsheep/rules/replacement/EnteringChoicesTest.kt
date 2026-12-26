@@ -289,6 +289,34 @@ class EnteringChoicesTest : RulesTest({
             you.resolves(titan, paying = "{2}", with = paying(ChoiceSlot.KICKED)) has Keyword.TRAMPLE shouldBe true
             you.resolves(bear) has Keyword.TRAMPLE shouldBe false
         }
+        rule("702.33f", "separate kickers grant an activation and a trigger as the permanent enters") {
+            val body = creature(2, 2) {
+                keywordAbility(KeywordAbility.kicker("{B}"))
+                keywordAbility(KeywordAbility.kicker("{W}"))
+                replacementEffect(EntersWithKeywords(
+                    selfOnly = true, condition = Conditions.WasKickedWithFirstKicker,
+                    activatedAbility = grantedActivatedAbility { cost = Costs.PayLife(1); effect = gainLife(3) }
+                ))
+                replacementEffect(EntersWithKeywords(
+                    selfOnly = true, condition = Conditions.WasKickedWithSecondKicker,
+                    triggeredAbility = grantedTriggeredAbility { trigger = Triggers.self.enters(); effect = gainLife(5) }
+                ))
+            }
+            val white = you.resolves(body, paying = "{W}") {
+                copy(declaredCostSlot = ChoiceSlot.KICKED, declaredCostIndices = setOf(1))
+            }
+            you.life shouldBe 25
+            illegal { you.activates(white) }
+            val both = you.resolves(body, paying = "{B}{W}", with = paying(ChoiceSlot.KICKED))
+            you.life shouldBe 30
+            you.activates(both)
+            resolve()
+            you.life shouldBe 32
+            you.resolves(targeting(TargetFilter.Creature) { Effects.ReturnToHand(it) }, both)
+            you.resolves(both)
+            illegal { you.activates(both) }
+            you.life shouldBe 32
+        }
         rule("614.12a", "only if its price can be paid, which isn't optional") {
             val ruins = land { replacementEffect(EntersOnlyIfPaid(cost = Costs.pay.Sacrifice(Filter.Land.untapped(), count = 1), paymentOptional = false)) }
             val broke = you.holds(ruins)

@@ -1279,7 +1279,7 @@ data class EntersRemovingCounters(
 }
 
 /**
- * Permanent enters the battlefield with [keywords] (CR 614.1c) — the keyword counterpart of
+ * Permanent enters the battlefield with keywords or granted abilities (CR 614.1c) — the ability counterpart of
  * [EntersWithCounters]. Example: Kavu Titan "If this creature was kicked, it enters with three
  * +1/+1 counters on it and with trample" — an [EntersWithCounters] plus an [EntersWithKeywords],
  * both gated on the same [condition].
@@ -1290,6 +1290,8 @@ data class EntersRemovingCounters(
  * permanent leaves (a new object per CR 400.7) and does NOT re-apply if the keyword is removed.
  *
  * @param keywords The keywords the entering permanent has from the moment it enters.
+ * @param activatedAbility A quoted activated ability it enters with.
+ * @param triggeredAbility A quoted triggered ability it enters with, already effective for the entry event.
  * @param condition When non-null, the keywords are only granted if this condition evaluates true
  *                  at the moment the permanent enters (e.g. [conditions.WasKicked], read from the
  *                  durable cast-choices bag).
@@ -1299,25 +1301,37 @@ data class EntersRemovingCounters(
 @SerialName("EntersWithKeywords")
 @Serializable
 data class EntersWithKeywords(
-    val keywords: List<Keyword>,
+    val keywords: List<Keyword> = emptyList(),
     val condition: Condition? = null,
     val selfOnly: Boolean = false,
     override val appliesTo: EventPattern = EventPattern.ZoneChangeEvent(
         filter = GameObjectFilter.Creature.youControl(),
         to = Zone.BATTLEFIELD
-    )
+    ),
+    val activatedAbility: ActivatedAbility? = null,
+    val triggeredAbility: TriggeredAbility? = null
 ) : ReplacementEffect {
+    init {
+        require(keywords.isNotEmpty() || activatedAbility != null || triggeredAbility != null)
+    }
+
     override val description: String = buildString {
         append("If ${appliesTo.description}, it enters with ")
-        append(keywords.joinToString(" and ") { it.displayName.lowercase() })
+        val abilities = keywords.map { it.displayName.lowercase() } + listOfNotNull(
+            activatedAbility?.description, triggeredAbility?.description
+        )
+        append(abilities.joinToString(" and "))
         if (condition != null) append(" if ${condition.description}")
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
         val newCondition = condition?.applyTextReplacement(replacer)
-        return if (newAppliesTo !== appliesTo || newCondition !== condition)
-            copy(appliesTo = newAppliesTo, condition = newCondition)
+        val activated = activatedAbility?.applyTextReplacement(replacer)
+        val triggered = triggeredAbility?.applyTextReplacement(replacer)
+        return if (newAppliesTo !== appliesTo || newCondition !== condition ||
+            activated !== activatedAbility || triggered !== triggeredAbility)
+            copy(appliesTo = newAppliesTo, condition = newCondition, activatedAbility = activated, triggeredAbility = triggered)
         else this
     }
 }

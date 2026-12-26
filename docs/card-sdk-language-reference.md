@@ -23337,8 +23337,12 @@ The priority groups are (CR 616.1a–f):
     counters its own source as it enters. Source-relative predicates in `appliesTo` (notably
     `withChosenSubtype()`) resolve against the **replacement source**, so Metallic Mimic's filter reads
     the type chosen as the Mimic entered, not anything on the entering creature.
-- `EntersWithKeywords(keywords, condition?, selfOnly?, appliesTo?)` — "[permanent] enters with
-  [keywords]" (CR 614.1c), the keyword counterpart of `EntersWithCounters`. The grant happens as the
+- `EntersWithKeywords(keywords?, condition?, selfOnly?, appliesTo?, activatedAbility?, triggeredAbility?)`
+  models "[permanent] enters with [abilities]" (CR 614.1c). For a quoted ability, pass
+  `activatedAbility = grantedActivatedAbility { … }` or `triggeredAbility = grantedTriggeredAbility { … }`.
+  Anavolver grants regeneration this way. Necravolver grants a life gain trigger for damage dealt.
+  Use `Conditions.WasKickedWithFirstKicker` or `Conditions.WasKickedWithSecondKicker` to link each
+  grant to its own kicker. The grant happens as the
   permanent enters — no trigger, no stack, no response window — as a permanent, entry-timestamped
   Layer-6 floating effect: a later "loses all abilities" removes it, it does not re-apply if stripped,
   and it is cleaned up when the permanent leaves the battlefield (new object, CR 400.7). Kicker riders

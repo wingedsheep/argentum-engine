@@ -9,6 +9,10 @@ import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.KeywordGrantedEvent
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.effects.permanent.abilities.GrantActivatedAbilityExecutor
+import com.wingedsheep.engine.handlers.effects.permanent.abilities.GrantTriggeredAbilityExecutor
+import com.wingedsheep.sdk.scripting.effects.GrantActivatedAbilityEffect
+import com.wingedsheep.sdk.scripting.effects.GrantTriggeredAbilityEffect
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.layers.Layer
@@ -407,7 +411,7 @@ object EntersWithReplacements {
                     if (effect.condition != null &&
                         !predicateEvaluator.conditions.evaluate(newState, effect.condition!!, context)
                     ) continue
-                    val (grantState, grantEvents) = grantKeywords(newState, effect, entityId, entityName, context)
+                    val (grantState, grantEvents) = grantEntryAbilities(newState, effect, entityId, entityName, context)
                     newState = grantState
                     events.addAll(grantEvents)
                 }
@@ -764,7 +768,7 @@ object EntersWithReplacements {
                             controllerId = sourceControllerId,
                             affectedEntityId = enteringEntityId,
                         )
-                        val (grantState, grantEvents) = grantKeywords(newState, effect, enteringEntityId, entityName, grantContext)
+                        val (grantState, grantEvents) = grantEntryAbilities(newState, effect, enteringEntityId, entityName, grantContext)
                         newState = grantState
                         events.addAll(grantEvents)
                         true
@@ -943,12 +947,12 @@ object EntersWithReplacements {
     }
 
     /**
-     * Grant [effect]'s keywords to [enteringEntityId] as permanent floating effects. The grant
+     * Grant [effect]'s abilities to [enteringEntityId] for its time on the battlefield. The grant
      * is entry-timestamped (Rule 613 layer ordering: a later "loses all abilities" removes it)
      * and cleaned up when the permanent leaves the battlefield
      * ([ZoneMovementUtils.removeFloatingEffectsTargeting], CR 400.7).
      */
-    private fun grantKeywords(
+    private fun grantEntryAbilities(
         state: GameState,
         effect: EntersWithKeywords,
         enteringEntityId: EntityId,
@@ -960,6 +964,16 @@ object EntersWithReplacements {
         val sourceName = context.sourceId
             ?.let { newState.getEntity(it)?.get<CardComponent>()?.name }
             ?: enteringEntityName
+        // Entry precedes the battlefield-zone check made on ordinary resolution. Use the
+        // same grant records and timestamping so ability removal and zone changes apply.
+        effect.activatedAbility?.let {
+            val grant = GrantActivatedAbilityEffect(it, EffectTarget.SpecificEntity(enteringEntityId), Duration.Permanent)
+            newState = GrantActivatedAbilityExecutor().grant(newState, enteringEntityId, grant, context).state
+        }
+        effect.triggeredAbility?.let {
+            val grant = GrantTriggeredAbilityEffect(it, EffectTarget.SpecificEntity(enteringEntityId), Duration.Permanent)
+            newState = GrantTriggeredAbilityExecutor().grant(newState, enteringEntityId, grant, context).state
+        }
         for (keyword in effect.keywords) {
             newState = newState.addFloatingEffect(
                 layer = Layer.ABILITY,
