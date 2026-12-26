@@ -106,13 +106,14 @@ internal object StackRetargeting {
     }
 
     /** The tail of [targets] cut into slices the size of [slices]. */
-    private fun resliced(slices: List<List<ChosenTarget>>, targets: List<ChosenTarget>): List<List<ChosenTarget>> {
+    fun resliced(slices: List<List<ChosenTarget>>, targets: List<ChosenTarget>): List<List<ChosenTarget>> {
         var cursor = targets.size - slices.sumOf { it.size }
         if (slices.isEmpty() || cursor < 0) return slices
         return slices.map { slice -> targets.subList(cursor, cursor + slice.size).toList().also { cursor += slice.size } }
     }
 
-    private fun redivided(
+    /** [division] with each amount moved from its target in [old] to the one in the same slot of [new]. */
+    fun redivided(
         division: Map<EntityId, Int>?,
         old: List<ChosenTarget>,
         new: List<ChosenTarget>,

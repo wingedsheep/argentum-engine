@@ -1065,10 +1065,11 @@ internal class CastValidator(
                 else TargetValidator.TargetGroupBinding(emptyList(), "This spell has no targets")
         }
         // A prefilled "discard X cards" payment can announce X without sending xValue.
-        // Validate its target count against the same X that the cost will record on the spell.
-        val targetX = announcedX(action, cardDef) ?: if (effectiveScript.additionalCosts.any {
-                it is AdditionalCost.VariableCards && it.action == CardCostAction.DISCARD
-            }) action.additionalCostPayment?.discardedCards?.size ?: 0 else null
+        // Validate its target count against the same X that the cost will record on the spell. A
+        // random discard has no picks to announce X with, so there an unannounced X is 0.
+        val targetX = announcedX(action, cardDef) ?: effectiveScript.additionalCosts
+            .firstNotNullOfOrNull { cost -> (cost as? AdditionalCost.VariableCards)?.takeIf { it.action == CardCostAction.DISCARD } }
+            ?.let { if (it.random) 0 else action.additionalCostPayment?.discardedCards?.size ?: 0 }
         // An off-battlefield SetColors (Mycosynth Lattice) recolors the spell being cast.
         val sourceColors = state.projectedState.offBattlefieldColors(action.cardId)
             ?.mapNotNullTo(linkedSetOf()) { name -> com.wingedsheep.sdk.core.Color.entries.firstOrNull { it.name == name } }

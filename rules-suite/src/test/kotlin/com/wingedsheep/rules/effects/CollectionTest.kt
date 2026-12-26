@@ -517,6 +517,17 @@ class CollectionTest : RulesTest({
             choose(red)
             listOf(red, green).map { it.zone } shouldBe listOf(Zone.EXILE, Zone.LIBRARY)
         }
+        rule("701.23a", "a library searched for no cards is still looked through, and nothing in it is failed to be found") {
+            you.hasOnTopOfLibrary(creature(1, 1))
+            you.does(Effects.Pipeline {
+                chooseUpTo(0, from = gather(CardSource.FromZone(Zone.LIBRARY), search = true), showAllCards = true)
+            })
+            val look = pending<SelectCardsDecision>()
+            look.options shouldBe emptyList()
+            look.nonSelectableOptions.size shouldBe you.library.size
+            (look.librarySearch to look.declineLabel) shouldBe (false to null)
+            choose()
+        }
         fact("one of each kind asked for, or none of a kind you don't care for") {
             val (relic, bear) = you.controls(artifact()) to you.controls(creature(1, 1))
             you.does(Effects.Pipeline { exile(chooseOnePerCategory(gather(Zone.BATTLEFIELD), listOf(Filter.Artifact, Filter.Creature), optional = true)) })

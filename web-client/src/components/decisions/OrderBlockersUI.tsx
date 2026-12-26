@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react'
 import { useGameStore } from '@/store/gameStore.ts'
+import { ZoneType } from '@/types'
 import type { EntityId, OrderObjectsDecision, SearchCardInfo, ClientCard } from '@/types'
 import { calculateFittingCardWidth, type ResponsiveSizes } from '@/hooks/useResponsive.ts'
 import { getCardImageUrl } from '@/utils/cardImages.ts'
@@ -10,7 +11,8 @@ interface OrderBlockersUIProps {
 }
 
 /**
- * UI for ordering blockers for damage assignment.
+ * UI for ordering blockers for damage assignment, and for any other ordering the server labels
+ * itself (graveyard, library, copies by target), whose two ends are named above the row.
  *
  * Per MTG CR 510.1c, when an attacker is blocked by multiple creatures,
  * its damage is divided among them as the attacker's controller chooses.
@@ -36,6 +38,18 @@ export function OrderBlockersUI({ decision, responsive }: OrderBlockersUIProps) 
   // Get the attacker card from game state using sourceId from decision context
   const attackerId = decision.context.sourceId
   const attackerCard = attackerId && gameState ? gameState.cards[attackerId] : null
+
+  // Objects on the battlefield can share a name across players, so say whose each one is.
+  const ownerCaption = (id: EntityId): string | null => {
+    if (!decision.orderingTitle || !gameState) return null
+    const viewer = gameState.viewingPlayerId
+    if (id === viewer) return 'You'
+    const card = gameState.cards[id]
+    if (card?.zone?.zoneType !== ZoneType.BATTLEFIELD) return null
+    if (card.controllerId === viewer) return 'Yours'
+    const controller = gameState.players.find((p) => p.playerId === card.controllerId)?.name
+    return controller ? `${controller}’s` : null
+  }
 
   // Calculate card size that fits available width
   const availableWidth = responsive.viewportWidth - responsive.containerPadding * 2 - 64
@@ -198,37 +212,54 @@ export function OrderBlockersUI({ decision, responsive }: OrderBlockersUIProps) 
           maxWidth: '100%',
         }}
       >
-        {/* FIRST indicator */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            color: '#f87171',
-            fontSize: responsive.fontSize.normal,
-            fontWeight: 600,
-          }}
-        >
+        {/* Labelled orderings name each end above the side of the row it belongs to. */}
+        {decision.orderingTitle ? (
           <div
             style={{
-              width: 0,
-              height: 0,
-              borderLeft: '8px solid transparent',
-              borderRight: '8px solid transparent',
-              borderBottom: '12px solid #f87171',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignSelf: 'stretch',
+              gap: 32,
+              padding: responsive.isMobile ? '0 12px' : '0 24px',
+              fontSize: responsive.fontSize.normal,
+              fontWeight: 600,
             }}
-          />
-          {decision.firstLabel ?? 'FIRST TO RECEIVE DAMAGE'}
+          >
+            <span style={{ color: '#f87171' }}>← {decision.firstLabel ?? 'FIRST'}</span>
+            <span style={{ color: '#aaa' }}>{decision.lastLabel ?? 'LAST'} →</span>
+          </div>
+        ) : (
           <div
             style={{
-              width: 0,
-              height: 0,
-              borderLeft: '8px solid transparent',
-              borderRight: '8px solid transparent',
-              borderBottom: '12px solid #f87171',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              color: '#f87171',
+              fontSize: responsive.fontSize.normal,
+              fontWeight: 600,
             }}
-          />
-        </div>
+          >
+            <div
+              style={{
+                width: 0,
+                height: 0,
+                borderLeft: '8px solid transparent',
+                borderRight: '8px solid transparent',
+                borderBottom: '12px solid #f87171',
+              }}
+            />
+            FIRST TO RECEIVE DAMAGE
+            <div
+              style={{
+                width: 0,
+                height: 0,
+                borderLeft: '8px solid transparent',
+                borderRight: '8px solid transparent',
+                borderBottom: '12px solid #f87171',
+              }}
+            />
+          </div>
+        )}
 
         {/* Scroll long orders without putting either end outside the viewport. */}
         <div
@@ -243,7 +274,7 @@ export function OrderBlockersUI({ decision, responsive }: OrderBlockersUIProps) 
             boxSizing: 'border-box',
             overflowX: 'auto',
             padding: responsive.isMobile ? 12 : 24,
-            alignItems: 'flex-end',
+            alignItems: 'flex-start',
           }}
         >
           {orderedBlockers.map((blockerId, index) => {
@@ -294,23 +325,28 @@ export function OrderBlockersUI({ decision, responsive }: OrderBlockersUIProps) 
                   onMouseEnter={(e: React.MouseEvent) => hoverCard(blockerId, { x: e.clientX, y: e.clientY })}
                   onMouseLeave={() => hoverCard(null)}
                 />
+                {ownerCaption(blockerId) && (
+                  <div style={{ color: '#aaa', fontSize: responsive.fontSize.small }}>{ownerCaption(blockerId)}</div>
+                )}
               </div>
             )
           })}
         </div>
 
         {/* LAST indicator */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            color: '#666',
-            fontSize: responsive.fontSize.small,
-          }}
-        >
-          {decision.lastLabel ?? '(rightmost = last to receive damage)'}
-        </div>
+        {!decision.orderingTitle && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              color: '#666',
+              fontSize: responsive.fontSize.small,
+            }}
+          >
+            (rightmost = last to receive damage)
+          </div>
+        )}
       </div>
 
       {/* Action buttons */}
@@ -398,7 +434,9 @@ function BlockerCard({
 }) {
   const cardName = stateCard?.name || cardInfo?.name || 'Unknown Card'
   const imageUri = stateCard?.imageUri || cardInfo?.imageUri
-  const cardImageUrl = imageUri || `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(cardName)}&format=image&version=normal`
+  // A player being ordered has no card to look up; the text tile shows them.
+  const isPlayer = !stateCard && cardInfo?.typeLine === 'Player'
+  const cardImageUrl = isPlayer ? null : imageUri || `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(cardName)}&format=image&version=normal`
   const power = stateCard?.power
   const toughness = stateCard?.toughness
   const hasDamage = stateCard?.damage != null && stateCard.damage > 0
@@ -498,30 +536,32 @@ function BlockerCard({
         }}
       >
         {/* Card image */}
-        <img
-          src={cardImageUrl}
-          alt={cardName}
-          draggable={false}
-          style={{
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            pointerEvents: 'none',
-          }}
-          onError={(e) => {
-            e.currentTarget.style.display = 'none'
-            const fallback = e.currentTarget.nextElementSibling as HTMLElement
-            if (fallback) fallback.style.display = 'flex'
-          }}
-        />
+        {cardImageUrl && (
+          <img
+            src={cardImageUrl}
+            alt={cardName}
+            draggable={false}
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              pointerEvents: 'none',
+            }}
+            onError={(e) => {
+              e.currentTarget.style.display = 'none'
+              const fallback = e.currentTarget.nextElementSibling as HTMLElement
+              if (fallback) fallback.style.display = 'flex'
+            }}
+          />
+        )}
 
-        {/* Fallback when image fails */}
+        {/* Text tile: a player, or a card whose image fails to load */}
         <div
           style={{
             position: 'absolute',
             inset: 0,
             backgroundColor: '#1a1a1a',
-            display: 'none',
+            display: isPlayer ? 'flex' : 'none',
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
@@ -532,7 +572,7 @@ function BlockerCard({
           <span
             style={{
               color: 'white',
-              fontSize: isMobile ? 10 : 12,
+              fontSize: isPlayer ? (isMobile ? 14 : 18) : isMobile ? 10 : 12,
               fontWeight: 600,
               textAlign: 'center',
               lineHeight: 1.2,
@@ -584,8 +624,8 @@ function BlockerCard({
           <div
             style={{
               position: 'absolute',
-              bottom: -6,
-              right: -6,
+              bottom: 2,
+              right: 2,
               backgroundColor: hasDamage ? '#dc2626' : '#1a1a1a',
               border: `2px solid ${hasDamage ? '#f87171' : '#888'}`,
               borderRadius: 6,

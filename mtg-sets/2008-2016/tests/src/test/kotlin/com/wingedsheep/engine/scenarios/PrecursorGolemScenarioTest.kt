@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.OrderObjectsDecision
+import com.wingedsheep.engine.core.OrderedResponse
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
@@ -61,6 +63,10 @@ class PrecursorGolemScenarioTest : ScenarioTestBase() {
             // Resolve only the trigger: the original plus one copy per other Golem, all player 1's.
             game.passPriority()
             game.passPriority()
+            // The caster orders the two copies (CR 707.10d).
+            val order = game.getPendingDecision() as OrderObjectsDecision
+            order.playerId shouldBe game.player1Id
+            game.submitDecision(OrderedResponse(order.id, order.objects)).error shouldBe null
             val growths = game.state.stack.filter { id ->
                 game.state.getEntity(id)?.get<CardComponent>()?.name == "Giant Growth"
             }

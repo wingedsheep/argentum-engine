@@ -26,6 +26,7 @@ import com.wingedsheep.engine.core.DamageAssignmentResponse
 import com.wingedsheep.engine.core.DecisionResponse
 import com.wingedsheep.engine.core.DistributeDecision
 import com.wingedsheep.engine.core.DistributionResponse
+import com.wingedsheep.engine.core.LethalDamageTally
 import com.wingedsheep.engine.core.ModesChosenResponse
 import com.wingedsheep.engine.core.NumberChosenResponse
 import com.wingedsheep.engine.core.OptionChosenResponse
@@ -106,9 +107,9 @@ object DecisionValidators {
      *   lethal-in-order requirement was removed from the rules, so leaving several blockers below
      *   lethal is legal (e.g. 1 + 1 from a 2/2 onto two 3/3s).
      * - CR 702.19b trample lethal-first: the chooser's trample drain may carry damage only once every
-     *   blocker the trampling attacker assigns to is at lethal, counting what the step's other
-     *   sources assign to it but not what a later chooser has yet to divide
-     *   ([CombatResolutionDecision.undecidedSourceIds]). Another player's drain was, or will be,
+     *   blocker the trampling attacker assigns to is assigned lethal damage, counting what the step's
+     *   other sources assign to it, one with deathtouch included ([LethalDamageTally]), but
+     *   not what a later chooser has yet to divide ([CombatResolutionDecision.undecidedSourceIds]). Another player's drain was, or will be,
      *   judged on their own answer. Banding never relaxes it.
      */
     private fun validateCombatResolution(
@@ -140,10 +141,10 @@ object DecisionValidators {
         }
 
         // CR 702.19b trample lethal-first.
-        val damageToBlocker = mutableMapOf<EntityId, Int>()
+        val tally = decision.lethalTally()
         for (edge in decision.edges) {
             if (edge.direction != DamageEdgeDirection.ATTACKER_TO_BLOCKER || edge.sourceId in decision.undecidedSourceIds) continue
-            damageToBlocker.merge(edge.targetId, amountOf(edge), Int::plus)
+            tally.assign(edge.sourceId, edge.targetId, amountOf(edge))
         }
         for (drain in decision.edges) {
             if (!drain.isTrampleDrain || drain.editableBy != decision.playerId) continue
@@ -151,7 +152,7 @@ object DecisionValidators {
             for (blockerEdge in decision.edges) {
                 if (blockerEdge.sourceId != drain.sourceId) continue
                 if (blockerEdge.direction != DamageEdgeDirection.ATTACKER_TO_BLOCKER) continue
-                if ((damageToBlocker[blockerEdge.targetId] ?: 0) < blockerEdge.lethal) {
+                if (!tally.isLethal(blockerEdge.targetId)) {
                     return "Trample drain ${drain.id}: preceding blocker not at lethal"
                 }
             }

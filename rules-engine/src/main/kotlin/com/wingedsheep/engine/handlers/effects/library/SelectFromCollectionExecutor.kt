@@ -365,7 +365,8 @@ class SelectFromCollectionExecutor(
             return createDecision(
                 state, context, effect, emptyList(), 0, 0, decidingPlayerId,
                 allCards = cards, nonSelectableCards = if (effect.showAllCards) cards else emptyList(),
-                controllerPermanentColors = controllerPermanentColors, hiddenDeciders = hiddenDeciders
+                controllerPermanentColors = controllerPermanentColors, hiddenDeciders = hiddenDeciders,
+                lookOnly = requested == 0
             )
         }
 
@@ -676,6 +677,9 @@ class SelectFromCollectionExecutor(
      * @param allCards The full collection for remainder computation (defaults to [cards]).
      *   When a filter narrows the selectable options, allCards should contain all cards
      *   so that non-eligible cards are included in the remainder.
+     * @param lookOnly The effect asked for no cards at all (a search for X cards with X = 0), so the
+     *   decision only shows them. It isn't a library-search pick: nothing was sought that could
+     *   fail to be found, and a client must not answer it unseen as a failed search.
      */
     private fun createDecision(
         state: GameState,
@@ -690,7 +694,8 @@ class SelectFromCollectionExecutor(
         controllerPermanentColors: Set<com.wingedsheep.sdk.core.Color>? = null,
         conditionalMinimums: List<ConditionalSelectionMinimum> = emptyList(),
         spellFaces: Map<EntityId, List<Int>>? = null,
-        hiddenDeciders: List<EntityId> = emptyList()
+        hiddenDeciders: List<EntityId> = emptyList(),
+        lookOnly: Boolean = false
     ): EffectResult {
         // A searcher someone else controls while they search (Opposition Agent) doesn't make the pick.
         val playerId = LibrarySearchControl.decider(
@@ -739,7 +744,7 @@ class SelectFromCollectionExecutor(
             else -> "Choose $minSelections to $maxSelections cards$where"
         }
 
-        val librarySearch = context.pipeline.storedCollections[PipelineState.searchedKey(effect.from)]
+        val librarySearch = !lookOnly && context.pipeline.storedCollections[PipelineState.searchedKey(effect.from)]
             .orEmpty().isNotEmpty()
         // The controlling player picks for the searcher, and what they find is exiled for the picker.
         val controlledSearch = playerId != (decidingPlayerId ?: context.controllerId)

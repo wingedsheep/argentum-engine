@@ -842,7 +842,7 @@ class MoveCollectionExecutor(
             else -> when (placement) {
                 ZonePlacement.Bottom -> "Put the revealed cards on the bottom of $libraryOwner library in any order."
                 else -> if (cards.size == 1) "Look at the top card of $libraryOwner library."
-                    else "Look at the top ${cards.size} cards of $libraryOwner library. Put them back in any order."
+                    else "Put these ${cards.size} cards on top of $libraryOwner library in any order."
             }
         }
 

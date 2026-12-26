@@ -675,7 +675,7 @@ export function TargetingOverlay() {
       ? // A variable discard ("Discard X cards") names its range rather than a fixed count.
         targetingState.targetDescription && minTargets !== maxTargets
         ? `${targetingState.targetDescription}: choose ${minTargets}–${maxTargets} (${selectedCount} selected)`
-        : `Select card to discard (${targetDisplay})`
+        : `Select ${maxTargets > 1 ? 'cards' : 'card'} to discard (${targetDisplay})`
       : isReveal
         ? `Select card to reveal (${targetDisplay})`
         : isTapPermanent
