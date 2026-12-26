@@ -6647,23 +6647,123 @@
                 },
                 "binding": "ANY",
                 "effect": {
-                    "type": "ForEach",
-                    "space": {
-                        "type": "IterationSpace.Players",
-                        "players": "ActivePlayerFirst"
-                    },
-                    "body": {
-                        "type": "PayOrSuffer",
-                        "cost": {
-                            "type": "PayAtom",
-                            "atom": "AtomDiscard"
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Hand"
+                                        },
+                                        "storeAs": "gathered1"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered1",
+                                        "selection": {
+                                            "type": "ChooseUpTo",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeSelected": "selected2",
+                                        "prompt": "Discard a card or sacrifice a permanent",
+                                        "selectedLabel": "Discard"
+                                    },
+                                    {
+                                        "type": "Gated",
+                                        "gate": {
+                                            "type": "Gate.WhenCondition",
+                                            "condition": {
+                                                "type": "Not",
+                                                "condition": {
+                                                    "type": "CollectionContainsMatch",
+                                                    "collection": "selected2"
+                                                }
+                                            }
+                                        },
+                                        "then": {
+                                            "type": "StorePlayer",
+                                            "storeAs": "players3"
+                                        }
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "selected2": "collected4",
+                                "players3": "collected5"
+                            }
                         },
-                        "suffer": {
-                            "type": "ForceSacrifice",
-                            "filter": "permanent",
-                            "target": "Controller"
+                        {
+                            "type": "MoveCollection",
+                            "from": "collected4",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Discard"
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": {
+                                    "type": "InCollection",
+                                    "collection": "collected5"
+                                }
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "ControlledPermanents",
+                                            "filter": "permanent",
+                                            "forSacrifice": true
+                                        },
+                                        "storeAs": "gathered8"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered8",
+                                        "selection": {
+                                            "type": "ChooseExactly",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeSelected": "selected9",
+                                        "prompt": "Choose a permanent to sacrifice",
+                                        "useTargetingUI": true
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "selected9": "collected10"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "collected10",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Sacrifice"
                         }
-                    }
+                    ]
                 }
             }
         ],
@@ -8552,15 +8652,14 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "FromZone",
-                        "zone": "Library",
-                        "filter": "Equipment"
+                        "zone": "Library"
                     },
-                    "storeAs": "searchable",
+                    "storeAs": "gathered0",
                     "search": true
                 },
                 {
                     "type": "SelectFromCollection",
-                    "from": "searchable",
+                    "from": "gathered0",
                     "selection": {
                         "type": "ChooseUpTo",
                         "count": {
@@ -8568,13 +8667,14 @@
                             "amount": 1
                         }
                     },
-                    "storeSelected": "found",
-                    "prompt": "Search your library for an Equipment card to put into your hand",
-                    "selectedLabel": "Put into your hand"
+                    "filter": "Equipment",
+                    "storeSelected": "selected1",
+                    "prompt": "Search for an Equipment card",
+                    "showAllCards": true
                 },
                 {
                     "type": "MoveCollection",
-                    "from": "found",
+                    "from": "selected1",
                     "destination": {
                         "type": "ToZone",
                         "zone": "Hand"
