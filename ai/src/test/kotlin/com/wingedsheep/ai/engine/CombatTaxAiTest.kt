@@ -8,6 +8,7 @@ import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.dom.cards.BairdStewardOfArgive
 import com.wingedsheep.mtg.sets.definitions.ori.cards.ArchangelOfTithes
+import com.wingedsheep.mtg.sets.definitions.pcy.cards.HollowWarrior
 import com.wingedsheep.mtg.sets.definitions.vis.cards.HeatWave
 import com.wingedsheep.mtg.sets.tokens.PredefinedTokens
 import com.wingedsheep.sdk.core.Step
@@ -16,6 +17,7 @@ import com.wingedsheep.sdk.model.EntityId
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
+import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import com.wingedsheep.engine.core.Outcome
@@ -55,6 +57,53 @@ class CombatTaxAiTest : FunSpec({
     fun GameTestDriver.attackAction(playerId: EntityId) =
         LegalActionEnumerator.create(cardRegistry).enumerate(state, playerId)
             .single { it.actionType == "DeclareAttackers" }
+
+    test("needing a helper makes an otherwise identical body worth less in draft") {
+        val free = HollowWarrior.copy(script = HollowWarrior.script.copy(staticAbilities = emptyList()))
+        LimitedCardRater.heuristicRate(HollowWarrior) shouldBeLessThan LimitedCardRater.heuristicRate(free)
+    }
+
+    test("reserves an undeclared creature for a tap cost and taps the least valuable choice") {
+        val driver = driver()
+        driver.registerCards(listOf(HollowWarrior))
+        val (p1, p2) = driver.player1 to driver.player2
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+        val warrior = driver.putCreatureOnBattlefield(p1, HollowWarrior.name)
+        val helper = driver.putCreatureOnBattlefield(p1, "Savannah Lions")
+        driver.removeSummoningSickness(warrior)
+        driver.removeSummoningSickness(helper)
+        val enemy = driver.putCreatureOnBattlefield(p2, "Centaur Courser")
+        val state = driver.state
+        CombatTaxBudget.affordableAttack(state, state.projectedState, p1, driver.cardRegistry,
+            mapOf(warrior to p2, helper to p2)) shouldBe mapOf(warrior to p2)
+        CombatTaxBudget.affordableBlock(state, state.projectedState, p1, driver.cardRegistry,
+            mapOf(warrior to listOf(enemy), helper to listOf(enemy))) shouldBe mapOf(warrior to listOf(enemy))
+        val giant = driver.putCreatureOnBattlefield(p1, "Force of Nature")
+        driver.passPriorityUntil(Step.DECLARE_ATTACKERS)
+        driver.submit(DeclareAttackers(p1, mapOf(warrior to p2))).error shouldBe null
+        val ai = AIPlayer.create(driver.cardRegistry, p1)
+        val payment = ai.respondToDecision(driver.state, driver.state.pendingDecision!!)
+        driver.submitDecision(p1, payment).outcome shouldBe Outcome.Done
+        driver.isTapped(helper) shouldBe true
+        driver.isTapped(giant) shouldBe false
+    }
+
+    test("one mana creature cannot pay a tap cost and an opposing mana tax together") {
+        val driver = driver()
+        driver.registerCards(listOf(HollowWarrior))
+        val (p1, p2) = driver.player1 to driver.player2
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+        val warrior = driver.putCreatureOnBattlefield(p1, HollowWarrior.name)
+        val elf = driver.putCreatureOnBattlefield(p1, "Llanowar Elves")
+        driver.removeSummoningSickness(warrior)
+        driver.removeSummoningSickness(elf)
+        driver.putCreatureOnBattlefield(p2, "Baird, Steward of Argive")
+        fun plan() = CombatTaxBudget.affordableAttack(driver.state, driver.state.projectedState,
+            p1, driver.cardRegistry, mapOf(warrior to p2))
+        plan() shouldBe emptyMap()
+        driver.putLandOnBattlefield(p1, "Forest")
+        plan() shouldBe mapOf(warrior to p2)
+    }
 
     test("declares no attackers when it cannot pay the attack tax") {
         val driver = driver()

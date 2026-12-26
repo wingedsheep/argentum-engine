@@ -821,6 +821,12 @@ class DecisionResponder(
             return CardsSelectedResponse(decision.id, if (total >= floor) payment else emptyList())
         }
 
+        // Keep the stronger creature untapped for the opponent's turn.
+        if (sourceChoice is CombatTapSelectionContinuation) {
+            val cheapest = options.minBy { CombatMath.creatureValue(state, state.projectedState, it) }
+            return CardsSelectedResponse(decision.id, listOf(cheapest))
+        }
+
         // An attack paid with permanents ("can't attack unless you sacrifice two Islands" /
         // "return an enchantment you control to its owner's hand"): the attack is already
         // declared, so pay as cheaply as possible. A sacrifice loses the permanent, so give up the

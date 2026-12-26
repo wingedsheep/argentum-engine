@@ -1,0 +1,1 @@
+- #TBD Bots draft Prophecy using set ratings and reserve a creature to tap when Hollow Warrior attacks or blocks.

@@ -134,6 +134,7 @@ import com.wingedsheep.sdk.scripting.effects.ChangeColorToChosenEffect
 import com.wingedsheep.sdk.scripting.effects.SwitchPowerToughnessEffect
 import com.wingedsheep.sdk.scripting.effects.LoseGameEffect
 import com.wingedsheep.sdk.scripting.effects.LoseLifeEffect
+import com.wingedsheep.sdk.scripting.effects.AnyPlayerMayPayEffect
 import com.wingedsheep.sdk.scripting.effects.PayOrSufferEffect
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted
@@ -1708,6 +1709,8 @@ object TargetPolarityAnalyzer {
      */
     private fun targetLeaves(effect: Effect): List<Effect> = EffectWalker.leaves(effect).flatMap { leaf ->
         when {
+            leaf is AnyPlayerMayPayEffect ->
+                CardIntentAnalyzer.unlessManaPaid(leaf)?.let(::targetLeaves) ?: listOf(leaf)
             tapOrUntapTargets(leaf).isNotEmpty() -> listOf(leaf)
             // Apply the original action to the chosen target. Each copy can pick a new one.
             leaf is ChainCopyEffect -> targetLeaves(leaf.action)
@@ -1809,7 +1812,7 @@ object TargetPolarityAnalyzer {
             // target black spell unless its controller pays {B} or {3}" (Thrull Wizard): the target's
             // controller buys the target out of the suffer, so paid or not the suffer is what is done
             // to the target — its slots read as the suffer reads them.
-            leaf is PayOrSufferEffect && leaf.player == EffectTarget.TargetController -> readings(leaf.suffer).takeIf { it.isNotEmpty() }
+            leaf is PayOrSufferEffect && CardIntentAnalyzer.controllerCanPay(leaf) -> readings(leaf.suffer).takeIf { it.isNotEmpty() }
             // "You may pay {U}. If you don't, destroy target Knight" (Knight of the Mists).
             leaf is PayOrSufferEffect && CardIntentAnalyzer.sparesAChosenPermanent(leaf) -> readings(leaf.suffer).takeIf { it.isNotEmpty() }
             leaf is ChooseActionEffect && !EffectWalker.choosesOwnBranch(leaf) && leaf.player.isSlot() ->
@@ -5410,8 +5413,10 @@ object TargetPolarityAnalyzer {
                     dealsDamage && leaf.target == THAT_PLAYER
                 }
                 is MoveToZoneEffect -> TargetPolarity.BENEFICIAL.takeIf {
-                    dealsDamage && leaf.target == EffectTarget.TriggeringEntity &&
-                        leaf.destination == Zone.GRAVEYARD && leaf.byDestruction
+                    val victim = (ability.targetRequirement as? TargetObject)?.filter?.baseFilter?.controllerPredicate
+                    dealsDamage && leaf.destination == Zone.GRAVEYARD && leaf.byDestruction &&
+                        (leaf.target == EffectTarget.TriggeringEntity ||
+                            (leaf.target.isSlot() && victim == ControllerPredicate.ControlledByTriggeringPlayer))
                 }
                 is LoseLifeEffect -> TargetPolarity.HARMFUL.takeIf { hostController(leaf.target) }
                 is DealDamageEffect -> TargetPolarity.HARMFUL.takeIf { hostController(leaf.target) }

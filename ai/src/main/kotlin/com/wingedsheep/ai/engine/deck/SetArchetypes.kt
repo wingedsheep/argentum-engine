@@ -520,6 +520,32 @@ object SetArchetypes {
                     "Enchant a land with Fertile Ground. Untap it with Peregrine Drake to cast another spell in the same turn."),
             )
         ),
+        "PCY" to SetSynergies(
+            setCode = "PCY",
+            setName = "Prophecy",
+            archetypes = listOf(
+                Archetype("Flying Patrol", listOf(Color.WHITE, Color.BLUE),
+                    "Attack with Diving Griffin and leave it up to block. Use Rhystic Deluge to tap a blocker or force the opponent to spend mana."),
+                Archetype("Hand Pressure", listOf(Color.BLUE, Color.BLACK),
+                    "Use Withdraw to clear a path for Chilling Apparition. Each hit makes Avatar of Will easier to cast."),
+                Archetype("Finishing Blows", listOf(Color.BLACK, Color.RED),
+                    "Keep opposing creatures small with Greel’s Caress and Steal Strength. Save Rhystic Lightning for a bigger target when its controller taps out."),
+                Archetype("Tapped Out", listOf(Color.RED, Color.GREEN),
+                    "Spend your mana before combat to grow Scoria Cat and Spur Grappler. Silt Crawler taps the rest of your lands when it enters."),
+                Archetype("Protected Growth", listOf(Color.GREEN, Color.WHITE),
+                    "Put counters on small attackers with Thrive. Keep a land to sacrifice to Troubled Healer if a blocker would trade."),
+                Archetype("Combat Taxes", listOf(Color.WHITE, Color.BLACK),
+                    "Attack with Soul Charmer and Death Charmer when your opponent has little mana left. Steal Strength can swing two blocks at once."),
+                Archetype("Clear the Way", listOf(Color.BLUE, Color.RED),
+                    "Tap opposing lands with Gulf Squid to let Veteran Brawlers attack. Follow up with Rhystic Lightning while the opponent cannot pay."),
+                Archetype("Graveyard Resources", listOf(Color.BLACK, Color.GREEN),
+                    "Trade creatures early to grow an Elephant Resurgence token. Wait for opponents to spend their mana before casting Soul Strings."),
+                Archetype("Last Land", listOf(Color.RED, Color.WHITE),
+                    "Attack with Fault Riders and keep Troubled Healer ready. Sacrifice a land for first strike or damage prevention after blockers are declared."),
+                Archetype("Rhystic Pressure", listOf(Color.GREEN, Color.BLUE),
+                    "Attack with Vintara Elephant. If your opponent spends three mana to take away trample, cast a Rhystic spell after combat."),
+            )
+        ),
         "FUT" to SetSynergies(
             setCode = "FUT",
             setName = "Future Sight",
