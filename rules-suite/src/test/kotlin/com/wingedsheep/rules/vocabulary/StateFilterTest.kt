@@ -294,6 +294,99 @@ class StateFilterTest : RulesTest({
         }
     }
 
+    section("Combat since your last upkeep") {
+        fun Game.did(vararg deeds: CombatDeed, by: Seat = you) = matching(Filter.Any.didSinceYourLastUpkeep(*deeds), by = by)
+        val bear = creature(2, 9)
+
+        fact("attacked, blocked and was blocked, or any of them") {
+            val (blocked, loose) = List(2) { you.controls(bear) }
+            val (blocker, _) = List(2) { opponent.controls(bear) }
+            attack(blocked, loose)
+            block(blocker to blocked)
+            did(CombatDeed.ATTACKED) shouldBe setOf(blocked, loose)
+            did(CombatDeed.BLOCKED) shouldBe setOf(blocker)
+            did(CombatDeed.WAS_BLOCKED) shouldBe setOf(blocked)
+            did(CombatDeed.ATTACKED, CombatDeed.BLOCKED) shouldBe setOf(blocked, loose, blocker)
+        }
+        rule("508.4", "a creature put onto the battlefield attacking never attacked, though it was blocked") {
+            val leader = you.controls(bear)
+            val blocker = opponent.controls(bear)
+            attack(leader)
+            you.does(Effects.CreateToken(2, 9, creatureTypes = setOf("Bear"), tapped = true, attacking = true))
+            val token = you.tokens.single()
+            block(blocker to token)
+            did(CombatDeed.ATTACKED) shouldBe setOf(leader)
+            did(CombatDeed.WAS_BLOCKED) shouldBe setOf(token)
+        }
+        rule("509.4", "a creature put onto the battlefield blocking never blocked, one made to block did") {
+            val attacker = you.controls(bear)
+            val (entered, made) = List(2) { opponent.controls(bear) }
+            attack(attacker)
+            block()
+            you.does(entered, attacker) { blocker, it -> Effects.BecomeBlocking(blocker, it, entering = true) }
+            did(CombatDeed.BLOCKED) shouldBe emptySet()
+            did(CombatDeed.WAS_BLOCKED) shouldBe setOf(attacker)
+            you.does(made, attacker) { blocker, it -> Effects.BecomeBlocking(blocker, it) }
+            did(CombatDeed.BLOCKED) shouldBe setOf(made)
+        }
+        fact("until your own upkeep is over, whoever controls the creature") {
+            val attacker = you.controls(bear)
+            attack(attacker)
+            advanceTo(Step.UPKEEP, whose = opponent)
+            did(CombatDeed.ATTACKED, by = opponent) shouldBe setOf(attacker)
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            did(CombatDeed.ATTACKED, by = opponent) shouldBe emptySet()
+            opponent.does(attacker) { Effects.GainControl(it) }
+            did(CombatDeed.ATTACKED) shouldBe setOf(attacker)
+            advanceTo(Step.UPKEEP, whose = you)
+            did(CombatDeed.ATTACKED) shouldBe setOf(attacker)
+            advanceTo(Step.PRECOMBAT_MAIN, whose = you)
+            did(CombatDeed.ATTACKED) shouldBe emptySet()
+        }
+        rule("500.9", "not in an additional upkeep, which is a later one") {
+            you.controls(enchantment {
+                countsEach(Triggers.you.beginningOf(Step.UPKEEP))
+                triggeredAbility {
+                    trigger = Triggers.you.beginningOf(Step.UPKEEP)
+                    interveningIf = Conditions.IsFirstUpkeepStepOfTurn
+                    effect = Effects.AddAdditionalUpkeepSteps(1, afterThisStep = true)
+                }
+            })
+            val attacker = you.controls(bear)
+            attack(attacker)
+            advanceTo(Step.UPKEEP, whose = you)
+            resolve()
+            did(CombatDeed.ATTACKED) shouldBe setOf(attacker)
+            repeat(2) { pass() }
+            // The second upkeep: its trigger is waiting.
+            (step to stackSize) shouldBe (Step.UPKEEP to 1)
+            did(CombatDeed.ATTACKED) shouldBe emptySet()
+        }
+        rule("500.11", "a skipped upkeep isn't your last one") {
+            you.controls(static(SkipStepOrPhase(TurnPart.UPKEEP_STEP)))
+            val attacker = you.controls(bear)
+            attack(attacker)
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            advanceTo(Step.PRECOMBAT_MAIN, whose = you)
+            did(CombatDeed.ATTACKED) shouldBe setOf(attacker)
+        }
+        fact("an upkeep cut short as the turn ends is") {
+            val attacker = you.controls(bear)
+            attack(attacker)
+            advanceTo(Step.UPKEEP, whose = you)
+            you.does(Effects.EndTheTurn)
+            advanceTo(Step.UPKEEP, whose = opponent)
+            did(CombatDeed.ATTACKED) shouldBe emptySet()
+        }
+        rule("400.7", "a creature that left and came back did none of it") {
+            val attacker = you.controls(bear)
+            attack(attacker)
+            you.does(attacker) { Effects.Exile(it) then Effects.PutOntoBattlefieldUnderYourControl(it) }
+            attacker.onBattlefield shouldBe true
+            did(*CombatDeed.entries.toTypedArray()) shouldBe emptySet()
+        }
+    }
+
     section("Damage dealt and received") {
         fact("by whom and to whom") {
             val striker = you.controls(creature(2, 2))

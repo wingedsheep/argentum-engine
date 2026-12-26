@@ -103,6 +103,20 @@ class CounterTest : RulesTest({
             distribute(one to 2, other to 1)
             listOf(one, other).map { it.counters(plusOne) } shouldBe listOf(3, 3)
         }
+        rule("601.2d", "divided as it triggers, even among one: what there is to divide later doesn't matter") {
+            repeat(3) { you.controls(land()) }
+            val bear = you.controls(creature(1, 1))
+            you.casts(artifact { triggeredAbility {
+                trigger = Triggers.self.enters()
+                targets(TargetFilter.Creature, minCount = 0, unlimited = true)
+                effect = Effects.DistributeCountersAmongTargets(DynamicAmounts.landsYouControl())
+            } })
+            resolveTop()
+            chooseTargets(bear)
+            repeat(2) { you.controls(land()) }
+            resolve()
+            bear.counters(plusOne) shouldBe 3
+        }
         rule("603.7c", "divided among creatures until the end step, when as many come off the ones still there") {
             val minusOne = CounterType.MINUS_ONE_MINUS_ONE
             val spread = Effects.DistributeCountersAmongTargets(3, minusOne, removeAtStep = Step.END)
