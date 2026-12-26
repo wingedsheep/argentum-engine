@@ -71,7 +71,7 @@ class CreateTokenCopyOfSourceExecutor(
         // Token-count replacements (Doubling Season, Parallel Lives) apply to token copies too.
         // Applied once here, never by the token-by-token resume that re-enters createTokens.
         val count = TokenCreationReplacementHelper.applyCountReplacements(
-            state, controllerId, effect.count, predicateEvaluator = predicateEvaluator
+            TokenEntryGroups.boardBefore(state, context), controllerId, effect.count, predicateEvaluator = predicateEvaluator
         )
         // "If one or more tokens would be created under your control, that many … are created
         // instead" (Holo-Engineer) replaces token copies too; the copy's characteristics are what
@@ -124,6 +124,8 @@ class CreateTokenCopyOfSourceExecutor(
         val sourceCard = sourceContainer.copiableCardComponent()
             ?: return EffectResult.success(state)
 
+        // The board before the creation event: see CreateTokenCopyOfTargetExecutor.
+        val board = TokenEntryGroups.boardBefore(state, context)
         var newState = state
         val events = mutableListOf<GameEvent>()
         val createdTokens = mutableListOf<EntityId>()
@@ -171,15 +173,15 @@ class CreateTokenCopyOfSourceExecutor(
             }
 
             newState = newState.withEntity(tokenId, container)
-            if (mintedEntry.refused(newState, tokenId, controllerId, tokenCard, firstIndex + index, context)) {
+            if (mintedEntry.refused(newState, tokenId, controllerId, tokenCard, firstIndex + index, context, board)) {
                 newState = stateBeforeToken
                 continue
             }
 
             // Add to battlefield
-            newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, predicateEvaluator)
+            newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, predicateEvaluator, board)
             // A battlefield-entry replacement sends it elsewhere instead (Hallowed Moonlight).
-            val diverted = TokenEntryRedirect.divert(newState, tokenId, state, predicateEvaluator, cardRegistry)
+            val diverted = TokenEntryRedirect.divert(newState, tokenId, board, predicateEvaluator, cardRegistry)
             if (diverted != null) {
                 newState = diverted.state
                 events.add(diverted.event)
@@ -191,8 +193,8 @@ class CreateTokenCopyOfSourceExecutor(
             // A token copy honors global "[filter] enter tapped" replacements (Authority of the
             // Consuls / Dauntless Dismantler on an opponent's token copy).
             newState = com.wingedsheep.engine.handlers.effects.EnterTappedReplacements
-                .applyCreatedTokenEntryTap(newState, tokenId, controllerId, predicateEvaluator = predicateEvaluator)
-            val (arrived, arrivalEvents) = mintedEntry.arrive(newState, tokenId, controllerId, firstIndex + index, context)
+                .applyCreatedTokenEntryTap(newState, tokenId, controllerId, beforeEntry = board, predicateEvaluator = predicateEvaluator)
+            val (arrived, arrivalEvents) = mintedEntry.arrive(newState, tokenId, controllerId, firstIndex + index, context, board)
             newState = arrived
             events.addAll(arrivalEvents)
 
@@ -201,7 +203,7 @@ class CreateTokenCopyOfSourceExecutor(
             // permanents (Gev, Scaled Scorch). BattlefieldEntry.place skips this, so apply it here.
             val (afterCounters, counterEvents) = EntersWithReplacements.applyOnEntry(
                 newState, tokenId, controllerId, cardRegistry,
-                predicateEvaluator = predicateEvaluator
+                predicateEvaluator = predicateEvaluator, replacementSourceState = board
             )
             newState = afterCounters
             events.addAll(counterEvents)
@@ -211,7 +213,7 @@ class CreateTokenCopyOfSourceExecutor(
             // pause — the choice resumer synthesizes it after the choice resolves so ETB triggers fire
             // once. Counters already added ride along as carryEvents; the rest of the batch resumes
             // below the choice's continuation.
-            val choicePlan = TokenEntryReplacements.firstEntersWithChoice(newState, tokenId, cardRegistry, predicateEvaluator = predicateEvaluator)
+            val choicePlan = TokenEntryReplacements.firstEntersWithChoice(newState, tokenId, board, cardRegistry, predicateEvaluator = predicateEvaluator)
             if (choicePlan != null) {
                 val remaining = cappedCount - (index + 1)
                 var pausedState = newState

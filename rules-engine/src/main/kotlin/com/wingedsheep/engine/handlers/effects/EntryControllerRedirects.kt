@@ -51,9 +51,8 @@ object EntryControllerRedirects {
     class Entrant(val state: GameState, val entityId: EntityId)
 
     /** Every active redirect — empty, and cheap, in almost every game. */
-    fun candidates(state: GameState, eligibleSources: Set<EntityId>? = null): List<ActiveReplacement> =
+    fun candidates(state: GameState): List<ActiveReplacement> =
         ActiveReplacements.all(state) { it is RedirectEntryController }
-            .filter { eligibleSources == null || it.sourceId in eligibleSources }
 
     /**
      * A token about to be created with [prospective]'s characteristics under [controllerId]: a

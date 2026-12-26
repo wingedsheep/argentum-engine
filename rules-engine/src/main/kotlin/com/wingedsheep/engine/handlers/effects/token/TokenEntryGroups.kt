@@ -8,6 +8,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.EntryRiderReplacements
 import com.wingedsheep.engine.registry.CardRegistry
+import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.BattlefieldEntryTimestampComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.sdk.core.Zone
@@ -30,6 +31,28 @@ internal object TokenEntryGroups {
     fun group(context: EffectContext): String? = context.pipeline.chosenValues[KEY]
     fun withGroup(context: EffectContext, group: String): EffectContext = context.copy(
         pipeline = context.pipeline.copy(chosenValues = context.pipeline.chosenValues + (KEY to group)))
+
+    /**
+     * The game as it stood before the token-creation event [context] belongs to: [state] without the
+     * permanents that already entered in it. A "for each …" loop places its tokens one iteration at
+     * a time, but they are all created at once, so a replacement effect that arrived with one of
+     * them wasn't there before the event and can't modify the rest of it (CR 614.4) — nor can its
+     * static abilities, or its mere presence, change what the others are or how they enter
+     * (CR 614.12). Every read that decides how many tokens are created, for whom, as what and how
+     * they enter asks this board. [state] itself while nothing has entered yet.
+     */
+    fun boardBefore(state: GameState, context: EffectContext): GameState = boardBefore(state, group(context))
+
+    fun boardBefore(state: GameState, group: String?): GameState {
+        if (group == null) return state
+        val entered = state.getBattlefield().filterTo(HashSet()) {
+            state.getEntity(it)?.get<BattlefieldEntryTimestampComponent>()?.simultaneousEntryGroup == group
+        }
+        if (entered.isEmpty()) return state
+        return state.copy(zones = state.zones.mapValues { (zone, ids) ->
+            if (zone.zoneType == Zone.BATTLEFIELD) ids.filterNot { it in entered } else ids
+        })
+    }
 
     /**
      * Whether [effect] is one token-creation instruction — the effect types [TokenExecutors]

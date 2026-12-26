@@ -105,7 +105,8 @@ class CreateRandomCreatureTokenWithManaValueExecutor(
             controllerId = tokenControllerId,
             cardRegistry = cardRegistry,
             staticAbilityHandler = staticAbilityHandler,
-            predicateEvaluator = amountEvaluator.predicates
+            predicateEvaluator = amountEvaluator.predicates,
+            entryGroup = TokenEntryGroups.group(context)
         )
     }
 }

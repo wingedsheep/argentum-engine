@@ -94,8 +94,11 @@ class CreateTokenCopyOfTargetExecutor(
 
         val targetCard = targetContainer.copiableCardComponent()
             ?: return EffectResult.success(state)
+        // How many, and what replaces them, is judged by the board before the event: in a
+        // "for each …" loop, without the tokens it already made.
+        val board = TokenEntryGroups.boardBefore(state, context)
 
-        val baseCount = amountEvaluator.evaluate(state, effect.count, context)
+        val baseCount = amountEvaluator.evaluate(board, effect.count, context)
         if (baseCount <= 0) return EffectResult.success(state)
 
         // Who creates (controls + owns) the token. Defaults to the effect's controller; a player
@@ -115,7 +118,7 @@ class CreateTokenCopyOfTargetExecutor(
         // exactly as to any other token creation, before a substitution gets a look — the order
         // CreateTokenExecutor uses. Applied once here, never by the token-by-token resume.
         val count = TokenCreationReplacementHelper.applyCountReplacements(
-            state, controllerId, baseCount, predicateEvaluator = amountEvaluator.predicates
+            board, controllerId, baseCount, predicateEvaluator = amountEvaluator.predicates
         )
 
         // Check for token creation replacement effects (e.g., Mirrormind Crown).
@@ -132,7 +135,7 @@ class CreateTokenCopyOfTargetExecutor(
         // The copy's characteristics are the copiable values plus this effect's exceptions.
         val prospective = prospectiveCopyOf(state, effect, context, targetCard, controllerId)
         TokenCreationReplacementHelper.findTokenSubstitution(
-            state, controllerId, prospective,
+            board, controllerId, prospective,
             predicateEvaluator = amountEvaluator.predicates,
             choices = context.pipeline.chosenValues,
         )?.let { lookup ->
@@ -334,7 +337,7 @@ class CreateTokenCopyOfTargetExecutor(
         context: EffectContext,
         copied: CardComponent,
         controllerId: EntityId,
-    ): CardComponent = CopyExceptionApplier.apply(copied, resolvedExceptions(state, effect, context))
+    ): CardComponent = CopyExceptionApplier.apply(copied, resolvedExceptions(TokenEntryGroups.boardBefore(state, context), effect, context))
         .copy(ownerId = controllerId, isDoubleFaced = false)
 
     /**
@@ -373,6 +376,9 @@ class CreateTokenCopyOfTargetExecutor(
         val targetCard = targetContainer.copiableCardComponent()
             ?: return EffectResult.success(state)
 
+        // The board before the creation event: a token made alongside another (earlier in this batch
+        // or in the same "for each …" loop) doesn't modify how that one enters (CR 614.12).
+        val board = TokenEntryGroups.boardBefore(state, context)
         var newState = state
         val events = mutableListOf<com.wingedsheep.engine.core.GameEvent>()
         val createdTokens = mutableListOf<EntityId>()
@@ -381,10 +387,10 @@ class CreateTokenCopyOfTargetExecutor(
         // colors, no-mana-cost — is applied by the shared CopyExceptionApplier, so the token
         // path and the "permanent becomes a copy" path can't drift. Both the exceptions view and
         // the resulting component are loop-invariant, so they are built once rather than per token.
-        val exceptions = resolvedExceptions(state, effect, context)
+        val exceptions = resolvedExceptions(board, effect, context)
         // "The token enters with half that many +1/+1 counters" — evaluated once per batch, so every
         // copy gets the same count.
-        val initialCounters = effect.initialCounters.mapValues { (_, amount) -> amountEvaluator.evaluate(state, amount, context) }
+        val initialCounters = effect.initialCounters.mapValues { (_, amount) -> amountEvaluator.evaluate(board, amount, context) }
         // `isDoubleFaced` is cleared rather than inherited: it answers "is this a double-faced
         // *card*", and a token is not a card (CR 111.1) — nor is being double-faced a copiable value
         // (CR 707.2 lists them; layout isn't one). A token copy of a double-faced permanent is a
@@ -544,13 +550,13 @@ class CreateTokenCopyOfTargetExecutor(
             }
 
             newState = newState.withEntity(tokenId, container)
-            if (mintedEntry?.refused(newState, tokenId, controllerId, entryCard, firstIndex + index, context) == true) {
+            if (mintedEntry?.refused(newState, tokenId, controllerId, entryCard, firstIndex + index, context, board) == true) {
                 newState = stateBeforeToken
                 continue
             }
-            if (cardRegistry != null) newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, amountEvaluator.predicates)
+            if (cardRegistry != null) newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, amountEvaluator.predicates, board)
             // A battlefield-entry replacement sends it elsewhere instead (Hallowed Moonlight).
-            val diverted = TokenEntryRedirect.divert(newState, tokenId, state, amountEvaluator.predicates, cardRegistry)
+            val diverted = TokenEntryRedirect.divert(newState, tokenId, board, amountEvaluator.predicates, cardRegistry)
             if (diverted != null) {
                 newState = diverted.state
                 events.add(diverted.event)
@@ -562,10 +568,10 @@ class CreateTokenCopyOfTargetExecutor(
             // Consuls / Dauntless Dismantler on an opponent's token copy).
             newState = com.wingedsheep.engine.handlers.effects.EnterTappedReplacements
                 .applyCreatedTokenEntryTap(
-                    newState, tokenId, controllerId, definedTapped = effect.tapped,
+                    newState, tokenId, controllerId, beforeEntry = board, definedTapped = effect.tapped,
                     predicateEvaluator = amountEvaluator.predicates
                 )
-            mintedEntry?.arrive(newState, tokenId, controllerId, firstIndex + index, context)?.let { (arrived, arrivalEvents) ->
+            mintedEntry?.arrive(newState, tokenId, controllerId, firstIndex + index, context, board)?.let { (arrived, arrivalEvents) ->
                 newState = arrived
                 events.addAll(arrivalEvents)
             }
@@ -615,15 +621,15 @@ class CreateTokenCopyOfTargetExecutor(
             // this setup, so apply it here the way the standard entry pipeline does. Non-pausing.
             val (afterCounters, counterEvents) = if (cardRegistry != null) {
                 com.wingedsheep.engine.handlers.effects.EntersWithReplacements
-                    .applyOnEntry(newState, tokenId, controllerId, cardRegistry, predicateEvaluator = amountEvaluator.predicates)
+                    .applyOnEntry(newState, tokenId, controllerId, cardRegistry, predicateEvaluator = amountEvaluator.predicates, replacementSourceState = board)
             } else {
                 com.wingedsheep.engine.handlers.effects.EntersWithReplacements
-                    .applyGlobal(newState, tokenId, controllerId, cardRegistry, predicateEvaluator = amountEvaluator.predicates)
+                    .applyGlobal(newState, tokenId, controllerId, cardRegistry, predicateEvaluator = amountEvaluator.predicates, replacementSourceState = board)
             }
             newState = afterCounters
             events.addAll(counterEvents)
             newState = TokenEntryReplacements.applyInitialCounters(
-                newState, tokenId, preCreationState = state, controllerId = controllerId,
+                newState, tokenId, preCreationState = board, controllerId = controllerId,
                 initialCounters = initialCounters, predicateEvaluator = amountEvaluator.predicates
             )
 
@@ -677,7 +683,7 @@ class CreateTokenCopyOfTargetExecutor(
             // after the choice resolves, so ETB triggers fire exactly once (mirroring
             // TokenFromDefinition). Counters already added ride along as carryEvents.
             val choicePlan = if (cardRegistry != null) {
-                TokenEntryReplacements.firstEntersWithChoice(newState, tokenId, cardRegistry, predicateEvaluator = amountEvaluator.predicates)
+                TokenEntryReplacements.firstEntersWithChoice(newState, tokenId, board, cardRegistry, predicateEvaluator = amountEvaluator.predicates)
             } else null
             if (choicePlan != null) {
                 val remaining = cappedCount - (index + 1)

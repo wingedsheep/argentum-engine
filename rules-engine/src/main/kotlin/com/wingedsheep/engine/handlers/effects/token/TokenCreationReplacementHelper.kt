@@ -154,6 +154,9 @@ object TokenCreationReplacementHelper {
      * with +1 mod and ×2 doubler: 8 vs 7) and matches what a player optimizing for more
      * tokens would pick. A proper "choose the order" prompt can land when a card actually
      * combines the two kinds.
+     *
+     * [state] is the board the creation event happens to ([TokenEntryGroups.boardBefore]): a
+     * replacement created by the event itself doesn't change its count (CR 614.4).
      */
     fun applyCountReplacements(
         state: GameState,
@@ -175,7 +178,7 @@ object TokenCreationReplacementHelper {
 
         val factors = mutableListOf<Int>()
         var modifier = 0
-        for (active in ActiveReplacements.all(state)) {
+        for (active in ActiveReplacements.all(state) { it is MultiplyTokenCreation || it is ModifyTokenCount }) {
             val effect = active.effect
             val event = when (effect) {
                 is MultiplyTokenCreation -> effect.appliesTo
@@ -242,6 +245,9 @@ object TokenCreationReplacementHelper {
      * "that many" riders before unfiltered ones — so Chatterfang counts Quina's Frog and Manufactor's
      * whole set.
      *
+     * [board] is the game before the creation event ([TokenEntryGroups.boardBefore]): only what was
+     * in force then applies (CR 614.4), and its restrictions are judged there.
+     *
      * @return the updated state plus the created additional-token events (empty if none applied).
      */
     fun applyAdditionalTokenReplacements(
@@ -252,12 +258,12 @@ object TokenCreationReplacementHelper {
         cardRegistry: CardRegistry?,
         staticAbilityHandler: StaticAbilityHandler?,
         predicateEvaluator: PredicateEvaluator,
-        eligibleSources: Set<EntityId>? = null,
+        board: GameState,
     ): Pair<GameState, List<com.wingedsheep.engine.core.GameEvent>> {
         if (createdTokenIds.isEmpty() || cardRegistry == null) return state to emptyList()
         val conditionEvaluator = predicateEvaluator.conditions
 
-        val riders = ActiveReplacements.all(state).filter { it.effect is CreateAdditionalToken && (eligibleSources == null || it.sourceId in eligibleSources) }
+        val riders = ActiveReplacements.all(board) { it is CreateAdditionalToken }
         if (riders.isEmpty()) return state to emptyList()
         val bySource = riders.groupBy { it.sourceId }.values.sortedWith(
             compareBy(
@@ -282,7 +288,7 @@ object TokenCreationReplacementHelper {
                 val event = effect.appliesTo
                 if (event !is SdkGameEvent.TokenCreationEvent) continue
 
-                if (!controllerMatches(event.controller, judgedState, active.controllerId, tokenControllerId, predicateEvaluator = predicateEvaluator)) continue
+                if (!controllerMatches(event.controller, board, active.controllerId, tokenControllerId, predicateEvaluator = predicateEvaluator)) continue
 
                 // How many tokens of the batch match the event's token filter (e.g. "artifact
                 // tokens", "a Clue"). A null filter means "any token". Matched against the tokens
@@ -311,7 +317,7 @@ object TokenCreationReplacementHelper {
                         controllerId = tokenControllerId
                     )
                     val allHold = effect.restrictions.all { restriction ->
-                        conditionEvaluator.evaluate(judgedState, restriction, restrictionContext)
+                        conditionEvaluator.evaluate(board, restriction, restrictionContext)
                     }
                     if (!allHold) continue
                 }
@@ -360,9 +366,9 @@ object TokenCreationReplacementHelper {
                     }
 
                     newState = newState.withEntity(tokenId, tokenContainer)
-                    newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, predicateEvaluator)
+                    newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, predicateEvaluator, board)
                     // A battlefield-entry replacement sends it elsewhere instead (Hallowed Moonlight).
-                    val diverted = TokenEntryRedirect.divert(newState, tokenId, state, predicateEvaluator, cardRegistry)
+                    val diverted = TokenEntryRedirect.divert(newState, tokenId, board, predicateEvaluator, cardRegistry)
                     if (diverted != null) {
                         newState = diverted.state
                         events.add(diverted.event)
@@ -375,7 +381,7 @@ object TokenCreationReplacementHelper {
                     // Honor global "[filter] enter tapped" replacements on the added token too.
                     newState = com.wingedsheep.engine.handlers.effects.EnterTappedReplacements
                         .applyCreatedTokenEntryTap(
-                            newState, tokenId, tokenControllerId, definedTapped = tapped,
+                            newState, tokenId, tokenControllerId, beforeEntry = board, definedTapped = tapped,
                             predicateEvaluator = predicateEvaluator
                         )
 
@@ -429,11 +435,12 @@ object TokenCreationReplacementHelper {
         predicateEvaluator: PredicateEvaluator,
         pauseState: GameState = state,
     ): TokenControllerRedirect {
-        val candidates = EntryControllerRedirects.candidates(state, TokenCreationBatch.sources(context))
+        val board = TokenEntryGroups.boardBefore(state, context)
+        val candidates = EntryControllerRedirects.candidates(board)
         if (candidates.isEmpty()) return TokenControllerRedirect.Resolved(wouldBeControllerId)
 
         val probe by lazy(LazyThreadSafetyMode.NONE) {
-            EntryControllerRedirects.tokenEntrant(state, prospective, wouldBeControllerId)
+            EntryControllerRedirects.tokenEntrant(board, prospective, wouldBeControllerId)
         }
         val entrant = { probe }
         var current = wouldBeControllerId
@@ -441,11 +448,11 @@ object TokenCreationReplacementHelper {
         var step = 0
         while (remaining.isNotEmpty()) {
             val applicable = remaining.filter {
-                EntryControllerRedirects.applies(state, it, current, entrant, predicateEvaluator)
+                EntryControllerRedirects.applies(board, it, current, entrant, predicateEvaluator)
             }
             if (applicable.isEmpty()) break
             val pick = if (applicable.size == 1 ||
-                EntryControllerRedirects.reachableControllers(state, current, remaining, entrant, predicateEvaluator).size == 1
+                EntryControllerRedirects.reachableControllers(board, current, remaining, entrant, predicateEvaluator).size == 1
             ) {
                 applicable.first()
             } else {
@@ -522,6 +529,8 @@ object TokenCreationReplacementHelper {
      * event and the events that replace it (CR 614.5). That is what keeps a substitute that matches
      * its own filter (a second Draconic Visitor's Dragons) from looping.
      *
+     * [state] is the board the creation event happens to ([TokenEntryGroups.boardBefore]).
+     *
      * @return the matching substitution, or null when nothing (not already applied) applies.
      */
     fun findTokenSubstitution(
@@ -531,11 +540,9 @@ object TokenCreationReplacementHelper {
         predicateEvaluator: PredicateEvaluator,
         conditionEvaluator: ConditionEvaluator = predicateEvaluator.conditions,
         alreadyApplied: Set<ActiveReplacement> = emptySet(),
-        eligibleSources: Set<EntityId>? = null,
         choices: Map<String, String> = emptyMap()
     ): TokenSubstitutionLookup? {
-        val candidates = ActiveReplacements.all(state)
-            .filter { it.effect is ReplaceTokenCreationWithToken && it !in alreadyApplied && (eligibleSources == null || it.sourceId in eligibleSources) }
+        val candidates = ActiveReplacements.all(state) { it is ReplaceTokenCreationWithToken }.filter { it !in alreadyApplied }
         if (candidates.isEmpty()) return null
 
         val (probeId, withProbe) = state.newEntity()
@@ -674,9 +681,8 @@ object TokenCreationReplacementHelper {
                 staticAbilityHandler, predicateEvaluator)?.let { return it }
         }
         val lookup = findTokenSubstitution(
-            state, tokenControllerId, prospective,
+            TokenEntryGroups.boardBefore(state, context), tokenControllerId, prospective,
             predicateEvaluator = predicateEvaluator,
-            eligibleSources = TokenCreationBatch.sources(context),
             choices = context.pipeline.chosenValues,
         ) ?: return null
         val tokenCount = com.wingedsheep.engine.core.GameLimits.cappedTokenCount(count, "substituted tokens")
@@ -725,11 +731,12 @@ object TokenCreationReplacementHelper {
             )
         }
 
-        for (entityId in state.getBattlefield()) {
-            val container = state.getEntity(entityId) ?: continue
-            if (state.projectedState.getController(entityId) != controllerId) continue
+        val board = TokenEntryGroups.boardBefore(state, context)
+        for (entityId in board.getBattlefield()) {
+            val container = board.getEntity(entityId) ?: continue
+            if (board.projectedState.getController(entityId) != controllerId) continue
 
-            val replacementComponent = state.activeReplacementSource(entityId) ?: continue
+            val replacementComponent = board.activeReplacementSource(entityId) ?: continue
 
             for (re in replacementComponent.replacementEffects) {
                 if (re !is ReplaceTokenCreationWithCopy) continue
@@ -738,14 +745,14 @@ object TokenCreationReplacementHelper {
                 if (re.oncePerTurn && container.has<TokenReplacementOfferedThisTurnComponent>()) continue
 
                 val source = EffectContext(entityId, controllerId)
-                if (re.restrictions.any { !predicateEvaluator.conditions.evaluate(state, it, source) }) continue
+                if (re.restrictions.any { !predicateEvaluator.conditions.evaluate(board, it, source) }) continue
 
                 val chooseCopy = re.chooseCopy
                 if (chooseCopy != null) {
-                    val projected = state.projectedState
+                    val projected = board.projectedState
                     val filterContext = PredicateContext(controllerId = controllerId, sourceId = entityId)
-                    val options = state.getBattlefield().filter {
-                        predicateEvaluator.matches(state, projected, it, chooseCopy, filterContext)
+                    val options = board.getBattlefield().filter {
+                        predicateEvaluator.matches(board, projected, it, chooseCopy, filterContext)
                     }
                     if (options.isEmpty()) continue
                     val name = container.get<CardComponent>()?.name ?: "Replacement"
@@ -888,6 +895,7 @@ object TokenCreationReplacementHelper {
             ).createTokens(state, instruction, bound, controllerId, count, auraHostId = null)
         }
 
+        val board = TokenEntryGroups.boardBefore(state, context)
         var newState = state
         val events = mutableListOf<com.wingedsheep.engine.core.GameEvent>()
 
@@ -923,9 +931,9 @@ object TokenCreationReplacementHelper {
                 container = staticAbilityHandler.addReplacementEffectComponent(container)
             }
             newState = newState.withEntity(tokenId, container)
-            if (cardRegistry != null) newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, predicateEvaluator)
+            if (cardRegistry != null) newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, predicateEvaluator, board)
             // A battlefield-entry replacement sends it elsewhere instead (Hallowed Moonlight).
-            val diverted = TokenEntryRedirect.divert(newState, tokenId, state, predicateEvaluator, cardRegistry)
+            val diverted = TokenEntryRedirect.divert(newState, tokenId, board, predicateEvaluator, cardRegistry)
             if (diverted != null) {
                 newState = diverted.state
                 events.add(diverted.event)
@@ -935,14 +943,14 @@ object TokenCreationReplacementHelper {
                 .place(newState, controllerId, tokenId)
             // Honor global "[filter] enter tapped" replacements on the copy too.
             newState = com.wingedsheep.engine.handlers.effects.EnterTappedReplacements
-                .applyCreatedTokenEntryTap(newState, tokenId, controllerId, predicateEvaluator = predicateEvaluator)
+                .applyCreatedTokenEntryTap(newState, tokenId, controllerId, beforeEntry = board, predicateEvaluator = predicateEvaluator)
 
             // Apply the attached permanent's printed enters-with-counters replacement
             // effects (and any global ones from other permanents).
             if (cardRegistry != null) {
                 val (afterCounters, counterEvents) = EntersWithReplacements.applyOnEntry(
                     newState, tokenId, controllerId, cardRegistry,
-                    predicateEvaluator = predicateEvaluator
+                    predicateEvaluator = predicateEvaluator, replacementSourceState = board
                 )
                 newState = afterCounters
                 events.addAll(counterEvents)

@@ -80,11 +80,17 @@ internal class MintedEntry(
         return null
     }
 
-    /** Whether token [index] isn't created after all: its price to enter went unpaid. */
-    fun refused(state: GameState, tokenId: EntityId, controllerId: EntityId, card: CardComponent, index: Int, context: EffectContext): Boolean {
+    /**
+     * Whether token [index] isn't created after all: its price to enter went unpaid. [beforeEntry] is
+     * the board before the creation event ([TokenEntryGroups.boardBefore]), here and in [arrive].
+     */
+    fun refused(
+        state: GameState, tokenId: EntityId, controllerId: EntityId, card: CardComponent, index: Int,
+        context: EffectContext, beforeEntry: GameState,
+    ): Boolean {
         val cost = priceOf(card) ?: return false
         // "Sacrifice each …" is never a question: [arrive] simply does it.
-        return cost !is CostAtom.SacrificeAll && !paid(context, index) && !losesAbilities(state, tokenId, controllerId)
+        return cost !is CostAtom.SacrificeAll && !paid(context, index) && !losesAbilities(EntersWithReplacements.prospectiveEntryView(state, tokenId, beforeEntry), tokenId, controllerId)
     }
 
     /** Token [index] has just been placed as [tokenId]: tap it if its own clause says so, and let it devour. */
@@ -94,21 +100,23 @@ internal class MintedEntry(
         controllerId: EntityId,
         index: Int,
         context: EffectContext,
+        beforeEntry: GameState,
     ): Pair<GameState, List<GameEvent>> {
+        val view = EntersWithReplacements.prospectiveEntryView(state, tokenId, beforeEntry)
         val card = state.getEntity(tokenId)?.get<CardComponent>() ?: return state to emptyList()
         val tapped = cardRegistry.getCard(card.cardDefinitionId)?.script?.replacementEffects
             ?.filterIsInstance<EntersTapped>()?.firstOrNull()
         val devour = devourOf(card)
         val sacrificesAll = priceOf(card) is CostAtom.SacrificeAll
-        if (tapped == null && devour == null && !sacrificesAll || losesAbilities(state, tokenId, controllerId)) return state to emptyList()
+        if (tapped == null && devour == null && !sacrificesAll || losesAbilities(view, tokenId, controllerId)) return state to emptyList()
         var next = state
         if (sacrificesAll) {
             val cost = EntryPayment.costOf(cardRegistry.getCard(card.cardDefinitionId))!!
             return EntryPayment.sacrificeAll(state, controllerId, tokenId, cost, zones)
                 ?.let { it.state to it.events } ?: (state to emptyList())
         }
-        if (tapped != null && entersTapped(state, tapped, tokenId, controllerId, index, context) &&
-            !EnterUntappedReplacements.entersUntapped(state, tokenId, controllerId, predicateEvaluator = predicateEvaluator)
+        if (tapped != null && entersTapped(view, tapped, tokenId, controllerId, index, context) &&
+            !EnterUntappedReplacements.entersUntapped(view, tokenId, controllerId, predicateEvaluator = predicateEvaluator)
         ) {
             next = next.updateEntity(tokenId) { it.with(TappedComponent) }
         }
@@ -118,7 +126,7 @@ internal class MintedEntry(
         val (placed, counterEvents) = EntersWithReplacements.placeEntryCounters(
             sacrifice.state.updateEntity(tokenId) { it.with(DevouredComponent(sacrifice.devoured)) },
             tokenId, devour.counterType, picks.size * devour.multiplier, controllerId, card.name,
-            predicateEvaluator = predicateEvaluator,
+            predicateEvaluator = predicateEvaluator, replacementSourceState = beforeEntry,
         )
         return placed to sacrifice.events + counterEvents
     }

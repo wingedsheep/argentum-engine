@@ -109,6 +109,8 @@ class CreateTokenCopyOfEquippedCreatureExecutor(
         val mintedEntry = MintedEntry(cardRegistry, predicateEvaluator)
         mintedEntry.prepare(state, effect, context, controllerId, listOf(tokenCard))?.let { return it }
 
+        // The board before the creation event: see CreateTokenCopyOfTargetExecutor.
+        val board = TokenEntryGroups.boardBefore(state, context)
         val (tokenId, stateWithId) = state.newEntity()
         var newState = stateWithId
 
@@ -136,12 +138,12 @@ class CreateTokenCopyOfEquippedCreatureExecutor(
         }
 
         newState = newState.withEntity(tokenId, container)
-        if (mintedEntry.refused(newState, tokenId, controllerId, tokenCard, index = 0, context)) return EffectResult.success(state)
+        if (mintedEntry.refused(newState, tokenId, controllerId, tokenCard, index = 0, context, board)) return EffectResult.success(state)
 
         // Add to battlefield
-        newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, predicateEvaluator)
+        newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, predicateEvaluator, board)
         // A battlefield-entry replacement sends it elsewhere instead (Hallowed Moonlight).
-        TokenEntryRedirect.divert(newState, tokenId, state, predicateEvaluator, cardRegistry)
+        TokenEntryRedirect.divert(newState, tokenId, board, predicateEvaluator, cardRegistry)
             ?.let { return EffectResult.success(it.state, listOf(it.event)) }
         newState = com.wingedsheep.engine.handlers.effects.BattlefieldEntry
             .place(newState, controllerId, tokenId)
@@ -158,15 +160,15 @@ class CreateTokenCopyOfEquippedCreatureExecutor(
         // A token copy honors global "[filter] enter tapped" replacements (Authority of the
         // Consuls / Dauntless Dismantler on an opponent's token copy).
         newState = com.wingedsheep.engine.handlers.effects.EnterTappedReplacements
-            .applyCreatedTokenEntryTap(newState, tokenId, controllerId, predicateEvaluator = predicateEvaluator)
-        val (arrived, arrivalEvents) = mintedEntry.arrive(newState, tokenId, controllerId, index = 0, context)
+            .applyCreatedTokenEntryTap(newState, tokenId, controllerId, beforeEntry = board, predicateEvaluator = predicateEvaluator)
+        val (arrived, arrivalEvents) = mintedEntry.arrive(newState, tokenId, controllerId, index = 0, context, board)
         newState = arrived
 
         // As-enters "enters with counters" (CR 614.1c): the copied creature's own EntersWithCounters
         // (a copy of a creature that "enters with a +1/+1 counter") plus global grants from other
         // permanents (Gev, Scaled Scorch). BattlefieldEntry.place skips this, so apply it here.
         val (afterCounters, entryCounterEvents) = com.wingedsheep.engine.handlers.effects.EntersWithReplacements
-            .applyOnEntry(newState, tokenId, controllerId, cardRegistry, predicateEvaluator = predicateEvaluator)
+            .applyOnEntry(newState, tokenId, controllerId, cardRegistry, predicateEvaluator = predicateEvaluator, replacementSourceState = board)
         newState = afterCounters
         val counterEvents = hasteEvents + arrivalEvents + entryCounterEvents
 
@@ -175,7 +177,7 @@ class CreateTokenCopyOfEquippedCreatureExecutor(
         // ZoneChangeEvent is omitted on a pause (the choice resumer synthesizes it after the choice
         // resolves so ETB triggers fire once). Counters ride along as carryEvents.
         val choicePlan = com.wingedsheep.engine.handlers.effects.token.TokenEntryReplacements
-            .firstEntersWithChoice(newState, tokenId, cardRegistry, predicateEvaluator = predicateEvaluator)
+            .firstEntersWithChoice(newState, tokenId, board, cardRegistry, predicateEvaluator = predicateEvaluator)
         if (choicePlan != null) {
             val paused = com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements
                 .pauseForEntersWithChoice(

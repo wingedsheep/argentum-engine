@@ -110,14 +110,17 @@ object TokenEntryReplacements {
      * synthesized granted-riot choice. Returns `null` when there is nothing to choose.
      *
      * Kept identical in ordering to [TokenFromDefinition] so a minted token and a token copy resolve
-     * their as-enters choices the same way.
+     * their as-enters choices the same way. [beforeEntry] is the board before the creation event:
+     * another token created in it grants this one no riot (CR 614.12).
      */
     fun firstEntersWithChoice(
-        state: GameState,
+        placed: GameState,
         tokenId: EntityId,
+        beforeEntry: GameState,
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator
     ): EntersWithChoicePlan? {
+        val state = EntersWithReplacements.prospectiveEntryView(placed, tokenId, beforeEntry)
         val cardComponent = state.getEntity(tokenId)?.get<CardComponent>() ?: return null
         val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId)
         val printedChoices = cardDef?.script?.replacementEffects
