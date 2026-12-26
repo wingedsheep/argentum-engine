@@ -151,6 +151,15 @@ data class PipelineState(
         const val SEARCHED_LIBRARY_OWNERS_KEY = "__searchedLibraryOwners"
 
         /**
+         * Reserved metadata collection published by a search gather once its searcher has had the
+         * chance to cast "while you're searching your library" cards: that player. Later gathers of
+         * the same search (CR 701.23h) then don't offer it again — such a cast comes before anything
+         * is found. The `EmitLibrarySearchedEventEffect` tail empties it, so the next search offers.
+         * See [com.wingedsheep.engine.handlers.effects.library.LibrarySearchCasts].
+         */
+        const val SEARCH_CASTS_OFFERED_KEY = "__searchCastsOffered"
+
+        /**
          * Pipeline collection name under which a batch trigger seeds the entities it captured
          * (the matching permanents in a `PermanentsEnteredEvent` batch). Aliases the SDK-side
          * contract [com.wingedsheep.sdk.scripting.effects.IterationSpace.TRIGGER_CAPTURED_COLLECTION]

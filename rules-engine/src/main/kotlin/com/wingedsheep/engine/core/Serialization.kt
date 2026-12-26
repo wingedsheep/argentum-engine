@@ -312,6 +312,7 @@ val engineSerializersModule = SerializersModule {
         subclass(RepeatWhileContinuation::class)
         subclass(ReflexiveTriggerTargetContinuation::class)
         subclass(ChainCopyAfterActionContinuation::class)
+        subclass(ResumeSearchAfterCastContinuation::class)
     }
 
     polymorphic(AutomaticContinuation::class) {
@@ -388,6 +389,7 @@ val engineSerializersModule = SerializersModule {
         subclass(EffectDiscardDestinationContinuation::class)
         subclass(EffectDiscardOrderContinuation::class)
         subclass(KeywordActionOrderContinuation::class)
+        subclass(CastWhileSearchingContinuation::class)
         subclass(ActivateAbilityMillOrderContinuation::class)
         subclass(CostPaymentMillOrderContinuation::class)
         subclass(PayOrSufferMillOrderContinuation::class)

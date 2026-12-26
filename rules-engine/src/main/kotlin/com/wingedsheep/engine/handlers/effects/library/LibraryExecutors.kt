@@ -80,7 +80,10 @@ class LibraryExecutors(
         ChooseOptionPipelineExecutor(cardRegistry = cardRegistry),
         ChooseSpellCastThisTurnExecutor(zones.predicateEvaluator),
         NoteCreatureTypePipelineExecutor(),
-        GatherCardsExecutor(zones.predicateEvaluator, cardRegistry),
+        GatherCardsExecutor(
+            zones.predicateEvaluator, cardRegistry,
+            LibrarySearchCasts(cardRegistry, zones.predicateEvaluator.conditions, recursion),
+        ),
         RecordSourceObjectsExecutor(),
         CopyCardIntoCollectionExecutor(),
         CopyCollectionIntoCollectionExecutor(),

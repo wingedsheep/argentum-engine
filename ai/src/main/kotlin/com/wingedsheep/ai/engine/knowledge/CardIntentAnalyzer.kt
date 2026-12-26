@@ -7204,7 +7204,8 @@ object CardIntentAnalyzer {
         is MayCastFromGraveyard -> setOf(IntentTag.RECURSION)
         // "You may cast this card from your graveyard or from exile" (Squee, the Immortal; Eternal
         // Scourge): the card comes back to be cast again after it dies or is exiled — recursion of itself.
-        is MayCastSelfFromZones -> setOf(IntentTag.RECURSION)
+        // Cast out of the library during a search (Panglacial Wurm), it hasn't been anywhere yet.
+        is MayCastSelfFromZones -> if (static.whileSearching) emptySet() else setOf(IntentTag.RECURSION)
         // "Enchanted creature loses all abilities" (Lignify) and "creatures enchanted player
         // controls lose all abilities and have base power and toughness 1/1" (Overwhelming
         // Splendor) leave the creatures on the battlefield, no longer threats worth the name, and so

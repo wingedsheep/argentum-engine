@@ -15958,7 +15958,7 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   The legal-action enumerator walks a sideboard only while a stored permission or such a static grant
   could play from it, and the client's existing "outside the game" affordance (the one Wishes use)
   shows the offers.
-- `MayCastSelfFromZones(zones, condition = null, additionalCost = null, castUsing = null, alternativeManaCost = null, exileCastThisWay = CastThisWayExile.NONE, costModification = null)` — intrinsic *self*
+- `MayCastSelfFromZones(zones, condition = null, additionalCost = null, castUsing = null, alternativeManaCost = null, exileCastThisWay = CastThisWayExile.NONE, costModification = null, whileSearching = false)` — intrinsic *self*
   permission: this card may be cast from any of `zones` (graveyard/exile) following normal timing
   and for its normal mana cost. Squee, the Immortal = `MayCastSelfFromZones(listOf(GRAVEYARD,
   EXILE))`; Eternal Scourge (EMN) = `MayCastSelfFromZones(listOf(EXILE))`. A card **exiled face
@@ -16019,6 +16019,14 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   or a per-type allowance from Muldrotha through `graveyardCastRider` to cast at the printed cost. Exclusive with `alternativeManaCost` and `castUsing`,
   and never `IncreaseLife` (a life payment is an `additionalCost`). Use a `ModifySpellCost(SpellCostTarget.SelfCast, …)` instead when *every* cast
   of the card pays the change.
+  `whileSearching = true` is "While you're searching your library, you may cast this card from your
+  library": Panglacial Wurm (CSP) = `MayCastSelfFromZones(listOf(LIBRARY), whileSearching = true)`. It
+  authorizes nothing at priority. Every gather marked `search = true` that looks through the searcher's
+  own library — whoever's effect it is — first offers them such cards one at a time (`LibrarySearchCasts`),
+  cast for their normal costs with timing ignored (CR 608.2g), and only then looks for what it searches
+  for. Not offered: a card they can't cast or pay for, a forbidden search, a search of someone else's
+  library, a look at the top cards that isn't a search, a card below the four Aven Mindcensor leaves.
+  Zones must be `[LIBRARY]`; combines with `condition` only.
   Wired through `CastZoneResolver.findMayCastSelfFromZoneAbility` (returns the applicable
   ability so callers can read its `additionalCost`), validated/collected in `CastSpellHandler`
   alongside the other additional-cost sources, and surfaced to legal-action enumeration in

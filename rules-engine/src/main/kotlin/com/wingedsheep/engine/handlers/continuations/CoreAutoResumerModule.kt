@@ -3,6 +3,7 @@ import com.wingedsheep.sdk.dsl.Patterns
 
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.effects.library.LibrarySearchCasts
 import com.wingedsheep.engine.handlers.pipelineOutputs
 import com.wingedsheep.engine.state.endResolutionControl
 
@@ -24,6 +25,18 @@ class CoreAutoResumerModule(
     override fun autoResumers(): List<AutoResumer<*>> = listOf(
         autoResumer(EndResolutionControlContinuation::class) { state, continuation, events, checkForMore ->
             mergeAndContinue(state.endResolutionControl(continuation.resolvingObject, wasResolving = true), events, checkForMore)
+        },
+        autoResumer(ResumeSearchAfterCastContinuation::class) { state, (gather, context, searcher, cardId, control), events, checkForMore ->
+            // A cast that fell through ends the offer, so it can't be picked again without end.
+            val fellThrough = cardId in state.getLibrary(searcher)
+            val result = services.effectExecutorRegistry.execute(
+                LibrarySearchCasts.release(state, control), gather,
+                if (fellThrough) LibrarySearchCasts.doneCasting(context, searcher) else context,
+            )
+            if (result.outcome !is Outcome.Done) {
+                return@autoResumer ExecutionResult.propagatePause(result.state, events + result.events)
+            }
+            checkForMore(result.stateWithOutputsHandedOn(), events + result.events)
         },
         autoResumer(FinishResolvingSpellContinuation::class) { state, continuation, events, checkForMore ->
             val result = services.stackResolver.finishResolvingSpell(state, continuation)
