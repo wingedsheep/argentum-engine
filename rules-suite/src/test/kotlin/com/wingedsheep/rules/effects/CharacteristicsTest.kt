@@ -664,6 +664,168 @@ class CharacteristicsTest : RulesTest({
             illegal { attack(blue) }
             attack(red)
         }
+
+        val anyCreature = Group(creatures)
+        fun forEach(color: Color) = DynamicAmounts.battlefield(Player.You, of(color)).count()
+        /** Whether [asked] of the game, which is left as it was. */
+        fun Game.wouldBe(asked: () -> Boolean): Boolean {
+            val before = state
+            return try { asked() } finally { driver.replaceState(before) }
+        }
+        fun Game.cantBeHitBy(color: Color, target: com.wingedsheep.rules.support.Target, by: Seat = opponent) = refuses { by.casts(damageSpell(0, cost(color)), target) }
+
+        reads("what protection it gives", GrantProtection(green, anyCreature)) { cantBeHitBy(it, you.controls(creature(2, 2))) }
+        reads("what protection it gives, by its quality", GrantProtectionFromToGroup(ProtectionScope.Colors(setOf(green)), anyCreature)) {
+            cantBeHitBy(it, you.controls(creature(2, 2)))
+        }
+        reads("what hexproof it gives", GrantHexproofFromToGroup(ProtectionScope.Color(green), anyCreature)) {
+            cantBeHitBy(it, you.controls(creature(2, 2)))
+        }
+        reads("what can't target the others", CantBeTargetedBy(UntargetableBy.SourcesOfColor(ProtectionScope.Color(green)), anyCreature)) {
+            cantBeHitBy(it, you.controls(creature(2, 2)))
+        }
+        reads("what alone can target the others", CantBeTargetedBy(UntargetableBy.SourcesOfColor(ProtectionScope.NonColor(green)), anyCreature)) {
+            !cantBeHitBy(it, you.controls(creature(2, 2)))
+        }
+        reads("the color it makes others", SetColors(setOf(green), anyCreature)) { you.controls(creature(2, 2)).colors == setOf(it.name) }
+        reads("the color it adds", GrantColor(green, anyCreature)) { it.name in you.controls(creature(2, 2)).colors }
+        fact("but \"all colors\" names none") {
+            val source = you.controls(static(SetColors(Color.entries.toSet(), anyCreature)))
+            recolor(source, "Red", "Blue")
+            you.controls(creature(2, 2)).colors shouldBe Color.entries.map { it.name }.toSet()
+        }
+        reads("what it counts for a bonus", GrantDynamicStats(anyCreature, forEach(green), Amount.Fixed(0))) {
+            wouldBe { you.controls(bear(it)).stats == (3 to 2) }
+        }
+        reads("its condition", ConditionalStaticAbility(ModifyStats(1, 1, anyCreature), Conditions.YouControl(of(green)))) {
+            wouldBe { you.controls(bear(it)).stats == (3 to 3) }
+        }
+        reads("what alone can block", CantBeBlockedExceptBy(of(green), yours)) {
+            val (attacker, wall) = you.controls(bear(Color.WHITE)) to opponent.controls(bear(it))
+            !refuses { attack(attacker); block(wall to attacker) }
+        }
+        reads("what alone can be blocked", CanOnlyBlockCreaturesWith(of(green), anyCreature)) {
+            val (attacker, wall) = you.controls(bear(it)) to opponent.controls(bear(Color.WHITE))
+            !refuses { attack(attacker); block(wall to attacker) }
+        }
+        reads("how many more it lets each block", CanBlockAdditionalForCreatureGroup(filter = anyCreature, dynamicCount = forEach(green))) { color ->
+            wouldBe {
+                val (one, other) = you.controls(bear(color)) to you.controls(bear(Color.WHITE))
+                val wall = opponent.controls(bear(Color.WHITE))
+                !refuses { attack(one, other); block(wall to one, wall to other) }
+            }
+        }
+        reads("which Auras can't enchant", PreventEnchantment(Filter.Enchantment.withSubtype("Aura").withColor(green), filter = anyCreature)) {
+            refuses { you.casts(aura(cost(it)), you.controls(creature(2, 2))) }
+        }
+        reads("what is unblockable while small", CantBeBlockedWhilePropertyAtMost(2, filter = group(green))) {
+            val (attacker, wall) = you.controls(bear(it)) to opponent.controls(bear(Color.WHITE))
+            refuses { attack(attacker); block(wall to attacker) }
+        }
+        reads("what protection you have", GrantProtectionToController(ProtectionScope.Color(green))) { cantBeHitBy(it, you) }
+        reads("when you have it", ConditionalStaticAbility(GrantProtectionToController(ProtectionScope.Color(Color.WHITE)), Conditions.YouControl(of(green)))) {
+            wouldBe { you.controls(bear(it)); cantBeHitBy(Color.WHITE, you) }
+        }
+        reads("when you have hexproof", ConditionalStaticAbility(GrantHexproofToController, Conditions.YouControl(of(green)))) {
+            wouldBe { you.controls(bear(it)); cantBeHitBy(Color.WHITE, you) }
+        }
+        reads("whose hexproof you may ignore", SuppressTargetingKeywordForGroup(group(green))) {
+            !cantBeHitBy(Color.WHITE, opponent.controls(bear(it, Keyword.HEXPROOF)), by = you)
+        }
+        reads("whose ward doesn't trigger", SuppressWardForGroup(group(green))) {
+            val warded = opponent.controls(bear(it) { keywordAbility(KeywordAbility.Ward(WardCost.Mana("{1}"))) })
+            wouldBe { you.casts(damageSpell(0), warded); stackSize == 1 }
+        }
+        reads("which cards have madness", GrantMadnessToOwnedCards(of(green))) {
+            val card = you.holds(bear(it))
+            wouldBe {
+                you.does(Effects.Discard(1))
+                if (decision is SelectCardsDecision) { choose(card); resolve() }
+                !card.inGraveyard
+            }
+        }
+        reads("which cards have dredge", GraveyardCardsHaveDredge(of(green), 1)) {
+            wouldBe {
+                you.hasInGraveyard(bear(it))
+                you.does(Effects.DrawCards(1))
+                decision != null
+            }
+        }
+        reads("what it gives others in turn", GrantStaticAbility(ModifyStats(1, 1, group(green)), Group(Filter.Artifact))) {
+            you.controls(artifact())
+            wouldBe { you.controls(bear(it)).power!! > 2 }
+        }
+        reads("what damage it lets others prevent", GrantReplacementEffect(
+            PreventDamage(appliesTo = EventPattern.DamageEvent(Recipient.Self, Filter.Any.withColor(green))), anyCreature,
+        )) {
+            val bear = you.controls(creature(2, 2))
+            you.resolves(damageSpell(1, cost(it)), bear)
+            bear.damage == 0
+        }
+        rule("612.2", "which land type it makes others, and which landwalk it gives") {
+            val source = you.controls(enchantment {
+                staticAbility { ability = SetLandTypesForGroup(Group(Filter.Land), setOf("Forest")) }
+                staticAbility { ability = GrantKeyword(Keyword.FORESTWALK, anyCreature) }
+            })
+            val (field, walker) = you.controls(land()) to you.controls(creature(1, 1))
+            fun reworded(from: String, to: String) {
+                you.does(source) { Effects.ChangeWordInText(setOf(TextWordCategory.BASIC_LAND_TYPE), it, Duration.EndOfTurn) }
+                changeWord(from, to)
+            }
+            reworded("Island", "Swamp")
+            reworded("Forest", "Island")
+            field.subtypes shouldBe setOf("Island")
+            listOf(Keyword.ISLANDWALK, Keyword.SWAMPWALK, Keyword.FORESTWALK).filter { walker has it } shouldBe listOf(Keyword.ISLANDWALK)
+        }
+        rule("702.11d", "the quality of its own hexproof") {
+            val bear = you.controls(creature(2, 2) { keywordAbility(KeywordAbility.hexproofFrom(green)) })
+            val picky = you.controls(creature(2, 2) { keywordAbility(KeywordAbility.hexproofFromNon(green)) })
+            for (source in listOf(bear, picky)) {
+                recolor(source, "Red", "Blue")
+                recolor(source, "Green", "Red")
+            }
+            val colors = listOf(Color.RED, Color.BLUE, green)
+            colors.filter { cantBeHitBy(it, bear) } shouldBe listOf(Color.RED)
+            colors.filter { cantBeHitBy(it, picky) } shouldBe listOf(Color.BLUE, green)
+        }
+        rule("612.3", "but not of a keyword a counter gives") {
+            val bear = you.controls(creature(2, 2)).withCounters(CounterType("HEXPROOF_FROM_RED"), 1)
+            recolor(bear, "Red", "Blue")
+            listOf(Color.RED, Color.BLUE).filter { cantBeHitBy(it, bear) } shouldBe listOf(Color.RED)
+        }
+        rule("612.3", "or of anything else given to it") {
+            val bear = you.controls(creature(2, 2))
+            you.controls(enchantment {
+                staticAbility { ability = GrantProtection(Color.RED, anyCreature) }
+                staticAbility { ability = GrantStaticAbility(ModifyStats(1, 0, group(Color.RED)), anyCreature) }
+                staticAbility {
+                    ability = GrantReplacementEffect(
+                        PreventDamage(appliesTo = EventPattern.DamageEvent(Recipient.Self, Filter.Any.withColor(Color.WHITE))), anyCreature,
+                    )
+                }
+            })
+            recolor(bear, "Red", "Blue")
+            recolor(bear, "White", "Blue")
+            listOf(Color.RED, Color.BLUE).filter { cantBeHitBy(it, bear) } shouldBe listOf(Color.RED)
+            you.resolves(damageSpell(1, "{W}"), bear)
+            bear.damage shouldBe 0
+            you.controls(bear(Color.BLUE)).power shouldBe 2
+            you.controls(bear(Color.RED)).power shouldBe 5
+        }
+        rule("612.4", "what a token was made with") {
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Bear"), keywords = setOf(Keyword.HASTE), staticAbilities = listOf(
+                GrantProtection(green, Group.source()), CantBeBlockedBy(of(green)),
+            )))
+            val token = you.tokens.single()
+            recolor(token, "Red", "Blue")
+            recolor(token, "Green", "Red")
+            val colors = listOf(Color.RED, Color.BLUE, green)
+            colors.filter { cantBeHitBy(it, token) } shouldBe listOf(Color.RED)
+            colors.filter {
+                val wall = opponent.controls(bear(it))
+                refuses { attack(token); block(wall to token) }
+            } shouldBe listOf(Color.RED)
+        }
     }
 
     section("Becoming something else") {

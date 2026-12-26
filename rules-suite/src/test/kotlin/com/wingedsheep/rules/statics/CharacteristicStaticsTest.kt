@@ -84,6 +84,15 @@ class CharacteristicStaticsTest : RulesTest({
             resolve()
             illegal { you.casts(damageSpell(0, "{U}"), knight) }
         }
+        rule("612.3", "once, in what a permanent gives another") {
+            val bear = you.controls(creature(2, 2))
+            you.controls(static(GrantProtection(Color.RED, Group(creatures))))
+            you.casts(enchantment { replacementEffect(EntersWithChoice(ChoiceType.COLOR)); staticAbility { ability = ChangeAllColorWordsToChosenColor } })
+            resolve()
+            chooseColor(Color.BLUE)
+            you.resolves(damageSpell(0, "{R}"), bear)
+            illegal { you.casts(damageSpell(0, "{U}"), bear) }
+        }
         fact("in what spells can't be cast too, until it leaves") {
             opponent.controls(static(PlayersCantCastSpells(Player.EachOpponent, creatures.withColor(Color.RED))))
             val mists = you.casts(enchantment { replacementEffect(EntersWithChoice(ChoiceType.COLOR)); staticAbility { ability = ChangeAllColorWordsToChosenColor } })

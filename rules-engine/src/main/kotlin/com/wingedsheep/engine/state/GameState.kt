@@ -35,6 +35,7 @@ import com.wingedsheep.engine.replacement.ReplacementEffectIdentity
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.model.GameRng
 import com.wingedsheep.sdk.scripting.AbilityIdentity
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import kotlinx.serialization.Serializable
 import com.wingedsheep.engine.state.permissions.removeMayPlayPermissionsForCard
 import kotlinx.serialization.KeepGeneratedSerializer
@@ -1993,7 +1994,9 @@ data class GameState(
      * (CR 708.2) keeps its [com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent]
      * in base state, but none of its replacement abilities apply — so every read site that walks
      * permanents for their replacement effects goes through here rather than reading the
-     * component directly. Emblems and objects off the battlefield have no projection entry and
+     * component directly. The printed ones read as the permanent's text now does (CR 612.1), a
+     * granted one as whatever grants it says (CR 612.3), so no read site changes a word again.
+     * Emblems and objects off the battlefield have no projection entry and
      * read their component as is.
      */
     fun activeReplacementSource(entityId: EntityId): com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent? {
@@ -2002,6 +2005,10 @@ data class GameState(
         if (component == null && !hasReplacementEffectGrants) return null
         val printed = component?.takeUnless {
             projectedState.hasNoPrintedAbilities(entityId)
+        }?.let { source ->
+            val effects = source.replacementEffects.applyTextReplacement(
+                com.wingedsheep.engine.state.components.identity.TextChanges.of(this, entityId))
+            if (effects === source.replacementEffects) source else source.copy(replacementEffects = effects)
         }
         // A granted replacement survives a face-down holder and a removal applied before it in
         // Layer 6 (CR 613.7) — the projection already cleared the grants a later removal took.

@@ -1027,7 +1027,7 @@ class TriggerAbilityResolver(
     ): Boolean {
         return statics.wardSuppressors.any { suppressor ->
             val suppressorId = suppressor.sourceId
-            suppressor.component.filters.any { group ->
+            suppressor.filters.any { group ->
                 predicateEvaluator.matchesStaticGroup(state, projected, suppressorId, entityId, group, suppressor.sourceControllerId)
             }
         }

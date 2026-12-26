@@ -859,13 +859,7 @@ object EntersWithReplacements {
             val container = sourceState.getEntity(sourceId) ?: continue
             val replacementComponent = sourceState.activeReplacementSource(sourceId) ?: continue
             val sourceControllerId = container.get<ControllerComponent>()?.playerId ?: continue
-            val effects = replacementComponent.replacementEffects.mapNotNull { effect ->
-                when {
-                    Zone.BATTLEFIELD !in effect.activeZones -> null
-                    effect is EntersAs -> effect.printedOn(sourceState, sourceId)
-                    else -> effect
-                }
-            }
+            val effects = replacementComponent.replacementEffects.filter { Zone.BATTLEFIELD in it.activeZones }
             if (effects.isEmpty()) continue
             sources.add(GlobalReplacementSource(sourceId, sourceControllerId, effects))
         }

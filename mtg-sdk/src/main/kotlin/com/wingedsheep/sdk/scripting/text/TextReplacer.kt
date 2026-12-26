@@ -77,7 +77,7 @@ internal fun List<Color>.replaceColorWords(replacer: TextReplacer): List<Color> 
     toSet().let { words -> words.replaceColorWords(replacer).takeIf { it != words }?.toList() ?: this }
 
 /** The same for colors spelled by enum name. */
-internal fun Set<String>.replaceColorNames(replacer: TextReplacer): Set<String> {
+fun Set<String>.replaceColorNames(replacer: TextReplacer): Set<String> {
     val colors = Color.entries.filter { it.name in this }.toSet()
     val changed = colors.replaceColorWords(replacer)
     return if (changed == colors) this else changed.mapTo(linkedSetOf()) { it.name }

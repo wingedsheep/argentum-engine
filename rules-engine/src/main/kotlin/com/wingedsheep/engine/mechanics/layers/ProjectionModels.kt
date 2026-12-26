@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.layers
 
+import com.wingedsheep.engine.mechanics.targeting.UntargetableByRules
 import com.wingedsheep.engine.state.Component
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.model.EntityId
@@ -11,7 +12,11 @@ import com.wingedsheep.sdk.scripting.ProtectionSpares
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
+import com.wingedsheep.sdk.scripting.text.replaceColorNames
+import com.wingedsheep.sdk.scripting.text.replaceKeywordText
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.Serializable
 
@@ -66,9 +71,17 @@ data class ContinuousEffectData(
      * generating ability in Layer 6. Null for single-layer abilities, which need no grouping.
      */
     val groupId: String? = null
-) {
+) : TextReplaceable<ContinuousEffectData> {
     val layer: Layer get() = modification.layer
     val sublayer: Sublayer? get() = modification.sublayer
+
+    override fun applyTextReplacement(replacer: TextReplacer): ContinuousEffectData {
+        val newModification = modification.applyTextReplacement(replacer)
+        val newCondition = sourceCondition?.applyTextReplacement(replacer)
+        val newFilter = affectsFilter?.applyTextReplacement(replacer)
+        return if (newModification === modification && newCondition === sourceCondition && newFilter === affectsFilter) this
+        else copy(modification = newModification, sourceCondition = newCondition, affectsFilter = newFilter)
+    }
 }
 
 /**
@@ -316,9 +329,14 @@ enum class Sublayer {
  * Each modification declares its own [layer] and [sublayer], making the Rule 613 layer
  * assignment explicit and self-documenting. This prevents mismatches between the modification
  * type and the layer it's applied in.
+ *
+ * One lowered from a permanent's static ability holds that ability's words, so a modification that
+ * names a color, a type or a filter rewrites them in [applyTextReplacement] (CR 612.1; ModificationTextTest
+ * fails for one that forgets). [StateProjector] asks for it with the text changes of the permanent
+ * whose ability it is, never with those of the objects it affects (CR 612.3).
  */
 @Serializable
-sealed interface Modification {
+sealed interface Modification : TextReplaceable<Modification> {
     /** The Rule 613 layer this modification applies in. */
     val layer: Layer
     /** The sublayer within Layer 7 (P/T), or null for other layers. */
@@ -374,6 +392,10 @@ sealed interface Modification {
     @Serializable
     data class AddType(val type: String, val crossZone: CrossZoneReach? = null) : Modification {
         override val layer get() = Layer.TYPE
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val changed = crossZone?.applyTextReplacement(replacer)
+            return if (changed === crossZone) this else copy(crossZone = changed)
+        }
     }
 
     /**
@@ -388,7 +410,12 @@ sealed interface Modification {
         val eligibility: GameObjectFilter,
         /** The zones [includeOwnedCardsOutsideBattlefield] covers; null for all of them. Read by [AddType] only. */
         val ownedZones: Set<com.wingedsheep.sdk.core.Zone>? = null
-    )
+    ) : TextReplaceable<CrossZoneReach> {
+        override fun applyTextReplacement(replacer: TextReplacer): CrossZoneReach {
+            val changed = eligibility.applyTextReplacement(replacer)
+            return if (changed === eligibility) this else copy(eligibility = changed)
+        }
+    }
     @Serializable
     data class RemoveType(val type: String) : Modification {
         override val layer get() = Layer.TYPE
@@ -401,6 +428,10 @@ sealed interface Modification {
     @Serializable
     data class RemoveSubtype(val subtype: String) : Modification {
         override val layer get() = Layer.TYPE
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val changed = replacer.replaceCreatureType(subtype)
+            return if (changed == subtype) this else copy(subtype = changed)
+        }
     }
 
     /**
@@ -413,6 +444,11 @@ sealed interface Modification {
     @Serializable
     data class AddSubtype(val subtype: String, val crossZone: CrossZoneReach? = null) : Modification {
         override val layer get() = Layer.TYPE
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val newSubtype = replacer.replaceCreatureType(subtype)
+            val newReach = crossZone?.applyTextReplacement(replacer)
+            return if (newSubtype == subtype && newReach === crossZone) this else AddSubtype(newSubtype, newReach)
+        }
     }
 
     /**
@@ -465,6 +501,10 @@ sealed interface Modification {
     @Serializable
     data class SetCreatureSubtypes(val subtypes: Set<String>) : Modification {
         override val layer get() = Layer.TYPE
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val changed = subtypes.replaceEach(replacer::replaceCreatureType)
+            return if (changed === subtypes) this else copy(subtypes = changed)
+        }
     }
 
     /**
@@ -484,6 +524,10 @@ sealed interface Modification {
         val retainedTypes: Set<String> = emptySet()
     ) : Modification {
         override val layer get() = Layer.TYPE
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val changed = retainedTypes.replaceEach(replacer::replaceCreatureType)
+            return if (changed === retainedTypes) this else copy(retainedTypes = changed)
+        }
     }
 
     /**
@@ -496,6 +540,10 @@ sealed interface Modification {
     @Serializable
     data class SetBasicLandTypes(val subtypes: Set<String>) : Modification {
         override val layer get() = Layer.TYPE
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val changed = subtypes.replaceEach(replacer::replaceCreatureType)
+            return if (changed === subtypes) this else copy(subtypes = changed)
+        }
     }
 
     /**
@@ -529,6 +577,10 @@ sealed interface Modification {
     @Serializable
     data class SetAllSubtypes(val subtypes: Set<String>) : Modification {
         override val layer get() = Layer.TYPE
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val changed = subtypes.replaceEach(replacer::replaceCreatureType)
+            return if (changed === subtypes) this else copy(subtypes = changed)
+        }
     }
 
     // --- Layer 5: Color-changing ---
@@ -542,6 +594,11 @@ sealed interface Modification {
     @Serializable
     data class ChangeColor(val colors: Set<String>, val offBattlefield: OffBattlefieldReach? = null) : Modification {
         override val layer get() = Layer.COLOR
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val newColors = colors.replaceColorNames(replacer)
+            val newReach = offBattlefield?.applyTextReplacement(replacer)
+            return if (newColors === colors && newReach === offBattlefield) this else ChangeColor(newColors, newReach)
+        }
     }
 
     /**
@@ -553,10 +610,19 @@ sealed interface Modification {
     data class OffBattlefieldReach(
         val players: com.wingedsheep.sdk.scripting.references.Player,
         val eligibility: GameObjectFilter
-    )
+    ) : TextReplaceable<OffBattlefieldReach> {
+        override fun applyTextReplacement(replacer: TextReplacer): OffBattlefieldReach {
+            val changed = eligibility.applyTextReplacement(replacer)
+            return if (changed === eligibility) this else copy(eligibility = changed)
+        }
+    }
     @Serializable
     data class AddColor(val colors: Set<String>) : Modification {
         override val layer get() = Layer.COLOR
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val changed = colors.replaceColorNames(replacer)
+            return if (changed === colors) this else copy(colors = changed)
+        }
     }
 
     /**
@@ -570,6 +636,10 @@ sealed interface Modification {
     @Serializable
     data class AddChosenColor(val offBattlefield: OffBattlefieldReach? = null) : Modification {
         override val layer get() = Layer.COLOR
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val changed = offBattlefield?.applyTextReplacement(replacer)
+            return if (changed === offBattlefield) this else copy(offBattlefield = changed)
+        }
     }
 
     // --- Layer 6: Ability-adding/removing ---
@@ -577,6 +647,10 @@ sealed interface Modification {
     @Serializable
     data class GrantKeyword(val keyword: String) : Modification {
         override val layer get() = Layer.ABILITY
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val changed = replaceKeywordWords(keyword, replacer)
+            return if (changed == keyword) this else copy(keyword = changed)
+        }
     }
 
     /**
@@ -589,6 +663,12 @@ sealed interface Modification {
     @Serializable
     data class GrantKeywordOffBattlefield(val keyword: String, val eligibility: GameObjectFilter) : Modification {
         override val layer get() = Layer.ABILITY
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val newKeyword = replaceKeywordWords(keyword, replacer)
+            val newEligibility = eligibility.applyTextReplacement(replacer)
+            return if (newKeyword == keyword && newEligibility === eligibility) this
+            else GrantKeywordOffBattlefield(newKeyword, newEligibility)
+        }
     }
 
     /**
@@ -605,6 +685,11 @@ sealed interface Modification {
         val holderEffects: List<ContinuousEffectData> = emptyList()
     ) : Modification {
         override val layer get() = Layer.ABILITY
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val newAbility = ability.applyTextReplacement(replacer)
+            val newEffects = holderEffects.applyTextReplacement(replacer)
+            return if (newAbility === ability && newEffects === holderEffects) this else GrantStaticAbility(newAbility, newEffects)
+        }
     }
 
     /**
@@ -618,6 +703,10 @@ sealed interface Modification {
         val replacement: com.wingedsheep.sdk.scripting.ReplacementEffect
     ) : Modification {
         override val layer get() = Layer.ABILITY
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val changed = replacement.applyTextReplacement(replacer)
+            return if (changed === replacement) this else copy(replacement = changed)
+        }
     }
     /**
      * [prohibitsGain] is "can't have or gain [keyword]": besides removing the keyword where it
@@ -627,6 +716,10 @@ sealed interface Modification {
     @Serializable
     data class RemoveKeyword(val keyword: String, val prohibitsGain: Boolean = false) : Modification {
         override val layer get() = Layer.ABILITY
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val changed = replaceKeywordWords(keyword, replacer)
+            return if (changed == keyword) this else copy(keyword = changed)
+        }
     }
 
     /**
@@ -696,6 +789,10 @@ sealed interface Modification {
         val isManaAbility: Boolean = false,
     ) : Modification {
         override val layer get() = Layer.ABILITY
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val changed = donated?.applyTextReplacement(replacer) as com.wingedsheep.sdk.scripting.HasAllActivatedAbilitiesOfCards?
+            return if (changed === donated) this else copy(donated = changed)
+        }
     }
 
     /** [spares]: which attachments this protection doesn't remove — see [ProjectedState.protectionRemovesAttachment]. */
@@ -705,6 +802,10 @@ sealed interface Modification {
         val spares: ProtectionSpares = ProtectionSpares.NONE
     ) : Modification {
         override val layer get() = Layer.ABILITY
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val changed = setOf(color).replaceColorNames(replacer).single()
+            return if (changed == color) this else copy(color = changed)
+        }
     }
 
     /**
@@ -758,6 +859,10 @@ sealed interface Modification {
     @Serializable
     data class GrantHexproofFrom(val keywords: Set<String>) : Modification {
         override val layer get() = Layer.ABILITY
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val changed = keywords.replaceEach { replaceKeywordWords(it, replacer) }
+            return if (changed === keywords) this else copy(keywords = changed)
+        }
     }
 
     /**
@@ -769,6 +874,10 @@ sealed interface Modification {
     @Serializable
     data class GrantProtectionFrom(val keywords: Set<String>) : Modification {
         override val layer get() = Layer.ABILITY
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val changed = keywords.replaceEach { replaceKeywordWords(it, replacer) }
+            return if (changed === keywords) this else copy(keywords = changed)
+        }
     }
 
     /**
@@ -784,6 +893,10 @@ sealed interface Modification {
         val scope: com.wingedsheep.sdk.scripting.ProtectionScope
     ) : Modification {
         override val layer get() = Layer.ABILITY
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val changed = scope.applyTextReplacement(replacer)
+            return if (changed === scope) this else copy(scope = changed)
+        }
     }
 
     /**
@@ -830,6 +943,10 @@ sealed interface Modification {
         val requiredCounter: com.wingedsheep.sdk.core.CounterType? = null,
     ) : Modification {
         override val layer get() = Layer.ABILITY
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val changed = keywords.replaceEach { replaceKeywordWords(it, replacer) }
+            return if (changed === keywords) this else copy(keywords = changed)
+        }
     }
 
     @Serializable
@@ -928,6 +1045,10 @@ sealed interface Modification {
     @Serializable
     data class CanBlockAdditional(val count: Int = 1, val dynamicCount: DynamicAmount? = null) : Modification {
         override val layer get() = Layer.ABILITY
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val changed = dynamicCount?.applyTextReplacement(replacer)
+            return if (changed === dynamicCount) this else copy(dynamicCount = changed)
+        }
     }
 
     /**
@@ -949,6 +1070,10 @@ sealed interface Modification {
     @Serializable
     data class CantBeBlockedExceptBy(val blockerFilter: GameObjectFilter) : Modification {
         override val layer get() = Layer.ABILITY
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val changed = blockerFilter.applyTextReplacement(replacer)
+            return if (changed === blockerFilter) this else copy(blockerFilter = changed)
+        }
     }
 
     /**
@@ -959,6 +1084,10 @@ sealed interface Modification {
     @Serializable
     data class CanOnlyBlockCreaturesWith(val blockerFilter: GameObjectFilter) : Modification {
         override val layer get() = Layer.ABILITY
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val changed = blockerFilter.applyTextReplacement(replacer)
+            return if (changed === blockerFilter) this else copy(blockerFilter = changed)
+        }
     }
 
     // --- Layer 7: Power/toughness ---
@@ -982,6 +1111,10 @@ sealed interface Modification {
     data class ModifyPowerToughness(val powerMod: Int, val toughnessMod: Int, val crossZone: CrossZoneReach? = null) : Modification {
         override val layer get() = Layer.POWER_TOUGHNESS
         override val sublayer get() = Sublayer.MODIFICATIONS
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val changed = crossZone?.applyTextReplacement(replacer)
+            return if (changed === crossZone) this else copy(crossZone = changed)
+        }
     }
     @Serializable
     data class SwitchPowerToughness(val targetId: EntityId) : Modification {
@@ -1020,6 +1153,11 @@ sealed interface Modification {
     ) : Modification {
         override val layer get() = Layer.POWER_TOUGHNESS
         override val sublayer get() = Sublayer.SET_VALUES
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val newPower = power?.applyTextReplacement(replacer)
+            val newToughness = toughness?.applyTextReplacement(replacer)
+            return if (newPower === power && newToughness === toughness) this else SetPowerToughnessDynamic(newPower, newToughness)
+        }
     }
 
     /**
@@ -1034,11 +1172,21 @@ sealed interface Modification {
     ) : Modification {
         override val layer get() = Layer.POWER_TOUGHNESS
         override val sublayer get() = Sublayer.MODIFICATIONS
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val newPower = powerBonus.applyTextReplacement(replacer)
+            val newToughness = toughnessBonus.applyTextReplacement(replacer)
+            return if (newPower === powerBonus && newToughness === toughnessBonus) this
+            else ModifyPowerToughnessDynamic(newPower, newToughness)
+        }
     }
 
     @Serializable
     data class PreventEnchantment(val auras: GameObjectFilter, val exceptSource: Boolean) : Modification {
         override val layer get() = Layer.ABILITY
+        override fun applyTextReplacement(replacer: TextReplacer): Modification {
+            val changed = auras.applyTextReplacement(replacer)
+            return if (changed === auras) this else copy(auras = changed)
+        }
     }
 
     /** Rule permission evaluated after characteristics are projected. */
@@ -1057,6 +1205,14 @@ sealed interface Modification {
         override val layer get() = Layer.ABILITY
     }
 }
+
+/** Each of these with [change] applied: the same set when none changes. */
+private inline fun Set<String>.replaceEach(change: (String) -> String): Set<String> =
+    if (all { change(it) == it }) this else mapTo(linkedSetOf(), change)
+
+/** [replaceKeywordText], for every spelling an ability is lowered to: the engine's own "can't be the target of" ones too. */
+private fun replaceKeywordWords(keyword: String, replacer: TextReplacer): String =
+    UntargetableByRules.replaceWords(keyword, replacer) ?: replaceKeywordText(keyword, replacer)
 
 /**
  * Mutable projected values during calculation.

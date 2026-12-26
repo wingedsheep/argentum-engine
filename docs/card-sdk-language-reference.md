@@ -12839,6 +12839,10 @@ staticAbility {
   permanent's for its own abilities (a token's own and conditional self-grants too), and the granter's for
   one granted by a static ability. An ability an object was *granted* never takes that object's text
   changes (CR 612.3), and one a resolved effect granted takes nobody's.
+  A static ability projected in layers 4-7 is changed whole too: what it gives, to what, and its condition, so
+  "Creatures you control have protection from red" gives protection from blue. A new `Modification` that
+  holds a word rewrites it in `applyTextReplacement`; `ModificationTextTest` fails for one that forgets. A
+  "hexproof from" counter's keyword isn't its permanent's text and stays.
   When implementing a nested SDK node, import `com.wingedsheep.sdk.scripting.text.applyTextReplacement`
   (or `replaceColorWords` for a set or list of colors, `replaceKeywordText` for a projected keyword string)
   and use `children.applyTextReplacement(replacer)` on lists of `TextReplaceable` values. It preserves

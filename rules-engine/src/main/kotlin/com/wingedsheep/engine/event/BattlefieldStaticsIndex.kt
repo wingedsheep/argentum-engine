@@ -13,11 +13,13 @@ import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.EmblemStaticAbilityComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.TextChanges
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
 import com.wingedsheep.sdk.scripting.GrantWard
 import com.wingedsheep.sdk.scripting.StaticAbility
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
 
 /**
@@ -73,7 +75,7 @@ class BattlefieldStaticsIndex private constructor(
 
     data class WardSuppressor(
         val sourceId: EntityId,
-        val component: SuppressesWardForGroupComponent,
+        val filters: List<GroupFilter>,
         val sourceControllerId: EntityId,
     )
 
@@ -119,7 +121,7 @@ class BattlefieldStaticsIndex private constructor(
                     val controller = projected.getController(permanentId)
                     if (controller != null) {
                         (suppressors ?: mutableListOf<WardSuppressor>().also { suppressors = it })
-                            .add(WardSuppressor(permanentId, suppressComponent, controller))
+                            .add(WardSuppressor(permanentId, suppressComponent.filters.withTextChangesOf(state, permanentId), controller))
                     }
                 }
             }

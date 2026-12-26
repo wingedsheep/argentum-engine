@@ -6,6 +6,7 @@ import com.wingedsheep.engine.state.components.identity.PlayerComponent
 import com.wingedsheep.engine.replacement.OptionalReplacementQuestion
 import com.wingedsheep.engine.replacement.OptionalReplacements
 import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.core.CountersAddedEvent
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.consumeShieldCounter
@@ -1411,13 +1412,13 @@ object ZoneMovementUtils {
         return found ?: emptyList()
     }
 
-    /** [permanentId]'s printed replacement effects, while it has its abilities. */
+    /** [permanentId]'s printed replacement effects as its text now reads, while it has its abilities. */
     private fun printedReplacements(state: GameState, permanentId: EntityId): List<com.wingedsheep.sdk.scripting.ReplacementEffect> {
         val printed = state.getEntity(permanentId)
             ?.get<com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent>()
             ?: return emptyList()
         if (state.projectedState.hasLostAllAbilities(permanentId) || state.projectedState.isFaceDown(permanentId)) return emptyList()
-        return printed.replacementEffects
+        return printed.replacementEffects.withTextChangesOf(state, permanentId)
     }
 
     /** What an optional redirect does "instead", as the question words it; also its answer's key. */

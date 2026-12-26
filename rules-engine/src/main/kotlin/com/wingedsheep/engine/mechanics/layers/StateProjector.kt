@@ -5,6 +5,7 @@ import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.state.components.battlefield.chosenColor
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.CantBeBlockedWhilePropertyAtMostComponent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
@@ -32,6 +33,7 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.model.CharacteristicValue
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import com.wingedsheep.sdk.scripting.text.replaceKeywordText
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
@@ -105,9 +107,6 @@ class StateProjector {
         val dynamicStatEntities = mutableListOf<Pair<EntityId, CardComponent>>()
 
         initializeBaseValues(state, projectedValues, dynamicStatEntities)
-
-        // Apply Layer 3 text-changing effects (TextReplacementComponent)
-        applyTextReplacements(state, projectedValues)
 
         val permanents = projectedValues.size
 
@@ -579,7 +578,7 @@ class StateProjector {
                     !com.wingedsheep.engine.mechanics.durations.GrantDurationGate.survivesAbilityLoss(grant.layerTimestamp, strippedAt))) continue
             if (!com.wingedsheep.engine.mechanics.durations.GrantDurationGate.holds(
                     state, grant.entityId, grant.sourceId, grant.duration)) continue
-            applyGrantedAttackPermission(grant.ability, grant.entityId)
+            applyGrantedAttackPermission(grant.asItReads(state).ability, grant.entityId)
         }
 
         val finalValues = projectedValues.mapValues { (_, v) -> v.snapshot() }
@@ -612,15 +611,17 @@ class StateProjector {
     // Stages of [project], kept out of its body so it stays below HotSpot's 8000-byte limit for JIT
     // compilation (see MethodSizeTest).
 
-    /** Seeds [projectedValues] with every permanent's printed (or face-down) characteristics. */
+    /** Seeds [projectedValues] with every permanent's printed (or face-down) characteristics, as its text now reads. */
     private fun initializeBaseValues(
         state: GameState,
         projectedValues: MutableMap<EntityId, MutableProjectedValues>,
         dynamicStatEntities: MutableList<Pair<EntityId, CardComponent>>,
     ) {
+        val globalText = state.globalTextChanges
         for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
             val cardComponent = container.get<CardComponent>() ?: continue
+            val text = TextChanges.merge(globalText, container.get<TextReplacementComponent>())
 
             if (container.has<FaceDownComponent>()) {
                 // CR 708.2 / 708.2a: a face-down permanent has no characteristics beyond those the
@@ -643,7 +644,7 @@ class StateProjector {
                     subtypes = CopyOnWriteSet(faceDownCard?.printedNames?.subtypes ?: emptySet()),
                     controllerId = container.get<ControllerComponent>()?.playerId,
                     isFaceDown = true
-                )
+                ).also { if (text != null) applyTextChanges(it, text, container) }
             } else {
                 val baseStats = cardComponent.baseStats
                 val printed = cardComponent.printedNames
@@ -664,7 +665,7 @@ class StateProjector {
                     subtypes = CopyOnWriteSet(printed.subtypesWithChangeling),
                     controllerId = container.get<ControllerComponent>()?.playerId,
                     isFaceDown = false
-                )
+                ).also { if (text != null) applyTextChanges(it, text, container) }
 
                 // Rule 122.1b: Keyword counters grant their keyword
                 val countersComponent = container.get<CountersComponent>()
@@ -948,35 +949,28 @@ class StateProjector {
         return projected.hasKeyword(entityId, keyword)
     }
 
-    private fun applyTextReplacements(
-        state: GameState,
-        projectedValues: MutableMap<EntityId, MutableProjectedValues>
-    ) {
-        val globalText = state.globalTextChanges
-        for (entityId in state.getBattlefield()) {
-            val container = state.getEntity(entityId) ?: continue
-            val textReplacement = TextChanges.merge(globalText, container.get<TextReplacementComponent>()) ?: continue
-            val values = projectedValues[entityId] ?: continue
+    /**
+     * Applies the Layer 3 text changes of a permanent to its own printed values: its subtypes and the
+     * words in its keywords. Runs before the counters give their keywords: a "hexproof from" counter's
+     * is not in this object's text, so it stays (CR 612.3).
+     */
+    private fun applyTextChanges(values: MutableProjectedValues, text: TextReplacementComponent, container: ComponentContainer) {
+        val transformedSubtypes = values.subtypes.map { text.applyToCreatureType(it) }.toMutableSet()
+        values.subtypes.clear()
+        values.subtypes.addAll(transformedSubtypes)
 
-            val transformedSubtypes = values.subtypes.map { textReplacement.applyToCreatureType(it) }.toMutableSet()
-            values.subtypes.clear()
-            values.subtypes.addAll(transformedSubtypes)
+        val oldSubtypesInTypes = values.types.filter { type ->
+            container.get<CardComponent>()?.typeLine?.subtypes?.any { it.value == type } == true
+        }.toSet()
+        values.types.removeAll(oldSubtypesInTypes)
+        values.types.addAll(transformedSubtypes)
 
-            val oldSubtypesInTypes = values.types.filter { type ->
-                container.get<CardComponent>()?.typeLine?.subtypes?.any { it.value == type } == true
-            }.toSet()
-            values.types.removeAll(oldSubtypesInTypes)
-            values.types.addAll(transformedSubtypes)
-
-            // Rewrite the original set together: Forestwalk -> Islandwalk must not consume a separate
-            // printed Islandwalk. A "hexproof from" here can come from a counter, whose keyword is not
-            // this object's text (CR 612.3), so it stays.
-            val changed = values.keywords
-                .filterNot { it.startsWith("HEXPROOF_FROM_") }
-                .mapNotNull { keyword -> replaceKeywordText(keyword, textReplacement).takeIf { it != keyword }?.let { keyword to it } }
-            changed.forEach { (printed, _) -> values.keywords.remove(printed) }
-            changed.forEach { (_, new) -> values.keywords.add(new) }
-        }
+        // Rewrite the original set together: Forestwalk -> Islandwalk must not consume a separate
+        // printed Islandwalk.
+        val changed = values.keywords
+            .mapNotNull { keyword -> replaceKeywordText(keyword, text).takeIf { it != keyword }?.let { keyword to it } }
+        changed.forEach { (printed, _) -> values.keywords.remove(printed) }
+        changed.forEach { (_, new) -> values.keywords.add(new) }
     }
 
     /** Whether [filter] reads what Layers 5-6 change, so a set resolved before them can be stale. */
@@ -1034,20 +1028,17 @@ class StateProjector {
                 val sourceTimestamp = container.get<com.wingedsheep.engine.state.components.battlefield.TimestampComponent>()?.timestamp
                     ?: state.timestamp
                 // A permanent turned face down has none of its card's abilities (CR 708.2).
-                val ownEffects = if (container.has<FaceDownComponent>()) emptyList() else continuousEffectComponent.effects
+                // The rest read as its text now does (CR 613.1c), what they grant to others included.
+                val ownEffects = if (container.has<FaceDownComponent>()) emptyList()
+                else continuousEffectComponent.effects.applyTextReplacement(textReplacement)
                 for (effect in ownEffects) {
-                    val effectiveFilter = if (textReplacement != null && effect.affectsFilter != null) {
-                        effect.affectsFilter.applyTextReplacement(textReplacement)
-                    } else {
-                        effect.affectsFilter
-                    }
                     val collected = ContinuousEffect(
                         sourceId = entityId,
                         timestamp = effect.modification.collectionTimestamp(sourceTimestamp),
                         modification = effect.modification,
-                        affectedEntities = filterResolver.resolveAffectedEntities(state, entityId, effectiveFilter, projectedValues),
+                        affectedEntities = filterResolver.resolveAffectedEntities(state, entityId, effect.affectsFilter, projectedValues),
                         sourceCondition = effect.sourceCondition,
-                        affectsFilter = effectiveFilter,
+                        affectsFilter = effect.affectsFilter,
                         groupId = effect.groupId
                     )
                     effects.add(collected)
@@ -1579,7 +1570,7 @@ class StateProjector {
                 ?.get<CantBeBlockedWhilePropertyAtMostComponent>() ?: continue
             if (projectedValues[sourceId]?.let { it.lostAllAbilities || it.isFaceDown } == true) continue
             val affected = filterResolver.resolveAffectedEntities(
-                state, sourceId, grant.affects, projectedValues
+                state, sourceId, TextChanges.of(state, sourceId)?.let(grant.affects::applyTextReplacement) ?: grant.affects, projectedValues
             )
             for (entityId in affected) {
                 val values = projectedValues[entityId] ?: continue
