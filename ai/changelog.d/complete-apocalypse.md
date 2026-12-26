@@ -1,1 +1,1 @@
-- Bots account for Flagbearers when choosing targets, recognize Ice Cave and Unnatural Selection, and use Apocalypse pick ratings and color-pair synergies in draft.
+- #5430 Bots account for Flagbearers when choosing targets, recognize Ice Cave and Unnatural Selection, and use Apocalypse pick ratings and color-pair synergies in draft.
