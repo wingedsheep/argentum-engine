@@ -28,9 +28,9 @@ val DarksteelColossus = card("Darksteel Colossus") {
     manaCost = "{11}"
     colorIdentity = ""
     typeLine = "Artifact Creature — Golem"
-    oracleText = "Trample, indestructible\n" +
-        "If Darksteel Colossus would be put into a graveyard from anywhere, reveal Darksteel " +
-        "Colossus and shuffle it into its owner's library instead."
+    oracleText = "Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)\n" +
+        "Indestructible (Damage and effects that say \"destroy\" don't destroy this creature.)\n" +
+        "If Darksteel Colossus would be put into a graveyard from anywhere, reveal Darksteel Colossus and shuffle it into its owner's library instead."
     power = 11
     toughness = 11
     keywords(Keyword.TRAMPLE, Keyword.INDESTRUCTIBLE)

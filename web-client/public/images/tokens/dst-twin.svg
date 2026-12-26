@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="980" viewBox="0 0 700 980">
+  <title>Twin — X/X Token Artifact Creature — Construct</title>
+  <defs>
+    <linearGradient id="steel" x2="0.4" y2="1">
+      <stop stop-color="#f7ffee"/><stop offset=".28" stop-color="#587388"/>
+      <stop offset=".55" stop-color="#d7e4dc"/><stop offset=".7" stop-color="#8ca0ae"/><stop offset="1" stop-color="#334354"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#a8d5ff"/><stop offset=".55" stop-color="#224054"/><stop offset="1" stop-color="#09111f"/>
+    </radialGradient>
+    <g id="half">
+      <path d="M48 2 L66 -135 L134 -210 L184 -92 L141 26 L163 153 L90 213 L60 127Z"/>
+      <path d="M66 -135 L140 -107 L184 -92 L140 -33 L66 -65Z"/>
+      <path d="M65 -108 L141 -81 L71 -81Z" stroke="none" fill="#a8d5ff"/>
+      <path d="M11 -33 L99 9 L207 -49 L285 92 L201 41 L101 112 L22 36Z"/>
+      <path d="M115 94 L198 31 L231 127 L209 196 L153 115Z"/>
+      <path d="M14 14 L84 40 L59 117 L14 58Z" fill="#a8d5ff"/>
+    </g>
+  </defs>
+  <rect width="700" height="980" rx="38" fill="#09111f"/>
+  <rect x="24" y="24" width="652" height="932" rx="28" stroke="url(#steel)" stroke-width="9" fill="url(#glow)"/>
+  <g transform="translate(350 444)" stroke-linejoin="round">
+    <g fill="none" stroke="#a8d5ff" opacity=".53">
+      <circle r="271" stroke-width="2"/><circle r="260" stroke-width="12" stroke-dasharray="2 9"/>
+      <circle r="206" stroke-width="2"/><circle r="195" stroke-width="3" stroke-dasharray="83 19"/>
+    </g>
+    <g fill="url(#steel)" stroke="#0b1525" stroke-width="7">
+      <use href="#half"/><use href="#half" transform="scale(-1 1)"/>
+    </g>
+  </g>
+  <g text-anchor="middle" font-family="Georgia,serif" fill="#f9f5dc">
+    <text x="350" y="115" font-size="67" font-weight="bold">Twin</text>
+    <text x="350" y="793" font-size="30">Token Artifact Creature — Construct</text>
+    <path d="M110 827H590" stroke="#a8d5ff" stroke-width="3"/>
+    <text x="350" y="899" font-size="47" font-weight="bold">X/X</text>
+  </g>
+</svg>

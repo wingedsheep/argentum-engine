@@ -35,6 +35,7 @@ val VedalkenEngineer = card("Vedalken Engineer") {
                 cardType = CardType.ARTIFACT,
                 allowSpells = true,
                 allowAbilities = true,
+                permanentSourcesOnly = true,
             )
         )
         manaAbility = true
