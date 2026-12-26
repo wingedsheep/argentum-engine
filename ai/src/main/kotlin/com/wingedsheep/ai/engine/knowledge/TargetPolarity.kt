@@ -2883,6 +2883,8 @@ object TargetPolarityAnalyzer {
             // tempo. A bounce can also rescue our creatures by naming the one fighting them.
             val combat = source.filter.statePredicates.filterIsInstance<StatePredicate.IsBlockingEntity>().singleOrNull()
             if (combat != null && combat.eitherDirection) return@mapNotNull slotOf(combat.reference, requirements)
+            // The explicit target branch also picks a nameless permanent (Echoing Truth).
+            namedMembers(source.filter, requirements).singleOrNull()?.let { return@mapNotNull it }
             val same = source.filter.cardPredicates.filterIsInstance<CardPredicate.SharesNameWith>().singleOrNull()
                 ?: return@mapNotNull null
             if (source.filter != GameObjectFilter.Permanent.sharingNameWith(same.entity)) return@mapNotNull null

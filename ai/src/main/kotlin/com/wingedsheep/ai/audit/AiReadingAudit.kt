@@ -895,7 +895,10 @@ object AiReadingAudit {
         // carry it, so a scry beside an unread payoff must not hide that payoff from the audit.
         // A targeted shuffle can be the entire ability (Soldier of Fortune).
         if ((tags - IntentTag.CARD_SELECTION).isNotEmpty() ||
-            ((root is ShuffleLibraryEffect || root is ReplaceNextDrawWithEffect) && IntentTag.CARD_SELECTION in tags)
+            ((root is ShuffleLibraryEffect || root is ReplaceNextDrawWithEffect) && IntentTag.CARD_SELECTION in tags) ||
+            (root is ModalEffect && IntentTag.CARD_SELECTION in tags && root.modes.all {
+                CardIntentAnalyzer.reordersTargetLibraryTop(EffectWalker.leaves(it.effect))
+            })
         ) {
             sink += Finding(Check.INTENT, read = true, reason = "knows what it's for: ${tags.sorted().joinToString(", ", transform = ::tagPhrase)}")
             return
@@ -1114,7 +1117,10 @@ object AiReadingAudit {
                 expiring is ChangeWordInTextEffect ||
                 // A non-creature card type added until end of turn (Argent Mutation's artifact) is the
                 // same: what the type exposes or enables is on the board as it resolves.
-                (expiring is AddCardTypeEffect && !expiring.cardType.equals("CREATURE", ignoreCase = true))
+                (expiring is AddCardTypeEffect && !expiring.cardType.equals("CREATURE", ignoreCase = true)) ||
+                // Stripping artifact changes what removal and protection can see immediately.
+                (expiring is GrantStaticAbilityEffect &&
+                    (expiring.ability as? com.wingedsheep.sdk.scripting.RemoveCardType)?.cardType == "ARTIFACT")
             // "Until end of turn, this creature loses hexproof and gains first strike and deathtouch"
             // (Xathrid Slyblade): the keyword its own source gives up rides on the grant beside it,
             // so it is timed as the whole ability is.

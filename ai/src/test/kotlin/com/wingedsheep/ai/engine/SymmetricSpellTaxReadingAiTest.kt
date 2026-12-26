@@ -35,6 +35,12 @@ class SymmetricSpellTaxReadingAiTest : ScenarioTestBase() {
             }
         }
 
+        test("a mana minimum taxes cheap spells while sparing expensive ones") {
+            val intent = CardIntentAnalyzer.analyze(registered("Trinisphere"))
+            intent.tags shouldContain IntentTag.SPELL_TAX
+            intent.tags shouldNotContain IntentTag.COST_REDUCER
+        }
+
         test("an unfiltered tax on every caster earns no tag") {
             val sphere = card("Test Sphere") {
                 manaCost = "{3}"

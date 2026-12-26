@@ -2472,6 +2472,15 @@ object CardIntentAnalyzer {
         requirements: List<TargetRequirement>,
     ): Set<IntentTag> = buildSet {
         addAll(markerCounterTags(source, leaves, requirements))
+        // targetGroupMember binds each untap to its declaration, including X targets.
+        // A noncreature artifact can provide mana or another tap activation (Synod Artificer).
+        for (untap in leaves.filterIsInstance<TapUntapEffect>()) {
+            val slot = (untap.target as? EffectTarget.BoundVariable)?.name ?: continue
+            val target = requirements.singleOrNull { it.id == slot } as? TargetObject ?: continue
+            if (!untap.tap && target.filter.baseFilter == GameObjectFilter.Artifact.notCreature()) {
+                add(IntentTag.RAMP)
+            }
+        }
         // A land that buys back its own tap for mana (Forsaken City).
         if (source?.isLand == true && source.script.activatedAbilities.any { it.isManaAbility } &&
             leaves.any { it is TapUntapEffect && !it.tap && it.target == EffectTarget.Self }
@@ -2675,7 +2684,8 @@ object CardIntentAnalyzer {
         leaves.mapNotNullTo(forOurBattlefield) { leaf ->
             val source = (leaf as? GatherCardsEffect)?.source as? CardSource.FromZone ?: return@mapNotNullTo null
             leaf.storeAs.takeIf { source.zone == Zone.GRAVEYARD &&
-                (source.player == Player.Each || source.player in OPPONENT_PLAYERS) }
+                (source.player == Player.Each || source.player in OPPONENT_PLAYERS ||
+                    source.player is Player.BoundVariable || source.player is Player.ContextPlayer) }
         }
         val triggeringCard = leaves.mapNotNullTo(HashSet()) { leaf ->
             (leaf as? GatherCardsEffect)
@@ -3080,7 +3090,7 @@ object CardIntentAnalyzer {
      * [TargetPolarityAnalyzer] can read its player slot as usable on either side.
      */
     internal fun reordersTargetLibraryTop(leaves: List<Effect>, reciprocal: Boolean = false): Boolean {
-        val targeted = setOf(Player.TargetPlayer, Player.TargetOpponent)
+        val targeted = setOf(Player.TargetPlayer, Player.TargetOpponent, Player.You)
         val gathers = leaves.filterIsInstance<GatherCardsEffect>().filter {
             val top = it.source as? CardSource.TopOfLibrary
             top != null && ((reciprocal && top.player == Player.ControllerOfSource) ||
@@ -4885,10 +4895,11 @@ object CardIntentAnalyzer {
         is RegenerateEffect, is HealDamageEffect -> setOf(IntentTag.PROTECTION)
         // Shutting off regeneration lets lethal combat damage stick. It does not kill on its own.
         is CantBeRegeneratedEffect -> setOf(IntentTag.COMBAT_ENHANCEMENT)
+        is UnattachEquipmentEffect -> setOf(IntentTag.EQUIPMENT_RELOCATION)
         is AddCardTypeEffect -> when {
             // A sleeping enchantment can put itself out of reach of creature removal.
             effect.cardType == "ENCHANTMENT" && effect.target == EffectTarget.Self -> setOf(IntentTag.PROTECTION)
-            effect.cardType == "SNOW" -> setOf(IntentTag.RECOLOR)
+            effect.cardType == "SNOW" || effect.cardType == "ARTIFACT" -> setOf(IntentTag.RECOLOR)
             // Animating a Vehicle gives us its printed body for combat without paying crew.
             effect.cardType.equals("Creature", ignoreCase = true) && hitsAnotherPermanent(effect.target) ->
                 setOf(IntentTag.COMBAT_ENHANCEMENT)
@@ -4970,7 +4981,8 @@ object CardIntentAnalyzer {
             val grant = (ability as? ConditionalStaticAbility)?.ability ?: ability
             if (grant is AttackTax) setOf(IntentTag.PROTECTION)
             else if (grant is AdditionalManaOnSourceTap && effect.target == EffectTarget.Controller) tagsOf(grant)
-            else if (grant is com.wingedsheep.sdk.scripting.RemoveCardType && grant.cardType == "SNOW") setOf(IntentTag.RECOLOR)
+            else if (grant is com.wingedsheep.sdk.scripting.RemoveCardType && (grant.cardType == "SNOW" || grant.cardType == "ARTIFACT"))
+                setOf(IntentTag.RECOLOR)
             else if (grant is com.wingedsheep.sdk.scripting.CantAttackUnless && effect.target == EffectTarget.Self)
                 setOf(IntentTag.COMBAT_RESTRICTION)
             else if (grant is com.wingedsheep.sdk.scripting.CreaturesDamagedBySourceAreDoomed && grant.cantBeRegenerated)
@@ -6989,6 +7001,9 @@ object CardIntentAnalyzer {
         is ModifySpellCost -> when {
             static.target is SpellCostTarget.OpponentsCastTargeting && taxes(static.modification) ->
                 setOf(IntentTag.PROTECTION)
+            // A minimum spares every spell already at or above it, even with an unrestricted filter.
+            static.target is SpellCostTarget.AnyCaster && static.modification is CostModification.MinimumMana ->
+                setOf(IntentTag.SPELL_TAX)
             // Defense Grid taxes anyone responding off-turn, even with an unrestricted spell filter.
             static.target is SpellCostTarget.AnyCaster && taxes(static.modification) &&
                 (static.gating as? CostGating.OnlyIf)?.conditionFromCaster == true -> setOf(IntentTag.SPELL_TAX)
@@ -7344,7 +7359,7 @@ object CardIntentAnalyzer {
         is CostModification.IncreaseGenericIfAnyTargetMatches,
         is CostModification.IncreaseGenericPerOtherSpellThisTurn,
         is CostModification.IncreaseColored, is CostModification.IncreaseManaPerUnit,
-        is CostModification.IncreaseLife -> true
+        is CostModification.IncreaseLife, is CostModification.MinimumMana -> true
         is CostModification.ReduceGeneric, is CostModification.ReduceGenericBy,
         is CostModification.ReduceColored, is CostModification.ReduceColoredPerUnit,
         is CostModification.ReduceColoredIfAnyTargetMatches -> false
