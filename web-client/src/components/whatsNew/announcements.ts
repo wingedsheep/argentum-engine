@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-nem',
+    date: '2026-12-26',
+    kind: 'set',
+    setCode: 'NEM',
+    title: 'Nemesis is complete',
+    body:
+      'Race the clock with Blastoderm, recruit Rebels with Lin Sivvi, or turn a block into a burn spell with a Laccolith. All 143 cards are available for draft and sealed play.',
+    tryIf: 'Fading, Seals and Rebel chains',
+  },
+  {
     id: 'set-uds',
     date: '2026-12-25',
     kind: 'set',

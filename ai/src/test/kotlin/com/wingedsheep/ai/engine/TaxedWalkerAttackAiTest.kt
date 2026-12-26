@@ -19,6 +19,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.scripting.CantAttackYou
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.TriggerSpec
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -72,11 +73,15 @@ class TaxedWalkerAttackAiTest : ScenarioTestBase() {
     private val activePlayersCreatures = GroupFilter(GameObjectFilter.Creature.controlledByActivePlayer())
 
     /** An artifact with Jace, Multiverse Architect's {2} tax, granting [shield] when it goes unpaid. */
-    private fun attackTaxer(name: String, shield: CantAttackYou) = card(name) {
+    private fun attackTaxer(
+        name: String,
+        shield: CantAttackYou,
+        charged: TriggerSpec = Triggers.anOpponent.beginningOf(Step.BEGIN_COMBAT),
+    ) = card(name) {
         manaCost = "{3}"
         typeLine = "Artifact"
         triggeredAbility {
-            trigger = Triggers.anOpponent.beginningOf(Step.BEGIN_COMBAT)
+            trigger = charged
             effect = Effects.MayPay(
                 cost = Effects.PayDynamicMana(DynamicAmounts.fixed(2), Player.ActivePlayer),
                 then = Effects.Nothing,
@@ -140,6 +145,12 @@ class TaxedWalkerAttackAiTest : ScenarioTestBase() {
             }
             taxOnGarruk("Player Taxer") shouldBe 0
             taxOnGarruk("Player and Walker Taxer") shouldBe 2
+
+            // Charged once, as it entered: nothing taxes the next attack.
+            cardRegistry.register(
+                attackTaxer("Entering Taxer", CantAttackYou(activePlayersCreatures, coversPlaneswalkers = true), Triggers.self.enters())
+            )
+            taxOnGarruk("Entering Taxer") shouldBe 0
         }
 
         test("uses Jace before casting a blocker when the opponent can't pay to attack him") {

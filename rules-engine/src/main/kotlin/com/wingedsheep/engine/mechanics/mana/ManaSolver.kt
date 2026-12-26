@@ -12,6 +12,7 @@ import com.wingedsheep.engine.mechanics.layers.ContinuousEffectSourceComponent
 import com.wingedsheep.engine.mechanics.layers.ProjectionReuse
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
 import com.wingedsheep.engine.legality.LegalityKernel
+import com.wingedsheep.engine.legality.abilitiesSharedByOthers
 import com.wingedsheep.engine.state.components.battlefield.chosenCreatureType
 import com.wingedsheep.engine.state.components.battlefield.chosenColor
 
@@ -3843,16 +3844,20 @@ class ManaSolver private constructor(
         val landsCounted = mutableSetOf<EntityId>()
 
         val gate = manaActivationGate(state, playerId)
-        for (entityId in projected.getBattlefieldControlledBy(playerId)) {
+        // "Any player may activate this ability" on another player's permanent (Mana Cache) pays too.
+        val shared = abilitiesSharedByOthers(state, playerId, cardRegistry)
+        for (entityId in projected.getBattlefieldControlledBy(playerId) + shared.keys) {
             val container = state.getEntity(entityId) ?: continue
             // Face-down permanents have no abilities (CR 708.2).
             if (container.has<FaceDownComponent>()) continue
             val card = container.get<CardComponent>() ?: continue
 
+            val sharedAbilities = shared[entityId]
             val ownAbilities = if (projected.hasLostManaAbilities(entityId)) emptyList()
-                else cardRegistry.getCard(card.cardDefinitionId)?.script?.activatedAbilities.orEmpty()
-            val abilities = ownAbilities + getStaticGrantedManaAbilities(entityId, state, manaStatics) +
-                runtimeGrants[entityId].orEmpty()
+                else sharedAbilities ?: cardRegistry.getCard(card.cardDefinitionId)?.script?.activatedAbilities.orEmpty()
+            val abilities = if (sharedAbilities != null) ownAbilities
+                else ownAbilities + getStaticGrantedManaAbilities(entityId, state, manaStatics) +
+                    runtimeGrants[entityId].orEmpty()
 
             for (ability in abilities) {
                 if (!ability.isManaAbility || ability.activateFromZone != Zone.BATTLEFIELD) continue

@@ -4,6 +4,8 @@ import com.wingedsheep.ai.audit.AiReadingAudit
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.engine.support.ScenarioTestBase
+import com.wingedsheep.sdk.scripting.TriggeredAbility
+import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.GatedEffect
 import com.wingedsheep.sdk.scripting.effects.GrantStaticAbilityEffect
 import com.wingedsheep.sdk.scripting.references.Player
@@ -64,6 +66,20 @@ class AttackTaxGrantReadingAiTest : ScenarioTestBase() {
             val bonus = CardIntentAnalyzer.analyzeInPlay(champions).staticPriorValue -
                 CardIntentAnalyzer.analyzeInPlay(withoutTax).staticPriorValue
             bonus shouldBe (0.6 plusOrMinus 1e-9)
+        }
+
+        test("a tax charged only as the creature enters is spent once it is in play") {
+            val champions = cardRegistry.requireCard("Champions of Minas Tirith")
+            val (enters, tax) = champions.script.triggeredAbilities
+            fun withTriggers(name: String, vararg triggers: TriggeredAbility) = CardIntentAnalyzer.analyzeInPlay(
+                champions.copy(name = name, script = champions.script.copy(triggeredAbilities = triggers.toList()))
+            ).staticPriorValue
+
+            val bare = withTriggers("Bare Champions", enters)
+            withTriggers("Once-Taxing Champions", enters, enters.copy(effect = tax.effect)) shouldBe bare
+            // The same tax as one part of a recurring trigger still counts.
+            val composite = tax.copy(effect = CompositeEffect(listOf(enters.effect, tax.effect)))
+            withTriggers("Composite Champions", enters, composite) shouldBeGreaterThan bare
         }
 
         test("a one-time tax another player can buy out of still rates as nothing") {

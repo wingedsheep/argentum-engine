@@ -190,7 +190,7 @@ object AiCardRating {
                         IntentTag.REMOVAL in inPlayIntent.tags || IntentTag.EXILE_REMOVAL in inPlayIntent.tags -> "Repeatable removal"
                         IntentTag.GRAVEYARD_HATE in inPlayIntent.tags -> "Repeatable graveyard hate"
                         card.script.triggeredAbilities.any(CardIntentAnalyzer::countersWhatTargetsIt) -> "Counters what targets it"
-                        card.script.triggeredAbilities.any(CardIntentAnalyzer::taxesAttacksOnUs) -> "Taxes attacks on us"
+                        card.script.triggeredAbilities.any { CardIntentAnalyzer.taxesAttacksOnUs(it) } -> "Taxes attacks on us"
                         else -> "Ability value"
                     }
                     add(Part(label, abilityValue))

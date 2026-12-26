@@ -1,0 +1,1 @@
+- #5416 Bots weigh either side of combat for Belbe's Armor and Parallax Dementia, wait for untapped lands before changing their mana, and recognize Stronghold Gambit's free creatures.

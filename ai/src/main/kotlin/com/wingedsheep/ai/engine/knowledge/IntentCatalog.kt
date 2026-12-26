@@ -306,9 +306,10 @@ class IntentCatalog private constructor(private val registry: CardRegistry?) {
      */
     fun attackTaxes(name: String): List<GatedEffect> = attackTaxesByName.getOrPut(name) {
         definition(name)?.script?.triggeredAbilities.orEmpty()
-            .filter { it.interveningIf == null }
-            .mapNotNull { it.effect as? GatedEffect }
-            .filter(CardIntentAnalyzer::taxesAttacksOnUs)
+            .filter { it.interveningIf == null && CardIntentAnalyzer.taxesAttacksOnUs(it) }
+            .flatMap { EffectWalker.leaves(it.effect) }
+            .filterIsInstance<GatedEffect>()
+            .filter { CardIntentAnalyzer.taxesAttacksOnUs(it) }
     }
 
     private val attackTaxesByName = java.util.concurrent.ConcurrentHashMap<String, List<GatedEffect>>()

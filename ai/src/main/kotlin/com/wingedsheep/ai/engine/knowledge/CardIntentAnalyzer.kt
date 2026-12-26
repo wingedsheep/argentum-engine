@@ -2853,6 +2853,11 @@ object CardIntentAnalyzer {
             val choices = handOrTheirLibraryCards(readingLeaves(loop.body), ownHandOnly = true)
             for ((each, all) in loop.collectCollections) choices[each]?.let { shared[all] = it }
         }
+        // A filter on the collected choices (e.g. lowest mana value) narrows the
+        // participants without changing whose hands the winning cards came from.
+        for (filter in leaves.filterIsInstance<FilterCollectionEffect>()) {
+            shared[filter.from]?.let { shared[filter.storeMatching] = it }
+        }
         return leaves.flatMapTo(HashSet()) { leaf ->
             val move = leaf as? MoveCollectionEffect ?: return@flatMapTo emptySet()
             val cards = if (move.underOwnersControl) shared else fromHand
@@ -4331,9 +4336,10 @@ object CardIntentAnalyzer {
     /**
      * "At the beginning of combat on each opponent's turn, they may pay {2}. If they don't, creatures they
      * control can't attack Jaces you control this turn" (Jace, Multiverse Architect), Champions of Minas
-     * Tirith: every attack on us is paid for or doesn't happen. The active player deciding is what makes
-     * it recur — each attacker, each of their turns — unlike a one-time tax a target buys out of. The
-     * grant's own reading says whether it is us it shields.
+     * Tirith: they pay for this turn's attack on us or don't make it. The active player deciding is what
+     * tells it from a tax some chosen player buys out of; whether it comes back each turn is the
+     * trigger's to say (the [TriggeredAbility] overload). The grant's own reading says whether it is us
+     * it shields.
      */
     internal fun taxesAttacksOnUs(gate: GatedEffect): Boolean {
         val unpaid = gate.otherwise ?: return false
@@ -4343,9 +4349,10 @@ object CardIntentAnalyzer {
             }
     }
 
-    /** Whether [trigger] is such a tax. */
+    /** An attack tax ([taxesAttacksOnUs]) charged again each turn the permanent stays on the battlefield. */
     internal fun taxesAttacksOnUs(trigger: TriggeredAbility): Boolean =
-        (trigger.effect as? GatedEffect)?.let { taxesAttacksOnUs(it) } == true
+        Zone.BATTLEFIELD in trigger.activeZones && canFireMoreThanOnce(trigger) &&
+            EffectWalker.leaves(trigger.effect).any { it is GatedEffect && taxesAttacksOnUs(it) }
 
     /** Upkeep choices that unlock attackers, payments to avert a forced attack, and payments to be allowed to attack us. */
     private fun paymentChoiceIntent(effect: GatedEffect): IntentTag? {
@@ -4912,6 +4919,9 @@ object CardIntentAnalyzer {
             else if (grant is RemoveKeywordStatic && grant.filter.scope == Scope.Self &&
                 hitsAnotherPermanent(effect.target) && keywordTags(grant.keyword).isNotEmpty()
             ) setOf(IntentTag.COMBAT_ENHANCEMENT)
+            else if (ability is ReplaceLandManaColor && ability.produces == null &&
+                ability.filter.controllerPredicate == ControllerPredicate.ControlledByYou
+            ) setOf(IntentTag.RAMP)
             else if (ability is ReplaceLandManaColor) setOf(IntentTag.MANA_DENIAL, IntentTag.SYMMETRIC_RULE)
             else if (grant is GrantKeyword && grant.keyword in LOCKED_TAPPED_FLAGS &&
                 hitsAnotherPermanent(effect.target)
@@ -4975,6 +4985,7 @@ object CardIntentAnalyzer {
         // "Target creature must be blocked this turn if able" / "all creatures able to block it do
         // so" (Magitek Scythe, Lure effects): the attacker picks its fight, or drags every blocker
         // off the rest of the team. Read for our attacker; nobody lures their opponent's creature.
+        is BecomeBlockedEffect -> setOf(IntentTag.PROTECTION)
         is SwapBlockingAssignmentsEffect, is MustBeBlockedEffect -> setOf(IntentTag.COMBAT_ENHANCEMENT)
         // "Creatures your opponents control block this turn if able" (Brutal Hordechief): the lure
         // turned on a whole side — their creatures thrown into blocks they would not choose.
@@ -7648,7 +7659,7 @@ object CardIntentAnalyzer {
             // Every attack on us paid for or called off while this stands (Champions of Minas Tirith): the
             // noncreature rung for protection is 1.0 over a permanent nothing reads, less the share of
             // attacks that get bought — the discount LimitedCardRater gives the same tax.
-            val attackTax = scripts.any { it.triggeredAbilities.any(::taxesAttacksOnUs) }
+            val attackTax = scripts.any { script -> script.triggeredAbilities.any { taxesAttacksOnUs(it) } }
             val ability = when {
                 repeatableRemoval || lossShield -> 1.5
                 shieldsItself || repeatableDraw || growsEntrants -> 1.0
