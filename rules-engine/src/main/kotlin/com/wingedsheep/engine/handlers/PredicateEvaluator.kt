@@ -24,6 +24,7 @@ import com.wingedsheep.engine.handlers.effects.lkiSnapshotFor
 import com.wingedsheep.engine.handlers.predicates.becameTappedOnlyOnceThisTurn
 import com.wingedsheep.engine.handlers.predicates.hasDealtDamage
 import com.wingedsheep.engine.handlers.predicates.receivedCounterThisTurn
+import com.wingedsheep.engine.mechanics.FlashbackGrants
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.mechanics.layers.ProjectedValues
 import com.wingedsheep.engine.state.ComponentContainer
@@ -993,6 +994,17 @@ class PredicateEvaluator(
             ?: ((if (lostInGraveyard()) emptyList() else card.baseKeywords.map { it.name } + card.baseFlags.map { it.name }) +
                 projected.offBattlefieldGrantedKeywords(state, entityId)).toSet()
         fun hasKeyword(keyword: Keyword): Boolean {
+            // "Cards with flashback" includes cards given it individually or across a
+            // graveyard. Read the same live ability as the graveyard casting offers,
+            // including a printed ability's condition. A grant cannot qualify itself.
+            if (keyword == Keyword.FLASHBACK && context?.checkingGraveyardGrant != true &&
+                state.logicalZone(entityId)?.zoneType == Zone.GRAVEYARD && cardRegistry != null
+            ) {
+                return FlashbackGrants.effectiveFlashback(
+                    state, entityId, cardRegistry.getCard(card.cardDefinitionId),
+                    card.ownerId, cardRegistry, this
+                ) != null
+            }
             if (keywords().matchesKeywordPredicate(keyword)) return true
             if (projectedValues != null || lostInGraveyard()) return false
             val spell = container.get<SpellOnStackComponent>() ?: return false
@@ -3774,6 +3786,8 @@ data class PredicateContext(
     val targetingAttachmentHost: EntityId? = null,
     /** In a cast trigger, “targets you” refers to the observer, even when the caster is an opponent. */
     val spellTargetObserverId: EntityId? = null,
+    /** Grant eligibility uses the card before the graveyard cast keywords under consideration. */
+    val checkingGraveyardGrant: Boolean = false,
 ) {
     fun forSpellTargets(): PredicateContext =
         if (spellTargetObserverId == null || spellTargetObserverId == controllerId) this
