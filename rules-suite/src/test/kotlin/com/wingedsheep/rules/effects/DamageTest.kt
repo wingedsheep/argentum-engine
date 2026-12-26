@@ -28,6 +28,45 @@ class DamageTest : RulesTest({
     fun Game.wall(toughness: Int = 9) = you.controls(creature(0, toughness))
 
     section("Dealing it") {
+        rule("120.4b", "one instruction records all creatures and players actually dealt damage") {
+            val (hit, shielded) = wall() to wall()
+            you.does(shielded) { Effects.PreventNextDamage(1, it) }
+            you.does(Effects.Pipeline {
+                val damaged = runStoringCollection { recipients ->
+                    Effects.ForEachInGroup(
+                        Group.AllCreatures,
+                        Effects.DealDamage(1, EffectTarget.IterationEntity, storeDamagedAs = recipients)
+                    ) then Effects.DealDamage(1, EffectTarget.PlayerRef(Player.Each), storeDamagedAs = recipients)
+                }
+                run(Effects.TapCollection(filter(damaged, creatures)))
+                run(Effects.GainLife(damaged.count))
+            })
+            hit.isTapped shouldBe true
+            shielded.isTapped shouldBe false
+            you.life shouldBe 22
+            opponent.life shouldBe 19
+            driver.events.filterIsInstance<DamageDealtEvent>().map { it.continuesInstruction } shouldBe
+                listOf(false, true, true)
+        }
+        fact("separate recipient collections keep adjacent damage instructions apart") {
+            val victim = wall()
+            you.does(Effects.Pipeline {
+                val first = runStoringCollection {
+                    Effects.DealDamage(1, EffectTarget.Controller, storeDamagedAs = it)
+                }
+                val second = runStoringCollection {
+                    Effects.ForEachInGroup(
+                        Group.AllCreatures, Effects.DealDamage(1, EffectTarget.IterationEntity, storeDamagedAs = it)
+                    )
+                }
+                run(Effects.GainLife(first.count))
+                run(Effects.TapCollection(second))
+            })
+            victim.isTapped shouldBe true
+            you.life shouldBe 20
+            driver.events.filterIsInstance<DamageDealtEvent>().map { it.continuesInstruction } shouldBe
+                listOf(false, false)
+        }
         rule("601.2d", "divided as you choose, at least one to each target") {
             val (one, other) = List(2) { opponent.controls(creature(0, 9)) }
             you.casts(instant {

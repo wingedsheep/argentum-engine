@@ -47,9 +47,8 @@ class DealDamageExecutor(
 
     /**
      * Prepare every member of every step against the same state, then replace and commit one
-     * damage event. A step that stores what it dealt, or that splits its excess, is dealt alone
-     * ([com.wingedsheep.engine.handlers.effects.composite.damageInstructionAt]), so the event is
-     * all its own.
+     * damage event. Steps sharing a recipient collection record it once after prevention and
+     * redirection. A step that stores a numeric result or splits its excess is dealt alone.
      */
     fun executeSimultaneously(
         state: GameState,
@@ -61,13 +60,14 @@ class DealDamageExecutor(
         val only = steps.singleOrNull()
         val result = if (instances.isEmpty()) EffectResult.success(state) else
             DamageReplacementChain.deal(zones, state, instances, replayEffect, replayContext, only?.effect?.excessToController == true)
-        if (result.outcome is Outcome.Paused || only == null) return result
-        val effect = only.effect
+        if (result.outcome is Outcome.Paused) return result
+        val effect = steps.first().effect
+        if (only == null && effect.storeDamagedAs == null) return result
         val damage = result.events.filterIsInstance<DamageDealtEvent>()
         var numbers = result.updatedStoredNumbers
         effect.damageDealtVariable?.let { numbers = numbers + (it to damage.sumOf { event -> event.amount }) }
         effect.excessDamageVariable?.let { name ->
-            val recipients = (if (only.aggregateExcess) instances else instances.take(1)).map { it.targetId }.toSet()
+            val recipients = (if (only?.aggregateExcess == true) instances else instances.take(1)).map { it.targetId }.toSet()
             numbers = numbers + (name to damage.filter { it.targetId in recipients }.sumOf { it.excessAmount })
         }
         // "Each player / creature dealt damage this way": every recipient of at least 1 damage from
