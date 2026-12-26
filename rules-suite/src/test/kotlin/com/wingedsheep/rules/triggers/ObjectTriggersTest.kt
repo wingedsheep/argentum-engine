@@ -546,7 +546,7 @@ class ObjectTriggersTest : RulesTest({
             paysFromTheGraveyard { you.activates(engine, creature) { copy(paymentStrategy = PaymentStrategy.AutoPay) } }
             energy() shouldBe (2 to 0)
         }
-        rule("601.2h", "targeted by a spell for which a creature type is chosen once its costs are paid") {
+        rule("601.2h", "targeted by a spell for which a creature type is chosen before its costs are paid") {
             val creature = you.controls(targeted)
             you.fillsGraveyard(6)
             you.hasInGraveyard(bear)
@@ -555,9 +555,10 @@ class ObjectTriggersTest : RulesTest({
                 additionalCost(Costs.additional.ExileCards(2, fromZone = CostZone.GRAVEYARD))
             }) { target(TargetFilter.Creature); effect = Effects.Nothing }
             you.casts(shot, creature) { copy(additionalCostPayment = costs(exiling = you.graveyard.take(2))) }
-            you.graveyard.size shouldBe 5
+            you.graveyard.size shouldBe 7
             saveAndLoad()
             chooseOption(0)
+            you.graveyard.size shouldBe 5
             resolve()
             energy() shouldBe (1 to 0)
         }
