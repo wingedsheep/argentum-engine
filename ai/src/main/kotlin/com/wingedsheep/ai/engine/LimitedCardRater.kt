@@ -1183,7 +1183,7 @@ object LimitedCardRater {
             // Life gain — low value in limited
             // Life handed to the answered creature's controller (Condemn, Swords to Plowshares) is
             // the removal's price, not our life gain — the intent reader draws the same line.
-            is GainLifeEffect -> if (effect.target == EffectTarget.TargetController) 0.0 else 0.1
+            is GainLifeEffect -> if (CardIntentAnalyzer.compensatesAnotherPlayer(effect)) 0.0 else 0.1
             // A clock on an opponent. Life its own controller pays is priced in [LimitedScoreFold.leaf].
             is LoseLifeEffect -> LIFE_LOSS_SCORE
 

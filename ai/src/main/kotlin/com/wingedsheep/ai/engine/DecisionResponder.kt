@@ -53,7 +53,12 @@ import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.costs.PayCost
 import com.wingedsheep.sdk.scripting.effects.BecomeBlockingEffect
+import com.wingedsheep.sdk.scripting.effects.CardDestination
+import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
+import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
+import com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect
 import com.wingedsheep.sdk.scripting.effects.SecretChoice
+import com.wingedsheep.sdk.scripting.effects.SelectFromCollectionEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import kotlin.random.Random
 
@@ -332,17 +337,9 @@ class DecisionResponder(
             }
             val equalityGroups = req.selectionGroups
             if (equalityGroups != null) {
-                val answers = equalityGroups.flatMap { group ->
-                    val ranked = group.sortedByDescending { targetHeuristic(state, it, playerId) }
-                    val minimum = maxOf(1, req.minTargets)
-                    val maximum = if (fillUpToMaxTargets) minOf(req.maxTargets, ranked.size) else minOf(minimum, ranked.size)
-                    (minimum..maximum).map { ranked.take(it) }
-                }.toMutableList()
-                if (req.minTargets == 0) answers.add(emptyList())
-                val best = answers.maxByOrNull { picks ->
-                    evaluateResult(state, simulator.simulateDecision(state,
-                        TargetsResponse(decision.id, mapOf(req.index to picks))), playerId)
-                } ?: emptyList()
+                val best = groupedTargets(state, playerId, req, equalityGroups, polarities[req.index], heuristicFor(req)) {
+                    TargetsResponse(decision.id, mapOf(req.index to it))
+                }
                 return TargetsResponse(decision.id, mapOf(req.index to best))
             }
             val legal = decision.legalTargets[req.index]
@@ -447,15 +444,9 @@ class DecisionResponder(
                 constrainedTargetSelection(targets, req.minTargets, req.maxTargets, req.selectionGroups,
                     req.exclusiveGroups, heuristic, req.distinctCategories)
             } else if (groups != null) {
-                val answers = groups.flatMap { group ->
-                    val ranked = group.filter { it in targets }.sortedByDescending { targetHeuristic(state, it, playerId) }
-                    val minimum = maxOf(1, req.minTargets)
-                    val maximum = if (fillUpToMaxTargets) minOf(req.maxTargets, ranked.size) else minOf(minimum, ranked.size)
-                    (minimum..maximum).map { ranked.take(it) }
-                }.toMutableList()
-                if (req.minTargets == 0) answers.add(emptyList())
-                answers.maxByOrNull { picks -> evaluateResult(state,
-                    simulator.simulateDecision(state, probe(req.index, picks)), playerId) } ?: emptyList()
+                groupedTargets(
+                    state, playerId, req, groups.map { group -> group.filter { it in targets } }, polarities[req.index], heuristic,
+                ) { probe(req.index, it) }
             } else if (targets.isEmpty()) {
                 emptyList()
             } else {
@@ -497,6 +488,40 @@ class DecisionResponder(
             selected = decision.repairSlotsAfter(req.index, selected + (req.index to answer))
         }
         return TargetsResponse(decision.id, selected)
+    }
+
+    /**
+     * The targets of a slot whose picks must share a trait — "up to two target cards from a single
+     * graveyard" (Gravegouger): the best answer inside any one of [groups]. The board evaluator can't
+     * see a graveyard, so equal scores go to [libraryAndGraveyardPreference]. Without it Gravegouger
+     * exiled our own cards, which came first. An optional slot takes nothing from the wrong side.
+     */
+    private fun groupedTargets(
+        state: GameState,
+        playerId: EntityId,
+        req: TargetRequirementInfo,
+        groups: List<List<EntityId>>,
+        polarity: TargetPolarity?,
+        heuristic: (EntityId) -> Double,
+        respond: (List<EntityId>) -> DecisionResponse,
+    ): List<EntityId> {
+        val optional = req.minTargets == 0
+        val minimum = maxOf(1, req.minTargets)
+        val answers = groups.flatMap { group ->
+            val pool = if (optional) polarityPool(state, group, playerId, polarity, optional = true) else group
+            val ranked = pool.sortedByDescending(heuristic)
+            val maximum = minOf(if (fillUpToMaxTargets) req.maxTargets else minimum, ranked.size)
+            (minimum..maximum).map { ranked.take(it) }
+        }.toMutableList()
+        if (optional) answers.add(emptyList())
+        val scored = answers.map { picks ->
+            val result = simulator.simulateDecision(state, respond(picks))
+            Triple(picks, result, evaluateResult(state, result, playerId))
+        }
+        val top = scored.maxOfOrNull { it.third } ?: return emptyList()
+        if (top == Double.NEGATIVE_INFINITY) return scored.first().first
+        val tolerance = TIE_EPSILON * maxOf(1.0, kotlin.math.abs(top))
+        return scored.filter { top - it.third <= tolerance }.maxBy { libraryAndGraveyardPreference(state, it.second.state, playerId) }.first
     }
 
     /**
@@ -589,7 +614,20 @@ class DecisionResponder(
             TargetSelection.isOurs(state, targetId, playerId) -> -1.0
             else -> 0.0
         }
-        return targetHeuristic(state, targetId, playerId) + side
+        return targetHeuristic(state, targetId, playerId) + side * (1.0 + graveyardCardWorth(state, targetId, playerId))
+    }
+
+    /**
+     * What a card in a graveyard is worth to its owner: what it would be back in play
+     * ([TargetSelection.rank]), and more than any of those if it works from where it is
+     * (flashback, Ichorid). 0 for anything not in a graveyard.
+     */
+    private fun graveyardCardWorth(state: GameState, id: EntityId, playerId: EntityId): Double {
+        if (state.logicalZone(id)?.zoneType != Zone.GRAVEYARD) return 0.0
+        val definition = state.getEntity(id)?.get<CardComponent>()?.let { intents.definition(it.name) }
+        val works = definition?.let(GraveyardSynergy::worksFromGraveyard) == true &&
+            !state.projectedState.hasLostAbilitiesInGraveyard(id)
+        return -TargetSelection.rank(state, id, playerId, intents) + if (works) WORKS_FROM_GRAVEYARD else 0.0
     }
 
     /**
@@ -859,6 +897,11 @@ class DecisionResponder(
         // (Dragon's Disciple). The prompt names no word the routing below knows, and a lone card to
         // show was declined under profiles that don't count selections by value.
         val payment = sourceChoice
+        // "Exile seven cards from your graveyard" (False Memories), "exile a black creature card … if you
+        // do, return this card" (Ichorid): cards given up, so the ones we can best spare go.
+        if (min == max && exilesPickAsAPrice(state, decision, playerId)) {
+            return CardsSelectedResponse(decision.id, options.sortedBy { graveyardCardWorth(state, it, playerId) }.take(min))
+        }
         // Return good future draws, but keep cards whose abilities work from the graveyard when possible.
         if (payment is ActivateAbilityPutOnLibraryContinuation &&
             options.all { state.logicalZone(it)?.zoneType == Zone.GRAVEYARD }
@@ -957,6 +1000,27 @@ class DecisionResponder(
                 val ranked = rankCardsContextual(state, options, playerId, wantToKeep = true)
                 CardsSelectedResponse(decision.id, ranked.take(min.coerceAtLeast(0)))
             }
+        }
+    }
+
+    /**
+     * Whether [decision] picks cards out of [playerId]'s own graveyard that are exiled and never looked
+     * at again: every step of the effects still resolving gathers, picks, exiles exactly this pick, or
+     * moves the source itself. A step that could use the exiled card — a copy, a cast, an amount read off
+     * it, a pile the source keeps — makes the best card the right pick, and this false.
+     */
+    private fun exilesPickAsAPrice(state: GameState, decision: SelectCardsDecision, playerId: EntityId): Boolean {
+        val pick = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
+            ?.answer as? SelectFromCollectionContinuation ?: return false
+        val graveyard = state.getGraveyard(playerId).toSet()
+        if (decision.options.isEmpty() || decision.options.any { it !in graveyard }) return false
+        val leaves = state.continuationStack.filterIsInstance<EffectProgram>().flatMap { EffectWalker.payoffLeaves(it.root) }
+        val exiles = leaves.filterIsInstance<MoveCollectionEffect>()
+        return exiles.isNotEmpty() && exiles.all {
+            it.from == pick.storeSelected && !it.linkToSource && (it.destination as? CardDestination.ToZone)?.zone == Zone.EXILE
+        } && leaves.all {
+            it is GatherCardsEffect || it is SelectFromCollectionEffect || it is MoveCollectionEffect ||
+                (it is MoveToZoneEffect && it.target == EffectTarget.Self)
         }
     }
 
@@ -1281,7 +1345,40 @@ class DecisionResponder(
                 return YesNoResponse(decision.id, yesScore + gain * RETURNED_CARD_WEIGHT > noScore)
             }
         }
+        if (castabilityAwareCardSelection && yesScore < noScore && sacrificeTradesUp(state, yesResult, noResult, playerId)) {
+            return YesNoResponse(decision.id, true)
+        }
         return YesNoResponse(decision.id, yesScore >= noScore)
+    }
+
+    /**
+     * Whether yes trades one permanent of ours for a far better card back in hand — "whenever you discard
+     * a card, you may sacrifice this creature. If you do, return the discarded card" (Pitchstone Wall).
+     * The evaluator prices every card in hand alike and low, so it kept the Wall over a discarded Shivan
+     * Dragon. The returned permanent must be castable off the lands we have and worth
+     * [SACRIFICE_TRADE_FACTOR] times what we give up, as recasting it costs a turn, and the attackers
+     * across the table must not be lethal without the blocker.
+     */
+    private fun sacrificeTradesUp(
+        state: GameState,
+        yesResult: SimulationResult,
+        noResult: SimulationResult,
+        playerId: EntityId,
+    ): Boolean {
+        if (yesResult is SimulationResult.Illegal || yesResult.state.gameOver) return false
+        fun moved(result: SimulationResult, from: Zone, to: Zone) = result.events.filterIsInstance<ZoneChangeEvent>()
+            .filter { it.ownerId == playerId && it.fromZone == from && it.toZone == to }.map { it.entityId }
+        val given = moved(yesResult, Zone.BATTLEFIELD, Zone.GRAVEYARD).singleOrNull() ?: return false
+        val returned = moved(yesResult, Zone.GRAVEYARD, Zone.HAND).singleOrNull() ?: return false
+        if (moved(noResult, Zone.BATTLEFIELD, Zone.GRAVEYARD).isNotEmpty() || moved(noResult, Zone.GRAVEYARD, Zone.HAND).isNotEmpty()) return false
+        val projected = state.projectedState
+        val givenCard = state.getEntity(given)?.get<CardComponent>() ?: return false
+        val card = state.getEntity(returned)?.get<CardComponent>() ?: return false
+        if (CardSelectionValue.of(state, playerId, intents).turnsUntilCastable(returned, card) > 0.0) return false
+        val gain = BoardPresence.spellValue(state, projected, card, playerId, intents) ?: return false
+        if (gain < SACRIFICE_TRADE_FACTOR * BoardPresence.permanentValue(state, projected, given, givenCard, intents)) return false
+        val attackers = state.getBattlefield().filter { isOpponentCreature(state, it, playerId) }
+        return attackers.sumOf { (projected.getPower(it) ?: 0).coerceAtLeast(0) } < state.lifeTotal(playerId)
     }
 
     /**
@@ -2614,6 +2711,12 @@ class DecisionResponder(
          * spell scores about six there and is worth about two points in a hand of a few cards.
          */
         const val RETURNED_CARD_WEIGHT = 0.3
+
+        /** How much better than the permanent sacrificed the card it returns must be ([sacrificeTradesUp]). */
+        const val SACRIFICE_TRADE_FACTOR = 2.0
+
+        /** Puts a card with a graveyard ability ahead of any other when one is to be exiled. */
+        const val WORKS_FROM_GRAVEYARD = 100.0
 
         /** The most opponent permanents [opponentPermanentPick] simulates one pick each for. */
         const val OPPONENT_PICK_SIMULATION_CAP = 8

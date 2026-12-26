@@ -1381,6 +1381,9 @@ object AiReadingAudit {
         // "Choose a basic land type" (Grixis Illusionist, Dream Thrush) only records a value the
         // next step reads: it does nothing of its own, and what the ability is for is that step's reading.
         if (leaf is ChooseOptionEffect) return true
+        // "When this creature leaves the battlefield, that player gains 6 life" (Laquatus's Champion):
+        // the drain its linked ability made is given back — the creature's drawback, nothing to aim.
+        if (leaf is com.wingedsheep.sdk.scripting.effects.GainLifeEffect && CardIntentAnalyzer.compensatesAnotherPlayer(leaf)) return true
         // Equip / fortify / reconfigure moves the source onto a host and does nothing of its own:
         // what the Equipment is *for* is the card's reading of its "equipped creature" statics
         // (CardIntentAnalyzer tags those), and which creature gets it is the polarity check.
@@ -2077,6 +2080,15 @@ object AiReadingAudit {
         if (label == "Pipeline(graveyard→exile)") {
             val sources = stages.filterIsInstance<GatherCardsEffect>().map { it.source }
             return sources.isNotEmpty() && sources.all { it is CardSource.FromZone && it.zone == Zone.GRAVEYARD && it.player == Player.You }
+        }
+        // "Mill seven cards. At the beginning of the next end step, exile seven cards from your
+        // graveyard" (False Memories): fuel for the turn and the price of it, both read above on
+        // their own. A target player's library or graveyard is not ours, and stays flagged.
+        if (label == "Pipeline(TopOfLibrary|graveyard→exile|graveyard)") {
+            return stages.filterIsInstance<GatherCardsEffect>().map { it.source }.all { source ->
+                (source is CardSource.TopOfLibrary && source.isMill && source.player == Player.You) ||
+                    (source is CardSource.FromZone && source.zone == Zone.GRAVEYARD && source.player == Player.You)
+            }
         }
         // Our own library exiled whole (Leveler, Inverter of Truth: "exile all cards from your
         // library") is the card's drawback, never a search ([CardIntentAnalyzer.binnedLibraryGathers]);

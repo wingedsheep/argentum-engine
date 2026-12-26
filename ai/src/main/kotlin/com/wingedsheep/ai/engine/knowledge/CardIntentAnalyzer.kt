@@ -4721,7 +4721,7 @@ object CardIntentAnalyzer {
         // "Its controller gains life equal to its toughness" (Condemn, Swords to Plowshares, Path-
         // style removal): the life goes to the controller of what the card answers — the opponent's
         // compensation, the answer's price, never a gain of ours.
-        is GainLifeEffect -> if (effect.target == EffectTarget.TargetController) emptySet() else setOf(IntentTag.LIFEGAIN)
+        is GainLifeEffect -> if (compensatesAnotherPlayer(effect)) emptySet() else setOf(IntentTag.LIFEGAIN)
         // "Each other player loses 2 life. You gain life equal to the life lost this way" (Urborg
         // Syphon-Mage), "target player loses 2 life and you gain 2 life": a gain and a clock at once.
         is DrainLifeEffect -> buildSet {
@@ -5481,9 +5481,19 @@ object CardIntentAnalyzer {
      */
     private fun losesAnOpponent(target: EffectTarget): Boolean = when (target) {
         is EffectTarget.ContextTarget, is EffectTarget.BoundVariable, EffectTarget.ControllerOfTriggeringEntity -> true
-        is EffectTarget.PlayerRef -> target.player in OPPONENT_PLAYERS || target.player == Player.TriggeringPlayer
+        is EffectTarget.PlayerRef -> target.player in OPPONENT_PLAYERS || target.player == Player.TriggeringPlayer ||
+            target.player == Player.TargetedByLinkedAbility
         else -> false
     }
+
+    /**
+     * Whether the life of [effect] goes to the player the card acts against: the controller of what a
+     * removal spell answers (Condemn), or the player its linked ability drained — "when this creature
+     * leaves the battlefield, that player gains 6 life" (Laquatus's Champion) gives back what its
+     * enters ability took. Either way it is the card's price, never a gain of ours.
+     */
+    internal fun compensatesAnotherPlayer(effect: GainLifeEffect): Boolean =
+        effect.target == EffectTarget.TargetController || effect.target == EffectTarget.PlayerRef(Player.TargetedByLinkedAbility)
 
     /**
      * Whether [ability], granted to a creature, only reshapes that creature's own stats for a

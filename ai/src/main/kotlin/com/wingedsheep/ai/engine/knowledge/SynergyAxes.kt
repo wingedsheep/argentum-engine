@@ -794,7 +794,13 @@ object SynergyAxes {
 
     private fun feedsOf(script: CardScript, creatureSource: Boolean): Set<SynergyAxis> = buildSet {
         script.spellEffect?.let { addAll(effectFeeds(it, creatureSource, script.targetRequirements)) }
-        script.triggeredAbilities.forEach { addAll(effectFeeds(it.effect, creatureSource, it.allTargetRequirements)) }
+        // "Return the exiled cards to their owner's graveyard" (Gravegouger) puts back what the card
+        // itself took from a graveyard, whoever's it was: it stocks nobody's.
+        val restocks = script.triggeredAbilities.any { exilesFromGraveyardOntoPile(it) }
+        script.triggeredAbilities.forEach {
+            val feeds = effectFeeds(it.effect, creatureSource, it.allTargetRequirements)
+            addAll(if (restocks && returnsPileToGraveyard(it.effect)) feeds - SynergyAxis.GRAVEYARD else feeds)
+        }
         // "As this enters, …" ([OnEnterRun]: Dragon's Disciple's counter, Monstrous War-Leech's mill)
         // does once what an enters trigger would.
         script.replacementEffects.filterIsInstance<OnEnterRun>().forEach { addAll(effectFeeds(it.effect, creatureSource)) }
@@ -890,6 +896,24 @@ object SynergyAxes {
         // "As an additional cost, discard a card / X cards" bins our cards like a discard effect
         // (Nahiri's Wrath, Channeled Force, Tormenting Voice).
         if (script.additionalCosts.any(::discards)) add(SynergyAxis.GRAVEYARD)
+    }
+
+    /** Chosen graveyard cards exiled onto the source's linked pile. */
+    private fun exilesFromGraveyardOntoPile(ability: TriggeredAbility): Boolean {
+        val leaves = EffectWalker.leaves(ability.effect)
+        val chosen = leaves.filterIsInstance<GatherCardsEffect>().filter { it.source == CardSource.ChosenTargets }.map { it.storeAs }
+        return ability.allTargetRequirements.let { slots ->
+            slots.isNotEmpty() && slots.all { (it as? TargetObject)?.filter?.zone == Zone.GRAVEYARD }
+        } && leaves.any { it is MoveCollectionEffect && it.linkToSource && it.from in chosen }
+    }
+
+    /** Whether all [effect] does is put the source's linked pile into its owner's graveyard. */
+    private fun returnsPileToGraveyard(effect: Effect): Boolean {
+        val leaves = EffectWalker.leaves(effect)
+        return leaves.any { it is GatherCardsEffect && it.source is CardSource.FromLinkedExile } && leaves.all {
+            it is GatherCardsEffect || (it as? MoveCollectionEffect)?.destination
+                .let { to -> (to as? com.wingedsheep.sdk.scripting.effects.CardDestination.ToZone)?.zone == Zone.GRAVEYARD }
+        }
     }
 
     private fun effectFeeds(
