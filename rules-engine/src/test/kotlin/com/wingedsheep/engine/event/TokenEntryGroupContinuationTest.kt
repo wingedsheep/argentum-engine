@@ -2,13 +2,16 @@ package com.wingedsheep.engine.event
 
 import com.wingedsheep.engine.core.ChooseOptionDecision
 import com.wingedsheep.engine.core.YesNoDecision
+import com.wingedsheep.engine.core.engineSerializersModule
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.ecl.cards.MirrormindCrown
+import com.wingedsheep.mtg.sets.tokens.PredefinedTokens
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.Effects
@@ -17,11 +20,14 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.riot
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.CreateAdditionalToken
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 class TokenEntryGroupContinuationTest : FunSpec({
     fun observer(name: String, riots: Boolean = false) = card(name) {
@@ -106,5 +112,26 @@ class TokenEntryGroupContinuationTest : FunSpec({
         val copies = tokens(d)
         copies.size shouldBe 2
         copies.forEach { quest(d, it) shouldBe 2 }
+    }
+
+    test("an additional token still comes once, with the copies, after the paused game was saved") {
+        val helper = card("Continuation Food Helper") {
+            typeLine = "Enchantment"
+            replacementEffect(CreateAdditionalToken("Food"))
+        }
+        val d = driver()
+        d.registerCards(listOf(helper, PredefinedTokens.Food))
+        d.putPermanentOnBattlefield(d.player1, helper.name)
+        val original = d.putCreatureOnBattlefield(d.player1, rioter.name)
+        val result = d.services.effectExecutorRegistry.execute(d.state,
+            Effects.CreateTokenCopyOfTarget(EffectTarget.SpecificEntity(original), count = 2),
+            EffectContext(sourceId = original, controllerId = d.player1))
+        result.error shouldBe null
+        val json = Json { serializersModule = engineSerializersModule; allowStructuredMapKeys = true }
+        d.replaceState(json.decodeFromString<GameState>(json.encodeToString(result.state)))
+        chooseHaste(d)
+        chooseHaste(d)
+        resolve(d)
+        tokens(d).map { d.getCardName(it) } shouldBe listOf(rioter.name, rioter.name, "Food")
     }
 })
