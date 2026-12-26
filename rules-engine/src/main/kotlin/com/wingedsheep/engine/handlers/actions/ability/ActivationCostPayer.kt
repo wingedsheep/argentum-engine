@@ -32,6 +32,7 @@ import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.NotedCreatureTypesComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.state.components.stack.EntitySnapshot
+import com.wingedsheep.engine.state.components.stack.captureCardSnapshots
 import com.wingedsheep.engine.state.components.stack.captureEntitySnapshots
 import com.wingedsheep.engine.state.components.stack.captureLastKnown
 import com.wingedsheep.sdk.core.BendType
@@ -86,6 +87,8 @@ internal data class ActivationPayment(
      * atoms' own discard events, so a mana ability tapped to pay the mana portion never adds one.
      */
     val discardedCards: List<EntityId>,
+    /** The cards the cost put from exile into a graveyard, captured where the cost left them. */
+    val putIntoGraveyardAsCostSnapshots: List<EntitySnapshot> = emptyList(),
     /**
      * How many counters the cost atoms removed — summed off their own [CountersRemovedEvent]s, so
      * it is exactly what came off ("the number of aim counters removed this way", Hankyu).
@@ -304,6 +307,11 @@ internal class ActivationCostPayer(
         // the submitted list is client-supplied, and a card padded onto it that the cost never
         // took (one already in exile) must not ride to resolution as if it had paid.
         val movedByCost = costResult.events.filterIsInstance<ZoneChangeEvent>().mapTo(HashSet()) { it.entityId }
+        // Read off the origin zone: a replacement may have sent the card somewhere else (CR 614.6).
+        val putIntoGraveyard = if (!effectiveCost.hasPutIntoGraveyardAtom()) emptyList() else captureCardSnapshots(
+            currentState,
+            costResult.events.filterIsInstance<ZoneChangeEvent>().filter { it.fromZone == Zone.EXILE }.map { it.entityId },
+        )
         manaPool = costResult.newManaPool!!
 
         // Collect events from cost payment (e.g., sacrifice events)
@@ -390,6 +398,7 @@ internal class ActivationCostPayer(
                     }
                 },
                 discardedCards = costResult.events.filterIsInstance<CardsDiscardedEvent>().flatMap { it.cardIds },
+                putIntoGraveyardAsCostSnapshots = putIntoGraveyard,
                 countersRemovedAsCost = costResult.events.filterIsInstance<CountersRemovedEvent>().sumOf { it.amount },
                 lifePaid = phyrexianLife + costResult.events.lifePaidBy(action.playerId),
                 snapshots = snapshots,

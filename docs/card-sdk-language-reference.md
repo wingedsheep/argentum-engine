@@ -793,10 +793,15 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
   Each card goes to its **owner's** graveyard through the ordinary zone transition, so a graveyard
   replacement (Leyline of the Void, Rest in Peace) leaves it in exile and the cost is still paid; cards
   from several opponents each go home. Nothing is "exiled as a cost", so `CardSource.ExiledAsCost`
-  doesn't name the card. With the default filter the payer's own exiled cards are never offered; with more candidates than
+  doesn't name the card; `EffectTarget.PutIntoGraveyardAsCost()` does. With the default filter the payer's own exiled cards are never offered; with more candidates than
   `count` the activation pauses for a `SelectCardsDecision`, and the cast picker opens on the Exile
   pile. Wired for activation and spell additional costs only — the `PayOrSuffer` / "unless you pay"
   rails report a non-exile destination unpayable.
+  "Put a card **exiled with this creature** into its owner's graveyard" is the same activation cost
+  with `filter = GameObjectFilter.Any.exiledWithSource()` (Void Maw; Shelob, Dread Weaver): every owner's
+  cards count, face-down ones included, but only those linked to this permanent. The
+  sacrifice, tap, return-to-hand, discard, reveal and exile activation costs all take source-relative
+  filters; a spell's additional cost has no source.
 - `Costs.ExileXFromGraveyard(filter)` — **variable-count** "exile X cards from your graveyard".
   X *is* the size of the graveyard selection, so activating raises a single `SelectCardsDecision`
   over the matching graveyard cards and the count the player picks becomes the ability's X — read it
@@ -2126,8 +2131,10 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   choose among target ..." The targets come from the ability's target requirement; pair with
   `TargetObject(filter = TargetFilter.Creature, count = count, minCount = minCount)` (Forked Lightning, Skirk Volcanist) or, for "any number of target",
   a `TargetObject(unlimited = true, dynamicMaxCount = ..., filter = ...)`. Set `dynamicTotal` (a
-  `DynamicAmount`) for totals computed when the ability resolves/goes on the stack — Ureni, the Song
-  Unending: `dynamicTotal = DynamicAmounts.landsYouControl()`. Works for creatures and planeswalkers
+  `DynamicAmount`) for a total computed as the spell or ability goes on the stack (CR 601.2d, 603.3d) —
+  Ureni, the Song Unending: `dynamicTotal = DynamicAmounts.landsYouControl()`; Magmatic Core:
+  `DynamicAmounts.countersOnSelf(CounterType.AGE)`. A change before resolution doesn't move it, with
+  one target or several. Works for creatures and planeswalkers
   (`GameObjectFilter.CreatureOrPlaneswalker`); zero chosen targets ⇒ no-op, fixed or dynamic total.
   A triggered ability announces the division as it goes on the stack (CR 603.3d) even when the
   divided damage sits behind a gate — Kuldotha Flamefiend: `Effects.MayPay(cost =
@@ -2206,9 +2213,10 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   target's share and the survivors keep exactly what they were assigned (the total is *not* re-divided).
   The engine surfaces `requiresDamageDistribution` / `totalDamageToDistribute` / `minDamagePerTarget` on
   the legal action for both spells and activated abilities, and the client collects the division right
-  after targeting. When no division is supplied (a single target, or a non-interactive controller such
-  as the built-in AI) the executor deals the whole total to a lone target, or asks for the division at
-  resolution via a `DistributeDecision`.
+  after targeting. A lone target is never asked about: the engine records its share itself when the total
+  could still move (`AnnouncedDivision.soleShare`). When several targets arrive without a division (a
+  non-interactive controller such as the built-in AI) the executor asks for it at resolution via a
+  `DistributeDecision`. A copy's new target takes over the share of the target it replaces.
 - `Effects.DistributeDamageAmongCollection(amount, among, damageSource, chooser?)` — the **untargeted**
   sibling of `DividedDamage`: `damageSource` deals `amount` damage divided among the permanents in pipeline
   collection `among`. Nothing in the collection is targeted, so nothing is announced on the stack — the
@@ -3366,7 +3374,8 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   is chosen, so such a spell (Grove's Bounty) divides at resolution. A split with `minPerTarget = 0`
   ("put a counter on either of them" — Wicked Slumber) isn't a division and is always made at
   resolution among the targets still legal. All three paths find the division through the engine's
-  `AnnouncedDivision` reader, which also covers divided damage. A single target takes the whole pool;
+  `AnnouncedDivision` reader, which also covers divided damage. A single target takes the whole pool,
+  as counted at announcement;
   a spell or activation submitted without a split (the AI) divides at resolution through a
   `DistributeDecision`. "Any number of target creatures" with a fixed pool is a
   `count = N, minCount = 0` range — Jugan, the Rising Star: `targets(TargetFilter.Creature, count = 5,
@@ -7148,6 +7157,13 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
   Resolution-only and spell-only (an activated ability's `Costs.pay.RevealCard` records nothing). Used
   by Titan's Presence: `Effects.If(CompareAmounts(powerOf(creature), LTE, powerOf(RevealedAsCost())),
   Effects.Exile(creature))`.
+- `EffectTarget.PutIntoGraveyardAsCost(index = 0)` — a card **put from exile into its owner's
+  graveyard to pay this spell's or ability's cost** (`Costs.PutFromExileIntoGraveyard(...)` /
+  `Costs.additional.PutFromExileIntoGraveyard(...)`) — "that card". A value, name or type read always uses what was
+  captured as the cost was paid, so it holds when the card has left the graveyard since, or a
+  replacement effect sent it somewhere else. Resolution-only; not an `EntityMatches` role. Used by
+  Jester's Scepter ("counter target spell if it has the same name as that card" =
+  `Effects.If(Conditions.TargetMatchesFilter(GameObjectFilter.Any.sharingNameWith(PutIntoGraveyardAsCost())), Effects.CounterSpell())`).
 - `EffectTarget.SacrificedAsCost(index = 0)` — a permanent **sacrificed to pay this spell's or
   ability's cost** ("the sacrificed creature"). Read as a value it uses the snapshot taken as the cost
   was paid — `EntityProperty(SacrificedAsCost(), ManaValue)` for "the sacrificed creature's mana
@@ -9856,9 +9872,15 @@ work for abilities-on-stack (which carry no `CardComponent`).
   predicate keeps matching after the partner has left the battlefield — an embalmed Zombie token
   included — or stopped matching. State predicates in `partner` that a snapshot can't answer fail
   closed. Cleared at end-of-turn cleanup. Distinct from the combat-only `IsBlocking`/`IsBlocked`.
-- `StatePredicate.BlockedOrWasBlockedSinceLastUpkeep` checks whether this object has blocked or
-  become blocked since the querying player's previous upkeep. During that player's upkeep the
-  history includes the intervening turns. Leaving and returning starts a new object (Wiitigo).
+- `StatePredicate.CombatSinceYourLastUpkeep(deeds: Set<CombatDeed>)` (filter builder
+  `didSinceYourLastUpkeep(vararg deeds)`) — this object did any of `deeds` since **your** last upkeep,
+  whoever controls it: `ATTACKED, BLOCKED` (Shape of the Wiitigo, over
+  `Conditions.EnchantedPermanentMatches`), `BLOCKED, WAS_BLOCKED` (Wiitigo). "You" is the querying
+  ability's controller, so an Aura on an opponent's creature counts by the Aura controller's upkeeps.
+  During your upkeep it covers everything since your previous upkeep step; a skipped upkeep doesn't
+  end the window, an additional one does. `ATTACKED` needs a declaration and `BLOCKED` a declaration
+  or a `BecomeBlocking` effect: a creature put onto the battlefield attacking or blocking did neither
+  (CR 508.4, 509.4). Leaving and returning starts a new object.
 - `GameObjectFilter.Any.wasBlockedThisTurn()` uses `BlockPairedWithMatchingThisTurn(Any, BLOCKED_BY)`
   for an attacker that became blocked. The departure snapshot preserves this history for a dies
   trigger, including a creature that survived combat and died later that turn (Fyndhorn Druid).
@@ -15936,7 +15958,7 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   The legal-action enumerator walks a sideboard only while a stored permission or such a static grant
   could play from it, and the client's existing "outside the game" affordance (the one Wishes use)
   shows the offers.
-- `MayCastSelfFromZones(zones, condition = null, additionalCost = null, castUsing = null, alternativeManaCost = null, exileCastThisWay = CastThisWayExile.NONE, costModification = null)` — intrinsic *self*
+- `MayCastSelfFromZones(zones, condition = null, additionalCost = null, castUsing = null, alternativeManaCost = null, exileCastThisWay = CastThisWayExile.NONE, costModification = null, whileSearching = false)` — intrinsic *self*
   permission: this card may be cast from any of `zones` (graveyard/exile) following normal timing
   and for its normal mana cost. Squee, the Immortal = `MayCastSelfFromZones(listOf(GRAVEYARD,
   EXILE))`; Eternal Scourge (EMN) = `MayCastSelfFromZones(listOf(EXILE))`. A card **exiled face
@@ -15997,6 +16019,14 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   or a per-type allowance from Muldrotha through `graveyardCastRider` to cast at the printed cost. Exclusive with `alternativeManaCost` and `castUsing`,
   and never `IncreaseLife` (a life payment is an `additionalCost`). Use a `ModifySpellCost(SpellCostTarget.SelfCast, …)` instead when *every* cast
   of the card pays the change.
+  `whileSearching = true` is "While you're searching your library, you may cast this card from your
+  library": Panglacial Wurm (CSP) = `MayCastSelfFromZones(listOf(LIBRARY), whileSearching = true)`. It
+  authorizes nothing at priority. Every gather marked `search = true` that looks through the searcher's
+  own library — whoever's effect it is — first offers them such cards one at a time (`LibrarySearchCasts`),
+  cast for their normal costs with timing ignored (CR 608.2g), and only then looks for what it searches
+  for. Not offered: a card they can't cast or pay for, a forbidden search, a search of someone else's
+  library, a look at the top cards that isn't a search, a card below the four Aven Mindcensor leaves.
+  Zones must be `[LIBRARY]`; combines with `condition` only.
   Wired through `CastZoneResolver.findMayCastSelfFromZoneAbility` (returns the applicable
   ability so callers can read its `additionalCost`), validated/collected in `CastSpellHandler`
   alongside the other additional-cost sources, and surfaced to legal-action enumeration in
@@ -22978,7 +23008,8 @@ The priority groups are (CR 616.1a–f):
 - `RedirectZoneChange(newDestination, appliesTo, linkToSource = false, selfOnly = false, placement = ZonePlacement.Default, reveal = false, requiredCause = ZoneChangeCause.Any, optional = false, counters = emptyMap())`
   — redirect a zone change to a different destination (Rest in Peace / Leyline of the Void: graveyard →
   exile). `appliesTo` is an `EventPattern.ZoneChangeEvent(filter, from?, to?)`; the `filter`'s
-  `controllerPredicate` scopes it (e.g. `OwnedByOpponent` for Leyline). When `linkToSource = true` and
+  `controllerPredicate` scopes it (e.g. `OwnedByOpponent` for Leyline). `notSourceItself()` reads "**another** creature"
+  (Void Maw, which still dies normally itself). When `linkToSource = true` and
   `newDestination = Zone.EXILE`, each redirected card is added to the source permanent's
   `LinkedExileComponent`, so the source can later reference — and grant playing of — the cards it exiled.
   Valgavoth, Terror Eater pairs it with `GrantMayCastFromLinkedExile`: "If a card you didn't control

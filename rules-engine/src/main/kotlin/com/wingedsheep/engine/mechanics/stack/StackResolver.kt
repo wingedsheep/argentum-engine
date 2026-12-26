@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.mechanics.stack
 
+import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
 import com.wingedsheep.sdk.scripting.AbilityTriggerCause
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.effects.EffectExecutorRegistry
@@ -123,6 +125,7 @@ class StackResolver(
         delvedCards: Map<EntityId, Long> = emptyMap(),
         discardedAsCostCards: List<EntityId> = emptyList(),
         revealedAsCostSnapshots: List<EntitySnapshot> = emptyList(),
+        putIntoGraveyardAsCostSnapshots: List<EntitySnapshot> = emptyList(),
         exiledAsCostCards: List<EntityId> = emptyList(),
         exiledAsCostSnapshots: List<EntitySnapshot> = emptyList(),
         tappedPermanents: List<EntityId> = emptyList(),
@@ -191,6 +194,7 @@ class StackResolver(
             delvedCards = delvedCards,
             discardedAsCostCards = discardedAsCostCards,
             revealedAsCostSnapshots = revealedAsCostSnapshots,
+            putIntoGraveyardAsCostSnapshots = putIntoGraveyardAsCostSnapshots,
             exiledAsCostCards = exiledAsCostCards,
             exiledAsCostSnapshots = exiledAsCostSnapshots,
             tappedPermanents = tappedPermanents,
@@ -212,7 +216,10 @@ class StackResolver(
             castOriginState = castOriginState
         )
 
-    /** Put a triggered ability on the stack. See [StackPlacement.putTriggeredAbility]. */
+    /**
+     * Put a triggered ability on the stack. See [StackPlacement.putTriggeredAbility]. What it divides
+     * goes to a lone target as announced now (CR 603.3d), with nothing for its controller to choose.
+     */
     fun putTriggeredAbility(
         state: GameState,
         ability: TriggeredAbilityOnStackComponent,
@@ -220,7 +227,24 @@ class StackResolver(
         targetRequirements: List<TargetRequirement> = emptyList(),
         triggerCause: AbilityTriggerCause? = null
     ): ExecutionResult =
-        StackPlacement.putTriggeredAbility(state, ability, targets, targetRequirements, triggerCause)
+        StackPlacement.putTriggeredAbility(
+            state, withSoleShare(state, ability, targets, targetRequirements), targets, targetRequirements, triggerCause
+        )
+
+    private fun withSoleShare(
+        state: GameState,
+        ability: TriggeredAbilityOnStackComponent,
+        targets: List<ChosenTarget>,
+        targetRequirements: List<TargetRequirement>
+    ): TriggeredAbilityOnStackComponent {
+        if (targets.isEmpty() || ability.damageDistribution != null) return ability
+        val division = AnnouncedDivision.of(ability.effect) ?: return ability
+        val context = EffectContext.forTriggeredAbility(ability, targets, targetRequirements).forAbilityResolution(state)
+        val share = AnnouncedDivision.soleShare(division, AnnouncedDivision.recipients(division, context)) {
+            AnnouncedDivision.total(state, division, context, predicateEvaluator.amounts)
+        }
+        return if (share == null) ability else ability.copy(damageDistribution = share)
+    }
 
     /** Put a copy of a spell on the stack (CR 707.10). See [StackPlacement.putSpellCopy]. */
     fun putSpellCopy(

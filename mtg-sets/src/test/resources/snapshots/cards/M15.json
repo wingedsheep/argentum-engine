@@ -9709,7 +9709,7 @@
                                 }
                             },
                             "storeSelected": "found",
-                            "prompt": "Search your library for a creature card with mana value equal to this creature's the number of verse counters to put onto the battlefield",
+                            "prompt": "Search your library for a creature card with mana value equal to the number of verse counters on this permanent to put onto the battlefield",
                             "selectedLabel": "Put onto the battlefield"
                         },
                         {

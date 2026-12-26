@@ -218,6 +218,12 @@ data class SpellOnStackComponent(
      */
     val revealedAsCostSnapshots: List<EntitySnapshot> = emptyList(),
     /**
+     * Cards put from exile into a graveyard to pay this spell's additional cost
+     * (`Costs.additional.PutFromExileIntoGraveyard(...)`), read at resolution via
+     * [com.wingedsheep.sdk.scripting.targets.EffectTarget.PutIntoGraveyardAsCost].
+     */
+    val putIntoGraveyardAsCostSnapshots: List<EntitySnapshot> = emptyList(),
+    /**
      * Entity ids of the cards exiled to pay this spell's additional exile cost
      * (`Costs.additional.ExileCards(...)`), recorded at payment time (CR 601.2h). The spell
      * counterpart of [ActivatedAbilityOnStackComponent.exiledAsCostCards] — read at resolution by
@@ -509,6 +515,8 @@ data class ActivatedAbilityOnStackComponent(
      * The activated-ability counterpart of [SpellOnStackComponent.discardedAsCostCards].
      */
     val discardedAsCostCards: List<EntityId> = emptyList(),
+    /** The activated-ability counterpart of [SpellOnStackComponent.putIntoGraveyardAsCostSnapshots]. */
+    val putIntoGraveyardAsCostSnapshots: List<EntitySnapshot> = emptyList(),
     /**
      * How many counters this activation's costs removed, read at resolution as
      * [com.wingedsheep.sdk.scripting.values.DynamicAmount.CountersRemovedAsCost] ("the number of

@@ -1174,6 +1174,13 @@ data class PlayFromHandOf(
  * each permission is its own authorization, and the caster picks one. Exclusive with [alternativeManaCost] (a
  * priced permission names its whole price) and [castUsing]; never [CostModification.IncreaseLife].
  *
+ * [whileSearching] is Panglacial Wurm's "While you're searching your library, you may cast this card
+ * from your library" — `MayCastSelfFromZones(listOf(Zone.LIBRARY), whileSearching = true)`. The cast is
+ * made as the search effect resolves, before anything is found, for the card's normal costs and
+ * ignoring timing; outside such a search the permission authorizes nothing. Only a search of the
+ * player's own library counts, whoever's effect causes it, and only cards that search looks at (Aven
+ * Mindcensor leaves the top four). It combines with [condition] only.
+ *
  * @property zones The zones from which this card may be cast.
  * @property condition Optional gate; null = always available.
  * @property additionalCost Optional additional cost required alongside the card's mana cost (or
@@ -1186,6 +1193,7 @@ data class PlayFromHandOf(
  *   cast through this permission leaves the stack.
  * @property costModification The cost change a cast through this permission is priced with; null =
  *   none.
+ * @property whileSearching The card may be cast only while its owner is searching their library.
  */
 @SerialName("MayCastSelfFromZones")
 @Serializable
@@ -1197,8 +1205,16 @@ data class MayCastSelfFromZones(
     val alternativeManaCost: ManaCost? = null,
     val exileCastThisWay: CastThisWayExile = CastThisWayExile.NONE,
     val costModification: CostModification? = null,
+    val whileSearching: Boolean = false,
 ) : StaticAbility {
     init {
+        require(!whileSearching || zones == listOf(Zone.LIBRARY)) {
+            "MayCastSelfFromZones: whileSearching casts from the library being searched, so zones must be [LIBRARY]"
+        }
+        require(
+            !whileSearching || (additionalCost == null && castUsing == null && alternativeManaCost == null &&
+                costModification == null && exileCastThisWay == CastThisWayExile.NONE)
+        ) { "MayCastSelfFromZones: a whileSearching cast is made for the card's normal costs" }
         require(castUsing == null || alternativeManaCost == null) {
             "MayCastSelfFromZones: castUsing names its own price; it can't also carry an alternativeManaCost"
         }
@@ -1214,7 +1230,8 @@ data class MayCastSelfFromZones(
     }
 
     override val description: String = buildString {
-        append("You may cast this card from ${zones.joinToString(" or ") { it.displayName }}")
+        if (whileSearching) append("While you're searching your library, you may cast this card from your library")
+        else append("You may cast this card from ${zones.joinToString(" or ") { it.displayName }}")
         if (castUsing != null) append(" using its ${castUsing.displayName.lowercase()} ability")
         if (alternativeManaCost != null) {
             if (condition != null) append(" ${condition.description}")

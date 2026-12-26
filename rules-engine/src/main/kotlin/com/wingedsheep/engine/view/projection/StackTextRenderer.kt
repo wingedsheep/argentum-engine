@@ -283,6 +283,7 @@ internal class StackTextRenderer(
             xValue = activated.xValue,
             sacrificedPermanents = activated.sacrificedPermanents,
             discardedAsCostCards = activated.discardedAsCostCards,
+            putIntoGraveyardAsCostSnapshots = activated.putIntoGraveyardAsCostSnapshots,
             countersRemovedAsCost = activated.countersRemovedAsCost,
             tappedPermanents = activated.tappedPermanents,
             tappedEntitySnapshots = activated.tappedEntitySnapshots

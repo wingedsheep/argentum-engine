@@ -8,6 +8,7 @@ import com.wingedsheep.engine.handlers.TargetFinder
 import com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.handlers.effects.permanent.attachments.AttachmentMover
+import com.wingedsheep.engine.handlers.effects.library.LibrarySearchCasts
 import com.wingedsheep.engine.handlers.effects.library.CascadeExecutor
 import com.wingedsheep.engine.handlers.effects.library.ChooseOnePerCategoryExecutor
 import com.wingedsheep.engine.handlers.effects.library.ChoosePileRouting
@@ -60,6 +61,7 @@ class LibraryAndZoneContinuationResumer(
         resumer(CastFromCollectionTargetsContinuation::class, ::resumeCastFromCollectionTargets),
         resumer(com.wingedsheep.engine.core.CastFromCollectionAnnounceXContinuation::class, ::resumeCastFromCollectionAnnounceX),
         resumer(CastFromCollectionHalfContinuation::class, ::resumeCastFromCollectionHalf),
+        resumer(CastWhileSearchingContinuation::class, ::resumeCastWhileSearching),
         resumer(CastAnyNumberFromCollectionContinuation::class, ::resumeCastAnyNumberFromCollection)
     )
 
@@ -1554,6 +1556,35 @@ class LibraryAndZoneContinuationResumer(
             }
         }
         return checkForMore(cleaned, fallbackEvents)
+    }
+
+    /** Cast the picked card, with the search waiting beneath, or go on with the search. */
+    fun resumeCastWhileSearching(
+        state: GameState,
+        continuation: CastWhileSearchingContinuation,
+        response: DecisionResponse,
+        checkForMore: CheckForMore
+    ): ExecutionResult {
+        if (response !is CardsSelectedResponse) {
+            return ExecutionResult.error(state, "Expected a card to cast while searching")
+        }
+        val (gather, context, searcher, options, control) = continuation
+        val chosen = response.selectedCards.firstOrNull()
+        if (chosen == null || chosen !in options) {
+            val result = services.effectExecutorRegistry.execute(
+                LibrarySearchCasts.release(state, control), gather, LibrarySearchCasts.doneCasting(context, searcher)
+            )
+            if (result.outcome !is Outcome.Done) return result.toExecutionResult()
+            return checkForMore(result.stateWithOutputsHandedOn(), result.events)
+        }
+        val waiting = state.pushContinuation(
+            ResumeSearchAfterCastContinuation(gather, context, searcher, chosen, control)
+        )
+        val result = services.effectExecutorRegistry.execute(
+            waiting, LibrarySearchCasts.CAST_ONE, LibrarySearchCasts.castContext(context, searcher, chosen)
+        )
+        if (result.outcome !is Outcome.Done) return result.toExecutionResult()
+        return checkForMore(result.state, result.events)
     }
 
     /**

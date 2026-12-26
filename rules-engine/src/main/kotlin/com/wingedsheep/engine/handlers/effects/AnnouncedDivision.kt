@@ -2,7 +2,10 @@ package com.wingedsheep.engine.handlers.effects
 
 import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.toEntityId
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.stack.ChosenTarget
+import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.CastTimeCapture
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.DistributeCountersAmongTargetsEffect
@@ -98,9 +101,41 @@ object AnnouncedDivision {
 
     /** The index among [requirements] of the requirement [division] is scoped to; null when it divides among every target. */
     fun groupIndex(division: Effect, requirements: List<TargetRequirement>): Int? =
-        ((division as? DividedDamageEffect)?.among ?: (division as? DistributeCountersAmongTargetsEffect)?.among)
+        among(division)
             ?.let { id -> requirements.indexOfFirst { it.id == id } }
             ?.takeIf { it >= 0 }
+
+    private fun among(division: Effect): String? =
+        (division as? DividedDamageEffect)?.among ?: (division as? DistributeCountersAmongTargetsEffect)?.among
+
+    /** The targets [division] divides among, read off [context]: its own requirement's when it is scoped, else every target. */
+    fun recipients(division: Effect, context: EffectContext): List<ChosenTarget> = among(division)?.let { id ->
+        context.pipeline.namedTargets.filterKeys { it == id || it.startsWith("$id[") }.values.distinct()
+    } ?: context.targets
+
+    /**
+     * The division to record when [division] has exactly one of [recipients]: there is nothing to
+     * ask, but its share is still announced (CR 601.2d: "among one or more targets"), so a [total]
+     * that moves before resolution no longer changes it. Null when the player has to be asked, and
+     * when the pool is already fixed on the stack object.
+     */
+    fun soleShare(division: Effect, recipients: List<ChosenTarget>, total: () -> Int): Map<EntityId, Int>? {
+        when (pool(division)) {
+            null, is DynamicAmount.Fixed, is DynamicAmount.XValue, is DynamicAmount.CapturedAtCast -> return null
+            else -> Unit
+        }
+        if (isPartial(division) || minPerTarget(division) < 1) return null
+        val sole = recipients.map { it.toEntityId() }.distinct().singleOrNull() ?: return null
+        return mapOf(sole to total())
+    }
+
+    /** The amount [division] divides, as written; null for a printed number of damage. */
+    private fun pool(division: Effect): DynamicAmount? = when (division) {
+        is DividedDamageEffect -> division.dynamicTotal
+        is DistributeCountersAmongTargetsEffect -> division.totalCounters
+        is PreventDamageEffect -> division.amount
+        else -> null
+    }
 
     /**
      * The amount [division] divides, evaluated now — a dynamic total reads [context]'s X.
@@ -143,13 +178,7 @@ object AnnouncedDivision {
      */
     fun poolCaptures(spellEffect: Effect?): Set<String> {
         val division = ofSpell(spellEffect) ?: return emptySet()
-        val pool = when (division) {
-            is DividedDamageEffect -> division.dynamicTotal
-            is DistributeCountersAmongTargetsEffect -> division.totalCounters
-            is PreventDamageEffect -> division.amount
-            else -> null
-        }
-        return setOfNotNull((pool as? DynamicAmount.CapturedAtCast)?.captureName)
+        return setOfNotNull((pool(division) as? DynamicAmount.CapturedAtCast)?.captureName)
     }
 
     /** The least each chosen target may be assigned — 1 for damage and prevention (CR 601.2d), the effect's own floor for counters. */

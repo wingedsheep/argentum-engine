@@ -646,11 +646,7 @@ class CastSpellHandler(
         val targets = castValidator.dividedTargets(state, action, cardDef, division, transformedFace)
             .map { it.toEntityId() }.distinct()
         if (targets.size < 2) return null
-        val total = com.wingedsheep.engine.handlers.effects.AnnouncedDivision.total(
-            state, division,
-            EffectContext(sourceId = action.cardId, controllerId = action.playerId, xValue = castValidator.announcedX(action, cardDef)),
-            predicateEvaluator.amounts, cardDef.script.castTimeCaptures,
-        )
+        val total = divisionTotal(state, action, cardDef, division, castValidator.announcedX(action, cardDef))
         val minPerTarget = com.wingedsheep.engine.handlers.effects.AnnouncedDivision.minPerTarget(division)
         // Each target must be assigned at least 1 (CR 601.2d). A free cast whose target prompt
         // couldn't see the total (a cascaded X spell divides X = 0) can't be divided now; it keeps
@@ -671,6 +667,33 @@ class CastSpellHandler(
             ) },
             answer = com.wingedsheep.engine.core.CastDivideDamageContinuation(action),
         )
+    }
+
+    private fun divisionTotal(
+        state: GameState, action: CastSpell, cardDef: com.wingedsheep.sdk.model.CardDefinition,
+        division: com.wingedsheep.sdk.scripting.effects.Effect, x: Int?,
+    ): Int = com.wingedsheep.engine.handlers.effects.AnnouncedDivision.total(
+        state, division, EffectContext(sourceId = action.cardId, controllerId = action.playerId, xValue = x),
+        predicateEvaluator.amounts, cardDef.script.castTimeCaptures,
+    )
+
+    /**
+     * What a lone target of the spell's division was assigned at announcement (CR 601.2d), read from
+     * the state before costs were paid; [costDefinedX] is an X only the payment fixes.
+     */
+    private fun soleShare(
+        originState: GameState,
+        action: CastSpell,
+        cardDef: com.wingedsheep.sdk.model.CardDefinition?,
+        transformedFace: com.wingedsheep.sdk.model.CardDefinition?,
+        costDefinedX: Int?,
+    ): Map<EntityId, Int>? {
+        if (cardDef == null || action.targets.isEmpty()) return null
+        val division = castValidator.castDivision(action, cardDef) ?: return null
+        val recipients = castValidator.dividedTargets(originState, action, cardDef, division, transformedFace)
+        return com.wingedsheep.engine.handlers.effects.AnnouncedDivision.soleShare(division, recipients) {
+            divisionTotal(originState, action, cardDef, division, costDefinedX ?: castValidator.announcedX(action, cardDef))
+        }
     }
 
     /**
@@ -1228,7 +1251,8 @@ class CastSpellHandler(
             castFaceDown = action.castFaceDown,
             chosenCreatureType = action.chosenCreatureType,
             castTransformed = transformedFace != null,
-            damageDistribution = action.damageDistribution,
+            damageDistribution = action.damageDistribution
+                ?: soleShare(originState, action, cardDef, transformedFace, ledger.costDefinedX),
             targetRequirements = targeting.requirements,
             exiledCardCount = ledger.exiledCardCount,
             additionalCostBlightAmount = action.additionalCostPayment?.blightAmount ?: 0,
@@ -1280,6 +1304,7 @@ class CastSpellHandler(
             delvedCards = ledger.delvedCards,
             discardedAsCostCards = ledger.discardedAsCostCards,
             revealedAsCostSnapshots = ledger.revealedAsCostSnapshots,
+            putIntoGraveyardAsCostSnapshots = ledger.putIntoGraveyardAsCostSnapshots,
             exiledAsCostCards = ledger.exiledAsCostCards,
             exiledAsCostSnapshots = ledger.exiledAsCostSnapshots,
             tappedPermanents = ledger.tappedAsCostPermanents,

@@ -1493,6 +1493,10 @@ object ZoneMovementUtils {
             if (cast == (predicate is StatePredicate.Not)) return false
         }
 
+        // "If another creature would die" (Void Maw): the replacement's own source, or anything but it.
+        if (StatePredicate.IsSource in filter.statePredicates && entityId != sourceId) return false
+        if (StatePredicate.Not(StatePredicate.IsSource) in filter.statePredicates && entityId == sourceId) return false
+
         // "A creature dealt damage by this creature this turn" (Frostwielder, Kumano) — read off the
         // source's per-turn damaged-creature record. The record is dropped when the source leaves
         // the battlefield, which is the rulings' "must be on the battlefield" requirement.

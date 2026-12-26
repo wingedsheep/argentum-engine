@@ -505,6 +505,105 @@ class ActivationCostsTest : RulesTest({
         }
     }
 
+    section("What was exiled with it, or is attached to it") {
+        val bear = creature(2, 2)
+        /** Exiles other creatures that would die, and puts one it exiled into its owner's graveyard for 1 life. */
+        val maw = creature(4, 5) {
+            replacementEffect(RedirectZoneChange(
+                Zone.EXILE, EventPattern.ZoneChangeEvent(creatures.notSourceItself(), from = Zone.BATTLEFIELD, to = Zone.GRAVEYARD), selfOnly = false, linkToSource = true,
+            ))
+            gainsLifeFor(Costs.PutFromExileIntoGraveyard(filter = Filter.Any.exiledWithSource()))
+        }
+        fun Game.feed(maw: Obj, card: Obj) = you.activates(maw) { copy(costPayment = costs(exiling = listOf(card))) }
+
+        rule("607.2b", "a card it exiled, once, and none that something else did") {
+            val stray = opponent.hasInExile(bear)
+            val eater = you.controls(maw)
+            val eaten = opponent.controls(bear)
+            illegal { feed(eater, stray) }
+            you.resolves(destroySpell, eaten)
+            eaten.zone shouldBe Zone.EXILE
+            val another = you.controls(maw)
+            illegal { feed(another, eaten) }
+            illegal { feed(eater, stray) }
+            feed(eater, eaten)
+            eaten.inGraveyard shouldBe true
+            illegal { feed(eater, eaten) }
+            gained()
+        }
+        fact("a card it exiled, asked for when there are several, whoever owns them") {
+            val eater = you.controls(maw)
+            val (mine, theirs) = you.controls(bear) to opponent.controls(bear)
+            for (each in listOf(mine, theirs)) you.resolves(destroySpell, each)
+            you.activates(eater)
+            pending<SelectCardsDecision>().options.toSet() shouldBe setOf(mine.id, theirs.id)
+            choose(mine)
+            (mine.zone to theirs.zone) shouldBe (Zone.GRAVEYARD to Zone.EXILE)
+            gained()
+        }
+        rule("111.7", "no token it exiled") {
+            val eater = you.controls(maw)
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Bear")))
+            you.resolves(destroySpell, you.tokens.single())
+            illegal { you.activates(eater) }
+        }
+        rule("400.7", "none it exiled before it left and came back") {
+            val eater = you.controls(maw)
+            val eaten = opponent.controls(bear)
+            you.resolves(destroySpell, eaten)
+            you.does(eater) { Effects.Exile(it) then Effects.PutOntoBattlefieldUnderYourControl(it) }
+            eater.onBattlefield shouldBe true
+            illegal { feed(eater, eaten) }
+        }
+        rule("400.7", "a card that is exiled instead of going to the graveyard, but not a second time") {
+            val eater = you.controls(maw)
+            val eaten = opponent.controls(bear)
+            you.resolves(destroySpell, eaten)
+            you.controls(replacing(RedirectZoneChange(Zone.EXILE, EventPattern.ZoneChangeEvent(Filter.Any.ownedByOpponent(), to = Zone.GRAVEYARD), selfOnly = false)))
+            feed(eater, eaten)
+            eaten.zone shouldBe Zone.EXILE
+            illegal { feed(eater, eaten) }
+            gained()
+        }
+        rule("406.3", "a card it exiled face down, which everyone sees in the graveyard") {
+            val (card, stray) = List(2) { opponent.hasInGraveyard(bear) }
+            val vault = you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Free
+                    val it = target(TargetFilter.CardInGraveyard)
+                    effect = Effects.Pipeline { exile(gather(CardSource.Entity(it)), faceDown = FaceDownMode.HIDDEN, linkToSource = true) }
+                }
+                gainsLifeFor(Costs.PutFromExileIntoGraveyard(filter = Filter.Any.exiledWithSource()))
+            })
+            you.resolves(instant {
+                val it = target(TargetFilter.CardInGraveyard)
+                effect = Effects.Pipeline { exile(gather(CardSource.Entity(it)), faceDown = FaceDownMode.HIDDEN) }
+            }, stray)
+            illegal { you.activates(vault, index = 1) }
+            you.activates(vault, card)
+            resolve()
+            opponent.sees(card) shouldBe false
+            illegal { you.activates(vault, index = 1) { copy(costPayment = costs(exiling = listOf(stray))) } }
+            you.activates(vault, index = 1) { copy(costPayment = costs(exiling = listOf(card))) }
+            (card.zone to opponent.sees(card)) shouldBe (Zone.GRAVEYARD to true)
+            gained()
+        }
+        for ((words, cost, pay) in listOf<Triple<String, AbilityCost, (Obj) -> AdditionalCostPayment>>(
+            Triple("tapping", Costs.TapPermanents(1, Filter.Artifact.attachedToSource())) { costs(tapping = listOf(it)) },
+            Triple("returning", Costs.ReturnToHand(Filter.Artifact.attachedToSource())) { costs(returning = listOf(it)) },
+        )) fact("$words an artifact attached to it, and no other") {
+            val bearer = you.controls(creature(1, 1) { gainsLifeFor(cost) })
+            val (worn, loose) = List(2) { you.controls(equipment()) }
+            illegal { you.activates(bearer) { copy(costPayment = pay(worn)) } }
+            you.activates(worn, bearer)
+            resolve()
+            illegal { you.activates(bearer) { copy(costPayment = pay(loose)) } }
+            you.activates(bearer) { copy(costPayment = pay(worn)) }
+            (worn.isTapped || worn.zone == Zone.HAND) shouldBe true
+            gained()
+        }
+    }
+
     section("When, how often and by whom") {
         fun limited(vararg limits: ActivationRestriction) = artifact {
             activatedAbility { cost = Costs.Free; restrictions = limits.toList(); effect = gainLife() }

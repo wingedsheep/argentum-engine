@@ -18810,9 +18810,9 @@
                             },
                             "templateSource": "KEYWORD"
                         },
-                        "descriptionOverride": "Put this creature's the number of counters +1/+1 counter(s) on that creature. If you don't, create a this creature's the number of counters/this creature's the number of counters white Spirit creature token."
+                        "descriptionOverride": "Put the number of counters on this permanent +1/+1 counter(s) on that creature. If you don't, create a the number of counters on this permanent/the number of counters on this permanent white Spirit creature token."
                     },
-                    "descriptionOverride": "Put this creature's the number of counters +1/+1 counter(s) on that creature. If you don't, create a this creature's the number of counters/this creature's the number of counters white Spirit creature token."
+                    "descriptionOverride": "Put the number of counters on this permanent +1/+1 counter(s) on that creature. If you don't, create a the number of counters on this permanent/the number of counters on this permanent white Spirit creature token."
                 },
                 "descriptionOverride": "Whenever another nontoken creature you control enters, it endures X, where X is the number of counters on this creature."
             }

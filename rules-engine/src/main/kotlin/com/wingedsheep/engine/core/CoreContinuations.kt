@@ -62,7 +62,29 @@ data class TriggeredAbilityContinuation(
      *  [com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent.isBackup]. */
     val isBackup: Boolean = false,
     val resolvingTriggeredAbility: com.wingedsheep.sdk.scripting.TriggeredAbility? = null
-) : AnswerContinuation
+) : AnswerContinuation {
+    /** The stack object the ability becomes once its targets are chosen, doing [effect]. */
+    fun onStack(effect: Effect = this.effect) = com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent(
+        resolvingTriggeredAbility = resolvingTriggeredAbility,
+        sourceId = sourceId,
+        sourceName = sourceName,
+        sourceBattlefieldTimestamp = sourceBattlefieldTimestamp,
+        lastKnownSourceSnapshot = lastKnownSourceSnapshot,
+        objectReferences = objectReferences,
+        controllerId = controllerId,
+        effect = effect,
+        description = description,
+        abilityIdentity = abilityIdentity,
+        // The whole record survives the target-selection pause — including a batch trigger's
+        // captured objects, so a payoff that says "from among them" still finds them
+        // (CR 603.2c; Kaya, Spirits' Justice is a batch trigger that also targets).
+        triggerContext = triggerContext,
+        xValue = triggerContext?.xValue,
+        carriedPipeline = carriedPipeline,
+        interveningIf = interveningIf,
+        isBackup = isBackup
+    )
+}
 
 /**
  * Resume placing a triggered ability on the stack after the player distributes damage.

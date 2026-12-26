@@ -976,11 +976,19 @@ sealed interface StatePredicate {
         override val description: String = "blocked this turn"
     }
 
-    /** Blocked or was blocked since its controller's last upkeep, across turns (Wiitigo). */
-    @SerialName("BlockedOrWasBlockedSinceLastUpkeep")
+    /**
+     * This very object did any of [deeds] since *your* last upkeep, across turns and whoever controls
+     * it: "attacked or blocked" (Shape of the Wiitigo), "blocked or been blocked" (Wiitigo). "You" is
+     * the asking player. During your upkeep that is everything since your previous upkeep step.
+     */
+    @SerialName("CombatSinceYourLastUpkeep")
     @Serializable
-    data object BlockedOrWasBlockedSinceLastUpkeep : History {
-        override val description: String = "blocked or was blocked since your last upkeep"
+    data class CombatSinceYourLastUpkeep(val deeds: Set<CombatDeed>) : History {
+        init {
+            require(deeds.isNotEmpty()) { "Name what it did in combat: an empty set matches nothing" }
+        }
+
+        override val description: String = deeds.joinToString(" or ") { it.phrase } + " since your last upkeep"
     }
 
     /**
@@ -2099,6 +2107,22 @@ enum class BlockHistoryWindow(val phrase: String) {
      * the same turn doesn't count.
      */
     THIS_COMBAT("this combat")
+}
+
+/**
+ * Something a creature did in combat, for [StatePredicate.CombatSinceYourLastUpkeep]. A creature put
+ * onto the battlefield attacking or blocking never "attacked" or "blocked" (CR 508.4, 509.4).
+ */
+@Serializable
+enum class CombatDeed(val phrase: String) {
+    /** Declared as an attacker, whether or not it was blocked. */
+    ATTACKED("attacked"),
+
+    /** Declared as a blocker, or made to block by an effect (False Orders). */
+    BLOCKED("blocked"),
+
+    /** Became blocked while attacking, however it came to be attacking or blocked. */
+    WAS_BLOCKED("was blocked")
 }
 
 /** The moment [StatePredicate.ControlledContinuouslySince] measures uninterrupted control from. */

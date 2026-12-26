@@ -190,10 +190,11 @@ class CostEnumerationUtils(
         state: GameState,
         playerId: EntityId,
         atom: com.wingedsheep.sdk.scripting.costs.CostAtom.TapPermanents,
-        excludeEntityId: EntityId? = null
+        excludeEntityId: EntityId? = null,
+        sourceId: EntityId? = null
     ): List<EntityId> {
-        if (!atom.untaps) return findAbilityTapTargets(state, playerId, atom.filter, excludeEntityId)
-        val predicateContext = PredicateContext(controllerId = playerId)
+        if (!atom.untaps) return findAbilityTapTargets(state, playerId, atom.filter, excludeEntityId, sourceId)
+        val predicateContext = PredicateContext(controllerId = playerId, sourceId = sourceId)
         val projected = state.projectedState
         val pool = if (atom.opponentControlled) state.getBattlefield() else projected.getBattlefieldControlledBy(playerId)
         return pool.filter { entityId ->
@@ -218,9 +219,10 @@ class CostEnumerationUtils(
         state: GameState,
         playerId: EntityId,
         filter: GameObjectFilter,
-        youControl: Boolean = true
+        youControl: Boolean = true,
+        sourceId: EntityId? = null
     ): List<EntityId> {
-        val predicateContext = PredicateContext(controllerId = playerId)
+        val predicateContext = PredicateContext(controllerId = playerId, sourceId = sourceId)
         val projected = state.projectedState
         val pool = if (youControl) projected.getBattlefieldControlledBy(playerId) else state.getBattlefield()
         return pool.filter { entityId ->
@@ -237,15 +239,20 @@ class CostEnumerationUtils(
      * consumer of a whole [CostAtom.ExileFrom] should make, so none of them silently narrows a
      * widened pool (a processor cost's "a card an opponent owns from exile" lives in the
      * opponents' exile, never the payer's).
+     *
+     * [sourceId] is the object whose ability carries the cost, so a source-relative filter ("a card
+     * exiled with this creature", Void Maw) resolves the way payment resolves it; null for a
+     * spell's cost.
      */
     fun findExileTargets(
         state: GameState,
         playerId: EntityId,
         atom: CostAtom.ExileFrom,
         excludeSelfId: EntityId? = null,
+        sourceId: EntityId? = null,
     ): List<EntityId> = findExileTargets(
         state, playerId, atom.filter, atom.zone, atom.anyPlayersZone, atom.singleZone, atom.count,
-        excludeSelfId = excludeSelfId,
+        excludeSelfId = excludeSelfId, sourceId = sourceId,
     ).let { if (atom.topOnly) it.takeLast(atom.count) else it }
 
     /**
@@ -269,8 +276,9 @@ class CostEnumerationUtils(
         count: Int = 1,
         /** The cost's source, left out of the pool for an "exile **another** …" cost. */
         excludeSelfId: EntityId? = null,
+        sourceId: EntityId? = null,
     ): List<EntityId> {
-        val predicateContext = PredicateContext(controllerId = playerId)
+        val predicateContext = PredicateContext(controllerId = playerId, sourceId = sourceId)
         // "Exile a spell you control" (Nivmagus Elemental): the payer's spells on the one stack.
         if (zone == Zone.STACK) {
             return state.spellsControlledBy(playerId).filter { entityId ->
@@ -298,10 +306,15 @@ class CostEnumerationUtils(
      * Find cards in the player's hand matching the filter — used for discard costs on
      * activated abilities (e.g., "Discard a land card: ...").
      */
-    fun findDiscardTargets(state: GameState, playerId: EntityId, filter: GameObjectFilter): List<EntityId> {
+    fun findDiscardTargets(
+        state: GameState,
+        playerId: EntityId,
+        filter: GameObjectFilter,
+        sourceId: EntityId? = null
+    ): List<EntityId> {
         val handZone = ZoneKey(playerId, Zone.HAND)
         val hand = state.getZone(handZone)
-        val predicateContext = PredicateContext(controllerId = playerId)
+        val predicateContext = PredicateContext(controllerId = playerId, sourceId = sourceId)
         return hand.filter { predicateEvaluator.matches(state, state.projectedState, it, filter, predicateContext) }
     }
 
@@ -801,7 +814,7 @@ class CostEnumerationUtils(
             is AbilityCost.RevealX -> listOf(abilityCost)
             else -> emptyList()
         }
-        revealXCosts.forEach { cost -> maxX = minOf(maxX, findDiscardTargets(state, playerId, cost.filter).size) }
+        revealXCosts.forEach { cost -> maxX = minOf(maxX, findDiscardTargets(state, playerId, cost.filter, sourceId).size) }
 
         // Cap by the counters available for any X-valued counter-removal cost. Use projected
         // battlefield characteristics so animated/type-changing permanents are included correctly.

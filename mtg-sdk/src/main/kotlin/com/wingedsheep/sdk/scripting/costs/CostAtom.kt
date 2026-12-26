@@ -478,7 +478,8 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
          * [Zone.GRAVEYARD] — each card into its **owner's** graveyard, through the ordinary zone
          * transition, so a graveyard replacement still applies (a Rest in Peace effect leaves the
          * card in exile as a new object; the processor rulings say the cost is still paid). A card
-         * moved this way was not "exiled as a cost", so `CardSource.ExiledAsCost` doesn't name it.
+         * moved this way was not "exiled as a cost", so `CardSource.ExiledAsCost` doesn't name it;
+         * `EffectTarget.PutIntoGraveyardAsCost` does.
          * Wired for activated-ability costs and spell additional costs; the resolution-time
          * "unless you pay" rails report a non-exile destination unpayable.
          */
@@ -540,14 +541,19 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
             val filterText = filter.description
             val noun = if (CARD_NOUN.containsMatchIn(filterText)) filterText else "card $filterText".trim()
             val what = quantify(count, noun)
-            val from = if (anyPlayersZone || zone == Zone.EXILE) zone.name.lowercase() else "your ${zone.name.lowercase()}"
+            // "a card exiled with this artifact" already says where it is.
+            val from = when {
+                zone == Zone.EXILE && "exiled with" in filterText -> ""
+                anyPlayersZone || zone == Zone.EXILE -> " from ${zone.name.lowercase()}"
+                else -> " from your ${zone.name.lowercase()}"
+            }
             val into = when {
                 filter.description.contains("an opponent owns") && count == 1 -> "that player's"
                 count == 1 -> "its owner's"
                 else -> "their owners'"
             }
             val zoneWord = destination.name.lowercase() + if (count > 1) "s" else ""
-            return "put $what from $from into $into $zoneWord"
+            return "put $what$from into $into $zoneWord"
         }
 
         override fun applyTextReplacement(replacer: TextReplacer): CostAtom {

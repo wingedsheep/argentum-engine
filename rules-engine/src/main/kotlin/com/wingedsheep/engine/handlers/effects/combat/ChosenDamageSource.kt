@@ -53,7 +53,7 @@ fun damageSourceChoices(state: GameState, resolvingContext: EffectContext? = nul
     resolvingContext?.let { context ->
         environment(context.objectReferences, context.lastKnownSourceSnapshot?.let { if (it.wasFaceDown) "Face-down source" else it.name } ?: "Resolving ability source")
         if (!context.objectReferences.captured) add(context.sourceId?.let(state::objectRef))
-        snapshots(context.sacrificedPermanents + context.exiledAsCostSnapshots + context.tappedEntitySnapshots + context.chosenEntitySnapshots)
+        snapshots(context.sacrificedPermanents + context.exiledAsCostSnapshots + context.tappedEntitySnapshots + context.chosenEntitySnapshots + context.putIntoGraveyardAsCostSnapshots)
         context.lastKnownSourceSnapshot?.let { snapshots(listOf(it)) }
         ids(context.discardedAsCostCards + context.exiledAsCostCards)
         context.pipeline.storedCollections?.values?.forEach(::ids)
@@ -76,13 +76,13 @@ fun damageSourceChoices(state: GameState, resolvingContext: EffectContext? = nul
             ability.granterId?.let { ids(listOf(it)) }
         }
         entity.get<ActivatedAbilityOnStackComponent>()?.let { ability ->
-            snapshots(ability.sacrificedPermanents + ability.tappedEntitySnapshots)
+            snapshots(ability.sacrificedPermanents + ability.tappedEntitySnapshots + ability.putIntoGraveyardAsCostSnapshots)
             ability.lastKnownSourceSnapshot?.let { snapshots(listOf(it)) }
             ids(ability.exiledAsCostCards + ability.discardedAsCostCards)
             ability.granterId?.let { ids(listOf(it)) }
         }
         entity.get<SpellOnStackComponent>()?.let { spell ->
-            snapshots(spell.sacrificedPermanents + spell.exiledAsCostSnapshots + spell.chosenEntitySnapshots)
+            snapshots(spell.sacrificedPermanents + spell.exiledAsCostSnapshots + spell.chosenEntitySnapshots + spell.putIntoGraveyardAsCostSnapshots)
             ids(spell.exiledAsCostCards + spell.discardedAsCostCards + spell.beheldCards)
         }
         entity.get<TargetsComponent>()?.targets?.forEach { target ->

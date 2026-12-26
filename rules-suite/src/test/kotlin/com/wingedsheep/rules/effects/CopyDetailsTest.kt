@@ -445,6 +445,36 @@ class CopyDetailsTest : RulesTest({
                 listOf(a, b, c, d).map { it.damage } shouldBe listOf(1, 2, 1, 2)
             }
         }
+        rule("707.10c", "with all of a division on its one new target, however the total has changed") {
+            val total = DynamicAmounts.landsYouControl()
+            you.controls(enchantment { triggeredAbility {
+                trigger = Triggers.you.gainsLife()
+                targets(TargetFilter.Creature, minCount = 0, unlimited = true, dynamicMaxCount = total)
+                effect = Effects.DividedDamage(dynamicTotal = total)
+            } })
+            val cannon = you.controls(artifact { activatedAbility {
+                cost = Costs.Free
+                targets(TargetFilter.Creature, minCount = 0, unlimited = true, dynamicMaxCount = total)
+                effect = Effects.DividedDamage(dynamicTotal = total)
+            } })
+            val copyTrigger: (EffectTarget) -> Effect = { Effects.CopyTargetTriggeredAbility(it) }
+            val copyAnything: (EffectTarget) -> Effect = { Effects.CopyTargetSpellOrAbility(it) }
+            for ((triggered, copy) in listOf(true to copyTrigger, true to copyAnything, false to copyAnything)) {
+                val mine = List(3) { you.controls(land()) }
+                val (first, second) = List(2) { opponent.controls(creature(0, 9)) }
+                if (triggered) {
+                    you.does(gainLife())
+                    chooseTargets(first)
+                } else you.activates(cannon, first)
+                val more = List(2) { you.controls(land()) }
+                you.casts(targeting(TargetFilter.ActivatedOrTriggeredAbilityOnStack, effect = copy), obj(state.stack.last()))
+                resolveTop()
+                chooseTargets(second)
+                resolve()
+                (first.damage to second.damage) shouldBe (3 to 3)
+                (mine + more).forEach { it.putInto(Zone.GRAVEYARD) }
+            }
+        }
         rule("707.10c", "with an ability's own targets when there aren't enough others to choose") {
             you.controls(enchantment { triggeredAbility {
                 trigger = Triggers.you.gainsLife()

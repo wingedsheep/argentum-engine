@@ -295,6 +295,21 @@ class ActivationStaticsTest : RulesTest({
             val hidden = opponent.exile.single()
             listOf(you.sees(hidden), opponent.sees(hidden)) shouldBe listOf(true, false)
         }
+        rule("406.3", "may be looked at by who was allowed to, whoever has this by then") {
+            val box = you.controls(artifact { activatedAbility {
+                cost = Costs.Free
+                effect = Effects.Pipeline {
+                    move(gather(CardSource.TopOfLibrary(Amount.Fixed(1), Player.EachOpponent)), CardDestination.ToZone(Zone.EXILE),
+                        faceDown = FaceDownMode.HIDDEN, linkToSource = true, lookableInExile = true)
+                }
+            } })
+            you.activates(box)
+            resolve()
+            opponent.does(box) { Effects.GainControl(it) }
+            box.controller shouldBe opponent
+            val hidden = opponent.exile.single()
+            (you.sees(hidden) to opponent.sees(hidden)) shouldBe (true to false)
+        }
         rule("406.3", "your own hand, face down for the opponent's turn and back for yours") {
             you.controls(artifact {
                 triggeredAbility {

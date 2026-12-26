@@ -60,6 +60,13 @@ internal fun AbilityCost.hasExileAtom(): Boolean = when (this) {
     else -> false
 }
 
+/** Whether this cost puts cards from exile into a graveyard — a [CostAtom.ExileFrom] that exiles nothing. */
+internal fun AbilityCost.hasPutIntoGraveyardAtom(): Boolean = when (this) {
+    is AbilityCost.Atom -> (atom as? CostAtom.ExileFrom)?.exiles == false
+    is AbilityCost.Composite -> costs.any { it.hasPutIntoGraveyardAtom() }
+    else -> false
+}
+
 /**
  * Whether the given ability cost includes a Tap sub-cost.
  * The source of a Tap-cost ability cannot also serve as a mana source during payment.

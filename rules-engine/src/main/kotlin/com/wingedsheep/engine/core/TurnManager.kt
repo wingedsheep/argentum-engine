@@ -1744,6 +1744,11 @@ class TurnManager(
             }
         }
 
+        // An upkeep cut short is still that player's last upkeep.
+        if (newState.step == Step.UPKEEP) {
+            newState = ControlHistory.endUpkeep(newState, newState.sharedTurnTeam(activePlayer))
+        }
+
         // CR 724.1d: skip straight to the cleanup step (bypassing the end step and any queued
         // additional end steps), run its turn-based actions, then end the turn. Mirrors the
         // Step.CLEANUP branch of [advanceStep] so hand-size discard and end-of-turn cleanup behave

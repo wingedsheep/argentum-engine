@@ -33,7 +33,7 @@ import com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ExiledFromZoneComponent
-import com.wingedsheep.engine.state.components.stack.captureCardInHandSnapshots
+import com.wingedsheep.engine.state.components.stack.captureCardSnapshots
 import com.wingedsheep.engine.state.components.stack.captureEntitySnapshots
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Zone
@@ -504,6 +504,7 @@ internal object ExileFromCostKind : SpellCostKind<CostAtom.ExileFrom> {
                 ledger.state = transition.state
                 ledger.events.addAll(transition.events)
             }
+            ledger.putIntoGraveyardAsCostSnapshots.addAll(captureCardSnapshots(ledger.state, exiledCards))
             return null
         }
         ledger.exiledAsCostCards.addAll(exiledCards)
@@ -1180,7 +1181,7 @@ internal object RevealFromHandCostKind : SpellCostKind<CostAtom.RevealFromHand> 
             ledger.state.getZone(ZoneKey(ledger.playerId, Zone.HAND)) - ledger.action.cardId
         } else ledger.payment.revealedCards
         if (revealed.isNotEmpty()) {
-            ledger.revealedAsCostSnapshots.addAll(captureCardInHandSnapshots(ledger.state, revealed))
+            ledger.revealedAsCostSnapshots.addAll(captureCardSnapshots(ledger.state, revealed))
             ledger.events.add(
                 CardsRevealedEvent(
                     revealingPlayerId = ledger.playerId,

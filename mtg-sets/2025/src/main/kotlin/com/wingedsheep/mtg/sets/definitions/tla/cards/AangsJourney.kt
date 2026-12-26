@@ -44,19 +44,21 @@ val AangsJourney = card("Aang's Journey") {
 
     spell {
         val kickedSearch = Effects.Pipeline {
-            val landSearchable = gather(CardSource.FromZone(Zone.LIBRARY, Player.You, GameObjectFilter.BasicLand))
+            val landSearchable = gather(CardSource.FromZone(Zone.LIBRARY, Player.You, GameObjectFilter.BasicLand), search = true)
             val foundLand = chooseUpTo(1, from = landSearchable, prompt = "Search your library for a basic land card")
             val shrineSearchable = gather(
                 CardSource.FromZone(
                     Zone.LIBRARY,
                     Player.You,
                     GameObjectFilter.Any.withSubtype("Shrine")
-                )
+                ),
+                search = true
             )
             val foundShrine = chooseUpTo(1, from = shrineSearchable, prompt = "Search your library for a Shrine card")
             toHand(foundLand, revealed = true)
             toHand(foundShrine, revealed = true)
             run(Effects.ShuffleLibrary())
+            run(Effects.EmitLibrarySearched())
         }
 
         effect = Effects.If(

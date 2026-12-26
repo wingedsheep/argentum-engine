@@ -9,7 +9,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.EntersWithCounters
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.predicates.StatePredicate
+import com.wingedsheep.sdk.scripting.predicates.CombatDeed
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val Wiitigo = card("Wiitigo") {
@@ -28,7 +28,7 @@ val Wiitigo = card("Wiitigo") {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
         effect = Effects.If(
             condition = Conditions.SourceMatches(
-                GameObjectFilter.Any.withStatePredicate(StatePredicate.BlockedOrWasBlockedSinceLastUpkeep)
+                GameObjectFilter.Any.didSinceYourLastUpkeep(CombatDeed.BLOCKED, CombatDeed.WAS_BLOCKED)
             ),
             then = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.Self),
             otherwise = Effects.RemoveCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.Self)

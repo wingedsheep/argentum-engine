@@ -6,6 +6,7 @@ import com.wingedsheep.engine.core.DecisionContext
 import com.wingedsheep.engine.core.DecisionPhase
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.KeywordActionOrderContinuation
+import com.wingedsheep.engine.core.Outcome
 import com.wingedsheep.engine.core.suspendForDecision
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
@@ -59,6 +60,8 @@ class GatherCardsExecutor(
      * registry (pure-data test wiring) a face-down exiled card never matches a filter.
      */
     cardRegistry: CardRegistry? = null,
+    /** Offers the casts a search allows before it finds anything; null in pure-data test wiring. */
+    private val searchCasts: LibrarySearchCasts? = null,
 ) : EffectExecutor<GatherCardsEffect> {
 
     private val visibility = cardRegistry?.let { Visibility(it, conditionEvaluator = predicateEvaluator.conditions) }
@@ -373,6 +376,9 @@ class GatherCardsExecutor(
         }
         val searchForbidden = searcher != null && forbiddenOwners.isNotEmpty() &&
             searchedOwners != null && searchedOwners.isNotEmpty() && forbiddenOwners.containsAll(searchedOwners)
+        // "While you're searching your library, you may cast this card": before anything is found.
+        val searchCastWindow = searchCastWindow(state, effect, context, searcher, searchedOwners, forbiddenOwners)
+        if (searchCastWindow?.outcome is Outcome.Paused) return searchCastWindow
         // A library nobody may search is publicly out of the pool, so its cards decide nothing.
         val poolDeciders = (inheritedDeciders +
             HiddenPools.hiddenOwners(state, filterRead.filter { it !in libraries }, visibility, context.pipeline.storedCollections)).distinct()
@@ -499,7 +505,7 @@ class GatherCardsExecutor(
             collections + com.wingedsheep.engine.handlers.effects.EffectDiscardDestinations.clearUnknown(context, effect.storeAs)
         }
         val hiddenMarks = HiddenPools.marks(listOf(effect.storeAs), poolDeciders, context.pipeline.storedCollections)
-        return EffectResult.success(newState, events).copy(updatedCollections = updatedCollections + hiddenMarks + searcherCollection + searchControlCollections + lookedAtCollections)
+        return EffectResult.success(newState, events).copy(updatedCollections = updatedCollections + hiddenMarks + searcherCollection + searchControlCollections + lookedAtCollections + searchCastWindow?.updatedCollections.orEmpty())
     }
 
     // Branches of [execute], kept out of its body so it stays below HotSpot's 8000-byte limit for JIT
@@ -668,6 +674,28 @@ class GatherCardsExecutor(
 
     private fun resolvePlayer(player: Player, context: EffectContext, state: GameState): com.wingedsheep.sdk.model.EntityId? =
         TargetResolutionUtils.resolvePlayerRef(player, context, state) ?: context.controllerId
+
+    /**
+     * The casts [searcher] may make while searching their own library, of the cards this search looks
+     * at: a pause to offer them, else what the gather publishes about the offer. Null when they
+     * aren't searching their own library.
+     */
+    private fun searchCastWindow(
+        state: GameState,
+        effect: GatherCardsEffect,
+        context: EffectContext,
+        searcher: EntityId?,
+        searchedOwners: List<EntityId>?,
+        forbiddenOwners: Set<EntityId>,
+    ): EffectResult? {
+        if (searchCasts == null || searcher == null || searcher in forbiddenOwners) return null
+        if (searcher !in searchedOwners.orEmpty()) return null
+        val lookedAt = limitSearchDepth(state, searcher, state.getZone(ZoneKey(searcher, Zone.LIBRARY)))
+        return searchCasts.offer(state, effect, context, searcher, lookedAt)
+            ?: EffectResult.success(state).copy(
+                updatedCollections = searchCasts.offeredMark(context, searcher, state, lookedAt)
+            )
+    }
 
     /**
      * "That player searches the top four cards of that library instead" (Aven Mindcensor, CR

@@ -7,7 +7,7 @@ import { ZoneType } from '@/types'
 import type { ResponsiveSizes } from '@/hooks/useResponsive.ts'
 import { calculateFittingCardWidth } from '@/hooks/useResponsive.ts'
 import { useDraggable } from '@/hooks/useDraggable.ts'
-import { getCardImageUrl } from '@/utils/cardImages.ts'
+import { getCardImageUrl, viewableFace } from '@/utils/cardImages.ts'
 import { routeTargetsByZone } from '@/utils/targeting.ts'
 import { useResponsiveContext, handleImageError } from '../board/shared'
 import { styles } from '../board/styles'
@@ -378,7 +378,8 @@ function ZoneCardTargetingOverlay({
       >
         {sortedCards.map((card) => {
           const isSelected = targetingState.selectedTargets.includes(card.id)
-          const cardImageUrl = getCardImageUrl(card.name, card.imageUri)
+          const face = viewableFace(card)
+          const cardImageUrl = getCardImageUrl(face.name, face.imageUri)
           const cardHeight = Math.round(cardWidth * 1.4)
 
           return (
@@ -409,9 +410,9 @@ function ZoneCardTargetingOverlay({
             >
               <img
                 src={cardImageUrl}
-                alt={card.name}
+                alt={face.name}
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                onError={(e) => handleImageError(e, card.name, 'normal')}
+                onError={(e) => handleImageError(e, face.name, 'normal')}
               />
               {isSelected && (
                 <div

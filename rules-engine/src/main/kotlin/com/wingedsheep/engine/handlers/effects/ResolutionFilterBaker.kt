@@ -181,6 +181,7 @@ object ResolutionFilterBaker {
         EffectTarget.TriggeringEntity, EffectTarget.TargetingSource, EffectTarget.DamageSource,
         EffectTarget.DamageRecipient, is EffectTarget.DiscardedAsCost, is EffectTarget.RevealedAsCost,
         is EffectTarget.SacrificedAsCost, is EffectTarget.ExiledAsCost, is EffectTarget.TappedAsCost,
+        is EffectTarget.PutIntoGraveyardAsCost,
         is EffectTarget.SourceOfAbility -> true
         else -> false
     }

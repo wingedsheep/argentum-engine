@@ -760,8 +760,8 @@ internal class AffectsFilterResolver(
         }
         StatePredicate.AttackedThisCombat ->
             container.has<AttackedThisCombatComponent>()
-        StatePredicate.BlockedOrWasBlockedSinceLastUpkeep ->
-            sourceController != null && state.blocksSinceUpkeep[sourceController]?.get(entityId)?.let { state.isCurrentObject(it) } == true
+        is StatePredicate.CombatSinceYourLastUpkeep ->
+            com.wingedsheep.engine.core.ControlHistory.didSinceLastUpkeep(state, sourceController, entityId, predicate.deeds)
         StatePredicate.BlockedThisTurn ->
             container.has<BlockedThisTurnComponent>()
         StatePredicate.BlockedThisCombat ->

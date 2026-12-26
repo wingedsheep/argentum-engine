@@ -11,6 +11,7 @@ import com.wingedsheep.engine.core.suspendForDecision
 import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.DamageUtils
+import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.ReplacementEffectUtils
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.toEntityId
@@ -54,10 +55,7 @@ class DistributeCountersAmongTargetsExecutor(
         effect: DistributeCountersAmongTargetsEffect,
         context: EffectContext
     ): EffectResult {
-        val recipients = effect.among?.let { id ->
-            context.pipeline.namedTargets.filterKeys { it == id || it.startsWith("$id[") }.values
-        } ?: context.targets
-        val targetIds = recipients
+        val targetIds = AnnouncedDivision.recipients(effect, context)
             .map { it.toEntityId() }
             .filter { state.getEntity(it) != null }
 

@@ -38,6 +38,7 @@ class ObjectReferenceTest : RulesTest({
                 val card = when (from) {
                     Zone.HAND -> you.holds(three)
                     Zone.GRAVEYARD -> you.hasInGraveyard(three)
+                    Zone.EXILE -> you.hasInExile(three)
                     else -> you.controls(three)
                 }
                 you.activates(you.controls(artifact { activatedAbility { this.cost = cost; effect = worth(it) } })) {
@@ -49,6 +50,14 @@ class ObjectReferenceTest : RulesTest({
         paid("the sacrificed creature", Costs.Sacrifice(Filter.Creature), EffectTarget.SacrificedAsCost(), Zone.BATTLEFIELD) { costs(sacrificing = listOf(it)) }
         paid("the discarded card", Costs.Discard(), EffectTarget.DiscardedAsCost(), Zone.HAND) { costs(discarding = listOf(it)) }
         paid("the exiled card", Costs.ExileFromGraveyard(1), EffectTarget.ExiledAsCost(), Zone.GRAVEYARD) { costs(exiling = listOf(it)) }
+        paid("the card put from exile into a graveyard", Costs.PutFromExileIntoGraveyard(filter = Filter.Any.ownedByYou()), EffectTarget.PutIntoGraveyardAsCost(), Zone.EXILE) { costs(exiling = listOf(it)) }
+        fact("the card put from exile into a graveyard to cast a spell") {
+            val card = opponent.hasInExile(creature(1, 1, cost = "{3}"))
+            you.resolves(sorcery(text = { additionalCost(Costs.additional.PutFromExileIntoGraveyard()) }) { effect = worth(EffectTarget.PutIntoGraveyardAsCost()) }) {
+                copy(additionalCostPayment = costs(exiling = listOf(card)))
+            }
+            you.life shouldBe 23
+        }
         paid("the tapped creature", Costs.TapPermanents(1), EffectTarget.TappedAsCost(), Zone.BATTLEFIELD) { costs(tapping = listOf(it)) }
         fact("the revealed card") {
             val card = you.holds(creature(1, 1, cost = "{3}"))
@@ -56,6 +65,75 @@ class ObjectReferenceTest : RulesTest({
                 copy(additionalCostPayment = costs(revealing = listOf(card)))
             }
             you.life shouldBe 23
+        }
+    }
+
+    section("The name of the card a cost put into a graveyard") {
+        /** "Put a card an opponent owns from exile into its owner's graveyard: Counter target spell if it has the same name as that card." */
+        fun Game.compares(card: Obj, spell: Obj, inResponse: () -> Unit = {}) {
+            you.activates(you.controls(artifact { activatedAbility {
+                cost = Costs.PutFromExileIntoGraveyard()
+                target(TargetFilter.SpellOnStack)
+                effect = Effects.If(Conditions.TargetMatchesFilter(Filter.Any.sharingNameWith(EffectTarget.PutIntoGraveyardAsCost())), Effects.CounterSpell())
+            } }), spell) { copy(costPayment = costs(exiling = listOf(card))) }
+            inResponse()
+            resolve()
+        }
+        val bear = creature(2, 2)
+
+        rule("201.2a", "is the same as that of a card with that name, and no other") {
+            for ((other, resolves) in listOf(bear to false, creature(2, 2) to true)) {
+                val spell = you.casts(other)
+                compares(opponent.hasInExile(bear), spell)
+                spell.onBattlefield shouldBe resolves
+            }
+        }
+        rule("608.2h", "is remembered when the card has left the graveyard") {
+            val card = opponent.hasInExile(bear)
+            val spell = you.casts(bear)
+            compares(card, spell) {
+                you.casts(targeting(TargetFilter.CardInGraveyard) { Effects.ReturnToHand(it) }, card)
+                resolveTop()
+                card.zone shouldBe Zone.HAND
+            }
+            spell.inGraveyard shouldBe true
+        }
+        rule("608.2h", "is the one it had there, though it is a copy of something else by now") {
+            val clone = creature(0, 1) { replacementEffect(EntersAsCopy()) }
+            val model = you.controls(bear)
+            val card = opponent.hasInExile(clone)
+            val spell = you.casts(clone)
+            compares(card, spell) {
+                you.casts(targeting(TargetFilter.CardInGraveyard) { Effects.PutOntoBattlefieldUnderYourControl(it) }, card)
+                resolveTop()
+                choose(model)
+                card.name shouldBe model.name
+            }
+            spell.inGraveyard shouldBe true
+        }
+        rule("614.6", "is known when the card was exiled instead") {
+            you.controls(replacing(RedirectZoneChange(Zone.EXILE, EventPattern.ZoneChangeEvent(Filter.Any.ownedByOpponent(), to = Zone.GRAVEYARD), selfOnly = false)))
+            val card = opponent.hasInExile(bear)
+            val spell = you.casts(bear)
+            compares(card, spell)
+            (card.zone to spell.zone) shouldBe (Zone.EXILE to Zone.GRAVEYARD)
+        }
+        rule("709.4a", "is either of a split card's two") {
+            val split = card("Hit // Run") {
+                layout = CardLayout.SPLIT
+                for (half in listOf("Hit", "Run")) face(half) { manaCost = "{0}"; typeLine = "Instant"; spell { effect = gainLife() } }
+            }
+            for (half in 0..1) {
+                val spell = you.casts(split, paying = "{0}") { copy(faceIndex = half) }
+                compares(opponent.hasInExile(split), spell)
+                (spell.zone to you.life) shouldBe (Zone.GRAVEYARD to 20)
+            }
+        }
+        rule("708.4", "isn't that of a face-down spell, which has none") {
+            val morph = creature(5, 5) { morph = "{0}" }
+            val spell = you.casts(morph, paying = "{3}") { copy(castFaceDown = true) }
+            compares(opponent.hasInExile(morph), spell)
+            spell.onBattlefield shouldBe true
         }
     }
 

@@ -121,6 +121,8 @@ object TargetResolutionUtils {
         EffectTarget.DamageRecipient -> context.triggerContext?.damageRecipientId
         is EffectTarget.DiscardedAsCost -> context.discardedAsCostCards.getOrNull(target.index)
         is EffectTarget.RevealedAsCost -> context.revealedAsCostSnapshots.getOrNull(target.index)?.entityId
+        is EffectTarget.PutIntoGraveyardAsCost ->
+            context.putIntoGraveyardAsCostSnapshots.getOrNull(target.index)?.entityId
         is EffectTarget.SacrificedAsCost -> context.sacrificedPermanents.getOrNull(target.index)?.entityId
         is EffectTarget.TappedAsCost -> context.tappedPermanents.getOrNull(target.index)
         is EffectTarget.ExiledAsCost -> context.exiledAsCostCards.getOrNull(target.index)

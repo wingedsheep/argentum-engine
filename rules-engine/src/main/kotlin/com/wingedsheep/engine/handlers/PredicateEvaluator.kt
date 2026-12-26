@@ -805,17 +805,28 @@ class PredicateEvaluator(
      * [LkiPolicy.LIVE_THEN_OWN_MOVE_LKI] for a loop's object this resolution moved off the
      * battlefield — "for each permanent exiled this way", Chaotic Transformation) have a snapshot;
      * a reference still on the battlefield (it has a projection entry) or with none captured
-     * returns null and the caller reads it where it is now.
+     * returns null and the caller reads it where it is now. A cost-paid object that
+     * came to the battlefield since is a new object (CR 400.7): the captured one is still read.
      */
     private fun referenceLastKnown(
+        state: GameState,
         projected: ProjectedState,
         reference: EffectTarget.SingleEntity,
         referenceId: EntityId,
         context: PredicateContext?
     ): EntitySnapshot? {
-        if (context == null || projected.getProjectedValues(referenceId) != null) return null
+        if (context == null) return null
         if (lkiPolicyFor(reference) == LkiPolicy.LIVE_ONLY) return null
-        return context.toEffectContext().lkiSnapshotFor(reference, referenceId)
+        val onBattlefield = projected.getProjectedValues(referenceId) != null
+        if (onBattlefield && !namesCostPaidObject(reference)) return null
+        val snapshot = context.toEffectContext().lkiSnapshotFor(reference, referenceId) ?: return null
+        return snapshot.takeIf { !onBattlefield || it.objectRef?.let(state::isCurrentObject) == false }
+    }
+
+    private fun namesCostPaidObject(reference: EffectTarget.SingleEntity): Boolean = when (reference) {
+        is EffectTarget.SacrificedAsCost, is EffectTarget.TappedAsCost, is EffectTarget.ExiledAsCost,
+        is EffectTarget.RevealedAsCost, is EffectTarget.PutIntoGraveyardAsCost -> true
+        else -> false
     }
 
     /**
@@ -1311,7 +1322,7 @@ class PredicateEvaluator(
 
             is CardPredicate.SharesCreatureTypeWith -> {
                 val referenceId = resolveEntity(state, predicate.entity, context, projected) ?: return false
-                val lastKnown = referenceLastKnown(projected, predicate.entity, referenceId, context)
+                val lastKnown = referenceLastKnown(state, projected, predicate.entity, referenceId, context)
                 sharesSubtype(
                     lastKnown?.subtypes ?: referenceSubtypes(state, projected, referenceId, context)
                 )
@@ -1349,7 +1360,7 @@ class PredicateEvaluator(
                 // The triggering permanent may have left before this trigger resolved. A token
                 // can even have ceased to exist (Eye of Singularity). A face-down snapshot keeps
                 // a private name for its controller, but has no name for comparisons.
-                val lastKnown = referenceLastKnown(projected, predicate.entity, referenceId, context)
+                val lastKnown = referenceLastKnown(state, projected, predicate.entity, referenceId, context)
                 if (lastKnown?.wasFaceDown == true) return false
                 val referenceName = lastKnown?.name ?: nameOf(state, projected, referenceId) ?: return false
                 ObjectNames.share(nameOf(container, projectedValues), referenceName)
@@ -1657,7 +1668,7 @@ class PredicateEvaluator(
         context: PredicateContext?,
     ): Boolean {
         val referenceId = resolveEntity(state, predicate.entity, context, projected) ?: return false
-        val lastKnown = referenceLastKnown(projected, predicate.entity, referenceId, context)
+        val lastKnown = referenceLastKnown(state, projected, predicate.entity, referenceId, context)
         val referenceTypes = lastKnown?.typeLine?.cardTypes?.mapTo(mutableSetOf()) { it.name }
             ?: cardTypesOf(state, projected, referenceId, null)
         if (referenceTypes.isEmpty()) return false
@@ -2559,8 +2570,8 @@ class PredicateEvaluator(
                 container.has<AttackedThisCombatComponent>()
             }
 
-            StatePredicate.BlockedOrWasBlockedSinceLastUpkeep ->
-                state.blocksSinceUpkeep[context?.controllerId ?: return false]?.get(entityId)?.let { state.isCurrentObject(it) } == true
+            is StatePredicate.CombatSinceYourLastUpkeep ->
+                com.wingedsheep.engine.core.ControlHistory.didSinceLastUpkeep(state, context?.controllerId, entityId, predicate.deeds)
             StatePredicate.BlockedThisTurn -> {
                 container.has<BlockedThisTurnComponent>()
             }

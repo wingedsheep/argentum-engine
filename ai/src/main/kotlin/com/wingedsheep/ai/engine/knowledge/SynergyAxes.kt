@@ -1395,9 +1395,13 @@ object SynergyAxes {
         else -> false
     }
 
-    /** A processor cost: a card leaves an opponent's exile for their graveyard ([CostAtom.ExileFrom.exiles] false). */
+    /**
+     * A processor cost: a card leaves an opponent's exile for their graveyard ([CostAtom.ExileFrom.exiles] false).
+     * "Put a card exiled with this creature into its owner's graveyard" (Void Maw) is none: it spends the pile
+     * the card itself fills, and cares nothing for what else the deck exiles.
+     */
     private fun processes(atom: CostAtom): Boolean =
-        atom is CostAtom.ExileFrom && atom.zone == Zone.EXILE && !atom.exiles
+        atom is CostAtom.ExileFrom && atom.zone == Zone.EXILE && !atom.exiles && !CardIntentAnalyzer.namesLinkedPile(atom.filter)
 
     /** An as-enters move out of exile that isn't a linked exile — the processor shape. */
     private fun processes(effect: ReplacementEffect): Boolean =

@@ -25,6 +25,7 @@ class LkiPolicyTest : FunSpec({
             EffectTarget.EnchantedPermanent,
             EffectTarget.SacrificedAsCost(),
             EffectTarget.TappedAsCost(),
+            EffectTarget.PutIntoGraveyardAsCost(),
             EffectTarget.PipelineTarget("chosen"),
         ).forEach { ref ->
             lkiPolicyFor(ref) shouldBe LkiPolicy.LIVE_THEN_LKI

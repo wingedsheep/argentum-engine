@@ -101,6 +101,21 @@ class ZoneReplacementTest : RulesTest({
             you.does(Effects.DestroyAll(Filter.Creature))
             (two.map { it.zone } to you.life) shouldBe (listOf(Zone.EXILE, Zone.EXILE) to 22)
         }
+        for ((words, sweep) in listOf(
+            "destroyed" to Effects.DestroyAll(Filter.Creature),
+            "dealt lethal damage" to Effects.ForEachInGroup(Group(Filter.Creature), Effects.DealDamage(5, EffectTarget.IterationEntity)),
+        )) fact("another creature: all but the one that says so, when they are $words together") {
+            val maw = creature(4, 5) { replacementEffect(RedirectZoneChange(
+                Zone.EXILE, EventPattern.ZoneChangeEvent(Filter.Creature.notSourceItself(), from = Zone.BATTLEFIELD, to = Zone.GRAVEYARD), selfOnly = false,
+            )) }
+            val bear = creature(2, 2)
+            val before = you.controls(bear)
+            val eater = you.controls(maw)
+            val after = listOf(you.controls(bear), opponent.controls(bear))
+            you.does(sweep)
+            eater.zone shouldBe Zone.GRAVEYARD
+            (after + before).map { it.zone }.toSet() shouldBe setOf(Zone.EXILE)
+        }
         rule("616.1", "creatures that die together with what exiles them, itself among them") {
             you.controls(creature(3, 4) {
                 replacementEffect(RedirectZoneChangeWith(Zone.EXILE, additionalEffect = Effects.CreateToken(2, 2, creatureTypes = setOf("Zombie")), selfOnly = false,
