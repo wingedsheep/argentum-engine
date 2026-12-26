@@ -1075,6 +1075,72 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  MMQ: {
+    setCode: 'MMQ',
+    setName: 'Mercadian Masques',
+    archetypes: [
+      {
+        name: 'Flying Rebels',
+        colors: ['W', 'U'],
+        keyCard: 'Ramosian Sergeant',
+        description: 'Use Ramosian Sergeant to recruit a ground force while Rishadan Airship attacks overhead. Keep mana up for Counterspell or a search.',
+      },
+      {
+        name: 'Mercenary Disruption',
+        colors: ['U', 'B'],
+        keyCard: 'Cateran Kidnappers',
+        description: 'Recruit smaller Mercenaries with Cateran Kidnappers. Bounce an expensive blocker with Waterfront Bouncer before attacking.',
+      },
+      {
+        name: 'Repeatable Removal',
+        colors: ['B', 'R'],
+        keyCard: 'Kris Mage',
+        description: 'Pick off small creatures with Kris Mage and save Vendetta for bigger threats. Discard Squee, Goblin Nabob each turn for extra shots.',
+      },
+      {
+        name: 'Fast Giants',
+        colors: ['R', 'G'],
+        keyCard: 'Hickory Woodlot',
+        description: 'Spend Hickory Woodlot counters to cast large creatures early. Clear the last blocker with Thunderclap.',
+      },
+      {
+        name: 'Rebel Reinforcements',
+        colors: ['G', 'W'],
+        keyCard: 'Ramosian Lieutenant',
+        description: 'Fetch Rebels with Ramosian Lieutenant and hold up Invigorate. Spidersilk Armor lets the smaller recruits block fliers.',
+      },
+      {
+        name: 'Rival Recruiters',
+        colors: ['W', 'B'],
+        keyCard: 'Cateran Brute',
+        description: 'Use Cateran Brute and Ramosian Sergeant to find creatures in both colors. Arrest keeps a larger threat out of combat.',
+      },
+      {
+        name: 'Spellshaper Tempo',
+        colors: ['U', 'R'],
+        keyCard: 'Waterfront Bouncer',
+        description: 'Bounce a blocker with Waterfront Bouncer, then attack with Rishadan Airship. Discard spare lands to Kris Mage for damage.',
+      },
+      {
+        name: 'Graveyard Recycling',
+        colors: ['B', 'G'],
+        keyCard: 'Undertaker',
+        description: 'Discard excess lands to Undertaker to replay Highway Robber or Silverglade Elemental. Use their entry abilities to pull ahead.',
+      },
+      {
+        name: 'Wide Attacks',
+        colors: ['R', 'W'],
+        keyCard: 'Ramosian Rally',
+        description: 'Recruit blockers at the end of the opposing turn, then attack in numbers. Tap a fresh creature to cast Ramosian Rally without spending mana.',
+      },
+      {
+        name: 'Spare Lands',
+        colors: ['G', 'U'],
+        keyCard: 'Silverglade Pathfinder',
+        description: 'Trade spare cards for lands with Silverglade Pathfinder, then use the mana for large threats. Keep Waterfront Bouncer ready to break up a double block.',
+      },
+    ],
+  },
   FUT: {
     setCode: 'FUT',
     setName: 'Future Sight',
