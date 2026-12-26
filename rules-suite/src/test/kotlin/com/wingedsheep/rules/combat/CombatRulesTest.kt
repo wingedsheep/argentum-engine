@@ -226,6 +226,18 @@ class CombatRulesTest : RulesTest({
             combatDamage()
             opponent.life shouldBe 15
         }
+        rule("510.2", "unqualified damage to you triggers once for simultaneous hits") {
+            opponent.controls(enchantment { countsEach(Triggers.you.isDealtDamage()) })
+            attack(you.controls(creature(2, 2)), you.controls(creature(3, 3)))
+            combatDamage()
+            opponent.counters(CounterType.ENERGY) shouldBe 1
+        }
+        rule("603.2c", "damage to you by a creature triggers once per creature") {
+            opponent.controls(enchantment { countsEach(Triggers.you.isDealtDamage(by = GameObjectFilter.Creature)) })
+            attack(you.controls(creature(2, 2)), you.controls(creature(3, 3)))
+            combatDamage()
+            opponent.counters(CounterType.ENERGY) shouldBe 2
+        }
         rule("510.2", "all of it at once: being dealt damage by two creatures triggers once") {
             val ogre = you.controls(creature(3, 9) { countsEach(Triggers.self.isDealtDamage()) })
             val pair = List(2) { opponent.controls(creature(0, 5)) } + opponent.controls(creature(2, 2)) + opponent.controls(creature(1, 1))

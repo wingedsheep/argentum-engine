@@ -47,8 +47,9 @@ object EnterTappedReplacements {
         enteringEntityId: EntityId,
         enteringControllerId: EntityId,
         predicateEvaluator: PredicateEvaluator,
-        entryGroup: String? = null
-    ): Boolean = applicable(state, enteringEntityId, predicateEvaluator, entryGroup).any()
+        entryGroup: String? = null,
+        playedBy: EntityId? = null
+    ): Boolean = applicable(state, enteringEntityId, predicateEvaluator, entryGroup, playedBy).any()
 
     /**
      * True if an applicable [PermanentsEnterTapped] says "instead it enters tapped **and attacking**"
@@ -75,12 +76,14 @@ object EnterTappedReplacements {
         state: GameState,
         enteringEntityId: EntityId,
         predicateEvaluator: PredicateEvaluator,
-        entryGroup: String?
+        entryGroup: String?,
+        playedBy: EntityId? = null
     ): Sequence<PermanentsEnterTapped> = ActiveReplacements.all(state) { it is PermanentsEnterTapped }
         .asSequence()
         .filter { active ->
             val effect = active.effect as PermanentsEnterTapped
             if (!active.granted && active.sourceId == enteringEntityId) return@filter false
+            if (effect.playedByOpponent && (playedBy == null || !state.isOpponentOf(playedBy, active.controllerId))) return@filter false
             if (active.enteredWith(state, entryGroup)) return@filter false
             if (!matchesEnterFilter(effect.appliesTo, enteringEntityId, active.sourceId, active.controllerId, state, predicateEvaluator = predicateEvaluator)) return@filter false
             // Optional gate evaluated against the replacement *source*, mirroring

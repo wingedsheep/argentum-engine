@@ -1905,6 +1905,9 @@ class ActivatedAbilityBuilder(declaredTargets: TargetList = TargetList()) : Card
      * See [ActivatedAbility.xDefinedAs].
      */
     var xDefinedAs: DynamicAmount? = null
+
+    /** Choose a player during announcement to define X. See [ActivatedAbility.xPlayerChoices]. */
+    var xPlayerChoices: Player? = null
     /** When true, this ability can't be copied by copy-ability effects (CR 707.10e). */
     var cantBeCopied: Boolean = false
 
@@ -1958,6 +1961,7 @@ class ActivatedAbilityBuilder(declaredTargets: TargetList = TargetList()) : Card
             minimumXValue = minimumXValue,
             rollForX = rollForX,
             xDefinedAs = xDefinedAs,
+            xPlayerChoices = xPlayerChoices,
             cantBeCopied = cantBeCopied
         )
     }

@@ -679,8 +679,8 @@ object CardLinter {
      *   before raising the target decision (with more than one opponent, the controller picks
      *   which); a mode, a kicker or cleave variant and an Aura's enchant target don't.
      * - `ControllingOpponent` ("… of an opponent's choice they control") — the same paths.
-     * - `TriggeringPlayer` / `ControllerOfTriggeringEntity` — triggered abilities only, because
-     *   both are read off a trigger context that nothing else has.
+     * - `TriggeringPlayer` / `DefendingPlayer` / `ControllerOfTriggeringEntity` — triggered abilities only,
+     *   since each uses the trigger context.
      * - `Random` ("… chosen at random") — activated or triggered abilities: both announcement
      *   paths draw the target.
      *
@@ -711,7 +711,7 @@ object CardLinter {
                             !withinActivatedAbility && !withinTriggeredAbility && !withinSpellTargets
                         "OpponentControllingFirstTarget" -> !withinActivatedAbility && !withinSpellTargets
                         "Random" -> !withinActivatedAbility && !withinTriggeredAbility
-                        "TriggeringPlayer", "ControllerOfTriggeringEntity" -> !withinTriggeredAbility
+                        "TriggeringPlayer", "DefendingPlayer", "ControllerOfTriggeringEntity" -> !withinTriggeredAbility
                         else -> false
                     }
                     if (misplaced) {
@@ -728,6 +728,7 @@ object CardLinter {
                             "ControllingOpponent" -> "… of an opponent's choice they control"
                             "OpponentControllingFirstTarget" -> "that opponent chooses target …"
                             "TriggeringPlayer" -> "that player … of their choice"
+                            "DefendingPlayer" -> "… of defending player's choice"
                             "Random" -> "target … chosen at random"
                             else -> "its controller chooses target …"
                         }

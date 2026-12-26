@@ -14,6 +14,7 @@ import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.UnattachEquipmentEffect
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetChooser
 import com.wingedsheep.sdk.scripting.targets.TargetObject
@@ -260,6 +261,12 @@ data class ActivatedAbility(
      */
     val xDefinedAs: DynamicAmount? = null,
     /**
+     * Choose one player from this group, without targeting, as the ability is announced.
+     * Evaluate [xDefinedAs] from that player's perspective. Only X is bound by this choice,
+     * so the ability itself and any references to "you" still belong to the activator.
+     */
+    val xPlayerChoices: Player? = null,
+    /**
      * When true, this activated ability can't be copied by effects that copy abilities (CR 707.10e).
      * The engine tags the ability instance on the stack with a can't-be-copied marker so a
      * copy-ability effect (e.g. another Gogo, Master of Mimicry) produces no copy of it. Models
@@ -270,6 +277,9 @@ data class ActivatedAbility(
     val requiresPriority: Boolean = false
 ) : TextReplaceable<ActivatedAbility> {
     init {
+        require(xPlayerChoices == null || (
+            xDefinedAs != null && !isManaAbility && xPlayerChoices in setOf(Player.Each, Player.EachOpponent)
+        )) { "xPlayerChoices needs a non-mana ability with X defined for a player or opponent" }
         // Only the non-mana activation pipeline applies payOnlyWithManaOf; a mana ability would
         // silently ignore it, so refuse the combination when the card is built.
         require(payOnlyWithManaOf == null || !isManaAbility) {

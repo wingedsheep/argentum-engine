@@ -546,6 +546,32 @@ object SetArchetypes {
                     "Save Seal of Removal for your own Skyshroud Behemoth or Cloudskate. Return it before the last upkeep trigger resolves and cast it again."),
             )
         ),
+        "MMQ" to SetSynergies(
+            setCode = "MMQ",
+            setName = "Mercadian Masques",
+            archetypes = listOf(
+                Archetype("Flying Rebels", listOf(Color.WHITE, Color.BLUE),
+                    "Use Ramosian Sergeant to recruit a ground force while Rishadan Airship attacks overhead. Keep mana up for Counterspell or a search."),
+                Archetype("Mercenary Disruption", listOf(Color.BLUE, Color.BLACK),
+                    "Recruit smaller Mercenaries with Cateran Kidnappers. Bounce an expensive blocker with Waterfront Bouncer before attacking."),
+                Archetype("Repeatable Removal", listOf(Color.BLACK, Color.RED),
+                    "Pick off small creatures with Kris Mage and save Vendetta for bigger threats. Discard Squee, Goblin Nabob each turn for extra shots."),
+                Archetype("Fast Giants", listOf(Color.RED, Color.GREEN),
+                    "Spend Hickory Woodlot counters to cast large creatures early. Clear the last blocker with Thunderclap."),
+                Archetype("Rebel Reinforcements", listOf(Color.GREEN, Color.WHITE),
+                    "Fetch Rebels with Ramosian Lieutenant and hold up Invigorate. Spidersilk Armor lets the smaller recruits block fliers."),
+                Archetype("Rival Recruiters", listOf(Color.WHITE, Color.BLACK),
+                    "Use Cateran Brute and Ramosian Sergeant to find creatures in both colors. Arrest keeps a larger threat out of combat."),
+                Archetype("Spellshaper Tempo", listOf(Color.BLUE, Color.RED),
+                    "Bounce a blocker with Waterfront Bouncer, then attack with Rishadan Airship. Discard spare lands to Kris Mage for damage."),
+                Archetype("Graveyard Recycling", listOf(Color.BLACK, Color.GREEN),
+                    "Discard excess lands to Undertaker to replay Highway Robber or Silverglade Elemental. Use their entry abilities to pull ahead."),
+                Archetype("Wide Attacks", listOf(Color.RED, Color.WHITE),
+                    "Recruit blockers at the end of the opposing turn, then attack in numbers. Tap a fresh creature to cast Ramosian Rally without spending mana."),
+                Archetype("Spare Lands", listOf(Color.GREEN, Color.BLUE),
+                    "Trade spare cards for lands with Silverglade Pathfinder, then use the mana for large threats. Keep Waterfront Bouncer ready to break up a double block."),
+            )
+        ),
         "UDS" to SetSynergies(
             setCode = "UDS",
             setName = "Urza's Destiny",

@@ -821,6 +821,7 @@ object LimitedCardRater {
      * cast again ([recastsChosenGraveyardTargets]), like the recursion they are.
      */
     private fun pipelineScore(root: Effect, targets: List<TargetRequirement>, turnAhead: Boolean = false, card: CardDefinition? = null): Double {
+        if (CardIntentAnalyzer.givesOthersFreeEntry(root)) return -TAG_VALUE.getValue(IntentTag.FREE_SPELL)
         val reanimation = if (CardIntentAnalyzer.reanimatesChosenGraveyardTargets(root, targets) ||
             recastsChosenGraveyardTargets(root, targets)
         ) {

@@ -82,7 +82,6 @@ class ModalAndCloneContinuationResumer(
         resumer(ExileCountersContinuation::class, ::resumeExileCounters),
         resumer(DevourEntersContinuation::class, ::resumeDevourEnters),
         resumer(DevourMintedTokenContinuation::class, ::resumeDevourMintedToken),
-        resumer(CastWithCreatureTypeContinuation::class, ::resumeCastWithCreatureType),
         resumer(BudgetModalContinuation::class, ::resumeBudgetModal),
         resumer(CreateTokenCopyOfChosenContinuation::class, ::resumeCreateTokenCopyOfChosen),
         resumer(CreateTokenCopyAuraHostContinuation::class, ::resumeCreateTokenCopyAuraHost),
@@ -1524,47 +1523,6 @@ class ModalAndCloneContinuationResumer(
         events.add(ResolvedEvent(continuation.spellId, cardComponent?.name ?: "Unknown"))
 
         return checkForMore(newState, events)
-    }
-
-    /**
-     * Resume casting a spell after the player chose a creature type during casting.
-     *
-     * Completes the casting by putting the spell on the stack with the chosen type,
-     * then detects and processes triggers (same as CastSpellHandler does).
-     */
-    fun resumeCastWithCreatureType(
-        state: GameState,
-        continuation: CastWithCreatureTypeContinuation,
-        response: DecisionResponse,
-        checkForMore: CheckForMore
-    ): ExecutionResult {
-        if (response !is OptionChosenResponse) {
-            return ExecutionResult.error(state, "Expected option choice response for creature type selection")
-        }
-
-        val chosenType = continuation.creatureTypes.getOrNull(response.optionIndex)
-            ?: return ExecutionResult.error(state, "Invalid creature type index: ${response.optionIndex}")
-
-        // Complete casting: put spell on stack with the chosen creature type
-        val castResult = services.stackResolver.castSpell(
-            state,
-            continuation.cardId,
-            continuation.casterId,
-            continuation.targets,
-            continuation.xValue,
-            continuation.sacrificedPermanents,
-            targetRequirements = continuation.targetRequirements,
-            chosenCreatureType = chosenType
-        )
-
-        if (castResult.outcome !is Outcome.Done) {
-            return castResult
-        }
-
-        return ExecutionResult.success(
-            castResult.newState.withPriority(continuation.casterId),
-            castResult.events
-        )
     }
 
     /**

@@ -269,11 +269,12 @@ class ObjectTriggerSubject internal constructor(
      * blocked attacker**, with that attacker as the triggering entity ("that creature") — under
      * [Triggers.self] (Skystinger) or [Triggers.attached] ("whenever equipped creature blocks a
      * creature, that creature doesn't untap…", Shield of the Righteous; pass
-     * `GameObjectFilter.Creature` for "a creature").
+     * `GameObjectFilter.Creature` for "a creature"). Under [Triggers.a] the triggering entity is
+     * the blocker, once for each matching attacker it blocks.
      */
     fun blocks(attackerFilter: GameObjectFilter? = null, minBlockedAttackers: Int = 1): TriggerSpec {
-        require(attackerFilter == null || binding == TriggerBinding.SELF || binding == TriggerBinding.ATTACHED) {
-            "attackerFilter is only supported with TriggerBinding.SELF or TriggerBinding.ATTACHED"
+        require(attackerFilter == null || binding != TriggerBinding.OTHER) {
+            "attackerFilter is supported with SELF, ATTACHED or ANY binding"
         }
         require(minBlockedAttackers >= 1) { "minBlockedAttackers must be at least 1" }
         require(minBlockedAttackers == 1 || binding == TriggerBinding.SELF) {
@@ -1309,8 +1310,10 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
 
     /**
      * "is dealt damage [by a [by] source]" — [Triggers.you] only: any source, creature, burn spell
-     * or artifact (Sun Droplet); the damage source is the triggering entity and the amount is
-     * `TRIGGER_DAMAGE_AMOUNT`.
+     * or artifact (Sun Droplet). `TRIGGER_DAMAGE_AMOUNT` is the damage dealt.
+     *
+     * Without [by], damage dealt simultaneously triggers once, for the total. With [by] it triggers
+     * once per source, which is the triggering entity.
      */
     fun isDealtDamage(by: GameObjectFilter? = null, damageType: DamageType = DamageType.Any): TriggerSpec {
         only("isDealtDamage", Player.You)
@@ -1364,9 +1367,10 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
     fun discards(
         card: GameObjectFilter? = null,
         batch: Boolean = false,
-        firstTimeEachTurn: Boolean = false
+        firstTimeEachTurn: Boolean = false,
+        cause: ZoneChangeCause = ZoneChangeCause.Any,
     ): TriggerSpec =
-        spec(DiscardEvent(player = player, cardFilter = card, batch = batch, firstTimeEachTurn = firstTimeEachTurn))
+        spec(DiscardEvent(player = player, cardFilter = card, batch = batch, firstTimeEachTurn = firstTimeEachTurn, cause = cause))
 
     /**
      * "mills a [card] card" — once per milled card; [batch] is "one or more [card] cards are

@@ -5,7 +5,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.references.Player
 
 /**
  * Last Breath
@@ -14,9 +14,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * Exile target creature with power 2 or less. Its controller gains 4 life.
  *
  * The power cap is part of the targeting restriction, so it is re-checked on resolution: a target
- * pumped above 2 in response makes the spell fizzle (no exile, no life). The life gain is sequenced
- * before the exile so [EffectTarget.TargetController] is read while the creature is still on the
- * battlefield (Nature's Claim / Swords to Plowshares shape).
+ * pumped above 2 in response makes the spell fizzle. Remember its controller before exiling it.
  */
 val LastBreath = card("Last Breath") {
     manaCost = "{1}{W}"
@@ -26,8 +24,11 @@ val LastBreath = card("Last Breath") {
 
     spell {
         val creature = target(TargetFilter(GameObjectFilter.Creature.powerAtMost(2)))
-        effect = Effects.GainLife(4, EffectTarget.TargetController) then
-            Effects.Exile(creature)
+        effect = Effects.Pipeline {
+            val controller = storePlayer(Player.ControllerOf("that creature", creature))
+            run(Effects.Exile(creature))
+            run(Effects.GainLife(4, controller.asTarget))
+        }
     }
 
     metadata {

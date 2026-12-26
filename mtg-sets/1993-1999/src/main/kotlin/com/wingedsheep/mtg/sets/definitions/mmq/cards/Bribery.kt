@@ -24,6 +24,7 @@ val Bribery = card("Bribery") {
             val chosen = chooseUpTo(1, creatures, prompt = "Search for a creature card")
             move(chosen, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You))
             run(Effects.ShuffleLibrary(t))
+            run(Effects.EmitLibrarySearched())
         }
     }
 

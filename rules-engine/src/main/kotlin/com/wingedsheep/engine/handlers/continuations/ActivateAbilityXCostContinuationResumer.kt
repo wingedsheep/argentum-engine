@@ -80,6 +80,17 @@ class ActivateAbilityXCostContinuationResumer(
         response: DecisionResponse,
         checkForMore: CheckForMore
     ): ExecutionResult {
+        if (continuation.playerChoices.isNotEmpty()) {
+            // Nothing has been paid yet, so cancelling just takes the activation back.
+            if (response is CancelDecisionResponse) {
+                return checkForMore(state.withPriority(continuation.action.playerId), emptyList())
+            }
+            val index = (response as? com.wingedsheep.engine.core.OptionChosenResponse)?.optionIndex
+            val chosen = index?.let { continuation.playerChoices.getOrNull(it) }
+                ?: return ExecutionResult.error(state, "Expected a player to define X")
+            val action = continuation.action.copy(xPlayerId = chosen)
+            return reenter(handler.execute(state, action), checkForMore)
+        }
         if (response !is NumberChosenResponse) {
             return ExecutionResult.error(state, "Expected number response for ActivateAbility mana-X choice")
         }

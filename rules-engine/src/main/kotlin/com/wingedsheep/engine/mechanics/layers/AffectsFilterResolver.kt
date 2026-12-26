@@ -549,7 +549,8 @@ internal class AffectsFilterResolver(
                 if (it in state.turnOrder) it
                 else com.wingedsheep.engine.mechanics.battle.Battles.protectorOf(state, it) ?: projectedController(state, it, projectedValues)
             }
-            player != null && defendingPlayer != null && player in state.sharedTurnTeam(defendingPlayer)
+            player != null && defendingPlayer != null &&
+                (player == defendingPlayer || predicate.includeTeammates && player in state.sharedTurnTeam(defendingPlayer))
         }
         // "Creatures attacking you" or "the last chosen player" (Triarch Stalker). Any other referenced
         // player needs a trigger or effect context that projection doesn't carry, so it fails closed.

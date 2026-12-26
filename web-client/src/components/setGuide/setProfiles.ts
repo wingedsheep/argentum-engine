@@ -292,6 +292,24 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Laccoliths', inPlay: 'When a Laccolith becomes blocked, you can have it deal its power in damage to a creature instead of dealing combat damage.' },
     ],
   },
+  MMQ: {
+    tagline: 'Who can you recruit before your next attack?',
+    setting: 'The Weatherlight crew lands on Mercadia, where the city sits atop an inverted mountain and the goblins of the Kyren wield the real power.',
+    gameplay: 'Rebels find more expensive recruits while Mercenaries search for cheaper ones. Many spells offer an alternative to paying mana. Spellshapers turn spare cards into repeatable tricks.',
+    tips: [
+      'Keep a Rebel with a search ability untapped. If you do not need to block, activate it at the end of the opposing turn.',
+      'Hold spare lands to discard to Waterfront Bouncer or Kris Mage.',
+      'Check both mana pools before using a Monger. Your opponent can activate it too.',
+    ],
+    tryIf: 'creature toolboxes, alternate costs and repeatable combat tricks',
+    power: 3, speed: 2, complexity: 4,
+    themes: ['tribal', 'flyers', 'bigThings'],
+    mechanics: [
+      { name: 'Rebels and Mercenaries', inPlay: 'Pay mana and tap a recruiter to put a matching permanent from your library onto the battlefield.' },
+      { name: 'Spellshapers', inPlay: 'Discard a card and pay the activation cost to use the same effect again on later turns.' },
+      { name: 'Alternative costs', inPlay: 'A spell like Snuff Out can trade life for mana if you meet its condition.' },
+    ],
+  },
   UDS: {
     tagline: 'How long can you afford to hold your cards?',
     setting: 'Urza builds a bloodline he hopes will resist Phyrexia. In the Keldon mountains, Gatha pursues his own experiments.',
