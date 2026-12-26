@@ -1056,6 +1056,7 @@ export function createGameplayHandlers(set: SetState, get: GetState): Pick<Messa
           hand: msg.hand,
           mulliganCount: 0,
           cardsToPutOnBottom: msg.cardsToPutOnBottom,
+          beforeKeeping: msg.beforeKeeping ?? false,
           selectedCards: [],
           cards: msg.cards ?? state.mulliganState?.cards ?? {},
           isOnThePlay: state.mulliganState?.isOnThePlay ?? false,

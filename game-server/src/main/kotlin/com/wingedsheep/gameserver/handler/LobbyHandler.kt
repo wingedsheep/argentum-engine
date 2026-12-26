@@ -1095,9 +1095,7 @@ class LobbyHandler(
                     gs.associatePlayer(playerSession)
                     when {
                         gs.isAwaitingBottomCards(identity.playerId) -> {
-                            val hand = gs.getHand(identity.playerId)
-                            val cardsToBottom = gs.getCardsToBottom(identity.playerId)
-                            sender.send(session, ServerMessage.ChooseBottomCards(hand, cardsToBottom))
+                            gs.getChooseBottomCardsMessage(identity.playerId)?.let { sender.send(session, it) }
                         }
                         gs.isMulliganPhase && !gs.hasMulliganComplete(identity.playerId) -> {
                             val decision = gs.getMulliganDecision(identity.playerId)

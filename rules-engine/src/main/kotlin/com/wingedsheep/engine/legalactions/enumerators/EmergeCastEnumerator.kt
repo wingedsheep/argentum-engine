@@ -79,9 +79,9 @@ class EmergeCastEnumerator : ActionEnumerator {
 
             // Base emerge cost through the battlefield cost-modifier pipeline (a Thalia-style tax
             // applies on top of an alternative cost — CR 601.2f).
-            val baseCost = context.costCalculator.priceByTargets(
+            val pricing = context.costCalculator.priceByTargets(
                 state, cardDef, playerId, cardId, baseCost = emerge.cost, withTable = false, fromZone = zone,
-            ).min
+            )
 
             // Only creatures whose mana value leaves the reduced cost payable may be offered.
             // Cheapest-first so the AI's "take the first candidate" pick spends the least valuable
@@ -90,7 +90,9 @@ class EmergeCastEnumerator : ActionEnumerator {
             // will actually cost, since the generic-only reduction is a rule, not client math.
             val costByCandidate = LinkedHashMap<EntityId, ManaCost>()
             for (creatureId in candidates.sortedBy { EmergeCasts.manaValueOf(state, it) }) {
-                val reduced = EmergeCasts.reduceForSacrifice(baseCost, state, creatureId, offering = emerge.offeringType != null)
+                val reduced = pricing.adjusted {
+                    EmergeCasts.reduceForSacrifice(it, state, creatureId, offering = emerge.offeringType != null)
+                }.min
                 if (context.canPayForSpell(state, reduced, context.paymentFor(cardId))) {
                     costByCandidate[creatureId] = reduced
                 }
@@ -145,7 +147,7 @@ class EmergeCastEnumerator : ActionEnumerator {
                     minTargets = firstReqInfo?.minTargets ?: firstReq?.effectiveMinCount ?: 1,
                     targetDescription = firstReq?.description,
                     targetRequirements = targetReqInfos.surfacedRequirements(),
-                    manaCostString = baseCost.toString(),
+                    manaCostString = pricing.min.toString(),
                     additionalCostInfo = AdditionalCostData(
                         description = emerge.offeringType?.let { "$it to sacrifice (subtract its mana cost)" }
                             ?: "${sacrificeNoun(emerge)} to sacrifice (its mana value reduces the emerge cost)",

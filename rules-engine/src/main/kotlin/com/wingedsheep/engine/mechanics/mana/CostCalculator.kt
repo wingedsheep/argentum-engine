@@ -57,6 +57,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.SpellCostTarget
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
+import com.wingedsheep.engine.core.PaymentStrategy
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
@@ -104,6 +105,24 @@ class CostCalculator(
     internal fun withDeclaredMana(mana: ManaCost?, deferMinimum: ((Int) -> Unit)? = null): CostCalculator =
         if (mana == declaredMana && deferMinimum == this.deferMinimum) this
         else CostCalculator(cardRegistry, predicateEvaluator, optionalCostPayments, costLeg, mana, deferMinimum)
+
+    /**
+     * [price] left open for the costs and discounts a cast announces later. A minimum on the total
+     * ([CostModification.MinimumMana]) applies only once those are in, so an offer changes this
+     * price through [TargetPricedCost.adjusted] and never adds to an already raised one.
+     */
+    internal fun openPrice(
+        state: GameState, casterId: EntityId, spellId: EntityId?, price: (CostCalculator) -> ManaCost,
+    ): TargetPricedCost {
+        var minimum = 0
+        val open = price(withDeclaredMana(declaredMana) { minimum = maxOf(minimum, it) })
+        return TargetPricedCost(open, null, raiseTo(state, casterId, spellId, minimum))
+    }
+
+    private fun raiseTo(
+        state: GameState, casterId: EntityId, spellId: EntityId?, minimum: Int, announcedX: Int? = null,
+    ): ((ManaCost) -> ManaCost)? =
+        if (minimum == 0) null else { cost -> applyMinimum(state, casterId, spellId, cost, minimum, announcedX) }
 
     private fun legSurcharge(cardDef: CardDefinition): ManaCost = costLeg?.let {
         com.wingedsheep.engine.mechanics.cost.spell.CostLegs.of(cardDef.script.additionalCosts).getOrNull(it)?.surcharge
@@ -337,44 +356,68 @@ class CostCalculator(
 
     /**
      * A minimum applies to the final mana component, before convoke, delve and similar payments.
-     * Enumeration prices it here. The cast totaller defers it until the announced costs and any
-     * remaining reductions (splice, emerge, etc.) have been included.
+     * Offers apply it through [TargetPricedCost]; the cast totaller defers it until the announced
+     * costs and any remaining reductions (splice, emerge, etc.) have been included.
+     *
+     * [payment] is how the caster pays, once known: it settles which hybrid halves and life
+     * payments they chose, which come before determining the total cost (CR 601.2b).
      */
     internal fun applyMinimum(
         state: GameState, casterId: EntityId, spellId: EntityId?, cost: ManaCost, minimum: Int,
-        announcedX: Int? = null, lifePips: Int? = null,
+        announcedX: Int? = null, payment: PaymentStrategy = PaymentStrategy.AutoPay,
     ): ManaCost {
         if (minimum == 0) return cost
         if (deferMinimum != null) {
             deferMinimum.invoke(minimum)
             return cost
         }
-        val x = announcedX ?: 0
-        // X may still be symbolic if there is a spending restriction on X.
+        // X is still symbolic when only some mana may be spent on it.
+        val x = if (cost.hasX) announcedX ?: 0 else 0
+        fun ManaSymbol.isTwobrid() = this is ManaSymbol.MonocolorHybrid && !colorlessAlternative
+        // The pips paid with 2 life each contribute no mana. Null while an auto-payer still picks them.
+        val lifePips = when (payment) {
+            is PaymentStrategy.Explicit -> payment.phyrexianLifePayments.size
+            is PaymentStrategy.FromPool -> 0
+            is PaymentStrategy.AutoPay -> if (cost.phyrexianSymbols.isEmpty()) 0 else null
+        }
+        // Nothing to choose when even the least mana this cost can take meets the minimum.
+        val leastMana = cost.withXAs(x).cmc - (lifePips ?: cost.phyrexianSymbols.size) -
+            cost.symbols.filter { it.isTwobrid() }.sumOf { (it as ManaSymbol.MonocolorHybrid).generic - 1 }
+        if (leastMana >= minimum) return cost
         fun raised(price: ManaCost, paidWithLife: Int) =
             price.increaseGeneric(minimum - (price.withXAs(x).cmc - paidWithLife))
-        // Hybrid and Phyrexian choices precede determining the total cost (CR 601.2b).
-        // A monocolored hybrid's colored half contributes one mana, its generic half two.
-        val hasHybrid = cost.symbols.any { it is ManaSymbol.MonocolorHybrid && !it.colorlessAlternative }
-        if (!hasHybrid && (lifePips != null || cost.phyrexianSymbols.isEmpty())) return raised(cost, lifePips ?: 0)
+        val twobrid = cost.symbols.any { it.isTwobrid() }
+        if (!twobrid && lifePips != null) return raised(cost, lifePips)
+
         val solver = ManaSolver(cardRegistry, predicateEvaluator)
         val context = spellId?.let { id -> state.getEntity(id)?.get<CardComponent>()?.let { card ->
             spellPaymentContextFor(card, caster = casterId, colors = state.projectedState.colorSetOf(id),
                 subtypes = spellSubtypesOf(state, casterId, card))
         } }
+        val unusedSources = when (payment) {
+            is PaymentStrategy.AutoPay -> emptySet()
+            is PaymentStrategy.Explicit -> state.getBattlefield() - payment.manaAbilitiesToActivate.toSet()
+            is PaymentStrategy.FromPool -> state.getBattlefield()
+        }.toSet()
+        // Every pip paid with life makes the raise bigger, so the fewest that pay the price they
+        // lead to are what the payer will pick again from the raised price.
         fun price(resolved: ManaCost): ManaCost {
-            val paid = lifePips ?: solver.choosePhyrexianLifePayments(
-                state, casterId, resolved, x, spellContext = context
-            )?.size ?: 0
-            return raised(resolved, paid)
+            if (lifePips != null) return raised(resolved, lifePips)
+            val pips = resolved.phyrexianSymbols.size
+            for (paid in 0..pips) {
+                val candidate = raised(resolved, paid)
+                val chosen = solver.choosePhyrexianLifePayments(state, casterId, candidate, x, spellContext = context)
+                if (chosen != null && chosen.size == paid) return candidate
+            }
+            return raised(resolved, pips)
         }
-        if (!hasHybrid) return price(cost)
+        // A twobrid symbol's colored half contributes one mana, its generic half two.
         fun chooseHalf(symbols: List<ManaSymbol>): ManaCost {
-            val i = symbols.indexOfFirst { it is ManaSymbol.MonocolorHybrid && !it.colorlessAlternative }
+            val i = symbols.indexOfFirst { it.isTwobrid() }
             if (i < 0) return price(ManaCost(symbols))
             val hybrid = symbols[i] as ManaSymbol.MonocolorHybrid
             val colored = chooseHalf(symbols.toMutableList().also { it[i] = ManaSymbol.Colored(hybrid.color) })
-            if (solver.canPay(state, casterId, colored, x, spellContext = context)) return colored
+            if (solver.canPay(state, casterId, colored, x, excludeSources = unusedSources, spellContext = context)) return colored
             return chooseHalf(symbols.toMutableList().also { it[i] = ManaSymbol.Generic(hybrid.generic) })
         }
         return chooseHalf(cost.symbols)
@@ -1380,14 +1423,36 @@ class CostCalculator(
      * ([CostReductionSource.ChosenTargets]) — what it costs for each number of different targets
      * it can be cast with. The client charges a manual mana-source pick from [byCount] once
      * targets are chosen, because [min] is only the cheapest count.
+     *
+     * Both include a minimum on the total ([CostModification.MinimumMana]), which comes after every
+     * cost and discount (CR 601.2f). So change a price with [adjusted], not by editing [min].
      */
-    class TargetPricedCost(val min: ManaCost, val byCount: Map<Int, ManaCost>?) {
+    class TargetPricedCost(
+        /** The cheapest price before a minimum on the total applies. */
+        val open: ManaCost,
+        private val openByCount: Map<Int, ManaCost>?,
+        private val raise: ((ManaCost) -> ManaCost)? = null,
+    ) {
+        val min: ManaCost by lazy(LazyThreadSafetyMode.NONE) { raise?.invoke(open) ?: open }
+        val byCount: Map<Int, ManaCost>? by lazy(LazyThreadSafetyMode.NONE) {
+            if (raise == null) openByCount else openByCount?.mapValues { raise.invoke(it.value) }
+        }
+
+        /** The mana a minimum adds to [open]. */
+        val shortfall: Int get() = min.cmc - open.cmc
+
         /** [byCount] as the `LegalAction.manaCostByTargetCount` payload. */
         fun byCountStrings(): Map<Int, String>? = byCount?.mapValues { it.value.toString() }
 
+        /** Every price with [change] made to it, before a minimum on the total applies. */
+        fun adjusted(change: (ManaCost) -> ManaCost): TargetPricedCost =
+            TargetPricedCost(change(open), openByCount?.mapValues { change(it.value) }, raise)
+
         /** Every price with [generic] less generic mana, for a discount the caster picks while casting. */
-        fun reducedBy(generic: Int): TargetPricedCost = if (generic == 0) this
-            else TargetPricedCost(min.reduceGeneric(generic), byCount?.mapValues { it.value.reduceGeneric(generic) })
+        fun reducedBy(generic: Int): TargetPricedCost =
+            if (generic == 0) this else adjusted { it.reduceGeneric(generic) }
+
+        internal fun raisedBy(raise: ((ManaCost) -> ManaCost)?) = TargetPricedCost(open, openByCount, raise)
     }
 
     /**
@@ -1421,6 +1486,13 @@ class CostCalculator(
         zonePermissionModification: CostModification? = null,
     ): TargetPricedCost {
         val modifiers = scanModifySpellCost(state, spellId)
+        if (deferMinimum == null && modifiers.any { it.second.modification is CostModification.MinimumMana }) {
+            var minimum = 0
+            return withDeclaredMana(declaredMana) { minimum = maxOf(minimum, it) }.priceByTargets(
+                state, cardDef, casterId, spellId, baseCost, requirements, withTable, fromZone, card, declaredCostSlot,
+                announcedX, castUsing, zonePermissionModification,
+            ).let { it.raisedBy(raiseTo(state, casterId, spellId, minimum, announcedX)) }
+        }
         val countsTargets = targetCountDirections(
             state, cardDef, casterId, modifiers, fromZone, spellManaValue(cardDef, announcedX),
         ).isNotEmpty()
@@ -1671,7 +1743,8 @@ class CostCalculator(
      * three discounts and no printed generic credits 3, so the affordable-X ceiling rises by 3.
      * Measured by pricing a probe X, which catches every reduction shape (overflowing coloured
      * reductions, mana-value floors) the way the cast itself prices it. Zero when the X must stay
-     * apart ("spend only black mana on X"), matching `CastCostTotaller`.
+     * apart ("spend only black mana on X"), matching `CastCostTotaller`, except for what a minimum
+     * on the total added.
      */
     fun minPossibleXCredit(
         state: GameState,
@@ -1681,7 +1754,11 @@ class CostCalculator(
         minCost: ManaCost,
     ): Int {
         val printed = cardDef.manaCost
-        if (!printed.hasX || !minCost.hasX || cardDef.script.xManaRestriction.isNotEmpty()) return 0
+        if (!printed.hasX || !minCost.hasX) return 0
+        // No reduction reaches an X that must stay apart, but it still counts toward a minimum.
+        if (cardDef.script.xManaRestriction.isNotEmpty()) {
+            return priceByTargets(state, cardDef, casterId, spellId, withTable = false).shortfall
+        }
         return xCredit(minCost) { x ->
             calculateMinPossibleCost(state, cardDef, casterId, spellId, printed.withXAs(x))
         }

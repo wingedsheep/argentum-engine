@@ -1,12 +1,9 @@
 package com.wingedsheep.mtg.sets.definitions.dst.cards
 
 import com.wingedsheep.sdk.dsl.Conditions
-import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
-import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val PulseOfTheFields = card("Pulse of the Fields") {
@@ -17,14 +14,9 @@ val PulseOfTheFields = card("Pulse of the Fields") {
         "owner's hand."
 
     spell {
-        val mine = DynamicAmounts.lifeTotal(Player.You)
         effect = Effects.GainLife(4) then
             Effects.If(
-                condition = Conditions.CompareAmounts(
-                    DynamicAmounts.greatestAmongPlayers(mine, Player.EachOpponent),
-                    ComparisonOperator.GT,
-                    mine
-                ),
+                condition = Conditions.LessLifeThanOpponent,
                 then = Effects.ReturnToHand(EffectTarget.Self)
             )
     }

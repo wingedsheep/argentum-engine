@@ -1095,6 +1095,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       'Every game opens on your seven-card hand with Keep Hand and Mulligan. Mulligans are London-style: you always draw seven, and after keeping you choose which cards go to the bottom.',
     body: [
       { kind: 'p', text: 'The badge says whether you are on the play or on the draw. After a mulligan the screen tells you how many cards you will bottom; once you keep, click that many cards and press Confirm. View Battlefield hides the screen so you can look at the table first.' },
+      { kind: 'p', text: 'With a card like Serum Powder in hand you also get “Exile hand and redraw”: your whole hand is exiled and you draw that many cards, and it doesn’t count as a mulligan. If you have already taken a mulligan, you put cards on the bottom before that choice instead of after keeping, so you redraw only as many cards as you had left.' },
       { kind: 'p', text: 'In a bracket the round number and both players’ records are shown above your hand. While your opponent decides, you see “Waiting for your opponent”.' },
     ],
     related: ['game-table', 'pass-button', 'subgames'],

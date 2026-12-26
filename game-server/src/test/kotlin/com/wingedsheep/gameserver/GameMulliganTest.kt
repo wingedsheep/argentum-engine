@@ -40,6 +40,7 @@ class GameMulliganTest : GameServerTestBase() {
                 }
                 val choose = client.messages.filterIsInstance<ServerMessage.ChooseBottomCards>().last()
                 choose.cardsToPutOnBottom shouldBe 1
+                choose.beforeKeeping shouldBe true
                 client.send(ClientMessage.ChooseBottomCards(choose.hand.take(1)))
                 eventually(5.seconds) {
                     client.latestMulliganDecision()!!.hand shouldHaveSize 6
@@ -121,6 +122,21 @@ class GameMulliganTest : GameServerTestBase() {
                 val chooseMsg = client.messages.filterIsInstance<ServerMessage.ChooseBottomCards>().last()
                 chooseMsg.hand shouldHaveSize 7
                 chooseMsg.cardsToPutOnBottom shouldBe 1
+                chooseMsg.beforeKeeping shouldBe false
+
+                // A reconnect asks again with the same cards, and the answer still counts.
+                val token = client.messages.filterIsInstance<ServerMessage.Connected>().first().token
+                client.close()
+                val returned = createClient()
+                returned.connect()
+                returned.send(ClientMessage.Connect("Alice", token))
+                eventually(5.seconds) {
+                    returned.latestChooseBottomCards() shouldBe chooseMsg
+                }
+                returned.send(ClientMessage.ChooseBottomCards(chooseMsg.hand.take(1)))
+                eventually(5.seconds) {
+                    returned.messages.filterIsInstance<ServerMessage.MulliganComplete>().single().finalHandSize shouldBe 6
+                }
             }
 
             test("cannot submit game action during mulligan phase") {

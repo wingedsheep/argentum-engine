@@ -227,6 +227,12 @@ function ChooseBottomCards({ state, responsive, onMinimize }: { state: MulliganS
         {state.cardsToPutOnBottom > 1 ? 's' : ''} for Bottom
       </h2>
 
+      {state.beforeKeeping && (
+        <p className={styles.subtitle}>
+          A card in your hand can be used before you decide, so put these back first. You'll then keep, redraw or mulligan.
+        </p>
+      )}
+
       <p className={styles.subtitle}>
         Selected: {state.selectedCards.length} / {state.cardsToPutOnBottom}
       </p>

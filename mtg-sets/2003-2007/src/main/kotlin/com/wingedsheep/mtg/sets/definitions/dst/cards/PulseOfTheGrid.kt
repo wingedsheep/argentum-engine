@@ -1,12 +1,9 @@
 package com.wingedsheep.mtg.sets.definitions.dst.cards
 
 import com.wingedsheep.sdk.dsl.Conditions
-import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
-import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val PulseOfTheGrid = card("Pulse of the Grid") {
@@ -17,14 +14,9 @@ val PulseOfTheGrid = card("Pulse of the Grid") {
         "Pulse of the Grid to its owner's hand."
 
     spell {
-        val mine = DynamicAmounts.cardsInYourHand()
         effect = Effects.DrawCards(2) then Effects.Discard(1) then
             Effects.If(
-                condition = Conditions.CompareAmounts(
-                    DynamicAmounts.greatestAmongPlayers(mine, Player.EachOpponent),
-                    ComparisonOperator.GT,
-                    mine
-                ),
+                condition = Conditions.OpponentHasMoreCardsInHand,
                 then = Effects.ReturnToHand(EffectTarget.Self)
             )
     }

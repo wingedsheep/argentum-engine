@@ -962,7 +962,8 @@ class GameSession(
         return toSeat(playerId, ServerMessage.ChooseBottomCards(
             hand = hand,
             cardsToPutOnBottom = count,
-            cards = mulliganCardInfo(state, hand)
+            cards = mulliganCardInfo(state, hand),
+            beforeKeeping = state != null && MulliganHandler.needsEarlyBottom(state, playerId)
         ), ServerMessage.ChooseBottomCards.serializer())
     }
 

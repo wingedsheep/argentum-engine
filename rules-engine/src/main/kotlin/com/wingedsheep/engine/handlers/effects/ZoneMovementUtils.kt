@@ -429,10 +429,12 @@ object ZoneMovementUtils {
             val floatingEffect = unpinIdentityTests(original, entityId)
             val modification = floatingEffect.effect.modification
             // The named attacker is a permanent reference too: a returned card is a new object.
-            if (modification is SerializableModification.MustBlockSpecificAttacker &&
-                modification.attackerId == entityId) {
-                return@mapNotNull null
+            val namedAttacker = when (modification) {
+                is SerializableModification.MustBlockSpecificAttacker -> modification.attackerId
+                is SerializableModification.CantBlockSpecificAttacker -> modification.attackerId
+                else -> null
             }
+            if (namedAttacker == entityId) return@mapNotNull null
             // A group's pinned "other than that creature" names that object only: returned, it is a
             // new object the group covers again (Mark for Death's target blinked back can't block).
             val group = floatingEffect.effect.dynamicGroupFilter

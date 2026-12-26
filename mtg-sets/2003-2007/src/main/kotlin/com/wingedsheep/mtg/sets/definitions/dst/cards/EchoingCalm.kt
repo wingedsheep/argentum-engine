@@ -15,11 +15,10 @@ val EchoingCalm = card("Echoing Calm") {
 
     spell {
         val t = target(TargetFilter.Enchantment)
-        effect = Effects.Pipeline {
-            // The original target is included even if it has no name.
-            val original = GameObjectFilter.Enchantment.withStatePredicate(StatePredicate.IsEntity(t))
-            destroy(gather(GameObjectFilter.Enchantment.sharingNameWith(t) or original))
-        }
+        // A nameless target is affected itself but shares no name.
+        val affected = GameObjectFilter.Enchantment.sharingNameWith(t) or
+            GameObjectFilter.Enchantment.withStatePredicate(StatePredicate.IsEntity(t))
+        effect = Effects.DestroyAll(affected)
     }
 
     metadata {

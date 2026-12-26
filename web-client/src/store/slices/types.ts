@@ -78,6 +78,8 @@ export interface MulliganState {
   mulliganCount: number
   canExileAndRedraw?: boolean
   cardsToPutOnBottom: number
+  /** Bottoming comes first; keep or mulligan is asked afterwards. */
+  beforeKeeping?: boolean
   selectedCards: readonly EntityId[]
   cards: Record<EntityId, MulliganCardInfo>
   isOnThePlay: boolean

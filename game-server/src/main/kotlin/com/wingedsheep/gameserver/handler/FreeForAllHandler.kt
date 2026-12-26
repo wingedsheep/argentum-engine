@@ -391,9 +391,7 @@ class FreeForAllHandler(
             gameSession.associatePlayer(playerSession)
             when {
                 gameSession.isAwaitingBottomCards(identity.playerId) -> {
-                    val hand = gameSession.getHand(identity.playerId)
-                    val cardsToBottom = gameSession.getCardsToBottom(identity.playerId)
-                    ctx.sender.send(session, ServerMessage.ChooseBottomCards(hand, cardsToBottom))
+                    gameSession.getChooseBottomCardsMessage(identity.playerId)?.let { ctx.sender.send(session, it) }
                 }
                 gameSession.isMulliganPhase && !gameSession.hasMulliganComplete(identity.playerId) -> {
                     ctx.sender.send(session, gameSession.getMulliganDecision(identity.playerId))

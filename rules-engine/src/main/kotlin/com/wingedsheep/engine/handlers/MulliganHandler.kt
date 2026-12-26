@@ -477,7 +477,7 @@ class MulliganHandler(
         // distinction is observable (CR 103.5b), so complete the previous mulligan first.
         fun needsEarlyBottom(state: GameState, playerId: EntityId): Boolean =
             state.getEntity(playerId)?.get<MulliganStateComponent>()?.let {
-                it.canMulligan && it.cardsToBottom > 0 && hasRedrawCard(state, playerId)
+                !it.hasKept && it.canMulligan && it.cardsToBottom > 0 && hasRedrawCard(state, playerId)
             } == true
 
         fun canExileAndRedraw(state: GameState, playerId: EntityId): Boolean =

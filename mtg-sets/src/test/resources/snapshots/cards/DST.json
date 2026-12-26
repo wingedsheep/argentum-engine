@@ -3188,11 +3188,11 @@
                             }
                         }
                     },
-                    "storeAs": "gathered0"
+                    "storeAs": "destroyAll_gathered"
                 },
                 {
                     "type": "MoveCollection",
-                    "from": "gathered0",
+                    "from": "destroyAll_gathered",
                     "destination": {
                         "type": "ToZone",
                         "zone": "Graveyard"
@@ -6595,17 +6595,17 @@
                         "condition": {
                             "type": "Compare",
                             "left": {
+                                "type": "LifeTotal",
+                                "player": "You"
+                            },
+                            "operator": "LT",
+                            "right": {
                                 "type": "GreatestAmongPlayers",
                                 "players": "EachOpponent",
                                 "inner": {
                                     "type": "LifeTotal",
                                     "player": "You"
                                 }
-                            },
-                            "operator": "GT",
-                            "right": {
-                                "type": "LifeTotal",
-                                "player": "You"
                             }
                         }
                     },
@@ -8606,7 +8606,8 @@
                                 "linkToSource": true
                             }
                         ]
-                    }
+                    },
+                    "descriptionOverride": "You may exile an instant card from your hand."
                 }
             },
             {
@@ -8637,15 +8638,12 @@
                                 "storeAs": "copies1"
                             },
                             {
-                                "type": "Gated",
-                                "gate": "Gate.MayDecide",
-                                "then": {
-                                    "type": "CastFromCollectionWithoutPayingCost",
-                                    "from": "copies1"
-                                }
+                                "type": "CastFromCollectionWithoutPayingCost",
+                                "from": "copies1"
                             }
                         ]
-                    }
+                    },
+                    "descriptionOverride": "You may copy the exiled card and cast the copy without paying its mana cost."
                 }
             }
         ],

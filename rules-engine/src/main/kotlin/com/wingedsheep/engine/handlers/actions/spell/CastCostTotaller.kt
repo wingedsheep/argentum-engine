@@ -217,13 +217,8 @@ internal class CastCostTotaller(
         }
         // Minimum mana is locked in before any costs are paid, including tapping or
         // sacrificing the permanent that sets the minimum.
-        val lifePips = when (val payment = action.paymentStrategy) {
-            is com.wingedsheep.engine.core.PaymentStrategy.Explicit -> payment.phyrexianLifePayments.size
-            is com.wingedsheep.engine.core.PaymentStrategy.AutoPay -> null
-            is com.wingedsheep.engine.core.PaymentStrategy.FromPool -> 0
-        }
         return costCalculator.applyMinimum(state, action.playerId, action.cardId, effectiveCost, minimumMana,
-            action.xValue, lifePips)
+            action.xValue, action.paymentStrategy)
     }
 
     /**

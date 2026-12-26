@@ -28,7 +28,8 @@ val Spellbinder = card("Spellbinder") {
                 prompt = "Choose an instant card to exile",
                 revealHand = false,
                 linkToSource = true
-            )
+            ),
+            descriptionOverride = "You may exile an instant card from your hand."
         )
     }
 
@@ -38,8 +39,9 @@ val Spellbinder = card("Spellbinder") {
             Effects.Pipeline {
                 val imprinted = gather(CardSource.FromLinkedExile())
                 val copies = copyCards(imprinted)
-                run(Effects.May(Effects.CastFromCollectionWithoutPayingCost(copies)))
-            }
+                run(Effects.CastFromCollectionWithoutPayingCost(copies))
+            },
+            descriptionOverride = "You may copy the exiled card and cast the copy without paying its mana cost."
         )
     }
 

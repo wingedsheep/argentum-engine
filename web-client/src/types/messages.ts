@@ -1641,6 +1641,8 @@ export interface ChooseBottomCardsMessage {
   readonly cards?: Record<EntityId, MulliganCardInfo>
   readonly hand: readonly EntityId[]
   readonly cardsToPutOnBottom: number
+  /** The player hasn't kept yet: a mulligan decision about the smaller hand follows. */
+  readonly beforeKeeping?: boolean
 }
 
 /**

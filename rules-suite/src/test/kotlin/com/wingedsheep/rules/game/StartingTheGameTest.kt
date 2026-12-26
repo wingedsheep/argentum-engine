@@ -41,7 +41,7 @@ class StartingTheGameTest : RulesTest({
             you.hand.size shouldBe 5
             you.library.takeLast(2).toSet() shouldBe setOf(first, second)
         }
-        rule("103.5", "an optional exile and redraw neither shuffles nor changes the mulligan count", openingHands = true) {
+        rule("103.5b", "an optional exile and redraw neither shuffles nor changes the mulligan count", openingHands = true) {
             fun redraw() = submit(TakeMulligan(you.id, exileAndRedraw = true))
             illegal { redraw() }
             mulligans(you)
