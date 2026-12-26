@@ -3,6 +3,8 @@ package com.wingedsheep.engine.legalactions.enumerators
 import com.wingedsheep.engine.handlers.actions.ability.extractPutOnLibraryCost
 import com.wingedsheep.engine.mechanics.cost.PutOnLibraryCost
 import com.wingedsheep.engine.mechanics.cost.SacrificeCostAssignment
+import com.wingedsheep.engine.mechanics.cost.SameNameDiscardCost
+import com.wingedsheep.engine.legality.LegalityKernel
 import com.wingedsheep.engine.state.LifePaymentPurpose
 
 import com.wingedsheep.engine.legalactions.surfacedRequirements
@@ -17,6 +19,7 @@ import com.wingedsheep.engine.legalactions.utils.AbilityCostReduction
 import com.wingedsheep.engine.legalactions.utils.TargetEnumerationUtils
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
+import com.wingedsheep.engine.state.components.stack.isFaceDownObject
 import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
@@ -28,7 +31,9 @@ import com.wingedsheep.sdk.scripting.TimingRule
 
 /**
  * Enumerates activated abilities on cards in a non-battlefield [zone] the player owns —
- * one instance per zone (registered for [Zone.GRAVEYARD], [Zone.HAND], [Zone.COMMAND] and [Zone.EXILE]).
+ * one instance per zone (registered for [Zone.GRAVEYARD], [Zone.HAND], [Zone.COMMAND], [Zone.EXILE]
+ * and [Zone.STACK]). A spell has a controller, so on the stack it is the spell's controller who may
+ * activate, or anyone when the ability says "any player may" (CR 602.2).
  *
  * The abilities surfaced are those whose `activateFromZone` matches this enumerator's [zone]:
  * - **Graveyard** — Undead Gladiator ({1}{B}, Discard a card: Return this from your graveyard…),
@@ -43,6 +48,9 @@ import com.wingedsheep.sdk.scripting.TimingRule
  *   (Q, Stacking the Deck's "Exile a card from your hand: Create a copy of this card. You may cast
  *   the copy. Activate only if this card is exiled."). The grant ends as the card leaves exile
  *   (CR 400.7). A card exiled face down has no printed abilities (CR 406.3a).
+ * - **Stack** — Lightning Storm's "Any player may activate this ability but only if this is on the
+ *   stack". Offered with [LegalAction.holdPriority] while its spell is on top: once everyone
+ *   passes, the spell resolves and the chance is gone, so its caster is not auto-passed.
  *
  * Handles cost checking for Mana, Discard, DiscardSelf, ExileSelf, Blight, Sacrifice (one or several
  * atoms, jointly — [SacrificeCostAssignment]), and Composite (with
@@ -67,7 +75,7 @@ class ZoneActivatedAbilityEnumerator(
         val state = context.state
         val playerId = context.playerId
 
-        val zoneCards = state.getZone(playerId, zone)
+        val zoneCards = if (zone == Zone.STACK) state.stack.filter(state::isSpellOnStack) else state.getZone(playerId, zone)
         if (zoneCards.isEmpty()) return emptyList()
         val hasStaticGrants = context.castPermissionUtils.hasStaticActivatedAbilityGrantsInZone(state, zone)
         for (entityId in zoneCards) {
@@ -108,7 +116,9 @@ class ZoneActivatedAbilityEnumerator(
                 .filter { it.activateFromZone == zone } else emptyList()
             val zoneAbilities = (printedZoneAbilities + grantedZoneAbilities + staticZoneAbilities)
                 .distinctBy { it.id }
+                .filter { zone != Zone.STACK || LegalityKernel.mayActivateOnStack(container, it, playerId) }
             if (zoneAbilities.isEmpty()) continue
+            val holdsPriority = zone == Zone.STACK && entityId == state.stack.last()
 
             for (ability in zoneAbilities) {
                 if (manaOnly && !ability.isManaAbility) continue
@@ -170,8 +180,19 @@ class ZoneActivatedAbilityEnumerator(
                 val displayDescription = AbilityCostReduction.describe(ability, effectiveCost)
 
                 var costCanBePaid = true
-                val handCards = state.getZone(playerId, Zone.HAND)
-                var hasDiscardCost = false
+                var discardCost: CostAtom.Discard? = null
+                var discardTargets: List<EntityId> = emptyList()
+                fun canDiscard(atom: CostAtom.Discard): Boolean {
+                    val candidates = SameNameDiscardCost.eligible(
+                        state, atom, context.costUtils.findDiscardTargets(state, playerId, atom.filter, entityId)
+                    )
+                    // A random discard is made as the cost is paid; there is nothing to choose.
+                    if (!atom.random) {
+                        discardCost = atom
+                        discardTargets = candidates
+                    }
+                    return candidates.size >= atom.count
+                }
                 var blightCost: AbilityCost.Blight? = null
                 var blightCreatures: List<EntityId> = emptyList()
 
@@ -199,10 +220,7 @@ class ZoneActivatedAbilityEnumerator(
                         is CostAtom.Mana -> {
                             if (!context.manaSolver.canPay(state, playerId, atom.cost, precomputedSources = context.availableManaSources, spellContext = abilityContext)) costCanBePaid = false
                         }
-                        is CostAtom.Discard -> {
-                            hasDiscardCost = true
-                            if (handCards.isEmpty()) costCanBePaid = false
-                        }
+                        is CostAtom.Discard -> if (!canDiscard(atom)) costCanBePaid = false
                         is CostAtom.ExileFrom -> if (!canExile(context, playerId, entityId, atom)) costCanBePaid = false
                         // Other atoms — engine validates at payment.
                         else -> {}
@@ -226,11 +244,8 @@ class ZoneActivatedAbilityEnumerator(
                                             costCanBePaid = false; break
                                         }
                                     }
-                                    is CostAtom.Discard -> {
-                                        hasDiscardCost = true
-                                        if (handCards.isEmpty()) {
-                                            costCanBePaid = false; break
-                                        }
+                                    is CostAtom.Discard -> if (!canDiscard(atom)) {
+                                        costCanBePaid = false; break
                                     }
                                     is CostAtom.ReturnToHand -> {
                                         val targets = context.costUtils.findAbilityBounceTargets(state, playerId, atom.filter, atom.youControl, entityId)
@@ -287,14 +302,18 @@ class ZoneActivatedAbilityEnumerator(
                         validBlightTargets = blightCreatures,
                         blightAmount = blightCost.amount
                     )
-                } else if (hasDiscardCost) {
-                    AdditionalCostData(
-                        description = "Discard a card",
-                        costType = "DiscardCard",
-                        validDiscardTargets = handCards,
-                        discardCount = 1
+                } else discardCost?.let { discard ->
+                    SameNameDiscardCost.withNameGroups(
+                        state,
+                        AdditionalCostData(
+                            description = discard.description.replaceFirstChar { it.uppercase() },
+                            costType = "DiscardCard",
+                            validDiscardTargets = discardTargets,
+                            discardCount = discard.count,
+                            discardSameName = discard.sameName,
+                        )
                     )
-                } else null
+                }
 
                 // Calculate X cost info
                 val abilityManaCost = when (val c = effectiveCost) {
@@ -342,7 +361,8 @@ class ZoneActivatedAbilityEnumerator(
                                 autoTapPreview = abilityAutoTapPreview,
                                 manaCostString = zoneManaCostString,
                                 isManaAbility = ability.isManaAbility,
-                                sourceZone = zone.name
+                                sourceZone = zone.name,
+                                holdPriority = holdsPriority
                             )
                         )
                     } else {
@@ -368,7 +388,8 @@ class ZoneActivatedAbilityEnumerator(
                                 autoTapPreview = abilityAutoTapPreview,
                                 manaCostString = zoneManaCostString,
                                 isManaAbility = ability.isManaAbility,
-                                sourceZone = zone.name
+                                sourceZone = zone.name,
+                                holdPriority = holdsPriority
                             )
                         )
                     }
@@ -384,7 +405,8 @@ class ZoneActivatedAbilityEnumerator(
                             autoTapPreview = abilityAutoTapPreview,
                             manaCostString = zoneManaCostString,
                             isManaAbility = ability.isManaAbility,
-                            sourceZone = zone.name
+                            sourceZone = zone.name,
+                            holdPriority = holdsPriority
                         )
                     )
                 }
@@ -396,6 +418,8 @@ class ZoneActivatedAbilityEnumerator(
 
     private fun hasNoPrintedAbilities(state: com.wingedsheep.engine.state.GameState, entityId: EntityId): Boolean =
         (zone == Zone.EXILE && com.wingedsheep.engine.state.isFaceDownInExile(state, entityId)) ||
+            // A spell cast face down has only its face-down characteristics (CR 708.4).
+            (zone == Zone.STACK && state.getEntity(entityId)?.isFaceDownObject == true) ||
             // "Cards in graveyards lose all abilities" (Yixlid Jailer).
             state.projectedState.hasLostAbilitiesInGraveyard(entityId)
 

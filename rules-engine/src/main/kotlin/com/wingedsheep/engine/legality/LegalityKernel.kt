@@ -6,6 +6,7 @@ import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.actions.spell.CastZoneResolver
 import com.wingedsheep.engine.mechanics.OnceOnlyActivationAllowance
 import com.wingedsheep.engine.registry.CardRegistry
+import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.AbilityActivatedThisTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.ExileEntryTurnComponent
@@ -15,6 +16,7 @@ import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComp
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
+import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.sdk.model.CardScript
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ActivatedAbility
@@ -322,6 +324,13 @@ class LegalityKernel(
          */
         fun anyPlayerMay(ability: ActivatedAbility): Boolean =
             ability.restrictionLeaves().any { it is ActivationRestriction.AnyPlayerMay }
+
+        /**
+         * Whether [playerId] is a player who may activate [ability] of the spell [spell] while it is on
+         * the stack: the spell's controller, or anyone when the ability says so (CR 602.2).
+         */
+        fun mayActivateOnStack(spell: ComponentContainer, ability: ActivatedAbility, playerId: EntityId): Boolean =
+            spell.get<SpellOnStackComponent>()?.let { it.casterId == playerId || anyPlayerMay(ability) } == true
 
         /** Whether activating [ability] must be tallied on the source's per-turn tracker. */
         fun tracksActivationsPerTurn(ability: ActivatedAbility): Boolean =

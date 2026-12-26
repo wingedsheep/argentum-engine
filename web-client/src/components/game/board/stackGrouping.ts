@@ -35,6 +35,7 @@ export function stackGroupKey(card: ClientCard): string {
     card.sourceZone ?? '',
     (card.chosenModeDescriptions ?? []).join('|'),
     card.chosenCreatureType ?? '',
+    JSON.stringify(card.counters ?? {}),
   ].join('§')
 }
 

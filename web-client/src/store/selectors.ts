@@ -650,6 +650,14 @@ export function useHasLegalActions(cardId: EntityId | null): boolean {
 }
 
 /**
+ * Every object {@link useHasLegalActions} is true for, for a list that draws many of them at once
+ * (the stack). The set is rebuilt only when `legalActions` is replaced.
+ */
+export function useHighlightableIds(): ReadonlySet<EntityId> {
+  return useGameStore((state) => getLegalActionsIndex(state.legalActions).highlightable)
+}
+
+/**
  * Cards outside the game (the viewer's sideboard) the server currently offers to play — "You may
  * play a card you own from outside the game this turn" (Wish). Read off the legal actions'
  * `sourceZone`, so the client never decides playability. Joined into a sorted string so Zustand's

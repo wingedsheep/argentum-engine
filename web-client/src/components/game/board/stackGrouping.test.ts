@@ -28,6 +28,11 @@ describe('stackGroupKey', () => {
     expect(groups).toHaveLength(2)
   })
 
+  it('distinguishes spells with different counters on them', () => {
+    expect(stackGroupKey(card({ id: '1', counters: { CHARGE: 2 } })))
+      .not.toBe(stackGroupKey(card({ id: '2', counters: {} })))
+  })
+
   it('distinguishes different controllers', () => {
     expect(stackGroupKey(card({ id: '1', controllerId: 'p1' })))
       .not.toBe(stackGroupKey(card({ id: '2', controllerId: 'p2' })))

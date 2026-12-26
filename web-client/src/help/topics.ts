@@ -1124,7 +1124,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         'Day / Night — a ☀ or ☾ badge beside it once a day/night card has started the cycle.',
         'Command — the command zone, holding your commander; its cost badge already includes commander tax. A dungeon you are venturing through shows there too.',
         'Deck, Graveyard and Exile piles, plus Plotted, Suspended and similar piles when a card uses one.',
-        'Stack (N) — what is waiting to resolve, newest on top. Identical items can be collapsed.',
+        'Stack (N) — what is waiting to resolve, newest on top. Identical items can be collapsed. A spell that glows has an ability you can use while it waits: click it.',
         'An eye badge, top left, counts spectators; hover it for their names.',
       ] },
       { kind: 'p', text: 'Opponent decisions are shown as they happen — “<name> is choosing…”, with the card that asked.' },

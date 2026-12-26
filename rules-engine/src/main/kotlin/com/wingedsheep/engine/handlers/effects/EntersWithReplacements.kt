@@ -446,12 +446,15 @@ object EntersWithReplacements {
      * additional +1/+1 counter on it" (Runadi, Behemoth Caller; Jade Orb of Dragonkind) — aren't
      * placed on the stack object. They're owed to the permanent the spell becomes and placed as it
      * enters (CR 122.6), which is when counter-placement replacements such as Hardened Scales see
-     * them. Returns the updated state, or null when [entityId] isn't a spell on the stack. Nothing
-     * is announced now; the entry placement emits the [CountersAddedEvent].
+     * them. Returns the updated state, or null when [entityId] isn't a permanent spell on the stack:
+     * an instant or sorcery has the counters itself (Lightning Storm). Nothing is announced now; the
+     * entry placement emits the [CountersAddedEvent].
      */
     fun oweToSpell(state: GameState, entityId: EntityId, counterType: CounterType, count: Int): GameState? {
         if (entityId !in state.stack) return null
-        val spell = state.getEntity(entityId)?.get<SpellOnStackComponent>() ?: return null
+        val container = state.getEntity(entityId) ?: return null
+        val spell = container.get<SpellOnStackComponent>() ?: return null
+        if (container.get<CardComponent>()?.isPermanent != true && !spell.castFaceDown) return null
         if (count <= 0) return state
         return state.updateEntity(entityId) { c ->
             c.with(spell.copy(additionalEntryCounters = spell.additionalEntryCounters + AdditionalEntryCounters(counterType, count)))

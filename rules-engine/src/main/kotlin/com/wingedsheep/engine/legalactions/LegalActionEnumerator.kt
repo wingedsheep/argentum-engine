@@ -69,6 +69,7 @@ class LegalActionEnumerator(
         ZoneActivatedAbilityEnumerator(Zone.HAND, predicateEvaluator = predicateEvaluator),
         ZoneActivatedAbilityEnumerator(Zone.COMMAND, predicateEvaluator = predicateEvaluator),
         ZoneActivatedAbilityEnumerator(Zone.EXILE, predicateEvaluator = predicateEvaluator),
+        ZoneActivatedAbilityEnumerator(Zone.STACK, predicateEvaluator = predicateEvaluator),
     )
 
     /**
