@@ -92,6 +92,26 @@ class TriggeredAbilitiesTest : RulesTest({
             you.does(gainLife())
             you.counters(CounterType.ENERGY) shouldBe 4
         }
+        fact("a state trigger tracks each qualifying permanent separately until its trigger resolves") {
+            val first = you.controls(bear).withCounters(CounterType.FUSE, 4)
+            val second = opponent.controls(bear).withCounters(CounterType.FUSE, 5)
+            val third = you.controls(bear).withCounters(CounterType.FUSE, 3)
+            you.controls(enchantment {
+                stateTriggeredAbility {
+                    condition = Conditions.EntityMatches(
+                        EffectTarget.TriggeringEntity, Filter.Creature.withCounter(CounterType.FUSE, atLeast = 4)
+                    )
+                    effect = Effects.RemoveAllCountersOfType(CounterType.FUSE, EffectTarget.TriggeringEntity) then
+                        Effects.GainLife(1, EffectTarget.ControllerOfTriggeringEntity)
+                }
+            })
+            you.resolves(spell(Effects.Nothing))
+            first.counters(CounterType.FUSE) shouldBe 0
+            second.counters(CounterType.FUSE) shouldBe 0
+            third.counters(CounterType.FUSE) shouldBe 3
+            you.life shouldBe 21
+            opponent.life shouldBe 21
+        }
         rule("603.8", "again after each time it resolves, for as long as its state is still true, but one at a time") {
             you.controls(enchantment { stateTriggeredAbility { condition = Conditions.LifeAtMost(22); effect = gainLife() } })
             you.casts(spell(Effects.Nothing))
