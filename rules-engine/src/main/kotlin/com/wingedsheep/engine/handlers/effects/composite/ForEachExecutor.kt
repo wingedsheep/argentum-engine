@@ -469,6 +469,7 @@ class ForEachExecutor(
             // in APNAP order and skipping anyone who has left the game. A missing collection is
             // nobody, not everybody.
             is Player.InCollection -> TargetResolutionUtils.playersInCollection(state, context, player.collection)
+            Player.TargetedByLinkedAbility -> com.wingedsheep.engine.state.LinkedTargetPlayers.of(state, context)
             Player.EachTargetedPlayer -> context.targets
                 .filterIsInstance<com.wingedsheep.engine.state.components.stack.ChosenTarget.Player>()
                 .map { it.playerId }

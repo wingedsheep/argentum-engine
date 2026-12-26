@@ -14,7 +14,25 @@ import kotlinx.serialization.Serializable
 @JvmInline
 @Serializable
 value class AbilityId(val value: String) {
+
+    /**
+     * An id of its own for one instance of this ability — a copy with exceptions, a grant that
+     * counts separately — that still says where the ability was printed ([printedOn]).
+     */
+    fun qualifiedBy(qualifier: String): AbilityId = AbilityId("$qualifier$QUALIFIER_END$value")
+
+    /**
+     * The card whose text this ability was minted from (see [next]), or null for a named id. Two
+     * abilities can be linked only when they were printed on one object or granted by one effect
+     * (CR 607.1, 607.5), and either way they share this.
+     */
+    val printedOn: String?
+        get() = value.substringAfterLast(QUALIFIER_END).substringBeforeLast(':', "").ifEmpty { null }
+
     companion object {
+        /** Ends a [qualifiedBy] prefix; no card name contains it. */
+        private const val QUALIFIER_END = '|'
+
         /**
          * The next id of the card being built — see [AbilityIdScope]. Fails outside a scope: an
          * ability built with no card around it (an engine-synthesized trigger, a test fixture)

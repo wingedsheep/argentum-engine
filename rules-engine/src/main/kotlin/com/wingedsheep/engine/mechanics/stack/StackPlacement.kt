@@ -6,6 +6,7 @@ import com.wingedsheep.engine.mechanics.ManaValues
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.LinkedTargetPlayers
 import com.wingedsheep.engine.state.components.battlefield.TargetedByControllerThisTurnComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.CopyOfComponent
@@ -49,7 +50,7 @@ internal object StackPlacement {
         }
 
         var newState = stateWithId.withEntity(abilityId, container)
-        newState = newState.pushToStack(abilityId)
+        newState = LinkedTargetPlayers.record(newState.pushToStack(abilityId), abilityId)
             .copy(priorityPassedBy = emptySet())
 
         // A face-down permanent can put the ward its face-down mode grants (CR 702.168a disguise /
