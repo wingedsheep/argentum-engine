@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 val Omnibian = card("Omnibian") {
@@ -17,12 +18,8 @@ val Omnibian = card("Omnibian") {
     activatedAbility {
         cost = Costs.Tap
         val t = target(TargetFilter.Creature)
-        effect = Effects.BecomeCreature(
-            target = t,
-            power = 3,
-            toughness = 3,
-            creatureTypes = setOf("Frog")
-        )
+        effect = Effects.SetCreatureSubtypes(setOf("Frog"), t, Duration.EndOfTurn) then
+            Effects.SetBasePowerAndToughness(3, 3, t, Duration.EndOfTurn)
     }
 
     metadata {

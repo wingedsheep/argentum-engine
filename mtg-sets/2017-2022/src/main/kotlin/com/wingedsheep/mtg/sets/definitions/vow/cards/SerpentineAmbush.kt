@@ -13,9 +13,11 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  *
  * Until end of turn, target creature becomes a blue Serpent with base power and toughness 5/5.
  *
- * A plain animate: [Effects.BecomeCreature] sets base power/toughness to 5/5 (Layer 7b
- * SET_VALUES), *replaces* the creature subtypes with Serpent (Layer 4) and *replaces* the colors
- * with blue (Layer 5), all for [Duration.EndOfTurn]. Replacement rather than addition is what the
+ * [Effects.SetCreatureSubtypes] *replaces* the creature subtypes with Serpent (Layer 4),
+ * [Effects.ChangeColor] *replaces* the colors with blue (Layer 5) and
+ * [Effects.SetBasePowerAndToughness] sets the base to 5/5 (Layer 7b), all for
+ * [Duration.EndOfTurn]. Card types don't change, so this isn't [Effects.BecomeCreature], which
+ * would keep the target a creature after its own animation ended. Replacement rather than addition is what the
  * printed wording asks for — "becomes a blue Serpent", with no "in addition to its other types"
  * rider, so the target stops being e.g. a white Human Soldier for the turn (contrast Relic's Roar,
  * whose additive wording needs a separate `AddSubtype`).
@@ -31,14 +33,9 @@ val SerpentineAmbush = card("Serpentine Ambush") {
 
     spell {
         val creature = target(TargetFilter.Creature)
-        effect = Effects.BecomeCreature(
-            target = creature,
-            power = 5,
-            toughness = 5,
-            creatureTypes = setOf("Serpent"),
-            colors = setOf(Color.BLUE.name),
-            duration = Duration.EndOfTurn,
-        )
+        effect = Effects.SetCreatureSubtypes(setOf("Serpent"), creature, Duration.EndOfTurn) then
+            Effects.ChangeColor(creature, setOf(Color.BLUE), Duration.EndOfTurn) then
+            Effects.SetBasePowerAndToughness(5, 5, creature, Duration.EndOfTurn)
     }
 
     metadata {

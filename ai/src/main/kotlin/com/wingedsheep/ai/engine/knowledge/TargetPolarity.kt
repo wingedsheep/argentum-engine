@@ -1346,9 +1346,11 @@ object TargetPolarityAnalyzer {
                 perSlot[slot] += if (isOwnSide(requirements[slot])) TargetPolarity.BENEFICIAL else TargetPolarity.FLEXIBLE
             }
         }
+        // A creature type set beside the base ("becomes a Frog with base power and toughness 3/3" —
+        // Omnibian) changes no side, unless [TypeEvasion] already read it.
         for (slot in largeBaseSlots(leaves, requirements)) {
             val alone = perSlot[slot].isEmpty() &&
-                leaves.none { it !is SetBaseStatsEffect && touchesOtherwise(it, requirements[slot], slot, definitions, source) }
+                leaves.none { it !is SetBaseStatsEffect && it !is SetCreatureSubtypesEffect && touchesOtherwise(it, requirements[slot], slot, definitions, source) }
             if (alone) perSlot[slot] += TargetPolarity.FLEXIBLE
         }
         // "Target permanent becomes an artifact in addition to its other types until end of turn"

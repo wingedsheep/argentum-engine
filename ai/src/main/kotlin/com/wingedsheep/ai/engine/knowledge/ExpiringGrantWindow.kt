@@ -2293,6 +2293,13 @@ internal object ExpiringGrantWindow {
                 // strip, watching the same creature the body is set on.
                 leaf is SetCreatureSubtypesEffect && leaf.duration == Duration.EndOfTurn && leaf.target in neutralized ->
                     watchRiders += leaf.target
+                // "Target creature becomes a blue Serpent with base power and toughness 5/5 until end of
+                // turn" (Serpentine Ambush, Omnibian): the new type and colour are gone at cleanup with
+                // the base set beside them, and buy nothing it doesn't, so they ride on it.
+                leaf is SetCreatureSubtypesEffect && leaf.duration == Duration.EndOfTurn && setsBaseThisTurn(leaf.target, leaves) ->
+                    watchRiders += leaf.target
+                leaf is ChangeColorEffect && leaf.duration == Duration.EndOfTurn && setsBaseThisTurn(leaf.target, leaves) ->
+                    watchRiders += leaf.target
                 // "Until end of turn, this creature becomes an Angel, gets +3/+3, and gains flying and
                 // lifelink" (Paragon of the Amesha): the source's own new creature type is gone at
                 // cleanup with the pump and grants beside it, and buys nothing they don't — so it
@@ -2536,6 +2543,10 @@ internal object ExpiringGrantWindow {
             .map { if ((it.kind == PayoffKind.CREATURE || it.kind == PayoffKind.LURE) && it.target in untapped) it.copy(untaps = true) else it }
             .ifEmpty { null }
     }
+
+    /** Whether [leaves] also set [target]'s base power and toughness until end of turn. */
+    private fun setsBaseThisTurn(target: EffectTarget, leaves: List<Effect>): Boolean =
+        leaves.any { it is SetBaseStatsEffect && it.duration == Duration.EndOfTurn && it.target == target }
 
     /**
      * Whether **everything** [effect] does is gone at cleanup.
