@@ -1,1 +1,1 @@
-- When the AI builds a Commander or Brawl deck, a legendary Vehicle, or a legendary Spacecraft with power and toughness (Hearthhull, the Worldseed), can now be its commander.
+- #5418 When the AI builds a Commander or Brawl deck, a legendary Vehicle, or a legendary Spacecraft with power and toughness (Hearthhull, the Worldseed), can now be its commander.
