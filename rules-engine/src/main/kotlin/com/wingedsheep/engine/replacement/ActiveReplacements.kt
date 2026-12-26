@@ -1,11 +1,13 @@
 package com.wingedsheep.engine.replacement
 
+import com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.BattlefieldEntryTimestampComponent
 import com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ReplacementEffect
+import kotlinx.serialization.Serializable
 
 /**
  * A replacement effect that is currently in force, together with the player its
@@ -20,6 +22,7 @@ import com.wingedsheep.sdk.scripting.ReplacementEffect
  * @property granted True when this came from [GameState.grantedReplacementEffects] rather
  *   than a permanent's printed [ReplacementEffectSourceComponent]
  */
+@Serializable
 data class ActiveReplacement(
     val effect: ReplacementEffect,
     val controllerId: EntityId,
@@ -144,12 +147,13 @@ object ActiveReplacements {
      * simultaneously still applies to the rest of them, and never to a later event. The boundary
      * is any completed instruction, nested ones included: an executor that enters several objects
      * simultaneously must do so within one instruction (as the token and mass-return executors do),
-     * not through per-object nested instructions. Only the enters-with read path spends grants
+     * not through per-object nested instructions. The exception is a loop whose tokens are one creation
+     * event ([TokenEntryGroups]): nothing is purged until that event is over. Only the enters-with read path spends grants
      * today; a NextUse grant of another replacement kind is never spent and lasts the turn. Returns the
      * same instance when nothing is spent (the common case: this runs on every instruction).
      */
     fun purgeSpent(state: GameState): GameState {
-        if (state.grantedReplacementEffects.none { it.spent }) return state
+        if (state.grantedReplacementEffects.none { it.spent } || TokenEntryGroups.anyOpen(state)) return state
         return state.copy(grantedReplacementEffects = state.grantedReplacementEffects.filterNot { it.spent })
     }
 }

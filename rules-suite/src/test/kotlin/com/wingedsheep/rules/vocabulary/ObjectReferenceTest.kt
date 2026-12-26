@@ -11,6 +11,7 @@ import com.wingedsheep.sdk.scripting.conditions.*
 import com.wingedsheep.sdk.scripting.effects.*
 import com.wingedsheep.sdk.scripting.events.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
@@ -333,6 +334,219 @@ class ObjectReferenceTest : RulesTest({
             you.activates(you.tokens.single())
             resolve()
             burst.zone shouldBe Zone.BATTLEFIELD
+        }
+    }
+
+    section("The discarded card, when madness exiled it") {
+        val it = EffectTarget.TriggeringEntity
+        val returned = Effects.ReturnToHandFromGraveyard(it)
+        val card = instant("{5}", text = { madness("{R}") }) { effect = gainLife(3) }
+        fun watcher(effect: Effect, trigger: TriggerSpec = Triggers.you.discards()) =
+            enchantment { triggeredAbility { this.trigger = trigger; this.effect = effect } }
+
+        /** You discard [card], and the madness ability resolves before the discard ability, or after it. */
+        fun Game.discard(madnessFirst: Boolean = true) {
+            driver.replaceState(state.withManualTriggerOrdering(you.id, true))
+            you.casts(spell(Effects.Discard(1)))
+            resolveTop()
+            val asked = pending<OrderTriggersDecision>()
+            val (madness, discards) = asked.triggers.indices.partition { i -> "madness cost" in asked.triggers[i].text }
+            answer(TriggerOrderResponse(asked.id, if (madnessFirst) madness + discards else discards + madness))
+        }
+
+        rule("702.35c", "is found where it went when it wasn't cast, however often it moves after that") {
+            for (effect in listOf(returned, Effects.Exile(it, fromZone = Zone.GRAVEYARD) then Effects.ReturnToHand(it))) {
+                val watcher = you.controls(watcher(effect))
+                val mad = you.holds(card)
+                discard()
+                resolveTop()
+                no()
+                mad.zone shouldBe Zone.GRAVEYARD
+                resolve()
+                mad.zone shouldBe Zone.HAND
+                you.does(watcher) { Effects.Destroy(it) }
+                mad.putInto(Zone.LIBRARY)
+            }
+        }
+        rule("702.35c", "is found by a game saved at any point") {
+            you.controls(watcher(returned))
+            val mad = you.holds(card)
+            discard()
+            saveAndLoad()
+            resolveTop()
+            saveAndLoad()
+            no()
+            saveAndLoad()
+            resolve()
+            mad.zone shouldBe Zone.HAND
+        }
+        rule("702.35c", "isn't in the graveyard yet if the other ability resolves first") {
+            you.controls(watcher(returned))
+            val mad = you.holds(card)
+            discard(madnessFirst = false)
+            resolveTop()
+            mad.zone shouldBe Zone.EXILE
+            resolve()
+            no()
+            mad.zone shouldBe Zone.GRAVEYARD
+        }
+        rule("702.35c", "isn't found once it was cast") {
+            you.controls(watcher(returned))
+            val mad = you.holds(card)
+            discard()
+            you.addMana("{R}")
+            resolveTop()
+            yes()
+            resolve()
+            (you.life to mad.zone) shouldBe (23 to Zone.GRAVEYARD)
+        }
+        rule("400.7k", "is found by the ability, its own included, or the spell it was discarded to pay for") {
+            val discarded = Effects.ReturnToHand(EffectTarget.DiscardedAsCost())
+            val engine = you.controls(artifact { activatedAbility { cost = Costs.Discard(); effect = discarded } })
+            val ownCost = instant("{5}", text = {
+                madness("{R}")
+                activatedAbility { cost = Costs.DiscardSelf; activateFromZone = Zone.HAND; effect = Effects.ReturnToHandFromGraveyard(EffectTarget.Self) }
+            }) { effect = gainLife(3) }
+            for (paysFor in listOf<(Obj) -> Unit>(
+                { card -> you.activates(engine) { copy(costPayment = costs(discarding = listOf(card))) } },
+                { card -> you.activates(card, index = 0) },
+                { card -> you.casts(instant(text = { additionalCost(Costs.additional.DiscardCards(1)) }) { effect = discarded }) {
+                    copy(additionalCostPayment = costs(discarding = listOf(card)))
+                } },
+            )) {
+                val mad = you.holds(ownCost)
+                paysFor(mad)
+                resolveTop()
+                no()
+                mad.zone shouldBe Zone.GRAVEYARD
+                resolve()
+                mad.zone shouldBe Zone.HAND
+                mad.putInto(Zone.LIBRARY)
+            }
+        }
+        rule("400.7k", "isn't found, or a card you discarded, if something other than madness moved it") {
+            you.controls(watcher(returned))
+            val mad = you.holds(card)
+            discard()
+            you.casts(targeting(TargetFilter(Filter.Any, zone = Zone.EXILE)) { Effects.Move(it, Zone.GRAVEYARD) }, mad)
+            resolveTop()
+            mad.zone shouldBe Zone.GRAVEYARD
+            matching(StatePredicate.DiscardedThisTurn) shouldBe emptySet()
+            resolve()
+            mad.zone shouldBe Zone.GRAVEYARD
+        }
+        rule("400.7", "isn't the same card after it left the graveyard, even discarded again") {
+            val watcher = you.controls(watcher(returned))
+            val mad = you.holds(card)
+            discard()
+            resolveTop()
+            no()
+            matching(StatePredicate.DiscardedThisTurn) shouldBe setOf(mad)
+            you.casts(destroySpell, watcher); resolveTop()
+            you.casts(targeting(TargetFilter.CardInGraveyard) { Effects.ReturnToHand(it) }, mad); resolveTop()
+            you.casts(spell(Effects.Discard(1))); resolveTop()
+            mad.zone shouldBe Zone.EXILE
+            resolveTop()
+            no()
+            stackSize shouldBe 1
+            resolve()
+            mad.zone shouldBe Zone.GRAVEYARD
+        }
+        for (madnessFirst in listOf(true, false)) {
+            rule("702.35c", "is found at the end step by its own ability, which resolved ${if (madnessFirst) "after" else "before"} madness") {
+                val mad = you.holds(instant("{5}", text = {
+                    madness("{R}")
+                    triggeredAbility {
+                        trigger = Triggers.self.isDiscarded()
+                        effect = Effects.CreateDelayedTrigger(step = Step.END, effect = Effects.ReturnToHandFromGraveyard(EffectTarget.Self))
+                    }
+                }) { effect = gainLife() })
+                discard(madnessFirst)
+                resolve()
+                no()
+                resolve()
+                mad.zone shouldBe Zone.GRAVEYARD
+                advanceTo(Step.END)
+                resolve()
+                mad.zone shouldBe Zone.HAND
+            }
+        }
+        rule("702.35c", "is found at the end step by the spell that discarded it") {
+            val mad = you.holds(card)
+            you.casts(spell(Effects.Pipeline {
+                val discarded = moveTracked(chooseExactly(1, from = gather(Zone.HAND)), CardDestination.ToZone(Zone.GRAVEYARD), moveType = MoveType.Discard)
+                run(Effects.CreateDelayedTrigger(step = Step.END, effect = Effects.Pipeline { move(discarded, CardDestination.ToZone(Zone.HAND)) }, carry = listOf(discarded)))
+            }))
+            resolve()
+            no()
+            mad.zone shouldBe Zone.GRAVEYARD
+            advanceTo(Step.END)
+            resolve()
+            mad.zone shouldBe Zone.HAND
+        }
+        rule("702.35c", "is found in another public zone it went to instead") {
+            opponent.controls(replacing(RedirectZoneChange(Zone.EXILE, EventPattern.ZoneChangeEvent(to = Zone.GRAVEYARD))))
+            you.controls(watcher(Effects.ReturnToHand(it)))
+            val mad = you.holds(card)
+            discard()
+            resolveTop()
+            no()
+            mad.zone shouldBe Zone.EXILE
+            resolve()
+            mad.zone shouldBe Zone.HAND
+        }
+        rule("400.7", "isn't the card an ability saw being exiled") {
+            you.controls(watcher(returned, Triggers.a(Filter.Any).changesZone(to = Zone.EXILE)))
+            val mad = you.holds(card)
+            discard()
+            resolveTop()
+            no()
+            resolve()
+            mad.zone shouldBe Zone.GRAVEYARD
+        }
+    }
+
+    section("The discarded card") {
+        val returned = Effects.ReturnToHandFromGraveyard(EffectTarget.TriggeringEntity)
+        for ((payment, effect) in listOf("at once" to returned, "once its source was sacrificed for it" to Effects.MayPay(SacrificeSelfEffect, returned))) {
+            for (asCost in listOf(false, true)) rule("400.7e", "is found $payment, discarded ${if (asCost) "to pay a cost" else "by an effect"}") {
+                val watcher = you.controls(creature(1, 1) { triggeredAbility { trigger = Triggers.you.discards(); this.effect = effect } })
+                val outlet = you.controls(creature(1, 1) { activatedAbility { cost = Costs.DiscardCard; this.effect = gainLife() } })
+                val card = you.holds(creature(1, 1))
+                if (asCost) you.activates(outlet) { copy(costPayment = costs(discarding = listOf(card))) }
+                else { you.casts(spell(Effects.Discard(1))); resolveTop() }
+                resolveTop()
+                if (effect != returned) { yes(); watcher.zone shouldBe Zone.GRAVEYARD }
+                card.zone shouldBe Zone.HAND
+            }
+        }
+        val outlet = creature(1, 1) { activatedAbility { cost = Costs.DiscardCard; effect = gainLife() } }
+        rule("400.7e", "is found by its own ability, discarded to pay a cost") {
+            val card = you.holds(creature(1, 1) {
+                triggeredAbility { trigger = Triggers.self.isDiscarded(); effect = Effects.ReturnToHandFromGraveyard(EffectTarget.Self) }
+            })
+            you.activates(you.controls(outlet)) { copy(costPayment = costs(discarding = listOf(card))) }
+            resolveTop()
+            card.zone shouldBe Zone.HAND
+        }
+        rule("400.7", "isn't found once it left the graveyard, discarded to pay a cost") {
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.you.discards(); effect = returned } })
+            val card = you.holds(creature(1, 1))
+            you.activates(you.controls(outlet)) { copy(costPayment = costs(discarding = listOf(card))) }
+            card.putInto(Zone.EXILE)
+            card.putInto(Zone.GRAVEYARD)
+            resolve()
+            card.zone shouldBe Zone.GRAVEYARD
+        }
+        rule("702.35c", "is found after madness, discarded to pay a cost") {
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.you.discards(); effect = returned } })
+            val card = you.holds(instant("{5}", text = { madness("{R}") }) { effect = gainLife(3) })
+            you.activates(you.controls(outlet)) { copy(costPayment = costs(discarding = listOf(card))) }
+            resolveTop()
+            no()
+            card.zone shouldBe Zone.GRAVEYARD
+            resolve()
+            card.zone shouldBe Zone.HAND
         }
     }
 

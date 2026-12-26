@@ -1711,6 +1711,10 @@ class TriggeredAbilityBuilder(declaredTargets: TargetList = TargetList()) : Card
     /** "This ability still resolves if its target becomes illegal" (Gilded Drake). See
      * [com.wingedsheep.sdk.scripting.TriggeredAbility.resolvesWithIllegalTargets]. */
     var resolvesWithIllegalTargets: Boolean = false
+    /** The player this ability targets is "that player" of the linked ability beside it, which names
+     * them as `Player.TargetedByLinkedAbility`. See
+     * [com.wingedsheep.sdk.scripting.TriggeredAbility.linksTargetedPlayer]. */
+    var linksTargetedPlayer: Boolean = false
     /** Optional human-readable description that overrides the auto-generated one. */
     var description: String? = null
 
@@ -1764,6 +1768,7 @@ class TriggeredAbilityBuilder(declaredTargets: TargetList = TargetList()) : Card
             triggersOnce = triggersOnce,
             isBackup = isBackup,
             resolvesWithIllegalTargets = resolvesWithIllegalTargets,
+            linksTargetedPlayer = linksTargetedPlayer,
             descriptionOverride = description
         )
     }

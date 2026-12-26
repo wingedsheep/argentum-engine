@@ -4708,7 +4708,12 @@ object TargetPolarityAnalyzer {
         if (card.script.auraTarget != null && card.script.activatedAbilities.any { returnsAuraAndHost(it.effect) }) {
             readings += TargetPolarity.FLEXIBLE
         }
-        for (ability in card.script.triggeredAbilities) readings += hostDeathReturnReadings(ability)
+        // An ability we'd rather our own creature had beside a return under our control (Shade's Form's
+        // "{B}: This creature gets +1/+1") settles which side: on theirs, it arms them until it dies.
+        val gifted = TargetPolarity.BENEFICIAL in readings && TargetPolarity.HARMFUL !in readings
+        for (ability in card.script.triggeredAbilities) {
+            readings += hostDeathReturnReadings(ability).filterNot { gifted && it == TargetPolarity.FLEXIBLE }
+        }
         if (payPrices) readings += prices
         return readings
     }

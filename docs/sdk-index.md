@@ -1609,6 +1609,7 @@ Families:
 - `Player.OwnersOfLinkedExile` — The distinct owners of the cards currently in the effect source's *linked-exile pile* (the source's com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent, populated by com.winged…
 - `Player.TargetOpponent` — A targeted opponent (resolved at effect execution)
 - `Player.TargetPlayer` — A targeted player (resolved at effect execution)
+- `Player.TargetedByLinkedAbility` — The player targeted by the ability linked to this one (CR 607.1) — the one printed beside it that sets com.wingedsheep.sdk.scripting.TriggeredAbility.linksTargetedPlayer.
 - `Player.TriggeringPlayer` — The player from the trigger context (e.g., player dealt combat damage)
 - `Player.You` — The controller of the ability/effect
 
@@ -1666,7 +1667,7 @@ Families:
 - `AttachToPlayerAsTransforms(appliesTo: EventPattern)` — "As this permanent transforms into this face, attach it to a player." — the as-transforms replacement of a transforming card's **Aura** face that enchants a player (Curse of Leeches).
 - `BecomesCopyAsTransforms(copyFilter: GameObjectFilter, copyFromZone: Zone, exceptions: CopyExceptions, counterType: CounterType, counterCount: DynamicAmount?, appliesTo: EventPattern)` — "As this creature transforms into this face, it becomes a copy of a copyFilter card …, except ….
 - `CapCounterPlacementThisTurn(amount: Int, appliesTo: EventPattern)` — Cap a counter placement at amount and lock the recipient out of further counters of that kind for the rest of the turn — "If you would get one or more poison counters, instead you get one poison co…
-- `CreateAdditionalToken(additionalTokenType: String, additionalTokenCount: Int, inheritTapped: Boolean, appliesTo: EventPattern, restrictions: List<Condition>, scale: AdditionalTokenScale)` — When a player would create one or more tokens matching appliesTo, also create additionalTokenCount predefined token(s) of a *different* type (additionalTokenType).
+- `CreateAdditionalToken(additionalTokenType: String, additionalTokenCount: Int, inheritTapped: Boolean, appliesTo: EventPattern, restrictions: List<Condition>, scale: AdditionalTokenScale)` — When a player would create one or more tokens matching appliesTo, also create additionalTokenCount predefined token(s) of the type additionalTokenType.
 - `DamageCantBePrevented(appliesTo: EventPattern)` — Damage can't be prevented.
 - `DoubleDamage(restrictions: List<Condition>, appliesTo: EventPattern, multiplier: Int, betweenChosenPlayers: Boolean)` — Double damage dealt.
 - `EntersAs(characteristics: EntersWithCharacteristics, condition: Condition?, selfOnly: Boolean, otherOnly: Boolean, appliesTo: EventPattern)` — Permanent enters the battlefield with added characteristics (CR 614.1c) — "each other creature you control enters … as a Mutant in addition to its other types" (Master Biomancer).
@@ -1696,8 +1697,7 @@ Families:
 - `ModifyKeywordActionAmount(appliesTo: EventPattern.KeywordActionCountEvent, modifier: Int, multiplier: Int, restrictions: List<Condition>)` — Modify how many cards a player mills, scries or surveils, or how many times they copy a spell — "mill that many cards plus four instead", "they mill twice that many cards instead", "scry that many…
 - `ModifyLifeGain(multiplier: Int, modifier: Int, appliesTo: EventPattern, restrictions: List<Condition>)` — Modify life gain amount.
 - `ModifyLifeLoss(multiplier: Int, modifier: Int, restrictions: List<Condition>, appliesTo: EventPattern)` — Modify life loss amount.
-- `ModifyTokenCount(modifier: Int, appliesTo: EventPattern)` — Modify the number of tokens created by a fixed amount.
-- `MultiplyTokenCreation(factor: Int, appliesTo: EventPattern)` — Double the number of tokens created.
+- `MultiplyTokenCreation(factor: Int, appliesTo: EventPattern)` — "If one or more tokens would be created under your control, twice that many of those tokens are created instead" (Doubling Season, Parallel Lives, Anointed Procession), or factor times as many.
 - `OnEnterRun(effect: Effect, appliesTo: EventPattern)` — Generic "as ~ enters the battlefield, run effect" replacement.
 - `OptionalEffectDiscardDestination(destination: CardDestination.ToZone, appliesTo: EventPattern.DiscardEvent, reveal: Boolean)` — Optional destination replacement for a discard caused by a resolving effect, never a cost.
 - `OptionalSkipTurnWith(effect: Effect, appliesTo: EventPattern.TurnBeginEvent, restrictions: List<Condition>)` — Replace a turn with nothing, then perform effect first in the next turn that actually occurs.

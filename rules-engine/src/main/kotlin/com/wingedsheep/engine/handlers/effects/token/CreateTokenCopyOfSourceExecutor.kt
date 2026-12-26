@@ -70,20 +70,19 @@ class CreateTokenCopyOfSourceExecutor(
         }
         // Token-count replacements (Doubling Season, Parallel Lives) apply to token copies too.
         // Applied once here, never by the token-by-token resume that re-enters createTokens.
+        val prospective = sourceCard?.let { sourceCopyCharacteristics(it, effect, context, controllerId) }
+            ?: return createTokens(state, effect, context, controllerId, effect.count)
         val count = TokenCreationReplacementHelper.applyCountReplacements(
-            state, controllerId, effect.count, predicateEvaluator = predicateEvaluator
+            TokenEntryGroups.boardBefore(state, context), controllerId, effect.count, prospective, predicateEvaluator
         )
         // "If one or more tokens would be created under your control, that many … are created
         // instead" (Holo-Engineer) replaces token copies too; the copy's characteristics are what
         // its filter reads. The end-step exile rider still applies to the substitutes.
-        copySource(state, context)?.copiableCardComponent()?.let { sourceCard ->
-            val prospective = sourceCopyCharacteristics(sourceCard, effect, context, controllerId)
-            TokenCreationReplacementHelper.substituteIfReplaced(
-                state, prospective, controllerId, count, context, effect,
-                predicateEvaluator, staticAbilityHandler, cardRegistry,
-                riders = TokenRiders(exileAtStep = effect.exileAtStep),
-            )?.let { return it }
-        }
+        TokenCreationReplacementHelper.substituteIfReplaced(
+            state, prospective, controllerId, count, context, effect,
+            predicateEvaluator, staticAbilityHandler, cardRegistry,
+            riders = TokenRiders(exileAtStep = effect.exileAtStep),
+        )?.let { return it }
         return createTokens(state, effect, context, controllerId, count)
     }
 
@@ -124,6 +123,8 @@ class CreateTokenCopyOfSourceExecutor(
         val sourceCard = sourceContainer.copiableCardComponent()
             ?: return EffectResult.success(state)
 
+        // The board before the creation event: see CreateTokenCopyOfTargetExecutor.
+        val board = TokenEntryGroups.boardBefore(state, context)
         var newState = state
         val events = mutableListOf<GameEvent>()
         val createdTokens = mutableListOf<EntityId>()
@@ -171,15 +172,15 @@ class CreateTokenCopyOfSourceExecutor(
             }
 
             newState = newState.withEntity(tokenId, container)
-            if (mintedEntry.refused(newState, tokenId, controllerId, tokenCard, firstIndex + index, context)) {
+            if (mintedEntry.refused(newState, tokenId, controllerId, tokenCard, firstIndex + index, context, board)) {
                 newState = stateBeforeToken
                 continue
             }
 
             // Add to battlefield
-            newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, predicateEvaluator)
+            newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, predicateEvaluator, board)
             // A battlefield-entry replacement sends it elsewhere instead (Hallowed Moonlight).
-            val diverted = TokenEntryRedirect.divert(newState, tokenId, state, predicateEvaluator, cardRegistry)
+            val diverted = TokenEntryRedirect.divert(newState, tokenId, board, predicateEvaluator, cardRegistry)
             if (diverted != null) {
                 newState = diverted.state
                 events.add(diverted.event)
@@ -191,8 +192,8 @@ class CreateTokenCopyOfSourceExecutor(
             // A token copy honors global "[filter] enter tapped" replacements (Authority of the
             // Consuls / Dauntless Dismantler on an opponent's token copy).
             newState = com.wingedsheep.engine.handlers.effects.EnterTappedReplacements
-                .applyCreatedTokenEntryTap(newState, tokenId, controllerId, predicateEvaluator = predicateEvaluator)
-            val (arrived, arrivalEvents) = mintedEntry.arrive(newState, tokenId, controllerId, firstIndex + index, context)
+                .applyCreatedTokenEntryTap(newState, tokenId, controllerId, beforeEntry = board, predicateEvaluator = predicateEvaluator)
+            val (arrived, arrivalEvents) = mintedEntry.arrive(newState, tokenId, controllerId, firstIndex + index, context, board)
             newState = arrived
             events.addAll(arrivalEvents)
 
@@ -201,7 +202,7 @@ class CreateTokenCopyOfSourceExecutor(
             // permanents (Gev, Scaled Scorch). BattlefieldEntry.place skips this, so apply it here.
             val (afterCounters, counterEvents) = EntersWithReplacements.applyOnEntry(
                 newState, tokenId, controllerId, cardRegistry,
-                predicateEvaluator = predicateEvaluator
+                predicateEvaluator = predicateEvaluator, replacementSourceState = board
             )
             newState = afterCounters
             events.addAll(counterEvents)
@@ -211,7 +212,7 @@ class CreateTokenCopyOfSourceExecutor(
             // pause — the choice resumer synthesizes it after the choice resolves so ETB triggers fire
             // once. Counters already added ride along as carryEvents; the rest of the batch resumes
             // below the choice's continuation.
-            val choicePlan = TokenEntryReplacements.firstEntersWithChoice(newState, tokenId, cardRegistry, predicateEvaluator = predicateEvaluator)
+            val choicePlan = TokenEntryReplacements.firstEntersWithChoice(newState, tokenId, board, cardRegistry, predicateEvaluator = predicateEvaluator)
             if (choicePlan != null) {
                 val remaining = cappedCount - (index + 1)
                 var pausedState = newState
@@ -236,6 +237,7 @@ class CreateTokenCopyOfSourceExecutor(
                     carryEvents = events,
                     syntheticRiot = choicePlan.syntheticRiot,
                     syntheticRiotRemaining = choicePlan.syntheticRiotRemaining,
+                    entryGroup = TokenEntryGroups.group(context),
                 )
                 if (paused != null) return EffectResult.from(paused)
                 // null → choice couldn't be presented; complete this token's entry normally.
@@ -245,7 +247,7 @@ class CreateTokenCopyOfSourceExecutor(
             // counter. BattlefieldEntry.place skips enters-with-counters setup, so apply the shared
             // Saga-entry helper (as the standard moveToZone pipeline does). No-op for non-Sagas.
             val (sagaState, sagaEvents) = com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
-                .applySagaEntryIfNeeded(newState, tokenId, predicateEvaluator)
+                .applySagaEntryIfNeeded(newState, tokenId, predicateEvaluator, replacementSourceState = board)
             newState = sagaState
             events.addAll(sagaEvents)
 
@@ -253,7 +255,7 @@ class CreateTokenCopyOfSourceExecutor(
             // loyalty (a copiable value, CR 707.2), or state-based actions (CR 704.5i) bin it on
             // arrival. No-op for non-planeswalkers.
             val (loyaltyState, loyaltyEvents) = com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
-                .applyIntrinsicEntryCountersIfNeeded(newState, tokenId, controllerId, cardRegistry, predicateEvaluator = predicateEvaluator)
+                .applyIntrinsicEntryCountersIfNeeded(newState, tokenId, controllerId, cardRegistry, predicateEvaluator = predicateEvaluator, replacementSourceState = board)
             newState = loyaltyState
             events.addAll(loyaltyEvents)
 

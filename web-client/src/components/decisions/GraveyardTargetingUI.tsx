@@ -169,19 +169,31 @@ export function GraveyardTargetingUI({
           : 'up to one card'
         : `${numWord(minTargets)} to ${numWord(maxTargets)} cards`
 
+  // "… from a single graveyard" — said up front, because the owner tabs suggest picks can be mixed.
+  const singlePile = isMultiTarget && targetReq?.sameOwner === true
+  const pilePhrase = singlePile ? `, all from a single ${pileNoun.toLowerCase()}` : ''
+
   const helperText = targetReq?.emptyChoiceLabel
     ? 'Choose a new target, or keep the original target.'
     : isOptionalTarget
-    ? `Optional: choose ${countPhrase} to ${actionVerb}, or decline.`
+    ? `Optional: choose ${countPhrase} to ${actionVerb}${pilePhrase}, or decline.`
     : targetReq?.exclusiveGroups
     ? `Choose ${countPhrase} to ${actionVerb}, one from each eligible ${pileNoun.toLowerCase()}.`
-    : `Choose ${countPhrase} to ${actionVerb}.`
+    : `Choose ${countPhrase} to ${actionVerb}${pilePhrase}.`
 
   // Lift selection state to persist across tab switches. Seeded from initialSelection so stepping
   // Back into this requirement keeps its confirmed picks — the parent remounts on requirement
   // change (key={currentReqIndex}), so the initializer re-runs per slot.
   const [selectedCards, setSelectedCards] = useState<EntityId[]>(() => [...initialSelection])
   const [minimized, setMinimized] = useState(false)
+
+  // Picks already sit in another pile, so nothing in this one can join them: name that pile.
+  const pickedOwnerId = singlePile
+    ? ownerIds.find((id) => id !== currentOwnerId && cardsByOwner.get(id)?.some((c) => selectedCards.includes(c.id)))
+    : undefined
+  const blockedNote = pickedOwnerId
+    ? `All targets must come from the same ${pileNoun.toLowerCase()}. To choose from this one, first deselect what you picked from ${pickedOwnerId === viewingPlayerId ? 'yours' : getPlayerLabel(pickedOwnerId)}.`
+    : undefined
 
   // If only one graveyard, use simple UI
   if (ownerIds.length <= 1) {
@@ -291,6 +303,7 @@ export function GraveyardTargetingUI({
         selectionGroups={targetReq?.selectionGroups ?? null}
         exclusiveGroups={targetReq?.exclusiveGroups ?? null}
         distinctCategories={targetReq?.distinctCategories ?? null}
+        blockedNote={blockedNote}
         responsive={responsive}
         onConfirm={handleConfirm}
         onMinimize={() => setMinimized(true)}
@@ -312,6 +325,7 @@ function GraveyardCardSelection({
   selectionGroups,
   exclusiveGroups,
   distinctCategories,
+  blockedNote,
   cards,
   selectedCards,
   onSelectedCardsChange,
@@ -338,6 +352,8 @@ function GraveyardCardSelection({
   exclusiveGroups?: readonly (readonly EntityId[])[] | null
   /** Each candidate's claimable categories; picks must each claim a different one ("of each color"). */
   distinctCategories?: Readonly<Record<EntityId, readonly string[]>> | null
+  /** Why no card in this pile can be added to the current picks, when that is so. */
+  blockedNote?: string | undefined
   responsive: ResponsiveSizes
   onConfirm: (selectedCards: EntityId[]) => void
   onMinimize: () => void
@@ -384,6 +400,11 @@ function GraveyardCardSelection({
     60
   )
 
+  // Cards the server's grouping lets the player add to the current picks (or that are picked already).
+  const selectablePool = maxSelections > 1 || distinctCategories
+    ? compatibleSelectionPool(cards.map((c) => c.id), selectionGroups, maxSelections > 1 ? selectedCards : [], exclusiveGroups, distinctCategories)
+    : cards.map((c) => c.id)
+
   // Running "total mana value / power ≤ cap" limit (Fire Lord Sozin, Nethroi). Selecting a card
   // that would push the sum over the cap is blocked, mirroring the server-side aggregate target rule.
   const toggleCard = (cardId: EntityId) => {
@@ -391,7 +412,7 @@ function GraveyardCardSelection({
       onSelectedCardsChange(selectedCards.filter((id) => id !== cardId))
       return
     }
-    if ((maxSelections > 1 || distinctCategories) && !compatibleSelectionPool(cards.map((c) => c.id), selectionGroups, maxSelections > 1 ? selectedCards : [], exclusiveGroups, distinctCategories).includes(cardId)) return
+    if (!selectablePool.includes(cardId)) return
     if (selectedCards.length >= maxSelections) {
       // Single-select slot at its cap: clicking a different card replaces the pick, the same rule
       // the board path uses (toggleDecisionSelection). It also unblocks a mixed
@@ -451,6 +472,8 @@ function GraveyardCardSelection({
         ))}
       </div>
 
+      {blockedNote && <p className={`${styles.decisionHelperText} ${styles.blockedNote}`}>{blockedNote}</p>}
+
       {/* Card ribbon */}
       <div
         className={styles.cardRibbon}
@@ -464,6 +487,7 @@ function GraveyardCardSelection({
             key={card.id}
             card={card}
             isSelected={selectedCards.includes(card.id)}
+            isBlocked={!selectablePool.includes(card.id)}
             isHovered={hoveredCardId === card.id}
             onClick={() => toggleCard(card.id)}
             cardWidth={cardWidth}
@@ -523,6 +547,7 @@ function GraveyardCardSelection({
 function GraveyardCard({
   card,
   isSelected,
+  isBlocked,
   isHovered,
   onClick,
   cardWidth,
@@ -531,6 +556,8 @@ function GraveyardCard({
 }: {
   card: ZoneCardInfo
   isSelected: boolean
+  /** Can't be added to the current picks: dimmed, and a click does nothing. */
+  isBlocked: boolean
   isHovered: boolean
   onClick: () => void
   cardWidth: number
@@ -539,7 +566,7 @@ function GraveyardCard({
 }) {
   const cardImageUrl = getCardImageUrl(card.name, card.imageUri)
   const cardHeight = Math.round(cardWidth * 1.4)
-  const showHoverEffect = isHovered && !isSelected
+  const showHoverEffect = isHovered && !isSelected && !isBlocked
 
   const cardClasses = [
     styles.graveyardCard,
@@ -548,6 +575,7 @@ function GraveyardCard({
       : showHoverEffect
         ? styles.graveyardCardHovered
         : styles.graveyardCardDefault,
+    isBlocked && styles.graveyardCardBlocked,
   ].filter(Boolean).join(' ')
 
   return (

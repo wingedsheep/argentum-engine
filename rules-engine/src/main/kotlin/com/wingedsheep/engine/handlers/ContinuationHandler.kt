@@ -173,9 +173,13 @@ class ContinuationHandler(
      */
     private fun checkForMoreContinuations(
         state: GameState,
-        events: List<GameEvent>,
+        happened: List<GameEvent>,
         continuationFloor: Int = 0,
     ): ExecutionResult {
+        // A resumer can finish an instruction itself (the land a player picked enters). Its entries
+        // are judged by the state it left, before the rest of the resolution goes on.
+        val events = com.wingedsheep.engine.event.ConditionalSelfGrants.freeze(
+            happened, state, services.cardRegistry, services.conditionEvaluator)
         if (continuationFloor > 0 && state.continuationStack.size <= continuationFloor) {
             return ExecutionResult.success(state, events)
         }

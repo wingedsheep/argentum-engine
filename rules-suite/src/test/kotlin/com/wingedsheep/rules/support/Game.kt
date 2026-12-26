@@ -349,6 +349,8 @@ class Game(
     /** An amount to pay that isn't the offered one, one too few or one too many, but accepted in place of what [action] pays. */
     private fun wrongAmount(action: GameAction, offers: List<LegalAction>): String? {
         val paid = payment(action) ?: return null
+        // An ability activated several times at once is paid for each time.
+        if (action is ActivateAbility && action.repeatCount > 1) return null
         if (offers.size != 1 || refusal(action) != null) return null
         val costs = offers.mapNotNull { it.additionalCostInfo }.flatMap { listOf(it) + it.alsoRequired }
             .filter { it.exileMinTotalWeight == 0 && !it.countIsX }

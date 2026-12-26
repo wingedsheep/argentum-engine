@@ -500,7 +500,11 @@ class TriggerAbilityResolver(
             groupGrants = event.lastKnown?.lookBackGrants?.groupGrantedTriggers,
         ).filterNot { it.id in currentCopyAbilityIds } + event.lastKnown?.copyTriggeredAbilities.orEmpty() +
             // A blitzed permanent's draw trigger, looked back to off the snapshot (CR 603.10a).
-            listOfNotNull(com.wingedsheep.sdk.scripting.Blitz.diesDrawAbility.takeIf { event.lastKnown?.wasBlitzed == true })
+            listOfNotNull(com.wingedsheep.sdk.scripting.Blitz.diesDrawAbility.takeIf { event.lastKnown?.wasBlitzed == true }) +
+            // The keyword is a permanent's only while it is one, so the live read above can't have had it.
+            if (event.entityId !in state.getBattlefield() &&
+                com.wingedsheep.sdk.core.Keyword.FABRICATE.name in event.lastKnown?.keywords.orEmpty()
+            ) printedFabricateAbilities(cardDefinitionId) else emptyList()
         val frozenIds = event.lastKnown?.lookBackGrants?.conditionalSelfGrantIds ?: return live
         val liveIds = live.mapTo(HashSet()) { it.id }
         return live + ConditionalSelfGrants.byIds(cardDefinitionId, frozenIds, cardRegistry)
@@ -782,6 +786,10 @@ class TriggerAbilityResolver(
         if (!state.projectedState.hasKeyword(entityId, com.wingedsheep.sdk.core.Keyword.FABRICATE)) {
             return emptyList()
         }
+        return printedFabricateAbilities(cardDefinitionId)
+    }
+
+    private fun printedFabricateAbilities(cardDefinitionId: String): List<TriggeredAbility> {
         val cardDef = cardRegistry.getCard(cardDefinitionId) ?: return emptyList()
         return com.wingedsheep.sdk.scripting.Fabricate.printedCounts(cardDef)
             .mapIndexed { instance, n ->

@@ -228,7 +228,7 @@ class FaceDownCopyTest : FunSpec({
                             CreateTokenCopyOfEquippedCreatureEffect(grantHaste = true), context.copy(sourceId = equipment))
                 }
                 else -> com.wingedsheep.engine.handlers.effects.token.TokenCreationReplacementHelper
-                    .createAttachedPermanentCopies(d.state, source, d.player1, 1,
+                    .createAttachedPermanentCopies(d.state, source, d.player1, 1, multiplied = emptySet(),
                         cardRegistry = d.cardRegistry, predicateEvaluator = evaluator,
                         rootEffect = CreateTokenCopyOfSourceEffect(), context = context)
             }
@@ -278,7 +278,7 @@ class FaceDownCopyTest : FunSpec({
             val before = d.state.getBattlefield().toSet()
             val result = com.wingedsheep.engine.handlers.effects.token.TokenCreationReplacementHelper.checkReplacement(
                 d.state, CreateTokenCopyOfSourceEffect(), EffectContext(sourceId = equipment, controllerId = d.player1),
-                1, d.player1, cardRegistry = d.cardRegistry, predicateEvaluator = evaluator)!!
+                1, d.player1, multiplied = emptySet(), cardRegistry = d.cardRegistry, predicateEvaluator = evaluator)!!
             d.replaceState(result.state)
             if (optional) {
                 d.state.pendingDecision!!.prompt.contains(hidden.name) shouldBe false

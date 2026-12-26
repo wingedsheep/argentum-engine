@@ -12713,7 +12713,11 @@
         "replacementEffects": [
             {
                 "type": "MultiplyTokenCreation",
-                "factor": 3
+                "factor": 3,
+                "appliesTo": {
+                    "type": "TokenCreationEvent",
+                    "tokenFilter": "creature"
+                }
             }
         ]
     },

@@ -1,4 +1,5 @@
 import { useGameStore } from '@/store/gameStore.ts'
+import { AbilityText } from './ManaSymbols'
 import type { GameAction } from '@/types/actions'
 
 /** What confirming does: only a spell is cast; cycling, suspending and turning face up aren't. */
@@ -73,7 +74,7 @@ export function XCostSelector() {
     <div style={styles.overlay}>
       <div style={styles.container}>
         <h2 style={styles.title}>{title}</h2>
-        <p style={styles.cardName}>{cardName}</p>
+        <p style={styles.cardName}><AbilityText text={cardName} /></p>
 
         {additionalCostText && <p style={styles.costText}>{additionalCostText}</p>}
 

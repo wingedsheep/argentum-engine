@@ -1838,6 +1838,7 @@ class DynamicAmountEvaluator(
             // "those players" recorded by a `StorePlayer` step earlier in this resolution.
             is Player.InCollection ->
                 TargetResolutionUtils.playersInCollection(state, context, player.collection)
+            is Player.TargetedByLinkedAbility -> com.wingedsheep.engine.state.LinkedTargetPlayers.of(state, context)
             is Player.ContextPlayer, is Player.BoundVariable -> {
                 val target = (
                     if (player is Player.ContextPlayer) context.positionalTarget(player.index)

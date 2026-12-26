@@ -865,6 +865,16 @@
   box-shadow: 0 8px 20px rgba(255, 255, 255, 0.15);
 }
 
+.blockedNote {
+  text-align: center;
+  margin-top: 0;
+}
+
+.graveyardCardBlocked {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .graveyardCardSelected {
   background-color: #1a3320;
   border: 3px solid var(--color-highlight);

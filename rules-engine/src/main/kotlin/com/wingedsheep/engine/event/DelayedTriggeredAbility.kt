@@ -180,7 +180,7 @@ fun DelayedTriggeredAbility.carriedPipelineFor(state: com.wingedsheep.engine.sta
     if (carriedCollections.isEmpty()) return null
     return com.wingedsheep.engine.handlers.PipelineState(
         storedCollections = carriedCollections.mapValues { (_, bindings) ->
-            bindings.filter { b -> b.objectRef?.let { state.isCurrentObject(it) } == true }.map { it.entityId }
+            bindings.filter { b -> b.objectRef?.let { objectReferences.isCurrent(it, state) } == true }.map { it.entityId }
         }
     )
 }

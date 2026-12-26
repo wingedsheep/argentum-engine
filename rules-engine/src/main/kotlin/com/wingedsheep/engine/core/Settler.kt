@@ -124,7 +124,9 @@ class Settler(
 
         // A permanent asked what to copy as it's turned face up hasn't finished turning face up:
         // its turn-up event waits on the question, so what triggers on it sees the copy.
-        val (parked, events) = com.wingedsheep.engine.handlers.effects.TurnedFaceUpChoice.park(announced, announcedEvents)
+        val (asked, unasked) = com.wingedsheep.engine.handlers.effects.TurnedFaceUpChoice.park(announced, announcedEvents)
+        // Nor have the first tokens of an instruction that stopped at a later one: they enter together.
+        val (parked, events) = com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups.holdEntries(asked, unasked)
 
         // Once the triggers are queued, a Siege's defeat trigger spares it on its own (CR 704.5v);
         // the pre-detection marker combat damage armed is spent.

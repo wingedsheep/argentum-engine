@@ -2,6 +2,7 @@ package com.wingedsheep.engine.handlers.effects.token
 
 import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.handlers.effects.EntersWithReplacements
 import com.wingedsheep.engine.handlers.effects.EntryCharacteristics
 import com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
 import com.wingedsheep.engine.registry.CardRegistry
@@ -54,8 +55,8 @@ internal object TokenEntryRedirect {
      * When a battlefield-entry replacement sends [tokenId] elsewhere, put it there and return the
      * result; null when the token enters the battlefield as normal.
      *
-     * @param preCreationState the state before this instruction created any token: tokens created
-     *   simultaneously aren't on the battlefield yet to replace one another's entry (a token copy
+     * @param preCreationState the board before this creation event ([TokenEntryGroups.boardBefore]):
+     *   tokens created simultaneously aren't on the battlefield yet to replace one another's entry (a token copy
      *   of Containment Priest made alongside a creature token doesn't exile it).
      */
     fun divert(
@@ -67,16 +68,17 @@ internal object TokenEntryRedirect {
     ): Diverted? {
         // A replacement on a token *entering* the battlefield sees the continuous effects that will
         // modify it (CR 701.7b): March of the Machines makes an entering Treasure a creature.
+        val view = EntersWithReplacements.prospectiveEntryView(state, tokenId, preCreationState)
         val entersAsCreature: (() -> Boolean)? = cardRegistry?.let { registry ->
             {
                 EntryCharacteristics.wouldBeCreature(
-                    state, tokenId, state.getEntity(tokenId)?.get<ControllerComponent>()?.playerId,
+                    view, tokenId, state.getEntity(tokenId)?.get<ControllerComponent>()?.playerId,
                     entryCopy = null, faceDown = false, registry, predicateEvaluator
                 )
             }
         }
         val redirect = ZoneMovementUtils.checkZoneChangeRedirect(
-            state, tokenId, fromZone = null, toZone = Zone.BATTLEFIELD,
+            view, tokenId, fromZone = null, toZone = Zone.BATTLEFIELD,
             battlefieldSourceState = preCreationState,
             predicateEvaluator = predicateEvaluator,
             entersAsCreature = entersAsCreature,

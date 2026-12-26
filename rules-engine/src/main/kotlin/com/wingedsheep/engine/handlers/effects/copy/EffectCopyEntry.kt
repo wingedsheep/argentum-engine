@@ -109,11 +109,12 @@ object EffectCopyEntry {
         count: Int,
         evaluator: PredicateEvaluator,
     ): EffectResult? {
+        val choosable = com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups.choosable(state, context)
         for (index in 0 until count) {
             val key = mintedKey(index)
             if (key in context.entryCopies) continue
             // No mana was spent to cast a token.
-            val candidates = PermanentEntryReplacements.entersAsCopyCandidates(state, key, controllerId, replacement, evaluator)
+            val candidates = PermanentEntryReplacements.entersAsCopyCandidates(choosable, key, controllerId, replacement, evaluator)
                 .filter { !replacement.filterByTotalManaSpent || (state.getEntity(it)?.get<CardComponent>()?.manaValue ?: 0) == 0 }
             if (candidates.size < (if (replacement.additionalExileCounters != null) 2 else 1)) continue
             val question = { decisionId: String -> SelectCardsDecision(
