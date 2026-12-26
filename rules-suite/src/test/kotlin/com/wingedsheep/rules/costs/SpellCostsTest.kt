@@ -16,6 +16,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.*
 import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
+import io.kotest.assertions.withClue
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
 
@@ -100,6 +101,38 @@ class SpellCostsTest : RulesTest({
             you.resolves(spell, x = 1)
             (land.zone to bear.zone) shouldBe (Zone.HAND to Zone.GRAVEYARD)
             you.canCast(you.holds(spell)) shouldBe false
+        }
+        rule("118.9d", "X is still asked for, and paid, when the mana cost isn't") {
+            val free = "without paying its mana cost"
+            val ways = listOf(
+                Triple(free, 3, { cast: CastSpell -> cast.useWithoutPayingManaCost }),
+                Triple("for its own other cost", 3, { cast: CastSpell -> cast.alternativeCostType == AlternativeCostType.SELF_ALTERNATIVE }),
+                // The card discarded instead of paying the mana cost isn't one of the X.
+                Triple("for a cost something else gives it", 2, { cast: CastSpell -> cast.alternativeCostType == AlternativeCostType.GRANTED }),
+            )
+            you.controls(static(MayCastWithoutPayingManaCost()))
+            you.controls(static(GrantAlternativeCastingCost("{0}", additionalCosts = listOf(Costs.additional.DiscardCards()))))
+            opponent.controls(creature(1, 1))
+            fun discarding(mana: String, targets: Boolean) = instant(mana, text = {
+                additionalCost(Costs.additional.DiscardVariableCards())
+                selfAlternativeCost = SelfAlternativeCost(ManaCost.parse("{0}"))
+            }) {
+                if (targets) target(TargetFilter.Creature)
+                effect = Effects.GainLife(DynamicAmounts.xValue())
+            }
+            repeat(3) { you.holds(land()) }
+            for (targets in listOf(false, true)) for ((mana, xIsPaid) in listOf("{9}" to true, "{X}{9}" to false)) {
+                val spell = you.holds(discarding(mana, targets))
+                val offers = driver.legalActions(you.id).filter { it.affordable && (it.action as? CastSpell)?.cardId == spell.id }
+                for ((way, most, taken) in ways) with(offers.single { taken(it.action as CastSpell) }) {
+                    // CR 107.3b: an {X} in a mana cost that isn't paid can only be 0.
+                    withClue("$way, $mana") { (hasXCost to maxAffordableX) shouldBe (true to if (xIsPaid) most else 0) }
+                }
+                you.does(spell) { Effects.Exile(it) }
+            }
+            val cards = you.hand
+            you.resolves(discarding("{9}", targets = false), x = 2, paying = "", with = via(AlternativeCostType.GRANTED, costs(discarding = cards)))
+            (you.life to you.hand.size) shouldBe (22 to 0)
         }
         rule("601.2c", "X targets, for X cards discarded at random") {
             val bears = List(2) { opponent.controls(creature(1, 1)) }

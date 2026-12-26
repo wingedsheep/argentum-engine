@@ -850,10 +850,36 @@ class CastSpellEnumerator(
                 context,
                 applySpellWaterbendMetadata(
                     context,
-                    priceDivisionByX(context, expandSacrificeDefinedX(context, expandChoiceAdditionalCosts(context, result)))
+                    priceDivisionByX(context, expandSacrificeDefinedX(context, expandChoiceAdditionalCosts(context, askAdditionalCostX(context, result))))
                 )
             )
         ))
+    }
+
+    /**
+     * The offers that pay something other than the mana cost — nothing at all, the card's own other
+     * cost, one another permanent gives it (Dream Halls) — with the X of the additional costs they
+     * still owe (CR 118.9d): "discard X cards" is announced however the spell is paid for.
+     */
+    private fun askAdditionalCostX(context: EnumerationContext, offers: List<LegalAction>): List<LegalAction> {
+        val costs by lazy {
+            com.wingedsheep.engine.handlers.actions.spell.CastAdditionalCosts(
+                context.cardRegistry, context.costCalculator,
+                com.wingedsheep.engine.handlers.actions.spell.CastZoneResolver(context.cardRegistry, context.conditionEvaluator, context.legality),
+                context.predicateEvaluator,
+            )
+        }
+        return offers.map { offer ->
+            val cast = (offer.action as? CastSpell)
+                ?.takeIf { !offer.hasXCost && !it.castFaceDown && (it.useAlternativeCost || it.useWithoutPayingManaCost) } ?: return@map offer
+            val card = context.state.getEntity(cast.cardId)?.get<CardComponent>() ?: return@map offer
+            val cardDef = context.cardRegistry.getCard(card.cardDefinitionId) ?: return@map offer
+            val maxX = SpellCosts.additionalCostMaxX(
+                SpellCostEnumeration(context, cast.cardId), costs.owedAdditionalCosts(context.state, cast, cardDef),
+                manaHasX = false, beside = CastCharacteristics.costsBesidePrintedX(cardDef, cast),
+            ) ?: return@map offer
+            offer.copy(hasXCost = true, maxAffordableX = maxX)
+        }
     }
 
     // Stages of [enumerate], kept out of its body so it stays below HotSpot's 8000-byte limit for JIT
