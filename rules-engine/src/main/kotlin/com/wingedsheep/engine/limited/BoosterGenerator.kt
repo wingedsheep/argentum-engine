@@ -27,7 +27,9 @@ import kotlin.random.Random
  * respective consumer modules (e.g. `game-server`'s `sealed/SetConfigs.kt`).
  */
 class BoosterGenerator(
-    val availableSets: Map<String, SetConfig>
+    val availableSets: Map<String, SetConfig>,
+    /** Where pack contents are rolled from. A test that measures rates passes a seeded one. */
+    private val random: Random = Random.Default,
 ) {
 
     /**
@@ -38,7 +40,7 @@ class BoosterGenerator(
      * without mutating the application-wide catalogue.
      */
     fun withSets(extra: Map<String, SetConfig>): BoosterGenerator =
-        BoosterGenerator(availableSets + extra)
+        BoosterGenerator(availableSets + extra, random)
 
     /**
      * Configuration for a card set that can be used for sealed.
@@ -220,8 +222,8 @@ class BoosterGenerator(
         val setConfig = availableSets[setCode]
             ?: throw IllegalArgumentException("Unknown set code: $setCode")
         val effectiveStrategy = strategy ?: setConfig.boosterStrategy
-        val generated = effectiveStrategy.generate(boosterPool(setConfig.cards, bannedCardNames), Random.Default)
-        return applyVariantPrintings(generated, setConfig.printings, setConfig.variantChance, Random.Default)
+        val generated = effectiveStrategy.generate(boosterPool(setConfig.cards, bannedCardNames), random)
+        return applyVariantPrintings(generated, setConfig.printings, setConfig.variantChance, random)
     }
 
     /**
@@ -257,11 +259,11 @@ class BoosterGenerator(
         if (chaos || setConfigs.any { it.incomplete }) {
             val combinedCards = setConfigs.flatMap { it.cards }
             val effectiveStrategy = strategy ?: combinedPoolStrategy(setConfigs)
-            return effectiveStrategy.generate(boosterPool(combinedCards, bannedCardNames), Random.Default)
+            return effectiveStrategy.generate(boosterPool(combinedCards, bannedCardNames), random)
         }
 
         // Pick a random set and generate a booster from it
-        val selectedSet = setCodes.random()
+        val selectedSet = setCodes.random(random)
         return generateBooster(selectedSet, strategy, bannedCardNames)
     }
 
@@ -327,11 +329,11 @@ class BoosterGenerator(
             val combinedCards = setConfigs.flatMap { it.cards }
             val combinedStrategy = strategy ?: combinedPoolStrategy(setConfigs)
             val combinedPool = boosterPool(combinedCards, bannedCardNames)
-            return (1..boosterCount).flatMap { combinedStrategy.generate(combinedPool, Random.Default) }
+            return (1..boosterCount).flatMap { combinedStrategy.generate(combinedPool, random) }
         }
 
         // Use seeded random for deterministic distribution, or default random
-        val distributionRandom = distributionSeed?.let { Random(it) } ?: Random
+        val distributionRandom = distributionSeed?.let { Random(it) } ?: random
 
         // Calculate even distribution
         val boostersPerSet = boosterCount / setCodes.size
@@ -387,7 +389,7 @@ class BoosterGenerator(
             val totalBoosters = boosterDistribution.values.sum()
             val combinedStrategy = strategy ?: combinedPoolStrategy(setConfigs)
             val combinedPool = boosterPool(combinedCards, bannedCardNames)
-            return (1..totalBoosters).flatMap { combinedStrategy.generate(combinedPool, Random.Default) }
+            return (1..totalBoosters).flatMap { combinedStrategy.generate(combinedPool, random) }
         }
 
         // Generate boosters per set according to distribution
