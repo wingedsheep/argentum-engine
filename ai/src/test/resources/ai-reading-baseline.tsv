@@ -2919,6 +2919,7 @@ Bonehoard Dracosaur
 Boneknitter
 Bonepicker Skirge
 Bonescythe Sliver
+Boneshard Slasher
 Bonesplitter
 Bonesplitter Sliver
 Bonethorn Valesk
@@ -3980,6 +3981,7 @@ Cenote Scout
 Censor
 Centaur Archer
 Centaur Battlemaster
+Centaur Chieftain
 Centaur Courser
 Centaur Glade
 Centaur Healer
@@ -4004,6 +4006,7 @@ Cephalid Inkshrouder
 Cephalid Looter
 Cephalid Pathmage
 Cephalid Retainer
+Cephalid Sage
 Cephalid Scout
 Cephalid Snitch
 Cephalid Vandal
@@ -4479,6 +4482,7 @@ Cleanfall
 Cleanse
 Cleansing	intent: ForEach>AnyPlayerMayPayEffect
 Cleansing Beam
+Cleansing Meditation
 Cleansing Nova
 Cleansing Ray
 Cleansing Wildfire
@@ -8578,6 +8582,7 @@ False Cure	timing: CreateGlobalTriggeredAbilityEffect
 False Defeat
 False Demise
 False Floor
+False Memories
 False Mourning
 False Orders
 False Peace	intent: SkipCombatPhasesEffect; polarity: SkipCombatPhasesEffect
@@ -10507,6 +10512,7 @@ Gloom Ripper
 Gloom Sower
 Gloom Stalker
 Gloom Surgeon
+Gloomdrifter
 Gloomfang Mauler
 Gloomhunter
 Gloomlake Verge
@@ -11002,6 +11008,7 @@ Gravebreaker Lamia
 Gravecrawler
 Gravedig
 Gravedigger
+Gravegouger
 Gravel Slinger
 Gravel-Hide Goblin
 Gravelgill Axeshark
@@ -12514,6 +12521,7 @@ Hypnotic Grifter
 Hypnotic Siren
 Hypnotic Specter
 Hypnotic Sprite
+Hypnox
 Hypochondria
 Hypothesizzle
 Hyrax Tower Scout
@@ -12573,6 +12581,7 @@ Ichor Slick
 Ichor Synthesizer
 Ichor Wellspring
 Ichorclaw Myr
+Ichorid
 Ichormoon Gauntlet
 Ichorplate Golem	intent: AddCountersEffect
 Ichorspit Basilisk
@@ -13727,6 +13736,7 @@ Kalonian Hydra
 Kalonian Tusker
 Kalonian Twingrove
 Kamahl's Druidic Vow
+Kamahl's Sledge
 Kamahl's Summons
 Kamahl's Will
 Kamahl, Fist of Krosa
@@ -14574,6 +14584,7 @@ Lantern-Lit Graveyard
 Lapis Lazuli Talisman
 Lapis Orb of Dragonkind
 Lapse of Certainty
+Laquatus's Champion
 Laquatus's Disdain
 Larceny
 Larder Zombie
@@ -16212,6 +16223,7 @@ Mesa Falcon
 Mesa Lynx
 Mesa Pegasus
 Mesa Unicorn
+Mesmeric Fiend
 Mesmeric Orb
 Mesmeric Sliver
 Mesmeric Trance
@@ -16905,6 +16917,7 @@ Morkrut Banshee
 Morkrut Behemoth
 Morkrut Necropod
 Morlun, Devourer of Spiders
+Morningtide
 Morningtide's Light
 Mornsong Aria
 Moroii
@@ -17163,6 +17176,7 @@ Mystic Confluence
 Mystic Decree
 Mystic Denial
 Mystic Enforcer
+Mystic Familiar
 Mystic Forge	intent: Pipeline(TopOfLibrary→exile)
 Mystic Gate
 Mystic Genesis
@@ -17250,6 +17264,7 @@ Namor, Scourge of the Seas
 Namora, the Sea Queen
 Nanoform Sentinel
 Nanogene Conversion
+Nantuko Blightcutter
 Nantuko Calmer
 Nantuko Cultivator
 Nantuko Disciple
@@ -18611,6 +18626,7 @@ Parallax Inhibitor
 Parallax Nexus
 Parallax Tide
 Parallax Wave
+Parallel Evolution
 Parallel Lives
 Parallel Thoughts
 Paralyze
@@ -18631,6 +18647,7 @@ Parasitic Strix
 Parcel Myr
 Parcelbeast
 Parch
+Pardic Arsonist
 Pardic Collaborator
 Pardic Dragon
 Pardic Lancer
@@ -18865,6 +18882,8 @@ Petals of Insight
 Peter Parker
 Peter Parker's Camera
 Petra Sphinx	intent: Pipeline(TopOfLibrary→graveyard|hand)
+Petradon
+Petravark
 Petrified Field
 Petrified Hamlet
 Petrified Plating
@@ -19121,6 +19140,7 @@ Pit Spawn
 Pit Trap
 Pit of Offerings
 Pitchburn Devils
+Pitchstone Wall
 Pitfall Trap
 Pith Driller
 Pithing Needle
@@ -20221,6 +20241,7 @@ Ramunap Hydra
 Ramunap Ruins
 Ran and Shaw
 Ranar the Ever-Watchful
+Rancid Earth
 Rancid Rats
 Rancor
 Rancorous Archaic
@@ -20457,6 +20478,7 @@ Rebellion of the Flamekin
 Rebellious Captives
 Rebellious Strike
 Rebirth	intent: ForEach>Pipeline(TopOfLibrary→ante)
+Reborn Hero
 Reborn Hope
 Rebound
 Rebuff the Wicked
@@ -22761,6 +22783,7 @@ Shackles
 Shackles of Treachery	polarity: mixed(GainControlEffect+GrantKeywordEffect+GrantTriggeredAbilityEffect+TapUntapEffect)
 Shade of Trokair
 Shade's Breath	timing: ChangeGroupColorEffect; timing: SetGroupCreatureSubtypesEffect
+Shade's Form
 Shadewing Laureate
 Shadow Alley Denizen
 Shadow Glider
@@ -23746,6 +23769,7 @@ Slitherhead
 Slithering Cryptid
 Slithermuse
 Slitherwisp
+Slithery Stalker
 Sliver Construct
 Sliver Gravemother
 Sliver Hive
@@ -24053,6 +24077,7 @@ Soul Read
 Soul Reap
 Soul Rend
 Soul Salvage
+Soul Scourge
 Soul Sculptor
 Soul Sear
 Soul Search
@@ -26153,6 +26178,7 @@ Terminate
 Termination Facilitator	intent: AddCountersEffect; polarity: AddCountersEffect
 Terminus
 Teroh's Faithful
+Teroh's Vanguard
 Terra Eternal
 Terra Ravager
 Terra Stomper
