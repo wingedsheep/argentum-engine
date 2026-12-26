@@ -520,6 +520,32 @@ object SetArchetypes {
                     "Enchant a land with Fertile Ground. Untap it with Peregrine Drake to cast another spell in the same turn."),
             )
         ),
+        "ODY" to SetSynergies(
+            setCode = "ODY",
+            setName = "Odyssey",
+            archetypes = listOf(
+                Archetype("Birds and tempo", listOf(Color.WHITE, Color.BLUE),
+                    "Fly over ground blockers with Aven Fisher. Tap down opposing fliers with Nomad Decoy, or trade Birds to grow Soulcatcher."),
+                Archetype("Psychatog control", listOf(Color.BLUE, Color.BLACK),
+                    "Use Cephalid Looter to find Ghastly Demise and fill your graveyard. Exile pairs of cards to Psychatog when an attack can end the game."),
+                Archetype("Removal and reach", listOf(Color.BLACK, Color.RED),
+                    "Trade creatures early and use Firebolt twice. With seven cards in your graveyard, Shower of Coals deals 4 damage to each of three targets."),
+                Archetype("Big attacks", listOf(Color.RED, Color.GREEN),
+                    "Attack with Wild Mongrel and Crashing Centaur. Discard Roar of the Wurm for a combat bonus, then cast it from your graveyard."),
+                Archetype("Squirrel swarm", listOf(Color.GREEN, Color.WHITE),
+                    "Build up Squirrels with Squirrel Nest. Use Nomad Decoy to open a path for the team or close the game with Overrun."),
+                Archetype("Sacrifice and recovery", listOf(Color.WHITE, Color.BLACK),
+                    "Sacrifice Aven Fisher to Malevolent Awakening to draw a card and recover a creature. Gravedigger can bring the Fisher back."),
+                Archetype("Spells twice", listOf(Color.BLUE, Color.RED),
+                    "Discard Firebolt to Cephalid Looter and cast it with flashback. Save Recoup for a sorcery like Concentrate that has no flashback of its own."),
+                Archetype("Graveyard value", listOf(Color.BLACK, Color.GREEN),
+                    "Sacrifice Diligent Farmhand for a land and a stronger Muscle Burst. Get two threats out of Beast Attack and bring back creatures with Morgue Theft."),
+                Archetype("First strike and burn", listOf(Color.RED, Color.WHITE),
+                    "Attack with Patrol Hound and threaten first strike. Clear a blocker with Flame Burst so Spark Mage can hit the player and deal another point to a creature."),
+                Archetype("Threshold and flashback", listOf(Color.GREEN, Color.BLUE),
+                    "Use Careful Study and Cephalid Looter to put Roar of the Wurm into the graveyard. Watch the count before flashing it back so Werebear stays a 4/4."),
+            )
+        ),
         "PCY" to SetSynergies(
             setCode = "PCY",
             setName = "Prophecy",

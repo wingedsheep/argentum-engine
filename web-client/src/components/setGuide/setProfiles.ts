@@ -274,6 +274,25 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Rampage', inPlay: 'A creature with rampage gets a bonus for each blocker beyond the first.' },
     ],
   },
+  ODY: {
+    tagline: 'Discard a Wurm to win a fight, then cast it from your graveyard for four mana.',
+    setting: 'On Otaria, Kamahl enters the Cabal’s pits in pursuit of the Mirari, an artifact that promises its holder everything.',
+    gameplay: 'Flashback makes discarded cards useful a second time. Threshold rewards you for leaving cards in the graveyard, so the order you spend those resources can change combat.',
+    tips: [
+      'Discard Roar of the Wurm to Wild Mongrel. Its flashback cost is only four mana for a 6/6 token.',
+      'If you have exactly seven cards in your graveyard, flashing back a spell immediately shrinks Werebear to a 1/1.',
+      'Count both graveyards for Flame Burst. Each Pardic Firecat there adds another point of damage.',
+    ],
+    tryIf: 'graveyard decisions, combat tricks and creature tokens',
+    power: 4, speed: 3, complexity: 4,
+    themes: ['graveyard', 'spells', 'tokens'],
+    mechanics: [
+      { name: 'Flashback', inPlay: 'Cast a spell from your graveyard for its flashback cost. Exile it when it leaves the stack.' },
+      { name: 'Threshold', inPlay: 'Seven or more cards in your graveyard switch on bonuses such as flying for Mystic Visionary.' },
+      { name: 'Atogs', inPlay: 'Trade resources for a bigger attacker. Psychatog can turn a discard and two cards in the graveyard into +2/+2.' },
+      { name: 'Bursts', inPlay: 'Aether Burst can return an extra creature for each copy already in a graveyard as you cast it.' },
+    ],
+  },
   PCY: {
     tagline: 'Do you spend your last mana or keep it for a Rhystic spell?',
     setting: 'The Keldons invade Jamuraa, where the Kipamu League and the spellshapers of the land stand in their way.',

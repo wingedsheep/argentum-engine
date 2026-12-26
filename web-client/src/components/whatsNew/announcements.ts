@@ -40,6 +40,16 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     tryIf: 'three-colour Charms and replaying your best creatures',
   },
   {
+    id: 'set-ody',
+    date: '2026-12-26',
+    kind: 'set',
+    setCode: 'ODY',
+    title: 'Odyssey is complete',
+    body:
+      'Draft all 335 cards from the start of the Odyssey block. Discard Roar of the Wurm to Wild Mongrel, then flash it back for a 6/6. Keep an eye on your graveyard so Werebear stays big.',
+    tryIf: 'flashback, threshold and combat tricks',
+  },
+  {
     id: 'set-csp',
     date: '2026-12-26',
     kind: 'set',
