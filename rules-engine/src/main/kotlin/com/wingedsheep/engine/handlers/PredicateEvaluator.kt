@@ -1088,8 +1088,13 @@ class PredicateEvaluator(
             // the same masking the subtype/color/mana-value arms above apply. Load-bearing for the
             // batch combat-damage detector, which relies on this evaluator alone to keep a
             // face-down creature out of a name-filtered trigger.
-            is CardPredicate.NameEquals ->
-                ObjectNames.share(nameOf(container, projectedValues), predicate.name)
+            is CardPredicate.NameEquals -> {
+                val name = nameOf(container, projectedValues)
+                val extra = predicate.alsoCountsInGraveyard
+                ObjectNames.share(name, predicate.name) ||
+                    (extra != null && ObjectNames.share(name, extra) &&
+                        state.logicalZone(entityId)?.zoneType == Zone.GRAVEYARD && !lostInGraveyard())
+            }
 
             // CR 709 + Central Elevator ruling: a Room card may be found only if none of its
             // door names matches an *unlocked* door name of a Room the searcher controls. A Room
