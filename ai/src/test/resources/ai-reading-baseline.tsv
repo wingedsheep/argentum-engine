@@ -19328,7 +19328,11 @@ Portent
 Portent Tracker	intent: AddCountersEffect; intent: RemoveCountersEffect; polarity: AddCountersEffect; polarity: RemoveCountersEffect
 Portent of Betrayal
 Portent of Calamity
+Possessed Aven
+Possessed Barbarian
+Possessed Centaur
 Possessed Goat	intent: AddCreatureTypeEffect
+Possessed Nomad
 Possessed Skaab
 Possession Engine
 Possibility Storm
