@@ -13483,6 +13483,7 @@ Jeskai Windscout
 Jessica Jones, Private Eye
 Jester's Cap
 Jester's Mask
+Jester's Scepter
 Jet Collector
 Jet Medallion
 Jet's Brainwashing
@@ -15533,6 +15534,7 @@ Magmaroth
 Magmasaur
 Magmatic Channeler
 Magmatic Chasm
+Magmatic Core
 Magmatic Force
 Magmatic Galleon
 Magmatic Hellkite
@@ -18570,6 +18572,7 @@ Pallimud
 Panacea
 Pandemonium
 Pang Tong, "Young Phoenix"
+Panglacial Wurm
 Pangosaur
 Panharmonicon
 Panic
@@ -22845,6 +22848,7 @@ Shanna, Sisay's Legacy
 Shanodin Dryads
 Shantotto, Tactician Magician
 Shape Anew
+Shape of the Wiitigo
 Shape the Sands
 Shaper Apprentice
 Shaper Guildmage
@@ -22924,7 +22928,7 @@ Shell of the Last Kappa	intent: ExileTargetSpellEffect
 Shelldock Isle
 Shelob's Ambush
 Shelob, Child of Ungoliant
-Shelob, Dread Weaver	intent: MoveToZoneEffect; polarity: MoveToZoneEffect
+Shelob, Dread Weaver
 Shelter
 Sheltered Aerie
 Sheltered Thicket
@@ -26342,7 +26346,7 @@ The Crystal's Chosen
 The Curse of Fenric
 The Cyber-Controller	intent: Pipeline(?→battlefield)
 The Dalek Emperor
-The Darkness Crystal	polarity: MoveToZoneEffect
+The Darkness Crystal
 The Dawning Archaic
 The Day of the Doctor
 The Death of Gwen Stacy
@@ -28900,6 +28904,7 @@ Void Beckoner
 Void Extrapolator
 Void Grafter
 Void Helix
+Void Maw
 Void Rend
 Void Shatter
 Void Snare
