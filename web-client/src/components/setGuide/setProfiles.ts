@@ -589,6 +589,26 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Split cards', inPlay: 'Two spells on one card, like Fire // Ice, give you a choice of effect every time you draw them.' },
     ],
   },
+  TOR: {
+    tagline: 'Black has the most cards by far, and discarding your own cards is often the plan. Fill your graveyard to seven, or cast a madness card as you throw it away.',
+    setting: 'On Otaria, the Mirari lies in the vault of the Cabal, where Chainer brings nightmares to life.',
+    gameplay: 'Black has 40 of the 143 cards, while green and white have 21 each, so expect to face it often. Removal is easy to find at common, with Crippling Fatigue, Faceless Butcher and Fiery Temper. As creatures trade, both graveyards fill up, so watch which player will reach seven cards first. Discard outlets like Aquamoeba and Putrid Imp help you get there and turn madness cards into surprise plays.',
+    tips: [
+      'Wait for the seventh card before you cast Pardic Arsonist or Centaur Chieftain. If your graveyard is short when they enter, their abilities do not trigger.',
+      'Let the exile ability of Faceless Butcher resolve before you kill it. Your creature then comes back, but if you kill the Butcher in response, the creature stays exiled.',
+      'Count your Swamps before you add a Tainted land. Tainted Peak and the other three make only colourless mana until you control a Swamp.',
+    ],
+    tryIf: 'graveyard planning, discarding for profit and heavy-black decks',
+    power: 3, speed: 3, complexity: 4,
+    themes: ['graveyard', 'flyers'],
+    mechanics: [
+      { name: 'Threshold', inPlay: 'With seven cards in your graveyard, Seton\'s Scout grows from a 2/1 into a 4/3. Paying a cost that exiles or moves those cards can switch the bonus off again.' },
+      { name: 'Madness', inPlay: 'When you discard one of these cards, you can cast it right away for its madness cost. Arrogant Wurm drops from five mana to three and can arrive in the middle of combat.' },
+      { name: 'Nightmares', inPlay: 'They take something when they enter and give it back when they leave. Mesmeric Fiend holds a card from the opposing hand, and Petravark holds a land.' },
+      { name: 'Flashback', inPlay: 'Cast a spell a second time from your graveyard. A common in each colour, like Deep Analysis, charges 3 life as part of the cost, so watch your total in a race.' },
+      { name: 'Swamps', inPlay: 'Mind Sludge and Mutilate count the Swamps you control. Cabal Coffers makes a black mana for each one but is not a Swamp itself.' },
+    ],
+  },
   JUD: {
     tagline: 'A seventh card in your graveyard can turn a pair of Bears into four. Casting a spell with flashback can cost you that bonus.',
     setting: 'On the continent of Otaria, Kamahl carries the Mirari into the Krosan Forest.',
