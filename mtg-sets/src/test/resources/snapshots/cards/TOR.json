@@ -7083,6 +7083,478 @@
     ]
 }
 
+// Possessed Aven
+{
+    "name": "Possessed Aven",
+    "manaCost": "{2}{U}{U}",
+    "typeLine": "Creature — Bird Soldier Horror",
+    "oracleText": "Flying\nThreshold — As long as there are seven or more cards in your graveyard, this creature gets +1/+1, is black, and has \"{2}{B}, {T}: Destroy target blue creature.\"",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "CompositeStaticAbility",
+                    "abilities": [
+                        {
+                            "type": "ModifyStats",
+                            "powerBonus": 1,
+                            "toughnessBonus": 1,
+                            "filter": {
+                                "baseFilter": "permanent",
+                                "scope": "Self"
+                            }
+                        },
+                        {
+                            "type": "SetColors",
+                            "colors": [
+                                "BLACK"
+                            ],
+                            "filter": {
+                                "baseFilter": "permanent",
+                                "scope": "Self"
+                            }
+                        },
+                        {
+                            "type": "GrantStaticAbility",
+                            "ability": {
+                                "type": "GrantActivatedAbility",
+                                "ability": {
+                                    "id": "Possessed Aven:1",
+                                    "cost": {
+                                        "type": "CostComposite",
+                                        "costs": [
+                                            {
+                                                "type": "CostAtomWrapper",
+                                                "atom": {
+                                                    "type": "AtomMana",
+                                                    "cost": "{2}{B}"
+                                                }
+                                            },
+                                            "CostTap"
+                                        ]
+                                    },
+                                    "effect": {
+                                        "type": "MoveToZone",
+                                        "target": {
+                                            "type": "BoundVariable",
+                                            "name": "t0"
+                                        },
+                                        "destination": "Graveyard",
+                                        "byDestruction": true
+                                    },
+                                    "targetRequirements": [
+                                        {
+                                            "type": "TargetObject",
+                                            "filter": {
+                                                "baseFilter": "creature blue"
+                                            },
+                                            "id": "t0"
+                                        }
+                                    ],
+                                    "descriptionOverride": "{2}{B}, {T}: Destroy target blue creature."
+                                },
+                                "filter": {
+                                    "baseFilter": "permanent",
+                                    "scope": "Self"
+                                }
+                            },
+                            "filter": {
+                                "baseFilter": "permanent",
+                                "scope": "Self"
+                            }
+                        }
+                    ]
+                },
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateZone",
+                        "player": "You",
+                        "zone": "Graveyard"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 7
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "45",
+        "rarity": "RARE",
+        "artist": "Scott M. Fischer",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/9/997c56c7-c625-4209-b4b6-d274dee2db48.jpg?1783945161"
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK"
+    ]
+}
+
+// Possessed Barbarian
+{
+    "name": "Possessed Barbarian",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Creature — Human Barbarian Horror",
+    "oracleText": "First strike\nThreshold — As long as there are seven or more cards in your graveyard, this creature gets +1/+1, is black, and has \"{2}{B}, {T}: Destroy target red creature.\"",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "FIRST_STRIKE"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "CompositeStaticAbility",
+                    "abilities": [
+                        {
+                            "type": "ModifyStats",
+                            "powerBonus": 1,
+                            "toughnessBonus": 1,
+                            "filter": {
+                                "baseFilter": "permanent",
+                                "scope": "Self"
+                            }
+                        },
+                        {
+                            "type": "SetColors",
+                            "colors": [
+                                "BLACK"
+                            ],
+                            "filter": {
+                                "baseFilter": "permanent",
+                                "scope": "Self"
+                            }
+                        },
+                        {
+                            "type": "GrantStaticAbility",
+                            "ability": {
+                                "type": "GrantActivatedAbility",
+                                "ability": {
+                                    "id": "Possessed Barbarian:1",
+                                    "cost": {
+                                        "type": "CostComposite",
+                                        "costs": [
+                                            {
+                                                "type": "CostAtomWrapper",
+                                                "atom": {
+                                                    "type": "AtomMana",
+                                                    "cost": "{2}{B}"
+                                                }
+                                            },
+                                            "CostTap"
+                                        ]
+                                    },
+                                    "effect": {
+                                        "type": "MoveToZone",
+                                        "target": {
+                                            "type": "BoundVariable",
+                                            "name": "t0"
+                                        },
+                                        "destination": "Graveyard",
+                                        "byDestruction": true
+                                    },
+                                    "targetRequirements": [
+                                        {
+                                            "type": "TargetObject",
+                                            "filter": {
+                                                "baseFilter": "creature red"
+                                            },
+                                            "id": "t0"
+                                        }
+                                    ],
+                                    "descriptionOverride": "{2}{B}, {T}: Destroy target red creature."
+                                },
+                                "filter": {
+                                    "baseFilter": "permanent",
+                                    "scope": "Self"
+                                }
+                            },
+                            "filter": {
+                                "baseFilter": "permanent",
+                                "scope": "Self"
+                            }
+                        }
+                    ]
+                },
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateZone",
+                        "player": "You",
+                        "zone": "Graveyard"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 7
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "111",
+        "rarity": "RARE",
+        "artist": "Scott M. Fischer",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/7/57e79610-8cfe-4711-bc71-8c25d68036da.jpg?1783945145"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
+    ]
+}
+
+// Possessed Centaur
+{
+    "name": "Possessed Centaur",
+    "manaCost": "{2}{G}{G}",
+    "typeLine": "Creature — Centaur Horror",
+    "oracleText": "Trample\nThreshold — As long as there are seven or more cards in your graveyard, this creature gets +1/+1, is black, and has \"{2}{B}, {T}: Destroy target green creature.\"",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "CompositeStaticAbility",
+                    "abilities": [
+                        {
+                            "type": "ModifyStats",
+                            "powerBonus": 1,
+                            "toughnessBonus": 1,
+                            "filter": {
+                                "baseFilter": "permanent",
+                                "scope": "Self"
+                            }
+                        },
+                        {
+                            "type": "SetColors",
+                            "colors": [
+                                "BLACK"
+                            ],
+                            "filter": {
+                                "baseFilter": "permanent",
+                                "scope": "Self"
+                            }
+                        },
+                        {
+                            "type": "GrantStaticAbility",
+                            "ability": {
+                                "type": "GrantActivatedAbility",
+                                "ability": {
+                                    "id": "Possessed Centaur:1",
+                                    "cost": {
+                                        "type": "CostComposite",
+                                        "costs": [
+                                            {
+                                                "type": "CostAtomWrapper",
+                                                "atom": {
+                                                    "type": "AtomMana",
+                                                    "cost": "{2}{B}"
+                                                }
+                                            },
+                                            "CostTap"
+                                        ]
+                                    },
+                                    "effect": {
+                                        "type": "MoveToZone",
+                                        "target": {
+                                            "type": "BoundVariable",
+                                            "name": "t0"
+                                        },
+                                        "destination": "Graveyard",
+                                        "byDestruction": true
+                                    },
+                                    "targetRequirements": [
+                                        {
+                                            "type": "TargetObject",
+                                            "filter": {
+                                                "baseFilter": "creature green"
+                                            },
+                                            "id": "t0"
+                                        }
+                                    ],
+                                    "descriptionOverride": "{2}{B}, {T}: Destroy target green creature."
+                                },
+                                "filter": {
+                                    "baseFilter": "permanent",
+                                    "scope": "Self"
+                                }
+                            },
+                            "filter": {
+                                "baseFilter": "permanent",
+                                "scope": "Self"
+                            }
+                        }
+                    ]
+                },
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateZone",
+                        "player": "You",
+                        "zone": "Graveyard"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 7
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "137",
+        "rarity": "RARE",
+        "artist": "Alex Horley-Orlandelli",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/0/608e11b2-9636-48a0-8705-f5ce3bc98117.jpg?1783945140"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "GREEN"
+    ]
+}
+
+// Possessed Nomad
+{
+    "name": "Possessed Nomad",
+    "manaCost": "{2}{W}{W}",
+    "typeLine": "Creature — Human Nomad Horror",
+    "oracleText": "Vigilance\nThreshold — As long as there are seven or more cards in your graveyard, this creature gets +1/+1, is black, and has \"{2}{B}, {T}: Destroy target white creature.\"",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "VIGILANCE"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "CompositeStaticAbility",
+                    "abilities": [
+                        {
+                            "type": "ModifyStats",
+                            "powerBonus": 1,
+                            "toughnessBonus": 1,
+                            "filter": {
+                                "baseFilter": "permanent",
+                                "scope": "Self"
+                            }
+                        },
+                        {
+                            "type": "SetColors",
+                            "colors": [
+                                "BLACK"
+                            ],
+                            "filter": {
+                                "baseFilter": "permanent",
+                                "scope": "Self"
+                            }
+                        },
+                        {
+                            "type": "GrantStaticAbility",
+                            "ability": {
+                                "type": "GrantActivatedAbility",
+                                "ability": {
+                                    "id": "Possessed Nomad:1",
+                                    "cost": {
+                                        "type": "CostComposite",
+                                        "costs": [
+                                            {
+                                                "type": "CostAtomWrapper",
+                                                "atom": {
+                                                    "type": "AtomMana",
+                                                    "cost": "{2}{B}"
+                                                }
+                                            },
+                                            "CostTap"
+                                        ]
+                                    },
+                                    "effect": {
+                                        "type": "MoveToZone",
+                                        "target": {
+                                            "type": "BoundVariable",
+                                            "name": "t0"
+                                        },
+                                        "destination": "Graveyard",
+                                        "byDestruction": true
+                                    },
+                                    "targetRequirements": [
+                                        {
+                                            "type": "TargetObject",
+                                            "filter": {
+                                                "baseFilter": "creature white"
+                                            },
+                                            "id": "t0"
+                                        }
+                                    ],
+                                    "descriptionOverride": "{2}{B}, {T}: Destroy target white creature."
+                                },
+                                "filter": {
+                                    "baseFilter": "permanent",
+                                    "scope": "Self"
+                                }
+                            },
+                            "filter": {
+                                "baseFilter": "permanent",
+                                "scope": "Self"
+                            }
+                        }
+                    ]
+                },
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateZone",
+                        "player": "You",
+                        "zone": "Graveyard"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 7
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "13",
+        "rarity": "RARE",
+        "artist": "Eric Peterson",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/d/5d9dfae5-63f6-401a-9dec-afe838190824.jpg?1783945168"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLACK"
+    ]
+}
+
 // Psychotic Haze
 {
     "name": "Psychotic Haze",

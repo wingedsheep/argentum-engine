@@ -14,6 +14,7 @@ import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantActivatedAbility
 import com.wingedsheep.sdk.scripting.GrantKeyword
+import com.wingedsheep.sdk.scripting.GrantStaticAbility
 import com.wingedsheep.sdk.scripting.SetBasePowerToughnessStatic
 import com.wingedsheep.sdk.scripting.TransformPermanent
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
@@ -55,15 +56,18 @@ val GoddricCloakedReveler = card("Goddric, Cloaked Reveler") {
                     TransformPermanent(setCreatureSubtypes = setOf("Dragon"), filter = Filters.Self),
                     SetBasePowerToughnessStatic(4, 4, Filters.Self),
                     GrantKeyword(Keyword.FLYING, Filters.Self),
-                    GrantActivatedAbility(
-                        ability = ActivatedAbility(
-                            id = AbilityId.next(),
-                            cost = Costs.Mana("{R}"),
-                            effect = Effects.ForEachInGroup(
-                                GroupFilter(GameObjectFilter.Creature.withSubtype("Dragon").youControl()),
-                                Effects.ModifyStats(1, 0, EffectTarget.IterationEntity),
+                    GrantStaticAbility(
+                        ability = GrantActivatedAbility(
+                            ability = ActivatedAbility(
+                                id = AbilityId.next(),
+                                cost = Costs.Mana("{R}"),
+                                effect = Effects.ForEachInGroup(
+                                    GroupFilter(GameObjectFilter.Creature.withSubtype("Dragon").youControl()),
+                                    Effects.ModifyStats(1, 0, EffectTarget.IterationEntity),
+                                ),
+                                descriptionOverride = "{R}: Dragons you control get +1/+0 until end of turn.",
                             ),
-                            descriptionOverride = "{R}: Dragons you control get +1/+0 until end of turn.",
+                            filter = Filters.Self,
                         ),
                         filter = Filters.Self,
                     ),

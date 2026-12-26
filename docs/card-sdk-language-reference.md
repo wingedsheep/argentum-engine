@@ -13350,7 +13350,11 @@ staticAbility {
   effect that re-resolves its own affected set per layer (so the set can drift between layers) and drops its later-layer
   parts if the source loses the ability in Layer 6. Bundling them tags the parts as one group so the engine locks the
   affected-object set once (when the effect first starts to apply) and keeps applying every layer to that same set, even
-  if the ability is removed mid-sequence. The engine assigns every multi-effect ability (this, `AnimateLandGroup`,
+  if the ability is removed mid-sequence. Abilities granted by an effect that begins before Layer 6 (it changes a type or
+  a color) are lost to a newer "loses all abilities" and kept after an older one, even on the source itself. An activated
+  ability among the parts is written `GrantStaticAbility(GrantActivatedAbility(ability, GroupFilter.source()), group)`: a
+  bare `GrantActivatedAbility` inside a composite is never offered (`CardLinter.UnreadAbilityGrantInComposite` fails the
+  build on one, and on a bare `GrantTriggeredAbility`). The engine assigns every multi-effect ability (this, `AnimateLandGroup`,
   `TransformPermanent`, Blood Moon's type+ability pair, ...) a shared `ContinuousEffectData.groupId` automatically; see
   `StateProjector`'s group locking. Only layer-projected grants belong inside — abilities routed to other subsystems
   (e.g. `GrantTriggeredAbility`, read by `TriggerDetector`) stay in their own top-level block. Gate the whole bundle by

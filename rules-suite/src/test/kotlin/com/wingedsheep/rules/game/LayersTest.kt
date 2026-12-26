@@ -46,6 +46,166 @@ class LayersTest : RulesTest({
             you.controls(static(GrantKeyword(Keyword.TRAMPLE, Group(Filter.Creature))))
             ((bear has Keyword.FLYING) to (bear has Keyword.TRAMPLE)) shouldBe (false to true)
         }
+
+        // "This creature is black, gets +1/+1 and has [parts]": one effect, begun in layer 5.
+        fun black(vararg parts: StaticAbility, group: Group = Group.source()) =
+            CompositeStaticAbility(listOf(SetColors(setOf(Color.BLACK), group), ModifyStats(1, 1, group), *parts))
+        fun holder(ability: () -> StaticAbility) = creature(2, 2) { staticAbility { this.ability = ability() } }
+        fun own(ability: ActivatedAbility) = GrantStaticAbility(GrantActivatedAbility(ability, Group.source()), Group.source())
+        fun Game.isOffered(bear: Obj) = you.legalActions.any { it is ActivateAbility && it.sourceId == bear.id }
+        fun loss() = static(LoseAllAbilities(Group(Filter.Creature)))
+        val others = Group(Filter.Creature, excludeSelf = true)
+        val parts = listOf<Triple<String, () -> StaticAbility, Game.(Obj) -> Boolean>>(
+            Triple("a keyword", { GrantKeyword(Keyword.FLYING, Group.source()) }) { it has Keyword.FLYING },
+            Triple("protection", { GrantProtection(Color.RED, Group.source()) }) { state.projectedState.hasKeyword(it.id, "PROTECTION_FROM_RED") },
+            Triple("an activated ability", { own(grantedActivatedAbility { cost = Costs.Free; effect = gainLife() }) }) { isOffered(it) },
+            Triple("a mana ability", { own(grantedActivatedAbility { cost = Costs.Free; manaAbility = true; effect = Effects.AddMana(Color.GREEN) }) }) { isOffered(it) },
+            Triple("another static ability", { GrantStaticAbility(NoMaximumHandSize(), Group.source()) }) {
+                state.projectedState.getStaticAbilities(it.id).any { held -> held is NoMaximumHandSize }
+            },
+        )
+        for ((what, part, isThere) in parts) rule("613.7a", "$what in an effect begun before layer 6 is lost to a later loss and kept after an earlier one") {
+            fun check(bear: Obj, kept: Boolean) =
+                Triple(bear.colors, bear.stats, isThere(bear)) shouldBe Triple(setOf("BLACK"), 3 to 3, kept)
+            val older = you.controls(holder { black(part()) })
+            check(older, true)
+            you.controls(loss())
+            check(older, false)
+            check(you.controls(holder { black(part()) }), true)
+        }
+        rule("613.7a", "such an effect has its permanent's timestamp, not that of the moment its condition came true") {
+            val bear = you.controls(creature(2, 2) {
+                staticAbility { condition = Conditions.CardsInGraveyardAtLeast(9); ability = black(GrantKeyword(Keyword.FLYING, Group.source())) }
+            })
+            you.does(bear) { Effects.RemoveAllAbilities(it) }
+            bear.stats shouldBe (2 to 2)
+            repeat(9) { you.hasInGraveyard(land()) }
+            Triple(bear.colors, bear.stats, bear has Keyword.FLYING) shouldBe Triple(setOf("BLACK"), 3 to 3, false)
+        }
+        rule("613.8a", "an effect begun in layer 6 waits for the loss of its ability instead, and never applies") {
+            you.controls(loss())
+            val bear = you.controls(holder { CompositeStaticAbility(listOf(ModifyStats(1, 1, Group.source()), GrantKeyword(Keyword.FLYING, Group.source()))) })
+            (bear.stats to (bear has Keyword.FLYING)) shouldBe ((2 to 2) to false)
+        }
+        rule("613.6", "one begun earlier goes on for other permanents too, and each keeps what no later loss takes from it") {
+            fun flies(vararg order: String): Boolean {
+                val bear = you.controls(creature(2, 2))
+                val made = mutableListOf(bear)
+                for (step in order) when (step) {
+                    "lord" -> made += you.controls(holder { black(GrantKeyword(Keyword.FLYING, others), group = others) })
+                    "lord loses" -> you.does(made.last()) { Effects.RemoveAllAbilities(it) }
+                    "bear loses" -> you.does(bear) { Effects.RemoveAllAbilities(it) }
+                    else -> made += you.controls(loss())
+                }
+                (bear.colors to bear.stats) shouldBe (setOf("BLACK") to (3 to 3))
+                return (bear has Keyword.FLYING).also { made.forEach { you.does(it) { gone -> Effects.Exile(gone) } } }
+            }
+            flies("lord", "lord loses") shouldBe true
+            flies("bear loses", "lord", "lord loses") shouldBe true
+            flies("lord", "bear loses", "lord loses") shouldBe false
+            flies("lord", "all lose") shouldBe false
+            flies("all lose", "lord") shouldBe true
+        }
+        rule("613.6", "so does the effect of a static ability one begun earlier grants") {
+            fun bonus(group: Group) = GrantStaticAbility(ModifyStats(1, 1, Group.source()), group)
+            fun self() = you.controls(holder { black(bonus(Group.source())) })
+            val older = self()
+            older.stats shouldBe (4 to 4)
+            val loss = you.controls(loss())
+            (older.stats to self().stats) shouldBe ((3 to 3) to (4 to 4))
+            you.does(loss) { Effects.Exile(it) }
+
+            val slivers = Group(Filter.Creature.withSubtype("Sliver"), excludeSelf = true)
+            fun stats(vararg order: String, bearType: String = "Creature — Sliver"): Pair<Int?, Int?> {
+                val bear = you.controls(creature(2, 2, type = bearType))
+                val made = mutableListOf(bear)
+                for (step in order) when (step) {
+                    "lord" -> made += you.controls(holder { black(bonus(slivers), group = slivers) })
+                    "lord loses" -> you.does(made.last()) { Effects.RemoveAllAbilities(it) }
+                    "bear loses" -> you.does(bear) { Effects.RemoveAllAbilities(it) }
+                    "all are Slivers" -> made.add(0, you.controls(static(GrantSubtype("Sliver", Group(Filter.Creature)))))
+                    else -> made += you.controls(loss())
+                }
+                bear.colors shouldBe setOf("BLACK")
+                return bear.stats.also { made.forEach { you.does(it) { gone -> Effects.Exile(gone) } } }
+            }
+            stats("lord", "lord loses") shouldBe (4 to 4)
+            stats("bear loses", "lord", "lord loses") shouldBe (4 to 4)
+            stats("lord", "bear loses", "lord loses") shouldBe (3 to 3)
+            stats("lord", "all lose") shouldBe (3 to 3)
+            stats("all lose", "lord") shouldBe (4 to 4)
+            stats("all are Slivers", "lord", "lord loses", bearType = "Creature — Bear") shouldBe (4 to 4)
+        }
+        rule("613.7a", "and such a static ability's own grant is lost to a later loss, whoever else that loss reaches") {
+            fun type(name: String) = Group(Filter.Creature.withSubtype(name))
+            you.controls(creature(2, 2, type = "Creature — Sliver"))
+            val wall = you.controls(creature(2, 2, type = "Creature — Wall"))
+            val sliver = type("Sliver")
+            you.controls(holder { black(GrantStaticAbility(GrantKeyword(Keyword.FLYING, type("Wall")), sliver), group = sliver) })
+            wall has Keyword.FLYING shouldBe true
+            you.controls(static(LoseAllAbilities(Group(Filter.Creature.notSubtype(Subtype("Sliver"))))))
+            wall has Keyword.FLYING shouldBe false
+        }
+        rule("613.6", "\"loses all abilities and has flying\" in one effect leaves the flying") {
+            val bear = you.controls(creature(2, 2, Keyword.TRAMPLE) {
+                staticAbility { ability = black(GrantKeyword(Keyword.FLYING, Group.source()), LoseAllAbilities(Group.source())) }
+            })
+            listOf(Keyword.FLYING, Keyword.TRAMPLE).map { bear has it } shouldBe listOf(true, false)
+        }
+        rule("613.7", "\"loses all abilities and has a static ability\" in one effect leaves that ability working") {
+            val bear = you.controls(creature(2, 2, Keyword.TRAMPLE))
+            you.controls(static(CompositeStaticAbility(listOf(
+                LoseAllAbilities(Group(Filter.Creature)), GrantStaticAbility(ModifyStats(1, 1, Group.source()), Group(Filter.Creature))
+            ))))
+            (bear.stats to (bear has Keyword.TRAMPLE)) shouldBe ((3 to 3) to false)
+        }
+        rule("613.7", "two that take each other's ability both go on, in the order they came") {
+            val keywords = listOf(Keyword.FLYING, Keyword.TRAMPLE)
+            val bear = you.controls(creature(2, 2))
+            val (older, newer) = keywords.map { you.controls(holder { black(LoseAllAbilities(others), GrantKeyword(it, others), group = others) }) }
+            listOf(bear, older, newer).map { one -> keywords.filter { one has it } } shouldBe
+                listOf(listOf(Keyword.TRAMPLE), listOf(Keyword.TRAMPLE), listOf(Keyword.FLYING))
+            listOf(bear, older, newer).map { it.stats } shouldBe listOf(4 to 4, 3 to 3, 3 to 3)
+        }
+        rule("613.7", "a loss that is part of one keeps its place after its source loses the ability") {
+            val walls = Group(Filter.Creature.withSubtype("Wall"))
+            val wall = you.controls(creature(2, 2, type = "Creature — Wall"))
+            val source = you.controls(holder { black(LoseAllAbilities(walls), group = walls) })
+            you.controls(static(GrantKeyword(Keyword.FLYING, walls)))
+            you.does(source) { Effects.RemoveAllAbilities(it) }
+            (wall.colors to (wall has Keyword.FLYING)) shouldBe (setOf("BLACK") to true)
+        }
+        rule("613.6", "one that chose its objects by their abilities keeps them, and doesn't wait for changes to those abilities") {
+            val flyer = you.controls(creature(2, 2, Keyword.FLYING))
+            val bear = you.controls(creature(2, 2))
+            for ((group, keyword) in listOf(Group(Filter.Creature.withKeyword(Keyword.FLYING)) to Keyword.VIGILANCE, Group(Filters.CreatureWithNoAbilities) to Keyword.HASTE))
+                you.controls(static(black(GrantKeyword(keyword, group), group = group)))
+            fun check(vigilance: Boolean, haste: Boolean) {
+                ((flyer has Keyword.VIGILANCE) to (bear has Keyword.HASTE)) shouldBe (vigilance to haste)
+                listOf(flyer, bear).map { it.colors to it.stats } shouldBe List(2) { setOf("BLACK") to (3 to 3) }
+            }
+            check(vigilance = true, haste = true)
+            you.controls(static(GrantKeyword(Keyword.REACH, Group(Filter.Creature))))
+            you.does(flyer) { Effects.RemoveKeyword(Keyword.FLYING, it) }
+            check(vigilance = true, haste = true)
+            you.controls(loss())
+            check(vigilance = false, haste = false)
+        }
+        rule("613.8a", "so another effect that asks for creatures with no abilities waits for it") {
+            val bear = you.controls(creature(2, 2))
+            val plain = Group(Filters.CreatureWithNoAbilities)
+            you.controls(static(GrantKeyword(Keyword.TRAMPLE, plain)))
+            you.controls(static(black(GrantKeyword(Keyword.HASTE, plain), group = plain)))
+            listOf(Keyword.HASTE, Keyword.TRAMPLE).map { bear has it } shouldBe listOf(true, false)
+        }
+        rule("613.7a", "the order holds on a board where layer 4 moved who has a granted ability") {
+            val bear = you.controls(holder { black(GrantKeyword(Keyword.FLYING, Group.source())) })
+            you.controls(static(GrantStaticAbility(ModifyStats(1, 1, Group.source()), Group(Filter.Creature.withSubtype("Sliver")))))
+            you.controls(static(GrantSubtype("Sliver", Group(Filter.Creature))))
+            bear.stats shouldBe (4 to 4)
+            you.does(bear) { Effects.RemoveAllAbilities(it) }
+            Triple(bear.colors, bear.stats, bear has Keyword.FLYING) shouldBe Triple(setOf("BLACK"), 3 to 3, false)
+        }
     }
 
     section("Power and toughness") {

@@ -142,7 +142,7 @@ internal class EffectApplicator(
         val grantedBy = effect.grantedBy
         if (grantedBy != null) {
             val granterValues = projectedValues[grantedBy]
-            if (granterValues?.lostAllAbilities == true) return false
+            if (!effect.grantStartedBeforeAbility && granterValues?.lostAllAbilities == true) return false
             val grantCondition = effect.grantCondition
             if (grantCondition != null && !conditionEvaluator.evaluate(state, grantCondition,
                     ConditionEvaluationContext.Projection(grantedBy, granterValues, projectedValues))) return false

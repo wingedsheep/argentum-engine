@@ -1,5 +1,6 @@
 package com.wingedsheep.gameserver.config
 
+import com.wingedsheep.engine.limited.BoosterGenerator
 import com.wingedsheep.gameserver.coverage.SetCoverageService
 import com.wingedsheep.mtg.sets.definitions.emn.EldritchMoonSet
 import com.wingedsheep.mtg.sets.definitions.plc.PlanarChaosSet
@@ -25,6 +26,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlin.random.Random
 
 /**
  * Guards booster-pool construction for both all-reprint sets and mixed sets. Every distinct
@@ -35,7 +37,14 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
     val config = GameBeansConfig(GameProperties())
     val cardRegistry = config.cardRegistry()
     val setCoverageService = SetCoverageService()
-    val boosterGenerator = config.boosterGenerator(cardRegistry, setCoverageService)
+    val boosterSets = config.boosterGenerator(cardRegistry, setCoverageService).availableSets
+
+    // Seeded: the tests below compare measured rates with a tolerance, and there are enough of them that
+    // an unseeded run would now and then miss one by chance. Each test starts from the seed again, so
+    // adding one doesn't change what the others roll.
+    fun seededGenerator() = BoosterGenerator(boosterSets, Random(20020204))
+    var boosterGenerator = seededGenerator()
+    beforeTest { boosterGenerator = seededGenerator() }
 
     test("The Brothers' War draft pack is 10 commons, 3 uncommons and one rare or mythic from its booster pool") {
         val bro = boosterGenerator.availableSets["BRO"].shouldNotBeNull()

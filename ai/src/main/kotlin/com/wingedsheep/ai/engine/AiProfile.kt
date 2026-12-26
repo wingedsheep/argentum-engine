@@ -1477,6 +1477,16 @@ data class AiProfile(
      */
     val tapToPingAtTheirEndStep: Boolean = false,
     /**
+     * Attack with a vigilant creature before tapping it to destroy a creature.
+     *
+     * Possessed Nomad (4/4 vigilance at threshold, "{2}{B}, {T}: Destroy target white creature")
+     * facing a lone 2/2 destroyed it in the precombat main phase and so stayed home, giving up the
+     * attack its vigilance makes free: once it is attacking, the same mana and the same tap still
+     * destroy the creature. Held only where the attack is safe and waiting gives up nothing. See
+     * [com.wingedsheep.ai.engine.knowledge.VigilantTapWindow]. Pinned by `TormentPossessedAiTest`.
+     */
+    val vigilantTapRemovalAttacksFirst: Boolean = false,
+    /**
      * In a pod, make a lethal attack with only what the kill needs and keep the rest home for the
      * opponents still at the table.
      *
@@ -2669,6 +2679,7 @@ data class AiProfile(
             lifelinkWaitsForBlocks = true,
             tapToGrowAtTheirEndStep = true,
             tapToPingAtTheirEndStep = true,
+            vigilantTapRemovalAttacksFirst = true,
             minimalLethalInPods = true,
             blockTriggersKill = true,
             stressCrackBack = true,

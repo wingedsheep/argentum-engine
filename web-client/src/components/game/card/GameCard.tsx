@@ -513,7 +513,10 @@ function GameCardImpl({
   // while the window is up. Sources already offered in the decision's own menu are excluded —
   // those get the selection highlight and a click toggles them rather than opening a menu.
   const hasActiveDecision = hasPendingDecision && !(isManaPaymentWindow && !isValidDecisionSelection)
-  const isPlayable = interactive && hasLegalActions && (!isInCombatMode || !isCombatRoleCard) && !hasActiveDecision
+  // While targets are being picked a click never opens an action menu, and this highlight is the same
+  // blue as a legal target's: a card that merely has an action must not look like something to pick.
+  const isPlayable = interactive && hasLegalActions && (!isInCombatMode || !isCombatRoleCard) && !hasActiveDecision &&
+    !isInTargetingMode
 
   const cardImageUrl = faceDown
     ? faceDownImageUrl(card.faceDownMode)

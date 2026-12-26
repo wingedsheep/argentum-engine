@@ -258,9 +258,9 @@ data class ContinuousEffect(
     /**
      * For an effect a permanent generates from a static ability another permanent's static grants
      * it (a Rune's Equipment generating "Equipped creature gets +1/+1"), the granting permanent.
-     * The effect stops when the granter loses all abilities or [grantCondition] fails, because the
-     * holder then no longer has the ability (CR 604.2). The holder's own ability loss is covered by
-     * [sourceId] being the holder. Null for every other effect.
+     * The effect stops when the granter loses all abilities (unless [grantStartedBeforeAbility]) or
+     * [grantCondition] fails, because the holder then no longer has the ability (CR 604.2). The
+     * holder's own ability loss is covered by [sourceId] being the holder. Null for every other effect.
      */
     val grantedBy: EntityId? = null,
     /**
@@ -271,7 +271,13 @@ data class ContinuousEffect(
      */
     val grantedThrough: Modification.GrantStaticAbility? = null,
     /** The granting static's own condition ("as long as enchanted permanent is an Equipment"), read with [grantedBy] as source. */
-    val grantCondition: Condition? = null
+    val grantCondition: Condition? = null,
+    /**
+     * With [grantedBy], whether the grant is part of an effect that began before Layer 6 ("artifacts
+     * you control are Equipment and have …"). It goes on after the granter loses its abilities
+     * (CR 613.6), so the holder keeps the ability and this effect with it.
+     */
+    val grantStartedBeforeAbility: Boolean = false
 ) {
     val layer: Layer get() = modification.layer
     val sublayer: Sublayer? get() = modification.sublayer

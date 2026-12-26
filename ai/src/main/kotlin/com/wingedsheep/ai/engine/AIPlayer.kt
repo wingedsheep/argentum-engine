@@ -445,6 +445,7 @@ class AIPlayer(
                     lifelinkWaitsForBlocks = profile.lifelinkWaitsForBlocks,
                     tapToGrowAtTheirEndStep = profile.tapToGrowAtTheirEndStep,
                     tapToPingAtTheirEndStep = profile.tapToPingAtTheirEndStep,
+                    vigilantTapRemovalAttacksFirst = profile.vigilantTapRemovalAttacksFirst,
                     borrowedCreaturesGoHome = profile.borrowedCreaturesGoHome,
                     castBansDenyTheirTurn = profile.castBansDenyTheirTurn,
                     forcedAttacksOnTheirTurn = profile.forcedAttacksOnTheirTurn,

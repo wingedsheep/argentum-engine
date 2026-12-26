@@ -172,6 +172,12 @@ class HoldPolicy(
      */
     private val tapToPingAtTheirEndStep: Boolean = false,
     /**
+     * [AiProfile.vigilantTapRemovalAttacksFirst][com.wingedsheep.ai.engine.AiProfile.vigilantTapRemovalAttacksFirst]
+     * — hold a vigilant creature's "{T}: destroy target creature" until it has attacked. See
+     * [VigilantTapWindow].
+     */
+    private val vigilantTapRemovalAttacksFirst: Boolean = false,
+    /**
      * [AiProfile.borrowedCreaturesGoHome][com.wingedsheep.ai.engine.AiProfile.borrowedCreaturesGoHome]
      * — refuse an until-end-of-turn steal once the turn has no fight left for the borrowed creature
      * ([ExpiringGrantWindow], `PayoffKind.BORROW`).
@@ -451,6 +457,10 @@ class HoldPolicy(
         activation: ActivateAbility?,
     ): TimingVerdict {
         if (activation == null) return TimingVerdict.Neutral
+        // A vigilant creature attacks first and is tapped for its removal after.
+        if (vigilantTapRemovalAttacksFirst && VigilantTapWindow.holds(state, playerId, activation, intents, legalActions)) {
+            return TimingVerdict.NoWindow
+        }
         if (!(holdExpiringGrantsForCombat || refuseUnspendableGrants || refuseDeadSearches ||
                 refuseEmptyPayoffs || drawWithIdleMana || refuseWastedPayoffs || tapToGrowAtTheirEndStep ||
                 tapToPingAtTheirEndStep || forcedAttacksOnTheirTurn)
