@@ -4635,7 +4635,7 @@ object CardIntentAnalyzer {
         // Both players see the other's top card and may put their own on the bottom.
         is LookAtTargetHandEffect -> setOf(IntentTag.HIDDEN_INFO)
         is BecomeBlockedEffect -> setOf(IntentTag.PROTECTION)
-        is SetLandTypeEffect -> if (effect.target == EffectTarget.IterationEntity || hitsAnotherPermanent(effect.target))
+        is SetLandTypeEffect -> if (effect.duration == Duration.EndOfTurn && effect.target == EffectTarget.IterationEntity)
             setOf(IntentTag.RECOLOR) else emptySet()
         is ClashEffect -> setOf(IntentTag.HIDDEN_INFO, IntentTag.CARD_SELECTION)
         // An aimed shuffle resets a stacked library, just as reordering its top changes the next draw.
