@@ -5784,6 +5784,10 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   `GatedEffect(Gate.MayPayAnyAmountOfLife, then = then)`; `then` reads the life paid as
   `DynamicAmount.XValue` ("draw that many cards" — Necrodominance). Distinct from
   `PayAnyAmountOfLifeAsEnters`, which records the amount on an entering permanent.
+- `Effects.AnyPlayerMayPayManaCostOf(spell, consequence, except?, eligiblePlayers?, otherwise?)`
+  offers a spell's mana cost in turn order. `AnyPlayerMayPayEffect.manaCostOfSpell` preserves
+  colored symbols and the spell's announced X. Cost increases and reductions do not apply.
+  Use `except = Player.TriggeringPlayer` for Ice Cave's “any other player.”
 - `Effects.AnyPlayerMayPay(cost, consequence)` / `Effects.UnlessAnyPlayerPays(cost, effect)` —
   back the single `AnyPlayerMayPayEffect(cost, consequence?, consequenceIfNonePaid?)`, which asks
   each player in APNAP order whether to pay `cost`. The first to pay runs `consequence` and stops

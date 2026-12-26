@@ -1195,14 +1195,20 @@ data class AnyPlayerMayPayEffect(
     val eligiblePlayers: Player = Player.Each,
     val prompt: String? = null,
     val storePayerAs: String? = null,
+    /** Read this spell's own mana cost, with its announced X, in place of a fixed cost. */
+    val manaCostOfSpell: EffectTarget? = null,
+    /** A player excluded from the offer, e.g. the player whose cast triggered the ability. */
+    val except: Player? = null,
 ) : Effect {
     init {
-        require(cost != null || prompt != null) { "A free-choice AnyPlayerMayPay (null cost) needs a prompt" }
+        require(manaCostOfSpell == null || cost == null)
+        require(cost != null || manaCostOfSpell != null || prompt != null) { "A free-choice AnyPlayerMayPay (null cost) needs a prompt" }
     }
 
     override val description: String = buildString {
-        val who = if (eligiblePlayers == Player.EachOpponent) "opponent" else "player"
-        val offer = cost?.description ?: "accept"
+        val who = (if (except != null) "other " else "") +
+            if (eligiblePlayers == Player.EachOpponent) "opponent" else "player"
+        val offer = if (manaCostOfSpell != null) "pay that spell's mana cost" else cost?.description ?: "accept"
         when {
             consequenceIfNonePaid != null && consequence == null ->
                 append("${consequenceIfNonePaid.description} unless any $who ${if (cost == null) "accepts" else offer}")

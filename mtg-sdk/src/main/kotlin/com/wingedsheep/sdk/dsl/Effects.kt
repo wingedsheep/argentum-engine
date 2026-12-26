@@ -975,6 +975,18 @@ object Effects {
         consequenceIfNonePaid = otherwise, prompt = prompt
     )
 
+    /** Offer the referenced spell's mana cost to each eligible player, in turn order. */
+    fun AnyPlayerMayPayManaCostOf(
+        spell: EffectTarget,
+        consequence: Effect,
+        except: Player? = null,
+        eligiblePlayers: Player = Player.Each,
+        otherwise: Effect? = null
+    ): Effect = AnyPlayerMayPayEffect(
+        cost = null, manaCostOfSpell = spell, consequence = consequence, except = except,
+        eligiblePlayers = eligiblePlayers, consequenceIfNonePaid = otherwise
+    )
+
     /**
      * "Any opponent may have [consequence]. If a player does, … Otherwise, [otherwise]." — the free
      * choice form of [AnyPlayerMayPay]: nothing is paid, each eligible player in turn order answers

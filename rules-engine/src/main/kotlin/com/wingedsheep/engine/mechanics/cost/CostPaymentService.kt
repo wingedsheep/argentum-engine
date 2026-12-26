@@ -46,6 +46,9 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.DistributedCounterRemoval
 import com.wingedsheep.sdk.scripting.costs.PayCost
+import com.wingedsheep.sdk.scripting.effects.CounterEffect
+import com.wingedsheep.sdk.scripting.effects.CounterTarget
+import com.wingedsheep.sdk.scripting.effects.CounterTargetSource
 
 /**
  * Single, shared engine service that owns paying every [PayCost] variant.
@@ -257,13 +260,24 @@ class CostPaymentService(private val services: EngineServices) {
         yesText: String
     ): PaymentResult {
         // A pay-or-suffer caller names what declining costs: "Pay {E}, or sacrifice Static Prison?"
-        val consequence = ctx.consequence
+        // A successful counter payment ends an offer chain. Declining passes the question
+        // along, so show what paying does instead of rendering the next player's nested offer.
+        val counter = ctx.onPaid as? CounterEffect
+        val countering = counter?.targetSource == CounterTargetSource.TriggeringEntity &&
+            counter.target == CounterTarget.Spell
+        val spellName = if (countering) ctx.effectContext?.triggerContext?.triggeringSpellName
+            ?.takeIf { it.isNotBlank() } ?: "that spell" else null
+        val consequence = if (countering) null else ctx.consequence
         val result = decisionHandler.createYesNoDecision(
             state = state,
             playerId = payerId,
             sourceId = sourceId,
             sourceName = sourceName,
-            prompt = if (consequence == null) prompt else "${prompt.removeSuffix("?")}, or $consequence?",
+            prompt = when {
+                spellName != null -> "${prompt.removeSuffix("?")} to counter $spellName?"
+                consequence != null -> "${prompt.removeSuffix("?")}, or $consequence?"
+                else -> prompt
+            },
             yesText = yesText,
             noText = consequence?.replaceFirstChar { it.uppercase() } ?: "Don't pay",
             phase = DecisionPhase.RESOLUTION,
