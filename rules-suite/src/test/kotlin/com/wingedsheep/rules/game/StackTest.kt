@@ -266,6 +266,25 @@ class StackTest : RulesTest({
             resolve()
             you.life shouldBe 20
         }
+        fact("a bonus shared by attackers uses the source's power just before it left") {
+            val leader = you.controls(creature(1, 1) {
+                activatedAbility {
+                    cost = Costs.Tap
+                    effect = Effects.Pipeline {
+                        val x = storeNumber(DynamicAmounts.nonNegative(DynamicAmounts.sourcePower()))
+                        run(Patterns.Group.modifyStatsForAll(x.amount, DynamicAmounts.fixed(0), Group.AttackingCreatures))
+                    }
+                }
+            })
+            val attacker = you.controls(creature(2, 2))
+            advanceTo(Step.DECLARE_ATTACKERS)
+            attack(attacker)
+            you.activates(leader)
+            opponent.casts(destroySpell, leader)
+            you.does(leader) { Effects.ModifyStats(2, 0, it) }
+            leader.zone shouldBe Zone.GRAVEYARD
+            attacker.power shouldBe 5
+        }
         rule("608.2h", "of a creature that no longer is one deal no damage by its power") {
             val giant = you.controls(creature(4, 4) { activatedAbility {
                 cost = Costs.Free

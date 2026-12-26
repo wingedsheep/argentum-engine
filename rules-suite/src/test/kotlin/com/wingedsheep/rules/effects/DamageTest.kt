@@ -235,6 +235,24 @@ class DamageTest : RulesTest({
             you.does(source, shielded) { from, to -> Effects.DealDamage(2, to, damageSource = from) }
             shielded.damage shouldBe 0
         }
+        fact("divided damage freezes power on activation while targets deal their current power back") {
+            val source = you.controls(creature(3, 9) {
+                activatedAbility {
+                    cost = Costs.Free
+                    xDefinedAs = DynamicAmounts.sourcePower()
+                    val victims = targets(TargetFilter.Creature, minCount = 0, unlimited = true, dynamicMaxCount = DynamicAmounts.sourcePower())
+                    val victim = EffectTarget.IterationEntity
+                    effect = Effects.DividedDamage(dynamicTotal = DynamicAmounts.xValue()) then
+                        Effects.ForEachTargetOf(victims, Effects.DealDamage(
+                            DynamicAmounts.powerOf(victim), EffectTarget.Self, damageSource = victim,
+                        ))
+                }
+            })
+            val target = opponent.controls(creature(1, 9))
+            you.activates(source, target)
+            opponent.does(source, target) { a, b -> Effects.ModifyStats(2, 0, a) then Effects.ModifyStats(3, 0, b) }
+            (target.damage to source.damage) shouldBe (3 to 4)
+        }
         fact("each deals its power to the other") {
             val (three, one) = you.controls(creature(3, 9)) to opponent.controls(creature(1, 9))
             you.does(three, one) { a, b -> Effects.MutualDamage(a, b, CreatureStat.POWER) }

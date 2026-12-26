@@ -16,6 +16,7 @@ import com.wingedsheep.engine.core.PermanentsSacrificedEvent
 import com.wingedsheep.engine.core.GameEvent as EngineGameEvent
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.handlers.predicates.isAura
 import com.wingedsheep.engine.replacement.PendingReplacementRider
 import com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted
 import com.wingedsheep.sdk.scripting.SuppressTargetingKeywordForGroup
@@ -1517,6 +1518,13 @@ object ZoneMovementUtils {
         // "If another creature would die" (Void Maw): the replacement's own source, or anything but it.
         if (StatePredicate.IsSource in filter.statePredicates && entityId != sourceId) return false
         if (StatePredicate.Not(StatePredicate.IsSource) in filter.statePredicates && entityId == sourceId) return false
+
+        // Check the projected attachments before this batch leaves. An Aura leaving with its
+        // host still counts, while one that phased out only retains the attachment link.
+        if (StatePredicate.IsEnchanted in filter.statePredicates) {
+            val attachments = sourceState.getEntity(entityId)?.get<AttachmentsComponent>() ?: return false
+            if (attachments.attachedIds.none { isAura(sourceState, sourceState.projectedState, it) }) return false
+        }
 
         // "A creature dealt damage by this creature this turn" (Frostwielder, Kumano) — read off the
         // source's per-turn damaged-creature record. The record is dropped when the source leaves

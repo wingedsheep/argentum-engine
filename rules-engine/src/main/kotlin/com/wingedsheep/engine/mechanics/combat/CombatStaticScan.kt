@@ -34,6 +34,7 @@ internal object CombatStaticScan {
         state: GameState,
         registry: CardRegistry,
         predicates: PredicateEvaluator,
+        includePlayerGrants: Boolean = false,
         pick: (StaticAbility) -> T?,
     ): List<Entry<T>> = buildList {
         val projected = state.projectedState
@@ -60,6 +61,12 @@ internal object CombatStaticScan {
             }
         }
         for (grant in projected.liveStaticGrants) {
+            // Some spells give a player a rule for a changing group of attackers.
+            // A player holds that rule even when its source has left the stack.
+            if (includePlayerGrants && grant.entityId in state.turnOrder) {
+                visit(grant.entityId, grant.entityId, grant.ability)
+                continue
+            }
             if (grant.entityId !in battlefield) continue
             val controller = grant.controllerId ?: projected.getController(grant.entityId) ?: continue
             visit(grant.entityId, controller, grant.ability)

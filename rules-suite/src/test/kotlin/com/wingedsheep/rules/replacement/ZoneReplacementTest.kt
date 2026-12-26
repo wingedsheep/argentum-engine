@@ -32,6 +32,24 @@ class ZoneReplacementTest : RulesTest({
     }
 
     section("Whatever would go there") {
+        fact("a death redirect for enchanted creatures checks the host's controller and any Aura") {
+            you.controls(replacing(RedirectZoneChange(
+                Zone.HAND, dying.copy(filter = Filter.Creature.youControl().enchanted())
+            )))
+            val enchanted = you.controls(creature(2, 2))
+            val bare = you.controls(creature(2, 2))
+            val phasedAuraHost = you.controls(creature(2, 2))
+            val theirs = opponent.controls(creature(2, 2))
+            opponent.resolves(aura { keywords(Keyword.FLASH) }, enchanted)
+            you.resolves(aura(), theirs)
+            val phasedAura = you.resolves(aura(), phasedAuraHost)
+            opponent.does(phasedAura) { Effects.PhaseOut(it) }
+            you.does(Effects.DestroyAll(Filter.Creature))
+            enchanted.zone shouldBe Zone.HAND
+            bare.zone shouldBe Zone.GRAVEYARD
+            phasedAuraHost.zone shouldBe Zone.GRAVEYARD
+            theirs.zone shouldBe Zone.GRAVEYARD
+        }
         rule("614.1a", "creatures that would die are exiled, and remembered") {
             val gisa = you.controls(artifact {
                 replacementEffect(RedirectZoneChange(Zone.EXILE, dying, selfOnly = false, linkToSource = true))
