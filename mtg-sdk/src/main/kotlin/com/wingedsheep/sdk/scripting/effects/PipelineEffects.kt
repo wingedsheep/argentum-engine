@@ -1791,6 +1791,15 @@ data class ChooseOptionEffect(
     val recordOnSource: Boolean = false,
     val sourceSlot: ChoiceSlot? = null
 ) : Effect {
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        if (optionType != OptionType.BASIC_LAND_TYPE || excludedOptions.isEmpty()) return this
+        // The printed words name the allowed types ("a Plains or an Island"), not the exclusions.
+        val types = com.wingedsheep.sdk.core.Subtype.ALL_BASIC_LAND_TYPES
+        val allowed = types.filterNot { type -> excludedOptions.any { it.equals(type, ignoreCase = true) } }
+        val changed = allowed.map { replacer.replaceSubtype(com.wingedsheep.sdk.core.Subtype(it)).value }
+        return if (changed == allowed) this else copy(excludedOptions = types.filterNot { it in changed })
+    }
+
     override val description: String = buildString {
         append("Choose ")
         append(when (optionType) {

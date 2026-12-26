@@ -93,6 +93,38 @@ class CharacteristicsTest : RulesTest({
             you.activates(vault, index = 1)
             you.pool.blue shouldBe 1
         }
+        fact("a land type choice changes the named options, even when encoded as exclusions") {
+            val source = you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.Pipeline {
+                        chooseOption(OptionType.BASIC_LAND_TYPE, excludedOptions = listOf("Swamp", "Mountain", "Forest"))
+                    }
+                }
+            })
+            you.does(source) { Effects.ChangeWordInText(setOf(TextWordCategory.BASIC_LAND_TYPE), it) }
+            changeWord("Plains", "Forest")
+            you.activates(source)
+            resolve()
+            pending<ChooseOptionDecision>().options.toSet() shouldBe setOf("Forest", "Island")
+        }
+
+        fact("a creature type exception follows a text change") {
+            val source = you.controls(creature(1, 1) {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.BecomeCreatureType(EffectTarget.Self, excludedTypes = listOf("Wall"))
+                }
+            })
+            you.does(source) { Effects.ChangeCreatureTypeText(it) }
+            changeWord("Wall", "Elf")
+            you.activates(source)
+            resolve()
+            val options = pending<ChooseOptionDecision>().options
+            ("Wall" in options) shouldBe true
+            ("Elf" in options) shouldBe false
+        }
+
         rule("612.2", "changing a word in the text changes what the text does") {
             val lord = you.controls(creature(1, 1, type = "Creature — Lord") {
                 staticAbility { ability = ModifyStats(1, 1, Group(creatures.withSubtype("Elf"))) }
