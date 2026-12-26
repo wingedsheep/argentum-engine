@@ -395,6 +395,8 @@ class TriggerDetector(
         // The batch-wide look-back detectors below read every granter the batch took away.
         val lookBackIndex = departedGrantIndex(indexBefore, departedGrants)
 
+        val departedObservers = DepartedEntryObservers.of(state, events)
+
         // CR 603.10b. Reconstruct the pre-phasing battlefield once for the simultaneous
         // status change. Auras that phased out with a permanent still affect its triggers.
         val beforePhasing = if (events.any { it is PhasedOutEvent }) {
@@ -433,7 +435,9 @@ class TriggerDetector(
             val matching = if (event is PhasedOutEvent && beforePhasing != null) {
                 detectTriggersForEvent(beforePhasing.first, event, beforePhasing.second)
             } else {
-                detectTriggersForEvent(state, event, eventIndexed, samePlayerDrawsLaterInBatch, battlefieldDepartures, indexBefore)
+                val judged = departedObservers.events[eventIndex]
+                detectTriggersForEvent(state, judged, eventIndexed, samePlayerDrawsLaterInBatch, battlefieldDepartures, indexBefore) +
+                    detectDepartedObserversOfEntry(state, eventIndex, judged, departedObservers, index)
             }
             val detected = foldSimultaneousEvents(matching, event, triggers, foldedSlots, damageInstruction)
             triggers.addAll(detected.mapNotNull { pending ->
@@ -468,7 +472,8 @@ class TriggerDetector(
                             selfCastTimeValues = source.get<CastChoicesComponent>()?.castTimeValues?.takeIf { it.isNotEmpty() },
                             // "When this Aura enters attached to a creature, … that creature": the
                             // host it entered on, not whatever it is attached to by resolution.
-                            enteredAttachedToEntityId = source.get<AttachedToComponent>()?.targetId,
+                            enteredAttachedToEntityId = source.get<AttachedToComponent>()?.targetId
+                                ?: (departedObservers.events[eventIndex] as ZoneChangeEvent).lastKnown?.attachedTo,
                         )
                         val definitionId = source.get<CardComponent>()?.cardDefinitionId ?: return@let paid
                         val chosen = source.get<CastChoicesComponent>()?.chosen.orEmpty()
@@ -622,7 +627,7 @@ class TriggerDetector(
         // Detect "whenever one or more [filtered] permanents you control enter the battlefield"
         // batching triggers (e.g., Builder's Talent). Groups zone changes to battlefield
         // and fires the trigger at most once per observer.
-        detectPermanentsEnteredBatchTriggers(state, events, triggers, index)
+        detectPermanentsEnteredBatchTriggers(state, departedObservers, triggers, index)
 
         // A `ReflexiveTriggerEffect`'s action half completed — turn it into a real CR 603.12
         // reflexive triggered ability instead of resolving it inline. Unconditional: the event
@@ -653,7 +658,7 @@ class TriggerDetector(
         // Gandalf the White). When a permanent matching the filter enters or leaves the
         // battlefield (per the static's directions), triggered abilities on the controller's
         // permanents that fired from that event trigger an additional time per copy.
-        duplicateETBOrLTBTriggers(state, events, triggers)
+        duplicateETBOrLTBTriggers(state, departedObservers, triggers)
 
         // Duplicate triggers caused by a creature being declared as an attacker (Windcrag Siege's
         // Mardu mode). The attack-cause analogue of duplicateETBTriggers.
@@ -700,7 +705,7 @@ class TriggerDetector(
         // trigger that a matching permanent entering the battlefield or dying caused. Runs after
         // all ETB and death detection paths so it covers the per-permanent and batch paths and
         // duplicated (Panharmonicon) copies uniformly.
-        suppressZoneChangeTriggers(state, events, triggers)
+        suppressZoneChangeTriggers(state, departedObservers, triggers)
 
         // Rule 603.4: an ability whose intervening-if is false doesn't trigger at all, so drop
         // those first — a failing instance must not take a simultaneous instance's once-per-turn
@@ -1195,7 +1200,8 @@ class TriggerDetector(
      * own enters-the-battlefield triggers and any other permanent's "whenever a [...] enters"
      * trigger whose triggering object is that permanent — the gate is whether the entering object
      * matches [SuppressZoneChangeTriggers.filter] in projected state (continuous effects apply), not
-     * what the watching trigger's text names. Only locks on the battlefield now count.
+     * what the watching trigger's text names. Locks on the battlefield now count, and those that
+     * left it only after the entry ([DepartedEntryObservers]).
      *
      * **Dying.** Per Hushbringer's rulings: every dies / put-into-a-graveyard-from-the-battlefield /
      * leaves-the-battlefield trigger the death caused, per-object and batched alike, with the dying
@@ -1216,17 +1222,17 @@ class TriggerDetector(
      */
     private fun suppressZoneChangeTriggers(
         state: GameState,
-        events: List<EngineGameEvent>,
+        departedObservers: DepartedEntryObservers,
         triggers: MutableList<PendingTrigger>
     ) {
         if (triggers.isEmpty()) return
 
+        val events = departedObservers.events
         val zoneChanges = events.filterIsInstance<ZoneChangeEvent>()
         // Which permanents entered the battlefield, and which died, in this batch.
-        val enteredIds = zoneChanges.asSequence()
-            .filter { it.toZone == Zone.BATTLEFIELD }
-            .map { it.entityId }
-            .toSet()
+        val entries = events.withIndex().filter { (_, event) -> event is ZoneChangeEvent && event.toZone == Zone.BATTLEFIELD }
+            .groupBy({ (it.value as ZoneChangeEvent).entityId }, { it.index to it.value as ZoneChangeEvent })
+        val enteredIds = entries.keys
         val deaths = zoneChanges.asSequence()
             .filter { it.isBattlefieldDeparture && it.toZone == Zone.GRAVEYARD && it.lastKnown != null }
             .associateBy { it.entityId }
@@ -1239,7 +1245,9 @@ class TriggerDetector(
         data class Suppressor(
             val ability: SuppressZoneChangeTriggers,
             val controllerId: EntityId,
-            val departed: Boolean
+            val departed: Boolean,
+            /** Set for one that stops what the entries it saw cause, though it has left since. */
+            val visit: DepartedEntryObservers.Visit? = null
         )
         val suppressors = mutableListOf<Suppressor>()
         for (permanentId in state.getBattlefield()) {
@@ -1268,6 +1276,13 @@ class TriggerDetector(
                 }
             }
         }
+        for (visit in departedObservers.visits) {
+            for (ability in visit.staticAbilities(state, cardRegistry)) {
+                if (ability is SuppressZoneChangeTriggers && ZoneChangeTriggerCause.ENTERING in ability.causes) {
+                    suppressors.add(Suppressor(ability, visit.controllerId, departed = true, visit = visit))
+                }
+            }
+        }
         if (suppressors.isEmpty()) return
 
         // Whether suppressor [s] reaches abilities of [sourceId]: every ability when unscoped,
@@ -1280,18 +1295,28 @@ class TriggerDetector(
             )
         }
 
+        val sourceVisits = departedObservers.visits.associateBy { it.entityId }
+        fun scopesEntry(s: Suppressor, sourceId: EntityId): Boolean {
+            val abilitiesOf = s.ability.abilitiesOf ?: return true
+            val lastKnown = sourceVisits[sourceId]?.departure?.lastKnown ?: return scopes(s, sourceId)
+            return predicateEvaluator.matchesSnapshot(
+                state, lastKnown, abilitiesOf, PredicateContext(controllerId = s.controllerId), Zone.BATTLEFIELD
+            )
+        }
+
         // An entered permanent whose entry, for a trigger of [sourceId], is suppressed by at
         // least one active battlefield lock covering entering.
         val entryCache = HashMap<Pair<EntityId, Int>, Boolean>()
         fun isEntrySuppressed(entityId: EntityId, sourceId: EntityId): Boolean {
-            if (entityId !in enteredIds) return false
+            val entered = entries[entityId] ?: return false
             return suppressors.withIndex().any { (i, s) ->
-                !s.departed && ZoneChangeTriggerCause.ENTERING in s.ability.causes &&
-                    scopes(s, sourceId) && entryCache.getOrPut(entityId to i) {
-                        predicateEvaluator.matches(
-                            state, projected, entityId, s.ability.filter,
-                            PredicateContext(controllerId = s.controllerId)
-                        )
+                (!s.departed || s.visit != null) && ZoneChangeTriggerCause.ENTERING in s.ability.causes &&
+                    scopesEntry(s, sourceId) && entryCache.getOrPut(entityId to i) {
+                        entered.any { (at, event) ->
+                            s.visit?.saw(at, event) != false && matchesEntrant(
+                                state, event, s.ability.filter, PredicateContext(controllerId = s.controllerId)
+                            )
+                        }
                     }
             }
         }
@@ -1303,7 +1328,7 @@ class TriggerDetector(
             val death = deaths[entityId] ?: return false
             if (shape == DeathTriggerShape.FROM_ANYWHERE && sourceId == entityId) return false
             return suppressors.withIndex().any { (i, s) ->
-                ZoneChangeTriggerCause.DYING in s.ability.causes &&
+                s.visit == null && ZoneChangeTriggerCause.DYING in s.ability.causes &&
                     (shape == DeathTriggerShape.LOOK_BACK || !s.departed) &&
                     scopes(s, sourceId) && deathCache.getOrPut(entityId to i) {
                         predicateEvaluator.matchesSnapshot(
@@ -2646,6 +2671,31 @@ class TriggerDetector(
         val eventStart = departure.lastKnown?.lookBackGrants?.event ?: departure.newObject?.generation ?: return true
         val arrival = state.objectIdentities[sourceId]?.generation ?: return true
         return arrival < eventStart
+    }
+
+    /**
+     * The enters abilities of permanents that were on the battlefield as [event] put something there
+     * and have left it since, the entrant's own among them. See [DepartedEntryObservers].
+     */
+    private fun detectDepartedObserversOfEntry(
+        state: GameState,
+        eventIndex: Int,
+        event: EngineGameEvent,
+        departed: DepartedEntryObservers,
+        index: TriggerIndex,
+    ): List<PendingTrigger> {
+        if (departed.visits.isEmpty() || event !is ZoneChangeEvent || event.toZone != Zone.BATTLEFIELD) return emptyList()
+        val triggers = mutableListOf<PendingTrigger>()
+        for (visit in departed.visits) {
+            if (!visit.saw(eventIndex, event)) continue
+            val observer = visit.observer(state, index, listOf(event), abilityResolver, cardRegistry) ?: continue
+            for (ability in observer.abilities) {
+                if (matcher.matchesTrigger(ability.trigger, ability.binding, event, observer.entityId, observer.controllerId, state)) {
+                    addMatchedTriggers(state, state.projectedState, event, observer, ability, 0, triggers)
+                }
+            }
+        }
+        return triggers
     }
 
     private fun detectTriggersForEvent(
@@ -5170,10 +5220,11 @@ class TriggerDetector(
      */
     private fun detectPermanentsEnteredBatchTriggers(
         state: GameState,
-        events: List<EngineGameEvent>,
+        departed: DepartedEntryObservers,
         triggers: MutableList<PendingTrigger>,
         index: TriggerIndex
     ) {
+        val events = departed.events
         // Collect all permanents that entered the battlefield this batch, with their controller.
         data class EnterInfo(
             val entityId: EntityId,
@@ -5182,20 +5233,22 @@ class TriggerDetector(
             val controllerId: EntityId,
             val created: Boolean,
             val entryGroup: String?,
+            val eventIndex: Int,
             val event: ZoneChangeEvent
         )
         val playedLands = events.filterIsInstance<com.wingedsheep.engine.core.LandPlayedEvent>()
             .mapTo(mutableSetOf()) { it.cardId }
         val enters = mutableListOf<EnterInfo>()
-        for (event in events) {
+        for ((eventIndex, event) in events.withIndex()) {
             if (event is ZoneChangeEvent && event.toZone == Zone.BATTLEFIELD) {
                 val entity = state.getEntity(event.entityId) ?: continue
                 val card = entity.get<CardComponent>() ?: continue
                 val isToken = entity.has<TokenComponent>()
-                val controllerId = entity.get<ControllerComponent>()?.playerId ?: event.ownerId
+                val controllerId = event.lastKnown?.controllerId
+                    ?: entity.get<ControllerComponent>()?.playerId ?: event.ownerId
                 enters.add(EnterInfo(
                     event.entityId, card, isToken, controllerId, isToken && event.fromZone == null,
-                    event.simultaneousEntryGroup, event
+                    event.simultaneousEntryGroup, eventIndex, event
                 ))
             }
         }
@@ -5227,7 +5280,13 @@ class TriggerDetector(
             }
 
         val live = index.getEntitiesForCategory(TriggerCategory.PERMANENTS_ENTERED_BATCH)
-        for (entry in entriesAsOfAny(state, enters.map { it.event }, live)) {
+        val observers = entriesAsOfAny(state, enters.map { it.event }, live).map { it to null } +
+            departed.visits.mapNotNull { visit ->
+                val seen = enters.filter { visit.saw(it.eventIndex, it.event) }.map { it.event }
+                if (seen.isEmpty()) null
+                else visit.observer(state, index, seen, abilityResolver, cardRegistry)?.let { it to visit }
+            }
+        for ((entry, visit) in observers) {
             for (ability in entry.abilities) {
                 val trigger = ability.trigger
                 if (trigger !is EventPattern.PermanentsEnteredEvent) continue
@@ -5260,15 +5319,16 @@ class TriggerDetector(
                 // groups them into a single batch trigger). "One or more OTHER …" wordings
                 // (excludeSource) never count the trigger's own source entering.
                 val matching = enters.filter { info ->
-                    (!trigger.excludeSource || info.entityId != entry.entityId) &&
+                    visit?.saw(info.eventIndex, info.event) != false &&
+                        (!trigger.excludeSource || info.entityId != entry.entityId) &&
                         (!trigger.excludePlayedLands || info.entityId !in playedLands) &&
                         controllerMatches(info.controllerId) &&
                         ConditionalSelfGrants.hadAt(
                             info.event, entry.entityId, ability, entry.cardComponent.cardDefinitionId, cardRegistry
                         ) &&
                         if (trigger.createdOnly) {
-                            info.created && predicateEvaluator.matches(
-                                state, state.projectedState, info.entityId, trigger.filter,
+                            info.created && matchesEntrant(
+                                state, info.event, trigger.filter,
                                 PredicateContext(controllerId = observerId, sourceId = entry.entityId)
                             )
                         } else matchesCardPredicates(info, trigger.filter)
@@ -5293,6 +5353,12 @@ class TriggerDetector(
             }
         }
     }
+
+    /** Whether what [entry] put onto the battlefield matches [filter] there, now or, if it is gone, as it left. */
+    private fun matchesEntrant(
+        state: GameState, entry: ZoneChangeEvent, filter: GameObjectFilter, context: PredicateContext,
+    ): Boolean = entry.lastKnown?.let { predicateEvaluator.matchesSnapshot(state, it, filter, context, Zone.BATTLEFIELD) }
+        ?: predicateEvaluator.matches(state, state.projectedState, entry.entityId, filter, context)
 
     /**
      * Detect "When this Class becomes level N" triggers.
@@ -5432,7 +5498,7 @@ class TriggerDetector(
      */
     private fun duplicateETBOrLTBTriggers(
         state: GameState,
-        events: List<EngineGameEvent>,
+        departed: DepartedEntryObservers,
         triggers: MutableList<PendingTrigger>
     ) {
         val registry = cardRegistry
@@ -5441,9 +5507,10 @@ class TriggerDetector(
         // Battlefield-boundary-crossing events: pure entering, or pure leaving. A same-batch
         // zone change that goes battlefield → battlefield is not a thing the engine emits, so
         // we don't have to disambiguate.
-        val zoneEvents = events.filterIsInstance<ZoneChangeEvent>().filter {
-            it.toZone == Zone.BATTLEFIELD ||
-                (it.isBattlefieldDeparture && it.toZone != Zone.BATTLEFIELD)
+        val zoneEvents = departed.events.withIndex().mapNotNull { (i, event) ->
+            (event as? ZoneChangeEvent)?.takeIf {
+                it.toZone == Zone.BATTLEFIELD || (it.isBattlefieldDeparture && it.toZone != Zone.BATTLEFIELD)
+            }?.let { i to it }
         }
         if (zoneEvents.isEmpty()) return
 
@@ -5453,6 +5520,8 @@ class TriggerDetector(
             val sourceId: EntityId,
             val mustBeYouControl: Boolean,
             val directions: Set<BattlefieldDirection>,
+            /** Set for one that has left since: it doubles what the entries it saw caused. */
+            val visit: DepartedEntryObservers.Visit? = null,
         )
         val doublers = mutableListOf<Doubler>()
 
@@ -5480,25 +5549,35 @@ class TriggerDetector(
             }
         }
 
+        for (visit in departed.visits) {
+            for (ability in visit.staticAbilities(state, registry)) {
+                if (ability is AdditionalETBOrLTBTriggers) doublers.add(
+                    Doubler(visit.controllerId, ability.filter, visit.entityId, ability.mustBeYouControl, ability.directions, visit)
+                )
+            }
+        }
+
         if (doublers.isEmpty()) return
 
         val duplicates = mutableListOf<PendingTrigger>()
 
-        for (event in zoneEvents) {
+        for ((eventIndex, event) in zoneEvents) {
             val direction = if (event.toZone == Zone.BATTLEFIELD) BattlefieldDirection.ENTERING
                 else BattlefieldDirection.LEAVING
             val causeEntityId = event.entityId
 
             for (doubler in doublers) {
                 if (direction !in doubler.directions) continue
+                if (doubler.visit != null &&
+                    (direction == BattlefieldDirection.LEAVING || !doubler.visit.saw(eventIndex, event))) continue
 
                 if (doubler.mustBeYouControl) {
-                    // Entering → consult projected controller (entity is on the battlefield now).
+                    // Entering → consult projected controller, unless it has left again since.
                     // Leaving → projected state has no entry; use the last-known controller
                     // snapshotted on the ZoneChangeEvent, falling back to owner.
                     val causeController = when (direction) {
                         BattlefieldDirection.ENTERING ->
-                            projected.getController(causeEntityId) ?: event.ownerId
+                            event.lastKnown?.controllerId ?: projected.getController(causeEntityId) ?: event.ownerId
                         BattlefieldDirection.LEAVING ->
                             event.lastKnown?.controllerId ?: event.ownerId
                     }
@@ -5537,7 +5616,7 @@ class TriggerDetector(
      * Does the entity that crossed the battlefield boundary in [event] match the doubler's [filter]?
      *
      * Entering: the cause is live on the battlefield, so projected state is authoritative — match
-     * directly.
+     * directly ([matchesEntrant], which also answers for one that has left again since).
      *
      * Leaving: the cause is no longer on the battlefield. Its base entity (now in the graveyard)
      * carries only its printed type line — the projected types it had on the battlefield are gone —
@@ -5562,7 +5641,7 @@ class TriggerDetector(
         val context = PredicateContext(controllerId = controllerId, sourceId = sourceId)
 
         if (direction == BattlefieldDirection.ENTERING) {
-            return predicateEvaluator.matches(state, projected, event.entityId, filter, context)
+            return matchesEntrant(state, event, filter, context)
         }
 
         val lastKnownTypeLine = event.lastKnown?.typeLine

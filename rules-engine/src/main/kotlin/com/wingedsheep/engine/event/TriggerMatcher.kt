@@ -1967,7 +1967,8 @@ class TriggerMatcher(
      * Whether the object [event] moved is one [trigger] names. A leaves-the-battlefield trigger looks
      * back at the permanent as it last existed there (CR 603.10a), so its last-known information
      * answers first; a card that moved any other way, and whatever that information doesn't hold, is
-     * read where the object is now.
+     * read where the object is now. An entrant that has left again since is read as it left
+     * ([DepartedEntryObservers.events]).
      */
     private fun matchesMovedObject(
         trigger: EventPattern.ZoneChangeEvent,
@@ -1981,10 +1982,11 @@ class TriggerMatcher(
             controllerId = controllerId, sourceId = sourceId, triggeringEntityId = event.entityId,
         )
         val exists = state.getEntity(event.entityId) != null
-        val departed = event.lastKnown?.takeIf { event.isBattlefieldDeparture }
+        val enteredAndLeft = event.lastKnown?.takeIf { event.toZone == Zone.BATTLEFIELD }
+        val departed = enteredAndLeft ?: event.lastKnown?.takeIf { event.isBattlefieldDeparture }
         // A card "put into a graveyard from anywhere" is read as the card it is there, unless it was
         // a token that no longer exists (CR 704.5d).
-        val lookedBackAt = event.lastKnown?.takeIf { (departed != null && trigger.from == Zone.BATTLEFIELD) || !exists }
+        val lookedBackAt = enteredAndLeft ?: event.lastKnown?.takeIf { (departed != null && trigger.from == Zone.BATTLEFIELD) || !exists }
 
         fun matchesCard(predicate: CardPredicate): Boolean = when (predicate) {
             is CardPredicate.Or -> predicate.predicates.any(::matchesCard)
