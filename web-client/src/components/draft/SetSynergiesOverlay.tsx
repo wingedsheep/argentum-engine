@@ -1075,6 +1075,72 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  NEM: {
+    setCode: 'NEM',
+    setName: 'Nemesis',
+    archetypes: [
+      {
+        name: 'Flying Rebels',
+        colors: ['W', 'U'],
+        keyCard: 'Defiant Falcon',
+        description: 'Use Defiant Falcon to find Defiant Vanguard. Hold the ground with the Vanguard while Cloudskate attacks overhead.',
+      },
+      {
+        name: 'Fading Fliers',
+        colors: ['U', 'B'],
+        keyCard: 'Cloudskate',
+        description: 'Attack with Cloudskate and clear the air with Seal of Doom. Recast a fading flier after bouncing it with Seal of Removal.',
+      },
+      {
+        name: 'Repeatable Damage',
+        colors: ['B', 'R'],
+        keyCard: 'Arc Mage',
+        description: 'Use Arc Mage and Plague Witch to wear down blockers. Turn excess lands into damage and keep Seal of Doom for bigger threats.',
+      },
+      {
+        name: 'Laccolith Attacks',
+        colors: ['R', 'G'],
+        keyCard: 'Laccolith Grunt',
+        description: 'Attack with Laccolith Grunt and a Seal of Strength in play. Sacrifice the Seal in response to the blocked trigger to take down a larger creature.',
+      },
+      {
+        name: 'Rebel Stampede',
+        colors: ['G', 'W'],
+        keyCard: 'Stampede Driver',
+        description: 'Find Rebels with Defiant Falcon and Defiant Vanguard. Discard a spare card to Stampede Driver to push damage past blockers.',
+      },
+      {
+        name: 'Recruiting Rivals',
+        colors: ['W', 'B'],
+        keyCard: 'Rathi Intimidator',
+        description: 'Use Rathi Intimidator and Defiant Falcon to recruit at the end of the opposing turn. Sacrifice spare recruits to Fanatical Devotion to protect a recruiter.',
+      },
+      {
+        name: 'Open Skies',
+        colors: ['U', 'R'],
+        keyCard: 'Seal of Fire',
+        description: 'Play Seal of Fire early and tap out for Stronghold Zeppelin. Use the Seal or Submerge to clear a blocker.',
+      },
+      {
+        name: 'Fading Sacrifices',
+        colors: ['B', 'G'],
+        keyCard: 'Blastoderm',
+        description: 'Attack with Blastoderm while it has time left. Sacrifice it to Mind Slash before it fades away.',
+      },
+      {
+        name: 'First Strike',
+        colors: ['R', 'W'],
+        keyCard: 'Lashknife',
+        description: 'Give a Laccolith first strike with Lashknife. When blocked, choose between winning combat and dealing damage to a different creature.',
+      },
+      {
+        name: 'Second Wind',
+        colors: ['G', 'U'],
+        keyCard: 'Seal of Removal',
+        description: 'Save Seal of Removal for your own Skyshroud Behemoth or Cloudskate. Return it before the last upkeep trigger resolves and cast it again.',
+      },
+    ],
+  },
   FUT: {
     setCode: 'FUT',
     setName: 'Future Sight',
