@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.handlers.actions.decision
 
 import com.wingedsheep.engine.core.ChooseTargetsDecision
+import com.wingedsheep.engine.core.DecisionResponse
 import com.wingedsheep.engine.core.TargetsResponse
 import com.wingedsheep.engine.core.legalTargetsFor
 import com.wingedsheep.engine.state.GameState
@@ -42,3 +43,8 @@ fun ChooseTargetsDecision.completeSelection(state: GameState): Map<Int, List<Ent
     }
     return fill(0, emptyMap(), 0)
 }
+
+/** [answer], or a [completeSelection] when the engine would refuse it and there is one. */
+fun ChooseTargetsDecision.legalOrComplete(state: GameState, answer: DecisionResponse): DecisionResponse =
+    if (DecisionValidators.validate(this, answer, state) == null) answer
+    else completeSelection(state)?.let { TargetsResponse(id, it) } ?: answer

@@ -1,5 +1,6 @@
 package com.wingedsheep.ai.engine
 
+import com.wingedsheep.engine.handlers.actions.decision.legalOrComplete
 import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.TargetsComponent
 import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
@@ -218,7 +219,7 @@ class DecisionResponder(
             is PlayCardDecision -> PlayCardResponse(decision.id,
                 forcedPlayPicker(state, decision.playerId))
             is ChooseTargetsDecision ->
-                respondTargets(state, decision, playerId, budgetPolicy.budgetForDecision(state, playerId))
+                decision.legalOrComplete(state, respondTargets(state, decision, playerId, budgetPolicy.budgetForDecision(state, playerId)))
             is SelectCardsDecision -> respondSelectCards(state, decision, playerId)
             is YesNoDecision -> if (!decision.yesAvailable) YesNoResponse(decision.id, false)
                 else respondYesNo(state, decision, playerId)
