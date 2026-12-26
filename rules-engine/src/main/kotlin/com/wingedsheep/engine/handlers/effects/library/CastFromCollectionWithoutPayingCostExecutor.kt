@@ -637,7 +637,9 @@ class CastFromCollectionWithoutPayingCostExecutor(
                     sourceName = cardName,
                     phase = DecisionPhase.CASTING,
                 ),
-                targetRequirements = requirementInfos,
+                targetRequirements = com.wingedsheep.engine.mechanics.targeting.RequiredTargets.describe(
+                    state, casterId, requirementInfos, legalTargetsMap
+                ),
                 legalTargets = com.wingedsheep.engine.mechanics.targeting.RequiredTargets.forDecision(
                     state, casterId, requirementInfos, legalTargetsMap
                 ),

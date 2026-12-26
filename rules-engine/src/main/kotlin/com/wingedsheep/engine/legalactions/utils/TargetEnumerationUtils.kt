@@ -489,7 +489,7 @@ class TargetEnumerationUtils(
                 val restricted = if (groups != null && wholeAnnouncement && ownSlots.size == 1)
                     info.copy(validTargets = groups.flatten(), selectionGroups = groups) else info
                 restricted.copy(requiredTargets = required.filter { it in restricted.validTargets },
-                    description = "${info.description} (one ${types.distinct().joinToString(" or ")} across all targets if able)")
+                    description = info.description + RequiredTargets.acrossTargets(types))
             }
         }
     }

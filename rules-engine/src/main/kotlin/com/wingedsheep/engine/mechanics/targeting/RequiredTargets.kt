@@ -48,6 +48,25 @@ internal object RequiredTargets {
         return legal + (slot.index to best(state, needed, legal.getValue(slot.index)))
     }
 
+    /** Say in every slot that can take a match that one is owed, for a prompt [forDecision] can't narrow. */
+    fun describe(
+        state: GameState,
+        controller: EntityId,
+        slots: List<TargetRequirementInfo>,
+        legal: Map<Int, List<EntityId>>,
+    ): List<TargetRequirementInfo> {
+        val types = subtypes(state, controller)
+        if (types.isEmpty()) return slots
+        return slots.map { slot ->
+            if (legal[slot.index].orEmpty().none { id -> types.any { state.projectedState.hasSubtype(id, it) } }) slot
+            else slot.copy(description = slot.description + acrossTargets(types))
+        }
+    }
+
+    /** The reminder on each of several slots that share one obligation. */
+    fun acrossTargets(types: List<String>): String =
+        " (one ${types.distinct().joinToString(" or ")} across all targets if able)"
+
     fun best(state: GameState, types: List<String>, candidates: List<EntityId>): List<EntityId> {
         val scores = candidates.associateWith { id -> types.count { state.projectedState.hasSubtype(id, it) } }
         val best = scores.values.maxOrNull() ?: return candidates

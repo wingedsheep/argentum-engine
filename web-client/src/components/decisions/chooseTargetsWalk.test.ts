@@ -236,6 +236,13 @@ describe('ChooseTargetsUI walk — per-requirement walking', () => {
     expect(chooseTargetsView(bothBoard, walk, cards).legalTargets).toEqual([bears.id, elves.id])
   })
 
+  it('asks for every target again after the server refuses them', () => {
+    const refused = chooseTargetsWalkReducer(run([confirm([bears.id])]), { type: 'refused' })
+    expect(refused).toEqual({ ...initialChooseTargetsWalk, refusals: 1 })
+    // An error that isn't about a submission leaves the picks alone.
+    expect(chooseTargetsWalkReducer(refused, { type: 'refused' })).toBe(refused)
+  })
+
   it('builds a fresh submission object on every confirm', () => {
     // ChooseTargetsUI dedupes its SubmitDecision on the identity of `submission`: StrictMode
     // re-runs the effect with the same object (suppress), while a re-confirm after a rejected

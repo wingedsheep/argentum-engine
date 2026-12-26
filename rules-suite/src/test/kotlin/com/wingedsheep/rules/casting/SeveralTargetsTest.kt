@@ -145,7 +145,8 @@ class SeveralTargetsTest : RulesTest({
             val pair = you.hasInGraveyard(instant { target = two { this }; effect = gainLife() })
             you.does(Effects.Pipeline { run(Effects.CastFromCollectionWithoutPayingCost(gather(Zone.GRAVEYARD))) })
             illegal { chooseTargets(a, b) }
-            pending<ChooseTargetsDecision>()
+            pending<ChooseTargetsDecision>().targetRequirements.single().description shouldBe
+                "two target creatures (one Flagbearer across all targets if able)"
             chooseTargets(a, flag)
             pair.zone shouldBe Zone.STACK
             resolve()
@@ -158,8 +159,8 @@ class SeveralTargetsTest : RulesTest({
                 driver.legalActions(you.id).single { (it.action as? CastSpell)?.cardId == card.id }.targetRequirements!!
             }
             val dependent = offered(instant {
-                target(Targets.Opponent)
-                target(TargetFilter(Filter.Creature.targetPlayerControls()))
+                val player = target(Targets.Opponent)
+                target(TargetFilter(Filter.Creature.targetPlayerControls(player)))
                 effect = gainLife()
             })
             dependent[0].requiredTargets shouldBe null
