@@ -37,6 +37,38 @@ class DamageTest : RulesTest({
             resolve()
             listOf(one.damage, other.damage) shouldBe listOf(1, 3)
         }
+        rule("601.2d", "the chosen half announces its division and surviving targets keep their shares") {
+            val victim = opponent.controls(creature(0, 4))
+            val split = you.holds(card("Scatter // Tap") {
+                layout = CardLayout.SPLIT
+                face("Scatter") {
+                    manaCost = "{0}"
+                    typeLine = "Instant"
+                    spell {
+                        target = AnyTarget(count = 2, minCount = 1)
+                        effect = Effects.DividedDamage(3, maxTargets = 2)
+                    }
+                }
+                face("Tap") {
+                    manaCost = "{0}"
+                    typeLine = "Instant"
+                    spell { effect = Effects.Tap(target(TargetFilter.Creature)) }
+                }
+            })
+            val offers = driver.legalActions(you.id).filter { (it.action as? CastSpell)?.cardId == split.id }
+            val scatter = offers.single { (it.action as CastSpell).faceIndex == 0 }
+            scatter.requiresDamageDistribution shouldBe true
+            scatter.totalDamageToDistribute shouldBe 3
+            scatter.minDamagePerTarget shouldBe 1
+            offers.single { (it.action as CastSpell).faceIndex == 1 }.requiresDamageDistribution shouldBe false
+
+            you.casts(split, victim, opponent, paying = "{0}") {
+                copy(faceIndex = 0, damageDistribution = mapOf(victim.id to 1, opponent.id to 2))
+            }
+            opponent.does(victim) { Effects.Exile(it) }
+            victim.zone shouldBe Zone.EXILE
+            opponent.life shouldBe 18
+        }
         fun Game.exileAndHit(source: Obj, victim: Obj) {
             you.resolves(instant {
                 val card = target(TargetFilter.CreatureInGraveyard)

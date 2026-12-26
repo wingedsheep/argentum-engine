@@ -1862,6 +1862,15 @@ class ManaSolver private constructor(
         // scanning whatsoever — measurably the wrong trade in a benchmark full of tapped-out
         // windows. NONE is safe because a solve never leaves the calling thread.
         val manaStatics by lazy(LazyThreadSafetyMode.NONE) { ManaStaticsIndex.build(state, cardRegistry, conditionEvaluator) }
+        // Apply the ability controller's replacement to the output after tap-specific rules.
+        // Reuse the effect rewriter so amounts, restrictions, riders, and colorless units survive.
+        val productionRule by lazy(LazyThreadSafetyMode.NONE) {
+            projected.coloredManaReplacement(playerId)?.let {
+                com.wingedsheep.sdk.scripting.ReplaceLandManaColor(
+                    GameObjectFilter.Any, ManaSymbol.Colored(it), coloredOnly = true
+                )
+            }
+        }
         // Mana abilities handed to a permanent by a resolved effect (GrantActivatedAbilityEffect:
         // Glorious Sunrise, Hydro-Man, Emrakul, the Exigent Doom's "{T}: Add {C}{C}"), indexed once.
         val runtimeGrants = runtimeGrantedManaAbilities(state)
@@ -1962,9 +1971,11 @@ class ManaSolver private constructor(
                     // the manual-tap path does for these basic-land-type abilities: Pulse of Llanowar makes it any of the five colours,
                     // Deep Water makes it {U}, Quarum Trench Gnomes makes a Plains' white colorless.
                     val overrideColor = manaStatics.landColorOverrideByTarget[entityId]
-                    val (effectiveColors, effectiveColorless) = replacedLandMana(
+                    val (landColors, effectiveColorless) = replacedLandMana(
                         state, entityId, overrideColor?.let { setOf(it) } ?: subtypeColors, manaStatics
                     )
+                    val replacement = projected.coloredManaReplacement(playerId)
+                    val effectiveColors = if (replacement != null && landColors.isNotEmpty()) setOf(replacement) else landColors
                     if (manaAbilities.isEmpty()) {
                         return@mapNotNull ManaSource(
                             entityId = entityId,
@@ -2074,13 +2085,14 @@ class ManaSolver private constructor(
             // the same mana replacements as intrinsic abilities and a manual activation: each
             // outcome the player can choose is one more thing the ability can produce.
             val landRules = landManaRules(state, entityId, manaStatics)
-            val replacedAbilities = if (landRules.isEmpty()) manaAbilities else manaAbilities.flatMap { printed ->
-                if (!printed.cost.hasTapCost()) return@flatMap listOf(printed)
-                val alternatives = LandManaReplacement.alternatives(printed.effect, landRules) { colorSet ->
-                    ManaColorSetResolver.resolve(
-                        colorSet, state, projected, entityId, playerId, cardRegistry, predicateEvaluator
-                    )
-                }
+            val replacedAbilities = if (landRules.isEmpty() && productionRule == null) manaAbilities else manaAbilities.flatMap { printed ->
+                val tapRules = if (printed.cost.hasTapCost()) landRules else emptyList()
+                fun colorsOf(set: com.wingedsheep.sdk.scripting.values.ManaColorSet) =
+                    ManaColorSetResolver.resolve(set, state, projected, entityId, playerId, cardRegistry, predicateEvaluator)
+                val tapped = LandManaReplacement.alternatives(printed.effect, tapRules, ::colorsOf)
+                val alternatives = productionRule?.let { rule ->
+                    tapped.flatMap { LandManaReplacement.alternatives(it, listOf(rule), ::colorsOf) }.distinct()
+                } ?: tapped
                 // An ability that adds several kinds of mana at once counts its extra mana per ability, so
                 // alternatives of one would add up. One outcome is a safe plan; a manual tap offers them all.
                 (if (alternatives.any { LandManaReplacement.leafCount(it) > 1 }) alternatives.take(1) else alternatives)
@@ -2885,7 +2897,12 @@ class ManaSolver private constructor(
                 // The aura is this mana's source (CR 106.3): a snow aura's bonus is snow mana.
                 if (state.projectedState.isSnow(bonus.auraId) &&
                     (additionalMana.anyColor || additionalMana.color != null || bonus.chosenColor != null)) snowBonus += amount
-                if (additionalMana.anyColor) {
+                val replacement = state.projectedState.getController(bonus.auraId)
+                    ?.let(state.projectedState::coloredManaReplacement)
+                if (replacement != null && (additionalMana.anyColor || additionalMana.color != null || bonus.chosenColor != null)) {
+                    totalBonus += amount
+                    bonusColor = replacement
+                } else if (additionalMana.anyColor) {
                     // Fertile Ground: one mana of any color — treat as flexible for the solve.
                     totalBonus += amount
                     anyColorBonus = true
@@ -2977,14 +2994,17 @@ class ManaSolver private constructor(
             val amount = dynamicAmountEvaluator.evaluate(state, onSourceTap.amount, effectContext)
             if (amount <= 0) continue
 
-            if (onSourceTap.anyColor) {
+            val replacement = state.projectedState.coloredManaReplacement(entry.sourceControllerId)
+            if (onSourceTap.anyColor && replacement == null) {
                 totalBonus += amount
                 if (onSourceTap.whenProducing == TappedForManaType.COLORED) onlyForColored += amount
                 anyColorBonus = true
                 continue
             }
 
-            val resolvedColor = onSourceTap.color ?: chosenColor
+            val resolvedColor = if (onSourceTap.anyColor || onSourceTap.color != null || chosenColor != null ||
+                (source.producesColors.isNotEmpty() && !source.producesColorless && source.compositeColorlessMana == 0)
+            ) replacement ?: onSourceTap.color ?: chosenColor else null
             if (resolvedColor == null) {
                 if (onSourceTap.whenProducing == TappedForManaType.COLORLESS) {
                     totalColorlessBonus += amount

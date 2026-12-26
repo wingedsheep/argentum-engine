@@ -16,8 +16,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Until end of turn, target creature becomes a blue Serpent with base power and toughness 4/4.
  * Cycling {1} ({1}, Discard this card: Draw a card.)
  *
- * The Serpentine Ambush shape: [Effects.BecomeCreature] sets base P/T 4/4 (layer 7b), replaces
- * the creature subtypes with Serpent and the colors with blue, all until end of turn.
+ * The Serpentine Ambush shape: replace the creature subtypes with Serpent and the colors with
+ * blue, then set base P/T 4/4 (layer 7b), all until end of turn.
  */
 val StartlingDevelopment = card("Startling Development") {
     manaCost = "{1}{U}"
@@ -28,14 +28,9 @@ val StartlingDevelopment = card("Startling Development") {
 
     spell {
         val creature = target(TargetFilter.Creature)
-        effect = Effects.BecomeCreature(
-            target = creature,
-            power = 4,
-            toughness = 4,
-            creatureTypes = setOf("Serpent"),
-            colors = setOf(Color.BLUE.name),
-            duration = Duration.EndOfTurn,
-        )
+        effect = Effects.SetCreatureSubtypes(setOf("Serpent"), creature, Duration.EndOfTurn) then
+            Effects.ChangeColor(creature, setOf(Color.BLUE), Duration.EndOfTurn) then
+            Effects.SetBasePowerAndToughness(4, 4, creature, Duration.EndOfTurn)
     }
 
     keywordAbility(KeywordAbility.cycling("{1}"))

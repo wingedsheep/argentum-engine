@@ -593,8 +593,14 @@ object CardIntentAnalyzer {
         }
         // A replacing base P/T until end of turn is a body for this turn's fight, like a copy —
         // unless it is the setup for removal (a fight beside it), whose timing the removal owns.
-        val setToughness = if (IntentTag.REMOVAL in tags) null else leaves.mapNotNull(::expiringBaseToughnessOf).maxOrNull()
-        if (IntentTag.REMOVAL !in tags && leaves.any(::isExpiringBaseStats)) expiringPump = true
+        // Set beside "loses all abilities" on the same creature (Gift of Tusks' vanilla 3/3) it is a
+        // creature shut off, as Turn to Frog's 1/1 is: worth casting outside a fight to silence an
+        // ability or finish a damaged creature, which [ExpiringGrantWindow] judges by its target.
+        val shutOff = if (IntentTag.NEUTRALIZE !in tags) emptySet() else leaves.filterIsInstance<RemoveAllAbilitiesEffect>()
+            .filter { it.duration == Duration.EndOfTurn }.mapTo(HashSet()) { it.target }
+        val bodies = leaves.filterNot { it is SetBaseStatsEffect && it.target in shutOff }
+        val setToughness = if (IntentTag.REMOVAL in tags) null else bodies.mapNotNull(::expiringBaseToughnessOf).maxOrNull()
+        if (IntentTag.REMOVAL !in tags && bodies.any(::isExpiringBaseStats)) expiringPump = true
         // "Switch target creature's power and toughness until end of turn" (Twisted Image, Strange
         // Inversion): the same body reshaped for this turn — a 0/4 wall swinging for four, a blocker
         // shrunk mid-fight, an X/0 killed — spent in a fight or a response, or wasted at cleanup.
@@ -1264,7 +1270,12 @@ object CardIntentAnalyzer {
                     ?: hostTaxSuffer(leaf)?.let { readingLeaves(it, requirements) } ?: listOf(leaf)
                 is ChooseActionEffect -> punisherChoiceLeaves(leaf, requirements) ?: listOf(leaf)
                 is AnyPlayerMayPayEffect -> unlessManaPaid(leaf)?.let { readingLeaves(it, requirements) }
-                    ?: opponentOfferLeaves(leaf, requirements) ?: listOf(leaf)
+                    ?: opponentOfferLeaves(leaf, requirements)
+                    // Ice Cave offers every player except the caster the same counter.
+                    ?: leaf.consequence?.takeIf {
+                        leaf.manaCostOfSpell == EffectTarget.TriggeringEntity && leaf.except == Player.TriggeringPlayer &&
+                            it is CounterEffect && it.targetSource == CounterTargetSource.TriggeringEntity
+                    }?.let { listOf(it) } ?: listOf(leaf)
                 // "Tap target creature unless its controller pays 2 life" (Vectis Dominator),
                 // "counter target black spell unless its controller pays {B} or {3}" (Thrull Wizard):
                 // a tax the target's controller pays to buy the target out. Like an opponent's mana
@@ -3075,11 +3086,12 @@ object CardIntentAnalyzer {
      * Internal so the reading audit can skip such a pipeline the way it skips a scry leaf, and
      * [TargetPolarityAnalyzer] can read its player slot as usable on either side.
      */
-    internal fun reordersTargetLibraryTop(leaves: List<Effect>): Boolean {
+    internal fun reordersTargetLibraryTop(leaves: List<Effect>, reciprocal: Boolean = false): Boolean {
         val targeted = setOf(Player.TargetPlayer, Player.TargetOpponent)
         val gathers = leaves.filterIsInstance<GatherCardsEffect>().filter {
             val top = it.source as? CardSource.TopOfLibrary
-            top != null && (top.player in targeted || top.player is Player.BoundVariable ||
+            top != null && ((reciprocal && top.player == Player.ControllerOfSource) ||
+                top.player in targeted || top.player is Player.BoundVariable ||
                 top.player is Player.ContextPlayer) && !top.isMill && !top.isScry && !top.isSurveil
         }
         // The random split leaves a second collection. We still decide the order of
@@ -4776,6 +4788,7 @@ object CardIntentAnalyzer {
         is CounterEffect ->
             if (effect.targetSource == CounterTargetSource.TargetingSource) setOf(IntentTag.PROTECTION)
             else setOf(IntentTag.COUNTERSPELL)
+        is BecomeCreatureTypeEffect -> setOf(IntentTag.TRIBAL_ENABLER)
         is CounterAllOnStackEffect -> setOf(IntentTag.COUNTERSPELL)
         // Outright exile answers the spell (Mindbreak Trap, Brazen Bluff). Temporary exile on
         // a flash body must leave it available as a blocker even with an empty stack.

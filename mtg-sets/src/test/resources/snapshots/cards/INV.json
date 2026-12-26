@@ -1546,7 +1546,7 @@
                 "condition": "WasKicked"
             },
             {
-                "type": "EntersWithKeywords",
+                "type": "EntersWithAbilities",
                 "keywords": [
                     "FIRST_STRIKE"
                 ],
@@ -4459,7 +4459,7 @@
                 "condition": "WasKicked"
             },
             {
-                "type": "EntersWithKeywords",
+                "type": "EntersWithAbilities",
                 "keywords": [
                     "FEAR"
                 ],
@@ -5034,7 +5034,7 @@
                 "condition": "WasKicked"
             },
             {
-                "type": "EntersWithKeywords",
+                "type": "EntersWithAbilities",
                 "keywords": [
                     "FLYING"
                 ],
@@ -6811,7 +6811,7 @@
                 "condition": "WasKicked"
             },
             {
-                "type": "EntersWithKeywords",
+                "type": "EntersWithAbilities",
                 "keywords": [
                     "TRAMPLE"
                 ],
@@ -9354,7 +9354,7 @@
                 "condition": "WasKicked"
             },
             {
-                "type": "EntersWithKeywords",
+                "type": "EntersWithAbilities",
                 "keywords": [
                     "HASTE"
                 ],

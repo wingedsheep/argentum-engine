@@ -546,6 +546,32 @@ object SetArchetypes {
                     "Use Careful Study and Cephalid Looter to put Roar of the Wurm into the graveyard. Watch the count before flashing it back so Werebear stays a 4/4."),
             )
         ),
+        "APC" to SetSynergies(
+            setCode = "APC",
+            setName = "Apocalypse",
+            archetypes = listOf(
+                Archetype("Life and Discard", listOf(Color.WHITE, Color.BLACK),
+                    "Cast Gerrard’s Verdict early while your opponent still needs lands. Put Soul Link on Putrid Warrior to gain life when it deals damage and again when it takes damage."),
+                Archetype("Dagger and Fire", listOf(Color.BLUE, Color.RED),
+                    "Put Quicksilver Dagger on a spare creature to draw cards while Razorfin Hunter picks off small threats. Give Minotaur Illusionist +2/+0 with Ceta Disciple before sacrificing it to deal 5 damage."),
+                Archetype("Mana and Muscle", listOf(Color.BLACK, Color.GREEN),
+                    "Use Llanowar Dead to cast Penumbra Kavu a turn early. Keep black and green mana open to pump Ebony Treefolk or cast Consume Strength after blocks."),
+                Archetype("Charging In", listOf(Color.RED, Color.WHITE),
+                    "Attack with Flowstone Charger as a 5/2. Use Manacles of Decay to keep a blocker out of the way or sacrifice Goblin Legionnaire to protect the Charger in combat."),
+                Archetype("Fliers and Saprolings", listOf(Color.GREEN, Color.BLUE),
+                    "Attack with Gaea’s Skyfolk while Jungle Barrier holds the ground. Return an expensive blocker with Aether Mutation, then cast Strength of Night when your Saprolings attack."),
+                Archetype("Dega Lifegain", listOf(Color.WHITE, Color.BLACK, Color.RED),
+                    "With Putrid Warrior and Goblin Legionnaire in play, Dega Sanctuary gives you 4 life on your upkeep. Spend 3 of it to regenerate a Degavolver kicked with black mana."),
+                Archetype("Ceta Card Draw", listOf(Color.BLUE, Color.RED, Color.GREEN),
+                    "Keep Razorfin Hunter and Gaea’s Skyfolk in play to draw two cards and discard one on your upkeep with Ceta Sanctuary. Look for Jilt to clear two blockers."),
+                Archetype("Necra Attrition", listOf(Color.BLACK, Color.GREEN, Color.WHITE),
+                    "Hold the ground with Llanowar Dead and Coalition Honor Guard while Necra Sanctuary takes 3 life from your opponent on your upkeep. Keep white mana open for Necra Disciple to protect a blocker."),
+                Archetype("Raka Air Force", listOf(Color.RED, Color.WHITE, Color.BLUE),
+                    "Standard Bearer and Coastal Drake let Raka Sanctuary deal 3 damage to a creature on your upkeep. Watch out when the other side is empty, since you must still choose a target."),
+                Archetype("Ana Assault", listOf(Color.GREEN, Color.BLUE, Color.BLACK),
+                    "Llanowar Dead supplies black mana and counts as a black permanent. Add Gaea’s Skyfolk and Ana Sanctuary can send a 7/7 flier into combat each turn."),
+            )
+        ),
         "PCY" to SetSynergies(
             setCode = "PCY",
             setName = "Prophecy",

@@ -138,6 +138,29 @@ class CombatTriggersTest : RulesTest({
             attack(it)
             block(opponent.controls(bear()) to it, opponent.controls(bear()) to it)
         }
+        fact("a delayed trigger remembers the chosen color and fires for each matching blocker") {
+            val attacker = you.controls(creature(3, 3) {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.ChooseColorThen(Effects.CreateDelayedTrigger(
+                        trigger = Triggers.self.becomesBlocked(by = Filter.Creature.withChosenColor()),
+                        watchedTarget = EffectTarget.Self,
+                        effect = Effects.Destroy(EffectTarget.TriggeringEntity)
+                    ))
+                }
+            })
+            val first = opponent.controls(creature(1, 1, cost = "{R}"))
+            val second = opponent.controls(creature(1, 1, cost = "{R}"))
+            val other = opponent.controls(creature(1, 1, cost = "{G}"))
+            you.activates(attacker)
+            resolve()
+            chooseColor(Color.RED)
+            attack(attacker)
+            block(first to attacker, second to attacker, other to attacker)
+            resolve()
+            listOf(first, second, other).map { it.zone } shouldBe listOf(Zone.GRAVEYARD, Zone.GRAVEYARD, Zone.BATTLEFIELD)
+        }
+
         itself("it becomes blocked by a creature, for each", Triggers.self.becomesBlocked(by = creatures), times = 2) {
             attack(it)
             block(opponent.controls(bear()) to it, opponent.controls(bear()) to it)

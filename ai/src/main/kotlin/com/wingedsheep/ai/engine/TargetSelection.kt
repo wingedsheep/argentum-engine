@@ -772,7 +772,17 @@ object TargetSelection {
                 counts += 0
                 continue
             }
-            val picks = pick(state, info, worth, slotRanker(state, playerId, intents, rankTarget, slotPolarities, index))
+            // A required target in an earlier slot satisfies the whole announcement. An
+            // optional slot may be skipped if it would force a target we don't want.
+            val required = info.requiredTargets
+            val slot = if (required != null && targetInfos.any { it.requiredTargets?.any(chosenIds::contains) == true })
+                info.copy(requiredTargets = null) else info
+            if (slot.requiredTargets != null && slot.minTargets == 0 &&
+                slot.requiredTargets.orEmpty().any(available::contains) && slot.requiredTargets.orEmpty().none(worth::contains)) {
+                counts += 0
+                continue
+            }
+            val picks = pick(state, slot, worth, slotRanker(state, playerId, intents, rankTarget, slotPolarities, index))
             if (picks.isEmpty()) {
                 return if (targetInfos.drop(index).all { it.minTargets == 0 }) {
                     finish()
@@ -916,7 +926,14 @@ object TargetSelection {
                 if (info.minTargets == 0) extend(index + 1, chosen, chosenIds)
                 return
             }
-            val tried = if (perSide) simulationCandidates(state, ranked, 1, playerId, polarity) else ranked.take(1)
+            // Include a required choice in modal simulations even when it is not the best
+            // target in isolation. Other modes may already have covered the requirement.
+            val required = info.requiredTargets?.let { matches -> ranked.firstOrNull { it in matches } }
+            val tried = when {
+                required == null -> if (perSide) simulationCandidates(state, ranked, 1, playerId, polarity) else ranked.take(1)
+                perSide -> (listOf(required) + simulationCandidates(state, ranked, 1, playerId, polarity)).distinct()
+                else -> listOf(required)
+            }
             for (target in tried) {
                 extend(index + 1, chosen + toChosenTarget(state, info, target, playerId), chosenIds + target)
             }
@@ -1033,6 +1050,14 @@ object TargetSelection {
         // "X target lands" at X = 0 takes none. A cap of 0 that isn't X itself is only unread yet:
         // "up to twice X target cards" (Erebos's Intervention) is offered as 0 before X is known.
         if (info.maxTargets == 0 && info.xConstrainsCount) return emptyList()
+        // Reserve one pick for the best required candidate compatible with the remaining picks.
+        // Others, including further matches, compete at their ordinary rank.
+        info.requiredTargets?.filter(available::contains)?.sortedByDescending(rankTarget)?.forEach { forced ->
+            val picks = pick(state, info.copy(requiredTargets = null), available) {
+                if (it == forced) Double.POSITIVE_INFINITY else rankTarget(it)
+            }
+            if (forced in picks && picks.size >= info.minTargets) return picks
+        }
         if (info.exclusiveGroups != null || info.distinctCategories != null) return com.wingedsheep.engine.core.constrainedTargetSelection(
             available, info.minTargets, minOf(info.maxTargets, maxOf(1, info.minTargets)), info.selectionGroups,
             info.exclusiveGroups, rankTarget, info.distinctCategories)

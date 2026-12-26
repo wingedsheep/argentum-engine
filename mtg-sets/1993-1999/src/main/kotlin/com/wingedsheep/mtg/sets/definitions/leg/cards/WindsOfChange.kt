@@ -21,7 +21,7 @@ val WindsOfChange = card("Winds of Change") {
     colorIdentity = "R"
     typeLine = "Sorcery"
     spell {
-        effect = Patterns.Hand.wheelEffect(Player.Each)
+        effect = Patterns.Hand.wheelEffect(Player.ActivePlayerFirst)
     }
     metadata {
         rarity = Rarity.UNCOMMON

@@ -29,13 +29,31 @@ export interface TargetingSliceActions {
 
 export type TargetingSlice = TargetingSliceState & TargetingSliceActions
 
+/** A server-supplied requirement shared across target groups. Keep the final pick available
+ * when earlier groups haven't met it. An X choice may have removed all its candidates. */
+function requiredHere(state: TargetingState): readonly EntityId[] | undefined {
+  const groups = state.targetRequirements
+  const index = state.currentRequirementIndex ?? 0
+  const required = groups?.[index]?.requiredTargets
+  if (!groups || !required?.length || groups.slice(index + 1).some((g) => g.requiredTargets?.length)) return
+  if (state.allSelectedTargets?.some((picks, i) => picks.some((id) => groups[i]?.requiredTargets?.includes(id)))) return
+  return required.filter((id) => (state.selectionPool ?? state.validTargets).includes(id))
+}
+
+function targetPool(state: TargetingState, selected: readonly EntityId[]): readonly EntityId[] {
+  const pool = compatibleSelectionPool(state.selectionPool ?? state.validTargets, state.selectionGroups,
+    selected, state.exclusiveGroups, state.distinctCategories)
+  const required = requiredHere(state)
+  if (!required?.length || selected.length + 1 < state.maxTargets || (state.maxTargets > 1 && selected.some((id) => required.includes(id)))) return pool
+  return pool.filter((id) => selected.includes(id) || required.includes(id))
+}
+
 export const createTargetingSlice: SliceCreator<TargetingSlice> = (set, get) => ({
   targetingState: null,
 
   startTargeting: (targetingState) => {
     set({ targetingState: { ...targetingState, selectionPool: targetingState.selectionPool ?? targetingState.validTargets,
-      validTargets: compatibleSelectionPool(targetingState.selectionPool ?? targetingState.validTargets,
-        targetingState.selectionGroups, targetingState.selectedTargets, targetingState.exclusiveGroups, targetingState.distinctCategories) } })
+      validTargets: targetPool(targetingState, targetingState.selectedTargets) } })
   },
 
   addTarget: (targetId) => {
@@ -48,8 +66,7 @@ export const createTargetingSlice: SliceCreator<TargetingSlice> = (set, get) => 
           targetingState: {
             ...state.targetingState,
             selectedTargets: [...selectedTargets, targetId],
-            validTargets: compatibleSelectionPool(state.targetingState.selectionPool ?? state.targetingState.validTargets,
-              state.targetingState.selectionGroups, [...selectedTargets, targetId], state.targetingState.exclusiveGroups, state.targetingState.distinctCategories),
+            validTargets: targetPool(state.targetingState, [...selectedTargets, targetId]),
             warning: null,
           },
         }
@@ -82,8 +99,7 @@ export const createTargetingSlice: SliceCreator<TargetingSlice> = (set, get) => 
         targetingState: {
           ...state.targetingState,
           selectedTargets: newTargets,
-          validTargets: compatibleSelectionPool(state.targetingState.selectionPool ?? state.targetingState.validTargets,
-            state.targetingState.selectionGroups, newTargets, state.targetingState.exclusiveGroups, state.targetingState.distinctCategories),
+          validTargets: targetPool(state.targetingState, newTargets),
           warning: null,
         },
       }
@@ -135,6 +151,14 @@ export const createTargetingSlice: SliceCreator<TargetingSlice> = (set, get) => 
 
     // Targeting phase
     if (currentPhase?.type === 'targeting') {
+      const required = requiredHere(targetingState)
+      const alreadyCommitted = targetingState.allSelectedTargets?.some((picks, i) =>
+        picks.length > 0 && targetingState.targetRequirements?.[i]?.requiredTargets?.length)
+      if (required?.length && (targetingState.selectedTargets.length || alreadyCommitted) &&
+        !targetingState.selectedTargets.some((id) => required.includes(id))) {
+        set({ targetingState: { ...targetingState, warning: 'Include a required target or revise your earlier picks.' } })
+        return
+      }
       // Multi-target advancement within the targeting phase
       if (targetingState.targetRequirements && targetingState.targetRequirements.length > 1) {
         const currentIndex = targetingState.currentRequirementIndex ?? 0

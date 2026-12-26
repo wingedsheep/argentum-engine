@@ -29,6 +29,8 @@ data class LegalActionTargetInfo(
     val exclusiveGroups: List<List<EntityId>>? = null,
     /** Each valid target's claimable categories; picks must each claim a different one ("of each color"). */
     val distinctCategories: Map<EntityId, List<String>>? = null,
+    /** At least one of these across all filled slots with a requirement, if any are filled. */
+    val requiredTargets: List<EntityId>? = null,
     val validTargetsByPrefix: Map<String, List<EntityId>>? = null,
     val targetZone: String? = null,
     /**

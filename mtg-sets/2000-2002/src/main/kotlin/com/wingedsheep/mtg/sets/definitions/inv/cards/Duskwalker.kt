@@ -4,7 +4,7 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.EntersWithCounters
-import com.wingedsheep.sdk.scripting.EntersWithKeywords
+import com.wingedsheep.sdk.scripting.EntersWithAbilities
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.conditions.WasKicked
 import com.wingedsheep.sdk.core.CounterType
@@ -37,7 +37,7 @@ val Duskwalker = card("Duskwalker") {
         selfOnly = true,
         condition = WasKicked
     ))
-    replacementEffect(EntersWithKeywords(
+    replacementEffect(EntersWithAbilities(
         keywords = listOf(Keyword.FEAR),
         selfOnly = true,
         condition = WasKicked

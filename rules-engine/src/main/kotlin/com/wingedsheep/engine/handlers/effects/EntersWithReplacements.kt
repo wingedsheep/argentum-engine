@@ -9,6 +9,10 @@ import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.KeywordGrantedEvent
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.effects.permanent.abilities.GrantActivatedAbilityExecutor
+import com.wingedsheep.engine.handlers.effects.permanent.abilities.GrantTriggeredAbilityExecutor
+import com.wingedsheep.sdk.scripting.effects.GrantActivatedAbilityEffect
+import com.wingedsheep.sdk.scripting.effects.GrantTriggeredAbilityEffect
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.layers.Layer
@@ -44,7 +48,7 @@ import com.wingedsheep.sdk.scripting.EntersWithChoice
 import com.wingedsheep.sdk.scripting.EntersWithCounters
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.EntersWithDynamicCounters
-import com.wingedsheep.sdk.scripting.EntersWithKeywords
+import com.wingedsheep.sdk.scripting.EntersWithAbilities
 import com.wingedsheep.sdk.scripting.EntersAs
 import com.wingedsheep.engine.handlers.effects.zones.CharacteristicsEntry
 import com.wingedsheep.sdk.scripting.Vanishing
@@ -52,7 +56,7 @@ import com.wingedsheep.sdk.scripting.conditions.SourceChosenModeIs
 
 /**
  * Applies "enters with …" replacement effects (CR 614.1c) — counters
- * ([EntersWithCounters] / [EntersWithDynamicCounters]), keywords ([EntersWithKeywords]) and added
+ * ([EntersWithCounters] / [EntersWithDynamicCounters]), abilities ([EntersWithAbilities]) and added
  * characteristics ([EntersAs]) —
  * both the entering permanent's own effects and global ones sourced from *other* battlefield
  * permanents (e.g., Gev, Scaled Scorch granting +1/+1 counters to creatures you control that
@@ -401,7 +405,7 @@ object EntersWithReplacements {
                     newState = afterCounters
                     events.addAll(counterEvents)
                 }
-                is EntersWithKeywords -> {
+                is EntersWithAbilities -> {
                     val context = EffectContext(
                         sourceId = entityId,
                         controllerId = controllerId,
@@ -409,7 +413,7 @@ object EntersWithReplacements {
                     if (effect.condition != null &&
                         !predicateEvaluator.conditions.evaluate(newState, effect.condition!!, context)
                     ) continue
-                    val (grantState, grantEvents) = grantKeywords(newState, effect, entityId, entityName, context)
+                    val (grantState, grantEvents) = grantEntryAbilities(newState, effect, entityId, entityName, context)
                     newState = grantState
                     events.addAll(grantEvents)
                 }
@@ -747,7 +751,7 @@ object EntersWithReplacements {
                         }
                         count > 0
                     }
-                    is EntersWithKeywords -> {
+                    is EntersWithAbilities -> {
                         if (effect.selfOnly) continue
                         if (!matchesEnterFilter(effect.appliesTo, enteringEntityId, sourceId, sourceControllerId, entrant(), predicateEvaluator = predicateEvaluator)) continue
                         // Like the counters branch above: the condition describes the ENTERING
@@ -766,7 +770,7 @@ object EntersWithReplacements {
                             controllerId = sourceControllerId,
                             affectedEntityId = enteringEntityId,
                         )
-                        val (grantState, grantEvents) = grantKeywords(newState, effect, enteringEntityId, entityName, grantContext)
+                        val (grantState, grantEvents) = grantEntryAbilities(newState, effect, enteringEntityId, entityName, grantContext)
                         newState = grantState
                         events.addAll(grantEvents)
                         true
@@ -945,14 +949,14 @@ object EntersWithReplacements {
     }
 
     /**
-     * Grant [effect]'s keywords to [enteringEntityId] as permanent floating effects. The grant
+     * Grant [effect]'s abilities to [enteringEntityId] for its time on the battlefield. The grant
      * is entry-timestamped (Rule 613 layer ordering: a later "loses all abilities" removes it)
      * and cleaned up when the permanent leaves the battlefield
      * ([ZoneMovementUtils.removeFloatingEffectsTargeting], CR 400.7).
      */
-    private fun grantKeywords(
+    private fun grantEntryAbilities(
         state: GameState,
-        effect: EntersWithKeywords,
+        effect: EntersWithAbilities,
         enteringEntityId: EntityId,
         enteringEntityName: String,
         context: EffectContext,
@@ -962,6 +966,16 @@ object EntersWithReplacements {
         val sourceName = context.sourceId
             ?.let { newState.getEntity(it)?.get<CardComponent>()?.name }
             ?: enteringEntityName
+        // Entry precedes the battlefield-zone check made on ordinary resolution. Use the
+        // same grant records and timestamping so ability removal and zone changes apply.
+        for (ability in effect.activatedAbilities) {
+            val grant = GrantActivatedAbilityEffect(ability, EffectTarget.SpecificEntity(enteringEntityId), Duration.Permanent)
+            newState = GrantActivatedAbilityExecutor().grant(newState, enteringEntityId, grant, context).state
+        }
+        for (ability in effect.triggeredAbilities) {
+            val grant = GrantTriggeredAbilityEffect(ability, EffectTarget.SpecificEntity(enteringEntityId), Duration.Permanent)
+            newState = GrantTriggeredAbilityExecutor().grant(newState, enteringEntityId, grant, context).state
+        }
         for (keyword in effect.keywords) {
             newState = newState.addFloatingEffect(
                 layer = Layer.ABILITY,

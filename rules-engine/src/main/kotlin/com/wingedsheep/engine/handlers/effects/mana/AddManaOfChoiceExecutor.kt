@@ -147,7 +147,7 @@ class AddManaOfChoiceExecutor(
             null -> color
             is ManaSymbol.Colored -> output.color
             else -> null
-        }
+        }?.let { state.projectedState.coloredManaReplacement(context.effectControllerId ?: context.controllerId) ?: it }
         // When riders are attached but no restriction is specified, store the mana as
         // restricted entries under [ManaRestriction.AnySpend] so riders are preserved
         // through the pool while the mana itself remains spendable on anything.

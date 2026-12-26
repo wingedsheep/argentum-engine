@@ -7,6 +7,24 @@ import io.kotest.matchers.shouldBe
 
 class SetArchetypesTest : StringSpec({
 
+    "Apocalypse pairs five enemy colour decks with the five three-colour Sanctuaries" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("apc"))
+        synergies.setName shouldBe "Apocalypse"
+        synergies.archetypes.map { it.name to it.colors.toSet() } shouldContainExactly listOf(
+            "Life and Discard" to setOf(Color.WHITE, Color.BLACK),
+            "Dagger and Fire" to setOf(Color.BLUE, Color.RED),
+            "Mana and Muscle" to setOf(Color.BLACK, Color.GREEN),
+            "Charging In" to setOf(Color.RED, Color.WHITE),
+            "Fliers and Saprolings" to setOf(Color.GREEN, Color.BLUE),
+            "Dega Lifegain" to setOf(Color.WHITE, Color.BLACK, Color.RED),
+            "Ceta Card Draw" to setOf(Color.BLUE, Color.RED, Color.GREEN),
+            "Necra Attrition" to setOf(Color.BLACK, Color.GREEN, Color.WHITE),
+            "Raka Air Force" to setOf(Color.RED, Color.WHITE, Color.BLUE),
+            "Ana Assault" to setOf(Color.GREEN, Color.BLUE, Color.BLACK),
+        )
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
     "Planeshift pairs five allied gating creatures with the five three-color Charms" {
         val synergies = requireNotNull(SetArchetypes.getForSet("pls"))
 

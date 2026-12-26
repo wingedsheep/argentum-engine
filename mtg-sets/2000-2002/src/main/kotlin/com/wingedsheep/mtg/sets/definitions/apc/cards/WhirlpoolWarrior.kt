@@ -35,7 +35,7 @@ val WhirlpoolWarrior = card("Whirlpool Warrior") {
 
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{R}"), Costs.SacrificeSelf)
-        effect = Patterns.Hand.wheelEffect(Player.Each)
+        effect = Patterns.Hand.wheelEffect(Player.ActivePlayerFirst)
         description = "{R}, Sacrifice this creature: Each player shuffles the cards from their hand into their library, then draws that many cards."
     }
 

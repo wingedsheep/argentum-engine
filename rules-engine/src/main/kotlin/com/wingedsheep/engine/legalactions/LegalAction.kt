@@ -405,6 +405,8 @@ data class TargetInfo(
      * ([com.wingedsheep.engine.mechanics.targeting.OnePerCategoryTargets]).
      */
     val distinctCategories: Map<EntityId, List<String>>? = null,
+    /** At least one of these across all filled slots with a requirement, if any are filled. */
+    val requiredTargets: List<EntityId>? = null,
 ) {
     /**
      * How many of [candidates] can be chosen together: one per [exclusiveGroups] pool that still
@@ -444,7 +446,7 @@ data class TargetInfo(
  */
 fun List<TargetInfo>.surfacedRequirements(): List<TargetInfo>? =
     takeIf { size > 1 || any { it.differentControllers || it.selectionGroups != null || it.exclusiveGroups != null ||
-        it.distinctCategories != null } }
+        it.distinctCategories != null || it.requiredTargets != null } }
 
 /**
  * Information about a creature that can be tapped for Convoke.

@@ -293,6 +293,25 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Bursts', inPlay: 'Aether Burst can return an extra creature for each copy already in a graveyard as you cast it.' },
     ],
   },
+  APC: {
+    tagline: 'Do you cast a Volver early, or wait for the colours to pay both kicker costs?',
+    setting: 'On Dominaria, the Coalition makes its last stand against Yawgmoth and the Phyrexian invasion.',
+    gameplay: 'Enemy colours get some of the best two-drops in the set. Goblin Legionnaire threatens a trade even from the sidelines, and Razorfin Hunter punishes small creatures. Games that go long reward a third colour for double kicker and stronger Sanctuaries.',
+    tips: [
+      'Start with an enemy pair such as green and blue. Pick up Urborg Elf or Lay of the Land to splash black for Savage Gorilla.',
+      'Count coloured permanents for your Sanctuary. A Swamp can pay for a black spell, but it won’t turn on Ana Sanctuary.',
+      'Against a Standard Bearer, kick Jilt to return a bigger creature and deal 2 damage to the Bearer.',
+    ],
+    tryIf: 'enemy-colour decks, flexible combat tricks and splashing a third colour',
+    power: 4, speed: 3, complexity: 4,
+    themes: ['multicolor', 'spells', 'counters'],
+    mechanics: [
+      { name: 'Kicker', inPlay: 'Pay either or both extra costs on a Volver to give it counters and abilities as it enters.' },
+      { name: 'Sanctuaries', inPlay: 'Each Sanctuary rewards you for keeping a permanent of either enemy colour in play. Having both unlocks the stronger effect.' },
+      { name: 'Split cards', inPlay: 'Choose a half to cast. Order exiles one attacker, while Chaos keeps every creature from blocking for a turn.' },
+      { name: 'Flagbearers', inPlay: 'When an opponent casts a spell or activates an ability that could target a Flagbearer, one of its targets must be a Flagbearer.' },
+    ],
+  },
   PCY: {
     tagline: 'Do you spend your last mana or keep it for a Rhystic spell?',
     setting: 'The Keldons invade Jamuraa, where the Kipamu League and the spellshapers of the land stand in their way.',

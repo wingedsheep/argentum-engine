@@ -7,7 +7,7 @@ import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.EntersWithDynamicCounters
-import com.wingedsheep.sdk.scripting.EntersWithKeywords
+import com.wingedsheep.sdk.scripting.EntersWithAbilities
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordAbility
 
@@ -24,7 +24,7 @@ val DralnusPet = card("Dralnu's Pet") {
 
     keywordAbility(KeywordAbility.kicker("{2}{B}", Costs.additional.DiscardCards(filter = GameObjectFilter.Creature)))
 
-    replacementEffect(EntersWithKeywords(
+    replacementEffect(EntersWithAbilities(
         keywords = listOf(Keyword.FLYING),
         selfOnly = true,
         condition = Conditions.WasKicked

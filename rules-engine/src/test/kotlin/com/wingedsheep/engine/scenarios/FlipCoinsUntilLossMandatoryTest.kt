@@ -76,7 +76,7 @@ class FlipCoinsUntilLossMandatoryTest : FunSpec({
     }
 
     fun run(driver: GameTestDriver, player: EntityId, effect: FlipCoinsUntilLossEffect, seed: Long) =
-        FlipCoinsUntilLossExecutor(driver.cardRegistry).execute(
+        FlipCoinsUntilLossExecutor(driver.cardRegistry, driver.services.predicateEvaluator.amounts).execute(
             driver.state.copy(rng = GameRng.seeded(seed)),
             effect,
             EffectContext(sourceId = null, controllerId = player)

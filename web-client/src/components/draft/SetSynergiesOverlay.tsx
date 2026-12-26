@@ -1208,6 +1208,72 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  APC: {
+    setCode: 'APC',
+    setName: 'Apocalypse',
+    archetypes: [
+      {
+        name: 'Life and Discard',
+        colors: ['W', 'B'],
+        keyCard: "Gerrard's Verdict",
+        description: 'Cast Gerrard’s Verdict early while your opponent still needs lands. Put Soul Link on Putrid Warrior to gain life when it deals damage and again when it takes damage.',
+      },
+      {
+        name: 'Dagger and Fire',
+        colors: ['U', 'R'],
+        keyCard: 'Minotaur Illusionist',
+        description: 'Put Quicksilver Dagger on a spare creature to draw cards while Razorfin Hunter picks off small threats. Give Minotaur Illusionist +2/+0 with Ceta Disciple before sacrificing it to deal 5 damage.',
+      },
+      {
+        name: 'Mana and Muscle',
+        colors: ['B', 'G'],
+        keyCard: 'Ebony Treefolk',
+        description: 'Use Llanowar Dead to cast Penumbra Kavu a turn early. Keep black and green mana open to pump Ebony Treefolk or cast Consume Strength after blocks.',
+      },
+      {
+        name: 'Charging In',
+        colors: ['R', 'W'],
+        keyCard: 'Flowstone Charger',
+        description: 'Attack with Flowstone Charger as a 5/2. Use Manacles of Decay to keep a blocker out of the way or sacrifice Goblin Legionnaire to protect the Charger in combat.',
+      },
+      {
+        name: 'Fliers and Saprolings',
+        colors: ['G', 'U'],
+        keyCard: 'Aether Mutation',
+        description: 'Attack with Gaea’s Skyfolk while Jungle Barrier holds the ground. Return an expensive blocker with Aether Mutation, then cast Strength of Night when your Saprolings attack.',
+      },
+      {
+        name: 'Dega Lifegain',
+        colors: ['W', 'B', 'R'],
+        keyCard: 'Dega Sanctuary',
+        description: 'With Putrid Warrior and Goblin Legionnaire in play, Dega Sanctuary gives you 4 life on your upkeep. Spend 3 of it to regenerate a Degavolver kicked with black mana.',
+      },
+      {
+        name: 'Ceta Card Draw',
+        colors: ['U', 'R', 'G'],
+        keyCard: 'Ceta Sanctuary',
+        description: 'Keep Razorfin Hunter and Gaea’s Skyfolk in play to draw two cards and discard one on your upkeep with Ceta Sanctuary. Look for Jilt to clear two blockers.',
+      },
+      {
+        name: 'Necra Attrition',
+        colors: ['B', 'G', 'W'],
+        keyCard: 'Necra Sanctuary',
+        description: 'Hold the ground with Llanowar Dead and Coalition Honor Guard while Necra Sanctuary takes 3 life from your opponent on your upkeep. Keep white mana open for Necra Disciple to protect a blocker.',
+      },
+      {
+        name: 'Raka Air Force',
+        colors: ['R', 'W', 'U'],
+        keyCard: 'Raka Sanctuary',
+        description: 'Standard Bearer and Coastal Drake let Raka Sanctuary deal 3 damage to a creature on your upkeep. Watch out when the other side is empty, since you must still choose a target.',
+      },
+      {
+        name: 'Ana Assault',
+        colors: ['G', 'U', 'B'],
+        keyCard: 'Ana Sanctuary',
+        description: 'Llanowar Dead supplies black mana and counts as a black permanent. Add Gaea’s Skyfolk and Ana Sanctuary can send a 7/7 flier into combat each turn.',
+      },
+    ],
+  },
   PCY: {
     setCode: 'PCY',
     setName: 'Prophecy',

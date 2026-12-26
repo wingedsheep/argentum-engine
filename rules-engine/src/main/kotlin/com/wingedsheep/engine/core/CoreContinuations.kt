@@ -473,6 +473,7 @@ data class FlipCoinsUntilLossContinuation(
     val storeWinsAs: String,
     val winsSoFar: Int,
     val sourceId: EntityId?,
+    val maxFlips: Int? = null,
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
 ) : AnswerContinuation
 

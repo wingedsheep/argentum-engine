@@ -37,6 +37,41 @@ class ChoiceEffectsTest : RulesTest({
             no()
             you.life shouldBe 22
         }
+        fact("a number chosen before the flips bounds the run and remains available to the payoff") {
+            you.controls(static(WinCoinFlips()))
+            val limit = DynamicAmounts.xValue()
+            val wins = DynamicAmounts.storedNumber("wins")
+            you.does(Effects.ChooseNumberThen(
+                then = Effects.FlipCoinsUntilLoss(mayStop = false, maxFlips = limit) then
+                    Effects.If(Conditions.CompareAmounts(wins, ComparisonOperator.EQ, limit), Effects.GainLife(wins * 2))
+            ))
+            chooseNumber(3)
+            driver.events.filterIsInstance<CoinFlipEvent>().size shouldBe 3
+            you.life shouldBe 26
+            decision shouldBe null
+        }
+        fact("a bounded run of forced wins may exceed the open-ended backstop") {
+            you.controls(static(WinCoinFlips()))
+            val count = GameLimits.MAX_COIN_FLIPS_PER_EFFECT + 1
+            you.does(Effects.FlipCoinsUntilLoss(mayStop = false, maxFlips = Amount.Fixed(count)) then
+                Effects.GainLife(DynamicAmounts.storedNumber("wins")))
+            you.life shouldBe 20 + count
+        }
+        fact("zero flips publish zero wins without a flip or a choice") {
+            you.does(Effects.FlipCoinsUntilLoss(maxFlips = Amount.Fixed(0)) then
+                Effects.GainLife(DynamicAmounts.storedNumber("wins")))
+            driver.events.filterIsInstance<CoinFlipEvent>().size shouldBe 0
+            decision shouldBe null
+            you.life shouldBe 20
+        }
+        fact("an optional run remembers its limit after continuing") {
+            you.controls(static(WinCoinFlips()))
+            you.does(Effects.FlipCoinsUntilLoss(maxFlips = Amount.Fixed(2)) then
+                Effects.GainLife(DynamicAmounts.storedNumber("wins")))
+            yes()
+            decision shouldBe null
+            you.life shouldBe 22
+        }
         rule("705.2", "flipping two at once") {
             you.controls(static(WinCoinFlips()))
             you.does(Effects.FlipTwoCoins(bothHeadsEffect = gainLife(1), bothTailsEffect = gainLife(5)))

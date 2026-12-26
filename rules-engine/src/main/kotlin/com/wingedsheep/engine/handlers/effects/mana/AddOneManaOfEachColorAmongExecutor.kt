@@ -66,7 +66,9 @@ class AddOneManaOfEachColorAmongExecutor(
         val restriction = ChosenTypeManaRestriction.bind(effect.restriction, state, context.sourceId)
         val newState = state.updateEntity(context.controllerId) { container ->
             var manaPool = container.get<ManaPoolComponent>() ?: ManaPoolComponent()
-            for (color in availableColors) {
+            val replacement = state.projectedState.coloredManaReplacement(context.effectControllerId ?: context.controllerId)
+            for (original in availableColors) {
+                val color = replacement ?: original
                 manaPool = if (restriction != null) {
                     manaPool.addRestricted(color, 1, restriction)
                 } else {

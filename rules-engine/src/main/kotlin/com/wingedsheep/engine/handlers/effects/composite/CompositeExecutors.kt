@@ -49,7 +49,7 @@ class CompositeExecutors(
     private val conditionalOnCollectionExecutor = ConditionalOnCollectionExecutor(effectExecutor, predicateEvaluator = amountEvaluator.predicates)
     private val flipTwoCoinsExecutor = FlipTwoCoinsExecutor(cardRegistry, effectExecutor, decisionHandler)
     private val flipCoinsExecutor = FlipCoinsExecutor(cardRegistry, decisionHandler)
-    private val flipCoinsUntilLossExecutor = FlipCoinsUntilLossExecutor(cardRegistry, decisionHandler)
+    private val flipCoinsUntilLossExecutor = FlipCoinsUntilLossExecutor(cardRegistry, amountEvaluator, decisionHandler)
     private val chooseActionEffectExecutor = ChooseActionEffectExecutor(effectExecutor, cardRegistry, predicateEvaluator = amountEvaluator.predicates)
     private val repeatDynamicTimesExecutor = RepeatDynamicTimesExecutor(effectExecutor, amountEvaluator = amountEvaluator)
     private val chooseNumberThenExecutor = ChooseNumberThenExecutor(decisionHandler, amountEvaluator, effectExecutor)

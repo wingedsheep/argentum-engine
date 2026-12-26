@@ -1544,26 +1544,31 @@ class TriggerDetector(
                 // form, this fans out one trigger per combat partner so `TriggeringEntity` names
                 // the *partner* — the creature the rider actually acts on — rather than the watched
                 // creature itself.
-                if (specEvent is com.wingedsheep.sdk.scripting.EventPattern.BlocksOrBecomesBlockedByEvent &&
+                // A filtered "becomes blocked by" watches the attacker side only (Zombie Boa).
+                val paired = specEvent as? EventPattern.BlocksOrBecomesBlockedByEvent
+                val blockedBy = (specEvent as? EventPattern.BecomesBlockedEvent)?.takeIf {
+                    it.filter != null && !it.oncePerCombat && spec.binding == TriggerBinding.SELF
+                }
+                if ((paired != null || blockedBy != null) &&
                     event is com.wingedsheep.engine.core.BlockingRelationshipsEvent &&
                     delayed.watchedEntityId != null
                 ) {
                     val watched = delayed.watchedEntityId
                     val partners = mutableListOf<EntityId>()
-                    if (watched !in event.enteredBlockers) event.blockers[watched]?.let { partners.addAll(it) }
+                    if (paired != null && watched !in event.enteredBlockers) event.blockers[watched]?.let { partners.addAll(it) }
                     for ((blockerId, attackerIds) in event.blockers) {
                         if (attackerIds.contains(watched)) partners.add(blockerId)
                     }
                     val matchingPartners = partners.distinct().filter { partnerId ->
-                        val partnerFilter = specEvent.partnerFilter
+                        val partnerFilter = paired?.partnerFilter ?: blockedBy?.filter
                         partnerFilter == null || predicateEvaluator.matches(
                                 state, state.projectedState, partnerId, partnerFilter,
                                 PredicateContext(controllerId = delayed.controllerId, sourceId = delayed.sourceId)
                             )
                     }
-                    val firingPartners = if (specEvent.oncePerCombat) matchingPartners.take(1) else matchingPartners
+                    val firingPartners = if (paired?.oncePerCombat == true) matchingPartners.take(1) else matchingPartners
                     for (partnerId in firingPartners) {
-                        val captured = if (specEvent.oncePerCombat) matchingPartners else listOf(watched, partnerId)
+                        val captured = if (paired?.oncePerCombat == true) matchingPartners else listOf(watched, partnerId)
                         if (delayed.fireOnce && delayed.id in firedOnceIds) continue
                         if (delayed.fireOnce) firedOnceIds.add(delayed.id)
                         triggers.add(
@@ -1577,7 +1582,7 @@ class TriggerDetector(
                                     additionalTargetRequirements = delayed.additionalTargetRequirements
                                 ),
                                 sourceId = delayed.sourceId,
-                objectReferences = referencesFor(partnerId),
+                                objectReferences = referencesFor(partnerId),
                                 sourceName = delayed.sourceName,
                                 controllerId = delayed.controllerId,
                                 triggerContext = TriggerContext(
@@ -1922,8 +1927,10 @@ class TriggerDetector(
             is EventPattern.BecomesBlockedEvent -> {
                 if (event !is com.wingedsheep.engine.core.BlockingRelationshipsEvent) return false
                 val watched = watchedEntityId ?: return false
-                specEvent.filter == null && watched in event.newlyBlockedAttackers &&
-                    isWatchedObject(watched, watchedObject, state)
+                if (!isWatchedObject(watched, watchedObject, state)) return false
+                if (specEvent.filter == null) watched in event.newlyBlockedAttackers
+                else spec.binding == TriggerBinding.SELF && !specEvent.oncePerCombat &&
+                    event.blockers.values.any { watched in it }
             }
             // Goblin Flotilla's "this combat" rider. Entity-scoped: the watched creature must be
             // in combat with somebody; which partners it fired for is decided by the fan-out above.

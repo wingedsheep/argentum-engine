@@ -211,7 +211,7 @@ class RefuseUnspendableShrinkTest : ScenarioTestBase() {
         }
 
         test("Turn to Frog's vanilla 1/1 waits for a fight the opposing creature can still be in") {
-            // The Gift of Tusks shape spelled leaf by leaf: loses all abilities, becomes a Frog,
+            // The Gift of Tusks shape: loses all abilities, becomes a Frog,
             // becomes blue, base 1/1 — until end of turn.
             fun frogOn(activePlayer: Int, step: Step, theirs: String = "Serra Angel") = scenario()
                 .withPlayers()

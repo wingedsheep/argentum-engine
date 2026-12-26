@@ -128,6 +128,31 @@ class DamageShieldTest : RulesTest({
                 before - you.life shouldBe 3
             }
         }
+        fact("a fixed shield cannot follow its protected creature through a zone change") {
+            val wall = you.controls(creature(0, 5))
+            you.does(wall, opponent) { protectedTarget, recipient ->
+                Effects.RedirectNextDamage(listOf(protectedTarget), recipient, amount = 2)
+            }
+            you.does(wall) { Effects.ReturnToHand(it) }
+            you.resolves(wall)
+            opponent.resolves(damageSpell(3), wall)
+            wall.damage shouldBe 3
+            opponent.life shouldBe 20
+        }
+        fact("a redirect consumes the announced X over successive damage events") {
+            val wall = you.controls(creature(0, 5))
+            val redirect = instant("{X}") {
+                val eligible = TargetPermanentOrPlayer(permanentFilter = TargetFilter(Filter.CreatureOrPlaneswalker))
+                val first = target(eligible)
+                val second = target(TargetOther(eligible))
+                effect = Effects.RedirectNextDamage(listOf(first), second, DynamicAmounts.xValue())
+            }
+            you.resolves(redirect, wall, opponent, x = 2)
+            opponent.resolves(damageSpell(1), wall)
+            opponent.resolves(damageSpell(3), wall)
+            wall.damage shouldBe 2
+            opponent.life shouldBe 18
+        }
         fact("the next time, whichever opponent it would be dealt to", players = 3) {
             val wall = opponent.controls(creature(0, 9))
             val shooter = you.controls(creature(1, 1) {

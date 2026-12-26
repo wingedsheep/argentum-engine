@@ -42,6 +42,12 @@ data class BecomeCreatureTypeEffect(
     val duration: Duration = Duration.EndOfTurn,
     val excludedTypes: List<String> = emptyList()
 ) : Effect {
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        if (excludedTypes.isEmpty()) return this
+        val changed = excludedTypes.map(replacer::replaceCreatureType)
+        return if (changed == excludedTypes) this else copy(excludedTypes = changed)
+    }
+
     override val description: String = buildString {
         append("${target.description} becomes the creature type of your choice")
         if (excludedTypes.isNotEmpty()) append(" other than ${excludedTypes.joinToString(", ")}")

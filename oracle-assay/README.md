@@ -1177,8 +1177,8 @@ more in the verdict ledger (10,267 → 10,289).
 ### One sentence, two replacement effects
 
 The goldens spell the counters as `EntersWithCounters(selfOnly = true, condition = WasKicked)` and
-the keyword as a *second* replacement, `EntersWithKeywords` gated on the same condition — the shape
-`EntersWithKeywords`' own KDoc names with Kavu Titan. So the family yields a list, and the
+the keyword as a *second* replacement, `EntersWithAbilities` gated on the same condition — the shape
+`EntersWithAbilities`' own KDoc names with Kavu Titan. So the family yields a list, and the
 replacement line now slots `Replacements.replacements`, a one-effect lift beside the kicker rows,
 rather than one effect. The condition is a word, not a `Conditions` slot: its subject is the source
 ("~ was kicked"), which the condition vocabulary spells "it was kicked" from the trigger position.

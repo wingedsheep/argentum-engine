@@ -2627,7 +2627,7 @@ class Strategist(
         val targetInfos = TargetSelection.fillableRequirements(action, useMeaningfulFilter)
             ?: return heuristicTargets(state, action, playerId)
 
-        if (targetInfos.any { it.validTargetsByPrefix != null }) {
+        if (targetInfos.any { it.validTargetsByPrefix != null || it.requiredTargets != null }) {
             return heuristicTargets(state, action, playerId)
         }
         val rankTarget = TargetSelection.ranker(state, action, playerId, intents, targetPolarityFromEffect)

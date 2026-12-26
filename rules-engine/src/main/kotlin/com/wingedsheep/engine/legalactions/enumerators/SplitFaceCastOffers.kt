@@ -2,6 +2,8 @@ package com.wingedsheep.engine.legalactions.enumerators
 
 import com.wingedsheep.engine.mechanics.cost.ManaSymbolCosts
 import com.wingedsheep.engine.core.CastSpell
+import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
 import com.wingedsheep.engine.legalactions.EnumerationContext
 import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.legalactions.surfacedRequirements
@@ -134,12 +136,28 @@ internal object SplitFaceCastOffers {
             return
         }
 
+        // The chosen half alone announces its division alongside its targets (CR 709.3a, 601.2d).
+        val division = AnnouncedDivision.ofSpell(face.script.spellEffect)
+        val total = division?.let {
+            AnnouncedDivision.total(
+                state, it, EffectContext(sourceId = cardId, controllerId = playerId),
+                context.predicateEvaluator.amounts, face.script.castTimeCaptures
+            )
+        }
+        val announced = division?.takeIf {
+            AnnouncedDivision.mustBeAnnouncedAtCast(it) || (!face.manaCost.hasX && (total ?: 0) > 0)
+        }
         result.add(
             LegalAction(
                 actionType = "CastSpell",
                 description = description,
                 action = CastSpell(playerId, cardId, faceIndex = faceIndex, castFused = castFused, useWithoutPayingManaCost = useWithoutPayingManaCost),
                 validTargets = firstInfo.validTargets,
+                requiresDamageDistribution = announced != null,
+                totalDamageToDistribute = total,
+                minDamagePerTarget = announced?.let(AnnouncedDivision::minPerTarget),
+                distributionUnit = announced?.let(AnnouncedDivision::unit),
+                distributionTargetGroup = announced?.let { AnnouncedDivision.groupIndex(it, targetReqs) },
                 requiresTargets = true,
                 targetCount = firstInfo.maxTargets,
                 minTargets = firstInfo.minTargets,

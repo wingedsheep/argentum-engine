@@ -16,7 +16,7 @@ import com.wingedsheep.sdk.scripting.EntersTapped
 import com.wingedsheep.sdk.scripting.EntersWithChoice
 import com.wingedsheep.sdk.scripting.EntersWithCounters
 import com.wingedsheep.sdk.scripting.EntersWithDynamicCounters
-import com.wingedsheep.sdk.scripting.EntersWithKeywords
+import com.wingedsheep.sdk.scripting.EntersWithAbilities
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.ModifyLifeGain
@@ -624,8 +624,8 @@ object Replacements {
      * ### One sentence, two replacement effects
      *
      * The hand-written cards spell the keyword half as a *second* replacement, an
-     * [EntersWithKeywords] beside the [EntersWithCounters], both gated on the same `WasKicked` —
-     * the shape `EntersWithKeywords`' own KDoc names with Kavu Titan. So this family yields a list,
+     * [EntersWithAbilities] beside the [EntersWithCounters], both gated on the same `WasKicked` —
+     * the shape `EntersWithAbilities`' own KDoc names with Kavu Titan. So this family yields a list,
      * and the line rule that holds it is the plain replacement line one size up: a sentence is
      * still one line, the model just has two members. The keyword is one [Keywords.keyword] rather
      * than a run because every printed line names exactly one, and a run would have to choose
@@ -644,7 +644,7 @@ object Replacements {
             selfOnly = true,
             condition = SdkConditions.WasKicked,
         )
-        fun keywords(keyword: Keyword) = EntersWithKeywords(
+        fun keywords(keyword: Keyword) = EntersWithAbilities(
             keywords = listOf(keyword),
             selfOnly = true,
             condition = SdkConditions.WasKicked,
@@ -674,7 +674,7 @@ object Replacements {
                     }
                     if (enters != counters(enters.counterType, enters.count)) return@match null
                     val keyword = if (withKeyword) {
-                        val granted = effects[1] as? EntersWithKeywords ?: return@match null
+                        val granted = effects[1] as? EntersWithAbilities ?: return@match null
                         val only = granted.keywords.singleOrNull() ?: return@match null
                         if (granted != keywords(only)) return@match null
                         only

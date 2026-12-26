@@ -11,6 +11,7 @@ import com.wingedsheep.sdk.core.Supertype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.StaticAbility
+import com.wingedsheep.sdk.scripting.ReplaceColoredMana
 import com.wingedsheep.engine.state.EntityMap
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -287,6 +288,20 @@ class ProjectedState(
     private val outsideAmounts: DynamicAmountEvaluator? = null
 ) {
     private val projectedValues: ProjectedValuesMap = ProjectedValuesMap.of(projectedValues)
+
+    /** Only a cast or activation with targets needs the battlefield's target requirements. */
+    internal val requiredTargetSubtypes by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        buildList<Pair<EntityId, String>> {
+            for (id in baseState.getBattlefield()) {
+                for (ability in getStaticAbilities(id)) {
+                    if (ability is com.wingedsheep.sdk.scripting.OpponentsMustTargetSubtype) {
+                        val controller = getController(id) ?: baseState.getEntity(id)?.get<ControllerComponent>()?.playerId ?: continue
+                        add(controller to ability.subtype)
+                    }
+                }
+            }
+        }
+    }
 
     /** Additional nonmana costs read at announcement (CR 601.2f, 602.2b). */
     internal val symbolTaxes by lazy(LazyThreadSafetyMode.PUBLICATION) {
@@ -863,6 +878,25 @@ class ProjectedState(
                     !graveyardGrantLost(grant.entityId, grant.layerTimestamp))
         }
     }
+
+    /** A production replacement follows the ability's controller, even when it adds mana to
+     * someone else's pool. Only mana-producing effects and the payment planner need this view. */
+    private val coloredManaReplacements by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        buildMap<EntityId, Color> {
+            for (id in baseState.getBattlefield()) {
+                for (ability in getStaticAbilities(id)) {
+                    if (ability is ReplaceColoredMana) put(getController(id) ?: continue, ability.color)
+                }
+            }
+            for (grant in liveStaticGrants) {
+                val rule = grant.ability as? ReplaceColoredMana ?: continue
+                val holder = grant.entityId
+                if (holder in baseState.turnOrder) put(holder, rule.color)
+            }
+        }
+    }
+
+    internal fun coloredManaReplacement(controller: EntityId): Color? = coloredManaReplacements[controller]
 
     /** The [liveStaticGrants] held by [entityId]. */
     fun liveStaticGrantsOn(entityId: EntityId): List<StaticAbility> =

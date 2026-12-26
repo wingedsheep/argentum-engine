@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.handlers.effects.permanent.abilities
 
 import com.wingedsheep.engine.core.EffectResult
+import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.engine.event.GrantedActivatedAbility
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
@@ -57,6 +58,16 @@ class GrantActivatedAbilityExecutor : EffectExecutor<GrantActivatedAbilityEffect
             return EffectResult.error(state, ObjectGrantTarget.NOT_A_PERMANENT_OR_PERMANENT_SPELL)
         }
 
+        return grant(state, targetId, effect, context)
+    }
+
+    /** Also used for an entering object, before it necessarily appears in the battlefield zone. */
+    internal fun grant(
+        state: GameState,
+        targetId: EntityId,
+        effect: GrantActivatedAbilityEffect,
+        context: EffectContext
+    ): EffectResult {
         val activator = effect.restrictActivationTo?.let {
             context.resolvePlayerTarget(it, state) ?: return EffectResult.success(state)
         }

@@ -37,6 +37,168 @@ class SeveralTargetsTest : RulesTest({
     val anywhere = TargetFilter.CardInGraveyard
     fun typed(type: String) = creature(1, 1, type = "Creature — $type")
 
+    section("Required targets") {
+        val demand = OpponentsMustTargetSubtype("Flagbearer")
+        fun bearer() = creature(1, 5, type = "Creature — Flagbearer") { staticAbility { ability = demand } }
+
+        rule("601.2c", "an opponent casting a spell must choose a legal match, even one they control") {
+            val theirs = opponent.controls(bearer())
+            val mine = you.controls(typed("Flagbearer"))
+            val other = you.controls(typed("Bear"))
+            val bolt = you.holds(damageSpell(1))
+            val offer = driver.legalActions(you.id).single { (it.action as? CastSpell)?.cardId == bolt.id }
+            offer.validTargets!!.toSet() shouldBe setOf(theirs.id, mine.id)
+            val slot = offer.targetRequirements!!.single()
+            slot.requiredTargets!!.toSet() shouldBe setOf(theirs.id, mine.id)
+            slot.description shouldBe "one Flagbearer"
+            illegal { you.casts(bolt, opponent) }
+            illegal { you.casts(bolt, other) }
+            legal { you.casts(bolt, theirs) }
+            you.resolves(bolt, mine)
+            opponent.resolves(damageSpell(1), you)
+            you.life shouldBe 19
+        }
+        fact("a projected subtype counts, and the requirement can be on the Aura") {
+            val host = you.controls(typed("Bear"))
+            val other = you.controls(typed("Elf"))
+            you.resolves(aura(enchants = TargetFilter.CreatureYouControl) {
+                staticAbility { ability = TransformPermanent(setCreatureSubtypes = setOf("Flagbearer")) }
+                staticAbility { ability = demand }
+            }, host)
+            host.subtypes shouldBe setOf("Flagbearer")
+            val tapper = opponent.controls(artifact {
+                activatedAbility { cost = Costs.Free; effect = Effects.Tap(target(creatures)) }
+            })
+            illegal { opponent.activates(tapper, other) }
+            opponent.activates(tapper, host)
+            resolve()
+            host.isTapped shouldBe true
+        }
+        fact("shroud or the spell's filter can leave no eligible match") {
+            opponent.controls(creature(1, 1, Keyword.SHROUD, type = "Creature — Flagbearer") {
+                staticAbility { ability = demand }
+            })
+            you.resolves(damageSpell(1), opponent)
+            opponent.controls(bearer())
+            val mine = you.controls(typed("Elf"))
+            you.resolves(targeting(TargetFilter.CreatureYouControl) { Effects.Tap(it) }, mine)
+            mine.isTapped shouldBe true
+        }
+        rule("601.2c", "one match anywhere suffices, even for several identical requirements") {
+            val (first, second) = List(2) { opponent.controls(bearer()) }
+            val (a, b) = List(2) { you.controls(typed("Bear")) }
+            val pair = instant { target = two { this }; effect = gainLife() }
+            illegal { you.casts(pair, a, b) }
+            legal { you.casts(pair, a, first) }
+            legal { you.casts(pair, second, b) }
+            val split = instant {
+                target(Targets.Any)
+                target(TargetOther(Targets.Any))
+                effect = gainLife()
+            }
+            illegal { you.casts(split, opponent, b) }
+            legal { you.casts(split, opponent, first) }
+            legal { you.casts(split, second, a) }
+            val optional = instant { target(creatures, optional = true); effect = gainLife() }
+            illegal { you.casts(optional, a) }
+            you.resolves(optional)
+            you.life shouldBe 21
+        }
+        rule("601.2c", "a match is required only when the entire selection can be made") {
+            val flag = opponent.controls(bearer())
+            val (a, b) = List(2) { you.controls(typed("Bear")) }
+            val pair = instant { target = two { copy(sameController = true) }; effect = gainLife() }
+            legal { you.casts(pair, a, b) }
+            val partner = opponent.controls(typed("Bear"))
+            illegal { you.casts(pair, a, b) }
+            you.resolves(pair, flag, partner)
+            you.life shouldBe 21
+        }
+        fact("the source excluded by 'any other target' cannot be required") {
+            opponent.controls(static(demand))
+            val source = you.controls(creature(2, 2, type = "Creature — Flagbearer") {
+                activatedAbility { cost = Costs.Free; effect = Effects.DealDamage(1, target(TargetOther(Targets.Any))) }
+            })
+            you.activates(source, opponent)
+            resolve()
+            opponent.life shouldBe 19
+        }
+        fact("a single target across selected modes suffices even when asked separately") {
+            val flag = opponent.controls(bearer())
+            val other = you.controls(creature(1, 4))
+            val spell = instant {
+                modal(chooseCount = 2) {
+                    mode("Tap") { effect = Effects.Tap(target(creatures)) }
+                    mode("Damage") { effect = Effects.DealDamage(1, target(creatures)) }
+                }
+            }
+            you.casts(spell) { copy(chosenModes = listOf(0, 1)) }
+            chooseTargets(other)
+            pending<ChooseTargetsDecision>().legalTargets.getValue(0) shouldBe listOf(flag.id)
+            chooseTargets(flag)
+            resolve()
+            (other.isTapped to flag.damage) shouldBe (true to 1)
+        }
+        rule("601.2c", "a spell cast while an effect resolves owes one too, and its caster may pick again") {
+            val flag = opponent.controls(bearer())
+            val (a, b) = List(2) { you.controls(typed("Bear")) }
+            val pair = you.hasInGraveyard(instant { target = two { this }; effect = gainLife() })
+            you.does(Effects.Pipeline { run(Effects.CastFromCollectionWithoutPayingCost(gather(Zone.GRAVEYARD))) })
+            illegal { chooseTargets(a, b) }
+            pending<ChooseTargetsDecision>().targetRequirements.single().description shouldBe
+                "two target creatures (one Flagbearer across all targets if able)"
+            chooseTargets(a, flag)
+            pair.zone shouldBe Zone.STACK
+            resolve()
+            you.life shouldBe 21
+        }
+        fact("the offer points at a match for a target that depends on the first, or may be left out") {
+            val flag = opponent.controls(bearer())
+            opponent.controls(typed("Bear"))
+            fun offered(spell: CardDefinition) = you.holds(spell).let { card ->
+                driver.legalActions(you.id).single { (it.action as? CastSpell)?.cardId == card.id }.targetRequirements!!
+            }
+            val dependent = offered(instant {
+                val player = target(Targets.Opponent)
+                target(TargetFilter(Filter.Creature.targetPlayerControls(player)))
+                effect = gainLife()
+            })
+            dependent[0].requiredTargets shouldBe null
+            dependent[1].requiredTargets shouldBe listOf(flag.id)
+            dependent[1].validTargets.size shouldBe 2
+            offered(instant { target(creatures, optional = true); effect = gainLife() })
+                .single().description shouldBe "up to one Flagbearer"
+        }
+        fact("choosing new targets for a copy or changing a target is not an announcement") {
+            val flag = opponent.controls(bearer())
+            val other = you.controls(creature(1, 4))
+            val first = you.casts(damageSpell(1), flag)
+            you.does(first) { Effects.CopyTargetSpell(it) }
+            chooseTargets(other)
+            resolve()
+            (flag.damage to other.damage) shouldBe (1 to 1)
+            val second = you.casts(damageSpell(1), flag)
+            you.does(second) { Effects.ChangeTarget(spell = it) }
+            choose(other)
+            resolve()
+            (flag.damage to other.damage) shouldBe (1 to 2)
+        }
+        fact("a new requirement doesn't undo a target on the stack or constrain triggered abilities") {
+            val other = you.controls(creature(1, 4))
+            you.casts(damageSpell(1), other)
+            opponent.controls(bearer())
+            resolve()
+            other.damage shouldBe 1
+            you.casts(artifact {
+                triggeredAbility { trigger = Triggers.self.enters(); effect = Effects.Tap(target(creatures)) }
+            })
+            resolveTop()
+            chooseTargets(other)
+            resolve()
+            other.isTapped shouldBe true
+        }
+    }
+
     section("Alike") {
         allows("the same controller", two { copy(sameController = true) }) {
             val (a, b, c) = Triple(opponent.controls(typed("Elf")), opponent.controls(typed("Elf")), you.controls(typed("Elf")))

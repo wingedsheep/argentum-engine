@@ -123,6 +123,7 @@ import com.wingedsheep.sdk.scripting.effects.FlipCoinEffect
 import com.wingedsheep.sdk.scripting.effects.GainLifeEffect
 import com.wingedsheep.sdk.scripting.effects.LookAtTargetHandEffect
 import com.wingedsheep.sdk.scripting.effects.LoseAllCreatureTypesEffect
+import com.wingedsheep.sdk.scripting.effects.BecomeCreatureTypeEffect
 import com.wingedsheep.sdk.scripting.effects.SetCreatureSubtypesEffect
 import com.wingedsheep.sdk.scripting.effects.SetLandTypeEffect
 import com.wingedsheep.sdk.scripting.effects.AddColorEffect
@@ -1345,9 +1346,11 @@ object TargetPolarityAnalyzer {
                 perSlot[slot] += if (isOwnSide(requirements[slot])) TargetPolarity.BENEFICIAL else TargetPolarity.FLEXIBLE
             }
         }
+        // A creature type set beside the base ("becomes a Frog with base power and toughness 3/3" —
+        // Omnibian) changes no side, unless [TypeEvasion] already read it.
         for (slot in largeBaseSlots(leaves, requirements)) {
             val alone = perSlot[slot].isEmpty() &&
-                leaves.none { it !is SetBaseStatsEffect && touchesOtherwise(it, requirements[slot], slot, definitions, source) }
+                leaves.none { it !is SetBaseStatsEffect && it !is SetCreatureSubtypesEffect && touchesOtherwise(it, requirements[slot], slot, definitions, source) }
             if (alone) perSlot[slot] += TargetPolarity.FLEXIBLE
         }
         // "Target permanent becomes an artifact in addition to its other types until end of turn"
@@ -3663,6 +3666,8 @@ object TargetPolarityAnalyzer {
             // loss is the curse it reads as.
             is LoseAllCreatureTypesEffect -> leaf.target to TargetPolarity.HARMFUL
                 .takeIf { it != TargetPolarity.UNKNOWN }
+            // Choosing the type can enable our tribal bonus or break theirs.
+            is BecomeCreatureTypeEffect -> leaf.target to TargetPolarity.FLEXIBLE
             // "Target creature becomes a Coward" / "becomes a Warrior" on a card whose own "Cowards
             // can't block Warriors" names the type: the blocker type takes the creature's blocks
             // away, the protected type makes it evade them — see [TypeEvasion]. A type change the
@@ -3853,7 +3858,7 @@ object TargetPolarityAnalyzer {
      * The slots a body-sized "becomes an N/N creature" names (Embodiment of Fury's landfall
      * animate). Animating a land or noncreature artifact hands its controller an attacker or
      * blocker for the duration, so on its own that slot is a gift ([animatesNoncreature]); on a
-     * slot that can already hold a creature (Suit Up, Startling Development) it is a base-P/T set
+     * slot that can already hold a creature (Suit Up) it is a base-P/T set
      * like [largeBaseSlots], growing a small creature and shrinking a big one, so it reads either
      * way. Beside an effect that reads the slot one way, that effect decides, which is why
      * [classify] leaves the leaf unattributed and this is applied last.

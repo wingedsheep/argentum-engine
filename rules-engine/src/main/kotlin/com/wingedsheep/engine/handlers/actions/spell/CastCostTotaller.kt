@@ -106,27 +106,21 @@ internal class CastCostTotaller(
                 announced = action.costLeg,
             )
         )
-        var effectiveCost = baseCost(state, action, cardDef, cardComponent, playForFree, castingFromCommandZone, calc)
-            ?: return null
-
-        // A declared kicker, offspring or replicate is an additional cost, owed on top of an
-        // alternative cost and by a spell cast without paying its mana cost (CR 118.8, 118.9d).
-        if (action.declaredCostSlot != null) {
-            // Summed over every declared cost: "Kicker [A] and/or [B]" kicked with both pays both
-            // (CR 702.33b); a single-cost declaration is the one-element case.
-            val kickerManaCost = optionalCostsManaPaid(
-                declaredOptionalCosts(
-                    action,
-                    com.wingedsheep.engine.mechanics.OffspringGrants.effectiveOptionalCosts(
-                        state, action.cardId, cardDef, action.playerId, cardRegistry, predicateEvaluator, action.faceIndex
-                    )
-                ),
-                action.declaredCostTimes, action.declaredSecondCostTimes
-            )
-            if (kickerManaCost != null) {
-                effectiveCost = ManaCost(effectiveCost.symbols + kickerManaCost.symbols)
-            }
-        }
+        // Kicker, offspring, etc. are owed even on free and alternative casts (CR 118.8, 118.9d).
+        // Include every declared cost before spell-wide reductions, with {X} at its announced value
+        // (CR 601.2f). The amount of mana still owed doesn't change the X read by the effect.
+        val declaredMana = if (action.declaredCostSlot == null) null else optionalCostsManaPaid(
+            declaredOptionalCosts(
+                action,
+                com.wingedsheep.engine.mechanics.OffspringGrants.effectiveOptionalCosts(
+                    state, action.cardId, cardDef, action.playerId, cardRegistry, predicateEvaluator, action.faceIndex
+                )
+            ),
+            action.declaredCostTimes, action.declaredSecondCostTimes
+        )?.withXAs(action.xValue ?: 0)
+        var effectiveCost = baseCost(
+            state, action, cardDef, cardComponent, playForFree, castingFromCommandZone, calc.withDeclaredMana(declaredMana)
+        ) ?: return null
 
         // Per-mode additional mana cost (e.g., Feed the Cycle "pay {B}" mode). With choose-N
         // (rule 700.2h), the additional mana cost of every chosen mode stacks, and escalate's

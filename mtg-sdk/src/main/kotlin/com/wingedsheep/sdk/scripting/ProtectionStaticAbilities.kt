@@ -1082,3 +1082,20 @@ data class SuppressWardForGroup(
         return if (newFilter !== filter) copy(filter = newFilter) else this
     }
 }
+
+/**
+ * While an opponent announces a spell or activated ability, at least one target must be a
+ * battlefield permanent of [subtype] if possible. Any player's permanent counts, and the holder
+ * of this ability needn't have that subtype itself (Coalition Flag).
+ */
+@SerialName("OpponentsMustTargetSubtype")
+@Serializable
+data class OpponentsMustTargetSubtype(val subtype: String) : ProjectedStaticAbility {
+    override val description: String =
+        "Opponents must target at least one $subtype if able when casting spells or activating abilities"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val replaced = replacer.replaceCreatureType(subtype)
+        return if (replaced == subtype) this else copy(subtype = replaced)
+    }
+}
