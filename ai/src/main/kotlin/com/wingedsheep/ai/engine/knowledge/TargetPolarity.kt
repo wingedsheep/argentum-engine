@@ -2220,6 +2220,9 @@ object TargetPolarityAnalyzer {
      */
     private fun exchangeSlots(leaf: Effect, requirements: List<TargetRequirement>): List<Pair<Int, TargetPolarity>>? {
         if (leaf !is ExchangeControlEffect) return null
+        if (leaf.exchangeCollections) {
+            return requirements.indices.filter { requirements[it] is TargetPlayer }.map { it to TargetPolarity.FLEXIBLE }
+        }
         return listOf(leaf.target1, leaf.target2).mapNotNull { target ->
             val slot = slotOf(target, requirements) ?: return@mapNotNull null
             slot to if (theirsOnly(requirements[slot])) TargetPolarity.HARMFUL else TargetPolarity.FLEXIBLE
@@ -5501,6 +5504,9 @@ object TargetPolarityAnalyzer {
         }
         return EffectWalker.payoffLeaves(ability.effect).mapNotNull { leaf ->
             when (leaf) {
+                is CreateTokenEffect -> TargetPolarity.BENEFICIAL.takeIf {
+                    leaf.controller?.let(::hostController) == true
+                }
                 // The enchanted attacker forces the player it hit to sacrifice (Destructive Urge).
                 is ForceSacrificeEffect -> TargetPolarity.BENEFICIAL.takeIf {
                     dealsDamage && leaf.target == THAT_PLAYER

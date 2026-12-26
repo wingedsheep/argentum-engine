@@ -42,6 +42,25 @@ class TemporaryGrantWindowAiTest : ScenarioTestBase() {
             }
         }
 
+        test("a land animation beside a draw and a team evasion spell miss their window after combat") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(1, "Forest")
+                .withCardOnBattlefield(1, "Grizzly Bears")
+                .withCardOnBattlefield(2, "Hill Giant")
+                .inPhase(Phase.POSTCOMBAT_MAIN, Step.POSTCOMBAT_MAIN)
+                .build()
+            val animation = cardRegistry.getCard("Vivify")!!.script.spellEffect!!
+            ExpiringGrantWindow.readsCantripLever(animation) shouldBe true
+            ExpiringGrantWindow.cantripLeverBuysNothing(
+                game.state, game.player1Id, listOf(animation),
+                listOf(ChosenTarget.Permanent(game.findPermanent("Forest")!!)), intents, fightMustBeOn = true
+            ) shouldBe true
+            val evasion = cardRegistry.getCard("Demoralize")!!.script.spellEffect!!
+            ExpiringGrantWindow.castBuysNothing(
+                game.state, game.player1Id, listOf(evasion), emptyList(), intents
+            ) shouldBe true
+        }
+
         test("a free untap beside haste still readies a tapped creature after combat") {
             val card = cardRegistry.getCard("Touch of Vitae")!!
             val effect = card.script.spellEffect!!
