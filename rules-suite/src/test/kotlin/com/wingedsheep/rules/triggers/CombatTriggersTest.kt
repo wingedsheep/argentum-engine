@@ -29,6 +29,24 @@ class CombatTriggersTest : RulesTest({
     val mine = creatures.youControl()
     fun bear(vararg keywords: Keyword) = creature(2, 2, *keywords)
 
+    section("Attached damage triggers") {
+        fact("self-damage fires each of the host's source and recipient triggers once") {
+            val host = you.controls(creature(2, 2) {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.DealDamage(1, EffectTarget.Self)
+                }
+            })
+            you.resolves(aura {
+                countsEach(Triggers.attached.dealsDamage())
+                countsEach(Triggers.attached.isDealtDamage())
+            }, host)
+            you.activates(host)
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 2
+        }
+    }
+
     section("Attacking") {
         fires("each creature you attack with", Triggers.a(mine).attacks(), times = 2) { attack(you.controls(bear()), you.controls(bear())) }
         fires("you attack, once however many attack", Triggers.you.attacks()) { attack(you.controls(bear()), you.controls(bear())) }
