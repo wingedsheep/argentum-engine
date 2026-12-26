@@ -28,6 +28,9 @@ import kotlinx.serialization.json.jsonObject
 
 private val json = Json { serializersModule = engineSerializersModule; encodeDefaults = true; allowStructuredMapKeys = true }
 
+/** The game goes on from what a saved game holds. */
+fun Game.saveAndLoad() = driver.replaceState(json.decodeFromString(GameState.serializer(), json.encodeToString(GameState.serializer(), state)))
+
 private fun GameAction.by(player: EntityId): GameAction {
     val fields = json.encodeToJsonElement(GameAction.serializer(), this).jsonObject
     return json.decodeFromJsonElement(GameAction.serializer(), JsonObject(fields + ("playerId" to JsonPrimitive(player.value))))
