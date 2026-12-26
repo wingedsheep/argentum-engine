@@ -347,7 +347,9 @@ class GatedEffectExecutor(
         val decision = { decisionId: String -> YesNoDecision(
             id = decisionId,
             playerId = playerId,
-            prompt = labels?.prompt ?: SourceReferenceText.sentence(effect, SourceReferenceText.referenceFor(state, context.sourceId)),
+            prompt = labels?.prompt ?: namingReturnedCard(
+                SourceReferenceText.sentence(effect, SourceReferenceText.referenceFor(state, context.sourceId)), effect, context, state
+            ),
             context = decisionContext(
                 state,
                 effect,
@@ -724,6 +726,26 @@ class GatedEffectExecutor(
         )
 
         return EffectResult.from(state.suspendForDecision(decision, continuation))
+    }
+
+    /**
+     * "… return that creature to its owner's hand" → "… return Fiery Temper from the graveyard to its
+     * owner's hand": the triggering object is a card in a graveyard by now, any kind of card if it was
+     * discarded (Pitchstone Wall), and its name says which one the answer is about. When that card can't
+     * be returned anymore (CR 400.7), the offer says that paying gets nothing.
+     */
+    private fun namingReturnedCard(prompt: String, effect: GatedEffect, context: EffectContext, state: GameState): String {
+        val returned = effect.then as? MoveToZoneEffect ?: return prompt
+        if (effect.gate !is Gate.MayPay || returned.target != EffectTarget.TriggeringEntity || returned.fromZone != Zone.GRAVEYARD) return prompt
+        val cardId = context.triggeringEntityId ?: return prompt
+        val card = state.getEntity(cardId)?.get<CardComponent>()?.name ?: return prompt
+        val clause = SourceReferenceText.clause(returned, reference = null)
+        val offer = when {
+            state.turnOrder.none { cardId in state.getGraveyard(it) } -> "nothing returns, because that card isn't in the graveyard"
+            TargetResolutionUtils.isLostObject(returned.target, context, state) -> "nothing returns, because $card has changed zones since"
+            else -> clause.replaceFirst(EffectTarget.TriggeringEntity.description, "$card from the graveyard")
+        }
+        return prompt.replace(clause, offer, ignoreCase = true)
     }
 
     /**

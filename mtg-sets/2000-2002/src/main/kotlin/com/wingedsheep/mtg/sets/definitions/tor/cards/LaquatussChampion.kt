@@ -35,11 +35,13 @@ val LaquatussChampion = card("Laquatus's Champion") {
         linksTargetedPlayer = true
         val player = target(Targets.Player)
         effect = Effects.LoseLife(6, player)
+        description = "When this creature enters, target player loses 6 life."
     }
 
     triggeredAbility {
         trigger = Triggers.self.leaves()
         effect = Effects.GainLife(6, EffectTarget.PlayerRef(Player.TargetedByLinkedAbility))
+        description = "When this creature leaves the battlefield, that player gains 6 life."
     }
 
     activatedAbility {
