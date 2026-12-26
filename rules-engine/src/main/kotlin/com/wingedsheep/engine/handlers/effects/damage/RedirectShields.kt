@@ -38,10 +38,10 @@ internal fun redirectShieldCovers(
         // Damage already headed for the shield's own recipient has nowhere else to go. Without
         // this an every-recipient shield (Reverberation) would redirect its redirected damage again.
         if (targetId == recipient) return false
-        if (mod.protectedRef != null && !state.isCurrentObject(mod.protectedRef)) return false
         if (!validRecipient(targetId)) return false
     }
-    // The recipient as an object: one that left and came back is a new object (CR 400.7).
+    // Either end of a redirect that left and came back is a new object.
+    if (mod.protectedRef != null && !state.isCurrentObject(mod.protectedRef)) return false
     if (mod.redirectToRef != null && !state.isCurrentObject(mod.redirectToRef)) return false
     if (state.getEntity(recipient) == null) return false
     // CR 614.9: damage isn't redirected to a permanent that has left the battlefield or is no
