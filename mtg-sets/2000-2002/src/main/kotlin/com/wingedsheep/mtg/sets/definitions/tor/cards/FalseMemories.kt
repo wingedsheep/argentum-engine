@@ -17,7 +17,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  *
  * The exiled cards are any seven in your graveyard as the delayed trigger resolves, not the seven that
  * were milled; with fewer than seven there, all of them (CR 609.3). It is the next end step of any
- * player's turn, and if this is cast during an end step, the following one (CR 603.7b).
+ * player's turn, and if this is cast during an end step, the following one (CR 513.2).
  */
 val FalseMemories = card("False Memories") {
     manaCost = "{1}{U}"

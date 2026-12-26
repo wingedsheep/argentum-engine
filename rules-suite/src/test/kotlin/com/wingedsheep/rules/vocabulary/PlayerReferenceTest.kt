@@ -372,9 +372,11 @@ class PlayerReferenceTest : RulesTest({
             val creature = entersTargeting(thirdPlayer)
             resolve()
             thirdPlayer.does(Effects.LoseGame(EffectTarget.Controller))
+            val life = thirdPlayer.life
             you.does(creature) { Effects.Destroy(it) }
             resolve()
             (you.life to opponent.life) shouldBe (20 to 20)
+            thirdPlayer.life shouldBe life
         }
         fact("in a loop, a count, a gather and a filter") {
             fun leaving(effect: Effect) {

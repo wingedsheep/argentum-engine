@@ -771,7 +771,7 @@ class CopyDetailsTest : RulesTest({
             you.made("Food") shouldBe 4
             you.tokens.size shouldBe 8
         }
-        rule("701.7b", "even if the copy ends up in exile instead") {
+        rule("614.1a", "even if the copy ends up in exile instead") {
             you.controls(replacing(food()))
             you.controls(replacing(RedirectZoneChange(newDestination = Zone.EXILE, appliesTo = EventPattern.ZoneChangeEvent(filter = creatures.notCast(), to = Zone.BATTLEFIELD))))
             you.does(opponent.controls(bear)) { Effects.CreateTokenCopyOfTarget(it) }
@@ -846,7 +846,7 @@ class CopyDetailsTest : RulesTest({
             you.made("Food") shouldBe 1
             you.tokens.size shouldBe 2
         }
-        rule("616.2", "once beside copies another effect makes instead, taken or declined") {
+        rule("614.5", "once beside copies another effect makes instead, taken or declined") {
             you.controls(replacing(food()))
             you.resolves(aura { replacementEffect(ReplaceTokenCreationWithCopy(optional = true)) }, you.controls(creature(7, 7)))
             for (accept in listOf(true, false)) {
@@ -859,12 +859,19 @@ class CopyDetailsTest : RulesTest({
             }
             you.tokens.map { it.power }.count { it == 7 } shouldBe 2
         }
-        rule("616.2", "once beside the tokens made instead of copies") {
+        rule("614.5", "once beside the tokens made instead of copies") {
             you.controls(replacing(food()))
             you.controls(replacing(ReplaceTokenCreationWithToken(listOf(Effects.CreateToken(5, 5, creatureTypes = setOf("Dragon"))), appliesTo = EventPattern.TokenCreationEvent(tokenFilter = creatures))))
             you.does(opponent.controls(bear)) { Effects.CreateTokenCopyOfTarget(it, count = 2) }
             you.made("Food") shouldBe 1
             you.tokens.size shouldBe 3
+        }
+        rule("614.5", "for the player the tokens go to, not the one they would have gone to") {
+            seats.forEach { it.controls(replacing(food())) }
+            you.controls(replacing(RedirectEntryController()))
+            opponent.does(you.controls(bear)) { Effects.CreateTokenCopyOfTarget(it) }
+            you.tokens.map { it.name == "Food" } shouldBe listOf(false, true)
+            opponent.tokens shouldBe emptyList()
         }
         rule("614.1a", "which isn't one of those tokens: no counter for it, and it isn't sacrificed") {
             you.controls(replacing(food()))
