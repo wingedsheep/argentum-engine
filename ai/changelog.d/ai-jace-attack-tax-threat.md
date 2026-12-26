@@ -1,0 +1,1 @@
+- The AI no longer writes off a Jace the opponent has to pay to attack (Jace, Multiverse Architect): it weighs the next attack by how much of their mana the payment would take, so it uses a safe Jace before rushing out blockers and does not make bad attacks to save him.

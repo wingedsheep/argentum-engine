@@ -1,5 +1,16 @@
 package com.wingedsheep.ai.engine
 
+import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
+import com.wingedsheep.ai.engine.knowledge.EffectWalker
+import com.wingedsheep.engine.handlers.PredicateContext
+import com.wingedsheep.engine.state.components.identity.FaceDownComponent
+import com.wingedsheep.sdk.scripting.CantAttackYou
+import com.wingedsheep.sdk.scripting.effects.Gate
+import com.wingedsheep.sdk.scripting.effects.GatedEffect
+import com.wingedsheep.sdk.scripting.effects.GrantStaticAbilityEffect
+import com.wingedsheep.sdk.scripting.effects.PayDynamicManaCostEffect
+import com.wingedsheep.sdk.scripting.effects.PayManaCostEffect
+import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.ai.engine.knowledge.IntentCatalog
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.registry.CardRegistry
@@ -230,27 +241,133 @@ object PlaneswalkerThreat {
      * leaves open. The whole push-through is charged to every walker on its own; whichever one the
      * attack picks, that is the damage it takes.
      */
-    fun expectedDamage(state: GameState, projected: ProjectedState, controllerId: EntityId): Int {
-        if (state.activePlayerId != controllerId) return 0
-        val sides = state.sidesFor(controllerId) ?: return 0
+    fun expectedDamage(state: GameState, projected: ProjectedState, controllerId: EntityId): Int =
+        nextAttacks(state, projected, controllerId).maxOfOrNull { it.damage } ?: 0
+
+    /** What one opposing side's next attack pushes through [expectedDamage]'s blockers. */
+    private class NextAttack(val team: Collection<EntityId>, val damage: Int)
+
+    private fun nextAttacks(state: GameState, projected: ProjectedState, controllerId: EntityId): List<NextAttack> {
+        if (state.activePlayerId != controllerId) return emptyList()
+        val sides = state.sidesFor(controllerId) ?: return emptyList()
         val blockers = sides.mine.flatMap { projected.getBattlefieldControlledBy(it) }.filter {
             projected.isCreature(it) && !projected.cantBlock(it) && state.getEntity(it)?.has<TappedComponent>() != true
         }
-        return sides.opponents.maxOfOrNull { team ->
+        return sides.opponents.map { team ->
             val attackers = team.flatMap { projected.getBattlefieldControlledBy(it) }.filter {
                 projected.isCreature(it) && !projected.cantAttack(it) &&
                     Keyword.DEFENDER.name !in projected.getKeywords(it) &&
                     (state.getEntity(it)?.has<TappedComponent>() != true || !projected.doesntUntapDuringUntapStep(it))
             }
-            if (attackers.isEmpty()) 0
-            else CombatMath.calculateDamageThroughOptimalBlocking(state, projected, attackers, blockers)
-        } ?: 0
+            NextAttack(
+                team,
+                if (attackers.isEmpty()) 0
+                else CombatMath.calculateDamageThroughOptimalBlocking(state, projected, attackers, blockers),
+            )
+        }
     }
 
-    /** Whether [walkerId] will not survive [expectedDamage] — anything it still has is spend-or-lose. */
-    fun doomed(state: GameState, projected: ProjectedState, walkerId: EntityId): Boolean {
-        val controller = projected.getController(walkerId) ?: return false
+    /**
+     * What [walkerId] is worth facing the next attack: [valueAfter] the damage it should expect
+     * ([expectedDamage]), from the opposing side whose attack leaves the least of it.
+     *
+     * Under a tax on attacking it — "they may pay {2}. If they don't, creatures they control can't attack
+     * Jaces you control this turn" (Jace, Multiverse Architect) — that side's attack is weighed by how
+     * likely it is to come at all ([skipsTaxedAttack]). Without one, this is exactly
+     * `valueAfter(expectedDamage(…))`.
+     */
+    fun valueFacingNextAttack(
+        state: GameState,
+        projected: ProjectedState,
+        walkerId: EntityId,
+        intents: IntentCatalog,
+        valueAfter: (damage: Int) -> Double,
+    ): Double {
+        val controller = projected.getController(walkerId) ?: return valueAfter(0)
+        val attacks = nextAttacks(state, projected, controller).filter { it.damage > 0 }
+        if (attacks.isEmpty()) return valueAfter(0)
+        val tax = attackTax(state, projected, walkerId, controller, intents)
+        if (tax == 0) return valueAfter(attacks.maxOf { it.damage })
+        return attacks.minOf { attack ->
+            val skips = skipsTaxedAttack(state, projected, attack.team, tax, intents)
+            skips * valueAfter(0) + (1 - skips) * valueAfter(attack.damage)
+        }
+    }
+
+    /**
+     * The mana an opponent must pay on their turn before their creatures may attack [walkerId]: every
+     * [CardIntentAnalyzer.taxesAttacksOnUs] trigger on [controllerId]'s battlefield that covers this
+     * walker, not only its controller (Champions of Minas Tirith shields the player alone). A price that
+     * isn't fixed mana, or a trigger with an "if" of its own, isn't counted — no protection promised that
+     * may not be there.
+     */
+    internal fun attackTax(
+        state: GameState,
+        projected: ProjectedState,
+        walkerId: EntityId,
+        controllerId: EntityId,
+        intents: IntentCatalog,
+    ): Int = projected.getBattlefieldControlledBy(controllerId).sumOf { sourceId ->
+        val container = state.getEntity(sourceId) ?: return@sumOf 0
+        val gates = container.get<CardComponent>()?.name?.let(intents::attackTaxes).orEmpty()
+        if (gates.isEmpty() || container.has<FaceDownComponent>() || projected.hasLostAllAbilities(sourceId)) return@sumOf 0
+        gates.sumOf { gate -> if (coversWalker(state, projected, gate, walkerId, sourceId, controllerId, intents)) manaPrice(gate) else 0 }
+    }
+
+    private fun coversWalker(
+        state: GameState,
+        projected: ProjectedState,
+        gate: GatedEffect,
+        walkerId: EntityId,
+        sourceId: EntityId,
+        controllerId: EntityId,
+        intents: IntentCatalog,
+    ): Boolean = EffectWalker.leaves(gate.otherwise ?: return false).any { leaf ->
+        val shield = (leaf as? GrantStaticAbilityEffect)?.ability as? CantAttackYou ?: return@any false
+        val only = shield.planeswalkersOnly ?: return@any shield.coversPlaneswalkers
+        intents.predicates?.matches(
+            state, projected, walkerId, only, PredicateContext(controllerId = controllerId, sourceId = sourceId),
+        ) == true
+    }
+
+    /** The fixed mana [gate] asks for; 0 when it asks for anything else. */
+    private fun manaPrice(gate: GatedEffect): Int = when (val cost = (gate.gate as? Gate.MayPay)?.cost) {
+        is PayDynamicManaCostEffect -> ((cost.amount as? DynamicAmount.Fixed)?.amount ?: 0) * cost.costPerUnit.cmc
+        is PayManaCostEffect -> cost.cost.cmc
+        else -> 0
+    }
+
+    /**
+     * How likely [team] is to let its attack go rather than pay [tax]: the share of its next turn's mana
+     * the tax would eat. Certain when it can't pay; half at {2} out of four lands; a formality at ten.
+     * Their mana is read as it will be on their turn — everything that makes mana untapped, and a land
+     * drop if they hold a card — and the best-supplied player of a team speaks for it.
+     */
+    private fun skipsTaxedAttack(
+        state: GameState,
+        projected: ProjectedState,
+        team: Collection<EntityId>,
+        tax: Int,
+        intents: IntentCatalog,
+    ): Double {
+        val mana = team.maxOfOrNull { player ->
+            val sources = projected.getBattlefieldControlledBy(player).count { id ->
+                val container = state.getEntity(id)
+                (projected.hasType(id, "LAND") || container?.get<CardComponent>()?.name?.let(intents::makesMana) == true) &&
+                    (container?.has<TappedComponent>() != true || !projected.doesntUntapDuringUntapStep(id))
+            }
+            sources + if (state.getHand(player).isNotEmpty()) 1 else 0
+        } ?: 0
+        return if (mana < tax) 1.0 else tax.toDouble() / mana
+    }
+
+    /**
+     * Whether [walkerId] will probably not survive the next attack — anything it still has is spend-or-lose.
+     * An attack that [intents] reads as taxed counts only when paying for it is the likelier choice.
+     */
+    fun doomed(state: GameState, projected: ProjectedState, walkerId: EntityId, intents: IntentCatalog): Boolean {
         val loyalty = loyalty(state, walkerId)
-        return loyalty > 0 && expectedDamage(state, projected, controller) >= loyalty
+        if (loyalty <= 0) return false
+        return valueFacingNextAttack(state, projected, walkerId, intents) { if (it >= loyalty) 0.0 else 1.0 } < 0.5
     }
 }
