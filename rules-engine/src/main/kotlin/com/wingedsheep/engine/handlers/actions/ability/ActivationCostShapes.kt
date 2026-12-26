@@ -60,6 +60,13 @@ internal fun AbilityCost.hasExileAtom(): Boolean = when (this) {
     else -> false
 }
 
+/** Whether this cost puts cards from exile into a graveyard — a [CostAtom.ExileFrom] that exiles nothing. */
+internal fun AbilityCost.hasPutIntoGraveyardAtom(): Boolean = when (this) {
+    is AbilityCost.Atom -> (atom as? CostAtom.ExileFrom)?.exiles == false
+    is AbilityCost.Composite -> costs.any { it.hasPutIntoGraveyardAtom() }
+    else -> false
+}
+
 /**
  * Whether the given ability cost includes a Tap sub-cost.
  * The source of a Tap-cost ability cannot also serve as a mana source during payment.
@@ -222,11 +229,9 @@ internal fun AbilityCost.extractChosenCardExileCost(): CostAtom.ExileFrom? = whe
 }
 
 /**
- * The card zones whose `CostAtom.ExileFrom` is a real choice the activation pauses to ask about —
- * the graveyard (Rust Harvester), the hand (Q, Stacking the Deck's "Exile a card from your hand")
- * and exile (a processor's "put a card an opponent owns from exile into that player's graveyard").
+ * Zones where an unfilled `CostAtom.ExileFrom` payment can need a selection at activation.
  */
-private val CHOSEN_CARD_EXILE_ZONES = setOf(Zone.GRAVEYARD, Zone.HAND, Zone.EXILE)
+private val CHOSEN_CARD_EXILE_ZONES = setOf(Zone.GRAVEYARD, Zone.HAND, Zone.EXILE, Zone.BATTLEFIELD)
 
 /**
  * Pull the [AbilityCost.ExileXFromGraveyard] sub-cost out of an ability cost, or null if none.

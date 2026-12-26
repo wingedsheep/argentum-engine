@@ -13,7 +13,7 @@ import { GameCard } from '../card'
 import { CounterAllocationControls } from '../card/CounterAllocationControls'
 import { GroupedCard } from '@/store/selectors.ts'
 import type { ClientCard, EntityId } from '@/types'
-import { getCardImageUrl } from '@/utils/cardImages.ts'
+import { getCardImageUrl, viewableFace } from '@/utils/cardImages.ts'
 import { RenderProfiler } from '@/utils/renderProfiler'
 import {
   TARGET_COLOR,
@@ -667,6 +667,7 @@ function AttachmentsBrowser({
     // Match the standard on-battlefield card highlight: ice-blue border + soft cyan glow
     // for actionable / valid-target cards, green for confirmed-selected.
     const isExile = kind === 'linkedExile'
+    const face = viewableFace(card)
     const ringColor = selected
       ? SELECTED_COLOR
       : valid || hasAction
@@ -698,8 +699,8 @@ function AttachmentsBrowser({
         onMouseLeave={() => hoverCard(null)}
       >
         <img
-          src={getCardImageUrl(card.name, card.imageUri, 'normal')}
-          alt={card.name}
+          src={getCardImageUrl(face.name, face.imageUri, 'normal')}
+          alt={face.name}
           style={{
             width: '100%',
             height: '100%',
@@ -708,7 +709,7 @@ function AttachmentsBrowser({
             display: 'block',
             opacity: isExile ? 0.55 : 1,
           }}
-          onError={(e) => handleImageError(e, card.name, 'normal')}
+          onError={(e) => handleImageError(e, face.name, 'normal')}
         />
         {!isExile && <CounterAllocationControls cardId={card.id} cardName={card.name} cardWidth={cardWidth} />}
         {selected && (

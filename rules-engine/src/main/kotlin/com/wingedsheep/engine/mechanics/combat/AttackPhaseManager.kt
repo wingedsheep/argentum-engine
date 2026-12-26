@@ -222,6 +222,9 @@ internal class AttackPhaseManager(
         val enlistInstances = EnlistAttackCosts.instances(tappedState, attackers.keys)
         // Only a cancellable tax window needs rollback state or a routing handle.
         val costs = CombatTaxes.attackCosts(tappedState, cardRegistry, attackers, tappedState.projectedState, predicateEvaluator)
+        if (costs.requiresTapping && !CombatTapCosts.canPay(tappedState, cardRegistry, predicateEvaluator, attackers.keys)) {
+            return ExecutionResult.error(state, "Not enough undeclared permanents to tap for this attack")
+        }
         for ((player, amount) in costs.life) {
             if (!tappedState.canPayLife(player, amount, com.wingedsheep.engine.state.LifePaymentPurpose.OTHER)) {
                 return ExecutionResult.error(state, "Can't pay $amount life to attack")
@@ -245,8 +248,12 @@ internal class AttackPhaseManager(
         rollback: AttackDeclarationCheckpoint? = null,
         carryEvents: List<GameEvent> = emptyList(),
     ): ExecutionResult {
+        val taps = CombatTapCosts.requirements(state, cardRegistry, predicateEvaluator, attackers.keys)
         for ((index, attacker) in remaining.withIndex()) {
-            val options = EnlistAttackCosts.eligible(state, attacker, attackers.keys, chosen)
+            val eligible = EnlistAttackCosts.eligible(state, attacker, attackers.keys, chosen)
+            val options = if (taps.isEmpty()) eligible else eligible.filter {
+                CombatTapCosts.affordable(state, predicateEvaluator, taps, attackers.keys + chosen.map { it.enlistedId } + it)
+            }
             if (options.isEmpty()) continue
             val controller = state.projectedState.getController(attacker) ?: attackingPlayer
             val name = com.wingedsheep.engine.state.nameVisibleToAll(state, attacker, state.getEntity(attacker)?.get<CardComponent>()?.name ?: "Creature")
@@ -261,10 +268,15 @@ internal class AttackPhaseManager(
                 events = carryEvents,
             )
         }
+        if (taps.isNotEmpty()) {
+            return CombatTapCosts.choose(state, predicateEvaluator, CombatTapSelectionContinuation(
+                attackingPlayer, taps, attackers = attackers, bands = bands, enlistments = chosen, rollback = rollback
+            ), carryEvents)
+        }
         return beginAttackPayments(state, attackingPlayer, attackers, chosen, bands, rollback, carryEvents)
     }
 
-    private fun beginAttackPayments(
+    internal fun beginAttackPayments(
         state: GameState,
         attackingPlayer: EntityId,
         attackers: Map<EntityId, EntityId>,
@@ -272,6 +284,7 @@ internal class AttackPhaseManager(
         bands: List<Set<EntityId>>,
         rollback: AttackDeclarationCheckpoint? = null,
         carryEvents: List<GameEvent> = emptyList(),
+        tapPayments: List<CombatTapPayment> = emptyList(),
     ): ExecutionResult {
         val projected = state.projectedState
         // Calculate (but don't pay) the attack tax. If non-zero, pause for the attacking
@@ -280,11 +293,11 @@ internal class AttackPhaseManager(
         val costs = CombatTaxes.attackCosts(state, cardRegistry, attackers, projected, predicateEvaluator)
         if (!costs.mana.isEmpty()) {
             return pauseForAttackTaxConfirmation(
-                state, attackingPlayer, attackers, costs.mana, bands, enlistments, rollback, carryEvents, costs.life
+                state, attackingPlayer, attackers, costs.mana, bands, enlistments, rollback, carryEvents, costs.life, tapPayments
             )
         }
 
-        return payEnlistAndContinue(state, attackingPlayer, attackers, enlistments, bands, carryEvents, costs.life)
+        return payEnlistAndContinue(state, attackingPlayer, attackers, enlistments, bands, carryEvents, costs.life, tapPayments)
     }
 
     internal fun payEnlistAndContinue(
@@ -295,6 +308,7 @@ internal class AttackPhaseManager(
         bands: List<Set<EntityId>>,
         taxEvents: List<GameEvent>,
         lifePayments: Map<EntityId, Int>,
+        tapPayments: List<CombatTapPayment>,
     ): ExecutionResult {
         // Postpone life until the attacker has accepted any cancellable mana payment.
         var paid = state
@@ -310,8 +324,10 @@ internal class AttackPhaseManager(
         }
         val enlisted = EnlistAttackCosts.pay(paid, enlistments)
         if (enlisted.error != null) return enlisted
-        val paidState = enlisted.state
-        val paidEvents = events + enlisted.events
+        val tapped = CombatTapCosts.pay(enlisted.state, predicateEvaluator, tapPayments)
+        if (tapped.error != null) return tapped
+        val paidState = tapped.state
+        val paidEvents = events + enlisted.events + tapped.events
         // Non-mana attack costs: "can't attack unless you sacrifice two Islands" (Leviathan), "unless
         // you return an enchantment you control to its owner's hand" (Floodtide Serpent). The
         // clause is a *restriction* checked at CR 508.1c, and the cost it names is determined and
@@ -573,9 +589,11 @@ internal class AttackPhaseManager(
         rollback: AttackDeclarationCheckpoint? = null,
         carryEvents: List<GameEvent> = emptyList(),
         lifePayments: Map<EntityId, Int> = emptyMap(),
+        tapPayments: List<CombatTapPayment> = emptyList(),
     ): ExecutionResult {
         val manaSolver = com.wingedsheep.engine.mechanics.mana.ManaSolver(cardRegistry, predicateEvaluator)
         val reserved = enlistments.mapTo(mutableSetOf()) { it.enlistedId }
+        tapPayments.mapTo(reserved) { it.permanent }
         // Sources with a "tap another permanent" sub-cost (Springleaf Drum, Gene Pollinator) stay
         // off the menu: the combat-tax resumer can't ask for the extra permanent. The player can
         // still activate them inside the payment window (CR 605.3a), as ManaPaymentWindow does.
@@ -608,6 +626,7 @@ internal class AttackPhaseManager(
             lifePayments = lifePayments,
             autoPaySuggestion = autoPaySuggestion,
             enlistments = enlistments,
+            tapPayments = tapPayments,
             rollback = rollback,
             bands = bands,
         )

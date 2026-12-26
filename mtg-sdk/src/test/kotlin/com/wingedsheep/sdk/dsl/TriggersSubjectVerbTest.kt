@@ -125,10 +125,12 @@ class TriggersSubjectVerbTest : DescribeSpec({
             shouldThrow<IllegalArgumentException> { Triggers.attached.blocks(minBlockedAttackers = 2) }
         }
 
-        it("blocks keeps its SELF-only axes") {
-            shouldThrow<IllegalArgumentException> {
-                Triggers.a(GameObjectFilter.Creature).blocks(attackerFilter = GameObjectFilter.Creature)
-            }
+        it("a creature blocks an attacker filtered separately from the blocker") {
+            val filter = GameObjectFilter.Creature.youControl()
+            val spec = Triggers.a(filter).blocks(attackerFilter = GameObjectFilter.Creature)
+            spec.binding shouldBe TriggerBinding.ANY
+            spec.event shouldBe EventPattern.BlockEvent(filter, GameObjectFilter.Creature)
+            shouldThrow<IllegalArgumentException> { Triggers.a(filter).blocks(minBlockedAttackers = 2) }
         }
     }
 })

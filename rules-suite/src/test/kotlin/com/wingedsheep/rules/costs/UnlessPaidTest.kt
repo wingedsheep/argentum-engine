@@ -30,6 +30,61 @@ class UnlessPaidTest : RulesTest({
      */
     class Price(val name: String, val cost: PayCost, val decline: Game.() -> Unit = { choose() }, val ready: Seat.() -> Obj, val pays: Game.(Obj) -> Unit = { choose(it) }, val gone: Game.(Obj) -> Boolean)
 
+    section("Mana choices") {
+        fact("unless any player pays X uses the announced amount for every payer") {
+            val spell = sorcery("{X}") {
+                effect = Effects.UnlessAnyPlayerPays(Costs.pay.Mana("{X}"), Effects.GainLife(3))
+            }
+            you.addMana("{2}")
+            opponent.addMana("{1}")
+            you.resolves(spell, x = 2)
+            no()
+            decision shouldBe null
+            you.life shouldBe 23
+        }
+
+        fact("a color chosen before an opponent declines to pay survives the prompt") {
+            opponent.addMana("{1}")
+            you.does(Effects.ChooseColorThen(
+                Effects.UnlessAnyPlayerPays(Costs.pay.Mana("{1}"), Effects.AddAnyColorMana())
+            ))
+            chooseColor(Color.BLUE)
+            no()
+            decision shouldBe null
+            you.pool.blue shouldBe 1
+        }
+
+        fact("a chosen color also survives a payment that isn't mana") {
+            opponent.controls(land())
+            you.does(Effects.ChooseColorThen(
+                Effects.PayOrSuffer(Costs.pay.Sacrifice(Filter.Land), Effects.AddAnyColorMana(), EffectTarget.PlayerRef(Player.AnOpponent))
+            ))
+            chooseColor(Color.BLUE)
+            choose()
+            you.pool.blue shouldBe 1
+        }
+
+        fact("the offer is still made once the token that made it is gone") {
+            opponent.addMana("{1}")
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Wizard")))
+            val token = you.tokens.single()
+            you.resolves(aura {
+                staticAbility {
+                    ability = GrantActivatedAbility(ActivatedAbility(
+                        cost = Costs.Free, effect = Effects.UnlessAnyPlayerPays(Costs.pay.Mana("{1}"), Effects.GainLife(3))
+                    ), Group.attachedCreature())
+                }
+            }, token)
+            you.activates(token)
+            opponent.casts(damageSpell(1), token)
+            resolveTop()
+            you.tokens shouldBe emptyList()
+            resolve()
+            no()
+            you.life shouldBe 23
+        }
+    }
+
     val prices = listOf(
         Price("a sacrificed land", Costs.pay.Sacrifice(Filter.Land), ready = { controls(land()) }) { it.inGraveyard },
         Price("another tapped creature", Costs.pay.TapAnother(Filter.Creature), ready = { controls(creature(1, 1)) }) { it.isTapped },

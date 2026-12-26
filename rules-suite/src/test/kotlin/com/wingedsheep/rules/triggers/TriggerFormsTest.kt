@@ -428,6 +428,17 @@ class TriggerFormsTest : RulesTest({
             you.does(Patterns.Hand.discardHand())
             you.life shouldBe 21
         }
+        fact("you discard to an opponent’s effect, excluding your own effects") {
+            you.controls(enchantment {
+                countsEach(Triggers.you.discards(cause = ZoneChangeCause.DiscardedByOpponentEffect))
+            })
+            you.holds(bear)
+            you.does(you) { Effects.Discard(1, it) }
+            you.counters(CounterType.ENERGY) shouldBe 0
+            you.holds(bear)
+            opponent.does(you) { Effects.Discard(1, it) }
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
         fact("you discard, but an ability that works on the battlefield doesn't see its own card cycled") {
             you.takes { CycleCard(it, you.holds(creature(1, 1) {
                 keywordAbility(KeywordAbility.cycling("{0}"))

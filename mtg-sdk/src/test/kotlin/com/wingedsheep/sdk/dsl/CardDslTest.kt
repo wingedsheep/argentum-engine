@@ -1051,11 +1051,9 @@ class CardDslTest : DescribeSpec({
             ex.message?.contains("at least 2 faces") shouldBe true
         }
 
-        it("should reject blocks(attackerFilter) with a non-SELF binding") {
-            // attackerFilter is only honored by the SELF detector branch; the ANY branch
-            // ignores it, so the combination must fail fast rather than silently misfire.
+        it("should reject blocks(attackerFilter) with OTHER binding") {
             val ex = io.kotest.assertions.throwables.shouldThrow<IllegalArgumentException> {
-                Triggers.a().blocks(attackerFilter = GameObjectFilter.Creature.withKeyword(Keyword.FLYING))
+                Triggers.another(GameObjectFilter.Creature).blocks(attackerFilter = GameObjectFilter.Creature.withKeyword(Keyword.FLYING))
             }
             ex.message?.contains("attackerFilter") shouldBe true
 

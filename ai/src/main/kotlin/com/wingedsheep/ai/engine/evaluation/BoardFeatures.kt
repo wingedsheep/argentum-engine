@@ -679,15 +679,17 @@ object BoardPresence : BoardFeature {
             if (creatureValuation.walkersFaceTheNextAttack) {
                 // Continuous in loyalty, net of the attack it faces before its controller acts
                 // again — see [PlaneswalkerThreat.boardValue].
-                val damage = projected.getController(entityId)
-                    ?.let { PlaneswalkerThreat.expectedDamage(state, projected, it) } ?: 0
                 if (creatureValuation.walkersAsEngines) {
                     val shape = PlaneswalkerThreat.shape(state, entityId, null, engines = intents)
-                    return PlaneswalkerThreat.engineBoardValue(shape, prior, loyalty, damage)
+                    return PlaneswalkerThreat.valueFacingNextAttack(state, projected, entityId, intents) { damage ->
+                        PlaneswalkerThreat.engineBoardValue(shape, prior, loyalty, damage)
+                    }
                 }
                 val fuelOnly = if (creatureValuation.grantedLoyaltyAbilities) intents.loyaltyIsOnlyFuel(state, entityId)
                 else intents.loyaltyIsOnlyFuel(card.name)
-                return PlaneswalkerThreat.boardValue(!fuelOnly, prior, loyalty, damage)
+                return PlaneswalkerThreat.valueFacingNextAttack(state, projected, entityId, intents) { damage ->
+                    PlaneswalkerThreat.boardValue(!fuelOnly, prior, loyalty, damage)
+                }
             }
             return maxOf(4.0, prior + loyalty * LOYALTY_VALUE)
         }

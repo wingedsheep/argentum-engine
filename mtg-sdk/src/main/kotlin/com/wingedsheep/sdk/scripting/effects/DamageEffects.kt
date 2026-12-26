@@ -253,9 +253,9 @@ data class DamageToTargetCantBePreventedThisTurnEffect(
  * Deal damage to multiple targets, dividing the total as you choose.
  * Used for cards like Forked Lightning ("4 damage divided among 1-3 targets").
  *
- * [totalDamage] is the fixed total. [dynamicTotal], when non-null, is evaluated at resolution and
- * overrides [totalDamage] — used by effects whose total is computed when they resolve (Ureni, the
- * Song Unending: "X damage divided as you choose ..., where X is the number of lands you control").
+ * [totalDamage] is the fixed total. [dynamicTotal], when non-null, is evaluated as the spell or
+ * ability goes on the stack (CR 601.2d) and overrides [totalDamage] (Ureni, the Song Unending:
+ * "X damage divided as you choose ..., where X is the number of lands you control").
  * The set of targets among which the total is divided comes from the ability's target requirement
  * (e.g. `TargetObject(unlimited = true, filter = CreatureOrPlaneswalker opponent controls)`), so
  * "any number of target" forms divide the total only among the targets actually chosen.

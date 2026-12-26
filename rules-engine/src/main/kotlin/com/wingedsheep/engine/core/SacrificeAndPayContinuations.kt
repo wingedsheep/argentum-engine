@@ -119,6 +119,9 @@ data class PayOrSufferContinuation(
     val targets: List<ChosenTarget> = emptyList(),
     val namedTargets: Map<String, ChosenTarget> = emptyMap(),
     val manaCost: ManaCost? = null,
+    /** Captured before the offer, for later offers and the consequence of declining. */
+    val xValue: Int? = null,
+    val chosenColor: com.wingedsheep.sdk.core.Color? = null,
     val zone: Zone? = null,
     val counterType: CounterType? = null,
     /**
@@ -151,6 +154,8 @@ data class PayOrSufferContinuation(
      * for the common case where the payer *is* the controller.
      */
     val abilityControllerId: EntityId? = null,
+    /** Original controller before a player loop rebound "you" to the payer. */
+    val effectControllerId: EntityId? = null,
     /**
      * The resolving pipeline's collections, carried across the pay-or-decline pause so a suffer
      * effect can still name them. Wand of Ith's suffer is "discard the card revealed this way" — a
@@ -216,12 +221,17 @@ data class PayOrSufferChoiceContinuation(
     val triggeringPlayerId: EntityId? = null,
     /** Mirror of [PayOrSufferContinuation.abilityControllerId] for the multi-option path. */
     val abilityControllerId: EntityId? = null,
+    /** Original controller before a player loop rebound "you" to the payer. */
+    val effectControllerId: EntityId? = null,
     /**
      * The effect's authored consequence clause, carried so the second prompt — the one for the
      * cost option the player picked — asks in the same words as the first. Rebuilding a
      * single-cost effect without it would silently fall back to the generated description.
      */
     val consequenceDescription: String? = null,
+    /** Mirrors of [PayOrSufferContinuation.xValue] and its color for the multi-option path. */
+    val xValue: Int? = null,
+    val chosenColor: com.wingedsheep.sdk.core.Color? = null,
     /** Mirror of [PayOrSufferContinuation.storedCollections] for the multi-option path. */
     val storedCollections: Map<String, List<EntityId>> = emptyMap(),
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),

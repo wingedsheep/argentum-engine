@@ -6,6 +6,7 @@ import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
 
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.LinkedTargetPlayers
 import com.wingedsheep.engine.state.ObjectRef
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
@@ -121,6 +122,8 @@ object TargetResolutionUtils {
         EffectTarget.DamageRecipient -> context.triggerContext?.damageRecipientId
         is EffectTarget.DiscardedAsCost -> context.discardedAsCostCards.getOrNull(target.index)
         is EffectTarget.RevealedAsCost -> context.revealedAsCostSnapshots.getOrNull(target.index)?.entityId
+        is EffectTarget.PutIntoGraveyardAsCost ->
+            context.putIntoGraveyardAsCostSnapshots.getOrNull(target.index)?.entityId
         is EffectTarget.SacrificedAsCost -> context.sacrificedPermanents.getOrNull(target.index)?.entityId
         is EffectTarget.TappedAsCost -> context.tappedPermanents.getOrNull(target.index)
         is EffectTarget.ExiledAsCost -> context.exiledAsCostCards.getOrNull(target.index)
@@ -485,7 +488,11 @@ object TargetResolutionUtils {
      * controller, the attacking player, the one player it cannot be.
      */
     fun defendingPlayerOfAttacker(state: GameState, attackerId: EntityId?): EntityId? {
-        val defenderId = attackedDefender(state, attackerId) ?: return null
+        return attackedDefender(state, attackerId)?.let { playerDefending(state, it) }
+    }
+
+    /** The defending player for an attack on [defenderId], a player, planeswalker or battle. */
+    fun playerDefending(state: GameState, defenderId: EntityId): EntityId? {
         // A player defends as themselves, a planeswalker for its controller, and a battle for its
         // protector (CR 310.9d) — which for a Siege is not its controller.
         if (defenderId in state.turnOrder) return defenderId
@@ -600,6 +607,7 @@ object TargetResolutionUtils {
             Player.EachTargetedPlayer, Player.OwnersOfLinkedExile -> null
             // One recorded player is that player ("a single graveyard", Jötun Grunt); several are a group.
             is Player.InCollection -> playersInCollection(state, context, player.collection).singleOrNull()
+            Player.TargetedByLinkedAbility -> LinkedTargetPlayers.of(state, context).singleOrNull()
         }
     }
 
@@ -828,6 +836,7 @@ object TargetResolutionUtils {
                 Player.EachOpponent -> state.getOpponents(context.controllerId)
                 Player.EachOtherPlayer -> state.getOtherPlayers(context.controllerId)
                 Player.EachTeammate -> state.getTeammates(context.controllerId)
+                Player.TargetedByLinkedAbility -> LinkedTargetPlayers.of(state, context)
                 else -> resolvePlayerRef(effectTarget.player, context, state)
                     ?.let { listOf(it) } ?: emptyList()
             }

@@ -308,6 +308,17 @@ class CollectionTest : RulesTest({
         keeps("matching a filter", 1, 2) { filter(it, Filter.Creature.powerAtLeast(2)) }
         keeps("the greatest power", 2) { filter(it, CollectionFilter.GreatestPower) }
         keeps("the greatest mana value", 2) { filter(it, CollectionFilter.GreatestManaValue) }
+        keeps("the least mana value", 0) { filter(it, CollectionFilter.LeastManaValue) }
+        fact("the least mana value keeps ties and ignores ineligible cards") {
+            val tied = listOf(you, opponent).map { it.controls(creature(2, 2, cost = "{2}")) }
+            val bigger = you.controls(creature(4, 4, cost = "{4}"))
+            val land = opponent.controls(land())
+            you.does(Effects.Pipeline {
+                exile(filter(gather(Filter.Permanent), CollectionFilter.LeastManaValue, matching = Filter.Creature))
+            })
+            tied.map { it.zone } shouldBe listOf(Zone.EXILE, Zone.EXILE)
+            listOf(bigger.zone, land.zone) shouldBe listOf(Zone.BATTLEFIELD, Zone.BATTLEFIELD)
+        }
         keeps("the least toughness", 2) { filter(it, CollectionFilter.LeastToughness) }
         keeps("all but another collection", 0) { exclude(it, filter(it, Filter.Creature.powerAtLeast(2))) }
 
@@ -579,6 +590,26 @@ class CollectionTest : RulesTest({
             decision!!.playerId shouldBe opponent.id
             chooseOption(1)
             cards.map { it.zone } shouldBe listOf(Zone.GRAVEYARD, Zone.HAND, Zone.HAND)
+        }
+        fact("a shuffled graveyard keeps its new order when one card is picked at random") {
+            repeat(6) { you.hasInGraveyard(land()) }
+            val source = you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.Pipeline {
+                        val pile = shufflePile(listOf(gather(Zone.GRAVEYARD)))
+                        exile(chooseRandom(1, from = pile, chooser = Chooser.Opponent))
+                    }
+                }
+            })
+            you.activates(source)
+            val (order, afterShuffle) = state.rng.shuffle(state.getGraveyard(you.id))
+            val picked = afterShuffle.shuffle(order).first.first()
+            resolve()
+            decision shouldBe null
+            driver.events.filterIsInstance<PlayerActionTakenEvent>().single { it.randomChoice }.playerId shouldBe opponent.id
+            you.exile.single().id shouldBe picked
+            state.getGraveyard(you.id) shouldBe (order - picked)
         }
         fact("a face-down pile, shuffled so nobody knows which is which") {
             val cards = List(2) { you.hasInGraveyard(creature(3, 3)) }

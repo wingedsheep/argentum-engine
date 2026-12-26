@@ -46,6 +46,44 @@ class PermanentFlagsTest : RulesTest({
         }
     }
 
+    section("Prevent all damage that would be dealt to this permanent") {
+        fact("any player can remove that ability for the turn, starting only on resolution") {
+            val guard = you.controls(creature(2, 3) {
+                flags(AbilityFlag.PREVENT_ALL_DAMAGE_TO_SELF)
+                activatedAbility {
+                    cost = Costs.Free
+                    restrictions = listOf(ActivationRestriction.AnyPlayerMay)
+                    effect = Effects.RemoveKeyword(AbilityFlag.PREVENT_ALL_DAMAGE_TO_SELF, EffectTarget.Self)
+                }
+            })
+            opponent.activates(guard)
+            you.casts(damageSpell(1), guard)
+            resolveTop()
+            guard.damage shouldBe 0
+            resolve()
+            you.resolves(damageSpell(1), guard)
+            guard.damage shouldBe 1
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            opponent.resolves(damageSpell(1), guard)
+            guard.damage shouldBe 0
+        }
+        fact("combat damage to it is prevented too, and it still deals its own") {
+            val shielded = you.controls(flagged(AbilityFlag.PREVENT_ALL_DAMAGE_TO_SELF, 2, 1))
+            val blocker = opponent.controls(creature(3, 2))
+            attack(shielded)
+            block(blocker to shielded)
+            combatDamage()
+            shielded.damage shouldBe 0
+            blocker.inGraveyard shouldBe true
+        }
+        fact("damage that can't be prevented still gets through") {
+            val shielded = you.controls(flagged(AbilityFlag.PREVENT_ALL_DAMAGE_TO_SELF))
+            opponent.controls(replacing(DamageCantBePrevented()))
+            opponent.resolves(damageSpell(1), shielded)
+            shielded.damage shouldBe 1
+        }
+    }
+
     section("In combat") {
         rule("509.1b", "can't be blocked") {
             val attacker = you.controls(flagged(AbilityFlag.CANT_BE_BLOCKED))

@@ -79,17 +79,16 @@ class ColfenorsPlansScenarioTest : FunSpec({
 
         // Player 1's draw step (turn 3) — the first one they actually get, since the starting
         // player skips their own turn-1 draw by CR 103.8a.
+        d.passPriorityUntil(Step.UPKEEP, d.player1)
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
-        d.passPriorityUntil(Step.DRAW)
-        withClue("the controller's draw step happened and drew nothing") {
+        withClue("the controller reached their main phase without drawing") {
             d.getHandSize(d.player1) shouldBe controllerHandBefore
         }
 
         // And it is standing, not a one-shot marker: the next one is skipped too.
-        d.passPriorityUntil(Step.PRECOMBAT_MAIN)
         d.passPriorityUntil(Step.DRAW) // player 2 draws
+        d.passPriorityUntil(Step.UPKEEP, d.player1)
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
-        d.passPriorityUntil(Step.DRAW) // player 1 again
         withClue("a standing static skips every draw step, not just the next one") {
             d.getHandSize(d.player1) shouldBe controllerHandBefore
         }
@@ -132,7 +131,7 @@ class ColfenorsPlansScenarioTest : FunSpec({
         // Round to player 1's next main phase — the cast turn is spent (2007-10-01 ruling).
         d.passPriorityUntil(Step.DRAW) // player 2
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
-        d.passPriorityUntil(Step.DRAW) // player 1, skipped
+        d.passPriorityUntil(Step.UPKEEP) // player 1, whose draw step is skipped
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
         withClue("\"you may play lands … from among those cards\" — a land in the pile is offered " +

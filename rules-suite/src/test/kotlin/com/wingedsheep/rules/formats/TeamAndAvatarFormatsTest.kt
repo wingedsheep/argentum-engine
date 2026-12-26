@@ -37,6 +37,15 @@ class TeamAndAvatarFormatsTest : RulesTest({
             you.resolves(damageSpell(30), seats[3])
             seats.map { it.hasLost } shouldBe listOf(false, false, true, true)
         }
+        rule("805.8", "and skips a draw step together", players = 4, format = Format.TwoHeadedGiant()) {
+            val enemies = listOf(seats[2], seats[3])
+            you.does(seats[3]) { Effects.SkipNextStepOrPhase(TurnPart.DRAW_STEP, it) }
+            for (drawn in listOf(0, 1)) {
+                advanceTo(Step.PRECOMBAT_MAIN, seats[2])
+                enemies.map { it.hand.size } shouldBe listOf(drawn, drawn)
+                advanceTo(Step.PRECOMBAT_MAIN, you)
+            }
+        }
         rule("810.1", "and a teammate isn't an opponent", players = 4, format = Format.TwoHeadedGiant()) {
             you.controls(enchantment { countsEach(Triggers.a().controlChanges(ControlChangeDirection.LOST, toOpponent = true)) })
             for ((taker, counted) in listOf(seats[1] to 0, seats[2] to 1)) {
@@ -96,6 +105,29 @@ class TeamAndAvatarFormatsTest : RulesTest({
             you.counters(CounterType.ENERGY) shouldBe 1
             seats[2].counters(CounterType.ENERGY) shouldBe 0
         }
+        fact("a block restriction compares with the controller of each attacker on a shared turn",
+            players = 4, format = Format.TwoHeadedGiant()) {
+            val enemy = seats[2]
+            val blocker = enemy.controls(creature(2, 2) {
+                staticAbility {
+                    ability = CantBlockUnless(Conditions.CompareAmounts(
+                        DynamicAmounts.battlefield(Player.You, Filter.Creature).count(),
+                        ComparisonOperator.GT,
+                        DynamicAmounts.battlefield(Player.ControllerOfIterationEntity, Filter.Creature).count()
+                    ))
+                }
+            })
+            enemy.controls(creature(1, 1))
+            val mine = you.controls(creature(1, 1))
+            you.controls(creature(1, 1))
+            val ally = seats[1].controls(creature(1, 1))
+            attack(mine, ally, defender = enemy)
+            illegal { block(blocker to mine) }
+            block(blocker to ally)
+            combatDamage()
+            ally.inGraveyard shouldBe true
+            enemy.life shouldBe 29
+        }
         rule("810.8d", "at 15 poison counters", players = 4, format = Format.TwoHeadedGiant()) {
             val enemy = seats[2]
             you.does(enemy) { Effects.AddCounters(CounterType.POISON, 14, it) }
@@ -131,6 +163,20 @@ class TeamAndAvatarFormatsTest : RulesTest({
             you.activates(obj(state.getZone(you.id, Zone.COMMAND).single()), x = 2, paying = "{2}")
             resolve()
             you.tokens.map { it.name } shouldBe listOf("Pool Bear")
+        }
+        val picky = creature(3, 3, cost = "{3}", name = "Pool Picky") { replacementEffect(EntersWithChoice(ChoiceType.COLOR)) }
+        val paired = listOf(picky, creature(3, 3, cost = "{3}", name = "Pool Plain"))
+        fact("twice, when you create twice as many tokens", format = Format.MomirBasic(avatarCardName = avatar.name, eligibleCreatureNames = paired.map { it.name }), alsoExisting = paired + avatar) {
+            you.controls(replacing(MultiplyTokenCreation()))
+            repeat(3) {
+                you.activates(obj(state.getZone(you.id, Zone.COMMAND).single()), x = 3, paying = "{3}")
+                resolve()
+                while (decision != null) chooseColor(Color.RED)
+                resolve()
+                you.tokens.takeLast(2).map { it.name }.distinct().size shouldBe 1
+                advanceToNextTurn(); advanceToNextTurn()
+            }
+            you.tokens.size shouldBe 6
         }
     }
 })

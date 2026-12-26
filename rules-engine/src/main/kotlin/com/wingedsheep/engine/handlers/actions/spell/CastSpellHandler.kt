@@ -147,7 +147,7 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.toEntityId
 import com.wingedsheep.engine.state.components.player.GrantedSpellKeywordsComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
-import com.wingedsheep.engine.state.components.stack.EntitySnapshot
+import com.wingedsheep.sdk.model.CastTimeCreatureTypeSource
 import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.captureEntitySnapshots
 import kotlin.reflect.KClass
@@ -423,10 +423,11 @@ class CastSpellHandler(
     override fun execute(state: GameState, action: CastSpell): ExecutionResult = executeWithLockedManaCost(state, action, null)
 
     internal fun executeWithLockedManaCost(state: GameState, action: CastSpell, lockedCost: ManaCost?, lockedAdditionalCosts: List<AdditionalCost>? = null,
-        assist: AssistPayment? = null): ExecutionResult {
+        assist: AssistPayment? = null,
+        selfGrantsAsTargeted: Map<EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>? = null): ExecutionResult {
         val cast = resolveGraveyardAlternative(state, action)
             ?: return ExecutionResult.error(state, "No alternative casting cost available")
-        val result = executeAnnounced(state, cast, lockedCost, lockedAdditionalCosts, assist)
+        val result = executeAnnounced(state, cast, lockedCost, lockedAdditionalCosts, assist, selfGrantsWhenTargeted = selfGrantsAsTargeted)
         // An unfinished cost/target picker still presents a card in its original zone. Rebuild
         // the announcement when resumed; cancellation must not leave Aura characteristics behind.
         return if (action.cardId !in result.state.stack && action.cardId !in result.state.getBattlefield()) {
@@ -646,11 +647,7 @@ class CastSpellHandler(
         val targets = castValidator.dividedTargets(state, action, cardDef, division, transformedFace)
             .map { it.toEntityId() }.distinct()
         if (targets.size < 2) return null
-        val total = com.wingedsheep.engine.handlers.effects.AnnouncedDivision.total(
-            state, division,
-            EffectContext(sourceId = action.cardId, controllerId = action.playerId, xValue = castValidator.announcedX(action, cardDef)),
-            predicateEvaluator.amounts, cardDef.script.castTimeCaptures,
-        )
+        val total = divisionTotal(state, action, cardDef, division, castValidator.announcedX(action, cardDef))
         val minPerTarget = com.wingedsheep.engine.handlers.effects.AnnouncedDivision.minPerTarget(division)
         // Each target must be assigned at least 1 (CR 601.2d). A free cast whose target prompt
         // couldn't see the total (a cascaded X spell divides X = 0) can't be divided now; it keeps
@@ -671,6 +668,33 @@ class CastSpellHandler(
             ) },
             answer = com.wingedsheep.engine.core.CastDivideDamageContinuation(action),
         )
+    }
+
+    private fun divisionTotal(
+        state: GameState, action: CastSpell, cardDef: com.wingedsheep.sdk.model.CardDefinition,
+        division: com.wingedsheep.sdk.scripting.effects.Effect, x: Int?,
+    ): Int = com.wingedsheep.engine.handlers.effects.AnnouncedDivision.total(
+        state, division, EffectContext(sourceId = action.cardId, controllerId = action.playerId, xValue = x),
+        predicateEvaluator.amounts, cardDef.script.castTimeCaptures,
+    )
+
+    /**
+     * What a lone target of the spell's division was assigned at announcement (CR 601.2d), read from
+     * the state before costs were paid; [costDefinedX] is an X only the payment fixes.
+     */
+    private fun soleShare(
+        originState: GameState,
+        action: CastSpell,
+        cardDef: com.wingedsheep.sdk.model.CardDefinition?,
+        transformedFace: com.wingedsheep.sdk.model.CardDefinition?,
+        costDefinedX: Int?,
+    ): Map<EntityId, Int>? {
+        if (cardDef == null || action.targets.isEmpty()) return null
+        val division = castValidator.castDivision(action, cardDef) ?: return null
+        val recipients = castValidator.dividedTargets(originState, action, cardDef, division, transformedFace)
+        return com.wingedsheep.engine.handlers.effects.AnnouncedDivision.soleShare(division, recipients) {
+            divisionTotal(originState, action, cardDef, division, costDefinedX ?: castValidator.announcedX(action, cardDef))
+        }
     }
 
     /**
@@ -720,13 +744,14 @@ class CastSpellHandler(
         assist: AssistPayment?,
     ): ExecutionResult = executeAnnounced(
         state.withPriority(frame.action.playerId), frame.action, frame.cost.reduceGeneric(assist?.share?.amount ?: 0),
-        assist = assist, assistAnswered = true,
+        assist = assist, assistAnswered = true, selfGrantsWhenTargeted = frame.selfGrantsAsTargeted,
     )
 
     private fun executeAnnounced(
         inputState: GameState, declaration: CastSpell, lockedCost: ManaCost? = null,
         lockedAdditionalCosts: List<AdditionalCost>? = null,
         assist: AssistPayment? = null, assistAnswered: Boolean = false,
+        selfGrantsWhenTargeted: Map<EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>? = null,
     ): ExecutionResult {
         val contribution = assist?.share?.amount ?: 0
         val state = com.wingedsheep.engine.mechanics.CastCharacteristics.announce(inputState, declaration, cardRegistry)
@@ -768,6 +793,12 @@ class CastSpellHandler(
         SpellCosts.validateChoiceDeclarations(rawCosts, action.additionalCostChoices)?.let {
             return ExecutionResult.error(state, it)
         }
+        val typeChoice = cardDef?.script?.castTimeCreatureTypeChoice?.takeUnless { action.castFaceDown }
+        if (typeChoice != null) {
+            announceCreatureType(announcedState, action, typeChoice, cardComponent.name)?.let { return it }
+        } else if (action.chosenCreatureType != null) {
+            return ExecutionResult.error(state, "This spell does not choose a creature type")
+        }
         surfaceAdditionalCostChoice(announcedState, action, rawCosts)?.let { return it }
         surfaceCostLegAnnouncement(announcedState, action, cardDef, cardComponent)?.let { return it }
         val leg = com.wingedsheep.engine.mechanics.cost.spell.CostLegs.announced(action, cardDef)
@@ -778,6 +809,12 @@ class CastSpellHandler(
         val authorization = castRecords.captureAuthorization(announcedState, action, cardComponent)
 
         // --- 2. Determine the total cost (CR 601.2f) ---------------------------------------------
+
+        // Targets are chosen now (CR 601.2c); every payment and any mana made for one comes later.
+        val untargeted = action.targets.isEmpty() && action.modeTargetsOrdered.all { it.isEmpty() }
+        val selfGrantsAsTargeted = selfGrantsWhenTargeted ?: if (untargeted) null
+            else com.wingedsheep.engine.event.ConditionalSelfGrants.asTargetsWereChosen(
+                announcedState, action.cardId, cardRegistry, conditionEvaluator)
 
         // Free if PlayWithoutPayingCostComponent is present, or if a MayCastWithoutPayingManaCost
         // battlefield source (e.g. Weftwalking) is the chosen alt; mutual exclusion and the gate were
@@ -837,7 +874,8 @@ class CastSpellHandler(
                     },
                     canCancel = true
                 ) },
-                answer = com.wingedsheep.engine.core.CastAssistContinuation(action, totalCost, candidates, spellName)
+                answer = com.wingedsheep.engine.core.CastAssistContinuation(action, totalCost, candidates, spellName,
+                    selfGrantsAsTargeted = selfGrantsAsTargeted)
             )
         }
 
@@ -875,7 +913,8 @@ class CastSpellHandler(
                         ) },
                         answer = com.wingedsheep.engine.core.ManaActionPaymentContinuation(action, cost, lockedCastCost = totalCost, lockedAdditionalCosts = owedCosts,
                             excludedSources = refused, assist = assist?.share,
-                            paymentContext = castCostPayer.spellPaymentContext(announcedState, action, cardComponent)),
+                            paymentContext = castCostPayer.spellPaymentContext(announcedState, action, cardComponent),
+                            selfGrantsAsTargeted = selfGrantsAsTargeted),
                     )
                 }
             }
@@ -926,13 +965,6 @@ class CastSpellHandler(
             else unbound.boundTo(castValidator.targetBinding(state, action, cardDef, transformedFace)
                 ?.takeIf { it.error == null }?.counts)
 
-        // A creature type chosen as the spell is cast (e.g., Aphetto Dredging).
-        cardDef?.script?.castTimeCreatureTypeChoice?.let { castTimeChoice ->
-            pauseForCreatureTypeChoice(
-                ledger.state, action, castTimeChoice, ledger.sacrificedSnapshots, targeting.requirements, ledger.events
-            )?.let { return it }
-        }
-
         val returned = castCostPayer.returnForAlternativeCost(ledger, cardDef)
 
         // --- 4. Record the cast (CR 601.2i) and put it on the stack ------------------------------
@@ -967,7 +999,7 @@ class CastSpellHandler(
 
         val castResult = putSpellOnStack(
             currentState, state, action, cardDef, transformedFace, ledger, paid, targeting, returned, marks, splicedCardNames,
-            additionalEntryCounters,
+            additionalEntryCounters, selfGrantsAsTargeted,
         )
         if (castResult.outcome !is Outcome.Done) {
             return castResult
@@ -1192,6 +1224,7 @@ class CastSpellHandler(
         marks: AlternativeCostMarks,
         splicedCardNames: List<String>,
         additionalEntryCounters: List<AdditionalEntryCounters>,
+        selfGrantsAsTargeted: Map<EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>?,
     ): ExecutionResult {
         // Derive per-mode target groups from the flat target list when the action arrived with
         // chosenModes but no modeTargetsOrdered (current web-client cast-time UI for choose-1 modal
@@ -1227,8 +1260,10 @@ class CastSpellHandler(
             ledger.costDefinedX ?: action.xValue,
             ledger.sacrificedSnapshots,
             castFaceDown = action.castFaceDown,
+            chosenCreatureType = action.chosenCreatureType,
             castTransformed = transformedFace != null,
-            damageDistribution = action.damageDistribution,
+            damageDistribution = action.damageDistribution
+                ?: soleShare(originState, action, cardDef, transformedFace, ledger.costDefinedX),
             targetRequirements = targeting.requirements,
             exiledCardCount = ledger.exiledCardCount,
             additionalCostBlightAmount = action.additionalCostPayment?.blightAmount ?: 0,
@@ -1280,6 +1315,7 @@ class CastSpellHandler(
             delvedCards = ledger.delvedCards,
             discardedAsCostCards = ledger.discardedAsCostCards,
             revealedAsCostSnapshots = ledger.revealedAsCostSnapshots,
+            putIntoGraveyardAsCostSnapshots = ledger.putIntoGraveyardAsCostSnapshots,
             exiledAsCostCards = ledger.exiledAsCostCards,
             exiledAsCostSnapshots = ledger.exiledAsCostSnapshots,
             tappedPermanents = ledger.tappedAsCostPermanents,
@@ -1302,7 +1338,8 @@ class CastSpellHandler(
             // consequences ride the `was*` flags above.
             alternativeCost = castCostTotaller.paidAlternativeCostType(originState, action, cardDef),
             freeCast = action.useWithoutPayingManaCost,
-            castOriginState = originState
+            castOriginState = originState,
+            selfGrantsAsTargeted = selfGrantsAsTargeted
         )
     }
 
@@ -1326,77 +1363,46 @@ class CastSpellHandler(
         return captures.associate { it.captureName to conditionEvaluator.amounts.evaluate(state, it.value, captureContext) }
     }
 
-    /**
-     * Check if the spell needs a creature type choice during casting (e.g., Aphetto Dredging).
-     * If so, scan the appropriate zone for creature types and pause for the choice.
-     * Returns null if no pause is needed (e.g., no creature types found).
-     */
-    private fun pauseForCreatureTypeChoice(
-        currentState: GameState,
+    /** Make the choice before payment so resumption follows the ordinary cast and trigger paths. */
+    private fun announceCreatureType(
+        state: GameState,
         action: CastSpell,
-        source: com.wingedsheep.sdk.model.CastTimeCreatureTypeSource,
-        sacrificedSnapshots: List<EntitySnapshot>,
-        spellTargetRequirements: List<com.wingedsheep.sdk.scripting.targets.TargetRequirement>,
-        priorEvents: List<GameEvent>
+        source: CastTimeCreatureTypeSource,
+        sourceName: String
     ): ExecutionResult? {
-        // Determine which zone to scan based on source
-        val zone = when (source) {
-            com.wingedsheep.sdk.model.CastTimeCreatureTypeSource.GRAVEYARD ->
-                ZoneKey(action.playerId, Zone.GRAVEYARD)
-        }
-        val zoneCards = currentState.getZone(zone)
-
-        // Collect creature subtypes and which cards have each type
-        val typeToCardIds = mutableMapOf<String, MutableList<EntityId>>()
-        for (cardId in zoneCards) {
-            val cc = currentState.getEntity(cardId)?.get<CardComponent>() ?: continue
-            val typeLine = cc.typeLine
-            if (typeLine.isCreature) {
-                for (subtype in typeLine.subtypes) {
-                    typeToCardIds.getOrPut(subtype.value) { mutableListOf() }.add(cardId)
+        val byType = mutableMapOf<String, MutableList<EntityId>>()
+        val options = when (source) {
+            CastTimeCreatureTypeSource.ANY -> Subtype.ALL_CREATURE_TYPES
+            CastTimeCreatureTypeSource.GRAVEYARD -> {
+                for (id in state.getZone(ZoneKey(action.playerId, Zone.GRAVEYARD))) {
+                    val type = state.getEntity(id)?.get<CardComponent>()?.typeLine ?: continue
+                    if (type.isCreature) for (subtype in type.subtypes) {
+                        byType.getOrPut(subtype.value) { mutableListOf() }.add(id)
+                    }
                 }
+                byType.keys.sorted()
             }
         }
-
-        // If no creature types found, skip the decision — casting proceeds normally
-        if (typeToCardIds.isEmpty()) return null
-
-        val sortedTypes = typeToCardIds.keys.sorted()
-        val cardComponent = currentState.getEntity(action.cardId)?.get<CardComponent>()
-        val sourceName = cardComponent?.name
-
-        // Build option index → card IDs mapping for client preview
-        val optionCardIds = sortedTypes.mapIndexed { index, type ->
-            index to typeToCardIds[type]!!.toList()
-        }.toMap()
-
-        val continuation = CastWithCreatureTypeContinuation(
-            cardId = action.cardId,
-            casterId = action.playerId,
-            targets = action.targets,
-            xValue = action.xValue,
-            sacrificedPermanents = sacrificedSnapshots,
-            targetRequirements = spellTargetRequirements,
-            count = 0,
-            creatureTypes = sortedTypes
-        )
-        return currentState.withPriority(action.playerId).suspendForDecision(
-            question = { decisionId ->
+        if (action.chosenCreatureType != null) {
+            return if (action.chosenCreatureType in options) null
+                else ExecutionResult.error(state, "Invalid creature type")
+        }
+        if (options.isEmpty()) return null
+        return state.withPriority(action.playerId).suspendForDecision(
+            question = { id ->
                 ChooseOptionDecision(
-                    id = decisionId,
+                    id = id,
                     playerId = action.playerId,
                     prompt = "Choose a creature type",
                     context = DecisionContext(
-                        sourceId = action.cardId,
-                        sourceName = sourceName,
-                        phase = DecisionPhase.CASTING
+                        sourceId = action.cardId, sourceName = sourceName, phase = DecisionPhase.CASTING
                     ),
-                    options = sortedTypes,
-                    optionCardIds = optionCardIds
+                    options = options,
+                    optionCardIds = byType.mapKeys { (type, _) -> options.indexOf(type) }.takeIf { it.isNotEmpty() },
+                    canCancel = true
                 )
             },
-            answer = continuation,
-            events = priorEvents
+            answer = CastWithCreatureTypeContinuation(action, options)
         )
     }
 

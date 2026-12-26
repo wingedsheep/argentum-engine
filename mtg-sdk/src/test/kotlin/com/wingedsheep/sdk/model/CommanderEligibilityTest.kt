@@ -36,6 +36,33 @@ class CommanderEligibilityTest : FunSpec({
         CommanderEligibility.isLegalCommander(card) shouldBe false
     }
 
+    fun artifact(subtype: Subtype, stats: CreatureStats?, vararg supertypes: Supertype) = CardDefinition(
+        name = "Test $subtype",
+        manaCost = ManaCost.parse("{1}{B}{R}{G}"),
+        typeLine = TypeLine(
+            supertypes = supertypes.toSet(),
+            cardTypes = setOf(CardType.ARTIFACT),
+            subtypes = setOf(subtype),
+        ),
+        creatureStats = stats,
+    )
+
+    test("a legendary Vehicle is a legal commander (903.3)") {
+        CommanderEligibility.isLegalCommander(artifact(Subtype.VEHICLE, CreatureStats(8, 8), Supertype.LEGENDARY)) shouldBe true
+        CommanderEligibility.isLegalCommander(artifact(Subtype.VEHICLE, CreatureStats(8, 8))) shouldBe false
+    }
+
+    test("a legendary Spacecraft is a legal commander only with a power/toughness box (903.3)") {
+        // Hearthhull, the Worldseed has one; The Eternity Elevator doesn't.
+        CommanderEligibility.isLegalCommander(artifact(Subtype.SPACECRAFT, CreatureStats(6, 7), Supertype.LEGENDARY)) shouldBe true
+        CommanderEligibility.isLegalCommander(artifact(Subtype.SPACECRAFT, null, Supertype.LEGENDARY)) shouldBe false
+        CommanderEligibility.isLegalCommander(artifact(Subtype.SPACECRAFT, CreatureStats(6, 7))) shouldBe false
+    }
+
+    test("any other legendary artifact is not a legal commander") {
+        CommanderEligibility.isLegalCommander(artifact(Subtype.EQUIPMENT, null, Supertype.LEGENDARY)) shouldBe false
+    }
+
     test("planeswalker without override clause is not a legal commander") {
         val card = CardDefinition.planeswalker(
             name = "Jace, the Mind Sculptor",

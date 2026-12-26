@@ -763,7 +763,8 @@ class PlayLandHandler(
         // is a no-op).
         if (!landEntersUntapped &&
             com.wingedsheep.engine.handlers.effects.EnterTappedReplacements
-                .entersTapped(newState, action.cardId, entryControllerId, predicateEvaluator = predicateEvaluator)
+                .entersTapped(newState, action.cardId, entryControllerId, predicateEvaluator = predicateEvaluator,
+                        playedBy = action.playerId)
         ) {
             newState = newState.updateEntity(action.cardId) { c -> c.with(TappedComponent) }
         }

@@ -491,6 +491,23 @@ sealed interface EffectTarget {
     }
 
     /**
+     * PUT INTO GRAVEYARD AS COST: a card put from exile into its owner's graveyard to pay this
+     * spell's or ability's cost (`Costs.PutFromExileIntoGraveyard(...)`), by index — "that card".
+     * A value or name read of it always uses what was captured as the cost was paid (CR 608.2h), so
+     * it survives the card leaving the graveyard, or a replacement effect sending it elsewhere.
+     *
+     * **Resolution-only** (no projection meaning). Used by Jester's Scepter: "Counter target spell if
+     * it has the same name as that card."
+     *
+     * @property index Which card to reference (defaults to the first/only one).
+     */
+    @SerialName("PutIntoGraveyardAsCost")
+    @Serializable
+    data class PutIntoGraveyardAsCost(val index: Int = 0) : SingleEntity {
+        override val description: String = "that card"
+    }
+
+    /**
      * SACRIFICED AS COST: a permanent sacrificed to pay this spell/ability's cost, by index —
      * "the sacrificed creature". A value read of it ("damage equal to the sacrificed creature's
      * power") uses the snapshot taken as the cost was paid (CR 608.2h), since the permanent is

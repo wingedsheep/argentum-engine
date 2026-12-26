@@ -10,6 +10,10 @@ import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.ManaSourceOption
 import com.wingedsheep.engine.core.ManaSourcesSelectedResponse
 import com.wingedsheep.engine.mechanics.combat.CombatDefenders
+import com.wingedsheep.engine.mechanics.combat.CombatTapCosts
+import com.wingedsheep.engine.core.CardsSelectedResponse
+import com.wingedsheep.engine.core.CombatTapPayment
+import com.wingedsheep.engine.core.CombatTapSelectionContinuation
 import com.wingedsheep.engine.mechanics.mana.ManaPool
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.LifePaymentPurpose
@@ -50,6 +54,9 @@ class CombatTaxContinuationResumer(
                 services.combatManager.attackPhase.chooseEnlist(state, c.attackingPlayer, c.attackers,
                     c.remaining.drop(1), c.chosen + chosen, c.bands, c.rollback)
             }
+        },
+        resumer(CombatTapSelectionContinuation::class) { state, c, response, _ ->
+            resumeCombatTapSelection(state, c, response)
         },
         resumer(AttackTaxManaSelectionContinuation::class) { state, continuation, response, _ ->
             resumeAttackTaxSelection(state, continuation, response)
@@ -178,6 +185,27 @@ class CombatTaxContinuationResumer(
         )
     }
 
+    private fun resumeCombatTapSelection(
+        state: GameState, choice: CombatTapSelectionContinuation, response: DecisionResponse,
+    ): ExecutionResult {
+        // DecisionValidators has already checked that the answer is one of the offered options.
+        val selected = (response as? CardsSelectedResponse)?.selectedCards?.singleOrNull()
+            ?: return ExecutionResult.error(state, "Choose one permanent to tap")
+        val payments = choice.chosen + CombatTapPayment(choice.remaining.first(), selected)
+        if (choice.remaining.size > 1) {
+            return CombatTapCosts.choose(state, services.predicateEvaluator,
+                choice.copy(remaining = choice.remaining.drop(1), chosen = payments))
+        }
+        val blockers = choice.blockers
+        if (blockers == null) {
+            return services.combatManager.attackPhase.beginAttackPayments(
+                state, choice.player, choice.attackers, choice.enlistments, choice.bands, choice.rollback, tapPayments = payments
+            )
+        }
+        val declared = services.combatManager.blockPhase.beginBlockPayments(state, choice.player, blockers, payments)
+        return finishBlockDeclaration(declared)
+    }
+
     private fun resumeAttackTaxSelection(
         state: GameState,
         continuation: AttackTaxManaSelectionContinuation,
@@ -194,7 +222,7 @@ class CombatTaxContinuationResumer(
         }
 
         val paid = payTax(state, continuation.attackingPlayer, continuation.manaCost, continuation.availableSources, response,
-            continuation.enlistments.mapTo(mutableSetOf()) { it.enlistedId })
+            continuation.enlistments.mapTo(mutableSetOf()) { it.enlistedId } + continuation.tapPayments.map { it.permanent })
             ?: return ExecutionResult.error(state, "Cannot pay attack tax of ${continuation.manaCost}")
 
         return services.combatManager.attackPhase.payEnlistAndContinue(
@@ -204,6 +232,7 @@ class CombatTaxContinuationResumer(
             enlistments = continuation.enlistments,
             taxEvents = paid.events,
             lifePayments = continuation.lifePayments,
+            tapPayments = continuation.tapPayments,
             bands = continuation.bands,
         )
     }
@@ -237,7 +266,7 @@ class CombatTaxContinuationResumer(
                 }
             }
             val paid = payTax(paidState, selection.playerId, selection.manaCost,
-                selection.availableSources, selection.response)
+                selection.availableSources, selection.response, continuation.tapPayments.mapTo(mutableSetOf()) { it.permanent })
                 ?: return ExecutionResult.error(state, "Cannot pay block tax of ${selection.manaCost}")
             paidState = paid.state
             events.addAll(paid.events)
@@ -245,14 +274,19 @@ class CombatTaxContinuationResumer(
         if (continuation.remainingTaxes.isNotEmpty()) {
             return services.combatManager.blockPhase.pauseForBlockTaxConfirmation(
                 state, continuation.blockingPlayer, continuation.blockers,
-                continuation.remainingTaxes, selections)
+                continuation.remainingTaxes, selections, continuation.tapPayments)
         }
         val declared = services.combatManager.blockPhase.commitBlockDeclaration(
             state = paidState,
             blockingPlayer = continuation.blockingPlayer,
             blockers = continuation.blockers,
             taxEvents = events,
+            tapPayments = continuation.tapPayments,
         )
+        return finishBlockDeclaration(declared)
+    }
+
+    private fun finishBlockDeclaration(declared: ExecutionResult): ExecutionResult {
         if (declared.error != null || declared.pendingDecision != null) return declared
         return ExecutionResult.success(CombatDefenders.handOnAfterBlockDeclaration(declared.state), declared.events)
     }

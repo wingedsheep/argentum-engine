@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isBattleTypeLine, landscapeImageRotateDeg } from './cardImages'
+import { isBattleTypeLine, landscapeImageRotateDeg, viewableFace } from './cardImages'
 
 describe('isBattleTypeLine', () => {
   it('matches the Battle card type', () => {
@@ -53,5 +53,18 @@ describe('landscapeImageRotateDeg', () => {
     expect(landscapeImageRotateDeg({ layout: 'TRANSFORM', typeLine: 'Creature — Human Cleric' })).toBe(0)
     expect(landscapeImageRotateDeg(null)).toBe(0)
     expect(landscapeImageRotateDeg(undefined)).toBe(0)
+  })
+})
+
+describe('viewableFace', () => {
+  const masked = { name: 'Face-down card', imageUri: 'morph.jpg', isFaceDown: true }
+
+  it('shows the real face of a face-down card the viewer may look at', () => {
+    expect(viewableFace({ ...masked, revealedName: 'Shock', revealedImageUri: 'shock.jpg' }))
+      .toEqual({ name: 'Shock', imageUri: 'shock.jpg' })
+  })
+
+  it('keeps a face-down card the viewer may not look at masked', () => {
+    expect(viewableFace(masked)).toEqual({ name: 'Face-down card', imageUri: 'morph.jpg' })
   })
 })

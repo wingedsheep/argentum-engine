@@ -39,7 +39,7 @@ val PredatorFlagship = card("Predator, Flagship") {
         rarity = Rarity.RARE
         collectorNumber = "135"
         artist = "Mark Tedin"
-        flavorText = "\"The scourge of Skyshroud is airborne once more.\"\n—Oracle en-Vec"
+        flavorText = "\"The scourge of Skyshroud is airborne once more.\"\n—Oracle *en*-Vec"
         imageUri = "https://cards.scryfall.io/normal/front/2/8/28927927-3974-48c3-81c2-518089a10003.jpg"
     }
 }

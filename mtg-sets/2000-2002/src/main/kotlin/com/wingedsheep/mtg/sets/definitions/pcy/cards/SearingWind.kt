@@ -29,7 +29,7 @@ val SearingWind = card("Searing Wind") {
         rarity = Rarity.RARE
         collectorNumber = "103"
         artist = "John Matson"
-        flavorText = "\"The first wind of ascension is Forger, burning away impurity.\"\n—Keld Triumphant"
+        flavorText = "\"The first wind of ascension is Forger, burning away impurity.\"\n—*Keld Triumphant*"
         imageUri = "https://cards.scryfall.io/normal/front/7/b/7b761f97-3690-497a-b6ab-c71f61b8e841.jpg"
     }
 }

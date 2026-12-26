@@ -1,0 +1,1 @@
+- The AI reads "pay or your creatures can't attack me" abilities (Champions of Minas Tirith; Jace, Multiverse Architect) as protection that recurs every turn, and values them when drafting; a creature with one is also worth more to it on the battlefield.

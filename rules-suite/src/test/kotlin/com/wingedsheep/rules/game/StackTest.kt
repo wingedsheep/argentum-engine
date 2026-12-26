@@ -62,6 +62,90 @@ class StackTest : RulesTest({
         }
     }
 
+    section("Exile, and a separate ability that returns the exiled cards when its source leaves") {
+        fun CardBuilder.returning(to: Effect) = triggeredAbility { trigger = Triggers.self.leaves(); effect = to }
+        fun CardBuilder.entering(theirs: TriggeredAbilityBuilder.() -> Unit) = triggeredAbility { trigger = Triggers.self.enters(); theirs() }
+        val toBattlefield = Effects.ReturnLinkedExileUnderOwnersControl()
+        /** Casts [thief], and in response to its enters ability [targets] destroys it: the leaves ability resolves first. */
+        fun Game.leavesFirst(thief: CardDefinition, vararg targets: com.wingedsheep.rules.support.Target) {
+            val it = you.casts(thief)
+            resolveTop()
+            if (decision != null) chooseTargets(*targets)
+            stackSize shouldBe 1
+            opponent.casts(destroySpell, it)
+            resolveTop()
+            stackSize shouldBe 2
+            resolve()
+        }
+
+        rule("607.2a", "finds nothing if it resolves first, so the permanent stays in exile") {
+            val rock = opponent.controls(artifact())
+            leavesFirst(creature(2, 2) {
+                entering { val it = target(TargetFilter.Artifact); effect = Effects.ExileLinkedToSource(it) }
+                returning(toBattlefield)
+            }, rock)
+            rock.zone shouldBe Zone.EXILE
+        }
+        rule("607.2a", "nor do both of two permanents return") {
+            val rocks = List(2) { opponent.controls(artifact()) }
+            leavesFirst(creature(2, 2) {
+                entering { targets(TargetFilter.Artifact, count = 2); effect = Effects.Pipeline { exile(gather(CardSource.ChosenTargets), linkToSource = true) } }
+                returning(toBattlefield)
+            }, *rocks.toTypedArray())
+            rocks.map { it.zone } shouldBe listOf(Zone.EXILE, Zone.EXILE)
+        }
+        rule("607.2a", "nor cards from a graveyard") {
+            val cards = List(2) { opponent.hasInGraveyard(land()) }
+            leavesFirst(creature(2, 2) {
+                entering {
+                    targets(TargetFilter.CardInGraveyard, count = 2, optional = true, sameOwner = true)
+                    effect = Effects.Pipeline { exile(gather(CardSource.ChosenTargets), linkToSource = true) }
+                }
+                returning(Patterns.Exile.returnLinkedExile(destination = CardDestination.ToZone(Zone.GRAVEYARD)))
+            }, *cards.toTypedArray())
+            cards.map { it.zone } shouldBe listOf(Zone.EXILE, Zone.EXILE)
+        }
+        /** "When this enters, if you cast it from your hand, exile all cards from target opponent's hand." */
+        val emptier = creature(2, 2) {
+            entering {
+                interveningIf = Conditions.YouCastIt(Zone.HAND)
+                val them = target(Targets.Opponent)
+                effect = Effects.Pipeline { exile(gather(CardSource.FromZone(Zone.HAND, them.asPlayer)), them.asPlayer, linkToSource = true) }
+            }
+            returning(Effects.ReturnLinkedExileToHand())
+        }
+        rule("608.2h", "nor a hand: that it was cast from hand still holds once it's gone") {
+            val cards = List(2) { opponent.holds(land()) }
+            leavesFirst(emptier, opponent)
+            cards.map { it.zone } shouldBe listOf(Zone.EXILE, Zone.EXILE)
+        }
+        rule("607.2a", "returns the hand if the source leaves later, and never takes one if it wasn't cast from hand") {
+            val card = opponent.holds(land())
+            val it = you.casts(emptier)
+            resolve()
+            if (decision != null) chooseTargets(opponent)
+            resolve()
+            card.zone shouldBe Zone.EXILE
+            opponent.resolves(destroySpell, it)
+            card.zone shouldBe Zone.HAND
+            you.does(it) { t -> Effects.PutOntoBattlefield(t) }
+            (decision to card.zone) shouldBe (null to Zone.HAND)
+        }
+        rule("400.7", "returned as a new permanent, the source has nothing to do with what its old self exiled") {
+            val rock = opponent.controls(artifact())
+            val it = you.controls(creature(2, 2) {
+                activatedAbility { cost = Costs.Free; val t = target(TargetFilter.Artifact); effect = Effects.ExileLinkedToSource(t) }
+                returning(toBattlefield)
+            })
+            you.activates(it, rock)
+            you.does(it) { t -> Effects.Exile(t) then Effects.PutOntoBattlefield(t) }
+            resolve()
+            it.onBattlefield shouldBe true
+            you.resolves(destroySpell, it)
+            rock.onBattlefield shouldBe true
+        }
+    }
+
     section("Targets") {
         rule("608.2b", "a spell does nothing once its only target is gone") {
             val bear = opponent.controls(creature(2, 2))
@@ -192,6 +276,174 @@ class StackTest : RulesTest({
             you.does(giant) { Effects.BecomeArtifact(it) }
             resolve()
             (opponent.life to giant.isCreature) shouldBe (20 to false)
+        }
+    }
+
+    /** A spell's own activated ability, "only if this is on the stack" (Lightning Storm). */
+    section("Activated abilities of a spell on it") {
+        /** 1 damage plus 1 per charge counter; "Discard a land card: put a charge counter on this. You may choose a new target for it." */
+        fun storm(anyone: Boolean = true, filter: Filter? = null) = instant(text = {
+            activatedAbility {
+                cost = Costs.Discard(Filter.Land)
+                activateFromZone = Zone.STACK
+                if (anyone) restrictions = listOf(ActivationRestriction.AnyPlayerMay)
+                effect = Effects.AddCounters(CounterType.CHARGE, 1, EffectTarget.Self) then Effects.ChangeTriggeringObjectTargets(spell = EffectTarget.Self)
+            }
+        }) {
+            val it = if (filter == null) target(Targets.Any) else target(TargetFilter(filter))
+            effect = Effects.DealDamage(1 + DynamicAmounts.countersOnSelf(CounterType.CHARGE), it)
+        }
+        fun discarding(land: Obj): ActivateAbility.() -> ActivateAbility = { copy(costPayment = costs(discarding = listOf(land))) }
+        fun Seat.charges(storm: Obj): Obj = holds(land()).also { activates(storm, with = discarding(it)) }
+        fun Seat.mayActivate(storm: Obj) = legalActions.any { it is ActivateAbility && it.sourceId == storm.id }
+
+        rule("602.2", "only its controller may activate one, unless any player may") {
+            val yours = you.casts(storm(anyone = false), opponent)
+            opponent.holds(land())
+            illegal { opponent.activates(yours) }
+            you.charges(yours)
+            resolveTop()
+            choose(opponent)
+            resolve()
+            opponent.life shouldBe 18
+        }
+        rule("602.2a", "it goes on top of the spell, any number of times, and its activator chooses the spell's new target") {
+            val storm = you.casts(storm(), opponent)
+            val land = you.charges(storm)
+            land.inGraveyard shouldBe true
+            opponent.charges(storm)
+            stackSize shouldBe 3
+            resolveTop()
+            decision!!.playerId shouldBe opponent.id
+            choose(you)
+            // The active player gets priority back, whoever activated it.
+            state.priorityPlayerId shouldBe you.id
+            resolveTop()
+            decision!!.playerId shouldBe you.id
+            choose(you)
+            storm.counters(CounterType.CHARGE) shouldBe 2
+            resolve()
+            (you.life to opponent.life) shouldBe (17 to 20)
+        }
+        rule("113.6b", "it functions in no other zone") {
+            you.holds(land())
+            listOf(you.holds(storm()), you.hasInGraveyard(storm()), you.hasInExile(storm())).forEach {
+                you.mayActivate(it) shouldBe false
+                illegal { you.activates(it) }
+            }
+            val resolved = you.casts(storm(), opponent)
+            you.mayActivate(resolved) shouldBe true
+            resolve()
+            illegal { you.activates(resolved) }
+        }
+        rule("400.7", "an activation does nothing once the spell has left the stack, wherever it went") {
+            listOf<(EffectTarget) -> Effect>({ Effects.CounterSpell() }, { Effects.ReturnToHand(it) }, { Effects.Exile(it) }).forEach { leave ->
+                val storm = you.casts(storm(), opponent)
+                you.charges(storm)
+                opponent.does(storm) { leave(it) }
+                resolve()
+                (storm.counters(CounterType.CHARGE) to decision) shouldBe (0 to null)
+            }
+            opponent.life shouldBe 20
+        }
+        rule("122.2", "counters on a spell are gone once it leaves the stack") {
+            val storm = you.casts(storm(), opponent)
+            you.charges(storm)
+            resolveTop()
+            choose(opponent)
+            legal {
+                opponent.does(storm) { Effects.CounterSpell() }
+                (storm.zone to storm.counters(CounterType.CHARGE)) shouldBe (Zone.GRAVEYARD to 0)
+            }
+            resolve()
+            (storm.zone to storm.counters(CounterType.CHARGE)) shouldBe (Zone.GRAVEYARD to 0)
+            opponent.life shouldBe 18
+        }
+        rule("115.7d", "the new target must be legal for the spell, not for the player choosing it") {
+            val hexproof = opponent.controls(creature(0, 9, Keyword.HEXPROOF))
+            val bear = opponent.controls(creature(0, 9))
+            val storm = you.casts(storm(), bear)
+            opponent.charges(storm)
+            resolveTop()
+            illegal { choose(hexproof) }
+            choose(opponent)
+            resolve()
+            opponent.life shouldBe 18
+        }
+        rule("115.7d", "with no other legal target it stays, even at an illegal one") {
+            val bear = opponent.controls(creature(0, 9))
+            val storm = you.casts(storm(filter = Filter.Creature), bear)
+            opponent.charges(storm)
+            opponent.casts(targeting(TargetFilter.Creature) { Effects.GrantKeyword(Keyword.HEXPROOF, it) }, bear)
+            resolveTop()
+            resolveTop()
+            decision shouldBe null
+            storm.counters(CounterType.CHARGE) shouldBe 1
+            resolve()
+            bear.damage shouldBe 0
+        }
+        rule("707.10", "a copy has it too, and it affects the copy") {
+            val storm = you.casts(storm(), opponent)
+            opponent.casts(targeting(TargetFilter.SpellOnStack) { Effects.CopyTargetSpell(it, mayChooseNewTargets = false) }, storm)
+            resolveTop()
+            val copy = obj(state.stack.last())
+            opponent.charges(copy)
+            resolveTop()
+            choose(opponent)
+            listOf(copy, storm).map { it.counters(CounterType.CHARGE) } shouldBe listOf(1, 0)
+            resolve()
+            opponent.life shouldBe 17
+        }
+        rule("708.4", "a spell cast face down has none") {
+            val morph = you.holds(creature(1, 1) {
+                morph = "{0}"
+                activatedAbility { cost = Costs.Free; activateFromZone = Zone.STACK; effect = gainLife() }
+            })
+            you.casts(morph, paying = "{3}") { copy(castFaceDown = true) }
+            you.mayActivate(morph) shouldBe false
+            illegal { you.activates(morph) }
+        }
+        fact("its cost takes only the cards it names, and triggers what discarding them does") {
+            opponent.controls(enchantment { triggeredAbility { trigger = Triggers.anyPlayer.discards(); effect = gainLife() } })
+            val storm = you.casts(storm(), opponent)
+            val spell = you.holds(damageSpell(1))
+            you.mayActivate(storm) shouldBe false
+            illegal { you.activates(storm, with = discarding(spell)) }
+            val offered = you.holds(land())
+            driver.legalActions(you.id).single { (it.action as? ActivateAbility)?.sourceId == storm.id }.additionalCostInfo!!.validDiscardTargets shouldBe listOf(offered.id)
+            you.activates(storm, with = discarding(offered))
+            resolveTop()
+            opponent.life shouldBe 21
+        }
+        fact("what doubles counters put on a permanent or player leaves a spell alone") {
+            you.controls(replacing(ScaleCounterPlacement(appliesTo = EventPattern.CounterPlacementEvent(counterType = null, recipient = Recipient.Any))))
+            val storm = you.casts(storm(), opponent)
+            you.charges(storm)
+            resolveTop()
+            choose(opponent)
+            storm.counters(CounterType.CHARGE) shouldBe 1
+        }
+        fact("a prohibition that reaches every zone stops it") {
+            val storm = you.casts(storm(), opponent)
+            you.holds(land())
+            you.mayActivate(storm) shouldBe true
+            opponent.controls(static(PreventActivatedAbilities(Filter.Any, anyZone = true)))
+            you.mayActivate(storm) shouldBe false
+            illegal { you.activates(storm) }
+        }
+        fact("its caster is stopped for it while it is on top, and only if they can pay") {
+            fun Seat.passedFor() = com.wingedsheep.engine.legalactions.MeaningfulActionFilter.shouldAutoPass(state, id, driver.legalActions(id))
+            val storm = you.casts(storm(), opponent)
+            you.passedFor() shouldBe true
+            you.holds(land())
+            you.passedFor() shouldBe false
+            you.casts(instant { effect = gainLife() })
+            you.passedFor() shouldBe true
+            resolveTop()
+            pass()
+            opponent.holds(land())
+            opponent.passedFor() shouldBe false
+            storm.zone shouldBe Zone.STACK
         }
     }
 })

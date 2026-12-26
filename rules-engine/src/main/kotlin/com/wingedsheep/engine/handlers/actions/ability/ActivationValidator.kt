@@ -44,6 +44,7 @@ import com.wingedsheep.engine.state.components.identity.OwnerComponent
 import com.wingedsheep.engine.state.components.player.CantActivateLoyaltyAbilitiesComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.engine.state.components.stack.isFaceDownObject
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AbilityCost
@@ -105,7 +106,13 @@ internal class ActivationValidator(
         val abilityLookup = abilityResolver.lookup(state, action.sourceId, action.abilityId)
             ?: return "Ability not found on this card"
         val ability = abilityLookup.ability
-        checkFaceDownInExile(state, action, abilityLookup)?.let { return it }
+        if (action.xPlayerId != null || ability.xPlayerChoices != null) {
+            val candidates = castPermissionUtils.playersDefiningX(state, ability, action.playerId)
+            if (candidates.isEmpty() || (action.xPlayerId != null && action.xPlayerId !in candidates)) {
+                return "Invalid player choice for X"
+            }
+        }
+        checkFaceDownOffBattlefield(state, action, abilityLookup)?.let { return it }
 
         checkManaPaymentWindow(state, action, ability, manaPaymentWindow)?.let { return it }
         checkSplitSecond(state, ability)?.let { return it }
@@ -157,11 +164,12 @@ internal class ActivationValidator(
     }
 
     /**
-     * A card exiled face down has no characteristics (CR 406.3a): the abilities its definition
-     * prints don't exist there, though one an effect granted it still does. The enumerator offers
-     * none of them; this rejects a client that names one anyway.
+     * A card exiled face down has no characteristics (CR 406.3a), and a spell cast face down has only
+     * its face-down characteristics (CR 708.4): the abilities its definition prints don't exist there,
+     * though one an effect granted it still does. The enumerator offers none of them; this rejects a
+     * client that names one anyway.
      */
-    private fun checkFaceDownInExile(
+    private fun checkFaceDownOffBattlefield(
         state: GameState,
         action: ActivateAbility,
         lookup: ActivatedAbilityLookup,
@@ -169,8 +177,10 @@ internal class ActivationValidator(
         val printed = lookup is ActivatedAbilityLookup.DirectDefinition ||
             lookup is ActivatedAbilityLookup.DefinitionDerivedClass ||
             lookup is ActivatedAbilityLookup.CopyException
-        if (!printed || !com.wingedsheep.engine.state.isFaceDownInExile(state, action.sourceId)) return null
-        return "A card exiled face down has no abilities"
+        if (!printed) return null
+        if (com.wingedsheep.engine.state.isFaceDownInExile(state, action.sourceId)) return "A card exiled face down has no abilities"
+        val faceDownSpell = action.sourceId in state.stack && state.getEntity(action.sourceId)?.isFaceDownObject == true
+        return if (faceDownSpell) "A face-down spell has no abilities" else null
     }
 
     /**
@@ -244,10 +254,15 @@ internal class ActivationValidator(
             return null
         }
         if (ability.activateFromZone != Zone.BATTLEFIELD) {
-            val ownerId = container.get<OwnerComponent>()?.playerId ?: return "Card has no owner"
-            val inZone = state.getZone(ownerId, ability.activateFromZone).contains(action.sourceId)
-            if (!inZone) return "This ability can only be activated from the ${ability.activateFromZone.name.lowercase()}"
-            if (ownerId != action.playerId) return "You don't own this card"
+            if (ability.activateFromZone == Zone.STACK) {
+                if (action.sourceId !in state.stack) return "This ability can only be activated while its source is on the stack"
+                if (!LegalityKernel.mayActivateOnStack(container, ability, action.playerId)) return "You don't control this spell"
+            } else {
+                val ownerId = container.get<OwnerComponent>()?.playerId ?: return "Card has no owner"
+                val inZone = state.getZone(ownerId, ability.activateFromZone).contains(action.sourceId)
+                if (!inZone) return "This ability can only be activated from the ${ability.activateFromZone.name.lowercase()}"
+                if (ownerId != action.playerId) return "You don't own this card"
+            }
             // An unqualified "players can't activate abilities" (Yuriko, Blade of the Mighty) and
             // a name lock on "sources" (Pithing Needle) reach abilities of cards in every zone,
             // not just permanents.

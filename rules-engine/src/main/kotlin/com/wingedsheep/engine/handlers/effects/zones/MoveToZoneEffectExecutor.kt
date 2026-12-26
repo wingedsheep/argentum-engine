@@ -27,6 +27,7 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.Madness
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender
 import com.wingedsheep.sdk.scripting.effects.FaceDownMode
@@ -276,7 +277,9 @@ class MoveToZoneEffectExecutor(
                 entryCounters = suppliedCounters.takeIf { effect.destination == Zone.BATTLEFIELD }.orEmpty(),
                 entryCounterSourceId = context.sourceId,
                 entryCounterEffectControllerId = context.controllerId,
-                exiledBy = context.effectControllerId ?: context.controllerId)
+                exiledBy = context.effectControllerId ?: context.controllerId,
+                uncastMadness = currentZone.zoneType == Zone.EXILE &&
+                    context.resolvingTriggeredAbility?.id == Madness.CAST_ABILITY_ID)
 
         val transitionResult = zones.moveToZone(
             state, targetId, effect.destination, entryOptions, currentZone

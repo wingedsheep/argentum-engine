@@ -25,6 +25,18 @@ import com.wingedsheep.sdk.core.TurnPart
 
 /** Static abilities about players: what they can and can't do, their hands, libraries, turns and mana. */
 class PlayerStaticsTest : RulesTest({
+    section("Controller-based grants") {
+        fact("a static grant checks the land count of each land's controller") {
+            val protectedLands = Filter.BasicLand.controllerMeets(Conditions.Not(Conditions.ControlLandsAtLeast(4)))
+            you.controls(static(GrantKeyword(Keyword.SHROUD, Group(protectedLands))))
+            val mine = List(3) { you.controls(land("Basic Land — Forest")) }
+            val theirs = List(4) { opponent.controls(land("Basic Land — Plains")) }
+            mine.all { it.has(Keyword.SHROUD) } shouldBe true
+            theirs.none { it.has(Keyword.SHROUD) } shouldBe true
+            you.controls(land())
+            mine.none { it.has(Keyword.SHROUD) } shouldBe true
+        }
+    }
 
     val creatures = Filter.Creature
     val bear = creature(2, 2, cost = "{2}")
@@ -132,6 +144,17 @@ class PlayerStaticsTest : RulesTest({
             opponent.does(you) { Effects.Discard(1, it) }
             opponent.does(you) { Effects.Sacrifice(creatures, 1, it) }
             listOf(card.zone, creature.zone) shouldBe listOf(Zone.HAND, Zone.BATTLEFIELD)
+        }
+        fact("declining a payment in a player loop preserves the opponent who demanded the sacrifice") {
+            you.controls(static(OpponentsCantCauseYouTo(setOf(CompelledAction.SACRIFICE))))
+            val victim = you.controls(bear)
+            opponent.does(Effects.ForEachPlayer(Player.EachOpponent, Effects.PayOrSuffer(
+                cost = Costs.pay.PayLife(1),
+                suffer = Effects.Sacrifice(creatures, target = EffectTarget.Controller)
+            )))
+            no()
+            victim.onBattlefield shouldBe true
+            you.life shouldBe 20
         }
         fact("unlocking a door costs less") {
             you.controls(static(ModifySpecialActionCost(SpecialActionKind.UNLOCK_DOOR, CostModification.ReduceGeneric(1))))
@@ -289,6 +312,40 @@ class PlayerStaticsTest : RulesTest({
             hulk.isTapped shouldBe true
             hulk.counters(CounterType.CHARGE) shouldBe 0
         }
+        fact("a permanent with several types can untap when one of them is chosen") {
+            val construct = you.controls(creature(2, 2, type = "Artifact Creature — Construct"), tapped = true)
+            val rock = you.controls(artifact(), tapped = true)
+            advanceTo(Step.UPKEEP, opponent)
+            opponent.controls(static(UntapLimitPerStep(Filter.Permanent, 0,
+                exceptChosenType = listOf(CardType.ARTIFACT, CardType.CREATURE, CardType.LAND))))
+            advanceToDecision()
+            chooseOption("Creature")
+            construct.isTapped shouldBe false
+            rock.isTapped shouldBe true
+        }
+        fact("no type is asked for when nothing is tapped, and the question names its source") {
+            val lock = opponent.controls(static(UntapLimitPerStep(Filter.Permanent, 0,
+                exceptChosenType = listOf(CardType.ARTIFACT, CardType.CREATURE, CardType.LAND))))
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            you.controls(artifact(), tapped = true)
+            advanceTo(Step.UPKEEP, opponent)
+            advanceToDecision()
+            decision!!.context.sourceId shouldBe lock.id
+        }
+        fact("an untap type choice applies before numeric caps") {
+            val rocks = List(2) { you.controls(artifact(), tapped = true) }
+            val field = you.controls(land(), tapped = true)
+            opponent.controls(static(UntapLimitPerStep(Filter.Permanent, 0, players = Player.EachOpponent,
+                exceptChosenType = listOf(CardType.ARTIFACT, CardType.CREATURE, CardType.LAND))))
+            opponent.controls(static(UntapLimitPerStep(Filter.Artifact, 1)))
+            advanceTo(Step.UPKEEP, opponent)
+            repeat(20) { if (decision == null && !(activePlayer == you && step == Step.UPKEEP)) pass() }
+            chooseOption("Artifact")
+            choose(rocks[0])
+            rocks.map { it.isTapped } shouldBe listOf(true, false)
+            field.isTapped shouldBe true
+        }
         fact("drawing during other draw steps") {
             you.controls(static(DrawDuringOtherDrawSteps()))
             advanceTo(Step.PRECOMBAT_MAIN, opponent)
@@ -315,6 +372,23 @@ class PlayerStaticsTest : RulesTest({
             you.resolves(aura(enchants = TargetFilter.Land) { staticAbility { ability = OverrideEnchantedLandManaColor(Color.WHITE) } }, other)
             you.activates(other)
             listOf(you.pool.green, you.pool.white) shouldBe listOf(1, 1)
+        }
+        fact("one mana of the chosen color replaces a land's entire output") {
+            you.does(Effects.GrantStaticAbility(
+                ReplaceLandManaColor(Filter.Land.youControl(), singleMana = true),
+                EffectTarget.Controller, gainsAbility = false,
+            ))
+            val double = you.controls(land { activatedAbility {
+                cost = Costs.Tap
+                manaAbility = true
+                effect = Effects.AddMana(Color.RED, 2)
+            } })
+            you.canCast(you.holds(creature(1, 1, cost = "{U}"))) shouldBe true
+            you.canCast(you.holds(creature(1, 1, cost = "{U}{U}"))) shouldBe false
+            you.activates(double)
+            chooseColor(Color.GREEN)
+            you.floatingMana shouldBe 1
+            you.pool.green shouldBe 1
         }
         fact("a single replacement mana replaces the whole event, even for the same color") {
             opponent.controls(static(ReplaceLandManaColor(Filter.Land, ManaSymbol.B, singleMana = true)))

@@ -181,6 +181,7 @@ object ResolutionFilterBaker {
         EffectTarget.TriggeringEntity, EffectTarget.TargetingSource, EffectTarget.DamageSource,
         EffectTarget.DamageRecipient, is EffectTarget.DiscardedAsCost, is EffectTarget.RevealedAsCost,
         is EffectTarget.SacrificedAsCost, is EffectTarget.ExiledAsCost, is EffectTarget.TappedAsCost,
+        is EffectTarget.PutIntoGraveyardAsCost,
         is EffectTarget.SourceOfAbility -> true
         else -> false
     }
@@ -262,7 +263,8 @@ object ResolutionFilterBaker {
         EffectTarget.Controller, EffectTarget.TargetController -> true
         is EffectTarget.PlayerRef -> when (target.player) {
             Player.TargetPlayer, Player.TargetOpponent, Player.Any, Player.TriggeringPlayer,
-            Player.DefendingPlayer, Player.ChosenOpponent, Player.ChosenPlayer, Player.ControllerOfIterationEntity,
+            Player.DefendingPlayer, Player.ChosenOpponent, Player.ChosenPlayer, Player.TargetedByLinkedAbility,
+            Player.ControllerOfIterationEntity,
             is Player.ContextPlayer, is Player.BoundVariable -> true
             else -> false
         }

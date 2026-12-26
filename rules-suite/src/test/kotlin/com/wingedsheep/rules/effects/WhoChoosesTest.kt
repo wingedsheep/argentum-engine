@@ -96,6 +96,22 @@ class WhoChoosesTest : RulesTest({
             resolve()
             at.onBattlefield shouldBe false
         }
+        rule("603.3d", "the defender chooses a legal target of the attacker's ability", players = 3) {
+            val walker = thirdPlayer.controls(planeswalker(4))
+            val warded = you.controls(creature(2, 2, Keyword.HEXPROOF))
+            val attacker = you.controls(creature(2, 2) {
+                triggeredAbility {
+                    trigger = Triggers.self.attacks()
+                    val chosen = target(TargetFilter.Creature, chooser = TargetChooser.DefendingPlayer)
+                    effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, chosen)
+                }
+            })
+            attack(attacker, defender = walker)
+            asked() shouldBe thirdPlayer
+            chooseTargets(warded)
+            resolve()
+            warded.stats shouldBe (3 to 3)
+        }
         rule("603.3d", "the player who set it off") {
             val bears = List(2) { you.controls(bear) }
             you.controls(pinger(TargetChooser.TriggeringPlayer, Triggers.anyPlayer.gainsLife()))

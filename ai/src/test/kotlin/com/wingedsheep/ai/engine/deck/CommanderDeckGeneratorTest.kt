@@ -17,8 +17,10 @@ import com.wingedsheep.sdk.core.DeckFormat
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Supertype
+import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.CommanderEligibility
+import com.wingedsheep.sdk.model.CreatureStats
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.model.ScryfallMetadata
 import io.kotest.assertions.throwables.shouldThrow
@@ -135,6 +137,22 @@ class CommanderDeckGeneratorTest : FunSpec({
         val deck = generatorOver(red + daretti).generate(listOf("AAA"), DeckFormat.COMMANDER)!!
 
         deck.commander shouldBe "Daretti, Scrap Savant"
+    }
+
+    test("a legendary Vehicle can lead the deck (CR 903.3)") {
+        val flagship = CardDefinition(
+            name = "Test Flagship",
+            manaCost = ManaCost.parse("{3}{R}"),
+            typeLine = TypeLine.parse("Legendary Artifact — Vehicle"),
+            creatureStats = CreatureStats(4, 4),
+            legalFormats = setOf(DeckFormat.COMMANDER),
+        )
+        val red = (1..120).map { spell("Red $it", "{${it % 6}}{R}") }
+
+        val deck = generatorOver(red + flagship).generate(listOf("AAA"), DeckFormat.COMMANDER)!!
+
+        deck.commander shouldBe "Test Flagship"
+        deck.totalCards shouldBe 100
     }
 
     test("every non-basic name appears once (CR 903.5b)") {

@@ -650,7 +650,11 @@ class TurnManager(
 
     /** True when a member of [playerId]'s (shared-turn) team has a pending "skip your next combat phase". */
     private fun hasNextCombatSkip(state: GameState, playerId: EntityId): Boolean =
-        state.sharedTurnTeam(playerId).any { state.getEntity(it)?.has<SkipNextCombatPhaseComponent>() == true }
+        state.sharedTurnTeam(playerId).any { member ->
+            val entity = state.getEntity(member)
+            entity?.has<SkipNextCombatPhaseComponent>() == true ||
+                (entity?.get<SkippedTurnPartsComponent>()?.nextCombatPhases ?: 0) > 0
+        }
 
     /**
      * Use up one pending [SkipNextCombatPhaseComponent] from [playerId]'s team. A player's skip is
@@ -660,8 +664,17 @@ class TurnManager(
      * teammates would cost the team two phases rather than one; no card does that today.
      */
     private fun consumeNextCombatSkip(state: GameState, playerId: EntityId): GameState {
-        val member = state.sharedTurnTeam(playerId)
-            .firstOrNull { state.getEntity(it)?.has<SkipNextCombatPhaseComponent>() == true } ?: return state
+        val team = state.sharedTurnTeam(playerId)
+        // Spend a skip that expires this turn before one that can wait for a later turn.
+        for (member in team) {
+            val skips = state.getEntity(member)?.get<SkippedTurnPartsComponent>() ?: continue
+            if (skips.nextCombatPhases == 0) continue
+            return state.updateEntity(member) {
+                if (skips.nextCombatPhases == 1 && skips.parts.isEmpty()) it.without<SkippedTurnPartsComponent>()
+                else it.with(skips.copy(nextCombatPhases = skips.nextCombatPhases - 1))
+            }
+        }
+        val member = team.firstOrNull { state.getEntity(it)?.has<SkipNextCombatPhaseComponent>() == true } ?: return state
         val pending = requireNotNull(state.getEntity(member)?.get<SkipNextCombatPhaseComponent>())
         return state.updateEntity(member) {
             if (pending.phases > 1) it.with(SkipNextCombatPhaseComponent(pending.phases - 1))
@@ -906,6 +919,11 @@ class TurnManager(
                 .updateEntity(activePlayer) { it.with(SkippingCombatPhaseComponent) }
         }
 
+        // A skipped draw step (Fatigue's one-shot, Necropotence's standing skip) is proceeded past
+        // here too. A this-turn skip takes the step by itself, so a pending one keeps waiting.
+        val drawStepSkipped = nextStep == Step.DRAW && !skipsTurnPart(state, Step.DRAW, activePlayer) &&
+            drawPhaseManager.skipDrawStep(state, activePlayer)?.also { state = it } != null
+
         // CR 500.11 / 614.10 — to skip a step or phase is to proceed past it as though it didn't
         // exist. That has to happen *here*, before the StepChangedEvent below is built: that event
         // is what `PassPriorityHandler` feeds to `detectPhaseStepTriggers`, so emitting it for a
@@ -913,7 +931,7 @@ class TurnManager(
         // happened, and the withPriority calls in the `when` would open a priority window in it.
         // The marker is turn-scoped (Fatespinner skips *each* instance this turn), so it is not
         // consumed here — end-of-turn cleanup drops it.
-        if (skipsTurnPart(state, nextStep, activePlayer)) {
+        if (drawStepSkipped || skipsTurnPart(state, nextStep, activePlayer)) {
             var skipped = state.copy(
                 step = nextStep,
                 phase = nextStep.phase,
@@ -1724,6 +1742,11 @@ class TurnManager(
                 newState = endCombatResult.newState
                 events.addAll(endCombatResult.events)
             }
+        }
+
+        // An upkeep cut short is still that player's last upkeep.
+        if (newState.step == Step.UPKEEP) {
+            newState = ControlHistory.endUpkeep(newState, newState.sharedTurnTeam(activePlayer))
         }
 
         // CR 724.1d: skip straight to the cleanup step (bypassing the end step and any queued

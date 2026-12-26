@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 980" width="700" height="980">
+  <title>Elephant — */* green creature token</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#0b2727"/><stop offset=".57" stop-color="#76bf98"/><stop offset="1" stop-color="#225555"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".6" y2="1">
+      <stop stop-color="#b98750"/><stop offset=".4" stop-color="#ffe9b4"/><stop offset="1" stop-color="#bf8852"/>
+    </linearGradient>
+    <clipPath id="panel"><rect x="28" y="126" width="644" height="655" rx="20"/></clipPath>
+  </defs>
+  <rect width="700" height="980" rx="43" fill="#0b2727"/>
+  <rect x="18" y="18" width="664" height="944" rx="32" fill="none" stroke="url(#gold)" stroke-width="3"/>
+  <g clip-path="url(#panel)">
+    <rect width="700" height="800" fill="url(#sky)"/>
+    <g fill="#ffd890" opacity=".10">
+    <path d="M350 374l-50 -520h65Z" transform="rotate(0 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(20 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(40 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(60 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(80 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(100 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(120 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(140 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(160 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(180 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(200 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(220 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(240 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(260 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(280 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(300 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(320 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(340 350 374)"/>
+    </g>
+    <circle cx="350" cy="374" r="183" fill="#ffd890" opacity=".85"/>
+    <circle cx="350" cy="374" r="202" fill="none" stroke="#ffd890" stroke-width="3"/>
+    <g fill="#ffd890" opacity=".8">
+    <circle cx="118" cy="355" r="2"/>
+    <circle cx="335" cy="236" r="2"/>
+    <circle cx="335" cy="245" r="3"/>
+    <circle cx="509" cy="708" r="4"/>
+    <circle cx="423" cy="670" r="4"/>
+    <circle cx="351" cy="594" r="1"/>
+    <circle cx="673" cy="418" r="1"/>
+    <circle cx="262" cy="680" r="1"/>
+    <circle cx="610" cy="630" r="2"/>
+    <circle cx="79" cy="542" r="2"/>
+    <circle cx="116" cy="669" r="4"/>
+    <circle cx="225" cy="387" r="2"/>
+    <circle cx="446" cy="329" r="3"/>
+    <circle cx="364" cy="163" r="1"/>
+    <circle cx="446" cy="472" r="3"/>
+    <circle cx="396" cy="362" r="2"/>
+    <circle cx="505" cy="334" r="2"/>
+    <circle cx="252" cy="471" r="2"/>
+    <circle cx="476" cy="369" r="3"/>
+    <circle cx="159" cy="580" r="4"/>
+    <circle cx="625" cy="772" r="1"/>
+    <circle cx="434" cy="235" r="3"/>
+    <circle cx="83" cy="421" r="3"/>
+    <circle cx="347" cy="431" r="2"/>
+    <circle cx="111" cy="769" r="4"/>
+    <circle cx="488" cy="663" r="4"/>
+    <circle cx="96" cy="648" r="3"/>
+    <circle cx="587" cy="518" r="1"/>
+    <circle cx="313" cy="384" r="4"/>
+    <circle cx="598" cy="588" r="4"/>
+    <circle cx="630" cy="333" r="3"/>
+    <circle cx="84" cy="398" r="3"/>
+    <circle cx="454" cy="485" r="3"/>
+    <circle cx="601" cy="158" r="1"/>
+    <circle cx="389" cy="359" r="4"/>
+    <circle cx="361" cy="635" r="3"/>
+    <circle cx="567" cy="570" r="3"/>
+    <circle cx="527" cy="368" r="2"/>
+    <circle cx="214" cy="708" r="2"/>
+    <circle cx="380" cy="611" r="4"/>
+    <circle cx="36" cy="204" r="1"/>
+    <circle cx="635" cy="671" r="3"/>
+    <circle cx="212" cy="646" r="2"/>
+    <circle cx="448" cy="279" r="4"/>
+    <circle cx="227" cy="443" r="2"/>
+    <circle cx="552" cy="183" r="2"/>
+    <circle cx="507" cy="734" r="4"/>
+    <circle cx="654" cy="364" r="4"/>
+    </g>
+    <path fill="#225555" d="M0 538l126 -82 68 60 163 -18 135 51 208 -145V800H0Z"/>
+    <path fill="#0b2727" opacity=".68" d="M0 492l130 91 106 6 197 40 158 -104 109 -23V800H0Z"/>
+    <g fill="#193840">
+      <path d="M193 432Q162 317 72 282L0 222l37 161 92 109Q176 511 193 432Z"/>
+      <path d="M161 436L140 710l103 13 42 -152 119 -17 38 153 96 15 -17 -219Q513 313 353 311Q203 299 161 436Z"/>
+    </g>
+    <path fill="#547778" d="M304 341Q169 207 70 292Q36 341 108 507L234 572 312 456M399 347Q515 188 624 299Q680 394 562 516L455 577 407 440"/>
+    <path fill="#2b4b55" d="M276 357L154 287 89 329 128 458 251 526M437 361L550 283 615 326 556 464 457 523"/>
+    <path fill="#88a49a" d="M232 392Q239 256 353 266Q484 283 478 409L415 506 390 612Q361 725 272 636L254 584 293 561Q319 622 341 564L314 505Z"/>
+    <path fill="#426268" d="M351 275Q466 283 480 407L406 524 380 633 337 657 281 625 269 584Q327 662 360 564L335 483 265 444 345 450Z"/>
+    <path fill="#e4c08a" d="M228 359L351 264 489 362 364 332 345 391 320 333Z"/>
+    <path fill="#fff0c0" d="M270 456Q157 588 94 386Q123 619 289 493ZM426 454Q558 576 619 378Q577 617 410 490Z"/>
+    <path fill="#0b2727" d="M246 396l66 16 -26 14 -25 -7ZM458 396l-66 16 26 14 25 -7Z"/>
+    <path fill="#ffbd56" d="M265 406l32 9 -20 3ZM439 406l-32 9 20 3Z"/>
+    <path fill="#0b2727" d="M0 640l79 79 -27 -94 76 113 80 -4 134 22 157 -42 78 6 75 -147 -18 112 66 -48V800H0Z"/>
+  </g>
+  <g fill="#ffedc7" font-family="Georgia,serif" text-anchor="middle">
+    <text x="350" y="95" font-size="64" letter-spacing="4">Elephant</text>
+    <text x="350" y="838" font-size="36">Token Creature — Elephant</text>
+    <path d="M160 903h100m180 0h100" stroke="url(#gold)" stroke-width="3"/>
+    <text x="350" y="929" font-size="67" font-weight="bold">*/*</text>
+  </g>
+</svg>

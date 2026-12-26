@@ -33,6 +33,44 @@ class ActivationStaticsTest : RulesTest({
     fun engine(cost: String) = artifact { activatedAbility { this.cost = Costs.Mana(cost); effect = gainLife() } }
 
     section("Costs") {
+        fact("a nonmana activation tax requires a land per source, even after a mana reduction") {
+            val rock = you.controls(engine("{1}"))
+            val tax = static(IncreaseActivatedAbilityCost(Group(Filter.Artifact), Amount.Fixed(0),
+                additionalSacrifice = Filter.Land))
+            opponent.controls(tax)
+            opponent.controls(tax)
+            you.controls(static(ReduceActivatedAbilityCost(Group(Filter.Artifact), Amount.Fixed(2))))
+            val first = you.controls(land())
+            illegal { you.activates(rock) { copy(costPayment = costs(sacrificing = listOf(first))) } }
+            val second = you.controls(land())
+            you.activates(rock) { copy(costPayment = costs(sacrificing = listOf(first, second))) }
+            first.inGraveyard shouldBe true
+            second.inGraveyard shouldBe true
+            resolve()
+            you.life shouldBe 21
+        }
+
+        fact("an added land sacrifice is on top of one the ability already asks for") {
+            val rock = you.controls(artifact { activatedAbility { cost = Costs.Sacrifice(Filter.Land); effect = gainLife() } })
+            opponent.controls(static(IncreaseActivatedAbilityCost(Group(Filter.Artifact), Amount.Fixed(0),
+                additionalSacrifice = Filter.Land)))
+            val (first, second) = List(2) { you.controls(land()) }
+            illegal { you.activates(rock) { copy(costPayment = costs(sacrificing = listOf(first))) } }
+            you.activates(rock) { copy(costPayment = costs(sacrificing = listOf(first, second))) }
+            (first.inGraveyard && second.inGraveyard) shouldBe true
+        }
+        fact("a mana ability taxed a land isn't used to pay automatically") {
+            val rock = you.controls(artifact {
+                activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddMana(Color.GREEN) }
+            })
+            opponent.controls(static(IncreaseActivatedAbilityCost(Group(Filter.Artifact), Amount.Fixed(0),
+                additionalSacrifice = Filter.Land)))
+            val land = you.controls(land())
+            you.canCast(you.holds(spell(gainLife(), "{G}"))) shouldBe false
+            you.activates(rock) { copy(costPayment = costs(sacrificing = listOf(land))) }
+            you.pool.green shouldBe 1
+            land.inGraveyard shouldBe true
+        }
         fact("activated abilities cost less, but never less than the floor") {
             val rock = you.controls(engine("{3}"))
             you.controls(static(ReduceActivatedAbilityCost(Group(Filter.Artifact), Amount.Fixed(5), manaFloor = 1)))
@@ -256,6 +294,21 @@ class ActivationStaticsTest : RulesTest({
             resolve()
             val hidden = opponent.exile.single()
             listOf(you.sees(hidden), opponent.sees(hidden)) shouldBe listOf(true, false)
+        }
+        rule("406.3", "may be looked at by who was allowed to, whoever has this by then") {
+            val box = you.controls(artifact { activatedAbility {
+                cost = Costs.Free
+                effect = Effects.Pipeline {
+                    move(gather(CardSource.TopOfLibrary(Amount.Fixed(1), Player.EachOpponent)), CardDestination.ToZone(Zone.EXILE),
+                        faceDown = FaceDownMode.HIDDEN, linkToSource = true, lookableInExile = true)
+                }
+            } })
+            you.activates(box)
+            resolve()
+            opponent.does(box) { Effects.GainControl(it) }
+            box.controller shouldBe opponent
+            val hidden = opponent.exile.single()
+            (you.sees(hidden) to opponent.sees(hidden)) shouldBe (true to false)
         }
         rule("406.3", "your own hand, face down for the opponent's turn and back for yours") {
             you.controls(artifact {

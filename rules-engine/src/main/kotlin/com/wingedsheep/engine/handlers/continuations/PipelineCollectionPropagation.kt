@@ -36,7 +36,8 @@ import com.wingedsheep.sdk.model.EntityId
  *   `effectContext`) so the AFTER_BODY resumer can feed them to the condition as bodyOutputs while
  *   the next iteration still re-gathers fresh. Mirrors the synchronous path in RepeatWhileExecutor.
  *
- * Unknown frame types are left untouched (they don't read pipeline storage).
+ * A frame that only closes a scope (mana sources, a token-creation event) lets the values through to
+ * the one beneath it. Unknown frame types are left untouched (they don't read pipeline storage).
  *
  * [numbers] and [chosenValues] ride the same seam as [collections], because a pipeline step stores
  * all three the same way and a consumer beneath reads them the same way. Dropping them here is not
@@ -86,6 +87,7 @@ fun exposeOutputsToNextFrame(state: GameState, outputs: PipelineOutputs): GameSt
     fun EffectContext.withMergedCollections(): EffectContext = mergeOutputs(outputs, dedupSnapshots = true)
 
     return when (val next = state.peekContinuation()) {
+        is com.wingedsheep.engine.core.AdditionalTokensContinuation,
         is com.wingedsheep.engine.core.ManaAbilitySourcesContinuation,
         is com.wingedsheep.engine.core.ManaSpendingObligationsContinuation -> {
             val (_, popped) = state.popContinuation()

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 840" width="600" height="840">
+  <title>Monkey · Green token creature · 2/2</title>
+  <defs>
+    <linearGradient id="forest" x1="0" y1="0" x2=".3" y2="1">
+      <stop stop-color="#ffd17c"/><stop offset=".38" stop-color="#7cbb84"/><stop offset="1" stop-color="#0c443e"/>
+    </linearGradient>
+    <radialGradient id="fur" cx=".52" cy=".26" r=".73">
+      <stop stop-color="#d37239"/><stop offset=".76" stop-color="#733321"/><stop offset="1" stop-color="#431f22"/>
+    </radialGradient>
+    <path id="leaf" d="M0 0Q-75-61-12-147Q46-72 0 0" />
+    <g id="frond" fill="#123f32">
+      <use href="#leaf"/><use href="#leaf" transform="rotate(49)"/><use href="#leaf" transform="rotate(96)"/>
+      <use href="#leaf" transform="rotate(-62)"/><use href="#leaf" transform="rotate(142)"/>
+    </g>
+    <clipPath id="art"><rect x="32" y="97" width="536" height="621" rx="18"/></clipPath>
+  </defs>
+  <rect width="600" height="840" rx="36" fill="#101816"/>
+  <rect x="19" y="19" width="562" height="802" rx="26" fill="#19614a" stroke="#9fb46a" stroke-width="4"/>
+  <g clip-path="url(#art)">
+    <rect width="600" height="760" fill="url(#forest)"/>
+    <circle cx="328" cy="275" r="158" fill="#fff4b3" opacity=".78"/>
+    <g opacity=".28"><use href="#frond" x="163" y="306"/><use href="#frond" x="453" y="449"/>
+      <path d="M148 780L150 266M475 795L442 440" stroke="#173726" stroke-width="14"/></g>
+    <path d="M-22 268Q319 126 650 148M540 98Q478 180 520 328T477 610" stroke="#322e23" fill="none" stroke-width="27"/>
+    <use href="#frond" x="90" y="126"/><use href="#frond" x="563" y="143"/>
+    <path d="M251 539C86 532 52 380 121 359C184 339 184 418 143 417" fill="none" stroke="#713224" stroke-width="26" stroke-linecap="round"/>
+    <g stroke="#4f2620" stroke-linecap="round" fill="none">
+      <path d="M291 405Q201 356 211 187M343 417Q468 338 426 161" stroke-width="47"/>
+      <path d="M263 523L168 571L216 647M301 545L386 558L441 505" stroke-width="49"/>
+      <path d="M286 396Q205 349 212 188M341 411Q457 343 424 160M258 522L171 570M301 544L382 556" stroke="#934129" stroke-width="29"/>
+      <path d="M190 193L184 164M210 189L201 159M228 184L219 155M412 158L409 128M432 154L429 125M450 150L446 124M213 643L254 634M441 510L459 529" stroke="#b65c32" stroke-width="16"/>
+    </g>
+    <ellipse cx="297" cy="469" rx="84" ry="113" transform="rotate(21 297 469)" fill="url(#fur)"/>
+    <ellipse cx="309" cy="478" rx="53" ry="77" transform="rotate(21 309 478)" fill="#f1ab5a"/>
+    <g transform="translate(316 333) rotate(12)">
+      <g fill="#d67749" stroke="#612724" stroke-width="13"><circle cx="-87" cy="7" r="30"/><circle cx="87" cy="7" r="30"/></g>
+      <path fill="url(#fur)" d="M-94 21Q-107-39-43-77L-55-102L-7-87L12-116L38-78Q108-44 91 22Q64 97 0 95Q-80 91-94 21"/>
+      <path fill="#ffbc75" d="M0-26C-58-88-93-10-56 21C-96 90 88 106 63 25C92-26 43-74 0-26"/>
+      <g fill="#261c20"><ellipse cx="-31" cy="-1" rx="11" ry="15"/><ellipse cx="32" cy="-3" rx="11" ry="15"/>
+        <ellipse cx="2" cy="22" rx="13" ry="8"/><path d="M-31 36Q1 53 43 32Q11 88-31 36"/></g>
+      <g fill="white"><circle cx="-34" cy="-6" r="4"/><circle cx="29" cy="-8" r="4"/></g>
+    </g>
+    <use href="#frond" x="142" y="729"/><use href="#frond" x="511" y="666"/><use href="#frond" x="302" y="804"/>
+  </g>
+  <g fill="#ecedcd" stroke="#102d25" stroke-width="4">
+    <rect x="31" y="32" width="538" height="58" rx="14"/><rect x="31" y="727" width="538" height="67" rx="14"/>
+    <rect x="439" y="751" width="126" height="61" rx="15"/>
+  </g>
+  <g font-family="Georgia,serif" font-weight="bold" fill="#132b24">
+    <text x="52" y="75" font-size="42">Monkey</text><text x="48" y="772" font-size="29">Token Creature — Monkey</text>
+    <text x="502" y="796" text-anchor="middle" font-size="43">2/2</text>
+  </g>
+</svg>

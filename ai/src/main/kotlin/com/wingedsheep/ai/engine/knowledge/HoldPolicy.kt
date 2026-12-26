@@ -246,6 +246,9 @@ class HoldPolicy(
             .takeIf { it !is TimingVerdict.Neutral }
             ?.let { return it }
 
+        // The ability of a spell already on the stack: the card's own window is behind it.
+        if (activation != null && activation.sourceId in state.stack) return TimingVerdict.Neutral
+
         // A modal cast is read off the modes it chose, not the union the card carries in hand.
         val intent = (if (cast != null) intents.forCast(cardName, cast) else intents.forName(cardName))
             ?: return TimingVerdict.Neutral

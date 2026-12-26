@@ -48,6 +48,7 @@ class SacrificeAndPayContinuationResumer(
         resumer(PayOrSufferMillOrderContinuation::class, ::resumePayOrSufferMillOrder),
         resumer(PayOrSufferChoiceContinuation::class, ::resumePayOrSufferChoice),
         resumer(AnyPlayerMayPayContinuation::class, ::resumeAnyPlayerMayPay),
+        resumer(UntapTypeContinuation::class, ::resumeUntapType),
         resumer(UntapChoiceContinuation::class, ::resumeUntapChoice),
         resumer(UntapStepSkipChoiceContinuation::class, ::resumeUntapStepSkipChoice)
     )
@@ -236,9 +237,12 @@ class SacrificeAndPayContinuationResumer(
             // executePayOrSufferConsequence), not the player who declined the costs.
             val context = EffectContext(
                 resolvingTriggeredAbility = continuation.resolvingTriggeredAbility,
+                xValue = continuation.xValue,
+                chosenColor = continuation.chosenColor,
                 sourceId = continuation.sourceId,
             objectReferences = continuation.objectReferences,
                 controllerId = continuation.abilityControllerId ?: continuation.playerId,
+                effectControllerId = continuation.effectControllerId,
                 targets = continuation.targets,
                 pipeline = PipelineState(
                     namedTargets = continuation.namedTargets,
@@ -266,9 +270,12 @@ class SacrificeAndPayContinuationResumer(
         )
         val context = EffectContext(
             resolvingTriggeredAbility = continuation.resolvingTriggeredAbility,
+            xValue = continuation.xValue,
+            chosenColor = continuation.chosenColor,
             sourceId = continuation.sourceId,
             objectReferences = continuation.objectReferences,
             controllerId = continuation.abilityControllerId ?: continuation.playerId,
+            effectControllerId = continuation.effectControllerId,
             targets = continuation.targets,
             pipeline = PipelineState(
                 namedTargets = continuation.namedTargets,
@@ -321,7 +328,7 @@ class SacrificeAndPayContinuationResumer(
     ): ExecutionResult {
         val result = com.wingedsheep.engine.handlers.effects.EffectDiscardDestinations.payUnlessDiscard(
             services.effectExecutorRegistry, state, continuation.playerId, cards,
-            demandedBy = continuation.abilityControllerId, sourceId = continuation.sourceId,
+            demandedBy = continuation.effectControllerId ?: continuation.abilityControllerId, sourceId = continuation.sourceId,
             origin = com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter
                 .startedBy(SacrificeAndPayContinuationResumer::class, continuation.programOrigin),
         ).toExecutionResult()
@@ -854,7 +861,10 @@ class SacrificeAndPayContinuationResumer(
             sourceId = sourceId,
             objectReferences = continuation.objectReferences,
             controllerId = continuation.abilityControllerId ?: continuation.playerId,
+            effectControllerId = continuation.effectControllerId,
             targets = continuation.targets,
+            xValue = continuation.xValue,
+            chosenColor = continuation.chosenColor,
             pipeline = PipelineState(
                 namedTargets = continuation.namedTargets,
                 // Carried across the pause so a collection-reading suffer effect still resolves —
@@ -1129,6 +1139,12 @@ class SacrificeAndPayContinuationResumer(
     fun resumeUntapStepSkipChoice(state: GameState, continuation: UntapStepSkipChoiceContinuation,
         response: DecisionResponse, checkForMore: CheckForMore): ExecutionResult {
         val result = services.turnManager.beginningPhaseManager.resumeUntapStepSkipChoice(state, continuation, response)
+        return if (result.outcome is Outcome.Done) checkForMore(result.state, result.events) else result
+    }
+
+    private fun resumeUntapType(state: GameState, continuation: UntapTypeContinuation,
+        response: DecisionResponse, checkForMore: CheckForMore): ExecutionResult {
+        val result = services.turnManager.beginningPhaseManager.resumeUntapType(state, continuation, response)
         return if (result.outcome is Outcome.Done) checkForMore(result.state, result.events) else result
     }
 

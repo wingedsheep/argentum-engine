@@ -33,7 +33,7 @@ val VitalizingWind = card("Vitalizing Wind") {
         rarity = Rarity.RARE
         collectorNumber = "133"
         artist = "Jeff Easley"
-        flavorText = "\"The fifth wind of ascension is Exalter, fulfilling Keld's destiny.\"\n—Keld Triumphant"
+        flavorText = "\"The fifth wind of ascension is Exalter, fulfilling Keld's destiny.\"\n—*Keld Triumphant*"
         imageUri = "https://cards.scryfall.io/normal/front/0/f/0fbd7c20-d527-4d97-9630-896d5e7bf1de.jpg"
     }
 }

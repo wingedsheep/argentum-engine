@@ -12,6 +12,7 @@ import com.wingedsheep.sdk.scripting.events.DamageType
 import com.wingedsheep.sdk.scripting.predicates.BlockDirection
 import com.wingedsheep.sdk.scripting.predicates.BlockHistoryWindow
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
+import com.wingedsheep.sdk.scripting.predicates.CombatDeed
 import com.wingedsheep.sdk.scripting.predicates.ControlMark
 import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
@@ -702,8 +703,10 @@ interface ObjectFilterBuilder<out Self> {
         withStatePredicate(StatePredicate.IsAttackingYouOrYourPlaneswalkers)
 
     /** Scope an attacker to the defending side of a referenced player or permanent. */
-    fun attackingDefenderOf(reference: com.wingedsheep.sdk.scripting.targets.EffectTarget.SingleEntity) =
-        withStatePredicate(StatePredicate.IsAttackingDefenderOf(reference))
+    fun attackingDefenderOf(
+        reference: com.wingedsheep.sdk.scripting.targets.EffectTarget.SingleEntity,
+        includeTeammates: Boolean = true
+    ) = withStatePredicate(StatePredicate.IsAttackingDefenderOf(reference, includeTeammates))
 
     /** "attacking [player]" — that player themself, not their planeswalkers or battles. */
     fun attackingPlayer(player: com.wingedsheep.sdk.scripting.targets.EffectTarget, orTheirPermanents: Boolean = false) =
@@ -773,6 +776,10 @@ interface ObjectFilterBuilder<out Self> {
      * sibling of [attackedThisTurn]. False on the turn it actually attacked, true on the next one.
      */
     fun attackedLastTurn() = withStatePredicate(StatePredicate.AttackedLastTurn)
+
+    /** Did any of [deeds] since your last upkeep: `didSinceYourLastUpkeep(ATTACKED, BLOCKED)`. */
+    fun didSinceYourLastUpkeep(vararg deeds: CombatDeed) =
+        withStatePredicate(StatePredicate.CombatSinceYourLastUpkeep(deeds.toSet()))
 
     /** Was declared as a blocker at least once this turn (CR 509.1). */
     fun blockedThisTurn() = withStatePredicate(StatePredicate.BlockedThisTurn)

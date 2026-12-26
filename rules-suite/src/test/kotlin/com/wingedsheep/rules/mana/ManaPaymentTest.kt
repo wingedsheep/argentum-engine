@@ -54,6 +54,36 @@ class ManaPaymentTest : RulesTest({
     fun mountain() = land("Basic Land — Mountain", name = "Peak")
     fun forest() = land("Basic Land — Forest", name = "Grove")
 
+    section("Mana from another player's permanent") {
+        rule("605.3a", "an ability any player may activate is worth asking about, and can pay") {
+            val cache = opponent.controls(artifact {
+                activatedAbility {
+                    this.cost = Costs.RemoveCounterFromSelf(CounterType.CHARGE)
+                    manaAbility = true
+                    effect = Effects.AddColorlessMana(1)
+                    restrictions = listOf(ActivationRestriction.AnyPlayerMay)
+                }
+                activatedAbility { this.cost = Costs.SacrificeSelf; manaAbility = true; effect = Effects.AddColorlessMana(3) }
+            }).withCounters(CounterType.CHARGE, 1)
+            fun tax(amount: String): Obj {
+                val spell = you.casts(spell(gainLife(5)))
+                opponent.casts(targeting(TargetFilter.SpellOnStack) { Effects.CounterUnlessPays(amount) }, spell)
+                resolveTop()
+                return spell
+            }
+            tax("{2}")
+            decision shouldBe null
+            you.life shouldBe 20
+            tax("{1}")
+            if (decision is YesNoDecision) yes()
+            you.activates(cache)
+            pay()
+            resolve()
+            you.life shouldBe 25
+            cache.counters(CounterType.CHARGE) shouldBe 0
+        }
+    }
+
     section("Extra mana from a land can pay an attack tax") {
         for (method in listOf("manual", "automatic")) fact("$method payment counts both units") {
             opponent.controls(static(AttackTax(DynamicAmounts.fixed(2))))

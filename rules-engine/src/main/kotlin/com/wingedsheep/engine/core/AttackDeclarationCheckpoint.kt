@@ -64,6 +64,7 @@ data class DeclarationComponentChange(
 internal fun GameState.attackDeclarationCheckpoint(): AttackDeclarationCheckpoint? =
     continuationStack.asReversed().filterIsInstance<Suspension>().firstNotNullOfOrNull { frame ->
         when (val answer = frame.answer) {
+            is CombatTapSelectionContinuation -> answer.rollback
             is AttackEnlistSelectionContinuation -> answer.rollback
             is AttackTaxManaSelectionContinuation -> answer.rollback
             else -> null

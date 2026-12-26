@@ -33,7 +33,7 @@ import com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ExiledFromZoneComponent
-import com.wingedsheep.engine.state.components.stack.captureCardInHandSnapshots
+import com.wingedsheep.engine.state.components.stack.captureCardSnapshots
 import com.wingedsheep.engine.state.components.stack.captureEntitySnapshots
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Zone
@@ -504,6 +504,7 @@ internal object ExileFromCostKind : SpellCostKind<CostAtom.ExileFrom> {
                 ledger.state = transition.state
                 ledger.events.addAll(transition.events)
             }
+            ledger.putIntoGraveyardAsCostSnapshots.addAll(captureCardSnapshots(ledger.state, exiledCards))
             return null
         }
         ledger.exiledAsCostCards.addAll(exiledCards)
@@ -1119,6 +1120,7 @@ internal object RevealFromHandCostKind : SpellCostKind<CostAtom.RevealFromHand> 
 
     // The spell itself is on its way to the stack, so it is excluded from its own candidate pool.
     override fun enumerate(env: SpellCostEnumeration, cost: CostAtom.RevealFromHand, offer: SpellCostOffer): Boolean {
+        if (cost.entireHand) return true
         if (cost.sharedColor) return false
         val validReveals = candidates(env, cost)
         offer.revealTargets = validReveals
@@ -1171,10 +1173,15 @@ internal object RevealFromHandCostKind : SpellCostKind<CostAtom.RevealFromHand> 
     // stay in hand and are still castable later. Each card's in-hand characteristics are captured
     // too, for "the revealed card's power" (`EffectTarget.RevealedAsCost`): its ruling reads the
     // power the card last had in hand if it has left by resolution.
+    override fun paysUnprompted(cost: CostAtom.RevealFromHand) = cost.entireHand
+
     override fun pay(ledger: SpellCostLedger, cost: CostAtom.RevealFromHand): String? {
-        val revealed = ledger.payment.revealedCards
+        // As with DiscardHand, the physical move to the stack happens after payment.
+        val revealed = if (cost.entireHand) {
+            ledger.state.getZone(ZoneKey(ledger.playerId, Zone.HAND)) - ledger.action.cardId
+        } else ledger.payment.revealedCards
         if (revealed.isNotEmpty()) {
-            ledger.revealedAsCostSnapshots.addAll(captureCardInHandSnapshots(ledger.state, revealed))
+            ledger.revealedAsCostSnapshots.addAll(captureCardSnapshots(ledger.state, revealed))
             ledger.events.add(
                 CardsRevealedEvent(
                     revealingPlayerId = ledger.playerId,

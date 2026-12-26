@@ -16,6 +16,8 @@ import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.conditions.TriggeringEntityWas
 import com.wingedsheep.sdk.scripting.effects.SkipDuration
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
+import com.wingedsheep.sdk.scripting.predicates.CombatDeed
+import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.values.CardNumericProperty
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
@@ -115,6 +117,11 @@ internal object RetiredSdkTypeLift {
         "MoveAllLastKnownCounters" to renamed("PutSameCounters"),
         "PlayerAttackedPlayerThisTurn" to renamed("PlayerAttackedPlayer"),
         "SourceAttackedPlayerThisTurn" to renamed("SourceAttackedPlayer"),
+        // Gained its deeds axis.
+        "BlockedOrWasBlockedSinceLastUpkeep" to { _ ->
+            encode(StatePredicate.serializer(),
+                StatePredicate.CombatSinceYourLastUpkeep(setOf(CombatDeed.BLOCKED, CombatDeed.WAS_BLOCKED)))
+        },
         // Condition — the life comparisons and the last-known type checks
         "AnOpponentLifeAtMost" to { old -> condition(Conditions.AnOpponentLifeAtMost(old.int("threshold"))) },
         "EachPlayerLifeAtMost" to { old -> condition(Conditions.EachPlayerLifeAtMost(old.int("threshold"))) },
@@ -193,6 +200,19 @@ internal object RetiredSdkTypeLift {
                             ?: encode(Player.serializer(), Player.EachOpponent)
                         ),
                 )
+            )
+        },
+        // ReplacementEffect — "plus an additional Treasure token" (Jolene, the Plunder Queen, its only
+        // card), now the replacement every other additional token uses.
+        "ModifyTokenCount" to { old ->
+            JsonObject(
+                buildMap {
+                    put("type", JsonPrimitive("CreateAdditionalToken"))
+                    put("additionalTokenType", JsonPrimitive("Treasure"))
+                    put("additionalTokenCount", old.getValue("modifier"))
+                    put("inheritTapped", JsonPrimitive(true))
+                    old["appliesTo"]?.let { put("appliesTo", it) }
+                }
             )
         },
         // StaticAbility — the toughness-only base setter, now the null-power half of the fixed one

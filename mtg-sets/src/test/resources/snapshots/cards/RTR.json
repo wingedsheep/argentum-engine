@@ -944,7 +944,8 @@
                     "recipient": {
                         "type": "RecipientPlayer",
                         "player": "You"
-                    }
+                    },
+                    "sourceFilter": {}
                 },
                 "binding": "ANY",
                 "effect": {

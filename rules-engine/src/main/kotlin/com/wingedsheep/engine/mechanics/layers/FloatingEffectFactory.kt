@@ -103,7 +103,13 @@ fun GameState.createFloatingEffect(
         else -> null
     }
     val referredIds = if (damageSourceId == null) affectedEntities else affectedEntities + damageSourceId
-    val referencedObjects = referredIds.mapNotNull(::objectRef)
+    val referencedObjects = referredIds.mapNotNull { referred ->
+        // Damage from an ability already on the stack can still be prevented after its
+        // source leaves. Keep that source's original identity through a blink.
+        if (referred == damageSourceId && referred == context.sourceId) {
+            context.objectReferences.source ?: objectRef(referred)
+        } else objectRef(referred)
+    }
     return ActiveFloatingEffect(
         id = id,
         effect = FloatingEffectData(

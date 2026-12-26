@@ -10,10 +10,11 @@ import com.wingedsheep.sdk.scripting.PartnerKind
  * Determines whether a card — or a pair of cards — is a legal commander designation under CR 903.3
  * (Commander) and the analogous Brawl/Standard Brawl rules.
  *
- * Default rule: a commander must be a legendary creature. The override clauses allow specific
- * non-creature cards (planeswalkers, the occasional artifact) to be commanders when their
- * oracle text says so explicitly — e.g. Daretti, Scrap Savant: "Daretti, Scrap Savant can be
- * your commander." (CR 903.3a).
+ * Default rule: a commander must be a legendary creature, a legendary Vehicle, or a legendary
+ * Spacecraft with a power/toughness box (Hearthhull, the Worldseed; not The Eternity Elevator). The
+ * override clauses allow specific other cards (planeswalkers) to be commanders when their oracle
+ * text says so explicitly — e.g. Daretti, Scrap Savant: "Daretti, Scrap Savant can be your
+ * commander." (CR 903.3a).
  *
  * **Two commanders.** The partner abilities (CR 702.124 — partner, partner—[text], partner with
  * [name], choose a Background, Doctor's companion) let a deck designate two commanders. They are
@@ -35,13 +36,19 @@ object CommanderEligibility {
 
     /** True if [card] satisfies the eligibility rule for a single (non-partnered) commander. */
     fun isLegalCommander(card: CardDefinition): Boolean {
-        if (Supertype.LEGENDARY in card.typeLine.supertypes && card.typeLine.isCreature) return true
+        if (Supertype.LEGENDARY in card.typeLine.supertypes && leadsWhenLegendary(card)) return true
         // Explicit override clause — covers planeswalker commanders (Daretti, Freyalise, etc.)
         // and oddities like Faceless One. The clause is matched case-insensitively against the
         // card's own oracle text; we don't require it to name the card by string match because
         // some printings phrase it as "This card can be your commander."
         return CAN_BE_COMMANDER.containsMatchIn(card.oracleText)
     }
+
+    /** The kinds of card CR 903.3 lets lead a deck, given that [card] is legendary. */
+    private fun leadsWhenLegendary(card: CardDefinition): Boolean =
+        card.typeLine.isCreature ||
+            card.typeLine.isVehicle ||
+            (card.typeLine.hasSubtype(Subtype.SPACECRAFT) && card.creatureStats != null)
 
     /**
      * How [card] loosens the color identity rule for its deck, as the deck builders are told it:
@@ -99,7 +106,7 @@ object CommanderEligibility {
                 "commander with \"Choose a Background\", which ${other.name} doesn't have"
         }
         listOf(first, second).firstOrNull { !isLegalCommander(it) }?.let { card ->
-            return "${card.name} is not a legal commander (must be a legendary creature or say it can be your commander)"
+            return "${card.name} is not a legal commander (must be a legendary creature, Vehicle or Spacecraft with power and toughness, or say it can be your commander)"
         }
         // The Doctor half of a Doctor's companion pair needs no partner ability of its own.
         if (isDoctorPair(first, second) || isDoctorPair(second, first)) return null

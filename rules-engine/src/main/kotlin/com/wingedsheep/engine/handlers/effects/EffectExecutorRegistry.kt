@@ -193,7 +193,11 @@ class EffectExecutorRegistry(
             com.wingedsheep.engine.mechanics.GraveyardText.refresh(result.state, cardRegistry)
         } else result.state
         val finished = result.copy(state = com.wingedsheep.engine.handlers.continuations.propagateObjectReferences(afterMoves, references))
-        val recorded = finished.copy(state = com.wingedsheep.engine.core.ControlHistory.record(finished.state, finished.events))
+        val recorded = finished.copy(
+            state = com.wingedsheep.engine.core.ControlHistory.record(finished.state, finished.events),
+            events = com.wingedsheep.engine.event.ConditionalSelfGrants.freeze(
+                finished.events, finished.state, cardRegistry, predicateEvaluator.conditions),
+        )
         val completed = runReplacementRiders(recorded, context).let { done ->
             // An instruction is one event for "the next time …" replacement grants: one it spent
             // has done its job once the instruction is over (see ActiveReplacements.purgeSpent).

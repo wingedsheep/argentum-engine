@@ -2,7 +2,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
 import { useGameStore } from '@/store/gameStore.ts'
 import { useResponsive } from '@/hooks/useResponsive.ts'
-import { entityId, ZoneType, type ClientCard, type ClientGameState } from '@/types'
+import { entityId, ZoneType, type ClientCard, type ClientGameState, type LegalActionInfo } from '@/types'
+import { TARGET_GLOW } from '@/styles/targetingColors.ts'
 import { ResponsiveContext } from './shared'
 import { StackDisplay } from './StackZone'
 
@@ -36,12 +37,12 @@ function Harness() {
 // Server rendering reads zustand's *initial* snapshot, not the live one, so the board is staged
 // there and put back afterwards.
 const initial = useGameStore.getInitialState()
-const initialGameState = initial.gameState
-function stage(gameState: ClientGameState) {
-  Object.assign(initial, { gameState })
+const { gameState: initialGameState, legalActions: initialLegalActions } = initial
+function stage(gameState: ClientGameState, legalActions: readonly LegalActionInfo[] = []) {
+  Object.assign(initial, { gameState, legalActions })
 }
 afterEach(() => {
-  Object.assign(initial, { gameState: initialGameState })
+  Object.assign(initial, { gameState: initialGameState, legalActions: initialLegalActions, targetingState: null })
 })
 
 describe('stack ability text', () => {
@@ -55,6 +56,7 @@ describe('stack ability text', () => {
       keywords: [],
       oracleText: SPEED_TRIGGER,
       controllerId: entityId('p1'),
+      counters: {},
     } as unknown as ClientCard
     stage(stackWith(trigger))
 
@@ -64,5 +66,51 @@ describe('stack ability text', () => {
     // The full text is also on hover.
     expect(html).toContain(`title="${SPEED_TRIGGER}"`)
     expect(html).toContain('only once each turn.')
+  })
+})
+
+describe('a spell with an ability of its own', () => {
+  const storm = {
+    id: entityId('storm'),
+    name: 'Lightning Storm',
+    typeLine: 'Instant',
+    cardTypes: ['Instant'],
+    subtypes: [],
+    keywords: [],
+    oracleText: '',
+    controllerId: entityId('p2'),
+    counters: { CHARGE: 4 },
+  } as unknown as ClientCard
+  const activate = {
+    actionType: 'ActivateAbility',
+    description: 'Discard a land card: Put two charge counters on Lightning Storm.',
+    action: { type: 'ActivateAbility', playerId: 'p1', sourceId: 'storm', abilityId: 'a' },
+    sourceZone: 'STACK',
+  } as unknown as LegalActionInfo
+
+  it('shows its counters', () => {
+    stage(stackWith(storm))
+    expect(renderToStaticMarkup(<Harness />)).toContain('title="Charge counters: 4"')
+  })
+
+  it('keeps its counters in the visible top strip when an ability covers it', () => {
+    const ability = { ...storm, id: entityId('ability'), name: 'Lightning Storm ability', counters: {} } as ClientCard
+    const state = stackWith(storm)
+    stage({
+      ...state,
+      cards: { ...state.cards, [ability.id]: ability },
+      zones: state.zones.map((zone) => ({ ...zone, cardIds: [storm.id, ability.id], size: 2 })),
+    })
+    const html = renderToStaticMarkup(<Harness />)
+    expect(html).toContain('margin-left:auto"><div style="display:flex;gap:3px;pointer-events:auto"><div title="Charge counters: 4"')
+  })
+
+  it('glows only while the server offers the ability, and not while a target is being chosen', () => {
+    stage(stackWith(storm))
+    expect(renderToStaticMarkup(<Harness />)).not.toContain(TARGET_GLOW)
+    stage(stackWith(storm), [activate])
+    expect(renderToStaticMarkup(<Harness />)).toContain(TARGET_GLOW)
+    Object.assign(initial, { targetingState: { validTargets: [], selectedTargets: [] } })
+    expect(renderToStaticMarkup(<Harness />)).not.toContain(TARGET_GLOW)
   })
 })

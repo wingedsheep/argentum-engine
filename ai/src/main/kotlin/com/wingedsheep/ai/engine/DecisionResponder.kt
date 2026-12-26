@@ -20,7 +20,7 @@ import com.wingedsheep.ai.engine.knowledge.IntentCatalog
 import com.wingedsheep.ai.engine.knowledge.TargetPolarity
 import com.wingedsheep.ai.engine.knowledge.TargetPolarityAnalyzer
 import com.wingedsheep.ai.engine.rollout.FastDecisionResponder
-import com.wingedsheep.engine.mechanics.AbsorbInstances
+import com.wingedsheep.engine.core.CastWhileSearchingContinuation
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.mechanics.cost.isFreeManaPayment
 import com.wingedsheep.engine.handlers.effects.composite.asConditional
@@ -29,6 +29,7 @@ import com.wingedsheep.engine.mechanics.layers.SerializableModification
 import com.wingedsheep.engine.mechanics.targeting.NumericTargetEquality
 import com.wingedsheep.sdk.scripting.values.CardNumericProperty
 import com.wingedsheep.engine.handlers.effects.player.VoteExecutor
+import com.wingedsheep.engine.handlers.effects.stack.ContestedRetargetLogic
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
@@ -53,8 +54,19 @@ import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.costs.PayCost
 import com.wingedsheep.sdk.scripting.effects.BecomeBlockingEffect
+import com.wingedsheep.sdk.scripting.effects.CardDestination
+import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
+import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
+import com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect
 import com.wingedsheep.sdk.scripting.effects.SecretChoice
+import com.wingedsheep.sdk.scripting.effects.SelectFromCollectionEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.serialization.CardSerialization
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.random.Random
 
 /**
@@ -318,12 +330,23 @@ class DecisionResponder(
             }
         if (decision.targetRequirements.size == 1) {
             val req = decision.targetRequirements.first()
-            val shieldPool = if (targetPolarityFromEffect) TargetSelection.dividedPreventionPool(state, decision) else null
+            val shieldPool = if (targetPolarityFromEffect) TargetSelection.dividedPreventionPool(state, decision, intents) else null
             if (shieldPool != null) {
                 val shielded = PreventionDivision.targets(
                     state, decision.legalTargets[req.index].orEmpty(), playerId, shieldPool, req.maxTargets,
                 ) { creatureKillValue(state, it) }
                 if (shielded.size >= req.minTargets) return TargetsResponse(decision.id, mapOf(req.index to shielded))
+            }
+            val damagePool = if (targetPolarityFromEffect) TargetSelection.dividedDamagePool(state, decision, intents) else null
+            if (damagePool != null && req.exclusiveGroups == null && req.distinctCategories == null &&
+                req.selectionGroups == null && req.totalCap == null
+            ) {
+                val killed = DamageDivision.targets(
+                    state, decision.legalTargets[req.index].orEmpty(), playerId, decision.context.sourceId, damagePool, req.maxTargets,
+                ) { creatureKillValue(state, it) }
+                if (killed.isNotEmpty() && killed.size >= req.minTargets) {
+                    return TargetsResponse(decision.id, mapOf(req.index to killed))
+                }
             }
             if (req.exclusiveGroups != null || req.distinctCategories != null) {
                 val picks = constrainedTargetSelection(decision.legalTargetsFor(req.index, emptyMap()), req.minTargets, req.maxTargets,
@@ -332,17 +355,9 @@ class DecisionResponder(
             }
             val equalityGroups = req.selectionGroups
             if (equalityGroups != null) {
-                val answers = equalityGroups.flatMap { group ->
-                    val ranked = group.sortedByDescending { targetHeuristic(state, it, playerId) }
-                    val minimum = maxOf(1, req.minTargets)
-                    val maximum = if (fillUpToMaxTargets) minOf(req.maxTargets, ranked.size) else minOf(minimum, ranked.size)
-                    (minimum..maximum).map { ranked.take(it) }
-                }.toMutableList()
-                if (req.minTargets == 0) answers.add(emptyList())
-                val best = answers.maxByOrNull { picks ->
-                    evaluateResult(state, simulator.simulateDecision(state,
-                        TargetsResponse(decision.id, mapOf(req.index to picks))), playerId)
-                } ?: emptyList()
+                val best = groupedTargets(state, playerId, req, equalityGroups, polarities[req.index], heuristicFor(req)) {
+                    TargetsResponse(decision.id, mapOf(req.index to it))
+                }
                 return TargetsResponse(decision.id, mapOf(req.index to best))
             }
             val legal = decision.legalTargets[req.index]
@@ -447,15 +462,9 @@ class DecisionResponder(
                 constrainedTargetSelection(targets, req.minTargets, req.maxTargets, req.selectionGroups,
                     req.exclusiveGroups, heuristic, req.distinctCategories)
             } else if (groups != null) {
-                val answers = groups.flatMap { group ->
-                    val ranked = group.filter { it in targets }.sortedByDescending { targetHeuristic(state, it, playerId) }
-                    val minimum = maxOf(1, req.minTargets)
-                    val maximum = if (fillUpToMaxTargets) minOf(req.maxTargets, ranked.size) else minOf(minimum, ranked.size)
-                    (minimum..maximum).map { ranked.take(it) }
-                }.toMutableList()
-                if (req.minTargets == 0) answers.add(emptyList())
-                answers.maxByOrNull { picks -> evaluateResult(state,
-                    simulator.simulateDecision(state, probe(req.index, picks)), playerId) } ?: emptyList()
+                groupedTargets(
+                    state, playerId, req, groups.map { group -> group.filter { it in targets } }, polarities[req.index], heuristic,
+                ) { probe(req.index, it) }
             } else if (targets.isEmpty()) {
                 emptyList()
             } else {
@@ -497,6 +506,40 @@ class DecisionResponder(
             selected = decision.repairSlotsAfter(req.index, selected + (req.index to answer))
         }
         return TargetsResponse(decision.id, selected)
+    }
+
+    /**
+     * The targets of a slot whose picks must share a trait — "up to two target cards from a single
+     * graveyard" (Gravegouger): the best answer inside any one of [groups]. The board evaluator can't
+     * see a graveyard, so equal scores go to [libraryAndGraveyardPreference]. Without it Gravegouger
+     * exiled our own cards, which came first. An optional slot takes nothing from the wrong side.
+     */
+    private fun groupedTargets(
+        state: GameState,
+        playerId: EntityId,
+        req: TargetRequirementInfo,
+        groups: List<List<EntityId>>,
+        polarity: TargetPolarity?,
+        heuristic: (EntityId) -> Double,
+        respond: (List<EntityId>) -> DecisionResponse,
+    ): List<EntityId> {
+        val optional = req.minTargets == 0
+        val minimum = maxOf(1, req.minTargets)
+        val answers = groups.flatMap { group ->
+            val pool = if (optional) polarityPool(state, group, playerId, polarity, optional = true) else group
+            val ranked = pool.sortedByDescending(heuristic)
+            val maximum = minOf(if (fillUpToMaxTargets) req.maxTargets else minimum, ranked.size)
+            (minimum..maximum).map { ranked.take(it) }
+        }.toMutableList()
+        if (optional) answers.add(emptyList())
+        val scored = answers.map { picks ->
+            val result = simulator.simulateDecision(state, respond(picks))
+            Triple(picks, result, evaluateResult(state, result, playerId))
+        }
+        val top = scored.maxOfOrNull { it.third } ?: return emptyList()
+        if (top == Double.NEGATIVE_INFINITY) return scored.first().first
+        val tolerance = TIE_EPSILON * maxOf(1.0, kotlin.math.abs(top))
+        return scored.filter { top - it.third <= tolerance }.maxBy { libraryAndGraveyardPreference(state, it.second.state, playerId) }.first
     }
 
     /**
@@ -589,7 +632,20 @@ class DecisionResponder(
             TargetSelection.isOurs(state, targetId, playerId) -> -1.0
             else -> 0.0
         }
-        return targetHeuristic(state, targetId, playerId) + side
+        return targetHeuristic(state, targetId, playerId) + side * (1.0 + graveyardCardWorth(state, targetId, playerId))
+    }
+
+    /**
+     * What a card in a graveyard is worth to its owner: what it would be back in play
+     * ([TargetSelection.rank]), and more than any of those if it works from where it is
+     * (flashback, Ichorid). 0 for anything not in a graveyard.
+     */
+    private fun graveyardCardWorth(state: GameState, id: EntityId, playerId: EntityId): Double {
+        if (state.logicalZone(id)?.zoneType != Zone.GRAVEYARD) return 0.0
+        val definition = state.getEntity(id)?.get<CardComponent>()?.let { intents.definition(it.name) }
+        val works = definition?.let(GraveyardSynergy::worksFromGraveyard) == true &&
+            !state.projectedState.hasLostAbilitiesInGraveyard(id)
+        return -TargetSelection.rank(state, id, playerId, intents) + if (works) WORKS_FROM_GRAVEYARD else 0.0
     }
 
     /**
@@ -715,6 +771,17 @@ class DecisionResponder(
             return CardsSelectedResponse(decision.id, options.filter { it in keep })
         }
 
+        // "While you're searching your library, you may cast this card from your library" (Panglacial
+        // Wurm): the engine only offers what we can pay for, and the card costs none of our hand, so
+        // cast the biggest one. Not judged by simulation: the search picks up where it left off with
+        // the spell still on the stack, so the leaf shows the mana gone and no creature for it.
+        // Deciding for an opponent whose search we control (Opposition Agent), leave it uncast.
+        ((state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
+            ?.answer as? CastWhileSearchingContinuation)?.let { offer ->
+            if (offer.searcher != playerId) return CardsSelectedResponse(decision.id, emptyList())
+            return CardsSelectedResponse(decision.id, options.sortedByDescending { manaValueOf(state, it) }.take(max))
+        }
+
         // A redirect ("change the target of target spell"): the new target — or, with the new
         // target fixed, the target to change — is read off what the redirected object does to
         // that slot. The generic "keep the best" ranking below sent an opponent's Shock onto our
@@ -723,6 +790,8 @@ class DecisionResponder(
             ?.answer as? ChangeSpellTargetContinuation)?.let { redirect ->
             spellRedirect.choose(state, decision, playerId, redirect)?.let { return CardsSelectedResponse(decision.id, it) }
         }
+        ((state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
+            ?.answer as? ContestedRetargetContinuation)?.let { return respondOptionalRetarget(state, decision, playerId, it) }
 
         val sourceChoice = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }?.answer
         if (min == max && sourceChoice is SelectFromCollectionContinuation && sourceChoice.restrictions.isEmpty()) {
@@ -821,6 +890,12 @@ class DecisionResponder(
             return CardsSelectedResponse(decision.id, if (total >= floor) payment else emptyList())
         }
 
+        // Keep the stronger creature untapped for the opponent's turn.
+        if (sourceChoice is CombatTapSelectionContinuation) {
+            val cheapest = options.minBy { CombatMath.creatureValue(state, state.projectedState, it) }
+            return CardsSelectedResponse(decision.id, listOf(cheapest))
+        }
+
         // An attack paid with permanents ("can't attack unless you sacrifice two Islands" /
         // "return an enchantment you control to its owner's hand"): the attack is already
         // declared, so pay as cheaply as possible. A sacrifice loses the permanent, so give up the
@@ -859,6 +934,17 @@ class DecisionResponder(
         // (Dragon's Disciple). The prompt names no word the routing below knows, and a lone card to
         // show was declined under profiles that don't count selections by value.
         val payment = sourceChoice
+        // "Exile seven cards from your graveyard" (False Memories), "exile a black creature card … if you
+        // do, return this card" (Ichorid): cards given up, so the ones we can best spare go.
+        if (min == max && exilesPickAsAPrice(state, decision, playerId)) {
+            // An X read off the exiled card wants the greatest mana value (Cemetery Desecrator's -X/-X).
+            val readsManaValue = usesOfPickLater(state).isNotEmpty()
+            val spare = options.sortedWith(
+                compareByDescending<EntityId> { if (readsManaValue) manaValueOf(state, it) else 0 }
+                    .thenBy { graveyardCardWorth(state, it, playerId) }
+            )
+            return CardsSelectedResponse(decision.id, spare.take(min))
+        }
         // Return good future draws, but keep cards whose abilities work from the graveyard when possible.
         if (payment is ActivateAbilityPutOnLibraryContinuation &&
             options.all { state.logicalZone(it)?.zoneType == Zone.GRAVEYARD }
@@ -958,6 +1044,58 @@ class DecisionResponder(
                 CardsSelectedResponse(decision.id, ranked.take(min.coerceAtLeast(0)))
             }
         }
+    }
+
+    /**
+     * Whether [decision] picks cards out of [playerId]'s own graveyard that are exiled and never looked
+     * at again: every step of the effects still resolving gathers, picks, exiles exactly this pick, or
+     * moves the source itself. A step that could use the exiled card — a copy, a cast, an amount read off
+     * it, a pile the source keeps — makes the best card the right pick, and this false. So does a "when you
+     * do" or "if you do" waiting for these steps that names the pick for more than its mana value.
+     */
+    private fun exilesPickAsAPrice(state: GameState, decision: SelectCardsDecision, playerId: EntityId): Boolean {
+        val pick = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
+            ?.answer as? SelectFromCollectionContinuation ?: return false
+        val graveyard = state.getGraveyard(playerId).toSet()
+        if (decision.options.isEmpty() || decision.options.any { it !in graveyard }) return false
+        if (usesOfPickLater(state).any { it != STORED_MANA_VALUE }) return false
+        val leaves = state.continuationStack.filterIsInstance<EffectProgram>().flatMap { EffectWalker.payoffLeaves(it.root) }
+        val exiles = leaves.filterIsInstance<MoveCollectionEffect>()
+        return exiles.isNotEmpty() && exiles.all {
+            it.from == pick.storeSelected && !it.linkToSource && (it.destination as? CardDestination.ToZone)?.zone == Zone.EXILE
+        } && leaves.all {
+            it is GatherCardsEffect || it is SelectFromCollectionEffect || it is MoveCollectionEffect ||
+                (it is MoveToZoneEffect && it.target == EffectTarget.Self)
+        }
+    }
+
+    /**
+     * What a "when you do" or "if you do" still waiting for the pending card choice reads the chosen cards
+     * for: the serial name of each node naming them, a target, a set of cards or [STORED_MANA_VALUE].
+     */
+    private fun usesOfPickLater(state: GameState): Set<String> {
+        val chosen = ((state.peekContinuation() as? Suspension)?.answer as? SelectFromCollectionContinuation)?.storeSelected
+            ?: return emptySet()
+        val uses = mutableSetOf<String>()
+        fun visit(element: JsonElement, node: String) {
+            when (element) {
+                is JsonPrimitive -> if (element.isString && element.content == chosen) uses += node
+                is JsonArray -> element.forEach { visit(it, node) }
+                is JsonObject -> {
+                    val type = (element["type"] as? JsonPrimitive)?.content ?: node
+                    element.values.forEach { visit(it, type) }
+                }
+            }
+        }
+        for (frame in state.continuationStack) {
+            val waiting = when (frame) {
+                is ReflexiveTriggerTargetContinuation -> listOf(frame.reflexiveEffect)
+                is GatedActionContinuation -> listOfNotNull(frame.then, frame.otherwise)
+                else -> emptyList()
+            }
+            waiting.forEach { visit(CardSerialization.json.encodeToJsonElement(Effect.serializer(), it), "") }
+        }
+        return uses
     }
 
     /** Reserve a dual land when picking it first would leave the next pick empty. */
@@ -1281,7 +1419,40 @@ class DecisionResponder(
                 return YesNoResponse(decision.id, yesScore + gain * RETURNED_CARD_WEIGHT > noScore)
             }
         }
+        if (castabilityAwareCardSelection && yesScore < noScore && sacrificeTradesUp(state, yesResult, noResult, playerId)) {
+            return YesNoResponse(decision.id, true)
+        }
         return YesNoResponse(decision.id, yesScore >= noScore)
+    }
+
+    /**
+     * Whether yes trades one permanent of ours for a far better card back in hand — "whenever you discard
+     * a card, you may sacrifice this creature. If you do, return the discarded card" (Pitchstone Wall).
+     * The evaluator prices every card in hand alike and low, so it kept the Wall over a discarded Shivan
+     * Dragon. The returned permanent must be castable off the lands we have and worth
+     * [SACRIFICE_TRADE_FACTOR] times what we give up, as recasting it costs a turn, and the attackers
+     * across the table must not be lethal without the blocker.
+     */
+    private fun sacrificeTradesUp(
+        state: GameState,
+        yesResult: SimulationResult,
+        noResult: SimulationResult,
+        playerId: EntityId,
+    ): Boolean {
+        if (yesResult is SimulationResult.Illegal || yesResult.state.gameOver) return false
+        fun moved(result: SimulationResult, from: Zone, to: Zone) = result.events.filterIsInstance<ZoneChangeEvent>()
+            .filter { it.ownerId == playerId && it.fromZone == from && it.toZone == to }.map { it.entityId }
+        val given = moved(yesResult, Zone.BATTLEFIELD, Zone.GRAVEYARD).singleOrNull() ?: return false
+        val returned = moved(yesResult, Zone.GRAVEYARD, Zone.HAND).singleOrNull() ?: return false
+        if (moved(noResult, Zone.BATTLEFIELD, Zone.GRAVEYARD).isNotEmpty() || moved(noResult, Zone.GRAVEYARD, Zone.HAND).isNotEmpty()) return false
+        val projected = state.projectedState
+        val givenCard = state.getEntity(given)?.get<CardComponent>() ?: return false
+        val card = state.getEntity(returned)?.get<CardComponent>() ?: return false
+        if (CardSelectionValue.of(state, playerId, intents).turnsUntilCastable(returned, card) > 0.0) return false
+        val gain = BoardPresence.spellValue(state, projected, card, playerId, intents) ?: return false
+        if (gain < SACRIFICE_TRADE_FACTOR * BoardPresence.permanentValue(state, projected, given, givenCard, intents)) return false
+        val attackers = state.getBattlefield().filter { isOpponentCreature(state, it, playerId) }
+        return attackers.sumOf { (projected.getPower(it) ?: 0).coerceAtLeast(0) } < state.lifeTotal(playerId)
     }
 
     /**
@@ -1594,6 +1765,16 @@ class DecisionResponder(
             remaining -= decision.minPerTarget
         }
 
+        // What each opposing creature still needs to die, on top of its minimum. -1/-1 counters and the
+        // like aren't damage: they only have to bring its toughness down.
+        val toKill = decision.targets.filter { isOpponentCreature(state, it, playerId) }.mapNotNull { target ->
+            val needed = if (decision.dealsDamage) DamageDivision.toKill(state, target, decision.context.sourceId) else {
+                (projected.getToughness(target) ?: 0) -
+                    (state.getEntity(target)?.get<com.wingedsheep.engine.state.components.battlefield.DamageComponent>()?.amount ?: 0)
+            }
+            needed?.let { target to (it - decision.minPerTarget).coerceAtLeast(0) }
+        }.toMap()
+
         // Smart distribution: try to kill creatures, then hit opponent
         val targetPriority = decision.targets.sortedByDescending { target ->
             when {
@@ -1601,37 +1782,26 @@ class DecisionResponder(
                 // first one in turn order; a teammate is never one (CR 810).
                 state.isOpponentTo(target, playerId) -> 5.0
 
-                // Opponent creature — value killing it
-                isOpponentCreature(state, target, playerId) -> {
-                    val toughness = projected.getToughness(target) ?: 0
-                    val damage = state.getEntity(target)?.get<com.wingedsheep.engine.state.components.battlefield.DamageComponent>()?.amount ?: 0
-                    // Absorb comes off the one hit this source deals, so killing it takes that much
-                    // more damage; it does nothing against -1/-1 counters.
-                    val absorbed = if (decision.dealsDamage) AbsorbInstances.total(state, projected, target) else 0
-                    val remainingToughness = toughness - damage + absorbed
-                    val alreadyAssigned = distribution[target] ?: 0
-                    val neededToKill = (remainingToughness - alreadyAssigned).coerceAtLeast(0)
-
-                    // Prioritize creatures we can actually kill with remaining damage
-                    if (neededToKill <= remaining) {
-                        10.0 + creatureKillValue(state, target)
-                    } else {
-                        1.0 // can't kill it, low priority
-                    }
-                }
+                // Opponent creature — value killing it, if what there is to divide can
+                isOpponentCreature(state, target, playerId) ->
+                    if ((toKill[target] ?: Int.MAX_VALUE) <= remaining) 10.0 + creatureKillValue(state, target) else 1.0
 
                 // Own creature — avoid
                 else -> -10.0
             }
         }
 
-        for (target in targetPriority) {
-            if (remaining <= 0) break
-            val max = decision.maxPerTarget[target] ?: remaining
-            val toAssign = remaining.coerceAtMost(max - (distribution[target] ?: 0))
-            distribution[target] = (distribution[target] ?: 0) + toAssign
-            remaining -= toAssign
+        fun give(target: EntityId, amount: Int) {
+            val room = (decision.maxPerTarget[target] ?: Int.MAX_VALUE) - distribution.getValue(target)
+            val given = amount.coerceAtMost(remaining).coerceAtMost(room).coerceAtLeast(0)
+            distribution[target] = distribution.getValue(target) + given
+            remaining -= given
         }
+        // Each creature it can kill gets just enough, so the rest can kill the next one …
+        for (target in targetPriority) toKill[target]?.takeIf { it <= remaining }?.let { give(target, it) }
+        // … and what is left over hits an opponent before it is wasted on something already dying.
+        val (opponents, others) = targetPriority.partition { state.isOpponentTo(it, playerId) }
+        for (target in opponents + others) give(target, remaining)
 
         return DistributionResponse(decision.id, distribution)
     }
@@ -2497,6 +2667,34 @@ class DecisionResponder(
         return returned && CardAdvantage.surplusLands(leaf, playerId, lookahead = 1) > 0
     }
 
+    /**
+     * "You may choose new targets for it" on an object already on the stack (Lightning Storm's own
+     * ability), one slot at a time with the current target among the options: each is played out,
+     * since how much the object does by now decides between lethal and a creature. The current
+     * target and every player are always tried; permanents up to the budget.
+     */
+    private fun respondOptionalRetarget(
+        state: GameState,
+        decision: SelectCardsDecision,
+        playerId: EntityId,
+        retarget: ContestedRetargetContinuation,
+    ): DecisionResponse {
+        val current = ContestedRetargetLogic.entityIdOf(retarget.originalTargets[retarget.currentSlot])
+        val polarity = spellRedirect.polarityOf(state, retarget.stackObjectId, retarget.currentSlot)
+        val heuristic: (EntityId) -> Double =
+            if (polarity == TargetPolarity.BENEFICIAL) { id -> beneficialTargetHeuristic(state, id, playerId) }
+            else { id -> harmfulTargetHeuristic(state, id, playerId) }
+        val limit = budgetPolicy.budgetForDecision(state, playerId).allowances.targetCandidates
+        val permanents = TargetSelection.simulationCandidates(
+            state, decision.options.filter { it !in state.turnOrder }.sortedByDescending(heuristic), limit, playerId, polarity,
+        )
+        val candidates = (decision.options.filter { it == current || it in state.turnOrder } + permanents).distinct()
+        val best = pickBestBySimulation(
+            state, candidates, playerId, heuristic = heuristic, beneficial = polarity == TargetPolarity.BENEFICIAL,
+        ) { CardsSelectedResponse(decision.id, listOf(it)) }
+        return CardsSelectedResponse(decision.id, listOf(best))
+    }
+
     private fun pickBestBySimulation(
         state: GameState,
         candidates: List<EntityId>,
@@ -2615,8 +2813,17 @@ class DecisionResponder(
          */
         const val RETURNED_CARD_WEIGHT = 0.3
 
+        /** How much better than the permanent sacrificed the card it returns must be ([sacrificeTradesUp]). */
+        const val SACRIFICE_TRADE_FACTOR = 2.0
+
+        /** Puts a card with a graveyard ability ahead of any other when one is to be exiled. */
+        const val WORKS_FROM_GRAVEYARD = 100.0
+
         /** The most opponent permanents [opponentPermanentPick] simulates one pick each for. */
         const val OPPONENT_PICK_SIMULATION_CAP = 8
+
+        /** How a script names "the mana value of the chosen card" (see [usesOfPickLater]). */
+        const val STORED_MANA_VALUE = "StoredCardManaValue"
 
         /**
          * The most budget-modal spends simulated one by one. A five-pawprint Season with {P},

@@ -195,6 +195,19 @@ class DamageShieldTest : RulesTest({
     }
 
     section("What uses it up") {
+        rule("615.7", "a finite shield on damage dealt by a source follows it across recipients") {
+            val source = opponent.controls(creature(1, 6))
+            val wall = you.controls(creature(0, 6))
+            you.does(source) {
+                Effects.PreventDamage(it, direction = PreventionDirection.FromTarget, amount = Amount.Fixed(3))
+            }
+            you.does(source) { Effects.DealDamage(1, it) }
+            source.damage shouldBe 1
+            opponent.does(source, wall) { from, to -> Effects.DealDamage(2, to, damageSource = from) }
+            wall.damage shouldBe 0
+            opponent.does(source, you) { from, to -> Effects.DealDamage(2, to, damageSource = from) }
+            you.life shouldBe 19
+        }
         rule("609.7b", "the next damage a chosen source deals to anything, while it is of the kind chosen") {
             val next = spell(Effects.PreventDamage(
                 direction = PreventionDirection.FromTarget,

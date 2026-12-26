@@ -1,0 +1,368 @@
+# Mercadian Masques (MMQ) - Card Checklist
+
+**Set Size:** 335 cards
+**Release Date:** October 4, 1999
+**Implemented:** 335 / 335
+
+| Section    | Total | Done |
+|------------|-------|------|
+| White      | 57    | 57   |
+| Blue       | 57    | 57   |
+| Black      | 57    | 57   |
+| Red        | 57    | 57   |
+| Green      | 57    | 57   |
+| Artifact   | 30    | 30   |
+| Land       | 20    | 20   |
+
+> Verify status anytime with `scripts/card-status --set MMQ` (and `--list`). That command's count is authoritative — keep this file's `Implemented:` line in sync (`just fix-backlog`) as boxes are checked. The set's mechanics are catalogued in [`mechanics.md`](mechanics.md).
+
+---
+
+### White
+- [x] Afterlife
+- [x] Alabaster Wall
+- [x] Armistice
+- [x] Arrest
+- [x] Ballista Squad
+- [x] Charm Peddler
+- [x] Charmed Griffin
+- [x] Cho-Arrim Alchemist
+- [x] Cho-Arrim Bruiser
+- [x] Cho-Arrim Legate
+- [x] Cho-Manno's Blessing
+- [x] Cho-Manno, Revolutionary
+- [x] Common Cause
+- [x] Cornered Market
+- [x] Crackdown
+- [x] Crossbow Infantry
+- [x] Devout Witness
+- [x] Disenchant
+- [x] Fountain Watch
+- [x] Fresh Volunteers
+- [x] Honor the Fallen
+- [x] Ignoble Soldier
+- [x] Inviolability
+- [x] Ivory Mask
+- [x] Jhovall Queen
+- [x] Jhovall Rider
+- [x] Last Breath
+- [x] Moment of Silence
+- [x] Moonlit Wake
+- [x] Muzzle
+- [x] Nightwind Glider
+- [x] Noble Purpose
+- [x] Orim's Cure
+- [x] Pious Warrior
+- [x] Ramosian Captain
+- [x] Ramosian Commander
+- [x] Ramosian Lieutenant
+- [x] Ramosian Rally
+- [x] Ramosian Sergeant
+- [x] Ramosian Sky Marshal
+- [x] Rappelling Scouts
+- [x] Renounce
+- [x] Revered Elder
+- [x] Reverent Mantra
+- [x] Righteous Aura
+- [x] Righteous Indignation
+- [x] Security Detail
+- [x] Soothing Balm
+- [x] Spiritual Focus
+- [x] Steadfast Guard
+- [x] Story Circle
+- [x] Task Force
+- [x] Thermal Glider
+- [x] Tonic Peddler
+- [x] Trap Runner
+- [x] Wave of Reckoning
+- [x] Wishmonger
+
+### Blue
+- [x] Aerial Caravan
+- [x] Balloon Peddler
+- [x] Blockade Runner
+- [x] Brainstorm
+- [x] Bribery
+- [x] Buoyancy
+- [x] Chambered Nautilus
+- [x] Chameleon Spirit
+- [x] Charisma
+- [x] Cloud Sprite
+- [x] Coastal Piracy
+- [x] Counterspell
+- [x] Cowardice
+- [x] Customs Depot
+- [x] Darting Merfolk
+- [x] Dehydration
+- [x] Diplomatic Escort
+- [x] Diplomatic Immunity
+- [x] Drake Hatchling
+- [x] Embargo
+- [x] Energy Flux
+- [x] Extravagant Spirit
+- [x] False Demise
+- [x] Glowing Anemone
+- [x] Gush
+- [x] High Seas
+- [x] Hoodwink
+- [x] Indentured Djinn
+- [x] Karn's Touch
+- [x] Misdirection
+- [x] Misstep
+- [x] Overtaker
+- [x] Port Inspector
+- [x] Rishadan Airship
+- [x] Rishadan Brigand
+- [x] Rishadan Cutpurse
+- [x] Rishadan Footpad
+- [x] Sailmonger
+- [x] Sand Squid
+- [x] Saprazzan Bailiff
+- [x] Saprazzan Breaker
+- [x] Saprazzan Heir
+- [x] Saprazzan Legate
+- [x] Saprazzan Outrigger
+- [x] Saprazzan Raider
+- [x] Shoving Match
+- [x] Soothsaying
+- [x] Squeeze
+- [x] Statecraft
+- [x] Stinging Barrier
+- [x] Thwart
+- [x] Tidal Bore
+- [x] Tidal Kraken
+- [x] Timid Drake
+- [x] Trade Routes
+- [x] War Tax
+- [x] Waterfront Bouncer
+
+### Black
+- [x] Alley Grifters
+- [x] Black Market
+- [x] Bog Smugglers
+- [x] Bog Witch
+- [x] Cackling Witch
+- [x] Cateran Brute
+- [x] Cateran Enforcer
+- [x] Cateran Kidnappers
+- [x] Cateran Overlord
+- [x] Cateran Persuader
+- [x] Cateran Slaver
+- [x] Cateran Summons
+- [x] Conspiracy
+- [x] Corrupt Official
+- [x] Dark Ritual
+- [x] Deathgazer
+- [x] Deepwood Ghoul
+- [x] Deepwood Legate
+- [x] Delraich
+- [x] Enslaved Horror
+- [x] Extortion
+- [x] Forced March
+- [x] Ghoul's Feast
+- [x] Haunted Crossroads
+- [x] Highway Robber
+- [x] Instigator
+- [x] Insubordination
+- [x] Intimidation
+- [x] Larceny
+- [x] Liability
+- [x] Maggot Therapy
+- [x] Midnight Ritual
+- [x] Misshapen Fiend
+- [x] Molting Harpy
+- [x] Nether Spirit
+- [x] Notorious Assassin
+- [x] Pretender's Claim
+- [x] Primeval Shambler
+- [x] Putrefaction
+- [x] Quagmire Lamprey
+- [x] Rain of Tears
+- [x] Rampart Crawler
+- [x] Rouse
+- [x] Scandalmonger
+- [x] Sever Soul
+- [x] Silent Assassin
+- [x] Skulking Fugitive
+- [x] Snuff Out
+- [x] Soul Channeling
+- [x] Specter's Wail
+- [x] Strongarm Thug
+- [x] Thrashing Wumpus
+- [x] Undertaker
+- [x] Unmask
+- [x] Unnatural Hunger
+- [x] Vendetta
+- [x] Wall of Distortion
+
+### Red
+- [x] Arms Dealer
+- [x] Battle Rampart
+- [x] Battle Squadron
+- [x] Blaster Mage
+- [x] Blood Hound
+- [x] Blood Oath
+- [x] Brawl
+- [x] Cave Sense
+- [x] Cave-In
+- [x] Cavern Crawler
+- [x] Ceremonial Guard
+- [x] Cinder Elemental
+- [x] Close Quarters
+- [x] Crag Saurian
+- [x] Crash
+- [x] Flailing Manticore
+- [x] Flailing Ogre
+- [x] Flailing Soldier
+- [x] Flaming Sword
+- [x] Furious Assault
+- [x] Gerrard's Irregulars
+- [x] Hammer Mage
+- [x] Hired Giant
+- [x] Kris Mage
+- [x] Kyren Glider
+- [x] Kyren Legate
+- [x] Kyren Negotiations
+- [x] Kyren Sniper
+- [x] Lava Runner
+- [x] Lightning Hounds
+- [x] Lithophage
+- [x] Lunge
+- [x] Magistrate's Veto
+- [x] Mercadia's Downfall
+- [x] Ogre Taskmaster
+- [x] Pulverize
+- [x] Puppet's Verdict
+- [x] Robber Fly
+- [x] Rock Badger
+- [x] Seismic Mage
+- [x] Shock Troops
+- [x] Sizzle
+- [x] Squee, Goblin Nabob
+- [x] Stone Rain
+- [x] Tectonic Break
+- [x] Territorial Dispute
+- [x] Thieves' Auction
+- [x] Thunderclap
+- [x] Tremor
+- [x] Two-Headed Dragon
+- [x] Uphill Battle
+- [x] Volcanic Wind
+- [x] War Cadence
+- [x] Warmonger
+- [x] Warpath
+- [x] Wild Jhovall
+- [x] Word of Blasting
+
+### Green
+- [x] Ancestral Mask
+- [x] Bifurcate
+- [x] Boa Constrictor
+- [x] Briar Patch
+- [x] Caller of the Hunt
+- [x] Caustic Wasps
+- [x] Clear the Land
+- [x] Collective Unconscious
+- [x] Dawnstrider
+- [x] Deadly Insect
+- [x] Deepwood Drummer
+- [x] Deepwood Elder
+- [x] Deepwood Tantiv
+- [x] Deepwood Wolverine
+- [x] Desert Twister
+- [x] Erithizon
+- [x] Ferocity
+- [x] Food Chain
+- [x] Foster
+- [x] Game Preserve
+- [x] Giant Caterpillar
+- [x] Groundskeeper
+- [x] Horned Troll
+- [x] Howling Wolf
+- [x] Hunted Wumpus
+- [x] Invigorate
+- [x] Land Grant
+- [x] Ley Line
+- [x] Lumbering Satyr
+- [x] Lure
+- [x] Megatherium
+- [x] Natural Affinity
+- [x] Pangosaur
+- [x] Revive
+- [x] Rushwood Dryad
+- [x] Rushwood Elemental
+- [x] Rushwood Herbalist
+- [x] Rushwood Legate
+- [x] Saber Ants
+- [x] Sacred Prey
+- [x] Silverglade Elemental
+- [x] Silverglade Pathfinder
+- [x] Snake Pit
+- [x] Snorting Gahr
+- [x] Spidersilk Armor
+- [x] Spontaneous Generation
+- [x] Squall
+- [x] Squallmonger
+- [x] Stamina
+- [x] Sustenance
+- [x] Tiger Claws
+- [x] Tranquility
+- [x] Venomous Breath
+- [x] Venomous Dragonfly
+- [x] Vernal Equinox
+- [x] Vine Dryad
+- [x] Vine Trellis
+
+### Artifact
+- [x] Assembly Hall
+- [x] Barbed Wire
+- [x] Bargaining Table
+- [x] Credit Voucher
+- [x] Crenellated Wall
+- [x] Crooked Scales
+- [x] Crumbling Sanctuary
+- [x] Distorting Lens
+- [x] Eye of Ramos
+- [x] General's Regalia
+- [x] Heart of Ramos
+- [x] Henge Guardian
+- [x] Horn of Plenty
+- [x] Horn of Ramos
+- [x] Iron Lance
+- [x] Jeweled Torque
+- [x] Kyren Archive
+- [x] Kyren Toy
+- [x] Magistrate's Scepter
+- [x] Mercadian Atlas
+- [x] Mercadian Lift
+- [x] Monkey Cage
+- [x] Panacea
+- [x] Power Matrix
+- [x] Puffer Extract
+- [x] Rishadan Pawnshop
+- [x] Skull of Ramos
+- [x] Tooth of Ramos
+- [x] Toymaker
+- [x] Worry Beads
+
+### Land
+- [x] Dust Bowl
+- [x] Forest
+- [x] Fountain of Cho
+- [x] Henge of Ramos
+- [x] Hickory Woodlot
+- [x] High Market
+- [x] Island
+- [x] Mercadian Bazaar
+- [x] Mountain
+- [x] Peat Bog
+- [x] Plains
+- [x] Remote Farm
+- [x] Rishadan Port
+- [x] Rushwood Grove
+- [x] Sandstone Needle
+- [x] Saprazzan Cove
+- [x] Saprazzan Skerry
+- [x] Subterranean Hangar
+- [x] Swamp
+- [x] Tower of the Magistrate

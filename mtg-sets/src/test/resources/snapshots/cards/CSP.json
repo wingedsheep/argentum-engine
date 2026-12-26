@@ -4536,7 +4536,7 @@
                                     }
                                 },
                                 "storeSelected": "found",
-                                "prompt": "Search your library for a creature card with mana value equal to this creature's the number of age counters to put onto the battlefield",
+                                "prompt": "Search your library for a creature card with mana value equal to the number of age counters on this permanent to put onto the battlefield",
                                 "selectedLabel": "Put onto the battlefield"
                             },
                             {
@@ -4759,6 +4759,146 @@
     "colorIdentityOverride": [
         "GREEN"
     ]
+}
+
+// Jester's Scepter
+{
+    "name": "Jester's Scepter",
+    "manaCost": "{3}",
+    "typeLine": "Artifact",
+    "oracleText": "When this artifact enters, exile the top five cards of target player's library face down. You may look at those cards for as long as they remain exiled.\n{2}, {T}, Put a card exiled with this artifact into its owner's graveyard: Counter target spell if it has the same name as that card.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Jester's Scepter:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 5
+                                },
+                                "player": "TargetPlayer"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            },
+                            "linkToSource": true,
+                            "faceDown": "HIDDEN",
+                            "lookableInExile": true
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetPlayer",
+                    "id": "t0"
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Jester's Scepter:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}"
+                            }
+                        },
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomExileFrom",
+                                "zone": "Exile",
+                                "filter": {
+                                    "statePredicates": [
+                                        "ExiledWithSource"
+                                    ]
+                                },
+                                "anyPlayersZone": true,
+                                "destination": "Graveyard"
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "EntityMatches",
+                            "entity": {
+                                "type": "ContextTarget",
+                                "index": 0
+                            },
+                            "filter": {
+                                "cardPredicates": [
+                                    {
+                                        "type": "SharesNameWith",
+                                        "entity": "PutIntoGraveyardAsCost"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "then": "Counter"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {},
+                            "zone": "Stack"
+                        },
+                        "id": "t1"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "137",
+        "rarity": "RARE",
+        "artist": "Matt Cavotta",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/1/7118c2e0-04d6-4a71-8ffd-b9365b154050.jpg?1783943319",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "You can see the cards that are exiled with Jester’s Scepter, but no one else can."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "Because the cards that are exiled are not hidden to you, you can choose which one to put into its owner’s graveyard when you activate the second ability."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "When Jester’s Scepter’s second ability is activated, any of the exiled cards may be put into its owner’s graveyard, and any spell may be targeted, whether or not the card and the spell have the same name. If they don’t have the same name, the effect does nothing. The spell’s controller and the owner of the card put into a graveyard this way may be different."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "If half of a split card is cast (for example, Hit), and you put one of those split cards into its owner’s graveyard with Jester’s Scepter (for example, Hit/Run), the spell is countered."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
 }
 
 // Jokulmorder
@@ -6053,6 +6193,107 @@
     ]
 }
 
+// Lightning Storm
+{
+    "name": "Lightning Storm",
+    "manaCost": "{1}{R}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Lightning Storm deals X damage to any target, where X is 3 plus the number of charge counters on Lightning Storm.\nDiscard a land card: Put two charge counters on Lightning Storm. You may choose a new target for it. Any player may activate this ability but only if Lightning Storm is on the stack.",
+    "script": {
+        "spellEffect": {
+            "type": "DealDamage",
+            "amount": {
+                "type": "Add",
+                "left": {
+                    "type": "Fixed",
+                    "amount": 3
+                },
+                "right": {
+                    "type": "EntityProperty",
+                    "entity": "Self",
+                    "numericProperty": {
+                        "type": "CounterCount",
+                        "counterType": "CHARGE"
+                    }
+                }
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Lightning Storm:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomDiscard",
+                        "filter": "land"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "CHARGE",
+                            "count": 2,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "ChangeTriggeringObjectTargets",
+                            "spell": "Self"
+                        }
+                    ]
+                },
+                "restrictions": [
+                    "AnyPlayerMay"
+                ],
+                "activateFromZone": "Stack",
+                "descriptionOverride": "Discard a land card: Put two charge counters on Lightning Storm. You may choose a new target for it."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "89",
+        "rarity": "UNCOMMON",
+        "artist": "Luca Zontini",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/9/c9c0388e-a04c-4757-a06d-8e8046f5a783.jpg?1783943338",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "Lightning Storm has an activated ability that can be activated only while the spell is on the stack. Any player may activate that ability. When the ability is activated, it goes on the stack on top of Lightning Storm. When the ability resolves, the Lightning Storm spell is affected."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "When you cast Lightning Storm, you immediately have a chance to activate its ability since you'll have priority. If you don't, and all other players pass, the spell will resolve. You won't receive priority again — and thus won't get another chance to activate its ability — unless someone else activates Lightning Storm's activated ability, casts some other spell, or activates some other ability."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "After an instance of Lightning Storm's activated ability resolves, the active player (not Lightning Storm's controller) receives priority."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "When Lightning Storm's activated ability resolves, if there are no other legal targets to choose for the Lightning Storm spell, you must leave the target the same, even if it's now an illegal target."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "When Lightning Storm leaves the stack, its charge counters go away."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Lovisa Coldeyes
 {
     "name": "Lovisa Coldeyes",
@@ -6130,6 +6371,120 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Magmatic Core
+{
+    "name": "Magmatic Core",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "Cumulative upkeep {1} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)\nAt the beginning of your end step, this enchantment deals X damage divided as you choose among any number of target creatures, where X is the number of age counters on it.",
+    "keywords": [
+        "CUMULATIVE_UPKEEP"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Magmatic Core:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "AGE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.MayPay",
+                                "cost": {
+                                    "type": "PayDynamicManaCost",
+                                    "amount": {
+                                        "type": "EntityProperty",
+                                        "entity": "Self",
+                                        "numericProperty": {
+                                            "type": "CounterCount",
+                                            "counterType": "AGE"
+                                        }
+                                    },
+                                    "cumulativeUpkeep": true
+                                }
+                            },
+                            "then": {
+                                "type": "EmitKeywordCostPaidEvent",
+                                "keyword": "CUMULATIVE_UPKEEP"
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            },
+                            "descriptionOverride": "Pay cumulative upkeep ({1} for each age counter), or sacrifice this permanent?"
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield"
+                    ]
+                },
+                "descriptionOverride": "Cumulative upkeep {1} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)"
+            },
+            {
+                "id": "Magmatic Core:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DividedDamage",
+                    "totalDamage": 0,
+                    "minTargets": 0,
+                    "dynamicTotal": {
+                        "type": "EntityProperty",
+                        "entity": "Self",
+                        "numericProperty": {
+                            "type": "CounterCount",
+                            "counterType": "AGE"
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "unlimited": true,
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0",
+                    "dynamicMaxCount": {
+                        "type": "EntityProperty",
+                        "entity": "Self",
+                        "numericProperty": {
+                            "type": "CounterCount",
+                            "counterType": "AGE"
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "91",
+        "rarity": "UNCOMMON",
+        "artist": "Matt Cavotta",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/8/98db70f9-1feb-4932-97be-02db824eda70.jpg?1783943338"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -6853,6 +7208,60 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Panglacial Wurm
+{
+    "name": "Panglacial Wurm",
+    "manaCost": "{5}{G}{G}",
+    "typeLine": "Creature — Wurm",
+    "oracleText": "Trample\nWhile you're searching your library, you may cast this card from your library.",
+    "creatureStats": {
+        "power": 9,
+        "toughness": 5
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "MayCastSelfFromZones",
+                "zones": [
+                    "Library"
+                ],
+                "whileSearching": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "116",
+        "rarity": "RARE",
+        "artist": "Jim Pavelec",
+        "flavorText": "\"Step lightly and we might be able to use it as a bridge.\"\n—Ib Halfheart, goblin tactician",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/6/063bb28b-5e32-4f31-a208-16b653edf413.jpg?1783943328",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "Panglacial Wurm's ability works only while you're searching your own library. The effect that caused you to search needs to say \"search\" and \"library,\" and you need to be looking through your own library for this to work. Examples of effects that let you cast Panglacial Wurm are Rampant Growth and Gifts Ungiven. Examples of effects that don't are Bribery and Sage Owl."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "After you cast Panglacial Wurm, you pick up the search effect where you left off. When the search effect finishes resolving, the active player gets priority with Panglacial Wurm on the stack. Any abilities that triggered when the spell was cast are put on the stack now."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "A Panglacial Wurm that you cast while searching your library can't be found by the search effect."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "If you want to cast Panglacial Wurm while searching your library, you must do so before you find any cards with the search effect."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -8392,6 +8801,96 @@
     "colorIdentityOverride": [
         "BLACK",
         "RED",
+        "GREEN"
+    ]
+}
+
+// Shape of the Wiitigo
+{
+    "name": "Shape of the Wiitigo",
+    "manaCost": "{3}{G}{G}{G}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nWhen this Aura enters, put six +1/+1 counters on enchanted creature.\nAt the beginning of your upkeep, put a +1/+1 counter on enchanted creature if it attacked or blocked since your last upkeep. Otherwise, remove a +1/+1 counter from it.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Shape of the Wiitigo:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 6,
+                    "target": "EnchantedCreature"
+                }
+            },
+            {
+                "id": "Shape of the Wiitigo:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "EntityMatches",
+                            "entity": "EnchantedPermanent",
+                            "filter": {
+                                "statePredicates": [
+                                    {
+                                        "type": "CombatSinceYourLastUpkeep",
+                                        "deeds": [
+                                            "ATTACKED",
+                                            "BLOCKED"
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 1,
+                        "target": "EnchantedCreature"
+                    },
+                    "otherwise": {
+                        "type": "RemoveCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "target": "EnchantedCreature"
+                    }
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "120",
+        "rarity": "RARE",
+        "artist": "Ron Spencer",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/4/5436d55d-d2d0-4f22-b399-93f1d48e080f.jpg?1783943326",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "If Shape of the Wiitigo leaves the battlefield but the creature doesn't, the +1/+1 counters stay on the creature."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
         "GREEN"
     ]
 }
@@ -10793,6 +11292,96 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Void Maw
+{
+    "name": "Void Maw",
+    "manaCost": "{4}{B}{B}",
+    "typeLine": "Creature — Horror",
+    "oracleText": "Trample\nIf another creature would die, exile it instead.\nPut a card exiled with this creature into its owner's graveyard: This creature gets +2/+2 until end of turn.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 5
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Void Maw:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomExileFrom",
+                        "zone": "Exile",
+                        "filter": {
+                            "statePredicates": [
+                                "ExiledWithSource"
+                            ]
+                        },
+                        "anyPlayersZone": true,
+                        "destination": "Graveyard"
+                    }
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": "Self"
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "RedirectZoneChange",
+                "newDestination": "Exile",
+                "appliesTo": {
+                    "type": "ZoneChangeEvent",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            {
+                                "type": "StateNot",
+                                "predicate": "IsSource"
+                            }
+                        ]
+                    },
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "linkToSource": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "74",
+        "rarity": "RARE",
+        "artist": "E. M. Gist",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/a/ba464b81-2633-4422-a4b5-3593dfb7e7aa.jpg?1783943344",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "Cards exiled with Void Maw that would go to the graveyard but have that replaced by an effect such as Leyline of the Void are considered new objects. They can not be used to activate Void Maw's ability again."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "If Void Maw and another creature would be put into the graveyard from the battlefield at the same time, Void Maw is put into your graveyard and the other creature is exiled."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 

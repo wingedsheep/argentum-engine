@@ -668,7 +668,9 @@ data class ActivateAbilityChooseXContinuation(
  */
 @Serializable
 data class ActivateAbilityChooseManaXContinuation(
-    val action: ActivateAbility
+    val action: ActivateAbility,
+    /** For a player-defined X the answer indexes this list instead of naming a number. */
+    val playerChoices: List<EntityId> = emptyList()
 ) : AnswerContinuation
 
 /**

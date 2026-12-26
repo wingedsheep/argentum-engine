@@ -36,7 +36,7 @@ val OskarRubbishReclaimer = card("Oskar, Rubbish Reclaimer") {
         trigger = Triggers.you.discards(GameObjectFilter.Nonland)
         effect = Effects.Pipeline {
             val discarded = gather(CardSource.Entity(EffectTarget.TriggeringEntity))
-            run(Effects.CastFromCollection(discarded))
+            run(Effects.CastFromCollection(filter(discarded, GameObjectFilter.Any.currentlyIn(Zone.GRAVEYARD))))
         }
     }
 

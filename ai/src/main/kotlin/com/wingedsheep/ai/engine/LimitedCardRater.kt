@@ -669,6 +669,10 @@ object LimitedCardRater {
                 AttackPermanentCostAction.SACRIFICE -> -0.5
                 AttackPermanentCostAction.RETURN_TO_HAND -> -0.3
             }
+            // Tapping another body ties up a potential attacker or blocker on each declaration.
+            is com.wingedsheep.sdk.scripting.CantAttackOrBlockUnlessPay -> if (static.tapUndeclared != null) {
+                return (if (static.appliesToAttacking) -0.3 else 0.0) + (if (static.appliesToBlocking) -0.2 else 0.0)
+            }
             is CantBlockUnlessCoBlocker -> if (static.filter.scope == Scope.Self) return -0.2
             // "Attacks each combat if able" sends it into bad attacks; "blocks each combat if able"
             // into bad blocks, a milder cost since a block is usually wanted anyway.
@@ -821,6 +825,7 @@ object LimitedCardRater {
      * cast again ([recastsChosenGraveyardTargets]), like the recursion they are.
      */
     private fun pipelineScore(root: Effect, targets: List<TargetRequirement>, turnAhead: Boolean = false, card: CardDefinition? = null): Double {
+        if (CardIntentAnalyzer.givesOthersFreeEntry(root)) return -TAG_VALUE.getValue(IntentTag.FREE_SPELL)
         val reanimation = if (CardIntentAnalyzer.reanimatesChosenGraveyardTargets(root, targets) ||
             recastsChosenGraveyardTargets(root, targets)
         ) {
@@ -928,6 +933,11 @@ object LimitedCardRater {
                 // life off a player, a clock like "target player loses 4 life", not an answer to a
                 // creature — the same line the intent reader draws.
                 LIFE_LOSS_SCORE
+            } else if (effect is GatedEffect && CardIntentAnalyzer.taxesAttacksOnUs(effect)) {
+                // "They may pay {X}. If they don't, they can't attack you this combat" (Champions of Minas
+                // Tirith): paying is no clean escape, because the next attack costs them again. Worth the
+                // shield, discounted like a conditional because any one attack can be bought.
+                conditional(EffectWalker.fold(effect.otherwise!!, this), null)
             } else if (effect is GatedEffect && effect.decisionMaker != null && effect.otherwise != null) {
                 // A punisher — another player picks the branch (Risk Factor's four damage or three
                 // cards, Combustible Gearhulk's cards or a milled-damage hit): they take the one
@@ -1183,7 +1193,7 @@ object LimitedCardRater {
             // Life gain — low value in limited
             // Life handed to the answered creature's controller (Condemn, Swords to Plowshares) is
             // the removal's price, not our life gain — the intent reader draws the same line.
-            is GainLifeEffect -> if (effect.target == EffectTarget.TargetController) 0.0 else 0.1
+            is GainLifeEffect -> if (CardIntentAnalyzer.compensatesAnotherPlayer(effect)) 0.0 else 0.1
             // A clock on an opponent. Life its own controller pays is priced in [LimitedScoreFold.leaf].
             is LoseLifeEffect -> LIFE_LOSS_SCORE
 

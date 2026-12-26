@@ -8,6 +8,7 @@ import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.core.engineSerializersModule
 import com.wingedsheep.engine.core.suspendForDecision
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.predicates.CombatDeed
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -17,6 +18,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 
 class GameStateFormatTest : FunSpec({
@@ -50,6 +52,15 @@ class GameStateFormatTest : FunSpec({
         shouldThrow<UnsupportedGameStateFormatException> {
             json.decodeFromString(GameStateSerializer, JsonObject(encoded + ("pendingDecision" to JsonNull)).toString())
         }
+    }
+
+    test("a saved block history still answers for blocks and for being blocked") {
+        val creature = EntityId("creature")
+        val ref = ObjectRef(creature, 3)
+        val encoded = json.parseToJsonElement(json.encodeToString(GameState())).jsonObject
+        val old = JsonObject(mapOf("player" to JsonObject(mapOf("creature" to json.encodeToJsonElement(ref)))))
+        json.decodeFromString(GameStateSerializer, JsonObject(encoded + ("blocksSinceUpkeep" to old)).toString()).combatSinceUpkeep shouldBe
+            mapOf(player to mapOf(creature to CombatDeeds(ref, setOf(CombatDeed.BLOCKED, CombatDeed.WAS_BLOCKED))))
     }
 
     test("explicit current reader rejects legacy automatic work with a decision ID") {

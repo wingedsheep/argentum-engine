@@ -1967,7 +1967,8 @@ class TriggerMatcher(
      * Whether the object [event] moved is one [trigger] names. A leaves-the-battlefield trigger looks
      * back at the permanent as it last existed there (CR 603.10a), so its last-known information
      * answers first; a card that moved any other way, and whatever that information doesn't hold, is
-     * read where the object is now.
+     * read where the object is now. An entrant that has left again since is read as it left
+     * ([DepartedEntryObservers.events]).
      */
     private fun matchesMovedObject(
         trigger: EventPattern.ZoneChangeEvent,
@@ -1981,10 +1982,11 @@ class TriggerMatcher(
             controllerId = controllerId, sourceId = sourceId, triggeringEntityId = event.entityId,
         )
         val exists = state.getEntity(event.entityId) != null
-        val departed = event.lastKnown?.takeIf { event.isBattlefieldDeparture }
+        val enteredAndLeft = event.lastKnown?.takeIf { event.toZone == Zone.BATTLEFIELD }
+        val departed = enteredAndLeft ?: event.lastKnown?.takeIf { event.isBattlefieldDeparture }
         // A card "put into a graveyard from anywhere" is read as the card it is there, unless it was
         // a token that no longer exists (CR 704.5d).
-        val lookedBackAt = event.lastKnown?.takeIf { (departed != null && trigger.from == Zone.BATTLEFIELD) || !exists }
+        val lookedBackAt = enteredAndLeft ?: event.lastKnown?.takeIf { (departed != null && trigger.from == Zone.BATTLEFIELD) || !exists }
 
         fun matchesCard(predicate: CardPredicate): Boolean = when (predicate) {
             is CardPredicate.Or -> predicate.predicates.any(::matchesCard)
@@ -2329,6 +2331,24 @@ class TriggerMatcher(
             (damageType == DamageType.Combat && event.isCombatDamage) ||
             (damageType == DamageType.NonCombat && !event.isCombatDamage)
 
+    /**
+     * CR 508.5: a token killed by the same combat damage has left the game before its triggers are
+     * matched, so "defending player" is read from the damage event's snapshot of it.
+     */
+    private fun dealtToDepartedAttackersDefender(
+        recipient: Recipient, event: DamageDealtEvent, state: GameState,
+    ): Boolean {
+        if (event.sourceId?.let { state.getEntity(it) } != null) return false
+        val defenderId = event.sourceLastKnown?.attackedDefenderId ?: return false
+        fun namesDefendingPlayer(it: Recipient): Boolean = when (it) {
+            is Recipient.AnyOf -> it.options.any(::namesDefendingPlayer)
+            is Recipient.Player -> it.player == Player.DefendingPlayer
+            else -> false
+        }
+        return namesDefendingPlayer(recipient) &&
+            TargetResolutionUtils.playerDefending(state, defenderId) == event.targetId
+    }
+
     fun matchesDealsDamageTrigger(
         trigger: EventPattern.DealsDamageEvent,
         event: DamageDealtEvent,
@@ -2347,9 +2367,12 @@ class TriggerMatcher(
         // controls" (CR 603.10), even a token already swept out of existence.
         val recipientMatches = predicateEvaluator.matchesRecipient(
             state, state.projectedState, event.targetId, trigger.recipient,
-            PredicateContext(controllerId = controllerId, sourceId = abilitySourceId),
+            // A defending player is relative to the attacking damage source, even when
+            // an Aura or Equipment bears the trigger. Keep that attachment as the source
+            // for predicates such as "enchanted player".
+            PredicateContext(controllerId = controllerId, sourceId = abilitySourceId, triggeringEntityId = event.sourceId),
             lastKnown = event.targetLastKnown,
-        )
+        ) || dealtToDepartedAttackersDefender(trigger.recipient, event, state)
         // Check sourceFilter (e.g., "creature you control" for Gossip's Talent)
         val sourceMatches = matchesDamageSourceFilter(trigger.sourceFilter, event, state, controllerId, abilitySourceId)
         // "Excess damage" triggers (Fall of Cair Andros) fire only when the recipient took

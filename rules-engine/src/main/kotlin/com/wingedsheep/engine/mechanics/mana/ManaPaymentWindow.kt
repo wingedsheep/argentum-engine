@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.engine.core.AnswerContinuation
 import com.wingedsheep.engine.core.AttackTaxManaSelectionContinuation
+import com.wingedsheep.engine.core.BlockTaxManaSelectionContinuation
 import com.wingedsheep.engine.core.ManaActionPaymentContinuation
 import com.wingedsheep.engine.core.MayPayManaSelectionContinuation
 import com.wingedsheep.engine.core.CounterUnlessPaysManaSelectionContinuation
@@ -150,7 +151,9 @@ object ManaPaymentWindow {
             SpellPaymentContext.forResolutionCost(answer.manaCost, answer.cumulativeUpkeep), answer.rewardedColors)
         is CounterUnlessPaysManaSelectionContinuation -> PaymentTerms(SpellPaymentContext.forResolutionCost(answer.manaCost))
         is ManaActionPaymentContinuation -> PaymentTerms(answer.paymentContext, excludeSources = answer.excludedSources)
-        is AttackTaxManaSelectionContinuation -> PaymentTerms(excludeSources = answer.enlistments.mapTo(mutableSetOf()) { it.enlistedId })
+        is AttackTaxManaSelectionContinuation -> PaymentTerms(excludeSources =
+            answer.enlistments.mapTo(mutableSetOf()) { it.enlistedId } + answer.tapPayments.map { it.permanent })
+        is BlockTaxManaSelectionContinuation -> PaymentTerms(excludeSources = answer.tapPayments.mapTo(mutableSetOf()) { it.permanent })
         else -> PaymentTerms()
     }
 

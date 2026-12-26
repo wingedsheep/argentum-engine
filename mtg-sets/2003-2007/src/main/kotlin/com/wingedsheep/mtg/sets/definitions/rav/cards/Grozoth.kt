@@ -53,7 +53,8 @@ val Grozoth = card("Grozoth") {
         effect = Effects.May(
             Effects.Pipeline {
                 val searchable = gather(
-                    CardSource.FromZone(Zone.LIBRARY, Player.You, GameObjectFilter.Any.manaValue(9))
+                    CardSource.FromZone(Zone.LIBRARY, Player.You, GameObjectFilter.Any.manaValue(9)),
+                    search = true
                 )
                 val found = chooseAnyNumber(
                     from = searchable,
@@ -61,6 +62,7 @@ val Grozoth = card("Grozoth") {
                 )
                 toHand(found, revealed = true)
                 run(Effects.ShuffleLibrary())
+                run(Effects.EmitLibrarySearched())
             }
         )
     }

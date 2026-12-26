@@ -54,6 +54,22 @@ class DeckBuildingTest : RulesTest({
         }
     }
 
+    section("Who can be a commander") {
+        fun ship(type: String, stats: CreatureStats?) = permanent(type).copy(creatureStats = stats)
+        rule("903.3", "a legendary creature, Vehicle, or Spacecraft with power and toughness can lead a deck") {
+            val box = CreatureStats(6, 7)
+            listOf(
+                legend("Hero"),
+                ship("Legendary Artifact — Vehicle", box),
+                ship("Legendary Artifact — Spacecraft", box),
+                ship("Legendary Artifact — Spacecraft", null),
+                ship("Artifact — Vehicle", box),
+                ship("Artifact — Spacecraft", box),
+                ship("Legendary Artifact", null),
+            ).map(CommanderEligibility::isLegalCommander) shouldBe listOf(true, true, true, false, false, false, false)
+        }
+    }
+
     section("A commander's own rules for its deck") {
         fun Game.leader(rule: CommanderDeckRule) = creature(2, 2, type = "Legendary Creature — Hero") { commanderDeckRule = rule }.also { register(it) }
         rule("903.5b", "a creature type may be of any color, and a changeling has every type") {

@@ -27,6 +27,7 @@ import com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
+import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.mechanics.layers.ProjectionReuse
@@ -74,6 +75,14 @@ data class GameState(
     /** Source-visit histories survive their source leaving or ceasing to exist. String keys keep JSON portable. */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val sourceObjectRecords: Map<String, SourceObjectRecord> = emptyMap(),
+
+    /**
+     * The players targeted by abilities another ability refers back to
+     * ([com.wingedsheep.sdk.scripting.TriggeredAbility.linksTargetedPlayer]), keyed by the targeting
+     * ability's id on the stack. Kept after it and its source are gone.
+     */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val linkedTargetPlayers: Map<EntityId, LinkedTargetPlayers> = emptyMap(),
 
     /** Captured stack-object control windows, inactive until that object resolves. */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
@@ -126,9 +135,12 @@ data class GameState(
      * [com.wingedsheep.engine.core.ControlHistory]; a player with no upkeep yet has no entry.
      */
     val controlAtUpkeepStart: Map<EntityId, UpkeepControl> = emptyMap(),
-    /** Per player, battlefield visits that blocked or became blocked since that player's last upkeep. */
+    /**
+     * Per player, what each battlefield visit did in combat since that player's last upkeep ended —
+     * `StatePredicate.CombatSinceYourLastUpkeep`. Maintained by [com.wingedsheep.engine.core.ControlHistory].
+     */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-    val blocksSinceUpkeep: Map<EntityId, Map<EntityId, ObjectRef>> = emptyMap(),
+    val combatSinceUpkeep: Map<EntityId, Map<EntityId, CombatDeeds>> = emptyMap(),
 
     /** Current phase */
     val phase: Phase = Phase.BEGINNING,
@@ -1043,15 +1055,24 @@ data class GameState(
         }
         val unenchanted = if (old == null || old.logicalZone.zoneType == Zone.BATTLEFIELD) this
             else unattachFromDepartedCard(entityId)
-        // A countered or returned spell can go straight to a hand or library without passing
-        // through the battlefield transition service. No counter survives either destination.
-        val cleaned = if (old != null && (key.zoneType == Zone.HAND || key.zoneType == Zone.LIBRARY) &&
-            unenchanted.getEntity(entityId)?.has<CountersComponent>() == true
-        ) unenchanted.updateEntity(entityId) { it.without<CountersComponent>() } else unenchanted
+        // A spell can go straight to its next zone without passing through the battlefield transition
+        // service. Its counters don't follow it (CR 122.2), except to where a card says it keeps them.
+        val cleaned = if (old != null && losesCountersEntering(key.zoneType, old.logicalZone.zoneType, entityId))
+            unenchanted.updateEntity(entityId) { it.without<CountersComponent>() } else unenchanted
         return cleaned.copy(
             objectIdentities = objectIdentities + (entityId to ObjectIdentity(nextObjectGeneration, key, old?.generation)),
             nextObjectGeneration = nextObjectGeneration + 1
         )
+    }
+
+    private fun losesCountersEntering(to: Zone, from: Zone, entityId: EntityId): Boolean {
+        val entity = getEntity(entityId)?.takeIf { it.has<CountersComponent>() } ?: return false
+        return when (to) {
+            Zone.HAND, Zone.LIBRARY -> true
+            Zone.BATTLEFIELD, Zone.STACK -> false
+            else -> from == Zone.STACK &&
+                AbilityFlag.RETAIN_COUNTERS_EXCEPT_HAND_AND_LIBRARY !in entity.get<CardComponent>()?.baseFlags.orEmpty()
+        }
     }
 
     /**

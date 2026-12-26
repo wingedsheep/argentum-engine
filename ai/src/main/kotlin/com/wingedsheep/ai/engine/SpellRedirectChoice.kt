@@ -60,6 +60,12 @@ internal class SpellRedirectChoice(
         }
     }
 
+    /** What the object on the stack at [stackId] does to its target number [slot]; null when unread. */
+    fun polarityOf(state: GameState, stackId: EntityId, slot: Int): TargetPolarity? {
+        val count = state.getEntity(stackId)?.get<TargetsComponent>()?.targets?.size ?: return null
+        return targetPolarities(state, stackId, count)?.getOrNull(slot)
+    }
+
     /**
      * Polarity of each chosen target of the spell or ability on the stack at [stackId], one entry
      * per target — a requirement for two targets covers two entries, aligned the way the engine's

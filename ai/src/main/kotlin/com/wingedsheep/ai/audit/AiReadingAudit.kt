@@ -355,6 +355,10 @@ object AiReadingAudit {
         // crew cost" (Heart of Kiran): another way to pay its crew, offered as its own crew action
         // and read by VehicleBody as the Vehicle being crewable — part of the Vehicle's body.
         is AlternativeCrewCost -> true
+        // "While you're searching your library, you may cast this card from your library" (Panglacial
+        // Wurm): another way to cast the card itself, asked as a decision during the search that
+        // DecisionResponder answers — part of the card, with nothing of its own to aim or time.
+        is com.wingedsheep.sdk.scripting.MayCastSelfFromZones -> static.whileSearching
         // "This creature can't be the target of nongreen spells or abilities from nongreen
         // sources" (Gaea's Revenge): untargetability on itself, part of its body like hexproof —
         // projected as a keyword the board evaluator prices.
@@ -896,6 +900,10 @@ object AiReadingAudit {
             sink += Finding(Check.INTENT, read = true, reason = "knows what it's for: ${tags.sorted().joinToString(", ", transform = ::tagPhrase)}")
             return
         }
+        if (CardIntentAnalyzer.givesOthersFreeEntry(root)) {
+            sink += Finding(Check.INTENT, read = true, reason = "prices a free permanent for other players as a drawback")
+            return
+        }
         val unread = "no intent: the AI doesn't know what this effect is for"
         val before = sink.findings.size
         // A delayed trigger is read as the effect it fires (CardIntentAnalyzer), so an unread one is
@@ -1381,6 +1389,9 @@ object AiReadingAudit {
         // "Choose a basic land type" (Grixis Illusionist, Dream Thrush) only records a value the
         // next step reads: it does nothing of its own, and what the ability is for is that step's reading.
         if (leaf is ChooseOptionEffect) return true
+        // "When this creature leaves the battlefield, that player gains 6 life" (Laquatus's Champion):
+        // the drain its linked ability made is given back — the creature's drawback, nothing to aim.
+        if (leaf is com.wingedsheep.sdk.scripting.effects.GainLifeEffect && CardIntentAnalyzer.compensatesAnotherPlayer(leaf)) return true
         // Equip / fortify / reconfigure moves the source onto a host and does nothing of its own:
         // what the Equipment is *for* is the card's reading of its "equipped creature" statics
         // (CardIntentAnalyzer tags those), and which creature gets it is the polarity check.
@@ -2032,6 +2043,16 @@ object AiReadingAudit {
         if (label == "Pipeline(ControlledPermanents→?)" && stages.filterIsInstance<GatherCardsEffect>().all {
                 (it.source as? CardSource.ControlledPermanents)?.player == Player.TriggeringPlayer
             } && stages.none { it is MoveCollectionEffect }) return true
+        // An unconditional sacrifice of our entire matching group is an entry
+        // drawback. There is no target to choose or opposing removal to pursue.
+        if (label == "Pipeline(BattlefieldMatching→graveyard)" && stages.size == 2) {
+            val gather = stages.first() as? GatherCardsEffect
+            val source = gather?.source as? CardSource.BattlefieldMatching
+            val move = stages.last() as? MoveCollectionEffect
+            if (source?.group?.baseFilter?.controllerPredicate == ControllerPredicate.ControlledByYou &&
+                move?.moveType == MoveType.Sacrifice && move.from == gather.storeAs
+            ) return true
+        }
         // Expiring a source's own tokens is cleanup, never a sweeper in hand.
         if (label == "Pipeline(BattlefieldMatching→graveyard)" && stages.any {
                 it is GatherCardsEffect && StatePredicate.CreatedBySource in
@@ -2077,6 +2098,15 @@ object AiReadingAudit {
         if (label == "Pipeline(graveyard→exile)") {
             val sources = stages.filterIsInstance<GatherCardsEffect>().map { it.source }
             return sources.isNotEmpty() && sources.all { it is CardSource.FromZone && it.zone == Zone.GRAVEYARD && it.player == Player.You }
+        }
+        // "Mill seven cards. At the beginning of the next end step, exile seven cards from your
+        // graveyard" (False Memories): fuel for the turn and the price of it, both read above on
+        // their own. A target player's library or graveyard is not ours, and stays flagged.
+        if (label == "Pipeline(TopOfLibrary|graveyard→exile|graveyard)") {
+            return stages.filterIsInstance<GatherCardsEffect>().map { it.source }.all { source ->
+                (source is CardSource.TopOfLibrary && source.isMill && source.player == Player.You) ||
+                    (source is CardSource.FromZone && source.zone == Zone.GRAVEYARD && source.player == Player.You)
+            }
         }
         // Our own library exiled whole (Leveler, Inverter of Truth: "exile all cards from your
         // library") is the card's drawback, never a search ([CardIntentAnalyzer.binnedLibraryGathers]);

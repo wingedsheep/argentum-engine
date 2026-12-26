@@ -236,6 +236,7 @@ internal class AbilityResolver(
             exiledAsCostSnapshots = abilityComponent.exiledAsCostSnapshots,
             returnedAttackerDefenders = abilityComponent.returnedAttackerDefenders,
             discardedAsCostCards = abilityComponent.discardedAsCostCards,
+            putIntoGraveyardAsCostSnapshots = abilityComponent.putIntoGraveyardAsCostSnapshots,
             countersRemovedAsCost = abilityComponent.countersRemovedAsCost,
             lastKnownSourceCounters = abilityComponent.lastKnownSourceCounters,
             lastKnownSourceSnapshot = abilityComponent.lastKnownSourceSnapshot,

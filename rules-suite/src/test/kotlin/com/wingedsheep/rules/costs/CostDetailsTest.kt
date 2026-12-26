@@ -74,6 +74,20 @@ class CostDetailsTest : RulesTest({
                 legal { you.activates(it) { copy(costPayment = costs(sacrificing = listOf(swamps[0], both))) } }
             }
         }
+        rule("118.3", "two lands discarded are offered as two, wherever the ability is") {
+            fun ability(from: Zone) = artifact { activatedAbility { cost = Costs.Discard(Filter.Land, 2); activateFromZone = from; effect = gainLife() } }
+            val sources = listOf(you.controls(ability(Zone.BATTLEFIELD)), you.hasInGraveyard(ability(Zone.GRAVEYARD)), you.hasInExile(ability(Zone.EXILE)))
+            fun offers() = sources.map { source -> driver.legalActions(you.id).filter { (it.action as? ActivateAbility)?.sourceId == source.id && it.affordable } }
+            you.holds(bear)
+            val lands = mutableListOf(you.holds(land()))
+            offers().flatten() shouldBe emptyList()
+            lands += List(2) { you.holds(land()) }
+            offers().forEach {
+                val cost = it.single().additionalCostInfo!!
+                (cost.discardCount to cost.validDiscardTargets.toSet()) shouldBe (2 to lands.map { land -> land.id }.toSet())
+            }
+            sources.forEach { illegal { you.activates(it) { copy(costPayment = costs(discarding = lands.take(1))) } } }
+        }
         fact("three lands sacrificed, never letting go of the only Forest too soon") {
             val source = you.controls(engine(Costs.Composite(Costs.SacrificeMultiple(2, Filter.Land), Costs.Sacrifice(Filter.Land.withSubtype("Forest")))))
             val forest = you.controls(land("Land — Forest"))

@@ -21,8 +21,8 @@ casting from command, commander tax, zone-change redirect, commander damage SBA)
   for paste-imports from Moxfield / Archidekt / Arena.
 - ✅ **`DecksController.validate`** accepts an optional `commander` and routes to the `Deck` overload when present.
 - ✅ **`DeckFormat.isCommanderShape`** helper (Commander, Brawl, Standard Brawl).
-- ✅ **`CommanderEligibility`** in game-server (legendary creature, planeswalker with override clause, or any card
-  with explicit "can be your commander" oracle text).
+- ✅ **`CommanderEligibility`** in game-server (legendary creature, Vehicle, or Spacecraft with power and
+  toughness, or any card with explicit "can be your commander" oracle text).
 - ✅ **Phase 2 — color identity (most of it).** `CardDefinition.colorIdentity` now reads CR 903.4 properly:
   mana cost colors **+** oracle-text mana symbols (incl. hybrid `{W/U}`, `{2/G}`, Phyrexian `{W/P}`) **+** basic
   land subtypes (Plains→W, Island→U, Swamp→B, Mountain→R, Forest→G — applies to dual lands like Tundra too).

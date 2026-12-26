@@ -22,7 +22,7 @@ val Dehydration = card("Dehydration") {
     manaCost = "{3}{U}"
     colorIdentity = "U"
     typeLine = "Enchantment — Aura"
-    oracleText = "Enchant creature\n" +
+    oracleText = "Enchant creature (Target a creature as you cast this. This card enters attached to that creature.)\n" +
         "Enchanted creature doesn't untap during its controller's untap step."
 
     auraTarget = TargetObject(filter = TargetFilter.Creature)

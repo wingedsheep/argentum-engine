@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -49,7 +50,7 @@ val AzorsElocutors = card("Azor's Elocutors") {
     }
 
     triggeredAbility {
-        trigger = Triggers.you.isDealtDamage()
+        trigger = Triggers.you.isDealtDamage(by = GameObjectFilter.Any)
         effect = Effects.RemoveCounters(CounterType.FILIBUSTER, 1, EffectTarget.Self)
     }
 

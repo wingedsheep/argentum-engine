@@ -82,7 +82,6 @@ class ModalAndCloneContinuationResumer(
         resumer(ExileCountersContinuation::class, ::resumeExileCounters),
         resumer(DevourEntersContinuation::class, ::resumeDevourEnters),
         resumer(DevourMintedTokenContinuation::class, ::resumeDevourMintedToken),
-        resumer(CastWithCreatureTypeContinuation::class, ::resumeCastWithCreatureType),
         resumer(BudgetModalContinuation::class, ::resumeBudgetModal),
         resumer(CreateTokenCopyOfChosenContinuation::class, ::resumeCreateTokenCopyOfChosen),
         resumer(CreateTokenCopyAuraHostContinuation::class, ::resumeCreateTokenCopyAuraHost),
@@ -1307,6 +1306,12 @@ class ModalAndCloneContinuationResumer(
             } else recorded
         }
 
+        // A token of a "for each …" loop enters with the others: only what stood before any of them
+        // changes how (CR 614.12).
+        val beforeEntry = continuation.simultaneousEntryGroup?.let { group ->
+            com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups.boardBefore(newState, group)
+        }
+
         // Granted-Riot synthesis: apply the chosen +1/+1-counter / haste branch to the (already
         // on-battlefield) permanent — it has no printed EntersWithCounters/haste static — before ETB
         // triggers fire.
@@ -1316,7 +1321,7 @@ class ModalAndCloneContinuationResumer(
             if (modeId != null) {
                 val nm = newState.getEntity(entityId)?.get<CardComponent>()?.name ?: "Unknown"
                 val (rs, re) = com.wingedsheep.engine.handlers.effects.EntersWithReplacements
-                    .applyGrantedRiotBranch(newState, entityId, continuation.controllerId, modeId, nm, predicateEvaluator = services.predicateEvaluator)
+                    .applyGrantedRiotBranch(newState, entityId, continuation.controllerId, modeId, nm, predicateEvaluator = services.predicateEvaluator, replacementSourceState = beforeEntry)
                 newState = rs
                 syntheticRiotEvents.addAll(re)
             }
@@ -1375,7 +1380,7 @@ class ModalAndCloneContinuationResumer(
         // counters as it was placed, before the question could be asked.
         val chosenCounterEvents = if (continuation.fromZone != null || cardDef == null) emptyList() else {
             val (countered, counterEvents) = com.wingedsheep.engine.handlers.effects.EntersWithReplacements
-                .applyChosenCounters(newState, entityId, cardDef, continuation.controllerId, services.predicateEvaluator)
+                .applyChosenCounters(newState, entityId, cardDef, continuation.controllerId, services.predicateEvaluator, beforeEntry)
             newState = countered
             counterEvents
         }
@@ -1385,7 +1390,7 @@ class ModalAndCloneContinuationResumer(
         // just chosen (CR 702.155b), so they can only be placed now. No-op for a non-Saga, and for a
         // Saga whose entry already placed them (a land played or moved through the zone pipeline).
         val (sagaState, sagaEvents) = com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
-            .applySagaEntryIfNeeded(newState, entityId, services.predicateEvaluator)
+            .applySagaEntryIfNeeded(newState, entityId, services.predicateEvaluator, replacementSourceState = beforeEntry)
         newState = sagaState
 
         // "Enters under the control of an opponent of your choice": it was placed before the
@@ -1524,47 +1529,6 @@ class ModalAndCloneContinuationResumer(
         events.add(ResolvedEvent(continuation.spellId, cardComponent?.name ?: "Unknown"))
 
         return checkForMore(newState, events)
-    }
-
-    /**
-     * Resume casting a spell after the player chose a creature type during casting.
-     *
-     * Completes the casting by putting the spell on the stack with the chosen type,
-     * then detects and processes triggers (same as CastSpellHandler does).
-     */
-    fun resumeCastWithCreatureType(
-        state: GameState,
-        continuation: CastWithCreatureTypeContinuation,
-        response: DecisionResponse,
-        checkForMore: CheckForMore
-    ): ExecutionResult {
-        if (response !is OptionChosenResponse) {
-            return ExecutionResult.error(state, "Expected option choice response for creature type selection")
-        }
-
-        val chosenType = continuation.creatureTypes.getOrNull(response.optionIndex)
-            ?: return ExecutionResult.error(state, "Invalid creature type index: ${response.optionIndex}")
-
-        // Complete casting: put spell on stack with the chosen creature type
-        val castResult = services.stackResolver.castSpell(
-            state,
-            continuation.cardId,
-            continuation.casterId,
-            continuation.targets,
-            continuation.xValue,
-            continuation.sacrificedPermanents,
-            targetRequirements = continuation.targetRequirements,
-            chosenCreatureType = chosenType
-        )
-
-        if (castResult.outcome !is Outcome.Done) {
-            return castResult
-        }
-
-        return ExecutionResult.success(
-            castResult.newState.withPriority(continuation.casterId),
-            castResult.events
-        )
     }
 
     /**
@@ -1864,8 +1828,9 @@ class ModalAndCloneContinuationResumer(
                 services.cardRegistry
             ),
             devoured = devour.devoured,
-            predicateEvaluator = services.predicateEvaluator
-        ), group = null, services.cardRegistry, services.predicateEvaluator).toExecutionResult()
+            predicateEvaluator = services.predicateEvaluator,
+            entryGroup = continuation.entryGroup
+        ), group = continuation.entryGroup, services.cardRegistry, services.predicateEvaluator).toExecutionResult()
 
         // The mint can pause again (a devour creature that also has an as-enters choice); carry the
         // sacrifice events across that pause so they are not lost.

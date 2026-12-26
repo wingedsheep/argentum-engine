@@ -438,10 +438,14 @@ class Strategist(
         // Crew activations that buy nothing are set aside before they cost a simulation — see [idleCrew].
         // So is an activation that only charges a permanent already past its last threshold — see
         // [CounterThresholds.idle].
+        // So is an activation gated on paying with its target's namesake when no card it may see is one.
         val idleCrews = if (forcedPlay) emptyList() else offered.mapNotNull { action ->
-            (idleCrew(state, action) ?: idleCharge(state, action))?.let { action to it }
+            (idleCrew(state, action) ?: idleCharge(state, action)
+                ?: "no card to pay with shares a target's name".takeIf { namesakes.offers(state, action, playerId)?.isEmpty() == true })
+                ?.let { action to it }
         }
-        val candidates = if (idleCrews.isEmpty()) offered else offered.filter { o -> idleCrews.none { it.first === o } }
+        val candidates = (if (idleCrews.isEmpty()) offered else offered.filter { o -> idleCrews.none { it.first === o } })
+            .flatMap { if (forcedPlay) listOf(it) else namesakes.offers(state, it, playerId) ?: listOf(it) }
         // A forced play has to play *something*, so nothing is vetoed there.
         val aimed = if (targetPolarityFromEffect && !forcedPlay) {
             candidates.filterNot { TargetSelection.aimsOnlyAtTheWrongSide(state, it, playerId, intents) }
@@ -886,6 +890,8 @@ class Strategist(
         if (refined == materialized) return materialized to simulation
         return refined to simulateAnswered(state, refined, playerId)
     }
+
+    private val namesakes = NamesakePayment(simulator.cardRegistry, intents)
 
     /** See [anticipateTargetResponses]; null when off. */
     private val targetResponses: TargetResponses? =
@@ -2457,7 +2463,7 @@ class Strategist(
         val counters = leaf.getEntity(sourceId)?.get<CountersComponent>() ?: return 0.0
         val spent = before - counters.getCount(CounterType.LOYALTY)
         if (spent <= 0) return 0.0
-        if (defendPlaneswalkers && PlaneswalkerThreat.doomed(leaf, leaf.projectedState, sourceId)) return 0.0
+        if (defendPlaneswalkers && PlaneswalkerThreat.doomed(leaf, leaf.projectedState, sourceId, intents)) return 0.0
         val restored = leaf.updateEntity(sourceId) { it.with(counters.withAdded(CounterType.LOYALTY, spent)) }
         val charge = evaluator.evaluate(restored, restored.projectedState, playerId) -
             evaluator.evaluate(leaf, leaf.projectedState, playerId)
@@ -3419,7 +3425,7 @@ class Strategist(
                 if (info?.costType == "DiscardCard" && info.discardCount > 0 && discard == null) {
                     return emptyList()
                 }
-                if (action.xConstrainsTargetCountExactly) {
+                if (action.xConstrainsTargetCountExactly || xGatesTargets(action)) {
                     return XCostSelection.expandToX(state, action).map { bound ->
                         val activation = bound.action as ActivateAbility
                         bound.copy(action = activation.copy(costPayment = discard ?: activation.costPayment))
@@ -3454,7 +3460,16 @@ class Strategist(
      * activation, and how many there are is X, so there is nothing left for the engine to ask.
      */
     private fun bindsXWithoutTheEnginesHelp(action: LegalAction): Boolean =
-        !(action.action is ActivateAbility && action.requiresTargets) || action.xConstrainsTargetCountExactly
+        !(action.action is ActivateAbility && action.requiresTargets) || action.xConstrainsTargetCountExactly || xGatesTargets(action)
+
+    /**
+     * Whether X decides which targets are legal ("target creature card with mana value X", Shelob,
+     * Dread Weaver). The targets go on the activation, so X has to be announced with them: a target
+     * named beside an unbound X is refused, and the ability never scored.
+     */
+    private fun xGatesTargets(action: LegalAction): Boolean =
+        action.xConstrainsTargetManaValue || action.xConstrainsTargetManaValueExactly || action.xConstrainsTargetPower ||
+            action.targetRequirements.orEmpty().any { it.xConstrainsManaValue || it.xConstrainsManaValueExactly || it.xConstrainsPower }
 
     /**
      * Every activation of the Momir avatar worth simulating this turn — possibly none.

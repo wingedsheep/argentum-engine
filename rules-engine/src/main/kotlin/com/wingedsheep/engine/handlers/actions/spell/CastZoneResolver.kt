@@ -208,7 +208,8 @@ class CastZoneResolver(
                     if (zone == Zone.GRAVEYARD) GraveyardPlay.contains(state, playerId, cardId)
                     else cardId in state.getZone(ZoneKey(playerId, zone))
                 }
-                inNamedZone && castsUsing(action, ability.castUsing) &&
+                // A whileSearching permission exists only inside a search (LibrarySearchCasts).
+                !ability.whileSearching && inNamedZone && castsUsing(action, ability.castUsing) &&
                     // A permission priced as an alternative cost carries only a cast that announces
                     // it, so a plain cast from the same zone can still go through another permission
                     // (Muldrotha) at the printed cost — and never one announcing a different

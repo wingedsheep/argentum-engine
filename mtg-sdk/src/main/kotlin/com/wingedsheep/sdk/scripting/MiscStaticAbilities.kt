@@ -1,5 +1,6 @@
 package com.wingedsheep.sdk.scripting
 
+import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
@@ -664,8 +665,8 @@ data class ReplaceLandManaColor(
     val singleMana: Boolean = false,
 ) : StaticAbility {
     init {
-        require(!singleMana || (replaces == null && !coloredOnly && produces != null)) {
-            "Replacing the whole amount requires one fixed output and no input color constraint"
+        require(!singleMana || (replaces == null && !coloredOnly)) {
+            "Replacing the whole amount requires no input color constraint"
         }
         require(produces == null || produces is ManaSymbol.Colored || produces is ManaSymbol.Colorless) {
             "ReplaceLandManaColor.produces must be a colored or the colorless symbol, was $produces"
@@ -679,7 +680,11 @@ data class ReplaceLandManaColor(
         append("If ${describeObjectForEvent(filter)} is tapped for mana, it produces ")
         append(
             when (produces) {
-                null -> if (coloredOnly) "mana of the chosen color" else "mana of a color of its controller's choice"
+                null -> when {
+                    singleMana -> "one mana of a color of its controller's choice"
+                    coloredOnly -> "mana of the chosen color"
+                    else -> "mana of a color of its controller's choice"
+                }
                 is ManaSymbol.Colorless -> "colorless mana"
                 else -> produces.toString()
             }
@@ -1169,6 +1174,13 @@ data class PlayFromHandOf(
  * each permission is its own authorization, and the caster picks one. Exclusive with [alternativeManaCost] (a
  * priced permission names its whole price) and [castUsing]; never [CostModification.IncreaseLife].
  *
+ * [whileSearching] is Panglacial Wurm's "While you're searching your library, you may cast this card
+ * from your library" — `MayCastSelfFromZones(listOf(Zone.LIBRARY), whileSearching = true)`. The cast is
+ * made as the search effect resolves, before anything is found, for the card's normal costs and
+ * ignoring timing; outside such a search the permission authorizes nothing. Only a search of the
+ * player's own library counts, whoever's effect causes it, and only cards that search looks at (Aven
+ * Mindcensor leaves the top four). It combines with [condition] only.
+ *
  * @property zones The zones from which this card may be cast.
  * @property condition Optional gate; null = always available.
  * @property additionalCost Optional additional cost required alongside the card's mana cost (or
@@ -1181,6 +1193,7 @@ data class PlayFromHandOf(
  *   cast through this permission leaves the stack.
  * @property costModification The cost change a cast through this permission is priced with; null =
  *   none.
+ * @property whileSearching The card may be cast only while its owner is searching their library.
  */
 @SerialName("MayCastSelfFromZones")
 @Serializable
@@ -1192,8 +1205,16 @@ data class MayCastSelfFromZones(
     val alternativeManaCost: ManaCost? = null,
     val exileCastThisWay: CastThisWayExile = CastThisWayExile.NONE,
     val costModification: CostModification? = null,
+    val whileSearching: Boolean = false,
 ) : StaticAbility {
     init {
+        require(!whileSearching || zones == listOf(Zone.LIBRARY)) {
+            "MayCastSelfFromZones: whileSearching casts from the library being searched, so zones must be [LIBRARY]"
+        }
+        require(
+            !whileSearching || (additionalCost == null && castUsing == null && alternativeManaCost == null &&
+                costModification == null && exileCastThisWay == CastThisWayExile.NONE)
+        ) { "MayCastSelfFromZones: a whileSearching cast is made for the card's normal costs" }
         require(castUsing == null || alternativeManaCost == null) {
             "MayCastSelfFromZones: castUsing names its own price; it can't also carry an alternativeManaCost"
         }
@@ -1209,7 +1230,8 @@ data class MayCastSelfFromZones(
     }
 
     override val description: String = buildString {
-        append("You may cast this card from ${zones.joinToString(" or ") { it.displayName }}")
+        if (whileSearching) append("While you're searching your library, you may cast this card from your library")
+        else append("You may cast this card from ${zones.joinToString(" or ") { it.displayName }}")
         if (castUsing != null) append(" using its ${castUsing.displayName.lowercase()} ability")
         if (alternativeManaCost != null) {
             if (condition != null) append(" ${condition.description}")
@@ -2343,9 +2365,16 @@ data class ReplaceUntapWithCounterRemoval(val counterType: CounterType) : Projec
 data class UntapLimitPerStep(
     val filter: GameObjectFilter,
     val max: Int,
-    val players: Player = Player.Each
+    val players: Player = Player.Each,
+    /** Each affected player chooses one type exempt from this cap before untapping. */
+    val exceptChosenType: List<CardType> = emptyList(),
 ) : StaticAbility {
+    init {
+        require(exceptChosenType.isEmpty() || max == 0) { "Type selection requires an untap prohibition" }
+    }
     override val description: String = when {
+        exceptChosenType.isNotEmpty() -> "Each player chooses a type during their untap step " +
+            "(${exceptChosenType.joinToString { it.displayName }}). Only permanents of that type can untap."
         max == 0 -> "${filter.description} don't untap during their controllers' untap steps"
         players == Player.Each -> "Players can't untap more than $max ${filter.description} during their untap steps"
         else -> "${players.description.replaceFirstChar { it.uppercase() }} can't untap more than $max " +

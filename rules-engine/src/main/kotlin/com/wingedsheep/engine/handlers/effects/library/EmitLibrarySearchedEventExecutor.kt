@@ -8,6 +8,7 @@ import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.player.LibrariesSearchedThisTurnComponent
+import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.EmitLibrarySearchedEventEffect
 import kotlin.reflect.KClass
 
@@ -49,7 +50,10 @@ class EmitLibrarySearchedEventExecutor : EffectExecutor<EmitLibrarySearchedEvent
                 state, playerId, context.effectControllerId ?: context.controllerId, listOf(playerId)
             )
         }
-        if (forbidden) return EffectResult.success(state)
+        // The search is over: a later one offers its own "while you're searching" casts.
+        val searchOver = if (PipelineState.SEARCH_CASTS_OFFERED_KEY !in collections) emptyMap()
+            else mapOf(PipelineState.SEARCH_CASTS_OFFERED_KEY to emptyList<EntityId>())
+        if (forbidden) return EffectResult.success(state).copy(updatedCollections = searchOver)
         val sourceName = context.sourceId
             ?.let { state.getEntity(it)?.get<CardComponent>()?.name }
             ?: "Search"
@@ -66,6 +70,6 @@ class EmitLibrarySearchedEventExecutor : EffectExecutor<EmitLibrarySearchedEvent
         return EffectResult.success(
             recorded,
             listOf(LibrarySearchedEvent(playerId = playerId, sourceName = sourceName, searchedOwn = searchedOwn))
-        )
+        ).copy(updatedCollections = searchOver)
     }
 }

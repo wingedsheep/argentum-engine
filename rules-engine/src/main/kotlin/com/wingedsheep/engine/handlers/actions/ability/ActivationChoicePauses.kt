@@ -388,8 +388,7 @@ internal class ActivationChoicePauses(
     }
 
     // -------------------------------------------------------------------
-    // Chosen-card exile cost pause (graveyard or hand; legal-actions submission path).
-    // Also asks for a hand exile cost ("Exile a card from your hand"), same shape.
+    // Chosen-card exile cost pause, including mana abilities that exile a permanent.
     //
     // When the cost is `ExileFromGraveyard(count, filter)` (Rust Harvester:
     // "{2}, {T}, Exile an artifact card from your graveyard: ...") and the
@@ -440,6 +439,8 @@ internal class ActivationChoicePauses(
         val plural = if (exileCost.count > 1) "s" else ""
         val prompt = if (exileCost.zone == Zone.STACK) {
             "Select ${exileCost.count} spell$plural you control to exile for ${sourceName}"
+        } else if (exileCost.zone == Zone.BATTLEFIELD && exileCost.exiles) {
+            "Select ${exileCost.count} permanent$plural to exile for $sourceName"
         } else if (exileCost.exiles) {
             val zoneLabel = if (exileCost.zone == Zone.HAND) "your hand" else "graveyard"
             "Select ${exileCost.count} card$plural to exile from $zoneLabel for ${sourceName}"
@@ -657,7 +658,7 @@ internal class ActivationChoicePauses(
         val cost = activation.effectiveCost.extractRevealXCost() ?: return null
         if (!action.costPayment?.revealedCards.isNullOrEmpty() || activation.effectiveXValue == 0) return null
         val hand = state.getZone(ZoneKey(action.playerId, Zone.HAND))
-        val candidates = costHandler.findMatchingCardsUnified(state, hand, cost.filter, action.playerId)
+        val candidates = costHandler.findMatchingCardsUnified(state, hand, cost.filter, action.playerId, action.sourceId)
         val fixedCount = activation.effectiveXValue
         if (fixedCount != null) {
             if (candidates.size < fixedCount) {
@@ -694,7 +695,7 @@ internal class ActivationChoicePauses(
         val hand = state.getZone(com.wingedsheep.engine.state.ZoneKey(action.playerId, Zone.HAND))
         val candidates = com.wingedsheep.engine.mechanics.cost.SharedColorRevealCost.eligible(
             state, revealCost,
-            costHandler.findMatchingCardsUnified(state, hand, revealCost.filter, action.playerId)
+            costHandler.findMatchingCardsUnified(state, hand, revealCost.filter, action.playerId, action.sourceId)
         )
         if (candidates.size < revealCost.count) {
             return ExecutionResult.error(state, "Not enough cards in hand to pay ${revealCost.description}")

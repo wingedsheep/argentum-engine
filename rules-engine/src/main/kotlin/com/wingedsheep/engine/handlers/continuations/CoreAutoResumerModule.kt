@@ -3,6 +3,7 @@ import com.wingedsheep.sdk.dsl.Patterns
 
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.effects.library.LibrarySearchCasts
 import com.wingedsheep.engine.handlers.pipelineOutputs
 import com.wingedsheep.engine.state.endResolutionControl
 
@@ -24,6 +25,18 @@ class CoreAutoResumerModule(
     override fun autoResumers(): List<AutoResumer<*>> = listOf(
         autoResumer(EndResolutionControlContinuation::class) { state, continuation, events, checkForMore ->
             mergeAndContinue(state.endResolutionControl(continuation.resolvingObject, wasResolving = true), events, checkForMore)
+        },
+        autoResumer(ResumeSearchAfterCastContinuation::class) { state, (gather, context, searcher, cardId, control), events, checkForMore ->
+            // A cast that fell through ends the offer, so it can't be picked again without end.
+            val fellThrough = cardId in state.getLibrary(searcher)
+            val result = services.effectExecutorRegistry.execute(
+                LibrarySearchCasts.release(state, control), gather,
+                if (fellThrough) LibrarySearchCasts.doneCasting(context, searcher) else context,
+            )
+            if (result.outcome !is Outcome.Done) {
+                return@autoResumer ExecutionResult.propagatePause(result.state, events + result.events)
+            }
+            checkForMore(result.stateWithOutputsHandedOn(), events + result.events)
         },
         autoResumer(FinishResolvingSpellContinuation::class) { state, continuation, events, checkForMore ->
             val result = services.stackResolver.finishResolvingSpell(state, continuation)
@@ -306,12 +319,39 @@ class CoreAutoResumerModule(
                         state, e, continuation.context, continuation.controllerId, continuation.remaining,
                         firstIndex = continuation.firstIndex,
                     )
+                is com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfEquippedCreatureEffect ->
+                    com.wingedsheep.engine.handlers.effects.token.CreateTokenCopyOfEquippedCreatureExecutor(
+                        services.cardRegistry, staticAbilityHandler,
+                        predicateEvaluator = services.predicateEvaluator
+                    ).createTokens(
+                        state, e, continuation.context, continuation.controllerId, continuation.remaining,
+                        firstIndex = continuation.firstIndex,
+                    )
+                is com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfChosenPermanentEffect ->
+                    com.wingedsheep.engine.handlers.effects.token.CreateTokenCopyOfChosenPermanentExecutor.createTokens(
+                        state, continuation.controllerId, staticAbilityHandler, services.cardRegistry,
+                        services.predicateEvaluator, e, continuation.context, continuation.remaining,
+                        firstIndex = continuation.firstIndex,
+                    )
+                is com.wingedsheep.sdk.scripting.effects.CreateRandomCreatureTokenWithManaValueEffect ->
+                    com.wingedsheep.engine.handlers.effects.token.CreateRandomCreatureTokenWithManaValueExecutor(
+                        services.dynamicAmountEvaluator, staticAbilityHandler, services.cardRegistry
+                    ).createTokens(state, e, continuation.context, continuation.controllerId, continuation.remaining)
                 else -> com.wingedsheep.engine.core.EffectResult.success(state)
             }
             val grouped = com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups.finishEntries(
                 result, com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups.group(continuation.context),
                 services.cardRegistry, services.predicateEvaluator)
             mergeAndContinue(grouped.toExecutionResult(), events, checkForMore)
+        },
+
+        // Every token of a creation event exists: add its "those tokens plus …" tokens and end it.
+        autoResumer(AdditionalTokensContinuation::class) { state, continuation, events, checkForMore ->
+            val added = com.wingedsheep.engine.handlers.effects.token.TokenCreationEvent(
+                services.cardRegistry, com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler(services.cardRegistry),
+                services.predicateEvaluator,
+            ).resume(state, continuation, events)
+            mergeAndContinue(added.toExecutionResult(), emptyList(), checkForMore)
         },
 
         // CR 605.3a — the player activated a mana ability while the engine was asking them for a

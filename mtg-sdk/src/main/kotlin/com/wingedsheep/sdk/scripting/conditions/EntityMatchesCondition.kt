@@ -66,7 +66,7 @@ data class EntityMatches(
         is EffectTarget.Self ->
             if (filter == GameObjectFilter.Any) "if this permanent matches" else "if this ${filter.description}"
         is EffectTarget.EnchantedPermanent, is EffectTarget.EnchantedCreature, is EffectTarget.EquippedCreature ->
-            "if ${entity.description} is ${filter.description}"
+            "if ${entity.description} ${verbPhrase(filter.description) ?: "is ${filter.description}"}"
         is EffectTarget.TriggeringEntity ->
             "if it's ${filter.description.ifEmpty { "a matching" }} spell"
         is EffectTarget.DiscardedAsCost ->
@@ -82,12 +82,23 @@ data class EntityMatches(
                 f.first().lowercaseChar() in "aeiou" -> "an "
                 else -> "a "
             }
-            "if ${entity.description} is $article$f"
+            "if ${entity.description} ${verbPhrase(f) ?: "is $article$f"}"
         } ?: "if ${entity.description} matches"
+    }
+
+    /** A filter with no noun says what the object has or did: "has the same name as …", "attacked or blocked …". */
+    private fun verbPhrase(text: String): String? = when {
+        text.startsWith("with ") -> "has ${text.removePrefix("with ")}"
+        text.substringBefore(' ') in FINITE_VERBS && ' ' in text -> text
+        else -> null
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): Condition {
         val newFilter = filter.applyTextReplacement(replacer)
         return if (newFilter !== filter) copy(filter = newFilter) else this
+    }
+
+    private companion object {
+        val FINITE_VERBS = setOf("attacked", "blocked", "entered", "was", "became", "had")
     }
 }

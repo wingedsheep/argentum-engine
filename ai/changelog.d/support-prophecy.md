@@ -1,0 +1,1 @@
+- #5422 The AI taps its least valuable spare creature to attack or block with Hollow Warrior, never counts that creature's mana twice, and reads "unless any player pays" spells by what they do when nobody pays.

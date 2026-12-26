@@ -23,7 +23,7 @@ val SpiketailHatchling = card("Spiketail Hatchling") {
     typeLine = "Creature — Drake"
     power = 1
     toughness = 1
-    oracleText = "Flying\n" +
+    oracleText = "Flying (This creature can't be blocked except by creatures with flying or reach.)\n" +
         "Sacrifice this creature: Counter target spell unless its controller pays {1}."
 
     keywords(Keyword.FLYING)

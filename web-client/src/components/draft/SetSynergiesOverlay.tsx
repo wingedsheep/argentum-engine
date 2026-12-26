@@ -754,6 +754,73 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  CSP: {
+    setCode: 'CSP',
+    setName: 'Coldsnap',
+    archetypes: [
+      {
+        name: 'Frozen Skies',
+        colors: ['W', 'U'],
+        keyCard: 'Vanish into Memory',
+        description: 'Squall Drifter, Boreal Griffin and Frost Raptor attack in the air while Gelid Shackles and Frozen Solid lock down the ground. Vanish into Memory takes a blocker away for a turn and draws cards equal to its power.',
+      },
+      {
+        name: 'Snow Control',
+        colors: ['U', 'B'],
+        keyCard: 'Blizzard Specter',
+        description: 'Chill to the Bone and Rune Snag answer early threats, and Rimewind Taskmage taps down a permanent each turn once you control four snow permanents. Every hit from Blizzard Specter makes your opponent return a permanent to hand or discard a card.',
+      },
+      {
+        name: 'Sacrifice and Recover',
+        colors: ['B', 'R'],
+        keyCard: 'Deepfire Elemental',
+        description: 'Orcish Bloodpainter and Gutless Ghoul turn your creatures into damage and life, and each death lets you pay recover to get back Grim Harvest or Icefall. Later in the game, Deepfire Elemental spends your spare mana on destroying creatures and artifacts.',
+      },
+      {
+        name: 'Aurochs Stampede',
+        colors: ['R', 'G'],
+        creatureTypes: ['Aurochs'],
+        keyCard: 'Wilderness Elemental',
+        description: 'Bull Aurochs, Rimehorn Aurochs and Aurochs Herd each grow for every other Aurochs in the attack, and Aurochs Herd finds the next one. Skred and Surging Flame clear blockers, and Wilderness Elemental punishes an opponent who plays nonbasic lands.',
+      },
+      {
+        name: 'Growing Ranks',
+        colors: ['G', 'W'],
+        keyCard: 'Juniper Order Ranger',
+        description: 'Every creature you play after Juniper Order Ranger gets a +1/+1 counter and grows the Ranger as well. Surging Sentinels can bring extra copies along with ripple, and Kjeldoran War Cry wins combat for the whole team.',
+      },
+      {
+        name: 'Returning Martyrs',
+        colors: ['W', 'B'],
+        keyCard: 'Grim Harvest',
+        description: "Sacrifice Martyr of Sands or Martyr of Bones with Grim Harvest in your graveyard, pay its recover cost, and cast it to get the Martyr back. Krovikan Rot and Sun's Bounty return the same way in a slow, grinding deck.",
+      },
+      {
+        name: 'Skred Tempo',
+        colors: ['U', 'R'],
+        keyCard: 'Skred',
+        description: 'With enough snow permanents, Skred kills almost anything for one mana. Surging Flame and Rune Snag improve with every copy you draft, and Frost Raptor and Krovikan Mist win in the air.',
+      },
+      {
+        name: 'Snow Mana',
+        colors: ['B', 'G'],
+        keyCard: 'Chilling Shade',
+        description: 'Boreal Druid and Into the North add to your snow mana. Spend it on pumping Chilling Shade in the air and Boreal Centaur on the ground, and on regenerating Zombie Musher.',
+      },
+      {
+        name: 'Surging Assault',
+        colors: ['R', 'W'],
+        keyCard: 'Surging Sentinels',
+        description: 'Draft several copies of Surging Sentinels, Surging Flame and Kjeldoran War Cry, because each gets better the more of them you play. Goblin Rimerunner stops a blocker every turn to keep the attack going.',
+      },
+      {
+        name: 'Deep Winter',
+        colors: ['G', 'U'],
+        keyCard: 'Rimewind Taskmage',
+        description: 'Boreal Druid and Into the North help you reach the four snow permanents that switch on Rimewind Taskmage and Rimewind Cryomancer. Ronom Serpent holds the ground, and Adarkar Windform finishes the game in the air.',
+      },
+    ],
+  },
   TSP: {
     setCode: 'TSP',
     setName: 'Time Spiral',
@@ -1072,6 +1139,270 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
         colors: ['G', 'U'],
         keyCard: 'Peregrine Drake',
         description: 'Enchant a land with Fertile Ground. Untap it with Peregrine Drake to cast another spell in the same turn.',
+      },
+    ],
+  },
+  PCY: {
+    setCode: 'PCY',
+    setName: 'Prophecy',
+    archetypes: [
+      {
+        name: 'Flying Patrol',
+        colors: ['W', 'U'],
+        keyCard: 'Diving Griffin',
+        description: 'Attack with Diving Griffin and leave it up to block. Use Rhystic Deluge to tap a blocker or force the opponent to spend mana.',
+      },
+      {
+        name: 'Hand Pressure',
+        colors: ['U', 'B'],
+        keyCard: 'Chilling Apparition',
+        description: 'Use Rhystic Deluge to tap blockers so Chilling Apparition connects. Once an opponent’s hand is empty, Avatar of Will costs only two blue mana.',
+      },
+      {
+        name: 'Finishing Blows',
+        colors: ['B', 'R'],
+        keyCard: 'Rhystic Lightning',
+        description: 'Keep opposing creatures small with Greel’s Caress and Steal Strength. Save Rhystic Lightning for a bigger target when its controller taps out.',
+      },
+      {
+        name: 'Tapped Out',
+        colors: ['R', 'G'],
+        keyCard: 'Scoria Cat',
+        description: 'Spend your mana before combat to grow Scoria Cat and Spur Grappler. Silt Crawler taps the rest of your lands when it enters.',
+      },
+      {
+        name: 'Protected Growth',
+        colors: ['G', 'W'],
+        keyCard: 'Troubled Healer',
+        description: 'Put counters on small attackers with Thrive. Keep a land to sacrifice to Troubled Healer if a blocker would trade.',
+      },
+      {
+        name: 'Combat Taxes',
+        colors: ['W', 'B'],
+        keyCard: 'Soul Charmer',
+        description: 'Attack with Soul Charmer and Death Charmer when your opponent has little mana left. Steal Strength can swing two blocks at once.',
+      },
+      {
+        name: 'Clear the Way',
+        colors: ['U', 'R'],
+        keyCard: 'Gulf Squid',
+        description: 'Tap opposing lands with Gulf Squid to let Veteran Brawlers attack. Follow up with Rhystic Lightning while the opponent cannot pay.',
+      },
+      {
+        name: 'Graveyard Resources',
+        colors: ['B', 'G'],
+        keyCard: 'Soul Strings',
+        description: 'Trade creatures early to grow an Elephant Resurgence token. Wait for opponents to spend their mana before casting Soul Strings.',
+      },
+      {
+        name: 'Last Land',
+        colors: ['R', 'W'],
+        keyCard: 'Fault Riders',
+        description: 'Attack with Fault Riders and keep Troubled Healer ready. Sacrifice a land for first strike or damage prevention after blockers are declared.',
+      },
+      {
+        name: 'Rhystic Pressure',
+        colors: ['G', 'U'],
+        keyCard: 'Vintara Elephant',
+        description: 'Attack with Vintara Elephant. If your opponent spends three mana to take away trample, cast a Rhystic spell after combat.',
+      },
+    ],
+  },
+  NEM: {
+    setCode: 'NEM',
+    setName: 'Nemesis',
+    archetypes: [
+      {
+        name: 'Flying Rebels',
+        colors: ['W', 'U'],
+        keyCard: 'Defiant Falcon',
+        description: 'Use Defiant Falcon to find Defiant Vanguard. Hold the ground with the Vanguard while Cloudskate attacks overhead.',
+      },
+      {
+        name: 'Fading Fliers',
+        colors: ['U', 'B'],
+        keyCard: 'Cloudskate',
+        description: 'Attack with Cloudskate and clear the air with Seal of Doom. Recast a fading flier after bouncing it with Seal of Removal.',
+      },
+      {
+        name: 'Repeatable Damage',
+        colors: ['B', 'R'],
+        keyCard: 'Arc Mage',
+        description: 'Use Arc Mage and Plague Witch to wear down blockers. Turn excess lands into damage and keep Seal of Doom for bigger threats.',
+      },
+      {
+        name: 'Laccolith Attacks',
+        colors: ['R', 'G'],
+        keyCard: 'Laccolith Grunt',
+        description: 'Attack with Laccolith Grunt and a Seal of Strength in play. Sacrifice the Seal in response to the blocked trigger to take down a larger creature.',
+      },
+      {
+        name: 'Rebel Stampede',
+        colors: ['G', 'W'],
+        keyCard: 'Stampede Driver',
+        description: 'Find Rebels with Defiant Falcon and Defiant Vanguard. Discard a spare card to Stampede Driver to push damage past blockers.',
+      },
+      {
+        name: 'Recruiting Rivals',
+        colors: ['W', 'B'],
+        keyCard: 'Rathi Intimidator',
+        description: 'Use Rathi Intimidator and Defiant Falcon to recruit at the end of the opposing turn. Sacrifice spare recruits to Fanatical Devotion to protect a recruiter.',
+      },
+      {
+        name: 'Open Skies',
+        colors: ['U', 'R'],
+        keyCard: 'Seal of Fire',
+        description: 'Play Seal of Fire early and tap out for Stronghold Zeppelin. Use the Seal or Submerge to clear a blocker.',
+      },
+      {
+        name: 'Fading Sacrifices',
+        colors: ['B', 'G'],
+        keyCard: 'Blastoderm',
+        description: 'Attack with Blastoderm while it has time left. Sacrifice it to Mind Slash before it fades away.',
+      },
+      {
+        name: 'First Strike',
+        colors: ['R', 'W'],
+        keyCard: 'Lashknife',
+        description: 'Give a Laccolith first strike with Lashknife. When blocked, choose between winning combat and dealing damage to a different creature.',
+      },
+      {
+        name: 'Second Wind',
+        colors: ['G', 'U'],
+        keyCard: 'Seal of Removal',
+        description: 'Save Seal of Removal for your own Skyshroud Behemoth or Cloudskate. Return it before the last upkeep trigger resolves and cast it again.',
+      },
+    ],
+  },
+  MMQ: {
+    setCode: 'MMQ',
+    setName: 'Mercadian Masques',
+    archetypes: [
+      {
+        name: 'Flying Rebels',
+        colors: ['W', 'U'],
+        keyCard: 'Ramosian Sergeant',
+        description: 'Use Ramosian Sergeant to recruit a ground force while Rishadan Airship attacks overhead. Keep mana up for Counterspell or a search.',
+      },
+      {
+        name: 'Mercenary Disruption',
+        colors: ['U', 'B'],
+        keyCard: 'Cateran Kidnappers',
+        description: 'Recruit smaller Mercenaries with Cateran Kidnappers. Bounce an expensive blocker with Waterfront Bouncer before attacking.',
+      },
+      {
+        name: 'Repeatable Removal',
+        colors: ['B', 'R'],
+        keyCard: 'Kris Mage',
+        description: 'Pick off small creatures with Kris Mage and save Vendetta for bigger threats. Discard Squee, Goblin Nabob each turn for extra shots.',
+      },
+      {
+        name: 'Fast Giants',
+        colors: ['R', 'G'],
+        keyCard: 'Hickory Woodlot',
+        description: 'Spend Hickory Woodlot counters to cast large creatures early. Clear the last blocker with Thunderclap.',
+      },
+      {
+        name: 'Rebel Reinforcements',
+        colors: ['G', 'W'],
+        keyCard: 'Ramosian Lieutenant',
+        description: 'Fetch Rebels with Ramosian Lieutenant and hold up Invigorate. Spidersilk Armor lets the smaller recruits block fliers.',
+      },
+      {
+        name: 'Rival Recruiters',
+        colors: ['W', 'B'],
+        keyCard: 'Cateran Brute',
+        description: 'Use Cateran Brute and Ramosian Sergeant to find creatures in both colors. Arrest keeps a larger threat out of combat.',
+      },
+      {
+        name: 'Spellshaper Tempo',
+        colors: ['U', 'R'],
+        keyCard: 'Waterfront Bouncer',
+        description: 'Bounce a blocker with Waterfront Bouncer, then attack with Rishadan Airship. Discard spare lands to Kris Mage for damage.',
+      },
+      {
+        name: 'Graveyard Recycling',
+        colors: ['B', 'G'],
+        keyCard: 'Undertaker',
+        description: 'Discard excess lands to Undertaker to replay Highway Robber or Silverglade Elemental. Use their entry abilities to pull ahead.',
+      },
+      {
+        name: 'Wide Attacks',
+        colors: ['R', 'W'],
+        keyCard: 'Ramosian Rally',
+        description: 'Recruit blockers at the end of the opposing turn, then attack in numbers. Tap a fresh creature to cast Ramosian Rally without spending mana.',
+      },
+      {
+        name: 'Spare Lands',
+        colors: ['G', 'U'],
+        keyCard: 'Silverglade Pathfinder',
+        description: 'Trade spare cards for lands with Silverglade Pathfinder, then use the mana for large threats. Keep Waterfront Bouncer ready to break up a double block.',
+      },
+    ],
+  },
+  UDS: {
+    setCode: 'UDS',
+    setName: "Urza's Destiny",
+    archetypes: [
+      {
+        name: 'Enchanted Fliers',
+        colors: ['W', 'U'],
+        keyCard: 'Fledgling Osprey',
+        description: 'Put Capashen Standard on Fledgling Osprey to send it over blockers. Cash in the Aura for a card if the creature is about to die.',
+      },
+      {
+        name: 'Evasive Saboteurs',
+        colors: ['U', 'B'],
+        keyCard: 'Sigil of Sleep',
+        description: 'Enchant Metathran Soldier with Sigil of Sleep to bounce a blocker. Replay Ravenous Rats with Rescue to attack the hand as well.',
+      },
+      {
+        name: 'Sacrifice Outlets',
+        colors: ['B', 'R'],
+        keyCard: 'Attrition',
+        description: 'Feed Goblin Marshal tokens to Attrition. Sacrifice the Marshal before its echo payment to get two more Goblins.',
+      },
+      {
+        name: 'Trample and Burn',
+        colors: ['R', 'G'],
+        keyCard: 'Scent of Cinder',
+        description: 'Clear a blocker with Scent of Cinder before casting more red creatures. Attack with Goliath Beetle and use Ivy Seer to push damage through.',
+      },
+      {
+        name: 'Growing Auras',
+        colors: ['G', 'W'],
+        keyCard: 'Yavimaya Enchantress',
+        description: 'Grow Yavimaya Enchantress with Momentum. Leave mana to sacrifice Capashen Standard if its host faces removal.',
+      },
+      {
+        name: 'Death Triggers',
+        colors: ['W', 'B'],
+        keyCard: 'Chime of Night',
+        description: 'Enchant a disposable creature with Chime of Night, then sacrifice it to Attrition to destroy two nonblack creatures.',
+      },
+      {
+        name: 'Tap and Attack',
+        colors: ['U', 'R'],
+        keyCard: 'Opposition',
+        description: 'Use Goblin Marshal tokens to tap blockers with Opposition. Leave a blue card in hand for Brine Seer.',
+      },
+      {
+        name: 'Graveyard Value',
+        colors: ['B', 'G'],
+        keyCard: 'Yavimaya Elder',
+        description: 'Sacrifice Yavimaya Elder for cards and lands. Apprentice Necromancer can bring it back for another trip to the graveyard.',
+      },
+      {
+        name: 'Goblin Assault',
+        colors: ['R', 'W'],
+        keyCard: 'Trumpet Blast',
+        description: 'Build a board with Goblin Marshal. After blocks, cast Trumpet Blast to turn small attackers into serious threats.',
+      },
+      {
+        name: 'Card Advantage',
+        colors: ['G', 'U'],
+        keyCard: 'Thieving Magpie',
+        description: 'Draw extra cards with Thieving Magpie. Use Ivy Seer to turn the green cards you keep into combat tricks.',
       },
     ],
   },
@@ -6216,6 +6547,19 @@ function isLand(card: SealedCardInfo): boolean {
   return card.typeLine.toLowerCase().includes('land')
 }
 
+/** Creature types whose plural isn't just "+s". */
+const CREATURE_TYPE_PLURALS: Readonly<Record<string, string>> = {
+  Ally: 'Allies', Elf: 'Elves', Fungus: 'Fungi', Hero: 'Heroes', Mercenary: 'Mercenaries', Mouse: 'Mice',
+  Werewolf: 'Werewolves', Wolf: 'Wolves',
+  Aurochs: 'Aurochs', Borg: 'Borg', Eldrazi: 'Eldrazi', Kithkin: 'Kithkin', Merfolk: 'Merfolk', Moonfolk: 'Moonfolk',
+  Myr: 'Myr', Samurai: 'Samurai', Spacecraft: 'Spacecraft', Treefolk: 'Treefolk',
+}
+
+/** "1 Aurochs", "5 Aurochs", "3 Elves", "2 Goblins". */
+export function creatureTypeCountLabel(type: string, count: number): string {
+  return `${count} ${count === 1 ? type : CREATURE_TYPE_PLURALS[type] ?? `${type}s`}`
+}
+
 function getCreatureSubtypes(card: SealedCardInfo): string[] {
   const dashIndex = card.typeLine.indexOf('—')
   if (dashIndex === -1) return []
@@ -6509,9 +6853,9 @@ function ArchetypeCard({
                     borderRadius: 4,
                     backdropFilter: 'blur(2px)',
                   }}
-                  title={`${count} ${type}${count !== 1 ? 's' : ''} in pool`}
+                  title={`${creatureTypeCountLabel(type, count)} in pool`}
                 >
-                  {count} {type}{count !== 1 ? 's' : ''}
+                  {creatureTypeCountLabel(type, count)}
                 </span>
               ))}
             </div>

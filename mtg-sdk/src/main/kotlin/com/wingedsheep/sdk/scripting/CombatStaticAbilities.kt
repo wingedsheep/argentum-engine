@@ -562,7 +562,8 @@ data class CantAttackUnlessPermanentCost(
 /**
  * What a [CantAttackUnlessPermanentCost] does with the permanents its controller pays with. Not
  * [com.wingedsheep.sdk.scripting.costs.PermanentCostAction]: that one prices variable-count spell
- * and ability costs (exile/sacrifice/tap), and an attack cost never taps or exiles.
+ * and ability costs (exile/sacrifice/tap), and this cost never taps or exiles
+ * (tapping other creatures to attack is [CantAttackOrBlockUnlessPay.tapUndeclared]).
  */
 @Serializable
 enum class AttackPermanentCostAction {
@@ -671,10 +672,10 @@ data class CanOnlyAttackAlone(
 
 /**
  * This creature can't block unless a condition is met.
- * Checked at block declaration time when the attacking player is known.
+ * Checked separately for each attacker the creature would block.
  *
- * The condition is evaluated with "you" = the creature's controller and
- * "opponent" = the attacking player.
+ * The condition is evaluated with "you" = the creature's controller. The attacking player is
+ * `Player.ControllerOfIterationEntity`; `Player.EachOpponent` still means every opponent.
  *
  * @property condition The condition that must be met for the creature to block
  * @property filter What this ability applies to
@@ -731,9 +732,8 @@ data class CantBlockUnlessCoBlocker(
  *
  * Only attacks on this permanent's controller are taxed — "creatures can't attack you" — unless
  * [coversPlaneswalkers] widens it to "you or planeswalkers you control" (Archangel of Tithes, Baird).
- * Attacks on a battle the controller protects are never taxed: no printed tax names battles, and a
- * battle is neither "you" nor a planeswalker. Multiple AttackTax effects from different permanents
- * stack additively.
+ * [coversAllDefenders] instead taxes every attacker, including creatures attacking battles
+ * and players other than the controller (War Tax). Several taxes stack additively.
  *
  * The per-attacker amount is a [DynamicAmount] so it can scale with game state
  * (e.g., [com.wingedsheep.sdk.dsl.DynamicAmounts.domain] for "{X} where X is your
@@ -768,6 +768,9 @@ data class AttackTax(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val coversPlayer: Boolean = true,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val coversAllDefenders: Boolean = false,
 ) : StaticAbility {
     init {
         require(manaPerAttacker.genericAmount == 0) { "AttackTax's generic part goes in amountPerAttacker, not manaPerAttacker" }
@@ -776,9 +779,11 @@ data class AttackTax(
 
     override val description: String = buildString {
         if (condition != null) append("As long as ${condition.description}, ")
-        append("creatures can't attack ")
-        if (coversPlayer) append("you")
-        if (coversPlaneswalkers) append(if (coversPlayer) " or planeswalkers you control" else "planeswalkers you control")
+        append("creatures can't attack")
+        if (!coversAllDefenders) {
+            if (coversPlayer) append(" you")
+            if (coversPlaneswalkers) append(if (coversPlayer) " or planeswalkers you control" else " planeswalkers you control")
+        }
         val manaPrice = when {
             lifePerAttacker > 0 && manaPerAttacker.isEmpty() && amountPerAttacker == DynamicAmount.Fixed(0) -> ""
             manaPerAttacker.isEmpty() -> "{${amountPerAttacker.description}}"
@@ -789,7 +794,11 @@ data class AttackTax(
             manaPrice.ifEmpty { null }, if (lifePerAttacker > 0) "$lifePerAttacker life" else null
         ).joinToString(" and ")
         append(" unless their controller pays $price for each ")
-        append(if (coversPlaneswalkers) "of those creatures" else "creature they control that's attacking you")
+        append(when {
+            coversAllDefenders -> "attacking creature"
+            coversPlaneswalkers -> "of those creatures"
+            else -> "creature they control that's attacking you"
+        })
     }
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newAmountPerAttacker = amountPerAttacker.applyTextReplacement(replacer)
@@ -800,8 +809,8 @@ data class AttackTax(
 }
 
 /**
- * This permanent can't attack or block unless its controller pays [amount] generic mana for it
- * (CR 508.1a / 509.1a — the payment is part of the cost of declaring it).
+ * This permanent can't attack or block unless its controller pays [amount] generic mana or
+ * taps that many matching undeclared permanents as part of the declaration.
  *
  * The self-scoped counterpart of [AttackTax] and [BlockTax], which tax *other* players' creatures
  * from the side of the board they are aimed at. Here the taxed creature and the taxing permanent
@@ -812,11 +821,9 @@ data class AttackTax(
  * counter on it"), where [amount] counts the source's own counters — the reason the amount is a
  * [DynamicAmount] rather than an `Int`, since the price changes every upkeep.
  *
- * Attack and block are one ability rather than two flags because the printed line is one sentence.
- * A card that taxes only one half wants its own variant, not a boolean here.
- *
- * @property amount Generic mana the controller must pay to declare this creature as an attacker,
- *           and again to declare it as a blocker. Evaluated with this permanent as the source.
+ * @property amount Price per declaration, evaluated with the creature as the source.
+ * @property tapUndeclared When set, pay by tapping this many untapped permanents you control
+ *           matching the filter that weren't declared as attackers or blockers this combat.
  */
 @SerialName("CantAttackOrBlockUnlessPay")
 @Serializable
@@ -835,6 +842,7 @@ data class CantAttackOrBlockUnlessPay(
     val appliesToAttacking: Boolean = true,
     /** Only charge for blocking if at least one assigned attacker matches (Hipparion). */
     val blockedAttackers: GameObjectFilter? = null,
+    val tapUndeclared: GameObjectFilter? = null,
 ) : StaticAbility {
     override val description: String = buildString {
         append("can't ")
@@ -842,13 +850,16 @@ data class CantAttackOrBlockUnlessPay(
         if (appliesToAttacking && appliesToBlocking) append(" or ")
         if (appliesToBlocking) append("block")
         blockedAttackers?.let { append(" ${it.description}") }
-        append(" unless you pay {${amount.description}}")
+        if (tapUndeclared == null) append(" unless you pay {${amount.description}}")
+        else append(" unless you tap ${amount.description} untapped ${tapUndeclared.description} you control " +
+            "not declared as an attacker or blocker this combat")
     }
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newAmount = amount.applyTextReplacement(replacer)
         val newBlockedAttackers = blockedAttackers?.applyTextReplacement(replacer)
-        return if (newAmount === amount && newBlockedAttackers === blockedAttackers) this
-        else copy(amount = newAmount, blockedAttackers = newBlockedAttackers)
+        val newTap = tapUndeclared?.applyTextReplacement(replacer)
+        return if (newAmount === amount && newBlockedAttackers === blockedAttackers && newTap === tapUndeclared) this
+        else copy(amount = newAmount, blockedAttackers = newBlockedAttackers, tapUndeclared = newTap)
     }
 }
 

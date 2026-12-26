@@ -40,6 +40,56 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     tryIf: 'three-colour Charms and replaying your best creatures',
   },
   {
+    id: 'set-csp',
+    date: '2026-12-26',
+    kind: 'set',
+    setCode: 'CSP',
+    title: 'Coldsnap is complete',
+    body:
+      'Draft snow lands to power Skred and Chilling Shade, let Surging Flame ripple into its own copies, and get spells back with recover when your creatures die. All 155 cards are available for Draft and Sealed play.',
+    tryIf: 'snow decks, drafting many copies of one common and grindy games',
+  },
+  {
+    id: 'set-pcy',
+    date: '2026-12-26',
+    kind: 'set',
+    setCode: 'PCY',
+    title: 'Prophecy is complete',
+    body:
+      'Tap out to grow Scoria Cat, punish a tapped-out opponent with Rhystic Lightning, or summon an Avatar. All 143 cards are available for Draft and Sealed play.',
+    tryIf: 'Rhystic spells, Avatars and land sacrifices',
+  },
+  {
+    id: 'set-mmq',
+    date: '2026-12-26',
+    kind: 'set',
+    setCode: 'MMQ',
+    title: 'Mercadian Masques is complete',
+    body:
+      'Recruit a Rebel army, trade extra cards for spells with Kris Mage, or cast Snuff Out while tapped out. All 335 cards are available for draft and sealed play.',
+    tryIf: 'Rebel chains, Spellshapers and surprise plays',
+  },
+  {
+    id: 'set-nem',
+    date: '2026-12-26',
+    kind: 'set',
+    setCode: 'NEM',
+    title: 'Nemesis is complete',
+    body:
+      'Race the clock with Blastoderm, recruit Rebels with Lin Sivvi, or turn a block into a burn spell with a Laccolith. All 143 cards are available for draft and sealed play.',
+    tryIf: 'Fading, Seals and Rebel chains',
+  },
+  {
+    id: 'set-uds',
+    date: '2026-12-25',
+    kind: 'set',
+    setCode: 'UDS',
+    title: 'Urza’s Destiny is complete',
+    body:
+      "Reveal a hand of red cards to Cinder Seer, turn Goblins into removal with Attrition, or steal a creature with Treachery. All 143 cards are available for draft and sealed play.",
+    tryIf: 'Seers, growing Auras and sacrifice tricks',
+  },
+  {
     id: 'set-jud',
     date: '2026-12-25',
     kind: 'set',

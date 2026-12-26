@@ -15588,39 +15588,6 @@
     ]
 }
 
-// Taunting Elf
-{
-    "name": "Taunting Elf",
-    "manaCost": "{G}",
-    "typeLine": "Creature — Elf",
-    "oracleText": "All creatures able to block Taunting Elf do so.",
-    "creatureStats": {
-        "power": 0,
-        "toughness": 1
-    },
-    "script": {
-        "triggeredAbilities": [
-            {
-                "id": "Taunting Elf:1",
-                "trigger": "AttackEvent",
-                "effect": {
-                    "type": "MustBeBlocked",
-                    "target": "Self"
-                }
-            }
-        ]
-    },
-    "metadata": {
-        "collectorNumber": "290",
-        "artist": "Rebecca Guay",
-        "flavorText": "The safety of the village depends on the beast thinking with its stomach.",
-        "imageUri": "https://cards.scryfall.io/normal/front/6/b/6b24af94-9632-47da-9bf3-e81bb743cd43.jpg?1562920244"
-    },
-    "colorIdentityOverride": [
-        "GREEN"
-    ]
-}
-
 // Tempting Wurm
 {
     "name": "Tempting Wurm",

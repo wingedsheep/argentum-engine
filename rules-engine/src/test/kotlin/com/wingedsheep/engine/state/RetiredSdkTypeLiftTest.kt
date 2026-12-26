@@ -25,6 +25,8 @@ import com.wingedsheep.sdk.scripting.effects.SkipDuration
 import com.wingedsheep.sdk.scripting.effects.SkipStepOrPhaseEffect
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
+import com.wingedsheep.sdk.scripting.predicates.CombatDeed
+import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.CardNumericProperty
@@ -84,6 +86,19 @@ class RetiredSdkTypeLiftTest : FunSpec({
         )
         lifted(replacement, old("RedirectTokenCreationController", "appliesTo" to oldEvent)) shouldBe expected
         lifted(replacement, old("RedirectTokenCreationController")) shouldBe expected
+    }
+
+    test("one more Treasure becomes an additional Treasure token") {
+        val treasure = com.wingedsheep.sdk.scripting.EventPattern.TokenCreationEvent(
+            tokenFilter = GameObjectFilter.Artifact.withSubtype("Treasure")
+        )
+        lifted(
+            com.wingedsheep.sdk.scripting.ReplacementEffect.serializer(),
+            old(
+                "ModifyTokenCount", "modifier" to JsonPrimitive(1),
+                "appliesTo" to json.encodeToJsonElement(com.wingedsheep.sdk.scripting.EventPattern.serializer(), treasure),
+            )
+        ) shouldBe com.wingedsheep.sdk.scripting.CreateAdditionalToken("Treasure", inheritTapped = true, appliesTo = treasure)
     }
 
     test("the name-not-shared predicates become a negated SharesNameWithYourCard") {
@@ -312,6 +327,11 @@ class RetiredSdkTypeLiftTest : FunSpec({
         // A current tracker passes through untouched.
         val current = tracker("CARDS_DRAWN")
         RetiredSdkTypeLift.lift(current) shouldBe current
+    }
+
+    test("the block history since your last upkeep becomes CombatSinceYourLastUpkeep") {
+        lifted(StatePredicate.serializer(), old("BlockedOrWasBlockedSinceLastUpkeep")) shouldBe
+            StatePredicate.CombatSinceYourLastUpkeep(setOf(CombatDeed.BLOCKED, CombatDeed.WAS_BLOCKED))
     }
 
     test("the retired role-specific owners become OwnerOf over the entity they named") {

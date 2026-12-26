@@ -21,7 +21,7 @@ val ThievingMagpie = card("Thieving Magpie") {
     manaCost = "{2}{U}{U}"
     colorIdentity = "U"
     typeLine = "Creature — Bird"
-    oracleText = "Flying\nWhenever this creature deals damage to an opponent, draw a card."
+    oracleText = "Flying (This creature can't be blocked except by creatures with flying or reach.)\nWhenever this creature deals damage to an opponent, draw a card."
     power = 1
     toughness = 3
 

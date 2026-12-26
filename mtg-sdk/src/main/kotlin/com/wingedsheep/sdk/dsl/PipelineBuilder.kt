@@ -824,14 +824,15 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         remainderName = remainderName, withRemainder = true
     ).splitSlots()
 
-    /** Engine picks [count] cards at random — no player choice ([SelectionMode.Random]). */
+    /** The engine draws the cards. Pass [chooser] when another player makes the random choice. */
     fun chooseRandom(
         count: DynamicAmount,
         from: CollectionSlot,
         filter: GameObjectFilter = GameObjectFilter.Any,
-        name: String? = null
+        name: String? = null,
+        chooser: Chooser = Chooser.Controller,
     ): CollectionSlot = select(
-        SelectionMode.Random(count), from, filter = filter, name = name
+        SelectionMode.Random(count), from, chooser = chooser, filter = filter, name = name
     ).selectedSlot
 
     /** Like [chooseRandom], also keeping the cards not picked as a remainder slot. */
@@ -859,8 +860,9 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         count: Int,
         from: CollectionSlot,
         filter: GameObjectFilter = GameObjectFilter.Any,
-        name: String? = null
-    ): CollectionSlot = chooseRandom(DynamicAmount.Fixed(count), from, filter, name)
+        name: String? = null,
+        chooser: Chooser = Chooser.Controller,
+    ): CollectionSlot = chooseRandom(DynamicAmount.Fixed(count), from, filter, name, chooser)
 
     /** Select every card in [from] (no choice — [SelectionMode.All]), optionally narrowed by [filter]. */
     fun selectAll(

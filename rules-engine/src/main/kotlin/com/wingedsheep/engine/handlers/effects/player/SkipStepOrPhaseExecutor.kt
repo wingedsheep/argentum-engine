@@ -18,8 +18,8 @@ import kotlin.reflect.KClass
  * Executor for [SkipStepOrPhaseEffect].
  *
  * [SkipDuration.NEXT] arms a one-shot marker for the target player's next part:
- * - [TurnPart.DRAW_STEP] adds [SkipDrawStepComponent], consumed by
- *   [com.wingedsheep.engine.core.DrawPhaseManager.performDrawStep].
+ * - [TurnPart.DRAW_STEP] adds one pending skip to [SkipDrawStepComponent], consumed by
+ *   [com.wingedsheep.engine.core.DrawPhaseManager.skipDrawStep].
  * - [TurnPart.UNTAP_STEP] adds one pending skip to [SkipNextUntapStepComponent]; a second skip on
  *   the same player stacks rather than overwriting (CR 614.10a — they skip the next two untap
  *   steps).
@@ -30,7 +30,7 @@ import kotlin.reflect.KClass
  * [SkipDuration.THIS_TURN] adds the part to the player's [SkippedTurnPartsComponent], which
  * `TurnManager.advanceStepFromEndedStep` consults before it enters each step. The set is additive,
  * so two sources naming different parts in the same turn both stick, and end-of-turn cleanup drops
- * the whole component.
+ * the whole component. [SkipDuration.NEXT_THIS_TURN] shares that expiry but skips only once.
  */
 class SkipStepOrPhaseExecutor : EffectExecutor<SkipStepOrPhaseEffect> {
 
@@ -47,11 +47,19 @@ class SkipStepOrPhaseExecutor : EffectExecutor<SkipStepOrPhaseEffect> {
         val newState = state.updateEntity(playerId) { container ->
             when (effect.duration) {
                 SkipDuration.THIS_TURN -> {
-                    val existing = container.get<SkippedTurnPartsComponent>()?.parts ?: emptySet()
-                    container.with(SkippedTurnPartsComponent(existing + effect.part))
+                    val existing = container.get<SkippedTurnPartsComponent>() ?: SkippedTurnPartsComponent()
+                    container.with(existing.copy(parts = existing.parts + effect.part))
+                }
+                SkipDuration.NEXT_THIS_TURN -> {
+                    if (!state.isActiveTurnFor(playerId)) return@updateEntity container
+                    val existing = container.get<SkippedTurnPartsComponent>() ?: SkippedTurnPartsComponent()
+                    container.with(existing.copy(nextCombatPhases = existing.nextCombatPhases + 1))
                 }
                 SkipDuration.NEXT -> when (effect.part) {
-                    TurnPart.DRAW_STEP -> container.with(SkipDrawStepComponent)
+                    TurnPart.DRAW_STEP -> {
+                        val pending = container.get<SkipDrawStepComponent>()?.steps ?: 0
+                        container.with(SkipDrawStepComponent(steps = pending + 1))
+                    }
                     TurnPart.UNTAP_STEP -> {
                         val pending = container.get<SkipNextUntapStepComponent>()?.steps ?: 0
                         container.with(SkipNextUntapStepComponent(steps = pending + 1))

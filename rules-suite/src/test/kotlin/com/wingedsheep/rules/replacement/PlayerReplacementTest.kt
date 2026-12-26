@@ -77,7 +77,6 @@ class PlayerReplacementTest : RulesTest({
             you.does(twoTokens)
             you.tokens.size shouldBe count
         }
-        twoTokens("one more", ModifyTokenCount(1), count = 3)
         twoTokens("twice as many", MultiplyTokenCreation(), count = 4)
         twoTokens("a different one besides", CreateAdditionalToken("Food"), count = 3)
         fact("twice as many copies, but only yours") {
@@ -133,6 +132,385 @@ class PlayerReplacementTest : RulesTest({
             chooseOption(0)
             resolve()
             seats.map { seat -> seat.tokens.map { it.stats } } shouldBe listOf(listOf(5 to 5), listOf(1 to 1))
+        }
+    }
+
+    section("One more, or twice as many, of the tokens a filter names") {
+        val treasure = Filter.Artifact.withSubtype("Treasure")
+        fun making(kind: Filter) = EventPattern.TokenCreationEvent(tokenFilter = kind)
+        val oneMoreTreasure = CreateAdditionalToken("Treasure", appliesTo = making(treasure))
+        fun Seat.made(name: String) = tokens.count { it.name == name }
+
+        rule("614.5", "one more Treasure is one more for the event, for however many creatures one is made") {
+            you.controls(replacing(oneMoreTreasure))
+            repeat(3) { you.controls(bear) }
+            you.does(Effects.ForEachInGroup(Group(creatures)) { Effects.CreateTreasure(1) })
+            you.tokens.size shouldBe 4
+            you.does(twoTokens)
+            you.tokens.size shouldBe 6
+        }
+        rule("614.1a", "three times as many creature tokens leaves other tokens alone") {
+            you.controls(replacing(MultiplyTokenCreation(3, making(creatures))))
+            you.does(Effects.CreateTreasure(1))
+            you.tokens.size shouldBe 1
+            you.does(twoTokens)
+            you.tokens.size shouldBe 7
+            you.does(you.controls(artifact())) { Effects.CreateTokenCopyOfTarget(it) }
+            you.tokens.size shouldBe 8
+            you.does(opponent.controls(bear)) { Effects.CreateTokenCopyOfTarget(it) }
+            you.tokens.size shouldBe 11
+        }
+        rule("614.1a", "three times as many of the creatures only, when one event makes both") {
+            you.controls(replacing(MultiplyTokenCreation(3, making(creatures))))
+            you.does(Effects.CreateTokensTogether(Effects.CreateTreasure(1), Effects.CreateToken(1, 1, creatureTypes = setOf("Rat"))))
+            (you.made("Treasure") to you.creatures.size) shouldBe (1 to 3)
+        }
+        rule("616.2", "it applies once other replacements have made creature tokens of them, and only once") {
+            you.controls(replacing(MultiplyTokenCreation(3, making(creatures))))
+            you.controls(replacing(ReplaceTokenCreationWithToken(listOf(Effects.CreateToken(5, 5, creatureTypes = setOf("Dragon"))))))
+            you.does(Effects.CreateTreasure(1))
+            you.tokens.map { it.stats } shouldBe List(3) { 5 to 5 }
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Rat")))
+            you.tokens.map { it.stats } shouldBe List(6) { 5 to 5 }
+        }
+        rule("616.2", "it applies once the tokens are copies of a creature instead") {
+            you.controls(replacing(MultiplyTokenCreation(3, making(creatures))))
+            you.resolves(aura { replacementEffect(ReplaceTokenCreationWithCopy(optional = false)) }, you.controls(creature(7, 7)))
+            you.does(Effects.CreateTreasure(1))
+            you.tokens.map { it.stats } shouldBe List(3) { 7 to 7 }
+        }
+        rule("616.2", "three times as many creature tokens includes the one added to a token of another kind") {
+            you.controls(replacing(MultiplyTokenCreation(3, making(creatures))))
+            you.controls(replacing(CreateAdditionalToken("Frog", appliesTo = making(treasure))))
+            you.does(Effects.CreateTreasure(1))
+            (you.made("Treasure") to you.creatures.size) shouldBe (1 to 3)
+        }
+        rule("616.1", "you have the one more made first, so that it is multiplied with the rest") {
+            you.controls(replacing(oneMoreTreasure))
+            you.controls(replacing(MultiplyTokenCreation()))
+            you.does(Effects.CreateTreasure(1))
+            you.made("Treasure") shouldBe (1 + 1) * 2
+        }
+        rule("616.1", "that many more are multiplied once with the rest, whichever of them the multiplier names") {
+            you.controls(replacing(CreateAdditionalToken("Frog", scale = AdditionalTokenScale.PER_MATCHING_TOKEN)))
+            you.controls(replacing(MultiplyTokenCreation(3, making(creatures))))
+            you.does(Effects.CreateTokensTogether(Effects.CreateTreasure(1), Effects.CreateToken(1, 1, creatureTypes = setOf("Rat"))))
+            (you.made("Treasure") to you.creatures.size) shouldBe (1 to (1 + 2) * 3)
+        }
+    }
+
+    section("Twice as many, by whatever instruction, each entering with its own choices") {
+        val picksColor = creature(2, 2) { replacementEffect(EntersWithChoice(ChoiceType.COLOR)) }
+        /** With a doubler of yours, [make] creates two copies of your creature. */
+        fun Section.twoCopies(words: String, make: Game.(Obj) -> Unit) = rule("614.1a", words) {
+            you.controls(replacing(MultiplyTokenCreation()))
+            for ((model, choices) in listOf(bear to 0, picksColor to 2)) {
+                val before = you.tokens.size
+                make(you.controls(model))
+                repeat(choices) { chooseColor(Color.RED) }
+                resolve()
+                decision shouldBe null
+                you.tokens.size shouldBe before + 2
+            }
+        }
+        twoCopies("copies of a creature you choose") { model ->
+            you.does(Effects.CreateTokenCopyOfChosenPermanent(Filter.Creature.nontoken()))
+            if (decision is SelectCardsDecision) choose(model)
+        }
+        twoCopies("copies of the equipped creature") { model ->
+            val sword = you.controls(equipment { activatedAbility { cost = Costs.Free; effect = Effects.CreateTokenCopyOfEquippedCreature() } })
+            you.does(sword, model) { e, c -> Effects.AttachTargetEquipmentToCreature(e, c) }
+            you.activates(sword, index = 1)
+            resolve()
+        }
+        rule("303.7a", "Auras, though of two Roles only the later stays") {
+            you.controls(replacing(MultiplyTokenCreation()))
+            you.does(you.controls(land())) { Effects.CreateAuraToken("Settlement", it) }
+            you.tokens.size shouldBe 2
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.a(Filter.Enchantment).enters(); effect = gainLife() } })
+            you.does(you.controls(bear)) { Effects.CreateRoleToken("Monster Role", it) }
+            resolve()
+            you.tokens.map { it.name } shouldBe listOf("Settlement", "Settlement", "Monster Role")
+            you.life shouldBe 22
+        }
+    }
+
+    section("Tokens made for each of several things are made at once") {
+        fun with(effect: ReplacementEffect) = creature(1, 1) { replacementEffect(effect) }
+        val entering = EventPattern.ZoneChangeEvent(filter = Filter.Creature.youControl(), to = Zone.BATTLEFIELD)
+        /** You make a copy of each creature, oldest first: the opponent's [first], then their 2/2. */
+        fun Game.youCopy(first: CardDefinition) {
+            opponent.controls(first)
+            opponent.controls(bear)
+            you.does(Effects.ForEachInGroup(Group(creatures)) { Effects.CreateTokenCopyOfTarget(it) })
+        }
+
+        rule("614.4", "a doubler made first doesn't double the rest") {
+            youCopy(with(MultiplyTokenCreation()))
+            you.tokens.map { it.stats } shouldBe listOf(1 to 1, 2 to 2)
+            you.does(twoTokens)
+            you.tokens.size shouldBe 6
+        }
+        rule("614.4", "a doubler already there doubles each of them, copied itself or not") {
+            you.controls(with(MultiplyTokenCreation()))
+            you.controls(bear)
+            you.does(Effects.ForEachInGroup(Group(creatures)) { Effects.CreateTokenCopyOfTarget(it) })
+            you.tokens.map { it.stats } shouldBe listOf(1 to 1, 1 to 1, 2 to 2, 2 to 2)
+        }
+        rule("614.4", "a doubler goes on for all of them when the first takes its abilities away") {
+            you.controls(replacing(MultiplyTokenCreation()))
+            youCopy(creature(1, 1) { staticAbility { ability = LoseAllAbilities(Group(Filter.Enchantment.youControl())) } })
+            you.tokens.size shouldBe 4
+            you.does(twoTokens)
+            you.tokens.size shouldBe 6
+        }
+        rule("614.4", "one that makes other tokens instead doesn't replace the rest") {
+            youCopy(with(ReplaceTokenCreationWithToken(listOf(Effects.CreateToken(5, 5, creatureTypes = setOf("Dragon"))))))
+            you.tokens.map { it.stats } shouldBe listOf(1 to 1, 2 to 2)
+        }
+        rule("614.4", "one that makes copies of a creature instead doesn't replace the rest") {
+            youCopy(with(ReplaceTokenCreationWithCopy(optional = false, chooseCopy = Filter.Creature)))
+            decision shouldBe null
+            you.tokens.map { it.stats } shouldBe listOf(1 to 1, 2 to 2)
+        }
+        rule("614.4", "one that takes tokens from opponents doesn't take the one the next player makes") {
+            val thief = you.hasInGraveyard(with(RedirectEntryController()))
+            you.does(thief) { Effects.ForEachPlayer(Player.Each, listOf(Effects.CreateTokenCopyOfTarget(it))) }
+            seats.map { it.tokens.size } shouldBe listOf(1, 1)
+        }
+        rule("614.12", "one that has creatures enter tapped doesn't tap the rest") {
+            youCopy(with(PermanentsEnterTapped(entering)))
+            you.tokens.map { it.isTapped } shouldBe listOf(false, false)
+        }
+        rule("614.12", "one that has creatures enter with a counter gives the rest none") {
+            youCopy(with(EntersWithCounters(count = 1, otherOnly = true)))
+            you.tokens.map { it.counters() } shouldBe listOf(0, 0)
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Rat")))
+            you.tokens.map { it.counters() } shouldBe listOf(0, 0, 1)
+        }
+        rule("614.12", "one that has creatures enter as a copy of it leaves the rest alone") {
+            youCopy(with(EntersAsCopy(optional = false, copyOf = EffectTarget.Self, appliesTo = entering)))
+            you.tokens.map { it.stats } shouldBe listOf(1 to 1, 2 to 2)
+        }
+        rule("614.12", "one that gives creatures riot gives the rest none as they enter") {
+            youCopy(creature(1, 1) { staticAbility { ability = GrantKeyword(Keyword.RIOT, Group(Filter.Creature.youControl(), excludeSelf = true)) } })
+            decision shouldBe null
+            you.tokens.map { it.counters() } shouldBe listOf(0, 0)
+        }
+        rule("614.12", "two copies made by one instruction don't modify each other, across a choice either") {
+            val lord = opponent.controls(creature(1, 1) {
+                replacementEffect(EntersWithChoice(ChoiceType.COLOR))
+                replacementEffect(PermanentsEnterTapped(entering))
+                replacementEffect(EntersWithCounters(count = 1, otherOnly = true))
+            })
+            you.does(lord) { Effects.CreateTokenCopyOfTarget(it, count = 2) }
+            repeat(2) { chooseColor(Color.RED) }
+            you.tokens.map { it.isTapped to it.counters() } shouldBe listOf(false to 0, false to 0)
+        }
+        rule("614.4", "nor does the loop forget it across a choice") {
+            opponent.controls(creature(1, 1) {
+                replacementEffect(EntersWithChoice(ChoiceType.COLOR))
+                replacementEffect(MultiplyTokenCreation())
+            })
+            opponent.controls(bear)
+            you.does(Effects.ForEachInGroup(Group(creatures)) { Effects.CreateTokenCopyOfTarget(it) })
+            chooseColor(Color.RED)
+            resolve()
+            you.tokens.map { it.stats } shouldBe listOf(1 to 1, 2 to 2)
+        }
+        fact("how many and how big is settled before any of them is there") {
+            repeat(2) { you.controls(bear) }
+            val yours = DynamicAmounts.battlefield(Player.You, creatures).count()
+            you.does(Effects.ForEachInGroup(Group(creatures)) { Effects.CreateDynamicToken(yours, yours, creatureTypes = setOf("Rat")) })
+            you.tokens.map { it.stats } shouldBe listOf(2 to 2, 2 to 2)
+            you.does(Effects.ForEachInGroup(Group(creatures.token())) { Effects.CreateToken(yours, 1, 1, creatureTypes = setOf("Bat")) })
+            you.tokens.size shouldBe 2 + 2 * 4
+        }
+        /** You make a copy of each other permanent the opponent controls, oldest first. */
+        val copyTheirs = Effects.ForEachInGroup(Group(Filter.Permanent.opponentControls())) { Effects.CreateTokenCopyOfTarget(it) }
+        val counterDoubler = creature(1, 1) {
+            replacementEffect(ScaleCounterPlacement(appliesTo = EventPattern.CounterPlacementEvent(counterType = null, recipient = Recipient.PermanentYouControl)))
+        }
+        fun saga(text: CardBuilder.() -> Unit = {}) = permanent("Enchantment — Saga") { (1..4).forEach { sagaChapter(it) { effect = Effects.Nothing } }; text() }
+        rule("614.12", "one that doubles counters doubles neither the loyalty nor the lore counters of the rest") {
+            opponent.controls(counterDoubler)
+            opponent.controls(planeswalker(3))
+            opponent.controls(saga())
+            opponent.controls(saga { replacementEffect(EntersWithChoice(ChoiceType.COLOR)) })
+            you.does(copyTheirs)
+            chooseColor(Color.RED)
+            resolve()
+            you.tokens.map { it.counters(CounterType.LOYALTY) to it.counters(CounterType.LORE) } shouldBe listOf(0 to 0, 3 to 0, 0 to 1, 0 to 1)
+            you.does(opponent.controls(planeswalker(3))) { Effects.CreateTokenCopyOfTarget(it) }
+            you.tokens.last().counters(CounterType.LOYALTY) shouldBe 6
+        }
+        rule("614.12", "nor the counters riot gives the rest, their own or given to them") {
+            for (granted in listOf(false, true)) {
+                if (granted) you.controls(static(GrantKeyword(Keyword.RIOT, Group(creatures.youControl()))))
+                val doubler = opponent.controls(counterDoubler)
+                val rioter = opponent.controls(if (granted) bear else creature(2, 2) { riot() })
+                you.does(copyTheirs)
+                while (decision != null) chooseOption("counter")
+                resolve()
+                you.tokens.map { it.counters() } shouldBe if (granted) listOf(1, 1) else listOf(0, 1)
+                you.does(Effects.DestroyAll(creatures))
+                listOf(doubler, rioter).none { it.onBattlefield } shouldBe true
+            }
+        }
+        rule("614.12", "one that forbids counters keeps neither lore counters nor riot's from the rest") {
+            you.controls(static(GrantKeyword(Keyword.RIOT, Group(creatures.youControl()))))
+            opponent.controls(static(CantReceiveCounters(Group(Filter.Permanent.youControl()))))
+            opponent.controls(saga())
+            opponent.controls(saga { replacementEffect(EntersWithChoice(ChoiceType.COLOR)) })
+            opponent.controls(bear)
+            you.does(copyTheirs)
+            chooseColor(Color.RED)
+            chooseOption("counter")
+            resolve()
+            you.tokens.map { it.counters(CounterType.LORE) to it.counters() } shouldBe listOf(0 to 0, 1 to 0, 1 to 0, 0 to 1)
+            (you.tokens.last() has Keyword.HASTE) shouldBe false
+            you.does(opponent.controls(saga())) { Effects.CreateTokenCopyOfTarget(it) }
+            you.tokens.last().counters(CounterType.LORE) shouldBe 0
+        }
+
+        /** The next time creatures enter this turn, they enter as copies of [model]. */
+        fun Game.nextEnterAs(model: Obj) = you.does(model) {
+            Effects.GrantReplacementEffect(EntersAsCopy(optional = false, copyOf = it, appliesTo = entering), EffectTarget.Self, Duration.NextUse("creatures enter"))
+        }
+        rule("614.1c", "the next time creatures enter, all of them do so as copies of another, and then no more") {
+            nextEnterAs(opponent.controls(creature(7, 7)))
+            repeat(2) { you.controls(bear) }
+            you.does(Effects.ForEachInGroup(Group(creatures.youControl())) { Effects.CreateTokenCopyOfTarget(it) } then Effects.CreateToken(1, 1, creatureTypes = setOf("Rat")))
+            you.tokens.map { it.stats } shouldBe listOf(7 to 7, 7 to 7, 1 to 1)
+        }
+        rule("614.1c", "all of them, and then no more, when they are asked something on the way") {
+            nextEnterAs(opponent.controls(creature(7, 7) { replacementEffect(EntersWithChoice(ChoiceType.COLOR)) }))
+            repeat(2) { you.controls(bear) }
+            you.does(Effects.ForEachInGroup(Group(creatures.youControl())) { Effects.CreateTokenCopyOfTarget(it) } then Effects.CreateToken(1, 1, creatureTypes = setOf("Rat")))
+            repeat(2) { chooseColor(Color.RED) }
+            resolve()
+            you.tokens.map { it.stats } shouldBe listOf(7 to 7, 7 to 7, 1 to 1)
+        }
+
+        /** "As long as you control three or more creatures, this has 'When this enters, you get {E}.'" */
+        fun CardBuilder.inCompany() = staticAbility {
+            ability = ConditionalStaticAbility(
+                GrantTriggeredAbility(grantedTriggeredAbility { trigger = Triggers.self.enters(); effect = Effects.GetEnergy(1) }, Group.source()),
+                Conditions.YouControlAtLeast(3, creatures),
+            )
+        }
+        for ((words, last) in listOf("" to bear, ", also when the last is asked something" to creature(2, 2) { replacementEffect(EntersWithChoice(ChoiceType.COLOR)) })) {
+            rule("603.6a", "the first has an enters ability it has only among three creatures$words") {
+                opponent.controls(creature(1, 1) { inCompany() })
+                opponent.controls(bear)
+                opponent.controls(last)
+                you.does(copyTheirs)
+                if (last !== bear) chooseColor(Color.RED)
+                resolve()
+                you.counters(CounterType.ENERGY) shouldBe 1
+            }
+        }
+        rule("603.6a", "each sees the others enter, also when a question comes between them") {
+            val watcher: CardBuilder.() -> Unit = { triggeredAbility { trigger = Triggers.another(creatures).enters(); effect = Effects.GetEnergy(1) } }
+            opponent.controls(creature(1, 1, text = watcher))
+            opponent.controls(creature(1, 1) { watcher(); replacementEffect(EntersWithDevour(1)) })
+            you.controls(creature(3, 3))
+            you.does(Effects.ForEachInGroup(Group(creatures.opponentControls())) { Effects.CreateTokenCopyOfTarget(it) })
+            choose()
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 2
+        }
+
+        val devourer = creature(5, 5) { replacementEffect(EntersWithDevour(1)) }
+        rule("614.13a", "none is offered another to devour, nor as the price to enter") {
+            opponent.controls(bear)
+            opponent.controls(devourer)
+            opponent.controls(creature(6, 6) { replacementEffect(EntersOnlyIfPaid(Costs.pay.Sacrifice(Filter.Creature))) })
+            you.does(copyTheirs)
+            decision shouldBe null
+            you.tokens.map { it.stats } shouldBe listOf(2 to 2, 5 to 5)
+        }
+        rule("614.13a", "what is made with a token that devours by its own text isn't offered to it") {
+            repeat(2) { opponent.controls(bear) }
+            you.does(Effects.ForEachInGroup(Group(creatures)) { Effects.CreateToken(3, 3, creatureTypes = setOf("Dragon"), devour = EntersWithDevour(1)) })
+            decision shouldBe null
+            you.tokens.size shouldBe 2
+        }
+        rule("614.12a", "none is offered another as the creature it copies, or chooses as it enters") {
+            val old = you.hasInGraveyard(bear)
+            val clone = you.hasInGraveyard(creature(0, 1) { replacementEffect(EntersAsCopy()) })
+            val friend = you.hasInGraveyard(creature(3, 3) { replacementEffect(EntersWithChoice(ChoiceType.CREATURE_ON_BATTLEFIELD)) })
+            you.does(Effects.Pipeline {
+                run(Effects.ForEachInCollection(gather(Zone.GRAVEYARD, filter = creatures), Effects.CreateTokenCopyOfTarget(EffectTarget.IterationEntity)))
+            })
+            decision shouldBe null
+            listOf(old, clone, friend).all { it.inGraveyard } shouldBe true
+            you.tokens.map { it.stats } shouldBe listOf(2 to 2, 0 to 1, 3 to 3)
+        }
+        rule("303.4f", "none is offered another to enchant") {
+            val old = opponent.controls(bear)
+            you.resolves(aura { staticAbility { ability = ModifyStats(1, 1) } }, old)
+            you.does(Effects.ForEachInGroup(Group(Filter.Permanent)) { Effects.CreateTokenCopyOfTarget(it) })
+            pending<ChooseTargetsDecision>().legalTargets.values.flatten() shouldBe listOf(old.id)
+            chooseTargets(old)
+            old.stats shouldBe (4 to 4)
+        }
+
+        /** You copy the opponent's [devourer], which devours [meal], and then what else they control. */
+        fun Game.youCopyDevouring(meal: Obj, saving: Boolean = false) {
+            you.does(copyTheirs)
+            if (saving) saveAndLoad()
+            choose(meal)
+        }
+        for (saving in listOf(false, true)) {
+            rule("614.4", "a doubler the first devours still doubles the rest${if (saving) ", in a saved game" else ""}") {
+                val doubler = you.controls(with(MultiplyTokenCreation()))
+                opponent.controls(devourer)
+                opponent.controls(bear)
+                youCopyDevouring(doubler, saving)
+                doubler.onBattlefield shouldBe false
+                you.tokens.map { it.stats } shouldBe listOf(6 to 6, 5 to 5, 2 to 2, 2 to 2)
+                you.does(twoTokens)
+                you.tokens.size shouldBe 6
+            }
+        }
+        rule("614.12", "what the first devours still has the rest enter tapped, and with counters, if it did before") {
+            val lord = you.controls(creature(1, 1) {
+                replacementEffect(PermanentsEnterTapped(entering))
+                replacementEffect(EntersWithCounters(count = 1, otherOnly = true))
+            })
+            you.controls(replacing(CreateAdditionalToken("Frog")))
+            opponent.controls(devourer)
+            opponent.controls(bear)
+            opponent.controls(creature(3, 3) { replacementEffect(EntersWithCounters(count = 2, selfOnly = true, condition = Conditions.YouControl(creatures.nontoken()))) })
+            youCopyDevouring(lord)
+            lord.onBattlefield shouldBe false
+            you.creatures.map { it.isTapped } shouldBe List(you.creatures.size) { true }
+            you.tokens.filter { it.name != "Frog" }.map { it.counters() } shouldBe listOf(2, 1, 3)
+        }
+        fact("how many is settled before the first devours one of those counted") {
+            val meals = List(2) { you.controls(bear) }
+            opponent.controls(devourer)
+            opponent.controls(artifact())
+            you.does(Effects.ForEachInGroup(Group(Filter.Permanent.opponentControls())) {
+                Effects.CreateTokenCopyOfTarget(it, count = DynamicAmounts.battlefield(Player.You, creatures).count())
+            })
+            choose(meals[0])
+            choose(meals[1])
+            you.tokens.size shouldBe 4
+        }
+        rule("608.2h", "one the first devours is still copied") {
+            you.controls(devourer)
+            val meal = you.controls(bear)
+            you.does(Effects.ForEachInGroup(Group(creatures)) { Effects.CreateTokenCopyOfTarget(it) })
+            choose(meal)
+            you.tokens.map { it.stats to it.counters() } shouldBe listOf((6 to 6) to 1, (2 to 2) to 0)
+        }
+
+        rule("614.4", "separate instructions are separate: a doubler from the first doubles the second") {
+            val doubler = opponent.controls(with(MultiplyTokenCreation()))
+            you.does(doubler) { Effects.CreateTokenCopyOfTarget(it) then twoTokens }
+            you.tokens.size shouldBe 5
         }
     }
 

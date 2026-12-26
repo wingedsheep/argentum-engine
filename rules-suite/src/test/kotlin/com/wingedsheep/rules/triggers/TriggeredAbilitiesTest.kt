@@ -222,6 +222,81 @@ class TriggeredAbilitiesTest : RulesTest({
             resolve()
             (first.damage to second.damage) shouldBe (1 to 2)
         }
+        /** An artifact of yours has entered, and damage equal to the lands you control is about to be divided among creatures. */
+        fun Game.dividing(lands: Int) {
+            repeat(lands) { you.controls(land()) }
+            wheneverAnArtifactEnters {
+                val total = DynamicAmounts.landsYouControl()
+                targets(TargetFilter.Creature, minCount = 0, unlimited = true, dynamicMaxCount = total)
+                effect = Effects.DividedDamage(minTargets = 0, dynamicTotal = total)
+            }
+            you.casts(artifact())
+            resolveTop()
+        }
+        rule("601.2d", "damage is divided among no more targets than there is damage, whatever there is later") {
+            val (a, b, c) = List(3) { opponent.controls(creature(1, 9)) }
+            dividing(lands = 2)
+            illegal { chooseTargets(a, b, c) }
+            chooseTargets(a, b)
+            illegal { distribute(a to 2, b to 0) }
+            distribute(a to 1, b to 1)
+            repeat(4) { you.controls(land()) }
+            resolve()
+            listOf(a, b, c).map { it.damage } shouldBe listOf(1, 1, 0)
+        }
+        rule("601.2c", "no target for a division of nothing, though there is something to divide later") {
+            val wall = opponent.controls(creature(1, 9))
+            dividing(lands = 0)
+            if (decision != null) {
+                illegal { chooseTargets(wall) }
+                chooseTargets()
+            }
+            repeat(3) { you.controls(land()) }
+            resolve()
+            wall.damage shouldBe 0
+        }
+        rule("608.2b", "a share isn't dealt to the others when its target is gone") {
+            val (a, b) = List(2) { opponent.controls(creature(1, 9)) }
+            dividing(lands = 3)
+            chooseTargets(a, b)
+            distribute(a to 1, b to 2)
+            you.casts(destroySpell, b)
+            resolve()
+            (a.damage to b.inGraveyard) shouldBe (1 to true)
+        }
+        rule("113.7a", "damage is divided by the power its source had when it died") {
+            val (a, b) = List(2) { opponent.controls(creature(1, 9)) }
+            val giant = you.controls(creature(3, 1) { triggeredAbility {
+                trigger = Triggers.self.dies()
+                targets(TargetFilter.Creature, count = 2, minCount = 0)
+                effect = Effects.DividedDamage(dynamicTotal = DynamicAmounts.sourcePower())
+            } })
+            you.casts(destroySpell, giant)
+            resolveTop()
+            chooseTargets(a, b)
+            pending<DistributeDecision>().totalAmount shouldBe 3
+            distribute(a to 1, b to 2)
+            resolve()
+            (a.damage to b.damage) shouldBe (1 to 2)
+        }
+        rule("601.2d", "damage divided among some of its targets is only asked for those") {
+            wheneverAnArtifactEnters {
+                val tapped = target(TargetFilter.Creature)
+                val damaged = targets(AnyTarget(count = 2, minCount = 0))
+                effect = Effects.Tap(tapped) then Effects.DividedDamage(total = 3, among = damaged)
+            }
+            for (hit in 0..2) {
+                val (tapped, a, b) = List(3) { opponent.controls(creature(1, 9)) }
+                you.casts(artifact())
+                resolveTop()
+                chooseTargetsEach(listOf(tapped), listOf(a, b).take(hit))
+                if (hit == 2) distribute(a to 1, b to 2)
+                decision shouldBe null
+                resolve()
+                tapped.isTapped shouldBe true
+                listOf(tapped, a, b).map { it.damage } shouldBe listOf(listOf(0, 0, 0), listOf(0, 3, 0), listOf(0, 1, 2))[hit]
+            }
+        }
         rule("601.2c", "an opponent chooses theirs") {
             val yours = you.controls(creature(1, 4))
             wheneverAnArtifactEnters { val it = target(Targets.AnyChosenByOpponent); effect = Effects.DealDamage(1, it) }

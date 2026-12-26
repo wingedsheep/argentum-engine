@@ -523,6 +523,8 @@ object PermanentEntryReplacements {
      *   [ZoneChangeEvent] in the resumer; `null` for a freshly-minted token (no prior zone).
      * @param carryEvents events already produced by the caller to forward with the pause (e.g.
      *   counters added). Must NOT include the entry battlefield [ZoneChangeEvent] (see class docs).
+     * @param entryGroup the token-creation event it enters in, whose other tokens it can't choose
+     *   (CR 614.12a).
      * @return a paused [ExecutionResult], or `null` if the choice cannot be presented (e.g.
      *   `CREATURE_ON_BATTLEFIELD` with no other creatures, an empty `MODE`/`OPPONENT` set) — the
      *   caller then completes entry normally.
@@ -542,10 +544,12 @@ object PermanentEntryReplacements {
         entryNewObject: com.wingedsheep.engine.state.ObjectRef? = state.objectRef(entityId),
         copyOfOriginalName: String? = null,
         simultaneousEntryGroup: String? = null,
+        entryGroup: String? = simultaneousEntryGroup,
     ): ExecutionResult? {
         val prompt = entersChoicePrompt(
             state, entityId, controllerId, cardComponent, choice, fromZone,
-            cardNameOptions, syntheticRiot, syntheticRiotRemaining
+            cardNameOptions, syntheticRiot, syntheticRiotRemaining,
+            choosable = com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups.withoutEntrants(state, entryGroup, except = entityId),
         ) ?: return null
         // The entry's object identities are captured on the answer, not read when it resumes:
         // by then the permanent has finished entering and the old object is gone.
@@ -737,6 +741,7 @@ object PermanentEntryReplacements {
      * @param recordedOpponent the opponent already picked to make an [Player.AnOpponent] choice
      *   (see [entersChoiceChooser]); read off the permanent by default, supplied by an effect-driven
      *   entry whose answers ride its context until it arrives.
+     * @param choosable the board a [ChoiceType.CREATURE_ON_BATTLEFIELD] choice picks from.
      * @return `null` if the choice cannot be presented (see [pauseForEntersWithChoice]).
      */
     fun entersChoicePrompt(
@@ -750,6 +755,7 @@ object PermanentEntryReplacements {
         syntheticRiot: Boolean = false,
         syntheticRiotRemaining: Int = 0,
         recordedOpponent: EntityId? = state.getEntity(entityId)?.chosenOpponent(),
+        choosable: GameState = state,
     ): EntersChoicePrompt? {
         // Drawn on entry, not asked (see EntersWithReplacements.applyFromDefinition).
         if (choice.atRandom) return null
@@ -844,7 +850,7 @@ object PermanentEntryReplacements {
             }
 
             ChoiceType.CREATURE_ON_BATTLEFIELD -> {
-                val creatures = chosenPermanentCandidates(state, entityId, controllerId, choice)
+                val creatures = chosenPermanentCandidates(choosable, entityId, controllerId, choice)
                 if (creatures.isEmpty()) return null
                 pause(
                     { id -> SelectCardsDecision(

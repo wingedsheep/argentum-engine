@@ -666,13 +666,14 @@ fun captureEntitySnapshots(
 }
 
 /**
- * Each card's characteristics as it sits in a hidden zone — a card revealed from hand to pay a cost
- * (`EffectTarget.RevealedAsCost`). Off the battlefield there is no projection, so power and
+ * Each card's characteristics as it sits off the battlefield — a card revealed from hand to pay a
+ * cost (`EffectTarget.RevealedAsCost`), or one put into a graveyard to pay it
+ * (`EffectTarget.PutIntoGraveyardAsCost`). Off the battlefield there is no projection, so power and
  * toughness are the printed fixed values; a characteristic-defining `*` is left null so a read falls
  * through to evaluating it live. The type line rides along so a power read of a noncreature card
- * answers 0, as it would in hand.
+ * answers 0, as it would there.
  */
-fun captureCardInHandSnapshots(state: GameState, ids: List<EntityId>): List<EntitySnapshot> = ids.map { id ->
+fun captureCardSnapshots(state: GameState, ids: List<EntityId>): List<EntitySnapshot> = ids.map { id ->
     val card = state.getEntity(id)?.get<CardComponent>()
     EntitySnapshot(
         entityId = id,
@@ -682,6 +683,9 @@ fun captureCardInHandSnapshots(state: GameState, ids: List<EntityId>): List<Enti
         manaValue = card?.manaValue ?: 0,
         power = (card?.baseStats?.power as? CharacteristicValue.Fixed)?.value,
         toughness = (card?.baseStats?.toughness as? CharacteristicValue.Fixed)?.value,
+        subtypes = state.projectedState.subtypesOf(state, id),
+        supertypes = card?.typeLine?.supertypes?.mapTo(linkedSetOf()) { it.name }.orEmpty(),
+        colors = state.projectedState.colorsOf(id),
         typeLine = card?.typeLine,
         cardDefinitionId = card?.cardDefinitionId,
     )
@@ -717,6 +721,7 @@ fun captureLastKnown(state: GameState, entityId: EntityId): EntitySnapshot {
         blockingOrBlockedByIds = (container?.get<BlockedComponent>()?.blockerIds.orEmpty() +
             container?.get<BlockingComponent>()?.blockedAttackerIds.orEmpty()).distinct(),
         wasAttacking = container?.has<AttackingComponent>() ?: false,
+        attackedDefenderId = container?.get<AttackingComponent>()?.defenderId,
         hadToAttack = container?.get<AttackingComponent>()?.hadToAttack == true,
         wasBlocking = container?.has<BlockingComponent>() ?: false,
         wasAttackingOrBlockingAlone = attackingOrBlockingAlone(state, entityId),

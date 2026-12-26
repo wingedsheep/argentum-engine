@@ -16,6 +16,8 @@ import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.ai.engine.knowledge.EffectWalker
 import com.wingedsheep.sdk.scripting.AdditionalCostPayment
 import com.wingedsheep.sdk.scripting.DistributedCounterRemoval
@@ -353,8 +355,17 @@ internal object SelectionCostPayment {
         fun suspendedGain(id: EntityId): Double =
             payerId?.let { suspendedCards.counterRemovalGain(state, state.projectedState, id, it) } ?: 0.0
 
-        /** Preserve graveyard abilities when spare cards can pay. Leave mixed-owner offers in their groups. */
+        /**
+         * Preserve graveyard abilities when spare cards can pay. Leave mixed-owner offers in their groups.
+         * Cards already in exile ("put a card exiled with this into its owner's graveyard") go smallest
+         * first: the big ones are what a reanimating pile (Shelob, Dread Weaver) is for, and what an
+         * opponent would most like back in their graveyard. A face-down card is not peeked at.
+         */
         fun exileFromGraveyard(candidates: List<EntityId>, count: Int): List<EntityId> {
+            if (candidates.size > count && candidates.all { state.logicalZone(it)?.zoneType == Zone.EXILE }) {
+                return if (candidates.any { state.getEntity(it)?.has<FaceDownComponent>() == true }) candidates.take(count)
+                else candidates.sortedBy { state.getEntity(it)?.get<CardComponent>()?.manaValue ?: 0 }.take(count)
+            }
             if (count == 0 || count >= candidates.size || !intents.isEnabled || payerId == null) return candidates.take(count)
             val (keep, spare) = candidates.partition { id ->
                 val card = state.getEntity(id)?.get<CardComponent>()

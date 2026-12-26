@@ -278,6 +278,8 @@ data class CastSpell(
     val useFlashSacrifice: Boolean? = null,
     /** Choose the second fixed price when a card in exile has two foretell costs. */
     val useOtherFixedCost: Boolean = false,
+    /** The creature type chosen during announcement, before paying for the spell. */
+    val chosenCreatureType: String? = null,
     /**
      * Internal resume marker: the opponent who picked this spell's targets "of an opponent's choice"
      * (Evangelize), now merged into [targets]. Until it is set, [targets] holds only the caster's own
@@ -606,7 +608,9 @@ data class ActivateAbility(
     /** Per-mode target bindings, aligned with chosenModes, in addition to outer ability targets. */
     val modeTargetsOrdered: List<List<ChosenTarget>> = emptyList(),
     /** Decline the optional {0} alternative and pay the ordinary power-up cost, including reductions. */
-    val payPrintedCost: Boolean = false
+    val payPrintedCost: Boolean = false,
+    /** Player whose state defines X for this activation. This is an announcement, not a target. */
+    val xPlayerId: EntityId? = null,
 ) : GameAction {
     companion object {
         // The hand menu uses an ability id as its wire handle. This is a permission on the

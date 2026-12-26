@@ -23997,7 +23997,13 @@
                             "entity": "Self",
                             "filter": {
                                 "statePredicates": [
-                                    "BlockedOrWasBlockedSinceLastUpkeep"
+                                    {
+                                        "type": "CombatSinceYourLastUpkeep",
+                                        "deeds": [
+                                            "BLOCKED",
+                                            "WAS_BLOCKED"
+                                        ]
+                                    }
                                 ]
                             }
                         }

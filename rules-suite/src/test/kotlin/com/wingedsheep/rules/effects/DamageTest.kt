@@ -250,6 +250,42 @@ class DamageTest : RulesTest({
         }
     }
 
+    section("Dividing a total that has changed by the time it is dealt") {
+        val lands = DynamicAmounts.landsYouControl()
+        val divided = Effects.DividedDamage(dynamicTotal = lands)
+        fun Section.locked(words: String, aimAt: Game.(Obj) -> Unit) = rule("601.2d", "$words with one target deals it what the total was as it was announced") {
+            for (later in listOf(0, 1, 5)) {
+                val mine = List(3) { you.controls(land()) }
+                val wall = opponent.controls(creature(0, 9))
+                aimAt(wall)
+                mine.forEach { it.putInto(Zone.GRAVEYARD) }
+                val now = List(later) { you.controls(land()) }
+                resolve()
+                wall.damage shouldBe 3
+                now.forEach { it.putInto(Zone.GRAVEYARD) }
+            }
+        }
+        locked("a spell") { wall ->
+            you.casts(instant { targets(TargetFilter.Creature, minCount = 0, unlimited = true, dynamicMaxCount = lands); effect = divided }, wall)
+        }
+        locked("an activated ability") { wall ->
+            you.activates(you.controls(artifact { activatedAbility {
+                cost = Costs.Free
+                targets(TargetFilter.Creature, minCount = 0, unlimited = true, dynamicMaxCount = lands)
+                effect = divided
+            } }), wall)
+        }
+        locked("a triggered ability") { wall ->
+            you.casts(artifact { triggeredAbility {
+                trigger = Triggers.self.enters()
+                targets(TargetFilter.Creature, minCount = 0, unlimited = true, dynamicMaxCount = lands)
+                effect = divided
+            } })
+            resolveTop()
+            chooseTargets(wall)
+        }
+    }
+
     section("Preventing it") {
         rule("615.7", "the next so much, used up as it is prevented") {
             val wall = wall()

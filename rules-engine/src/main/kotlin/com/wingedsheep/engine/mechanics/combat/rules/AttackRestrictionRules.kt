@@ -13,6 +13,7 @@ import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.mechanics.combat.AttackPermanentCosts
+import com.wingedsheep.engine.mechanics.combat.CombatTapCosts
 import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
 import com.wingedsheep.engine.mechanics.combat.CombatDefenders
 import com.wingedsheep.engine.state.components.player.InAdditionalCombatPhaseComponent
@@ -523,6 +524,9 @@ class CantAttackUnlessPermanentCostRule(
     private val predicateEvaluator: PredicateEvaluator
 ) : AttackRestrictionRule {
     override fun check(ctx: AttackCheckContext): String? {
+        if (!CombatTapCosts.canPay(ctx.state, ctx.cardRegistry, predicateEvaluator, setOf(ctx.attackerId))) {
+            return "No available permanent to tap for this attack"
+        }
         if (AttackPermanentCosts.unaffordableAttacker(
                 ctx.state, ctx.attackingPlayer, listOf(ctx.attackerId), ctx.cardRegistry, predicateEvaluator
             ) == null

@@ -47,7 +47,7 @@ class FilterCollectionExecutor(
         val readsCharacteristics = when (effect.collectionFilter) {
             is CollectionFilter.SharesManaTypeWith,
             is CollectionFilter.SharesSubtypeWithSacrificed, is CollectionFilter.GreatestPower,
-            is CollectionFilter.LeastToughness, is CollectionFilter.GreatestManaValue -> true
+            is CollectionFilter.LeastToughness, is CollectionFilter.GreatestManaValue, is CollectionFilter.LeastManaValue -> true
             else -> false
         }
         val eligible = if (readsCharacteristics) cards.filterNot { it in unknown } else cards
@@ -98,16 +98,16 @@ class FilterCollectionExecutor(
                 else cards.filter { (projected.getToughness(it) ?: Int.MAX_VALUE) == minToughness }
             }
 
-            is CollectionFilter.GreatestManaValue -> {
+            is CollectionFilter.GreatestManaValue, is CollectionFilter.LeastManaValue -> {
                 // A face-down permanent has no mana cost (CR 708.2a), so its mana value is 0
                 // (CR 202.3a): a gathered battlefield collection (Break Under Pressure) never
                 // ranks a morph by its hidden cost.
-                fun manaValueOf(cardId: EntityId): Int =
+                fun manaValueOf(cardId: EntityId): Int? =
                     if (projected.getProjectedValues(cardId)?.isFaceDown == true) 0
-                    else state.getEntity(cardId)?.get<CardComponent>()?.manaValue ?: Int.MIN_VALUE
-                val maxManaValue = cards.maxOfOrNull { manaValueOf(it) }
-                if (maxManaValue == null || maxManaValue == Int.MIN_VALUE) emptyList()
-                else cards.filter { manaValueOf(it) == maxManaValue }
+                    else state.getEntity(cardId)?.get<CardComponent>()?.manaValue
+                val values = cards.mapNotNull(::manaValueOf)
+                val extreme = if (filter is CollectionFilter.LeastManaValue) values.minOrNull() else values.maxOrNull()
+                if (extreme == null) emptyList() else cards.filter { manaValueOf(it) == extreme }
             }
 
             is CollectionFilter.ExcludeEntity -> {

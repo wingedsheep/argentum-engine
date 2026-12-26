@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.core
 
 import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.model.EntityId
 import kotlinx.serialization.Serializable
 
@@ -31,6 +32,7 @@ data class AttackTaxManaSelectionContinuation(
     val availableSources: List<ManaSourceOption>,
     val autoPaySuggestion: List<EntityId>,
     val lifePayments: Map<EntityId, Int> = emptyMap(),
+    val tapPayments: List<CombatTapPayment> = emptyList(),
     val enlistments: List<EnlistPayment> = emptyList(),
     /** Before declaration taps; restored only when the player cancels this attack. */
     val rollback: AttackDeclarationCheckpoint? = null,
@@ -116,6 +118,7 @@ data class BlockTaxManaSelectionContinuation(
     val payingPlayer: EntityId = blockingPlayer,
     val remainingTaxes: Map<EntityId, Int> = emptyMap(),
     val selections: List<BlockTaxSelection> = emptyList(),
+    val tapPayments: List<CombatTapPayment> = emptyList(),
 ) : AnswerContinuation
 
 /** Team payments are collected before any tax is paid, so cancelling never strands a prior payment. */
@@ -140,4 +143,24 @@ data class AttackEnlistSelectionContinuation(
     val chosen: List<EnlistPayment> = emptyList(),
     val rollback: AttackDeclarationCheckpoint? = null,
     val bands: List<Set<EntityId>> = emptyList(),
+) : AnswerContinuation
+
+/** One tap owed by a declared creature, locked in before activating mana abilities. */
+@Serializable
+data class CombatTapCost(val source: EntityId, val controller: EntityId, val filter: GameObjectFilter)
+
+@Serializable
+data class CombatTapPayment(val cost: CombatTapCost, val permanent: EntityId)
+
+/** Select one payment at a time. Nothing is tapped for costs until the mana prompt is confirmed. */
+@Serializable
+data class CombatTapSelectionContinuation(
+    val player: EntityId,
+    val remaining: List<CombatTapCost>,
+    val chosen: List<CombatTapPayment> = emptyList(),
+    val blockers: Map<EntityId, List<EntityId>>? = null,
+    val attackers: Map<EntityId, EntityId> = emptyMap(),
+    val bands: List<Set<EntityId>> = emptyList(),
+    val enlistments: List<EnlistPayment> = emptyList(),
+    val rollback: AttackDeclarationCheckpoint? = null,
 ) : AnswerContinuation

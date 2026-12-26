@@ -974,6 +974,7 @@ export const PASSIVE_COUNTER_TYPES: readonly CounterType[] = [
   CounterType.CURRENCY,
   CounterType.POLYP,
   CounterType.ORE,
+  CounterType.ARROW,
   CounterType.ARROWHEAD,
   // Call for Unity's anthem: creatures you control get +1/+1 for each one on it.
   CounterType.UNITY,

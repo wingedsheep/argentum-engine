@@ -125,6 +125,14 @@ class TurnAndPermissionTest : RulesTest({
             bolt.zone shouldBe Zone.EXILE
             (you.life to opponent.life) shouldBe (20 to 20)
         }
+        rule("614.10a", "the next draw step, then the one after that") {
+            repeat(2) { you.does(opponent) { Effects.SkipNextStepOrPhase(TurnPart.DRAW_STEP, it) } }
+            val drawn = List(3) {
+                advanceTo(Step.PRECOMBAT_MAIN, opponent)
+                opponent.hand.size.also { advanceToNextTurn() }
+            }
+            drawn shouldBe listOf(0, 0, 1)
+        }
         rule("614.10a", "the next combat phase, then the one after that") {
             repeat(2) { you.does(you) { Effects.SkipNextStepOrPhase(TurnPart.COMBAT_PHASE, it) } }
             repeat(2) { you.does(Effects.AddCombatPhase) }
@@ -135,6 +143,25 @@ class TurnAndPermissionTest : RulesTest({
             opponent.life shouldBe 18
             advanceToNextTurn()
             activePlayer shouldBe opponent
+        }
+        rule("614.10", "skipping only the next combat this turn leaves a second combat intact") {
+            you.does(Effects.AddCombatPhaseWithBeginningTrigger(gainLife()))
+            opponent.does(you) { Effects.SkipNextStepOrPhaseThisTurn(TurnPart.COMBAT_PHASE, it) }
+            stepsLeft().count { it == Step.BEGIN_COMBAT } shouldBe 1
+            you.life shouldBe 20
+        }
+        rule("614.10", "a pending skip this turn leaves the current combat and later turns intact") {
+            advanceTo(Step.BEGIN_COMBAT)
+            opponent.does(you) { Effects.SkipNextStepOrPhaseThisTurn(TurnPart.COMBAT_PHASE, it) }
+            you.does(opponent) { Effects.SkipNextStepOrPhaseThisTurn(TurnPart.COMBAT_PHASE, it) }
+            stepsLeft() shouldContain Step.DECLARE_ATTACKERS
+            stepsLeft() shouldContain Step.BEGIN_COMBAT
+            stepsLeft() shouldContain Step.BEGIN_COMBAT
+        }
+        rule("614.10a", "two skips this turn leave only the third combat") {
+            repeat(2) { you.does(Effects.AddCombatPhase) }
+            repeat(2) { you.does(Effects.SkipNextStepOrPhaseThisTurn(TurnPart.COMBAT_PHASE)) }
+            stepsLeft().count { it == Step.BEGIN_COMBAT } shouldBe 1
         }
         rule("614.10", "an added combat phase that is skipped does nothing at its beginning") {
             you.does(Effects.AddCombatPhaseWithBeginningTrigger(gainLife()))

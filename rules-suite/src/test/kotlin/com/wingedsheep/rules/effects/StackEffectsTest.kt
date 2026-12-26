@@ -447,6 +447,24 @@ class StackEffectsTest : RulesTest({
             resolve()
             listOf(one.damage, other.damage) shouldBe listOf(0, 3)
         }
+        rule("115.7f", "all of a division goes to its one new target, however the total has changed") {
+            val total = DynamicAmounts.landsYouControl()
+            val cannon = you.controls(artifact { activatedAbility {
+                cost = Costs.Free
+                targets(TargetFilter.Creature, minCount = 0, unlimited = true, dynamicMaxCount = total)
+                effect = Effects.DividedDamage(dynamicTotal = total)
+            } })
+            repeat(2) { you.controls(land()) }
+            val (one, other) = List(2) { opponent.controls(creature(0, 9)) }
+            you.activates(cannon, one)
+            you.controls(land())
+            val redirect = targeting(TargetFilter.ActivatedOrTriggeredAbilityOnStack) { Effects.ChangeTarget(spell = it) }
+            you.casts(redirect, obj(state.stack.last()))
+            resolveTop()
+            if (decision != null) choose(other)
+            resolve()
+            listOf(one.damage, other.damage) shouldBe listOf(0, 2)
+        }
         rule("115.7a", "changing it to something in particular") {
             val bolt = opponent.casts(damageSpell(3), you)
             you.does(bolt, opponent) { spell, player -> Effects.ChangeTarget(to = player, spell = spell) }

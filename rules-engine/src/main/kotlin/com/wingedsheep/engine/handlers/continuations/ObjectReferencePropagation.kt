@@ -24,6 +24,7 @@ internal fun AnswerContinuation.objectReferences(): ObjectReferenceEnvironment? 
     is EffectDiscardDestinationContinuation -> context.objectReferences
     is EffectDiscardOrderContinuation -> context.objectReferences
     is KeywordActionOrderContinuation -> context.objectReferences
+    is CastWhileSearchingContinuation -> context.objectReferences
     is CostPaymentMillOrderContinuation -> inner.objectReferences
     is PayOrSufferMillOrderContinuation -> inner.objectReferences
     is CounterUnlessPaysContinuation -> objectReferences
@@ -133,6 +134,7 @@ internal fun AutomaticContinuation.objectReferences(): ObjectReferenceEnvironmen
     is SpliceTailContinuation -> objectReferences
     is ModalChosenModeTailContinuation -> objectReferences
     is CreateTokenCopyRemainingContinuation -> context.objectReferences
+    is ResumeSearchAfterCastContinuation -> context.objectReferences
     is EffectProgram -> effectContext.objectReferences
     is GatedActionContinuation -> effectContext.objectReferences
     is ForEachContinuation -> effectContext.objectReferences
@@ -163,6 +165,7 @@ internal fun AnswerContinuation.withObjectReferences(refs: ObjectReferenceEnviro
     is EffectDiscardDestinationContinuation -> copy(context = context.copy(objectReferences = refs))
     is EffectDiscardOrderContinuation -> copy(context = context.copy(objectReferences = refs))
     is KeywordActionOrderContinuation -> copy(context = context.copy(objectReferences = refs))
+    is CastWhileSearchingContinuation -> copy(context = context.copy(objectReferences = refs))
     is CostPaymentMillOrderContinuation -> copy(inner = inner.copy(objectReferences = refs))
     is PayOrSufferMillOrderContinuation -> copy(inner = inner.copy(objectReferences = refs))
     is CounterUnlessPaysContinuation -> copy(objectReferences = refs)
@@ -272,6 +275,7 @@ internal fun AutomaticContinuation.withObjectReferences(refs: ObjectReferenceEnv
     is SpliceTailContinuation -> copy(objectReferences = refs)
     is ModalChosenModeTailContinuation -> copy(objectReferences = refs)
     is CreateTokenCopyRemainingContinuation -> copy(context = context.copy(objectReferences = refs))
+    is ResumeSearchAfterCastContinuation -> copy(context = context.copy(objectReferences = refs))
     is EffectProgram -> copy(effectContext = effectContext.copy(objectReferences = refs))
     is GatedActionContinuation -> copy(effectContext = effectContext.copy(objectReferences = refs))
     is ForEachContinuation -> copy(effectContext = effectContext.copy(objectReferences = refs))

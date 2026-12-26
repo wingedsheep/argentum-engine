@@ -16,11 +16,12 @@ import kotlinx.serialization.Serializable
 // Type alias for clarity - replacement effects are in the scripting package
 
 /**
- * Source zone for cast-time creature type choice.
- * Determines where to scan for available creature types during casting.
+ * Which creature types are eligible for a choice made while casting a spell.
  */
 @Serializable
 enum class CastTimeCreatureTypeSource {
+    /** Any creature type, including those absent from all game zones. */
+    ANY,
     /** Scan the caster's graveyard for creature subtypes */
     GRAVEYARD
 }

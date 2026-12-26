@@ -2548,6 +2548,11 @@ sealed interface CollectionFilter {
     @Serializable
     data object GreatestManaValue : CollectionFilter
 
+    /** Keep all ties for the lowest mana value among the eligible members (Stronghold Gambit). */
+    @SerialName("LeastManaValue")
+    @Serializable
+    data object LeastManaValue : CollectionFilter
+
     /**
      * Exclude the entity referenced by [entity] from the collection.
      * Used for "another" constraints (e.g., "return another creature card").

@@ -5,6 +5,7 @@ import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.mechanics.stack.StackPlacement
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.LinkedTargetPlayers
 import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
@@ -49,7 +50,7 @@ internal object StackRetargeting {
             id !in keptIds && (id !in oldIds || current.isDifferentObject(state, id))
         }
         val retargetedState = writeTargets(state, stackObjectId, current, current.retargeted(state, newTargets, keptIds))
-        return announce(retargetedState, stackObjectId, becameTargets)
+        return announce(LinkedTargetPlayers.record(retargetedState, stackObjectId), stackObjectId, becameTargets)
     }
 
     private fun announce(state: GameState, stackObjectId: EntityId, becameTargets: List<ChosenTarget>): EffectResult {

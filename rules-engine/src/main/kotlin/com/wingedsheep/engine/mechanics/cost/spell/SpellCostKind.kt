@@ -278,6 +278,9 @@ class SpellCostLedger(
     /** Revealed from hand to pay, captured as paid — read at resolution as `EffectTarget.RevealedAsCost`. */
     val revealedAsCostSnapshots = mutableListOf<EntitySnapshot>()
 
+    /** Put from exile into a graveyard to pay — read at resolution as `EffectTarget.PutIntoGraveyardAsCost`. */
+    val putIntoGraveyardAsCostSnapshots = mutableListOf<EntitySnapshot>()
+
     /**
      * Exiled to pay — named at resolution by `CardSource.ExiledAsCost`. Snapshots are only taken for
      * battlefield exiles (see `SpellOnStackComponent.exiledAsCostSnapshots`).

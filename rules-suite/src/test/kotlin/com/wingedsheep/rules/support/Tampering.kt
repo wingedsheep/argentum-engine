@@ -28,6 +28,9 @@ import kotlinx.serialization.json.jsonObject
 
 private val json = Json { serializersModule = engineSerializersModule; encodeDefaults = true; allowStructuredMapKeys = true }
 
+/** The game goes on from what a saved game holds. */
+fun Game.saveAndLoad() = driver.replaceState(json.decodeFromString(GameState.serializer(), json.encodeToString(GameState.serializer(), state)))
+
 private fun GameAction.by(player: EntityId): GameAction {
     val fields = json.encodeToJsonElement(GameAction.serializer(), this).jsonObject
     return json.decodeFromJsonElement(GameAction.serializer(), JsonObject(fields + ("playerId" to JsonPrimitive(player.value))))
@@ -43,10 +46,15 @@ internal fun Game.forgeries(action: GameAction): List<Pair<String, GameAction>> 
     val nobody = EntityId("nobody")
     // Mulligans are everybody's at once, and teammates have priority together.
     val everybodys = action is TakeMulligan || action is KeepHand || (action is PassPriority && state.format.sharesTeamLife)
-    if (!everybodys) seats.filter { it.id != action.playerId }.forEach { add("another player's move" to action.by(it.id)) }
+    // Under shared turns the team declares one attack or block, using either teammate's creatures.
+    val declarers = when (action) {
+        is DeclareAttackers, is DeclareBlockers -> state.sharedTurnTeam(action.playerId)
+        else -> listOf(action.playerId)
+    }
+    if (!everybodys) seats.filter { it.id !in declarers }.forEach { add("another player's move" to action.by(it.id)) }
     fun permanents(what: String, holds: (Obj) -> Boolean) = battlefield.firstOrNull(holds)?.let { what to it.id }
     val wrongCreatures = listOfNotNull(
-        permanents("an opponent's creature") { it.controller?.id != action.playerId && it.isCreature && !it.isTapped },
+        permanents("an opponent's creature") { it.controller?.id !in declarers && it.isCreature && !it.isTapped },
         permanents("a tapped creature") { it.controller?.id == action.playerId && it.isCreature && it.isTapped },
         permanents("a noncreature") { it.controller?.id == action.playerId && !it.isCreature },
         seat(action.playerId).run { hand + graveyard + library }.firstOrNull { it.isCreature || zoneOf(it.id)?.zoneType == Zone.LIBRARY }?.let { "a card that isn't on the battlefield" to it.id },

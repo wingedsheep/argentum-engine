@@ -86,6 +86,23 @@ export function isBattleTypeLine(typeLine: string | null | undefined): boolean {
 }
 
 /**
+ * The face to show the viewer when they browse or pick from a pile. A face-down card the viewer may
+ * look at (Jester's Scepter's exiled cards) arrives masked, with its real face in the `revealed*`
+ * fields the server sends to nobody else, so it shows as that face. Every other card shows as itself.
+ */
+export function viewableFace(card: {
+  name: string
+  imageUri?: string | null
+  isFaceDown?: boolean
+  revealedName?: string | null
+  revealedImageUri?: string | null
+}): { name: string; imageUri: string | null | undefined } {
+  return card.isFaceDown && card.revealedName
+    ? { name: card.revealedName, imageUri: card.revealedImageUri }
+    : { name: card.name, imageUri: card.imageUri }
+}
+
+/**
  * Get the image URL for a card.
  *
  * Uses the provided imageUri if available (from card metadata),

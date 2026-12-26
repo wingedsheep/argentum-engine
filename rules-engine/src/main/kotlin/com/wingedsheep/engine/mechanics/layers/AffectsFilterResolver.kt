@@ -549,7 +549,8 @@ internal class AffectsFilterResolver(
                 if (it in state.turnOrder) it
                 else com.wingedsheep.engine.mechanics.battle.Battles.protectorOf(state, it) ?: projectedController(state, it, projectedValues)
             }
-            player != null && defendingPlayer != null && player in state.sharedTurnTeam(defendingPlayer)
+            player != null && defendingPlayer != null &&
+                (player == defendingPlayer || predicate.includeTeammates && player in state.sharedTurnTeam(defendingPlayer))
         }
         // "Creatures attacking you" or "the last chosen player" (Triarch Stalker). Any other referenced
         // player needs a trigger or effect context that projection doesn't carry, so it fails closed.
@@ -759,8 +760,8 @@ internal class AffectsFilterResolver(
         }
         StatePredicate.AttackedThisCombat ->
             container.has<AttackedThisCombatComponent>()
-        StatePredicate.BlockedOrWasBlockedSinceLastUpkeep ->
-            sourceController != null && state.blocksSinceUpkeep[sourceController]?.get(entityId)?.let { state.isCurrentObject(it) } == true
+        is StatePredicate.CombatSinceYourLastUpkeep ->
+            com.wingedsheep.engine.core.ControlHistory.didSinceLastUpkeep(state, sourceController, entityId, predicate.deeds)
         StatePredicate.BlockedThisTurn ->
             container.has<BlockedThisTurnComponent>()
         StatePredicate.BlockedThisCombat ->
@@ -897,10 +898,14 @@ internal class AffectsFilterResolver(
                 )
             }
         }
-        // "whose controller <condition>" needs a condition evaluated for the candidate's
-        // controller, which the group-static projection pass cannot do here.
-        // Only meaningful in target/condition contexts via PredicateEvaluator.
-        is StatePredicate.ControllerMeets -> false
+        // Rebind "you" for each candidate using control and types at this layer.
+        is StatePredicate.ControllerMeets -> relationalEvaluator.matchesStatePredicate(
+            state, entityId, predicate,
+            sourceController?.let {
+                com.wingedsheep.engine.handlers.PredicateContext(controllerId = it, sourceId = sourceId)
+            },
+            projected = relationalProjection()
+        )
         is StatePredicate.AttachedToCardType -> {
             val attached = container.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
             attached != null &&

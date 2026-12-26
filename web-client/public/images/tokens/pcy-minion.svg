@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 980" width="700" height="980">
+  <title>Minion — 1/1 black creature token</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#18132a"/><stop offset=".57" stop-color="#c95168"/><stop offset="1" stop-color="#48294f"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".6" y2="1">
+      <stop stop-color="#b98750"/><stop offset=".4" stop-color="#ffe9b4"/><stop offset="1" stop-color="#bf8852"/>
+    </linearGradient>
+    <clipPath id="panel"><rect x="28" y="126" width="644" height="655" rx="20"/></clipPath>
+  </defs>
+  <rect width="700" height="980" rx="43" fill="#18132a"/>
+  <rect x="18" y="18" width="664" height="944" rx="32" fill="none" stroke="url(#gold)" stroke-width="3"/>
+  <g clip-path="url(#panel)">
+    <rect width="700" height="800" fill="url(#sky)"/>
+    <g fill="#ffd8a2" opacity=".10">
+    <path d="M350 374l-50 -520h65Z" transform="rotate(0 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(20 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(40 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(60 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(80 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(100 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(120 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(140 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(160 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(180 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(200 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(220 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(240 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(260 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(280 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(300 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(320 350 374)"/>
+    <path d="M350 374l-50 -520h65Z" transform="rotate(340 350 374)"/>
+    </g>
+    <circle cx="350" cy="374" r="183" fill="#ffd8a2" opacity=".85"/>
+    <circle cx="350" cy="374" r="202" fill="none" stroke="#ffd8a2" stroke-width="3"/>
+    <g fill="#ffd8a2" opacity=".8">
+    <circle cx="52" cy="526" r="4"/>
+    <circle cx="305" cy="250" r="4"/>
+    <circle cx="389" cy="592" r="4"/>
+    <circle cx="359" cy="233" r="1"/>
+    <circle cx="165" cy="599" r="2"/>
+    <circle cx="51" cy="247" r="1"/>
+    <circle cx="302" cy="527" r="1"/>
+    <circle cx="593" cy="226" r="4"/>
+    <circle cx="579" cy="402" r="1"/>
+    <circle cx="543" cy="611" r="1"/>
+    <circle cx="64" cy="519" r="4"/>
+    <circle cx="40" cy="573" r="2"/>
+    <circle cx="292" cy="308" r="2"/>
+    <circle cx="611" cy="784" r="3"/>
+    <circle cx="578" cy="683" r="3"/>
+    <circle cx="581" cy="219" r="4"/>
+    <circle cx="511" cy="719" r="1"/>
+    <circle cx="351" cy="279" r="1"/>
+    <circle cx="636" cy="196" r="3"/>
+    <circle cx="99" cy="394" r="2"/>
+    <circle cx="120" cy="647" r="4"/>
+    <circle cx="286" cy="183" r="1"/>
+    <circle cx="416" cy="219" r="2"/>
+    <circle cx="525" cy="560" r="1"/>
+    <circle cx="366" cy="582" r="1"/>
+    <circle cx="99" cy="218" r="1"/>
+    <circle cx="603" cy="776" r="1"/>
+    <circle cx="510" cy="465" r="3"/>
+    <circle cx="244" cy="559" r="1"/>
+    <circle cx="217" cy="299" r="3"/>
+    <circle cx="520" cy="511" r="4"/>
+    <circle cx="57" cy="290" r="3"/>
+    <circle cx="509" cy="759" r="3"/>
+    <circle cx="126" cy="203" r="3"/>
+    <circle cx="493" cy="462" r="3"/>
+    <circle cx="627" cy="425" r="4"/>
+    <circle cx="128" cy="514" r="2"/>
+    <circle cx="142" cy="253" r="2"/>
+    <circle cx="360" cy="162" r="4"/>
+    <circle cx="417" cy="690" r="2"/>
+    <circle cx="671" cy="571" r="1"/>
+    <circle cx="288" cy="248" r="2"/>
+    <circle cx="44" cy="211" r="3"/>
+    <circle cx="28" cy="572" r="4"/>
+    <circle cx="89" cy="491" r="2"/>
+    <circle cx="271" cy="401" r="2"/>
+    <circle cx="401" cy="639" r="3"/>
+    <circle cx="544" cy="224" r="1"/>
+    </g>
+    <path fill="#48294f" d="M0 538l126 -82 68 60 163 -18 135 51 208 -145V800H0Z"/>
+    <path fill="#18132a" opacity=".68" d="M0 492l130 91 106 6 197 40 158 -104 109 -23V800H0Z"/>
+    <path fill="#27182e" d="M284 403L111 472 40 680l177 -106 -55 177h397L479 574 682 682 575 468 413 398Z"/>
+    <path fill="#553458" d="M301 407L107 453 56 586 198 495 251 527 292 644 340 714 418 637 451 532 533 505 640 585 575 453 382 401Z"/>
+    <path fill="#130e23" d="M248 364Q167 318 209 170Q216 278 278 285L349 249 424 285Q500 239 488 158Q558 273 459 372L399 451 349 478 277 444Z"/>
+    <path fill="#a05262" d="M251 311L346 272 441 312 395 334 352 411 306 333Z"/>
+    <path fill="#31213e" d="M254 352l62 53 36 -41 33 46 68 -60 -35 98 -64 46 -78 -49Z"/>
+    <path fill="#ffd27f" d="M259 337l69 22 -35 7ZM445 337l-69 22 35 7ZM315 417l19 26 4 -19 22 16 22 -24 -18 47 -29 1Z"/>
+    <path fill="#180f27" d="M160 508l76 33 65 114 -109 -81 -86 50ZM543 508l-76 33 -65 114 109 -81 86 50Z"/>
+    <path fill="#d39777" d="M208 457l34 86 -64 -25 -32 -84 46 58ZM492 457l-34 86 64 -25 32 -84 -46 58Z"/>
+    <path fill="#e88077" d="M295 514l50 43 63 -47 -61 104Z"/>
+    <path fill="#18132a" d="M0 640l79 79 -27 -94 76 113 80 -4 134 22 157 -42 78 6 75 -147 -18 112 66 -48V800H0Z"/>
+  </g>
+  <g fill="#ffedc7" font-family="Georgia,serif" text-anchor="middle">
+    <text x="350" y="95" font-size="64" letter-spacing="4">Minion</text>
+    <text x="350" y="838" font-size="36">Token Creature — Minion</text>
+    <path d="M160 903h100m180 0h100" stroke="url(#gold)" stroke-width="3"/>
+    <text x="350" y="929" font-size="67" font-weight="bold">1/1</text>
+  </g>
+</svg>

@@ -5,7 +5,7 @@ import { useZoneCards, useStackCards, useZone, useCard, selectGameState, library
 import { graveyard, exile, library, sideboard, CounterType, CounterTypeDisplayNames } from '@/types'
 import type { ClientCard, ClientDeckCard, ClientPlayer } from '@/types'
 import { CARD_BACK_IMAGE_URL } from '@/utils/cardImages.ts'
-import { getCardImageUrl } from '@/utils/cardImages.ts'
+import { getCardImageUrl, viewableFace } from '@/utils/cardImages.ts'
 import { useResponsiveContext, handleImageError, getStashCounters, getTimeCounters, getCounterCount } from './shared'
 import { counterManaClass } from '@/assets/icons/keywords'
 import { styles, passiveCounterBadgeStyle } from './styles'
@@ -754,10 +754,10 @@ function ExileBrowser({ cards, ownerLabel, onClose }: { cards: readonly ClientCa
               onMouseLeave={() => hoverCard(null)}
             >
               <img
-                src={getCardImageUrl(card.name, card.imageUri, 'normal')}
-                alt={card.name}
+                src={getCardImageUrl(viewableFace(card).name, viewableFace(card).imageUri, 'normal')}
+                alt={viewableFace(card).name}
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                onError={(e) => handleImageError(e, card.name, 'normal')}
+                onError={(e) => handleImageError(e, viewableFace(card).name, 'normal')}
               />
               {card.isPlotted && <div style={styles.plottedGridBadge}>Plotted</div>}
               {getStashCounters(card) > 0 && (

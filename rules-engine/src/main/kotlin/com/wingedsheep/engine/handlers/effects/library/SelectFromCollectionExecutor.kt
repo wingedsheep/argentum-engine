@@ -428,7 +428,15 @@ class SelectFromCollectionExecutor(
                 val (shuffledEligible, stateAfterShuffle) = state.nextRandom { shuffle(eligibleCards) }
                 val selected = shuffledEligible.take(count)
                 val result = selectedWithoutAsking(selected, stateAfterShuffle)
-                if (!effect.randomDiscard || selected.isEmpty()) result else {
+                if (selected.isEmpty()) return result
+                // A random card need not be a player's choice. An explicit chooser gets
+                // the event even though the engine, not a picker, draws the card.
+                if (decidingPlayerId != null && !effect.randomDiscard) {
+                    return result.copy(events = result.events + PlayerActionTakenEvent(
+                        decidingPlayerId, "Chose a card at random", randomChoice = true
+                    ))
+                }
+                if (!effect.randomDiscard) result else {
                     val owner = state.getEntity(selected.first())?.get<com.wingedsheep.engine.state.components.identity.CardComponent>()?.ownerId
                         ?: context.controllerId
                     result.copy(events = result.events + com.wingedsheep.engine.core.PlayerActionTakenEvent(

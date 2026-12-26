@@ -450,6 +450,12 @@ internal class PermanentEntry(
         val entered = updated.get<com.wingedsheep.engine.state.components.battlefield.CastChoicesComponent>()
         var bag = entered ?: com.wingedsheep.engine.state.components.battlefield.CastChoicesComponent()
         spellComponent.xValue?.let { bag = bag.copy(x = it) }
+        spellComponent.chosenCreatureType?.let { type ->
+            bag = bag.withChoice(
+                com.wingedsheep.sdk.scripting.ChoiceSlot.CREATURE_TYPE,
+                com.wingedsheep.engine.state.components.battlefield.ChoiceValue.TextChoice(type)
+            )
+        }
         spellComponent.additionalCostChoices.forEach { (slot, index) ->
             bag = bag.withChoice(slot, com.wingedsheep.engine.state.components.battlefield.ChoiceValue.NumberChoice(index))
         }
@@ -1044,7 +1050,8 @@ internal class PermanentEntry(
                 .entersUntapped(newState, spellId, controllerId, predicateEvaluator = conditionEvaluator.predicates)
             if (!alreadyTapped && !entersUntapped &&
                 com.wingedsheep.engine.handlers.effects.EnterTappedReplacements
-                    .entersTapped(newState, spellId, controllerId, predicateEvaluator = conditionEvaluator.predicates)
+                    .entersTapped(newState, spellId, controllerId, predicateEvaluator = conditionEvaluator.predicates,
+                        playedBy = spellComponent.castBy.takeIf { spellComponent.castFromZone != null })
             ) {
                 newState = newState.updateEntity(spellId) { c -> c.with(TappedComponent) }
             }

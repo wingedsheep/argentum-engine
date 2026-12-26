@@ -93,6 +93,22 @@ class CombatTriggersTest : RulesTest({
     }
 
     section("Blocking") {
+        rule("509.3b", "a blocker triggers once for each matching attacker it blocks") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.a(creatures.opponentControls()).blocks(creatures.powerAtLeast(2))
+                    effect = Effects.ModifyStats(1, 1, EffectTarget.TriggeringEntity)
+                }
+            })
+            val wall = opponent.controls(creature(0, 5) { staticAbility { ability = CanBlockAnyNumber() } })
+            val first = you.controls(bear())
+            val second = you.controls(bear())
+            val small = you.controls(creature(1, 1))
+            attack(first, second, small)
+            block(wall to first, wall to small, wall to second)
+            resolve()
+            wall.stats shouldBe (2 to 7)
+        }
         itself("it blocks", Triggers.self.blocks()) { bear ->
             opponent.controls(creature(1, 1)).let { attacker ->
                 advanceTo(Step.PRECOMBAT_MAIN, opponent)
@@ -201,6 +217,36 @@ class CombatTriggersTest : RulesTest({
             Triggers.self.dealsDamage(Recipient.AnyOf(listOf(Recipient.AnyCreature, Recipient.Opponent))), times = 2) {
             you.does(it) { by -> Effects.DealDamage(1, EffectTarget.PlayerRef(Player.EachOpponent), damageSource = by) }
             you.does(it, opponent.controls(creature(0, 5))) { by, to -> Effects.DealDamage(1, to, damageSource = by) }
+        }
+        rule("508.5", "an Aura checks the defending player of the enchanted attacker", players = 3) {
+            val attacker = you.controls(bear())
+            you.resolves(aura {
+                triggeredAbility {
+                    trigger = Triggers.attached.dealsCombatDamage(Recipient.Player(Player.DefendingPlayer))
+                    effect = Effects.LoseLife(1, EffectTarget.PlayerRef(Player.TriggeringPlayer))
+                }
+            }, attacker)
+            attackEach(attacker to thirdPlayer)
+            combatDamage()
+            (opponent.life to thirdPlayer.life) shouldBe (20 to 17)
+        }
+        rule("508.5", "even when that attacker was a token the same combat damage destroyed") {
+            you.does(Effects.CreateToken(3, 3, creatureTypes = setOf("Beast"), keywords = setOf(Keyword.TRAMPLE)))
+            val token = you.tokens.single()
+            you.resolves(aura {
+                triggeredAbility {
+                    trigger = Triggers.attached.dealsCombatDamage(Recipient.Player(Player.DefendingPlayer))
+                    effect = gainLife(5)
+                }
+            }, token)
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            val blocker = opponent.controls(creature(3, 1))
+            attack(token)
+            block(blocker to token)
+            combatDamage()
+            opponent.life shouldBe 18
+            you.life shouldBe 25
         }
         fact("the other creature is destroyed, never the one that hurt itself") {
             val fangs = aura { triggeredAbility {

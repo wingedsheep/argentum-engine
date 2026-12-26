@@ -850,6 +850,13 @@ internal class CastValidator(
         val announcedCosts = SpellCosts.flattenComposites(additionalCosts).filterNot {
             it is AdditionalCost.Choice && it.choiceSlot != null && it.choiceSlot !in action.additionalCostChoices
         }
+        // One object can't pay for two costs, nor twice for the same one.
+        action.additionalCostPayment?.let { payment ->
+            val repeats = com.wingedsheep.engine.mechanics.cost.spell.PaymentChannel.entries.any { channel ->
+                channel.read(payment).let { it.size != it.toSet().size }
+            }
+            if (repeats) return "The same object can't be used to pay more than one cost"
+        }
         val check = SpellCostCheck(state, action, costHandler, predicateEvaluator)
         val reduced = SpellCosts.reduceAlternatives(announcedCosts, state, action.playerId,
             action.additionalCostPayment, costHandler, action.additionalCostChoices, leg)

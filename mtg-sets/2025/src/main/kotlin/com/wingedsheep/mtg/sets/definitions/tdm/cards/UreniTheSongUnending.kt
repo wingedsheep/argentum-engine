@@ -24,7 +24,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
  *
  * The ETB is a triggered ability whose targets ("any number of ... your opponents control") are
  * chosen as it goes on the stack via an unlimited [TargetObject]; the total (X = lands you control)
- * is computed when it resolves and divided among the chosen targets ([DividedDamageEffect] with
+ * is computed and divided at that moment among the chosen targets ([DividedDamageEffect] with
  * [DividedDamageEffect.dynamicTotal]). With zero targets chosen, nothing happens.
  */
 val UreniTheSongUnending = card("Ureni, the Song Unending") {

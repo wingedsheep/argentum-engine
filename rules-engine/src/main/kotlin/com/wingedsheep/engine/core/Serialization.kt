@@ -294,6 +294,7 @@ val engineSerializersModule = SerializersModule {
         subclass(SpliceTailContinuation::class)
         subclass(ModalChosenModeTailContinuation::class)
         subclass(CreateTokenCopyRemainingContinuation::class)
+        subclass(AdditionalTokensContinuation::class)
         subclass(ReopenManaPaymentDecisionContinuation::class)
         subclass(LeylinePhaseContinuation::class)
         subclass(BeginFirstTurnContinuation::class)
@@ -312,6 +313,7 @@ val engineSerializersModule = SerializersModule {
         subclass(RepeatWhileContinuation::class)
         subclass(ReflexiveTriggerTargetContinuation::class)
         subclass(ChainCopyAfterActionContinuation::class)
+        subclass(ResumeSearchAfterCastContinuation::class)
     }
 
     polymorphic(AutomaticContinuation::class) {
@@ -332,6 +334,7 @@ val engineSerializersModule = SerializersModule {
         subclass(SpliceTailContinuation::class)
         subclass(ModalChosenModeTailContinuation::class)
         subclass(CreateTokenCopyRemainingContinuation::class)
+        subclass(AdditionalTokensContinuation::class)
         subclass(ReopenManaPaymentDecisionContinuation::class)
         subclass(LeylinePhaseContinuation::class)
         subclass(BeginFirstTurnContinuation::class)
@@ -350,6 +353,7 @@ val engineSerializersModule = SerializersModule {
         subclass(RepeatWhileContinuation::class)
         subclass(ReflexiveTriggerTargetContinuation::class)
         subclass(ChainCopyAfterActionContinuation::class)
+        subclass(ResumeSearchAfterCastContinuation::class)
     }
 
     polymorphic(AnswerContinuation::class) {
@@ -364,6 +368,7 @@ val engineSerializersModule = SerializersModule {
         subclass(AnyPlayerMayPayContinuation::class)
         subclass(UntapChoiceContinuation::class)
         subclass(UntapStepSkipChoiceContinuation::class)
+        subclass(UntapTypeContinuation::class)
         subclass(ReturnFromGraveyardContinuation::class)
         subclass(PayOrSufferManaSelectionContinuation::class)
         subclass(ChooseDoorContinuation::class)
@@ -387,6 +392,7 @@ val engineSerializersModule = SerializersModule {
         subclass(EffectDiscardDestinationContinuation::class)
         subclass(EffectDiscardOrderContinuation::class)
         subclass(KeywordActionOrderContinuation::class)
+        subclass(CastWhileSearchingContinuation::class)
         subclass(ActivateAbilityMillOrderContinuation::class)
         subclass(CostPaymentMillOrderContinuation::class)
         subclass(PayOrSufferMillOrderContinuation::class)
@@ -487,6 +493,7 @@ val engineSerializersModule = SerializersModule {
         subclass(ConvertCountersToTokensContinuation::class)
         subclass(AttackTaxManaSelectionContinuation::class)
         subclass(AttackPermanentCostSelectionContinuation::class)
+        subclass(CombatTapSelectionContinuation::class)
         subclass(AttackEnlistSelectionContinuation::class)
         subclass(AttackExertSelectionContinuation::class)
         subclass(BlockTaxManaSelectionContinuation::class)
