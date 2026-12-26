@@ -1510,6 +1510,8 @@ data class IncreaseActivatedAbilityCost(
     val loyaltyAbilitiesOnly: Boolean = false,
     val reach: ActivatedAbilityReach = ActivatedAbilityReach.MATCHING_PERMANENTS,
     val targeting: GroupFilter? = null,
+    /** A nonmana tax paid by the activator. Each matching static adds one sacrifice. */
+    val additionalSacrifice: GameObjectFilter? = null,
 ) : StaticAbility {
     override val description: String = buildString {
         val kind = if (loyaltyAbilitiesOnly) "loyalty" else "activated"
@@ -1520,7 +1522,8 @@ data class IncreaseActivatedAbilityCost(
             append(if (loyaltyAbilitiesOnly) "Loyalty abilities ${reach.activatorPhrase}" else "Abilities ${reach.activatorPhrase}")
         }
         if (targeting != null) append(" that target ${targeting.description}")
-        when (amount) {
+        if (additionalSacrifice != null) append(" cost an additional \"Sacrifice a ${additionalSacrifice.description}\" to activate")
+        if (additionalSacrifice == null || amount != DynamicAmount.Fixed(0)) when (amount) {
             is DynamicAmount.Fixed -> append(" cost {${amount.amount}} more to activate")
             else -> append(" cost {X} more to activate, where X is ${amount.description}")
         }
@@ -1531,8 +1534,9 @@ data class IncreaseActivatedAbilityCost(
         val newFilter = filter.applyTextReplacement(replacer)
         val newAmount = amount.applyTextReplacement(replacer)
         val newTargeting = targeting?.applyTextReplacement(replacer)
-        return if (newFilter !== filter || newAmount !== amount || newTargeting !== targeting) {
-            copy(filter = newFilter, amount = newAmount, targeting = newTargeting)
+        val newSacrifice = additionalSacrifice?.applyTextReplacement(replacer)
+        return if (newFilter !== filter || newAmount !== amount || newTargeting !== targeting || newSacrifice !== additionalSacrifice) {
+            copy(filter = newFilter, amount = newAmount, targeting = newTargeting, additionalSacrifice = newSacrifice)
         } else this
     }
 }

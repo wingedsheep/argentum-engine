@@ -41,6 +41,25 @@ class CardIntentAnalyzerTest : ScenarioTestBase() {
     )
 
     init {
+        test("a controller's payment can reduce damage or spare a target without reversing its polarity") {
+            for (name in listOf("Excise", "Rhystic Lightning")) {
+                TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard(name)) shouldBe listOf(TargetPolarity.HARMFUL)
+            }
+            // Either bounce can also rescue our own creature, even the one its controller may prevent.
+            TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard("Withdraw")) shouldBe
+                listOf(TargetPolarity.FLEXIBLE, TargetPolarity.FLEXIBLE)
+        }
+
+        test("a bonus any player can pay to shrink is still a bonus") {
+            TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard("Wild Might")) shouldBe
+                listOf(TargetPolarity.BENEFICIAL)
+        }
+
+        test("an enchanted creature that can destroy the hit player's artifact is a friendly host") {
+            TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard("Latulla's Orders")) shouldBe
+                listOf(TargetPolarity.BENEFICIAL)
+        }
+
         test("a shared hand reveal can filter the winning creatures before they enter") {
             intentOf("Stronghold Gambit").tags shouldContain IntentTag.FREE_SPELL
         }

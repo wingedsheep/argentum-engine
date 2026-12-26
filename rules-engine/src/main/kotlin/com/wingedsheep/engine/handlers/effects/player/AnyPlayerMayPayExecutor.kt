@@ -57,11 +57,6 @@ class AnyPlayerMayPayExecutor(
         val sourceId = context.sourceId
             ?: return EffectResult.error(state, "No source for any player may pay effect")
 
-        val sourceContainer = state.getEntity(sourceId)
-            ?: return EffectResult.error(state, "Source entity not found")
-        val sourceCard = sourceContainer.get<CardComponent>()
-            ?: return EffectResult.error(state, "Source has no card component")
-
         // Get players in APNAP order (CR 101.4), skipping anyone who has left the game
         if (state.activePlayerId == null) {
             return EffectResult.error(state, "No active player")
@@ -100,6 +95,10 @@ class AnyPlayerMayPayExecutor(
             return runConsequence(state, offers, context)
         }
 
+        val sourceContainer = state.getEntity(sourceId)
+            ?: return EffectResult.error(state, "Source entity not found")
+        val sourceCard = sourceContainer.get<CardComponent>()
+            ?: return EffectResult.error(state, "Source has no card component")
         return askNextPlayer(state, effect, context, sourceId, sourceCard.name, eligible, 0)
     }
 

@@ -56,9 +56,14 @@ object CombatTaxes {
         predicateEvaluator: PredicateEvaluator
     ): ManaCost = attackCosts(state, cardRegistry, attackers, projected, predicateEvaluator).mana
 
-    data class AttackCosts(val mana: ManaCost, val life: Map<EntityId, Int>, val taxed: Boolean = false) {
+    data class AttackCosts(
+        val mana: ManaCost,
+        val life: Map<EntityId, Int>,
+        val taxed: Boolean = false,
+        val requiresTapping: Boolean = false,
+    ) {
         // A player may decline a cost of {0} even to satisfy an attack requirement (CR 508.1d).
-        fun isEmpty(): Boolean = !taxed && mana.isEmpty() && life.isEmpty()
+        fun isEmpty(): Boolean = !taxed && mana.isEmpty() && life.isEmpty() && !requiresTapping
     }
 
     /** Mana and life charged for the same declaration, by defender and protected planeswalker. */
@@ -149,7 +154,7 @@ object CombatTaxes {
         return AttackCosts(totalTax + genericCost(
             perCreatureTax(state, attackers.keys, projected) +
                 selfTax(state, cardRegistry, attackers.keys, projected, taxingBlockers = false, predicateEvaluator = predicateEvaluator)
-        ), life, taxed)
+        ), life, taxed, CombatTapCosts.requirements(state, cardRegistry, predicateEvaluator, attackers.keys).isNotEmpty())
     }
 
     /**
@@ -296,7 +301,7 @@ object CombatTaxes {
                 .flatMap { state.functioningCardDefinition(it, cardRegistry)?.staticAbilities.orEmpty() }
 
             for (ability in ownStatics + attachedStatics) {
-                if (ability !is CantAttackOrBlockUnlessPay) continue
+                if (ability !is CantAttackOrBlockUnlessPay || ability.tapUndeclared != null) continue
                 // "Can't attack unless …" (Brainwash) charges nothing to block.
                 if (taxingBlockers && !ability.appliesToBlocking) continue
                 if (!taxingBlockers && !ability.appliesToAttacking) continue

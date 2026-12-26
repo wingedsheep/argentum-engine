@@ -35,7 +35,7 @@ val MineBearer = card("Mine Bearer") {
         rarity = Rarity.COMMON
         collectorNumber = "16"
         artist = "D. Alexander Gregory"
-        flavorText = "\"The Keldons may have explosive tempers, but I have explosives.\""
+        flavorText = "\"The Keldons may have explosive tempers, but *I* have explosives.\""
         imageUri = "https://cards.scryfall.io/normal/front/a/8/a8151510-2445-4244-b851-ab332b908170.jpg"
     }
 }

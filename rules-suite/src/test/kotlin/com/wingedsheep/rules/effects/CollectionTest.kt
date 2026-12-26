@@ -567,6 +567,26 @@ class CollectionTest : RulesTest({
             chooseOption(1)
             cards.map { it.zone } shouldBe listOf(Zone.GRAVEYARD, Zone.HAND, Zone.HAND)
         }
+        fact("a shuffled graveyard keeps its new order when one card is picked at random") {
+            repeat(6) { you.hasInGraveyard(land()) }
+            val source = you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.Pipeline {
+                        val pile = shufflePile(listOf(gather(Zone.GRAVEYARD)))
+                        exile(chooseRandom(1, from = pile, chooser = Chooser.Opponent))
+                    }
+                }
+            })
+            you.activates(source)
+            val (order, afterShuffle) = state.rng.shuffle(state.getGraveyard(you.id))
+            val picked = afterShuffle.shuffle(order).first.first()
+            resolve()
+            decision shouldBe null
+            driver.events.filterIsInstance<PlayerActionTakenEvent>().single { it.randomChoice }.playerId shouldBe opponent.id
+            you.exile.single().id shouldBe picked
+            state.getGraveyard(you.id) shouldBe (order - picked)
+        }
         fact("a face-down pile, shuffled so nobody knows which is which") {
             val cards = List(2) { you.hasInGraveyard(creature(3, 3)) }
             you.does(Effects.Pipeline {

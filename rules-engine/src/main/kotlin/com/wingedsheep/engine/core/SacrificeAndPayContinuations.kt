@@ -119,6 +119,9 @@ data class PayOrSufferContinuation(
     val targets: List<ChosenTarget> = emptyList(),
     val namedTargets: Map<String, ChosenTarget> = emptyMap(),
     val manaCost: ManaCost? = null,
+    /** Captured before the offer, for later offers and the consequence of declining. */
+    val xValue: Int? = null,
+    val chosenColor: com.wingedsheep.sdk.core.Color? = null,
     val zone: Zone? = null,
     val counterType: CounterType? = null,
     /**
@@ -226,6 +229,9 @@ data class PayOrSufferChoiceContinuation(
      * single-cost effect without it would silently fall back to the generated description.
      */
     val consequenceDescription: String? = null,
+    /** Mirrors of [PayOrSufferContinuation.xValue] and its color for the multi-option path. */
+    val xValue: Int? = null,
+    val chosenColor: com.wingedsheep.sdk.core.Color? = null,
     /** Mirror of [PayOrSufferContinuation.storedCollections] for the multi-option path. */
     val storedCollections: Map<String, List<EntityId>> = emptyMap(),
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),

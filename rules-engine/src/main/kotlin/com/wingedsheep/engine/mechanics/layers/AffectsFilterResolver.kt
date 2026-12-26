@@ -898,10 +898,14 @@ internal class AffectsFilterResolver(
                 )
             }
         }
-        // "whose controller <condition>" needs a condition evaluated for the candidate's
-        // controller, which the group-static projection pass cannot do here.
-        // Only meaningful in target/condition contexts via PredicateEvaluator.
-        is StatePredicate.ControllerMeets -> false
+        // Rebind "you" for each candidate using control and types at this layer.
+        is StatePredicate.ControllerMeets -> relationalEvaluator.matchesStatePredicate(
+            state, entityId, predicate,
+            sourceController?.let {
+                com.wingedsheep.engine.handlers.PredicateContext(controllerId = it, sourceId = sourceId)
+            },
+            projected = relationalProjection()
+        )
         is StatePredicate.AttachedToCardType -> {
             val attached = container.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
             attached != null &&

@@ -2,6 +2,7 @@ package com.wingedsheep.ai.engine
 
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.combat.CombatTaxes
+import com.wingedsheep.engine.mechanics.combat.CombatTapCosts
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.mechanics.mana.ManaPool
 import com.wingedsheep.engine.mechanics.mana.ManaSolver
@@ -48,19 +49,23 @@ object CombatTaxBudget {
         if (cardRegistry == null || attackers.isEmpty()) return attackers
         val predicateEvaluator = PredicateEvaluator(cardRegistry)
         val solver = ManaSolver(cardRegistry, predicateEvaluator)
-        val payable = { plan: Map<EntityId, EntityId> ->
+        fun affordable(plan: Map<EntityId, EntityId>): Boolean {
             val cost = CombatTaxes.attackCosts(state, cardRegistry, plan, projected, predicateEvaluator)
-            cost.life.all { (controller, owed) ->
+            val reserved = if (!cost.requiresTapping) emptySet() else
+                CombatTapCosts.plan(state, cardRegistry, predicateEvaluator, plan.keys) {
+                    CombatMath.creatureValue(state, projected, it)
+                } ?: return false
+            return cost.life.all { (controller, owed) ->
                 owed < state.lifeTotal(controller) && state.canPayLife(controller, owed, LifePaymentPurpose.OTHER)
-            } && payable(state, playerId, solver, cost.mana)
+            } && payable(state, playerId, solver, cost.mana, reserved)
         }
-        if (payable(attackers)) return attackers
+        if (affordable(attackers)) return attackers
 
         var plan = attackers
         for (attackerId in cheapestFirst(state, projected, attackers.keys - mandatory)) {
             plan = plan - attackerId
             if (plan.isEmpty()) return emptyMap()
-            if (payable(plan)) return plan
+            if (affordable(plan)) return plan
         }
         return plan
     }
@@ -89,11 +94,14 @@ object CombatTaxBudget {
             val life = taxes.life(plan)
             return plan.keys.groupBy { projected.getController(it) ?: playerId }.filter { (controller, ownedBlockers) ->
                 // Paying the last of one's life for a block (Heat Wave) loses the game it was meant to save.
+                val reserved = CombatTapCosts.plan(state, cardRegistry, predicateEvaluator, ownedBlockers.toSet(), plan) {
+                    CombatMath.creatureValue(state, projected, it)
+                } ?: return@filter true
                 val owedLife = life[controller] ?: 0
                 (owedLife > 0 && (owedLife >= state.lifeTotal(controller) ||
                     !state.canPayLife(controller, owedLife, LifePaymentPurpose.OTHER))) ||
                     !payable(state, controller, solver, CombatTaxes.genericCost(CombatTaxes.blockTax(
-                        state, cardRegistry, plan.filterKeys { it in ownedBlockers }, projected, predicateEvaluator, taxes)))
+                        state, cardRegistry, plan.filterKeys { it in ownedBlockers }, projected, predicateEvaluator, taxes)), reserved)
             }.keys
         }
 
@@ -122,9 +130,11 @@ object CombatTaxBudget {
      * trusting it here would leave the AI declaring an attack whose prompt it can only decline,
      * which is the livelock this class exists to prevent.
      */
-    private fun payable(state: GameState, playerId: EntityId, solver: ManaSolver, tax: ManaCost): Boolean {
+    private fun payable(
+        state: GameState, playerId: EntityId, solver: ManaSolver, tax: ManaCost, reserved: Set<EntityId>,
+    ): Boolean {
         if (tax.isEmpty()) return true
-        val lifePips = solver.choosePhyrexianLifePayments(state, playerId, tax, purpose = LifePaymentPurpose.OTHER)
+        val lifePips = solver.choosePhyrexianLifePayments(state, playerId, tax, excludeSources = reserved, purpose = LifePaymentPurpose.OTHER)
             ?: return false
         val manaPart = tax.withPhyrexianPaidByLife(lifePips) ?: return false
         if (manaPart.isEmpty()) return true
@@ -132,7 +142,7 @@ object CombatTaxBudget {
             ManaPool(it.white, it.blue, it.black, it.red, it.green, it.colorless, it.restrictedMana, snowMana = it.snowMana, snowColorless = it.snowColorless)
         } ?: ManaPool()
         val remaining = pool.payPartial(manaPart).remainingCost
-        return remaining.isEmpty() || solver.solve(state, playerId, remaining) != null
+        return remaining.isEmpty() || solver.solve(state, playerId, remaining, excludeSources = reserved) != null
     }
 
     private fun cheapestFirst(

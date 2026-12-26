@@ -292,6 +292,37 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
 
+    "Prophecy models all ten color pairs without gold signposts" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("pcy"))
+
+        synergies.setName shouldBe "Prophecy"
+        synergies.archetypes.map { it.name } shouldContainExactly listOf(
+            "Flying Patrol",
+            "Hand Pressure",
+            "Finishing Blows",
+            "Tapped Out",
+            "Protected Growth",
+            "Combat Taxes",
+            "Clear the Way",
+            "Graveyard Resources",
+            "Last Land",
+            "Rhystic Pressure",
+        )
+        synergies.archetypes.map { it.colors.toSet() } shouldContainExactly listOf(
+            setOf(Color.WHITE, Color.BLUE),
+            setOf(Color.BLUE, Color.BLACK),
+            setOf(Color.BLACK, Color.RED),
+            setOf(Color.RED, Color.GREEN),
+            setOf(Color.GREEN, Color.WHITE),
+            setOf(Color.WHITE, Color.BLACK),
+            setOf(Color.BLUE, Color.RED),
+            setOf(Color.BLACK, Color.GREEN),
+            setOf(Color.RED, Color.WHITE),
+            setOf(Color.GREEN, Color.BLUE),
+        )
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
     "Nemesis models all ten color pairs without gold signposts" {
         val synergies = requireNotNull(SetArchetypes.getForSet("nem"))
 

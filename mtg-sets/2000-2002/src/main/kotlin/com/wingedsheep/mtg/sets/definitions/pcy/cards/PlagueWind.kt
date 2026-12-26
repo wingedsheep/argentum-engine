@@ -14,7 +14,7 @@ import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
  * Destroy all creatures you don't control. They can't be regenerated.
  *
  * [Effects.DestroyAll], not a hand-rolled `ForEachInGroup`: "destroy all" destroys the whole set
- * **simultaneously** (CR 701.7b), and the pipeline gathers before it moves. Destroying one at a
+ * **simultaneously**, and the pipeline gathers before it moves. Destroying one at a
  * time is a different card wherever a dies trigger can change what is still on the battlefield when
  * the next one would be destroyed.
  *
@@ -39,7 +39,7 @@ val PlagueWind = card("Plague Wind") {
         rarity = Rarity.RARE
         collectorNumber = "74"
         artist = "Alan Pollack"
-        flavorText = "\"The second wind of ascension is Reaver, slaying the unworthy.\"\n—Keld Triumphant"
+        flavorText = "\"The second wind of ascension is Reaver, slaying the unworthy.\"\n—*Keld Triumphant*"
         imageUri = "https://cards.scryfall.io/normal/front/b/0/b0d4bd20-7422-45ed-aa76-3ef055c556e7.jpg"
     }
 }

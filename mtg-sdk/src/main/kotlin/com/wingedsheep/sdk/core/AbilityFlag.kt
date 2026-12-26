@@ -27,6 +27,9 @@ enum class AbilityFlag(val displayName: String) {
     ATTACKER_CHOOSES_BLOCKERS("The attacking player chooses how each creature blocks"),
     FULL_TEXT_OF_TOP_CREATURE("Has the full text of the top card of your graveyard if it is a creature card"),
 
+    /** Intrinsic, removable prevention. Check the projected flag for each incoming damage event. */
+    PREVENT_ALL_DAMAGE_TO_SELF("Prevent all damage that would be dealt to this permanent"),
+
     // ── Evasion flags ───────────────────────────────────────────
     MUST_ATTACK_WITH_OTHERS("If a creature you control attacks, this creature also attacks if able"),
     CANT_BE_BLOCKED("Can't be blocked"),

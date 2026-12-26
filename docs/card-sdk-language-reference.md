@@ -6648,7 +6648,7 @@ with cards):
 | `mill(count, player?)` → the milled cards | `GatherCardsEffect(TopOfLibrary(isMill))` + `MoveCollectionEffect(→ graveyard)` |
 | `gatherUntilMatch(filter, …)` → `(match, revealed)` | `GatherUntilMatchEffect` |
 | `flipOntoBattlefield(filter = Permanent)` → the permanents it touches (empty unless it turned over completely) | `FlipOntoBattlefieldEffect` |
-| `chooseExactly(n, from)` / `chooseUpTo` / `chooseAnyNumber` / `chooseRandom` / `chooseSpell` / `selectAll`. Counts accept `Int` or `DynamicAmount` and negative results count as zero. | `SelectFromCollectionEffect` |
+| `chooseExactly(n, from)` / `chooseUpTo` / `chooseAnyNumber` / `chooseRandom` (set `chooser = Chooser.Opponent` for an opponent’s random choice, as in Search for Survivors) / `chooseSpell` / `selectAll`. Counts accept `Int` or `DynamicAmount` and negative results count as zero. | `SelectFromCollectionEffect` |
 | `chooseExactlySplit` / `chooseUpToSplit` / `chooseAnyNumberSplit` / `chooseRandomSplit` / `chooseSpellSplit` / `selectAllSplit` → `(selected, remainder)`. Use `name` and `remainderName` to name the two outputs. The remainder includes ineligible cards and the whole input when a player declines. | `SelectFromCollectionEffect` |
 | `filter(from, filter)` / `filter(from, collectionFilter, matching?)` / `filterSplit(…)` → `(matching, rest)` / `exclude(from, minus)` (set difference via `CollectionFilter.ExcludeOtherCollection`) | `FilterCollectionEffect` |
 | `chooseOnePerCategory(from, categories, purpose = KEEP, distinctPicks = false, optional = false)` (`optional`: "up to one") | `ChooseOnePerCategoryEffect` |
@@ -13884,6 +13884,9 @@ in the declare-blockers step, even before the turn-based block action has comple
   (`DynamicAmounts.countersOnSelf(…)` reads *its* counters, not a board aggregate). Priced through
   the same `CombatTaxes` entry point as the other two, so it stacks with them and pauses declaration
   for the same `SelectManaSourcesDecision`.
+  - With `tapUndeclared = GameObjectFilter.Creature` (Hollow Warrior), the amount counts untapped
+    permanents the controller must tap. Each payment needs a distinct match that was not declared
+    as an attacker or blocker this combat. Creatures with summoning sickness can pay.
   - `appliesToBlocking = false` gives the attack-only wording — **Brainwash**'s "Enchanted creature
     can't attack unless its controller pays {3}". One flag rather than a second ability, because the
     two wordings differ in exactly that clause and share every other rule.
@@ -14274,8 +14277,7 @@ in the declare-blockers step, even before the turn-based block action has comple
   hand". The clause is a restriction (CR 508.1c) whose cost is determined and paid at
   CR 508.1h–j — not an optional "as it attacks" cost (CR 508.1g), which a player may always
   decline. Distinct from `CantAttackUnless`, which takes a *condition* — controlling two Islands is
-  not the same as spending them — and from `CantAttackOrBlockUnlessPay`, which is generic mana only
-  and carries a blocking half this deliberately lacks. Enforced in two places that share
+  not the same as spending them — and from `CantAttackOrBlockUnlessPay`, which also supports paying to block. Enforced in two places that share
   `AttackPermanentCosts` so they cannot drift: `CantAttackUnlessPermanentCostRule` makes the
   declaration illegal up front when the controller can't pay, and
   `AttackPhaseManager.pauseForAttackPermanentCost` then asks which permanents to pay with, in the
@@ -15564,7 +15566,11 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   it, and auto-pay never taps a taxed source (`ManaAbilityActivationGate`); the player activates it by
   hand and spends the floating mana. A `ReduceActivatedAbilityCost` without `excludeManaAbilities`
   reaches a mana ability's mana cost the same way.
-  The tax reaches every activated ability of a matching source in any zone, keyword ones included:
+  `additionalSacrifice = GameObjectFilter.Land` adds a land sacrifice for a matching battlefield
+  source (Brutal Suppression). Set the generic amount to zero for a sacrifice alone. Matching
+  taxes stack, and reducing the generic portion leaves the sacrifices intact.
+
+  The generic tax reaches every activated ability of a matching source in any zone, keyword ones included:
   cycling and typecycling price through the `ManaCost` overload, and crew / saddle — whose printed
   cost is only "tap creatures with total power N" — gain the mana outright ("{2}, tap creatures …"),
   paid after the creatures are tapped so a crewing mana creature can't also pay it. Anointed
@@ -22591,6 +22597,10 @@ The priority groups are (CR 616.1a–f):
 | `ANY` | 616.1e | All others — affected player chooses freely |
 | _(repeat)_ | 616.1f | After applying one effect, repeat until no more apply |
 
+- `flags(AbilityFlag.PREVENT_ALL_DAMAGE_TO_SELF)` gives a permanent intrinsic prevention of all
+  damage to itself. Use `Effects.RemoveKeyword(AbilityFlag.PREVENT_ALL_DAMAGE_TO_SELF, EffectTarget.Self)`
+  to lose just that ability until end of turn (Glittering Lion, Glittering Lynx). The damage
+  replacement chain checks the projected flag, so unpreventable damage still gets through.
 - `ReplacementEffect.PreventDamage(amount?, restrictions?, appliesTo)` — prevent damage matching the
   `EventPattern.DamageEvent` shape. `amount: DynamicAmount?` — `null` prevents all; an amount prevents
   up to that much (`DynamicAmounts.fixed(2)` for Shield of the Realm's "prevent 2 of that damage").

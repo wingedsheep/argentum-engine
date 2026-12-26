@@ -237,6 +237,8 @@ class SacrificeAndPayContinuationResumer(
             // executePayOrSufferConsequence), not the player who declined the costs.
             val context = EffectContext(
                 resolvingTriggeredAbility = continuation.resolvingTriggeredAbility,
+                xValue = continuation.xValue,
+                chosenColor = continuation.chosenColor,
                 sourceId = continuation.sourceId,
             objectReferences = continuation.objectReferences,
                 controllerId = continuation.abilityControllerId ?: continuation.playerId,
@@ -268,6 +270,8 @@ class SacrificeAndPayContinuationResumer(
         )
         val context = EffectContext(
             resolvingTriggeredAbility = continuation.resolvingTriggeredAbility,
+            xValue = continuation.xValue,
+            chosenColor = continuation.chosenColor,
             sourceId = continuation.sourceId,
             objectReferences = continuation.objectReferences,
             controllerId = continuation.abilityControllerId ?: continuation.playerId,
@@ -859,6 +863,8 @@ class SacrificeAndPayContinuationResumer(
             controllerId = continuation.abilityControllerId ?: continuation.playerId,
             effectControllerId = continuation.effectControllerId,
             targets = continuation.targets,
+            xValue = continuation.xValue,
+            chosenColor = continuation.chosenColor,
             pipeline = PipelineState(
                 namedTargets = continuation.namedTargets,
                 // Carried across the pause so a collection-reading suffer effect still resolves —

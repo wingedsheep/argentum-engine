@@ -160,6 +160,105 @@ class CombatOrdersTest : RulesTest({
     }
 
     section("At a price") {
+        val tapToFight = CantAttackOrBlockUnlessPay(Amount.Fixed(1), tapUndeclared = creatures)
+        val fighter = creature(4, 4) { staticAbility { ability = tapToFight } }
+
+        rule("508.1h", "tap an undeclared creature, even a summoning-sick one, to attack") {
+            val attacker = you.controls(fighter)
+            val guard = you.controls(creature(2, 2, Keyword.VIGILANCE))
+            you.controls(bear, tapped = true)
+            you.controls(artifact())
+            opponent.controls(bear)
+            illegal { attack(attacker, guard) }
+            val helper = you.controls(creature(1, 1) { countsEach(Triggers.self.becomesTapped()) }, summoningSick = true)
+            attack(attacker, guard)
+            pending<SelectCardsDecision>().options shouldBe listOf(helper.id)
+            illegal { choose(guard) }
+            choose(helper)
+            helper.isTapped shouldBe true
+            guard.isTapped shouldBe false
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 1
+            combatDamage()
+            opponent.life shouldBe 14
+        }
+        rule("508.1j", "two attackers cannot use the same helper or strand a more restrictive tap cost") {
+            val one = you.controls(fighter)
+            val two = you.controls(creature(4, 4) {
+                staticAbility { ability = tapToFight.copy(tapUndeclared = creatures.powerAtLeast(3)) }
+            })
+            val big = you.controls(creature(3, 3))
+            illegal { attack(one, two) }
+            val small = you.controls(bear)
+            attack(one, two)
+            pending<SelectCardsDecision>().options shouldBe listOf(small.id)
+            choose(small)
+            pending<SelectCardsDecision>().options shouldBe listOf(big.id)
+            choose(big)
+            small.isTapped shouldBe true
+            big.isTapped shouldBe true
+        }
+        rule("508.1g", "an optional enlistment cannot consume the only helper for a mandatory cost") {
+            val attacker = you.controls(fighter)
+            val knight = you.controls(creature(2, 2) { staticAbility { ability = Enlist } })
+            val helper = you.controls(bear)
+            attack(attacker, knight)
+            pending<SelectCardsDecision>().minSelections shouldBe 1
+            choose(helper)
+            helper.isTapped shouldBe true
+            knight.power shouldBe 2
+        }
+        rule("508.1j", "cancelling the mana tax also cancels the reserved tap payment") {
+            val attacker = you.controls(fighter)
+            val helper = you.controls(bear)
+            opponent.controls(static(AttackTax(Amount.Fixed(1))))
+            attack(attacker)
+            choose(helper)
+            declineToPay()
+            helper.isTapped shouldBe false
+            attacker.isTapped shouldBe false
+            attack()
+        }
+        rule("509.1d", "a block requires tapping an undeclared creature other than the blocker") {
+            val attacker = you.controls(bear)
+            val blocker = opponent.controls(fighter)
+            val helper = opponent.controls(bear)
+            attack(attacker)
+            illegal { block(blocker to attacker, helper to attacker) }
+            block(blocker to attacker)
+            pending<SelectCardsDecision>().options shouldBe listOf(helper.id)
+            illegal { choose(blocker) }
+            choose(helper)
+            helper.isTapped shouldBe true
+            blocker.isTapped shouldBe false
+            combatDamage()
+            opponent.life shouldBe 20
+        }
+        rule("509.1f", "the helper stays untapped until the block's mana tax is confirmed") {
+            you.controls(static(BlockTax(Amount.Fixed(1))))
+            val attacker = you.controls(bear)
+            val blocker = opponent.controls(fighter)
+            val helper = opponent.controls(bear)
+            attack(attacker)
+            block(blocker to attacker)
+            choose(helper)
+            helper.isTapped shouldBe false
+            payMana("{1}")
+            helper.isTapped shouldBe true
+            combatDamage()
+            opponent.life shouldBe 20
+        }
+        rule("509.1c", "a requirement never forces the defender to pay the tap cost") {
+            val attacker = you.controls(bear)
+            val blocker = opponent.controls(fighter)
+            val helper = opponent.controls(bear)
+            you.does(attacker, blocker) { a, b -> Effects.ForceBlock(b, a) }
+            attack(attacker)
+            block()
+            helper.isTapped shouldBe false
+            combatDamage()
+            opponent.life shouldBe 18
+        }
         rule("508.1d", "a tax to attack that isn't a tax to block, and the reverse") {
             fun creatureTaxed(attacking: Boolean) = creature(2, 2) {
                 staticAbility { ability = CantAttackOrBlockUnlessPay(DynamicAmounts.fixed(3), appliesToAttacking = attacking, appliesToBlocking = !attacking) }

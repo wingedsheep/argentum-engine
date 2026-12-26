@@ -669,6 +669,10 @@ object LimitedCardRater {
                 AttackPermanentCostAction.SACRIFICE -> -0.5
                 AttackPermanentCostAction.RETURN_TO_HAND -> -0.3
             }
+            // Tapping another body ties up a potential attacker or blocker on each declaration.
+            is com.wingedsheep.sdk.scripting.CantAttackOrBlockUnlessPay -> if (static.tapUndeclared != null) {
+                return (if (static.appliesToAttacking) -0.3 else 0.0) + (if (static.appliesToBlocking) -0.2 else 0.0)
+            }
             is CantBlockUnlessCoBlocker -> if (static.filter.scope == Scope.Self) return -0.2
             // "Attacks each combat if able" sends it into bad attacks; "blocks each combat if able"
             // into bad blocks, a milder cost since a block is usually wanted anyway.

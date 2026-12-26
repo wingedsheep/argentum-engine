@@ -2161,6 +2161,11 @@ internal object ExpiringGrantWindow {
         }
         for (leaf in leaves) {
             when {
+                // An opponent may pay to strip the source itself. A solo loss has a
+                // window while the source still has that keyword, just like a target.
+                readShrinks && leaf is RemoveKeywordEffect && leaf.duration == Duration.EndOfTurn &&
+                    leaf.target == EffectTarget.Self && leaf.keyword != Keyword.DEFENDER.name && leaves.size == 1 ->
+                    payoffs += Payoff(PayoffKind.STRIP, leaf.target, leaf.keyword)
                 readBorrows && leaf is GainControlEffect && leaf.duration == Duration.EndOfTurn ->
                     payoffs += Payoff(PayoffKind.BORROW, leaf.target)
                 // "Untap that creature" readies the borrowed creature to fight; "create a Treasure"

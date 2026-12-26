@@ -22,6 +22,8 @@ import com.wingedsheep.sdk.scripting.effects.AddColorlessManaEffect
 import com.wingedsheep.sdk.scripting.effects.AddDynamicManaEffect
 import com.wingedsheep.sdk.scripting.effects.AddManaEffect
 import com.wingedsheep.sdk.scripting.effects.AddManaOfChoiceEffect
+import com.wingedsheep.sdk.scripting.effects.AnyPlayerMayPayEffect
+import com.wingedsheep.sdk.scripting.effects.ChooseColorThenEffect
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.values.ManaColorSet
@@ -270,6 +272,9 @@ object LandManaColorInspector {
     private fun producesColorless(effect: Effect): Boolean = when (effect) {
         is AddColorlessManaEffect -> true
         is CompositeEffect -> effect.effects.any(::producesColorless)
+        is ChooseColorThenEffect -> producesColorless(effect.then)
+        is AnyPlayerMayPayEffect ->
+            listOfNotNull(effect.consequence, effect.consequenceIfNonePaid).any(::producesColorless)
         else -> false
     }
 
@@ -287,6 +292,9 @@ object LandManaColorInspector {
             is CompositeEffect -> {
                 for (sub in effect.effects) collectColors(sub, sourceContainer, out, reflect)
             }
+            is ChooseColorThenEffect -> collectColors(effect.then, sourceContainer, out, reflect)
+            is AnyPlayerMayPayEffect -> listOfNotNull(effect.consequence, effect.consequenceIfNonePaid)
+                .forEach { collectColors(it, sourceContainer, out, reflect) }
             else -> Unit
         }
     }

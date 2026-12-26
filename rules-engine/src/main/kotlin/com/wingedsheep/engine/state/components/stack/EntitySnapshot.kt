@@ -717,6 +717,7 @@ fun captureLastKnown(state: GameState, entityId: EntityId): EntitySnapshot {
         blockingOrBlockedByIds = (container?.get<BlockedComponent>()?.blockerIds.orEmpty() +
             container?.get<BlockingComponent>()?.blockedAttackerIds.orEmpty()).distinct(),
         wasAttacking = container?.has<AttackingComponent>() ?: false,
+        attackedDefenderId = container?.get<AttackingComponent>()?.defenderId,
         hadToAttack = container?.get<AttackingComponent>()?.hadToAttack == true,
         wasBlocking = container?.has<BlockingComponent>() ?: false,
         wasAttackingOrBlockingAlone = attackingOrBlockingAlone(state, entityId),

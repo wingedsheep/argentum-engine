@@ -1075,6 +1075,72 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  PCY: {
+    setCode: 'PCY',
+    setName: 'Prophecy',
+    archetypes: [
+      {
+        name: 'Flying Patrol',
+        colors: ['W', 'U'],
+        keyCard: 'Diving Griffin',
+        description: 'Attack with Diving Griffin and leave it up to block. Use Rhystic Deluge to tap a blocker or force the opponent to spend mana.',
+      },
+      {
+        name: 'Hand Pressure',
+        colors: ['U', 'B'],
+        keyCard: 'Chilling Apparition',
+        description: 'Use Rhystic Deluge to tap blockers so Chilling Apparition connects. Once an opponent’s hand is empty, Avatar of Will costs only two blue mana.',
+      },
+      {
+        name: 'Finishing Blows',
+        colors: ['B', 'R'],
+        keyCard: 'Rhystic Lightning',
+        description: 'Keep opposing creatures small with Greel’s Caress and Steal Strength. Save Rhystic Lightning for a bigger target when its controller taps out.',
+      },
+      {
+        name: 'Tapped Out',
+        colors: ['R', 'G'],
+        keyCard: 'Scoria Cat',
+        description: 'Spend your mana before combat to grow Scoria Cat and Spur Grappler. Silt Crawler taps the rest of your lands when it enters.',
+      },
+      {
+        name: 'Protected Growth',
+        colors: ['G', 'W'],
+        keyCard: 'Troubled Healer',
+        description: 'Put counters on small attackers with Thrive. Keep a land to sacrifice to Troubled Healer if a blocker would trade.',
+      },
+      {
+        name: 'Combat Taxes',
+        colors: ['W', 'B'],
+        keyCard: 'Soul Charmer',
+        description: 'Attack with Soul Charmer and Death Charmer when your opponent has little mana left. Steal Strength can swing two blocks at once.',
+      },
+      {
+        name: 'Clear the Way',
+        colors: ['U', 'R'],
+        keyCard: 'Gulf Squid',
+        description: 'Tap opposing lands with Gulf Squid to let Veteran Brawlers attack. Follow up with Rhystic Lightning while the opponent cannot pay.',
+      },
+      {
+        name: 'Graveyard Resources',
+        colors: ['B', 'G'],
+        keyCard: 'Soul Strings',
+        description: 'Trade creatures early to grow an Elephant Resurgence token. Wait for opponents to spend their mana before casting Soul Strings.',
+      },
+      {
+        name: 'Last Land',
+        colors: ['R', 'W'],
+        keyCard: 'Fault Riders',
+        description: 'Attack with Fault Riders and keep Troubled Healer ready. Sacrifice a land for first strike or damage prevention after blockers are declared.',
+      },
+      {
+        name: 'Rhystic Pressure',
+        colors: ['G', 'U'],
+        keyCard: 'Vintara Elephant',
+        description: 'Attack with Vintara Elephant. If your opponent spends three mana to take away trample, cast a Rhystic spell after combat.',
+      },
+    ],
+  },
   NEM: {
     setCode: 'NEM',
     setName: 'Nemesis',

@@ -1097,28 +1097,46 @@ class CastPermissionUtils(
         val taxed = ManaSymbolCosts.activation(state, base)
         val reduced =
             if (onceOnlyKind == OnceOnlyAbilityKind.POWER_UP) applyPowerUpSelfReduction(taxed, state, sourceId) else taxed
-        val (net, manaFloor) =
+        val (net, manaFloor, sacrifices) =
             sumActivatedAbilityCostModifications(
                 state, sourceId, activatorId, onceOnlyKind, isManaAbility, chosenTargetIds,
                 abilityKeyword, isLoyaltyAbility
             )
-        if (net == 0) return reduced
+        // CR 118.8: the sacrifice is an additional cost. A generic reduction never touches it (CR 118.7a).
+        val total = if (sacrifices.isEmpty()) reduced else {
+            val costs = ((reduced as? AbilityCost.Composite)?.costs ?: listOf(reduced)).toMutableList()
+            for ((filter, count) in sacrifices.groupingBy { it }.eachCount()) {
+                // Combine identical requirements into a single distinct-card selection.
+                val tax = CostAtom.Sacrifice(filter)
+                val index = costs.indexOfFirst {
+                    val atom = (it as? AbilityCost.Atom)?.atom as? CostAtom.Sacrifice
+                    atom?.copy(count = 1) == tax
+                }
+                if (index < 0) costs += AbilityCost.Atom(tax.copy(count = count))
+                else {
+                    val printed = (costs[index] as AbilityCost.Atom).atom as CostAtom.Sacrifice
+                    costs[index] = AbilityCost.Atom(printed.copy(count = printed.count + count))
+                }
+            }
+            AbilityCost.Composite(costs)
+        }
+        if (net == 0) return total
         // net > 0 reduces (floored), net < 0 taxes. A reduction can only shrink mana that is
         // already there; a tax applies to *every* activated ability, so a cost with no mana part
         // (`{T}:`, sacrifice, crew) gains one — "{T}:" taxed by {2} becomes "{2}, {T}:".
         val modify: (ManaCost) -> ManaCost =
             if (net > 0) { mana -> mana.reduceGenericWithManaFloor(net, manaFloor) }
             else { mana -> mana.increaseGeneric(-net) }
-        mapFirstManaComponent(reduced, modify)?.let { return it }
+        mapFirstManaComponent(total, modify)?.let { return it }
         // No mana part to modify (Tap, TapAttachedCreature, Loyalty, Craft, …): a reduction is a
         // no-op, while a tax prepends the mana the player must now also pay. The prepend flattens
         // into an existing Composite rather than nesting one inside it — payment and enumeration
         // walk `Composite.costs` expecting atoms, not a sub-composite.
-        if (net >= 0) return reduced
+        if (net >= 0) return total
         val taxAtom = AbilityCost.Atom(CostAtom.Mana(modify(ManaCost.ZERO)))
-        return when (reduced) {
-            is AbilityCost.Composite -> AbilityCost.Composite(listOf(taxAtom) + reduced.costs)
-            else -> AbilityCost.Composite(listOf(taxAtom, reduced))
+        return when (total) {
+            is AbilityCost.Composite -> AbilityCost.Composite(listOf(taxAtom) + total.costs)
+            else -> AbilityCost.Composite(listOf(taxAtom, total))
         }
     }
 
@@ -1139,7 +1157,10 @@ class CastPermissionUtils(
         val reduced = applyActivatedAbilityCostReduction(
             AbilityCost.Atom(CostAtom.Mana(cost)), state, sourceId, activatorId, abilityKeyword = abilityKeyword
         )
-        return reduced.manaCostOrNull ?: cost
+        // An added sacrifice turns the cost into a composite; these abilities pay only its mana part.
+        return reduced.manaCostOrNull
+            ?: (reduced as? AbilityCost.Composite)?.costs?.firstNotNullOfOrNull { it.manaCostOrNull }
+            ?: cost
     }
 
     /**
@@ -1200,6 +1221,12 @@ class CastPermissionUtils(
         else -> null
     }
 
+    private data class ActivationModifiers(
+        val net: Int,
+        val floor: Int,
+        val sacrifices: List<GameObjectFilter>,
+    )
+
     /**
      * Net the generic cost modification (and take the most restrictive mana floor) from every
      * [ReduceActivatedAbilityCost] / [com.wingedsheep.sdk.scripting.IncreaseActivatedAbilityCost]
@@ -1226,9 +1253,10 @@ class CastPermissionUtils(
         chosenTargetIds: List<EntityId>?,
         abilityKeyword: com.wingedsheep.sdk.core.Keyword?,
         isLoyaltyAbility: Boolean,
-    ): Pair<Int, Int> {
+    ): ActivationModifiers {
         var net = 0
         var floor = 0
+        var sacrifices: MutableList<GameObjectFilter>? = null
         val evaluator = predicateEvaluator.amounts
         val sourceOnBattlefield = sourceId in state.getBattlefield()
         for (entityId in state.getBattlefield()) {
@@ -1294,6 +1322,11 @@ class CastPermissionUtils(
                                 sourceInScope = true,
                             )
                         ) continue
+                        val sacrifice = ability.additionalSacrifice
+                        if (sacrifice != null && sourceOnBattlefield) {
+                            if (sacrifices == null) sacrifices = mutableListOf()
+                            sacrifices.add(sacrifice)
+                        }
                         net -= evaluator.evaluate(
                             state,
                             ability.amount,
@@ -1304,7 +1337,7 @@ class CastPermissionUtils(
                 }
             }
         }
-        return net to floor
+        return ActivationModifiers(net, floor, sacrifices.orEmpty())
     }
 
     /**
@@ -1473,7 +1506,7 @@ class CastPermissionUtils(
         sumActivatedAbilityCostModifications(
             state, sourceId, activatorId, onceOnlyKind = null, isManaAbility = true,
             chosenTargetIds = emptyList(), abilityKeyword = null, isLoyaltyAbility = false,
-        ).first < 0
+        ).let { it.net < 0 || it.sacrifices.isNotEmpty() }
 
     /**
      * True when either kind of activation prohibition forbids [activatingPlayerId] from activating

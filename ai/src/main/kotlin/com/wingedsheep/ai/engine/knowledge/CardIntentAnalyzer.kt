@@ -373,6 +373,13 @@ object CardIntentAnalyzer {
         val refunds = refundsOf(effect)
         val leaves = readingLeaves(effect, requirements)
         tags += contextualTags(source, leaves, requirements)
+        // Read the action from the activator's perspective. An opponent can turn off the
+        // host's protection. That doesn't make the creature a removal pick in draft.
+        if (effect is RemoveKeywordEffect && effect.target == EffectTarget.Self && effect.keyword != Keyword.DEFENDER.name &&
+            source?.script?.activatedAbilities?.any {
+                it.effect == effect && com.wingedsheep.sdk.scripting.ActivationRestriction.AnyPlayerMay in it.restrictions
+            } == true
+        ) tags += IntentTag.NEUTRALIZE
         if (source != null && banksForReturn(EffectWalker.leaves(effect), source)) tags += IntentTag.RECURSION
         for (leaf in leaves) {
             tags += refundedTagsOf(leaf, refunds)
@@ -1253,14 +1260,15 @@ object CardIntentAnalyzer {
                 is GatedEffect -> punisherBranchLeaves(leaf, requirements)
                     ?: hostTaxSuffer(leaf)?.let { readingLeaves(it, requirements) } ?: listOf(leaf)
                 is ChooseActionEffect -> punisherChoiceLeaves(leaf, requirements) ?: listOf(leaf)
-                is AnyPlayerMayPayEffect -> opponentOfferLeaves(leaf, requirements) ?: listOf(leaf)
+                is AnyPlayerMayPayEffect -> unlessManaPaid(leaf)?.let { readingLeaves(it, requirements) }
+                    ?: opponentOfferLeaves(leaf, requirements) ?: listOf(leaf)
                 // "Tap target creature unless its controller pays 2 life" (Vectis Dominator),
                 // "counter target black spell unless its controller pays {B} or {3}" (Thrull Wizard):
                 // a tax the target's controller pays to buy the target out. Like an opponent's mana
                 // tax, the card is for the suffer; the payment only discounts how often it lands.
                 is PayOrSufferEffect -> opponentPunisherLeaves(leaf, requirements)
                     ?: hostTaxSuffer(leaf)?.let { readingLeaves(it, requirements) }
-                    ?: leaf.suffer.takeIf { leaf.player == EffectTarget.TargetController }?.let { readingLeaves(it, requirements) }
+                    ?: leaf.suffer.takeIf { controllerCanPay(leaf) }?.let { readingLeaves(it, requirements) }
                     ?: leaf.suffer.takeIf { sparesAChosenPermanent(leaf) }?.let { readingLeaves(it, requirements) }
                     ?: listOf(leaf)
                 else -> listOf(leaf)
@@ -2513,6 +2521,18 @@ object CardIntentAnalyzer {
         val target = EffectWalker.payoffLeaves(leaf.suffer).filterIsInstance<MoveToZoneEffect>().singleOrNull()?.target
         return leaf.player == EffectTarget.Controller &&
             (target is EffectTarget.ContextTarget || target is EffectTarget.BoundVariable)
+    }
+
+    // Mana can prevent the payoff but doesn't change what the card does or who benefits.
+    internal fun unlessManaPaid(offer: AnyPlayerMayPayEffect): Effect? =
+        offer.consequenceIfNonePaid?.takeIf {
+            offer.consequence == null && offer.storePayerAs == null && (offer.cost as? PayCost.Atom)?.atom is CostAtom.Mana
+        }
+
+    internal fun controllerCanPay(offer: PayOrSufferEffect): Boolean {
+        if (offer.player == EffectTarget.TargetController) return true
+        val payer = (offer.player as? EffectTarget.PlayerRef)?.player as? Player.ControllerOf ?: return false
+        return payer.entity is EffectTarget.BoundVariable || payer.entity is EffectTarget.ContextTarget
     }
 
     /** A card in a collection can be a recipient, a source of keywords, or the basis of a count. */
