@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.DEFAULT_SELF_NOUN
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.costs.CardMeasure
@@ -2092,7 +2093,13 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
         val entity: EffectTarget.SingleEntity,
         val numericProperty: EntityNumericProperty
     ) : DynamicAmount {
-        override val description: String = "${entity.description}'s ${numericProperty.description}"
+        override val description: String = when (numericProperty) {
+            // Any permanent can carry counters, so its own aren't "on this creature".
+            is EntityNumericProperty.CounterCount, EntityNumericProperty.CounterKindCount ->
+                "${numericProperty.description} on " +
+                    if (entity == EffectTarget.Self) DEFAULT_SELF_NOUN else entity.description
+            else -> "${entity.description}'s ${numericProperty.description}"
+        }
     }
 
     // =========================================================================

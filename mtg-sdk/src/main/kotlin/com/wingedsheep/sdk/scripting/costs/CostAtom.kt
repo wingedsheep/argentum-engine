@@ -541,14 +541,19 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
             val filterText = filter.description
             val noun = if (CARD_NOUN.containsMatchIn(filterText)) filterText else "card $filterText".trim()
             val what = quantify(count, noun)
-            val from = if (anyPlayersZone || zone == Zone.EXILE) zone.name.lowercase() else "your ${zone.name.lowercase()}"
+            // "a card exiled with this artifact" already says where it is.
+            val from = when {
+                zone == Zone.EXILE && "exiled with" in filterText -> ""
+                anyPlayersZone || zone == Zone.EXILE -> " from ${zone.name.lowercase()}"
+                else -> " from your ${zone.name.lowercase()}"
+            }
             val into = when {
                 filter.description.contains("an opponent owns") && count == 1 -> "that player's"
                 count == 1 -> "its owner's"
                 else -> "their owners'"
             }
             val zoneWord = destination.name.lowercase() + if (count > 1) "s" else ""
-            return "put $what from $from into $into $zoneWord"
+            return "put $what$from into $into $zoneWord"
         }
 
         override fun applyTextReplacement(replacer: TextReplacer): CostAtom {

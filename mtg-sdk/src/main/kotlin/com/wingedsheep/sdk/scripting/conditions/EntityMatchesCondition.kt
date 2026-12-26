@@ -77,6 +77,8 @@ data class EntityMatches(
             "as long as the exiled card is ${filter.description}"
         // "if that creature is a Bear creature" — Oracle's "is a", not "matches".
         else -> filter.description.takeIf { it.isNotBlank() }?.let { f ->
+            // A filter with no noun: "if target has the same name as that card".
+            if (f.startsWith("with ")) return@let "if ${entity.description} has ${f.removePrefix("with ")}"
             val article = when {
                 f.startsWith("a ") || f.startsWith("an ") -> ""
                 f.first().lowercaseChar() in "aeiou" -> "an "

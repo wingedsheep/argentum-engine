@@ -80,6 +80,7 @@ class LibrarySearchCasts(
                 options = options,
                 minSelections = 0,
                 maxSelections = 1,
+                declineLabel = "Don't cast",
                 cardInfo = options.associateWith { cardInfo(state, it) },
             ) },
             answer = CastWhileSearchingContinuation(gather, context, searcher, options, control),
