@@ -212,6 +212,39 @@ class PermanentFlagsTest : RulesTest({
         }
     }
 
+    section("Exchanging control of groups of permanents") {
+        val exchange = Effects.Pipeline {
+            val mine = gather(Filter.Creature.youControl())
+            val theirs = gather(Filter.Creature.opponentControls())
+            run(Effects.ExchangeControl(mine, theirs))
+        }
+        rule("701.12b", "all the permanents change hands") {
+            val mine = List(2) { you.controls(bear) }
+            val theirs = List(2) { opponent.controls(bear) }
+            you.does(exchange)
+            mine.forEach { it.controller shouldBe opponent }
+            theirs.forEach { it.controller shouldBe you }
+            driver.events.filterIsInstance<ControlChangedEvent>().map { it.permanentId } shouldContainExactlyInAnyOrder
+                (mine + theirs).map { it.id }
+        }
+        rule("701.12a", "one permanent that can't change hands prevents the entire exchange") {
+            val mine = List(2) { you.controls(bear) }
+            val theirs = listOf(opponent.controls(bear), opponent.controls(flagged(AbilityFlag.CANT_GAIN_CONTROL)))
+            you.does(exchange)
+            mine.forEach { it.controller shouldBe you }
+            theirs.forEach { it.controller shouldBe opponent }
+            driver.events.filterIsInstance<ControlChangedEvent>() shouldBe emptyList()
+        }
+        rule("701.12a", "unequal selections cannot be exchanged") {
+            val mine = you.controls(bear)
+            val theirs = List(2) { opponent.controls(bear) }
+            you.does(exchange)
+            mine.controller shouldBe you
+            theirs.forEach { it.controller shouldBe opponent }
+            driver.events.filterIsInstance<ControlChangedEvent>() shouldBe emptyList()
+        }
+    }
+
     section("Can't") {
         rule("702.18a", "be the target of spells, though abilities may") {
             val lurker = opponent.controls(flagged(AbilityFlag.CANT_BE_TARGETED_BY_SPELLS))

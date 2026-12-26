@@ -4968,6 +4968,10 @@ object Effects {
         target2: EffectTarget
     ): Effect = ExchangeControlEffect(target1, target2)
 
+    /** Exchange control of two equally sized groups of permanents in one action. */
+    fun ExchangeControl(first: CollectionSlot, second: CollectionSlot): Effect =
+        ExchangeControlEffect(first.asTarget, second.asTarget, exchangeCollections = true)
+
     /**
      * Exchange the text boxes of two permanents (CR 701.12h) — each one's rules text becomes the
      * other's. Indefinite. "As Deadpool enters, you may exchange his text box and another
