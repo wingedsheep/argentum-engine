@@ -1,11 +1,13 @@
 package com.wingedsheep.engine.mechanics.cost.spell
 
+import com.wingedsheep.engine.legalactions.utils.TargetEnumerationUtils
 import com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality
 import com.wingedsheep.engine.state.LifePaymentPurpose
 
 import com.wingedsheep.engine.mechanics.cost.SharedCreatureTypeTapCost
 import com.wingedsheep.engine.mechanics.cost.CounterRemovalPool
 import com.wingedsheep.engine.mechanics.cost.PlayerCounterPayment
+import com.wingedsheep.engine.core.AdditionalCostSelectionKind
 import com.wingedsheep.engine.core.CardsRevealedEvent
 import com.wingedsheep.engine.core.CountersAddedEvent
 import com.wingedsheep.engine.core.CountersRemovedEvent
@@ -127,6 +129,31 @@ internal object SacrificeCostKind : SpellCostKind<CostAtom.Sacrifice> {
     override fun selectionCount(cost: CostAtom.Sacrifice) = cost.selectionCount
 
     override fun draws(cost: CostAtom.Sacrifice): List<Draw> = listOf(mapOf(PaymentChannel.SACRIFICED to cost.count))
+
+    // "Sacrifice an artifact or creature with mana value X" (Nahiri's Sacrifice): X is the mana value
+    // of something the caster could sacrifice, and nothing between two of those.
+    override fun announceableX(announcement: SpellCostAnnouncement, cost: CostAtom.Sacrifice): AnnounceableX? {
+        if (!TargetEnumerationUtils.filterUsesManaValueEqualsX(cost.filter)) return null
+        val state = announcement.env.state
+        val values = candidates(announcement.env, cost).mapNotNull { state.getEntity(it)?.get<CardComponent>()?.manaValue }.toSet()
+        return AnnounceableX.of(values.filterTo(HashSet()) { matching(announcement.env, cost, it).size >= cost.count })
+    }
+
+    // Each value is an offer of its own (`CastSpellEnumerator.expandSacrificeDefinedX`).
+    override fun offersX(cost: CostAtom.Sacrifice, manaHasX: Boolean) = false
+
+    private fun matching(env: SpellCostEnumeration, cost: CostAtom.Sacrifice, x: Int): List<EntityId> {
+        val context = PredicateContext(controllerId = env.playerId, xValue = x)
+        return candidates(env, cost).filter {
+            env.predicateEvaluator.matches(env.state, env.state.projectedState, it, cost.filter, context)
+        }
+    }
+
+    override fun selection(announcement: SpellCostAnnouncement, cost: CostAtom.Sacrifice) = SpellCostSelection(
+        AdditionalCostSelectionKind.SACRIFICE, cost.count,
+        announcement.unspent(matching(announcement.env, cost, announcement.action.xValue ?: 0)),
+        SpellCostSelection.prompt(cost.count, "sacrifice"),
+    )
 
     override fun present(env: SpellCostEnumeration, cost: CostAtom.Sacrifice, candidates: List<EntityId>) =
         "Sacrifice" to AdditionalCostData(
@@ -255,6 +282,14 @@ internal fun discardAsCost(ledger: SpellCostLedger, cardIds: List<EntityId>) {
     ledger.events.addAll(discardResult.events)
 }
 
+/** Choosing [count] cards to discard. Several costs can each discard: what the earlier ones took is no option. */
+internal fun discardSelection(announcement: SpellCostAnnouncement, count: Int, filter: GameObjectFilter) = SpellCostSelection(
+    AdditionalCostSelectionKind.DISCARD, count,
+    announcement.unspent(handCandidates(announcement.env, filter)),
+    SpellCostSelection.prompt(count, "discard"),
+    hiddenPoolSize = announcement.unspent(announcement.env.state.getHand(announcement.env.playerId)).size,
+)
+
 /** "Discard a card" (Force of Will), or "discard a card at random" (Sonic Burst). */
 internal object DiscardCostKind : SpellCostKind<CostAtom.Discard> {
     // A same-name discard (Sphinx of the Chimes) is wired for activated-ability costs only; no
@@ -288,6 +323,9 @@ internal object DiscardCostKind : SpellCostKind<CostAtom.Discard> {
 
     override fun draws(cost: CostAtom.Discard): List<Draw> =
         if (cost.random) RANDOM_DISCARD_DRAWS else listOf(mapOf(PaymentChannel.DISCARDED to cost.count))
+
+    override fun selection(announcement: SpellCostAnnouncement, cost: CostAtom.Discard) =
+        if (cost.random) null else discardSelection(announcement, cost.count, cost.filter)
 
     override fun present(env: SpellCostEnumeration, cost: CostAtom.Discard, candidates: List<EntityId>) =
         if (cost.random) null else "Discard" to AdditionalCostData(
@@ -385,6 +423,14 @@ internal object ExileFromCostKind : SpellCostKind<CostAtom.ExileFrom> {
     override fun selectionCount(cost: CostAtom.ExileFrom) = cost.selectionCount
 
     override fun draws(cost: CostAtom.ExileFrom): List<Draw> = listOf(mapOf(PaymentChannel.EXILED to cost.count))
+
+    override fun selection(announcement: SpellCostAnnouncement, cost: CostAtom.ExileFrom) = SpellCostSelection(
+        AdditionalCostSelectionKind.EXILE, cost.count,
+        announcement.unspent(candidates(announcement.env, cost)),
+        SpellCostSelection.prompt(cost.count, if (cost.exiles) "exile" else "put into its owner's graveyard"),
+        hiddenPoolSize = if (!cost.zone.isHidden) null
+            else announcement.unspent(announcement.env.state.getZone(ZoneKey(announcement.env.playerId, cost.zone))).size,
+    )
 
     // Exile costs identify their source zone so the client opens the matching picker instead of
     // assuming every exile payment comes from the graveyard.
@@ -529,6 +575,26 @@ internal object CollectEvidenceCostKind : SpellCostKind<CostAtom.CollectEvidence
             excludeCardId = env.castCardId,
             predicateEvaluator = env.predicateEvaluator
         )
+
+    override fun announceableX(announcement: SpellCostAnnouncement, cost: CostAtom.CollectEvidence): AnnounceableX? {
+        if (cost.amount != DynamicAmount.XValue) return null
+        val pool = CollectEvidenceResolver.candidates(
+            announcement.env.state, announcement.env.playerId, excludeCardId = announcement.env.castCardId,
+            predicateEvaluator = announcement.env.predicateEvaluator,
+        )
+        return AnnounceableX(0..pool.totalManaValue)
+    }
+
+    override fun selection(announcement: SpellCostAnnouncement, cost: CostAtom.CollectEvidence): SpellCostSelection? {
+        val state = announcement.env.state
+        val required = CostAtomAmounts.evaluate(state, cost.amount, announcement.action.xValue, announcement.action.targets)
+        if (required <= 0) return null
+        val pool = announcement.unspent(candidates(announcement.env, cost))
+        return SpellCostSelection(
+            AdditionalCostSelectionKind.EXILE, 1, pool.size, pool,
+            "Choose cards to exile to collect evidence $required", minTotalManaValue = required,
+        )
+    }
 
     // Collect evidence names its amount, because the amount *is* the choice — "Collect evidence
     // 10" reads the way the card is printed where a bare "Collect evidence" would not (CR 701.59).
@@ -680,6 +746,12 @@ internal object TapPermanentsCostKind : SpellCostKind<CostAtom.TapPermanents> {
 
     override fun draws(cost: CostAtom.TapPermanents): List<Draw> = listOf(mapOf(PaymentChannel.TAPPED to cost.count))
 
+    override fun selection(announcement: SpellCostAnnouncement, cost: CostAtom.TapPermanents) = SpellCostSelection(
+        AdditionalCostSelectionKind.TAP, cost.count,
+        announcement.unspent(candidates(announcement.env, cost), taps = true),
+        SpellCostSelection.prompt(cost.count, "tap"),
+    )
+
     override fun present(env: SpellCostEnumeration, cost: CostAtom.TapPermanents, candidates: List<EntityId>) =
         "Tap" to AdditionalCostData(
             description = cost.leadingDescription,
@@ -739,17 +811,17 @@ internal object TapPermanentsCostKind : SpellCostKind<CostAtom.TapPermanents> {
 internal object ReturnToHandCostKind : SpellCostKind<CostAtom.ReturnToHand> {
     override fun payAfterMana(cost: CostAtom.ReturnToHand) = true
 
-    /** Bound an announced X by the number of matching permanents controlled by the caster. */
-    fun maxX(state: GameState, payerId: EntityId, costs: List<AdditionalCost>, predicateEvaluator: PredicateEvaluator): Int? =
-        SpellCosts.flattenComposites(costs)
-            .mapNotNull { ((it as? AdditionalCost.Atom)?.atom as? CostAtom.ReturnToHand)?.takeIf { it.exactly != null } }
-            .minOfOrNull { cost ->
-                val projected = state.projectedState
-                val context = PredicateContext(controllerId = payerId)
-                projected.getBattlefieldControlledBy(payerId).count { id ->
-                    predicateEvaluator.matches(state, projected, id, cost.filter, context)
-                }
-            }
+    override fun announceableX(announcement: SpellCostAnnouncement, cost: CostAtom.ReturnToHand): AnnounceableX? =
+        if (cost.exactly == null) null else AnnounceableX(0..announcement.spare(cost, candidates(announcement.env, cost)))
+
+    override fun selection(announcement: SpellCostAnnouncement, cost: CostAtom.ReturnToHand): SpellCostSelection {
+        val count = cost.countForCast(announcement.action.xValue)
+        return SpellCostSelection(
+            AdditionalCostSelectionKind.RETURN_TO_HAND, count,
+            announcement.unspent(candidates(announcement.env, cost)),
+            SpellCostSelection.prompt(count, "return to hand"),
+        )
+    }
 
     override fun canPay(state: GameState, payerId: EntityId, cost: CostAtom.ReturnToHand, costHandler: CostHandler): Boolean {
         val battlefield = state.getBattlefield()
@@ -841,17 +913,25 @@ internal object VariablePermanentsCostKind : SpellCostKind<CostAtom.VariablePerm
     /** Whether [cost] is "sacrifice X …" — its whole count is the X announced with the cast. */
     private fun countIsX(cost: CostAtom.VariablePermanents) = cost.exactly == DynamicAmount.XValue
 
-    /**
-     * The X ceiling the "sacrifice X creatures" costs among [costs] put on the cast's announcement
-     * (CR 601.2b — the cost defines X, there is no `{X}` in the mana cost), or null when none of
-     * them reads X: the number of permanents that could pay. Fed to
-     * [SpellCosts.additionalCostMaxX] beside "remove X counters", so the cast offer carries
-     * `hasXCost` and the client asks for X before targets.
-     */
-    fun maxX(state: GameState, payerId: EntityId, costs: List<AdditionalCost>, predicateEvaluator: PredicateEvaluator): Int? =
-        SpellCosts.flattenComposites(costs)
-            .mapNotNull { ((it as? AdditionalCost.Atom)?.atom as? CostAtom.VariablePermanents)?.takeIf(::countIsX) }
-            .minOfOrNull { VariablePermanentsCost.candidates(state, payerId, it, predicateEvaluator = predicateEvaluator).size }
+    override fun announceableX(announcement: SpellCostAnnouncement, cost: CostAtom.VariablePermanents): AnnounceableX? =
+        if (!countIsX(cost)) null
+        else AnnounceableX(cost.minCount..announcement.spare(cost, candidates(announcement.env, cost), taps = cost.action == PermanentCostAction.TAP))
+
+    // "Sacrifice X" takes exactly the announced X; "tap any number", whatever its player picks. A
+    // submitted cast that taps none names none either, so that is only asked for one an effect makes.
+    override fun selection(announcement: SpellCostAnnouncement, cost: CostAtom.VariablePermanents): SpellCostSelection? {
+        if (!countIsX(cost) && (!announcement.action.askCostLeg || announcement.action.additionalCostPayment?.variableCostPermanents != null)) return null
+        val options = announcement.unspent(candidates(announcement.env, cost), taps = cost.action == PermanentCostAction.TAP)
+        val verb = VariablePermanentsCost.verb(cost.action)
+        if (countIsX(cost)) {
+            val x = maxOf(announcement.action.xValue ?: 0, cost.minCount)
+            return SpellCostSelection(AdditionalCostSelectionKind.VARIABLE_PERMANENTS, x, options, SpellCostSelection.prompt(x, verb))
+        }
+        return SpellCostSelection(
+            AdditionalCostSelectionKind.VARIABLE_PERMANENTS, cost.minCount, minOf(cost.maxCount ?: options.size, options.size), options,
+            "Choose any number of ${cost.filter.description}s to $verb",
+        )
+    }
 
     // Payable when the payer has enough candidates to clear both floors. No `sourceId` is passed —
     // a *spell's* additional cost has no source permanent on the battlefield to exclude (teamwork
@@ -1116,21 +1196,31 @@ internal object RevealFromHandCostKind : SpellCostKind<CostAtom.RevealFromHand> 
  *
  * A `count` of [DynamicAmount.XValue] ("remove X loyalty counters from among planeswalkers you
  * control", Light Up the Night's flashback) owes exactly the announced X: the cast offer carries
- * [maxX] as its X ceiling, and the removals must total `action.xValue`.
+ * [announceableX] as its X ceiling, and the removals must total `action.xValue`.
  */
 internal object RemoveCountersCostKind : SpellCostKind<CostAtom.RemoveCounters> {
     private fun fixedCount(cost: CostAtom.RemoveCounters): Int = (cost.count as? DynamicAmount.Fixed)?.amount ?: 0
 
     private fun isX(cost: CostAtom.RemoveCounters) = cost.count is DynamicAmount.XValue && !cost.self
 
-    /**
-     * The X ceiling the "remove X counters" costs among [costs] put on the cast's announcement, or
-     * null when none of them reads X. Each such cost alone can take every matching counter.
-     */
-    fun maxX(state: GameState, payerId: EntityId, costs: List<AdditionalCost>, predicateEvaluator: PredicateEvaluator): Int? =
-        SpellCosts.flattenComposites(costs)
-            .mapNotNull { ((it as? AdditionalCost.Atom)?.atom as? CostAtom.RemoveCounters)?.takeIf(::isX) }
-            .minOfOrNull { CounterRemovalPool.available(state, payerId, it, sourceId = null, predicateEvaluator) }
+    override fun announceableX(announcement: SpellCostAnnouncement, cost: CostAtom.RemoveCounters): AnnounceableX? =
+        if (!isX(cost)) null
+        else AnnounceableX(0..with(announcement.env) { CounterRemovalPool.available(state, playerId, cost, sourceId = null, predicateEvaluator) })
+
+    // The caster says how many counters come off each object. Off one that holds several kinds the
+    // cost accepts, they come in the order it holds them: no printed spell has such a cost.
+    override fun selection(announcement: SpellCostAnnouncement, cost: CostAtom.RemoveCounters): SpellCostSelection {
+        val env = announcement.env
+        val count = if (isX(cost)) announcement.action.xValue ?: 0 else fixedCount(cost)
+        val counters = CounterRemovalPool.members(env.state, env.playerId, cost, sourceId = null, env.predicateEvaluator)
+            .associateWith { id -> CounterRemovalPool.removable(env.state, id).filterKeys(cost::accepts) }
+            .filterValues { it.isNotEmpty() }
+        return SpellCostSelection(
+            AdditionalCostSelectionKind.REMOVE_COUNTERS, count, count, counters.keys.toList(),
+            "Choose where to remove ${quantify(count, "${cost.counterType?.printed.orEmpty()} counter".trim())} from",
+            counters = counters,
+        )
+    }
 
     override fun enumerate(env: SpellCostEnumeration, cost: CostAtom.RemoveCounters, offer: SpellCostOffer): Boolean {
         if (cost.reductionPerCounter > 0) {
@@ -1294,6 +1384,11 @@ internal object PutCountersOnPermanentCostKind : SpellCostKind<CostAtom.PutCount
 
     override fun selectionCount(cost: CostAtom.PutCountersOnPermanent) = cost.selectionCount
 
+    override fun selection(announcement: SpellCostAnnouncement, cost: CostAtom.PutCountersOnPermanent) = SpellCostSelection(
+        AdditionalCostSelectionKind.PUT_COUNTERS, cost.selectionCount, candidates(announcement.env, cost),
+        "Choose ${cost.filter.description} to put ${quantify(cost.count, "${cost.counterType.printed} counter")} on",
+    )
+
     override fun present(env: SpellCostEnumeration, cost: CostAtom.PutCountersOnPermanent, candidates: List<EntityId>) =
         "Put counters" to data(cost, candidates)
 
@@ -1394,6 +1489,10 @@ internal object PlayerCountersCostKind : SpellCostKind<CostAtom.PayPlayerCounter
     }
 
     override fun paysUnprompted(cost: CostAtom.PayPlayerCounters): Boolean = true
+
+    override fun announceableX(announcement: SpellCostAnnouncement, cost: CostAtom.PayPlayerCounters): AnnounceableX? =
+        PlayerCounterPayment.spellMaxX(announcement.env.state, announcement.env.playerId, announcement.owed)
+            ?.takeIf { cost.amount == DynamicAmount.XValue }?.let { AnnounceableX(0..it) }
 
     override fun pay(ledger: SpellCostLedger, cost: CostAtom.PayPlayerCounters): String? {
         val amount = CostAtomAmounts.evaluate(

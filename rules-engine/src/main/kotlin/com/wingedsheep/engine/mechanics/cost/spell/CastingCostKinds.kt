@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.cost.spell
 
+import com.wingedsheep.engine.core.AdditionalCostSelectionKind
 import com.wingedsheep.engine.core.AlternativeCostType
 import com.wingedsheep.engine.state.LifePaymentPurpose
 
@@ -161,6 +162,19 @@ internal object PayXLifeCostKind : SpellCostKind<AdditionalCost.PayXLife> {
     }
 
     override fun lifeToPay(check: SpellCostCheck, cost: AdditionalCost.PayXLife) = check.payment?.payXLifeAmount ?: 0
+
+    override fun announceableX(announcement: SpellCostAnnouncement, cost: AdditionalCost.PayXLife): AnnounceableX {
+        val state = announcement.env.state
+        val payer = announcement.env.playerId
+        val life = if (state.isLifePaymentBlocked(payer, LifePaymentPurpose.CAST_SPELL)) 0
+            else state.lifeTotal(payer) - announcement.lifeOwedBeside(cost)
+        return AnnounceableX(cost.minCount..life.coerceAtLeast(0))
+    }
+
+    // Its picker asks for the life.
+    override fun offersX(cost: AdditionalCost.PayXLife, manaHasX: Boolean) = false
+
+    override fun announceX(cost: AdditionalCost.PayXLife, x: Int, payment: AdditionalCostPayment) = payment.copy(payXLifeAmount = x)
 }
 
 /** "Pay life equal to this spell's mana value." */
@@ -189,7 +203,7 @@ internal object PayLifeEqualToManaValueCostKind : SpellCostKind<AdditionalCost.P
  * 601.2b) — before targets, so "each of up to X target creatures" (Nahiri's Wrath) is sized by it —
  * and the payment must discard exactly that X. A cast that arrives with picks but no announced X
  * lets the discard define it. A cast an effect makes as it resolves has neither, so the handler asks
- * for X within [discardXRange], then for the cards.
+ * for X within [announceableX], then for the cards.
  *
  * "Discard X cards *at random*" (Devastating Dreams) announces X the same way, but the caster picks
  * nothing: no picker is offered and the engine draws the cards after the mana is paid (CR 601.2h).
@@ -198,59 +212,26 @@ internal object PayLifeEqualToManaValueCostKind : SpellCostKind<AdditionalCost.P
 internal object VariableCardsCostKind : SpellCostKind<AdditionalCost.VariableCards> {
     private val AdditionalCost.VariableCards.verb get() = if (action == CardCostAction.DISCARD) "discard" else "exile"
 
-    /**
-     * The X ceiling the "discard X cards" costs among [costs] put on the cast's announcement: the
-     * hand cards that could be discarded, never the card being cast ([castCardId], CR 601.2a).
-     * Null when no such cost is present. Fed to [SpellCosts.additionalCostMaxX], so the cast offer
-     * carries `hasXCost` and the client asks for X before targets.
-     */
-    fun maxX(
-        state: GameState,
-        payerId: EntityId,
-        costs: List<AdditionalCost>,
-        predicateEvaluator: PredicateEvaluator,
-        castCardId: EntityId?,
-        manaHasX: Boolean,
-    ): Int? = SpellCosts.flattenComposites(costs)
-        .filterIsInstance<AdditionalCost.VariableCards>()
-        .filter { it.action == CardCostAction.DISCARD || manaHasX }
-        .minOfOrNull { cost ->
-            when (cost.action) {
-                CardCostAction.DISCARD -> handCandidates(state, payerId, castCardId, cost.filter, predicateEvaluator).size
-                CardCostAction.EXILE -> state.getZone(ZoneKey(payerId, cost.fromZone.toZone())).count {
-                    it != castCardId && predicateEvaluator.matches(
-                        state, state.projectedState, it, cost.filter, PredicateContext(controllerId = payerId)
-                    )
-                }
-            }
-        }
+    override fun announceableX(announcement: SpellCostAnnouncement, cost: AdditionalCost.VariableCards) =
+        AnnounceableX(cost.minCount..announcement.spare(cost, candidates(announcement.env, cost)))
 
-    /**
-     * The values of X the caster can announce for the "discard X cards" costs among [costs] and still
-     * pay all of them (CR 601.2h), or null when there is no such cost. A card discarded to another of
-     * the cast's costs ("cast it by discarding a card rather than paying its mana cost") can't be one
-     * of the X, so what those costs can't take from outside X's pool comes off the ceiling. Empty when
-     * the minimum can't be met.
-     */
-    fun discardXRange(
-        state: GameState,
-        payerId: EntityId,
-        costs: List<AdditionalCost>,
-        predicateEvaluator: PredicateEvaluator,
-        castCardId: EntityId,
-    ): IntRange? {
-        val owed = SpellCosts.flattenComposites(costs)
-        val xCosts = owed.filterIsInstance<AdditionalCost.VariableCards>().filter { it.action == CardCostAction.DISCARD }
-        if (xCosts.isEmpty()) return null
-        val others = owed.mapNotNull { (it as? AdditionalCost.Atom)?.atom as? CostAtom.Discard }
-        val max = xCosts.minOf { cost ->
-            val pool = handCandidates(state, payerId, castCardId, cost.filter, predicateEvaluator).toSet()
-            pool.size - others.sumOf { other ->
-                val elsewhere = handCandidates(state, payerId, castCardId, other.filter, predicateEvaluator).count { it !in pool }
-                (other.count - elsewhere).coerceAtLeast(0)
-            }
+    // An exile whose number isn't also the mana cost's `{X}` says what X is by its picker.
+    override fun offersX(cost: AdditionalCost.VariableCards, manaHasX: Boolean) = cost.action == CardCostAction.DISCARD || manaHasX
+
+    override fun selection(announcement: SpellCostAnnouncement, cost: AdditionalCost.VariableCards): SpellCostSelection? {
+        val count = maxOf(announcement.action.xValue ?: 0, cost.minCount)
+        return when {
+            cost.random -> null
+            cost.action == CardCostAction.DISCARD -> discardSelection(announcement, count, cost.filter)
+            // A submitted cast's picks define its X, which `validate` has already checked.
+            !announcement.action.askCostLeg -> null
+            else -> SpellCostSelection(
+                AdditionalCostSelectionKind.EXILE, count, announcement.unspent(candidates(announcement.env, cost)),
+                SpellCostSelection.prompt(count, "exile"),
+                hiddenPoolSize = if (cost.fromZone != CostZone.HAND) null
+                    else announcement.unspent(announcement.env.state.getHand(announcement.env.playerId)).size,
+            )
         }
-        return xCosts.maxOf { it.minCount }..max
     }
 
     /**
@@ -351,7 +332,7 @@ internal object VariableCardsCostKind : SpellCostKind<AdditionalCost.VariableCar
     override fun draws(cost: AdditionalCost.VariableCards): List<Draw> = when {
         cost.random -> RANDOM_DISCARD_DRAWS
         cost.action == CardCostAction.DISCARD -> listOf(mapOf(PaymentChannel.DISCARDED to null))
-        else -> NO_DRAWS
+        else -> listOf(mapOf(PaymentChannel.EXILED to null))
     }
 
     override fun validate(check: SpellCostCheck, cost: AdditionalCost.VariableCards): String? {
@@ -654,6 +635,25 @@ internal object BlightVariableCostKind : SpellCostKind<AdditionalCost.BlightVari
         offer.blightVariableCreatures = ownCreatures
         offer.blightVariableMaxX = maxToughness
         return maxToughness >= cost.minCount
+    }
+
+    override fun announceableX(announcement: SpellCostAnnouncement, cost: AdditionalCost.BlightVariable): AnnounceableX {
+        val projected = announcement.env.state.projectedState
+        val most = blightableCreatures(announcement.env).maxOfOrNull { projected.getToughness(it) ?: 0 } ?: 0
+        return AnnounceableX(cost.minCount..most.coerceAtLeast(0))
+    }
+
+    // Its picker asks for X beside the creature.
+    override fun offersX(cost: AdditionalCost.BlightVariable, manaHasX: Boolean) = false
+
+    override fun announceX(cost: AdditionalCost.BlightVariable, x: Int, payment: AdditionalCostPayment) = payment.copy(blightAmount = x)
+
+    override fun selection(announcement: SpellCostAnnouncement, cost: AdditionalCost.BlightVariable): SpellCostSelection {
+        val x = announcement.action.additionalCostPayment?.blightAmount ?: 0
+        return SpellCostSelection(
+            AdditionalCostSelectionKind.BLIGHT, if (x > 0) 1 else 0, blightableCreatures(announcement.env),
+            "Choose a creature you control to blight $x",
+        )
     }
 
     override fun validate(check: SpellCostCheck, cost: AdditionalCost.BlightVariable): String? {

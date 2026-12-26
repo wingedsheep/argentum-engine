@@ -1357,9 +1357,13 @@ picker is offered, and a payment that names the cards is rejected (CR 701.9b). T
   spell itself), and the `DiscardCard` picker sets `countIsX`: the client asks X, then requires exactly X picks
   (skipping the picker at X = 0). A submitted cast with picks but no announced X lets the discard define X.
   A cast an effect makes as it resolves (cascade, discover, `CastFromCollectionWithoutPayingCost`) still owes this
-  cost, so the engine asks its caster for X before any targets and then for exactly X cards. X is capped by the cards
-  that can be discarded, by the legal targets of an "X target …", and by the mana for an `{X}` the cast also charges
-  (0 when a printed `{X}` mana cost isn't paid, CR 107.3b).
+  cost, so the engine asks its caster for X before any targets and then for exactly X cards. The same goes for every
+  additional cost with an X: `SacrificeX`, `ReturnXToHand`, `ExileVariableCards`, `PayXLife`, `BlightVariable`,
+  `RemoveXCounters`, `PayPlayerCounters(type, DynamicAmounts.xValue())`, and a sacrifice whose filter is
+  `manaValueEqualsX()`. X is capped by what can be paid beside the cast's other costs, by the legal targets of an
+  "X target …", and by the mana for an `{X}` the cast also charges (0 when a printed `{X}` mana cost isn't paid, CR
+  107.3b); with no payable X (a `minCount` above the cap) the spell isn't cast. A cast from hand for another cost
+  ("without paying its mana cost", Dream Halls) carries `hasXCost` for it too.
   `random = true` is "discard X cards **at random**" (Devastating Dreams): the caster still announces X, but the
   offer has no picker; the engine draws X matching cards after the mana is paid (CR 601.2h), a payment that names
   cards is rejected, and an unannounced X is 0.

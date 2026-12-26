@@ -122,7 +122,10 @@ data class CastSpell(
      * cost") has no client to announce how it pays an either/or additional cost, so an empty
      * payment would silently take the mana half. When true and [costLeg] is null, the handler asks
      * the caster which half before any cost is paid (CR 601.2b, 601.2f). It likewise asks for the X
-     * of a "discard X cards" cost when [xValue] is null.
+     * of an additional cost when [xValue] is null — "sacrifice X creatures", "pay X life", "discard
+     * X cards", any cost whose `SpellCostKind.announceableX` has one. An X inside an either/or cost
+     * ("sacrifice X creatures or pay {3}", which no card prints) is asked once that half is chosen,
+     * so for a spell with targets it comes after them.
      */
     val askCostLeg: Boolean = false,
     /**

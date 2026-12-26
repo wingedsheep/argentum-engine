@@ -208,14 +208,16 @@ class CastFromCollectionWithoutPayingCostExecutor(
                 grantedPermissionId = permId, alternativeCostType = castUsing,
                 stampedAlternativeManaCost = effect.alternativeManaCost != null,
             )
-            return EffectResult.from(askXThenTargets(
+            val asked = askXThenTargets(
                 newState,
                 CastSpell(
                     controllerId, cardId, faceIndex = faceIndex, castFused = castFused,
                     useAlternativeCost = castUsing != null, alternativeCostType = castUsing, askCostLeg = true,
                 ),
                 castSpellHandlerProvider(), prep.question, pending, castTransformed,
-            ))
+            )
+            return if (asked.error == null) EffectResult.from(asked)
+                else EffectResult.success(revokeFreeCast(newState, cardId, permId, pending.stampedAlternativeManaCost))
         }
 
         // No targets needed (or modal — CastSpellHandler will handle per-mode targets).
@@ -378,7 +380,8 @@ class CastFromCollectionWithoutPayingCostExecutor(
         /**
          * Pause for the targets of a synthesized cast — after its X, when the caster still has one to
          * announce (CR 601.2b, then 601.2c): a target count that reads X (Avacyn's Judgment cast for
-         * its madness cost, a cascaded Firestorm) can't be offered without it.
+         * its madness cost, a cascaded Firestorm) can't be offered without it. An error, and no
+         * question, when no value of X can be paid: the caller treats it as a cast that failed.
          */
         fun askXThenTargets(
             state: GameState,
@@ -390,11 +393,14 @@ class CastFromCollectionWithoutPayingCostExecutor(
             events: List<com.wingedsheep.engine.core.GameEvent> = emptyList(),
         ): com.wingedsheep.engine.core.ExecutionResult {
             val asking = state.withPriority(cast.playerId)
-            val announceX = castSpellHandler.unannouncedXQuestion(state, cast)
-                ?: return asking.suspendForDecision(targetQuestion, pending, events)
-            return asking.suspendForDecision(
-                announceX, CastFromCollectionAnnounceXContinuation(pending, castTransformed = castTransformed), events
-            )
+            return when (val x = castSpellHandler.unannouncedX(state, cast)) {
+                null -> asking.suspendForDecision(targetQuestion, pending, events)
+                CastSpellHandler.UnannouncedX.Impossible ->
+                    com.wingedsheep.engine.core.ExecutionResult.error(state, "Cannot pay additional cost: no value of X can be paid")
+                is CastSpellHandler.UnannouncedX.Question -> asking.suspendForDecision(
+                    x.ask, CastFromCollectionAnnounceXContinuation(pending, castTransformed = castTransformed), events
+                )
+            }
         }
 
         /**
@@ -556,6 +562,8 @@ class CastFromCollectionWithoutPayingCostExecutor(
             val selectedFace = faceIndex?.let { printedDef?.cardFaces?.getOrNull(it) }
             val script = selectedFace?.script ?: cardDef?.script
             val isModalSpell = script?.spellEffect is ModalEffect
+            // "Target creature with mana value X or less" reads the announced X; before it is known, any could be one.
+            val announced = com.wingedsheep.engine.handlers.PredicateContext(controllerId = casterId, sourceId = cardId, xValue = xValue)
             // A target "of an opponent's choice" is asked for by the cast handler, not here; the cast
             // still can't be made when no opponent could choose one (CR 601.2c).
             val (opponentChosen, targetRequirements) = buildList {
@@ -564,7 +572,7 @@ class CastFromCollectionWithoutPayingCostExecutor(
             }.partition(com.wingedsheep.engine.mechanics.targeting.ControllingOpponentTargets::isOpponentChosen)
             val opponentCannotChoose = opponentChosen.any { requirement ->
                 val legal = targetFinder.findLegalTargets(
-                    state, requirement, casterId, cardId, targetingSourceType = TargetingSourceType.SPELL,
+                    state, requirement, casterId, cardId, targetingSourceType = TargetingSourceType.SPELL, pipelineContext = announced,
                 )
                 legal.size < requirement.effectiveMinCount || com.wingedsheep.engine.mechanics.targeting
                     .ControllingOpponentTargets.nobodyCanChoose(state, requirement, casterId, legal)
@@ -582,6 +590,7 @@ class CastFromCollectionWithoutPayingCostExecutor(
                     controllerId = casterId,
                     sourceId = cardId,
                     targetingSourceType = TargetingSourceType.SPELL,
+                    pipelineContext = announced,
                 ) - cardId // It is on the stack as targets are chosen, never its own target (CR 601.2a, 115.5).
                 val compatible = com.wingedsheep.engine.mechanics.targeting.NumericTargetEquality.eligible(state, legal, requirement)
                 legalTargetsMap[index] = compatible

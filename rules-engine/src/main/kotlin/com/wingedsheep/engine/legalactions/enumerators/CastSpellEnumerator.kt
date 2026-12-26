@@ -649,9 +649,7 @@ class CastSpellEnumerator(
 
             // Calculate X cost info if the spell has X in its cost (printed, or the waterbend {X}
             // folded in above).
-            val counterMaxX = SpellCosts.additionalCostMaxX(
-                state, playerId, additionalCosts, context.predicateEvaluator, castCardId = cardId, manaHasX = effectiveCost.hasX,
-            )
+            val counterMaxX = SpellCosts.additionalCostMaxX(costEnv, additionalCosts, manaHasX = effectiveCost.hasX)
             val hasXCost = effectiveCost.hasX || counterMaxX != null
             val manaMaxX: Int? = if (effectiveCost.hasX) {
                 maxManaX(
