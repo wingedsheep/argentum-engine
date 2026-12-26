@@ -44,6 +44,8 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.engine.mechanics.mana.LandManaColorInspector
 import com.wingedsheep.engine.mechanics.mana.LandManaReplacement
 import com.wingedsheep.engine.mechanics.mana.ManaColorSetResolver
+import com.wingedsheep.sdk.scripting.effects.AnyPlayerMayPayEffect
+import com.wingedsheep.sdk.scripting.effects.ChooseColorThenEffect
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.GatedEffect
@@ -565,7 +567,8 @@ internal class ActivatedManaAbilityResolver(
      * Rewrites every mana-producing leaf of a mana ability's [effect] with [transform]. Recurses
      * into a [CompositeEffect] (a mana ability bundled with a side effect — pain, a counter — has
      * only its mana half rewritten) and into both branches of a [GatedEffect] (a conditional mana
-     * ability, Raucous Audience: whichever branch resolves is the mana the permanent produced).
+     * ability, Raucous Audience: whichever branch resolves is the mana the permanent produced), and
+     * through a color choice or an "unless any player pays" offer to the mana behind it (Rhystic Cave).
      */
     private fun mapManaProduced(effect: Effect, transform: (Effect) -> Effect): Effect = when (effect) {
         is CompositeEffect -> effect.copy(effects = effect.effects.map { mapManaProduced(it, transform) })
@@ -574,6 +577,11 @@ internal class ActivatedManaAbilityResolver(
             otherwise = effect.otherwise?.let { mapManaProduced(it, transform) },
         )
         is ModalEffect -> effect.copy(modes = effect.modes.map { it.copy(effect = mapManaProduced(it.effect, transform)) })
+        is ChooseColorThenEffect -> effect.copy(then = mapManaProduced(effect.then, transform))
+        is AnyPlayerMayPayEffect -> effect.copy(
+            consequence = effect.consequence?.let { mapManaProduced(it, transform) },
+            consequenceIfNonePaid = effect.consequenceIfNonePaid?.let { mapManaProduced(it, transform) },
+        )
         else -> transform(effect)
     }
 }

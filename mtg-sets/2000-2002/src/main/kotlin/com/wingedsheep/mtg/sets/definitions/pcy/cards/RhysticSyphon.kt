@@ -17,7 +17,8 @@ val RhysticSyphon = card("Rhystic Syphon") {
         effect = Effects.PayOrSuffer(
             cost = Costs.pay.Mana("{3}"),
             suffer = Effects.LoseLife(5, t) then Effects.GainLife(5),
-            player = t
+            player = t,
+            consequenceDescription = "lose 5 life and let Rhystic Syphon's controller gain 5 life"
         )
     }
 

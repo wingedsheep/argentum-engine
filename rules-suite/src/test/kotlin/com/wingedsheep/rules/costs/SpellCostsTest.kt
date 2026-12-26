@@ -53,6 +53,11 @@ class SpellCostsTest : RulesTest({
             val picker = offer(spell)!!.additionalCostInfo!!
             picker.validDiscardTargets shouldBe listOf(land.id)
             picker.alsoRequired.single().validDiscardTargets.toSet() shouldBe setOf(land.id, second.id)
+            illegal {
+                you.casts(spell, paying = "", with = via(
+                    AlternativeCostType.SELF_ALTERNATIVE, costs(discarding = listOf(land, land))
+                ))
+            }
             you.resolves(spell, paying = "", with = via(
                 AlternativeCostType.SELF_ALTERNATIVE, costs(discarding = listOf(land, second))
             ))

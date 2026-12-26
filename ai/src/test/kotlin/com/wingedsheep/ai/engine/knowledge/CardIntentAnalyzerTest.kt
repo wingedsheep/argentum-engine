@@ -50,6 +50,11 @@ class CardIntentAnalyzerTest : ScenarioTestBase() {
                 listOf(TargetPolarity.FLEXIBLE, TargetPolarity.FLEXIBLE)
         }
 
+        test("a bonus any player can pay to shrink is still a bonus") {
+            TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard("Wild Might")) shouldBe
+                listOf(TargetPolarity.BENEFICIAL)
+        }
+
         test("an enchanted creature that can destroy the hit player's artifact is a friendly host") {
             TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard("Latulla's Orders")) shouldBe
                 listOf(TargetPolarity.BENEFICIAL)

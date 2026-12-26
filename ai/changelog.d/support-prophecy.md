@@ -1,1 +1,1 @@
-- #TBD Bots draft Prophecy using set ratings and reserve a creature to tap when Hollow Warrior attacks or blocks.
+- The AI taps its least valuable spare creature to attack or block with Hollow Warrior, never counts that creature's mana twice, and reads "unless any player pays" spells by what they do when nobody pays.

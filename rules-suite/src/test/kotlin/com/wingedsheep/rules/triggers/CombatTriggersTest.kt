@@ -214,6 +214,24 @@ class CombatTriggersTest : RulesTest({
             combatDamage()
             (opponent.life to thirdPlayer.life) shouldBe (20 to 17)
         }
+        rule("508.5", "even when that attacker was a token the same combat damage destroyed") {
+            you.does(Effects.CreateToken(3, 3, creatureTypes = setOf("Beast"), keywords = setOf(Keyword.TRAMPLE)))
+            val token = you.tokens.single()
+            you.resolves(aura {
+                triggeredAbility {
+                    trigger = Triggers.attached.dealsCombatDamage(Recipient.Player(Player.DefendingPlayer))
+                    effect = gainLife(5)
+                }
+            }, token)
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            val blocker = opponent.controls(creature(3, 1))
+            attack(token)
+            block(blocker to token)
+            combatDamage()
+            opponent.life shouldBe 18
+            you.life shouldBe 25
+        }
         fact("the other creature is destroyed, never the one that hurt itself") {
             val fangs = aura { triggeredAbility {
                 trigger = Triggers.attached.dealsDamage(Recipient.AnyCreature)

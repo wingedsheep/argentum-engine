@@ -38,7 +38,7 @@ val KeldonBattlewagon = card("Keldon Battlewagon") {
     activatedAbility {
         cost = Costs.TapPermanents(1, GameObjectFilter.Creature)
         effect = Effects.ModifyStats(
-            power = DynamicAmounts.powerOf(EffectTarget.TappedAsCost()),
+            power = DynamicAmounts.nonNegative(DynamicAmounts.powerOf(EffectTarget.TappedAsCost())),
             toughness = DynamicAmounts.fixed(0),
             target = EffectTarget.Self
         )

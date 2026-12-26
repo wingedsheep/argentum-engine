@@ -67,6 +67,15 @@ class PermanentFlagsTest : RulesTest({
             opponent.resolves(damageSpell(1), guard)
             guard.damage shouldBe 0
         }
+        fact("combat damage to it is prevented too, and it still deals its own") {
+            val shielded = you.controls(flagged(AbilityFlag.PREVENT_ALL_DAMAGE_TO_SELF, 2, 1))
+            val blocker = opponent.controls(creature(3, 2))
+            attack(shielded)
+            block(blocker to shielded)
+            combatDamage()
+            shielded.damage shouldBe 0
+            blocker.inGraveyard shouldBe true
+        }
         fact("damage that can't be prevented still gets through") {
             val shielded = you.controls(flagged(AbilityFlag.PREVENT_ALL_DAMAGE_TO_SELF))
             opponent.controls(replacing(DamageCantBePrevented()))

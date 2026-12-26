@@ -14,6 +14,8 @@ import com.wingedsheep.sdk.scripting.effects.AddDynamicManaEffect
 import com.wingedsheep.sdk.scripting.effects.AddManaEffect
 import com.wingedsheep.sdk.scripting.effects.AddManaOfChoiceEffect
 import com.wingedsheep.sdk.scripting.effects.AddOneManaOfEachColorAmongEffect
+import com.wingedsheep.sdk.scripting.effects.AnyPlayerMayPayEffect
+import com.wingedsheep.sdk.scripting.effects.ChooseColorThenEffect
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.GatedEffect
@@ -260,6 +262,9 @@ internal object LandManaReplacement {
         is CompositeEffect -> effect.effects.flatMap(::manaLeaves)
         is GatedEffect -> manaLeaves(effect.then) + effect.otherwise?.let(::manaLeaves).orEmpty()
         is ModalEffect -> effect.modes.flatMap { manaLeaves(it.effect) }
+        is ChooseColorThenEffect -> manaLeaves(effect.then)
+        is AnyPlayerMayPayEffect ->
+            listOfNotNull(effect.consequence, effect.consequenceIfNonePaid).flatMap(::manaLeaves)
         else -> if (isManaLeaf(effect)) listOf(effect) else emptyList()
     }
 
@@ -271,6 +276,11 @@ internal object LandManaReplacement {
             otherwise = effect.otherwise?.let { rewrite(it, transform) },
         )
         is ModalEffect -> effect.copy(modes = effect.modes.map { it.copy(effect = rewrite(it.effect, transform) ?: it.effect) })
+        is ChooseColorThenEffect -> effect.copy(then = rewrite(effect.then, transform) ?: effect.then)
+        is AnyPlayerMayPayEffect -> effect.copy(
+            consequence = effect.consequence?.let { rewrite(it, transform) },
+            consequenceIfNonePaid = effect.consequenceIfNonePaid?.let { rewrite(it, transform) },
+        )
         else -> if (isManaLeaf(effect)) transform(effect) else effect
     }
 

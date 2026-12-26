@@ -1089,7 +1089,7 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
         name: 'Hand Pressure',
         colors: ['U', 'B'],
         keyCard: 'Chilling Apparition',
-        description: 'Use Withdraw to clear a path for Chilling Apparition. Each hit makes Avatar of Will easier to cast.',
+        description: 'Use Rhystic Deluge to tap blockers so Chilling Apparition connects. Once an opponent’s hand is empty, Avatar of Will costs only two blue mana.',
       },
       {
         name: 'Finishing Blows',

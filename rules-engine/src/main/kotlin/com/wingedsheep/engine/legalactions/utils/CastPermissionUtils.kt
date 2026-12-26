@@ -1088,7 +1088,7 @@ class CastPermissionUtils(
                 state, sourceId, activatorId, onceOnlyKind, isManaAbility, chosenTargetIds,
                 abilityKeyword, isLoyaltyAbility
             )
-        // CR 602.2b: a reduction only cancels generic mana, never a nonmana tax.
+        // CR 118.8: the sacrifice is an additional cost. A generic reduction never touches it (CR 118.7a).
         val total = if (sacrifices.isEmpty()) reduced else {
             val costs = ((reduced as? AbilityCost.Composite)?.costs ?: listOf(reduced)).toMutableList()
             for ((filter, count) in sacrifices.groupingBy { it }.eachCount()) {
@@ -1143,7 +1143,10 @@ class CastPermissionUtils(
         val reduced = applyActivatedAbilityCostReduction(
             AbilityCost.Atom(CostAtom.Mana(cost)), state, sourceId, activatorId, abilityKeyword = abilityKeyword
         )
-        return reduced.manaCostOrNull ?: cost
+        // An added sacrifice turns the cost into a composite; these abilities pay only its mana part.
+        return reduced.manaCostOrNull
+            ?: (reduced as? AbilityCost.Composite)?.costs?.firstNotNullOfOrNull { it.manaCostOrNull }
+            ?: cost
     }
 
     /**

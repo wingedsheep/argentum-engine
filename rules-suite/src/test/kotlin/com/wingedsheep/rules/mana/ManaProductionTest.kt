@@ -337,6 +337,37 @@ class ManaProductionTest : RulesTest({
             chooseColor(Color.WHITE)
             you.pool.white shouldBe 1
         }
+        fact("mana a player may pay to stop is still mana the land could produce, multiply and replace") {
+            fun Seat.cave() = controls(land {
+                activatedAbility {
+                    cost = Costs.Tap
+                    manaAbility = true
+                    effect = Effects.ChooseColorThen(
+                        Effects.UnlessAnyPlayerPays(Costs.pay.Mana("{1}"), Effects.AddAnyColorMana())
+                    )
+                }
+            })
+            you.cave()
+            you.activates(you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Tap
+                    manaAbility = true
+                    effect = Effects.AddManaOfColorLandsCouldProduce(LandControllerScope.YOU)
+                }
+            }))
+            pending<ChooseColorDecision>().availableColors shouldBe Color.entries.toSet()
+            chooseColor(Color.WHITE)
+            you.controls(static(MultiplyManaOnSourceTap(Filter.Land, 2)))
+            you.activates(you.cave())
+            chooseColor(Color.BLUE)
+            no() // the floating mana could pay
+            you.pool.blue shouldBe 2
+            you.controls(static(ReplaceLandManaColor(Filter.Land, ManaSymbol.B)))
+            you.activates(you.cave())
+            chooseColor(Color.GREEN)
+            no() // the floating mana could pay
+            listOf(you.pool.green, you.pool.black) shouldBe listOf(0, 2)
+        }
         fact("a granted tap and the printed two-color tap are alternatives") {
             you.hasInGraveyard(grant)
             you.controls(land {

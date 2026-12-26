@@ -279,7 +279,7 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
     setting: 'The Keldons invade Jamuraa, where the Kipamu League and the spellshapers of the land stand in their way.',
     gameplay: 'Several creatures grow stronger when you tap your last land. Rhystic spells reward you for catching opponents without the mana to pay them off.',
     tips: [
-      'Tap your last land before combat to turn on Scoria Cat. Spend that mana before the step ends.',
+      'Tap your last land before combat to turn on Scoria Cat. Spend that mana before the phase ends.',
       'Cast Rhystic Tutor after opponents spend their mana. Any player can pay to stop the search.',
       'Save extra lands to discard to a Spellshaper or sacrifice to Troubled Healer.',
     ],

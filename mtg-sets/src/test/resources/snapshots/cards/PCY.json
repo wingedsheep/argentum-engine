@@ -3694,9 +3694,16 @@
                 "effect": {
                     "type": "ModifyStats",
                     "powerModifier": {
-                        "type": "EntityProperty",
-                        "entity": "TappedAsCost",
-                        "numericProperty": "Power"
+                        "type": "Max",
+                        "left": {
+                            "type": "Fixed",
+                            "amount": 0
+                        },
+                        "right": {
+                            "type": "EntityProperty",
+                            "entity": "TappedAsCost",
+                            "numericProperty": "Power"
+                        }
                     },
                     "toughnessModifier": {
                         "type": "Fixed",
@@ -5856,7 +5863,8 @@
             "player": {
                 "type": "BoundVariable",
                 "name": "t0"
-            }
+            },
+            "consequenceDescription": "lose 5 life and let Rhystic Syphon's controller gain 5 life"
         },
         "targetRequirements": [
             {
@@ -6458,7 +6466,8 @@
                     "player": {
                         "type": "PlayerRef",
                         "player": "DefendingPlayer"
-                    }
+                    },
+                    "consequenceDescription": "Shrouded Serpent can't be blocked this turn"
                 }
             }
         ]
@@ -6611,7 +6620,8 @@
                             "amount": 2
                         }
                     },
-                    "player": "ControllerOfTriggeringEntity"
+                    "player": "ControllerOfTriggeringEntity",
+                    "consequenceDescription": "let Soul Charmer's controller gain 2 life"
                 }
             }
         ]
@@ -8356,32 +8366,40 @@
                     "destination": "Hand"
                 },
                 {
-                    "type": "PayOrSuffer",
-                    "cost": {
-                        "type": "PayAtom",
-                        "atom": {
-                            "type": "AtomMana",
-                            "cost": "{1}"
-                        }
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.TargetsOf",
+                        "group": "t1"
                     },
-                    "suffer": {
-                        "type": "MoveToZone",
-                        "target": {
-                            "type": "BoundVariable",
-                            "name": "t1"
+                    "body": {
+                        "type": "PayOrSuffer",
+                        "cost": {
+                            "type": "PayAtom",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}"
+                            }
                         },
-                        "destination": "Hand"
-                    },
-                    "player": {
-                        "type": "PlayerRef",
-                        "player": {
-                            "type": "ControllerOf",
-                            "targetDescription": "the other creature",
-                            "entity": {
+                        "suffer": {
+                            "type": "MoveToZone",
+                            "target": {
                                 "type": "BoundVariable",
                                 "name": "t1"
+                            },
+                            "destination": "Hand"
+                        },
+                        "player": {
+                            "type": "PlayerRef",
+                            "player": {
+                                "type": "ControllerOf",
+                                "targetDescription": "the other creature",
+                                "entity": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                }
                             }
-                        }
+                        },
+                        "consequenceDescription": "return the second target to its owner's hand"
                     }
                 }
             ]

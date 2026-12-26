@@ -53,6 +53,36 @@ class UnlessPaidTest : RulesTest({
             decision shouldBe null
             you.pool.blue shouldBe 1
         }
+
+        fact("a chosen color also survives a payment that isn't mana") {
+            opponent.controls(land())
+            you.does(Effects.ChooseColorThen(
+                Effects.PayOrSuffer(Costs.pay.Sacrifice(Filter.Land), Effects.AddAnyColorMana(), EffectTarget.PlayerRef(Player.AnOpponent))
+            ))
+            chooseColor(Color.BLUE)
+            choose()
+            you.pool.blue shouldBe 1
+        }
+
+        fact("the offer is still made once the token that made it is gone") {
+            opponent.addMana("{1}")
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Wizard")))
+            val token = you.tokens.single()
+            you.resolves(aura {
+                staticAbility {
+                    ability = GrantActivatedAbility(ActivatedAbility(
+                        cost = Costs.Free, effect = Effects.UnlessAnyPlayerPays(Costs.pay.Mana("{1}"), Effects.GainLife(3))
+                    ), Group.attachedCreature())
+                }
+            }, token)
+            you.activates(token)
+            opponent.casts(damageSpell(1), token)
+            resolveTop()
+            you.tokens shouldBe emptyList()
+            resolve()
+            no()
+            you.life shouldBe 23
+        }
     }
 
     val prices = listOf(

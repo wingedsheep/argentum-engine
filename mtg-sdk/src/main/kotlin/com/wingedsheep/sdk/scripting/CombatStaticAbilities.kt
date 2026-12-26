@@ -562,7 +562,8 @@ data class CantAttackUnlessPermanentCost(
 /**
  * What a [CantAttackUnlessPermanentCost] does with the permanents its controller pays with. Not
  * [com.wingedsheep.sdk.scripting.costs.PermanentCostAction]: that one prices variable-count spell
- * and ability costs (exile/sacrifice/tap), and an attack cost never taps or exiles.
+ * and ability costs (exile/sacrifice/tap), and this cost never taps or exiles
+ * (tapping other creatures to attack is [CantAttackOrBlockUnlessPay.tapUndeclared]).
  */
 @Serializable
 enum class AttackPermanentCostAction {

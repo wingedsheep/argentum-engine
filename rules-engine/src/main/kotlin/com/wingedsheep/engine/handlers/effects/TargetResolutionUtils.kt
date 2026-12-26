@@ -485,7 +485,11 @@ object TargetResolutionUtils {
      * controller, the attacking player, the one player it cannot be.
      */
     fun defendingPlayerOfAttacker(state: GameState, attackerId: EntityId?): EntityId? {
-        val defenderId = attackedDefender(state, attackerId) ?: return null
+        return attackedDefender(state, attackerId)?.let { playerDefending(state, it) }
+    }
+
+    /** The defending player for an attack on [defenderId], a player, planeswalker or battle. */
+    fun playerDefending(state: GameState, defenderId: EntityId): EntityId? {
         // A player defends as themselves, a planeswalker for its controller, and a battle for its
         // protector (CR 310.9d) — which for a Siege is not its controller.
         if (defenderId in state.turnOrder) return defenderId

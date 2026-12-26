@@ -527,7 +527,7 @@ object SetArchetypes {
                 Archetype("Flying Patrol", listOf(Color.WHITE, Color.BLUE),
                     "Attack with Diving Griffin and leave it up to block. Use Rhystic Deluge to tap a blocker or force the opponent to spend mana."),
                 Archetype("Hand Pressure", listOf(Color.BLUE, Color.BLACK),
-                    "Use Withdraw to clear a path for Chilling Apparition. Each hit makes Avatar of Will easier to cast."),
+                    "Use Rhystic Deluge to tap blockers so Chilling Apparition connects. Once an opponent’s hand is empty, Avatar of Will costs only two blue mana."),
                 Archetype("Finishing Blows", listOf(Color.BLACK, Color.RED),
                     "Keep opposing creatures small with Greel’s Caress and Steal Strength. Save Rhystic Lightning for a bigger target when its controller taps out."),
                 Archetype("Tapped Out", listOf(Color.RED, Color.GREEN),

@@ -20,10 +20,14 @@ val Withdraw = card("Withdraw") {
     spell {
         val first = target(TargetFilter.Creature)
         val second = target(TargetOther(TargetObject(filter = TargetFilter.Creature)))
-        effect = Effects.ReturnToHand(first) then Effects.PayOrSuffer(
-            cost = Costs.pay.Mana("{1}"),
-            suffer = Effects.ReturnToHand(second),
-            player = EffectTarget.PlayerRef(Player.ControllerOf("the other creature", second))
+        effect = Effects.ReturnToHand(first) then Effects.ForEachTargetOf(
+            listOf(second),
+            Effects.PayOrSuffer(
+                cost = Costs.pay.Mana("{1}"),
+                suffer = Effects.ReturnToHand(second),
+                player = EffectTarget.PlayerRef(Player.ControllerOf("the other creature", second)),
+                consequenceDescription = "return the second target to its owner's hand"
+            )
         )
     }
 

@@ -182,7 +182,7 @@ Each Aura gives its land a tap ability. The land’s controller activates it and
 
 ### - [x] The Winds (5 cards)
 
-Each nine-mana sorcery has a different payoff. They set life to 20, exile up to seven library cards, destroy opposing creatures, deal 10 damage or give the caster’s creatures +7/+7 for the turn. (CR 610.1, 119.5)
+Each nine-mana spell has a different payoff. They set life to 20, exile up to seven library cards, destroy opposing creatures, deal 10 damage or give the caster’s creatures +7/+7 for the turn. (CR 610.1, 119.5)
 
 **Engine support** `Effects.SetLifeTotal`, `Effects.Pipeline`, `Effects.DestroyAll`, `Effects.DealDamage` and `Effects.ForEachInGroup`.
 

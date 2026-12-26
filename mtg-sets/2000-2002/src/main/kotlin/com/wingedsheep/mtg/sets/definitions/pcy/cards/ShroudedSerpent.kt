@@ -23,7 +23,8 @@ val ShroudedSerpent = card("Shrouded Serpent") {
         effect = Effects.PayOrSuffer(
             cost = Costs.pay.Mana("{4}"),
             suffer = Effects.GrantKeyword(AbilityFlag.CANT_BE_BLOCKED, EffectTarget.Self),
-            player = EffectTarget.PlayerRef(Player.DefendingPlayer)
+            player = EffectTarget.PlayerRef(Player.DefendingPlayer),
+            consequenceDescription = "Shrouded Serpent can't be blocked this turn"
         )
     }
 

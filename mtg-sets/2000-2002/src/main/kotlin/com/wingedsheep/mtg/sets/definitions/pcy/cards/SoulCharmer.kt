@@ -22,7 +22,8 @@ val SoulCharmer = card("Soul Charmer") {
         effect = Effects.PayOrSuffer(
             cost = Costs.pay.Mana("{2}"),
             suffer = Effects.GainLife(2),
-            player = EffectTarget.ControllerOfTriggeringEntity
+            player = EffectTarget.ControllerOfTriggeringEntity,
+            consequenceDescription = "let Soul Charmer's controller gain 2 life"
         )
     }
 
