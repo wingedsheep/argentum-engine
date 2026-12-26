@@ -12402,6 +12402,13 @@ Dominant back faces that "stay" instead self-exile on their final chapter, dodgi
 
 ### Delayed & granted triggers
 
+To watch blockers of a chosen color this turn, wrap `Effects.CreateDelayedTrigger` in
+`Effects.ChooseColorThen`. Set `watchedTarget = EffectTarget.Self` and
+`trigger = Triggers.self.becomesBlocked(by = GameObjectFilter.Creature.withChosenColor())`.
+The trigger keeps the chosen color and fires separately for each matching blocker. The effect
+uses `EffectTarget.TriggeringEntity` to refer to that blocker (Zombie Boa).
+
+
 - `DelayedTriggeredAbility` — registered now, fires at a specific future step (Astral Slide).
 - `Effects.GrantTriggeredAbilityEffect` — grant a triggered ability for a duration; `GrantTriggeredAbilityExecutor` uses
   projected state and supports leaves-battlefield-to-zone triggers.
