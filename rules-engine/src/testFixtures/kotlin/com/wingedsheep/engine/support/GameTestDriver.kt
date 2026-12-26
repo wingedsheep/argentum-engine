@@ -1398,6 +1398,10 @@ class GameTestDriver {
             is ReorderLibraryDecision -> {
                 submitOrderedResponse(decision.playerId, decision.cards)
             }
+            is OrderObjectsDecision -> {
+                // Auto-resolve: keep the offered order
+                submitDecision(decision.playerId, OrderedResponse(decision.id, decision.objects))
+            }
             is DistributeDecision -> {
                 // Auto-resolve: assign all to the first target
                 val distribution = decision.targets.associateWith { 0 }.toMutableMap()

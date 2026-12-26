@@ -44,6 +44,7 @@ import com.wingedsheep.engine.core.SplitPilesDecision
 import com.wingedsheep.engine.core.TargetsResponse
 import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.core.YesNoResponse
+import com.wingedsheep.engine.handlers.actions.decision.legalOrComplete
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Keyword
@@ -87,7 +88,7 @@ class FastDecisionResponder(private val intents: IntentCatalog = IntentCatalog.N
             // Automatic ordering's order: a playout has no reason to prefer another.
             is com.wingedsheep.engine.core.OrderTriggersDecision ->
                 com.wingedsheep.engine.core.TriggerOrderResponse(decision.id, decision.triggers.indices.toList())
-            is ChooseTargetsDecision -> TargetsResponse(
+            is ChooseTargetsDecision -> decision.legalOrComplete(state, TargetsResponse(
                 decision.id,
                 decision.targetRequirements.fold(emptyMap()) { chosen, req ->
                     val pool = decision.legalTargetsFor(req.index, chosen)
@@ -108,7 +109,7 @@ class FastDecisionResponder(private val intents: IntentCatalog = IntentCatalog.N
                         TargetSelection.underTotalCap(ranked, cap, req.targetValues, count)
                     } ?: ranked.take(count)))
                 }
-            )
+            ))
 
             // Take the minimum a selection demands. Selections are overwhelmingly costs (discard,
             // sacrifice) rather than benefits, and a playout that over-pays every cost biases every

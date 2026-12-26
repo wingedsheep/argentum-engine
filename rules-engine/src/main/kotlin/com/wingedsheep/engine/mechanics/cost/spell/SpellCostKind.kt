@@ -87,6 +87,27 @@ interface SpellCostKind<in C : Any> {
      */
     fun draws(cost: C): List<Draw> = NO_DRAWS
 
+    /**
+     * The values of X the caster can announce for [cost] (CR 601.2b) and still pay it beside the
+     * cast's other costs, or null when [cost] has no X.
+     */
+    fun announceableX(announcement: SpellCostAnnouncement, cost: C): AnnounceableX? = null
+
+    /**
+     * Whether an offer to cast the spell asks for this cost's X on its own. False for a cost whose
+     * picker, or whose own separate offers, already say what X is.
+     */
+    fun offersX(cost: C, manaHasX: Boolean): Boolean = true
+
+    /** [payment] with the announced [x] recorded, for a cost that is paid by an amount and not by what is chosen. */
+    fun announceX(cost: C, x: Int, payment: AdditionalCostPayment): AdditionalCostPayment = payment
+
+    /**
+     * What the caster has to choose to pay [cost] when an effect casts the spell and no client
+     * supplied it, or null when there is nothing to choose. Reads the X already announced.
+     */
+    fun selection(announcement: SpellCostAnnouncement, cost: C): SpellCostSelection? = null
+
     /** Rejects an illegal submitted payment for [cost] (CR 601.2h); null when it is legal. */
     fun validate(check: SpellCostCheck, cost: C): String? = null
 

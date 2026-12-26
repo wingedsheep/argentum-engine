@@ -1,8 +1,7 @@
 package com.wingedsheep.engine.mechanics.cost.spell
 
+import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.handlers.CostHandler
-import com.wingedsheep.engine.handlers.PredicateEvaluator
-import com.wingedsheep.engine.mechanics.cost.PlayerCounterPayment
 import com.wingedsheep.engine.legalactions.AdditionalCostData
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.sdk.model.EntityId
@@ -171,6 +170,25 @@ object SpellCosts {
             validate(check.sharing(share), cost) == null
         }
 
+    /**
+     * The values of X the caster can announce for the costs [announcement] owes, or null when none of
+     * them has an X. All of a spell's X are one number (CR 107.3), so they must agree on it.
+     */
+    fun announceableX(announcement: SpellCostAnnouncement): AnnounceableX? =
+        announcement.owed.mapNotNull { cost -> dispatch(cost) { kind, leaf -> kind.announceableX(announcement, leaf) } }
+            .reduceOrNull(AnnounceableX::intersect)
+
+    /** [payment] with the announced [x] recorded for those of [costs] that are paid by an amount. */
+    fun announceX(costs: List<AdditionalCost>, x: Int, payment: AdditionalCostPayment?): AdditionalCostPayment? {
+        val recorded = flattenComposites(costs).fold(payment ?: AdditionalCostPayment.NONE) { acc, cost ->
+            dispatch(cost) { kind, leaf -> kind.announceX(leaf, x, acc) }
+        }
+        return recorded.takeIf { payment != null || it != AdditionalCostPayment.NONE }
+    }
+
+    fun selection(announcement: SpellCostAnnouncement, cost: AdditionalCost): SpellCostSelection? =
+        dispatch(cost) { kind, leaf -> kind.selection(announcement, leaf) }
+
     fun validate(check: SpellCostCheck, cost: AdditionalCost): String? =
         dispatch(cost) { kind, leaf -> kind.validate(check, leaf) }
 
@@ -206,27 +224,37 @@ object SpellCosts {
     }
 
     /**
-     * The X ceiling [costs] put on the cast's announcement when they themselves read X — "pay X
+     * The X ceiling [costs] put on an offer to cast [castCardId] when they themselves read X — "pay X
      * energy", "remove X counters from among …", "sacrifice X creatures", "discard X cards" —
-     * independent of any `{X}` in the mana cost; null when none does. The tightest of the pools.
-     * [castCardId] is the card being cast, which is on the stack before its costs are paid
-     * (CR 601.2a) and so never pays its own discard.
+     * independent of any `{X}` in the mana cost; null when none does.
      */
     fun additionalCostMaxX(
-        state: GameState,
-        payer: EntityId,
+        env: SpellCostEnumeration,
         costs: List<AdditionalCost>,
-        predicateEvaluator: PredicateEvaluator,
-        castCardId: EntityId? = null,
         /** Whether this cast's mana cost has an `{X}`, which an "exile X cards" cost then shares. */
-        manaHasX: Boolean = false,
-    ): Int? = listOfNotNull(
-        PlayerCounterPayment.spellMaxX(state, payer, costs),
-        RemoveCountersCostKind.maxX(state, payer, costs, predicateEvaluator),
-        VariablePermanentsCostKind.maxX(state, payer, costs, predicateEvaluator),
-        ReturnToHandCostKind.maxX(state, payer, costs, predicateEvaluator),
-        VariableCardsCostKind.maxX(state, payer, costs, predicateEvaluator, castCardId, manaHasX),
-    ).minOrNull()
+        manaHasX: Boolean,
+        /** The spell's own additional costs, when its mana cost prints an `{X}` this cast doesn't pay ([xIsZero]). */
+        beside: List<AdditionalCost>? = null,
+    ): Int? {
+        val asked = flattenComposites(costs).filter { cost -> dispatch(cost) { kind, leaf -> kind.offersX(leaf, manaHasX) } }
+        if (asked.isEmpty()) return null
+        val announcement = SpellCostAnnouncement(env, CastSpell(env.playerId, env.castCardId), costs)
+        val x = asked.mapNotNull { cost -> dispatch(cost) { kind, leaf -> kind.announceableX(announcement, leaf) } }
+            .reduceOrNull(AnnounceableX::intersect) ?: return null
+        return if (beside != null && xIsZero(announcement, beside)) 0 else x.max.coerceAtLeast(0)
+    }
+
+    /**
+     * Whether X can only be 0 for a cast that doesn't pay the `{X}` in the spell's mana cost (CR
+     * 107.3b): it can, unless the cost paid instead has an X itself ("Flashback—Remove X loyalty
+     * counters"). [own] are the additional costs the spell prints, which aren't that cost.
+     */
+    fun xIsZero(announcement: SpellCostAnnouncement, own: List<AdditionalCost>): Boolean {
+        val printed = flattenComposites(own)
+        return announcement.owed.none { cost ->
+            cost !in printed && dispatch(cost) { kind, leaf -> kind.announceableX(announcement, leaf) } != null
+        }
+    }
 
     /** Expand [AdditionalCost.Composite] wrappers so every cost in the list stands on its own. */
     fun flattenComposites(costs: List<AdditionalCost>): List<AdditionalCost> =

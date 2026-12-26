@@ -5,7 +5,6 @@ import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import io.kotest.assertions.withClue
-import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -23,9 +22,9 @@ import io.kotest.matchers.types.shouldBeInstanceOf
  *
  *  - two artifacts on the caster's side → a {2} offer, declined → countered;
  *  - the same {2}, paid → Grizzly Bears resolves;
- *  - no artifacts anywhere → the amount is 0, so no offer is made at all and the spell resolves
- *    for free (CR: "unless its controller pays {0}" is not a counter);
- *  - two artifacts on the *spell controller's* side → still 0, proving the count is not read off
+ *  - no artifacts anywhere → a {0} offer, which costs nothing but still has to be acknowledged
+ *    (CR 118.5): paid → resolves, declined → countered;
+ *  - two artifacts on the *spell controller's* side → still {0}, proving the count is not read off
  *    the player being taxed.
  */
 class OverrideScenarioTest : ScenarioTestBase() {
@@ -95,18 +94,17 @@ class OverrideScenarioTest : ScenarioTestBase() {
                 }
             }
 
-            test("with no artifacts the tax is {0}, so nothing is countered and nothing is asked") {
+            for (pays in listOf(true, false)) test("with no artifacts the tax is {0}, offered all the same: paid=$pays") {
                 val game = board()
                 game.castBearsThenOverride()
 
-                withClue("A {0} tax makes no offer — there is nothing to decline") {
-                    game.getPendingDecision().shouldBeNull()
-                }
+                game.getPendingDecision().shouldNotBeNull().shouldBeInstanceOf<YesNoDecision>()
+                    .prompt shouldContain "{0}"
+                game.answerYesNo(pays).error shouldBe null
                 game.resolveStack()
 
-                withClue("The spell resolves for free rather than being countered") {
-                    game.isOnBattlefield("Grizzly Bears") shouldBe true
-                }
+                game.isOnBattlefield("Grizzly Bears") shouldBe pays
+                game.isInGraveyard(2, "Grizzly Bears") shouldBe !pays
             }
 
             test("the artifacts counted are Override's controller's, not the spell controller's") {
@@ -114,8 +112,10 @@ class OverrideScenarioTest : ScenarioTestBase() {
                 game.castBearsThenOverride()
 
                 withClue("Player 2's own artifacts must not tax Player 2 — 'you' is Player 1") {
-                    game.getPendingDecision().shouldBeNull()
+                    game.getPendingDecision().shouldNotBeNull().shouldBeInstanceOf<YesNoDecision>()
+                        .prompt shouldContain "{0}"
                 }
+                game.answerYesNo(true).error shouldBe null
                 game.resolveStack()
 
                 game.isOnBattlefield("Grizzly Bears") shouldBe true

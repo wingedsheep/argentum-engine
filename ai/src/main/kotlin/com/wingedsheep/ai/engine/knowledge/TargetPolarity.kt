@@ -2640,6 +2640,17 @@ object TargetPolarityAnalyzer {
     }
 
     /**
+     * Whether a permanent [requirement] can name goes back to *our* hand when it is returned: one
+     * on our side ([isOwnSide]), or "target creature you own" (The Eagles Are Coming!), which is our
+     * card even while someone else controls it.
+     */
+    internal fun returnsToOurHand(requirement: TargetRequirement): Boolean = isOwnSide(requirement) ||
+        objectFilter(requirement)?.let {
+            it.zone == Zone.BATTLEFIELD && it.alternatives.isEmpty() &&
+                it.baseFilter.controllerPredicate == ControllerPredicate.OwnedByYou
+        } == true
+
+    /**
      * A move onto a library that leaves its starting zone unsaid, with that zone filled in from its
      * target's requirement: `Effects.PutOnTopOfLibrary(target)` over "target nonland permanent" is a
      * tuck off the battlefield, over "target card in your graveyard" a recursion. Only a library move

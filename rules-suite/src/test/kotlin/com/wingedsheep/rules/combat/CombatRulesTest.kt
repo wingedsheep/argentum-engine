@@ -336,6 +336,98 @@ class CombatRulesTest : RulesTest({
             combatDamage()
             listOf(trampler.damage, beside.damage, bander.damage, opponent.life) shouldBe listOf(1, 3, 3, 18)
         }
+        rule("702.19b", "of three players dividing, a trampler counts what one assigned and not what another has yet to", players = 3) {
+            val (over, contested, across) = List(3) { you.controls(creature(5, 5, Keyword.TRAMPLE)) }
+            val beside = you.controls(creature(3, 3))
+            val (shared, farShared) = wall(0, 3) to thirdPlayer.controls(creature(0, 3) { staticAbility { ability = CanBlockAnyNumber() } })
+            val (bander, farBander) = listOf(opponent, thirdPlayer).map { it.controls(creature(0, 9, Keyword.BANDING)) }
+            attackEach(over to opponent, contested to opponent, across to thirdPlayer, beside to thirdPlayer)
+            block(shared to over, shared to contested, bander to contested)
+            block(farShared to across, farShared to beside, farBander to beside)
+            advanceToDecision()
+            asked() shouldBe thirdPlayer.id
+            pending<CombatResolutionDecision>().undecidedSourceIds shouldBe setOf(over.id, contested.id, across.id)
+            assign((beside to farShared) to 3)
+            asked() shouldBe you.id
+            pending<CombatResolutionDecision>().undecidedSourceIds shouldBe setOf(contested.id)
+            illegal { assign((over to opponent) to 5, (across to thirdPlayer) to 5) }
+            assign((over to shared) to 3, (over to opponent) to 2, (across to thirdPlayer) to 5)
+            asked() shouldBe opponent.id
+            pending<CombatResolutionDecision>().undecidedSourceIds shouldBe emptySet()
+            assign((contested to bander) to 5)
+            combatDamage()
+            listOf(opponent.life, thirdPlayer.life, bander.damage, shared.inGraveyard, farShared.inGraveyard) shouldBe listOf(18, 15, 5, true, true)
+        }
+    }
+
+    section("Lethal damage from several attackers") {
+        fun Game.wall(toughness: Int, vararg keywords: Keyword) =
+            opponent.controls(creature(0, toughness, *keywords) { staticAbility { ability = CanBlockAnyNumber() } })
+        rule("702.2c", "a trampler counts another attacker's deathtouch damage to the same blocker as lethal") {
+            val (trampler, snake) = you.controls(creature(5, 5, Keyword.TRAMPLE)) to you.controls(creature(1, 1, Keyword.DEATHTOUCH))
+            val shared = wall(3)
+            attack(trampler, snake)
+            block(shared to trampler, shared to snake)
+            assign((trampler to opponent) to 5)
+            combatDamage()
+            (shared.inGraveyard to opponent.life) shouldBe (true to 15)
+        }
+        rule("702.2c", "but only where that attacker assigns some") {
+            val (trampler, snake) = you.controls(creature(5, 5, Keyword.TRAMPLE)) to you.controls(creature(1, 1, Keyword.DEATHTOUCH))
+            val (shared, other) = wall(3) to wall(3)
+            attack(trampler, snake)
+            block(shared to trampler, shared to snake, other to snake)
+            advanceToDecision()
+            illegal { assign((snake to other) to 1, (trampler to opponent) to 5) }
+            assign((snake to shared) to 1, (trampler to opponent) to 5)
+            combatDamage()
+            listOf(shared.inGraveyard, other.inGraveyard, opponent.life) shouldBe listOf(true, false, 15)
+        }
+        rule("702.19b", "each of the trampler's other blockers still needs its own") {
+            val (trampler, snake) = you.controls(creature(5, 5, Keyword.TRAMPLE)) to you.controls(creature(1, 1, Keyword.DEATHTOUCH))
+            val (shared, other) = wall(3) to wall(3)
+            attack(trampler, snake)
+            block(shared to trampler, shared to snake, other to trampler)
+            advanceToDecision()
+            illegal { assign((trampler to other) to 2, (trampler to opponent) to 3) }
+            assign((trampler to other) to 3, (trampler to opponent) to 2)
+            combatDamage()
+            listOf(shared.inGraveyard, other.inGraveyard, opponent.life) shouldBe listOf(true, true, 18)
+        }
+        rule("702.2c", "a deathtouch trampler doesn't make another attacker's ordinary damage lethal") {
+            val (trampler, beside) = you.controls(creature(5, 5, Keyword.TRAMPLE, Keyword.DEATHTOUCH)) to you.controls(creature(1, 1))
+            val shared = wall(3)
+            attack(trampler, beside)
+            block(shared to trampler, shared to beside)
+            advanceToDecision()
+            illegal { assign((trampler to opponent) to 5) }
+            assign((trampler to shared) to 1, (trampler to opponent) to 4)
+            combatDamage()
+            (shared.inGraveyard to opponent.life) shouldBe (true to 16)
+        }
+        rule("702.19b", "deathtouch damage that will be prevented counts all the same") {
+            val (trampler, snake) = you.controls(creature(5, 5, Keyword.TRAMPLE)) to
+                you.controls(creature(1, 1, Keyword.DEATHTOUCH, cost = "{G}"))
+            val shared = opponent.controls(creature(0, 3) {
+                staticAbility { ability = CanBlockAnyNumber() }
+                keywordAbility(KeywordAbility.protectionFrom(Color.GREEN))
+            })
+            attack(trampler, snake)
+            block(shared to trampler, shared to snake)
+            assign((trampler to opponent) to 5)
+            combatDamage()
+            (shared.damage to opponent.life) shouldBe (0 to 15)
+        }
+        rule("702.19b", "a blocker that survived lethal damage in the first-strike step needs no more") {
+            val trampler = you.controls(creature(3, 3, Keyword.TRAMPLE, Keyword.DOUBLE_STRIKE))
+            val guard = wall(3, Keyword.INDESTRUCTIBLE)
+            attack(trampler)
+            block(guard to trampler)
+            assign((trampler to guard) to 3)
+            assign((trampler to opponent) to 3)
+            combatDamage()
+            (guard.damage to opponent.life) shouldBe (3 to 17)
+        }
     }
 
     section("Leaving combat") {

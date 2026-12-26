@@ -5,7 +5,6 @@ import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import io.kotest.assertions.withClue
-import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -67,14 +66,17 @@ class RakshasasDisdainScenarioTest : ScenarioTestBase() {
                 }
             }
 
-            test("with an empty graveyard the tax is {0}, so the spell resolves") {
+            for (pays in listOf(true, false)) test("with an empty graveyard the tax is {0}, offered all the same (CR 118.5): paid=$pays") {
                 val game = board()
                 game.castBearsThenDisdain()
 
-                game.getPendingDecision().shouldBeNull()
+                game.getPendingDecision().shouldNotBeNull().shouldBeInstanceOf<YesNoDecision>()
+                    .prompt shouldContain "{0}"
+                game.answerYesNo(pays).error shouldBe null
                 game.resolveStack()
 
-                game.isOnBattlefield("Grizzly Bears") shouldBe true
+                game.isOnBattlefield("Grizzly Bears") shouldBe pays
+                game.isInGraveyard(2, "Grizzly Bears") shouldBe !pays
             }
 
             test("the spell controller's graveyard does not count") {
@@ -82,8 +84,10 @@ class RakshasasDisdainScenarioTest : ScenarioTestBase() {
                 game.castBearsThenDisdain()
 
                 withClue("'Your graveyard' is Player 1's, which is empty") {
-                    game.getPendingDecision().shouldBeNull()
+                    game.getPendingDecision().shouldNotBeNull().shouldBeInstanceOf<YesNoDecision>()
+                        .prompt shouldContain "{0}"
                 }
+                game.answerYesNo(true).error shouldBe null
                 game.resolveStack()
 
                 game.isOnBattlefield("Grizzly Bears") shouldBe true

@@ -6491,7 +6491,7 @@ object Effects {
      * Copy [target] — a spell or an ability on the stack — once for each **other** object matching
      * [candidates] that it could target, giving each copy a distinct one of those objects as its
      * target (CR 707.10d). No retarget decision is made — the copies and their targets both fall out
-     * of the board.
+     * of the board — but the copier orders two or more copies as they go on the stack.
      *
      * Models the Zada family: "copy it for each other creature you control that the spell could
      * target" (Zada, Hedron Grinder), "copy that ability for each other creature you control that

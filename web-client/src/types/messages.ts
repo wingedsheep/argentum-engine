@@ -864,6 +864,8 @@ export interface ResolutionAttacker {
   readonly attackedDefenderId: EntityId
   readonly blockedByIds: readonly EntityId[]
   readonly markedDamage: number
+  /** Damage without deathtouch that would still be lethal to it, given what is marked. */
+  readonly lethalDamage: number
 }
 
 export interface ResolutionBlocker {
@@ -878,6 +880,8 @@ export interface ResolutionBlocker {
   readonly blockedAttackerIds: readonly EntityId[]
   readonly orderedAttackers: readonly EntityId[]
   readonly markedDamage: number
+  /** Damage without deathtouch that would still be lethal to it, given what is marked. */
+  readonly lethalDamage: number
 }
 
 export type ResolutionTargetKind = 'PLAYER' | 'PLANESWALKER' | 'BATTLE'

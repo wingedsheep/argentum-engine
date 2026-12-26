@@ -283,6 +283,37 @@ class CombatDamageAssignmentAiTest : FunSpec({
         d.getLifeTotal(opponent) shouldBe 18
     }
 
+    test("a trampler sends everything past a blocker that a deathtouch attacker beside it takes care of") {
+        fun trampledFor(besideKeywords: Set<Keyword>, tramplerKeywords: Set<Keyword> = emptySet()): Int {
+            val trampler = CardDefinition.creature(
+                "AI Test Trampler", ManaCost.parse("{2}"), setOf(Subtype("Beast")), 5, 5, keywords = tramplerKeywords + Keyword.TRAMPLE)
+            val beside = CardDefinition.creature("AI Test Snake", ManaCost.parse("{2}"), setOf(Subtype("Snake")), 1, 1, keywords = besideKeywords)
+            val shared = CardDefinition.creature(
+                name = "AI Test Shared Wall", manaCost = ManaCost.parse("{2}"), subtypes = setOf(Subtype("Wall")), power = 0, toughness = 3,
+                script = CardScript.permanent(staticAbilities = listOf(CanBlockAnyNumber())),
+            )
+            val d = driver()
+            d.registerCards(listOf(trampler, beside, shared))
+            val me = d.activePlayer!!
+            val opponent = d.getOpponent(me)
+            // The trampler comes first on the board, so the snake's damage must be counted ahead of it.
+            val attackers = listOf(trampler, beside).map { d.putCreatureOnBattlefield(me, it.name) }
+            val wall = d.putCreatureOnBattlefield(opponent, shared.name)
+            attackers.forEach(d::removeSummoningSickness)
+            d.passPriorityUntil(Step.DECLARE_ATTACKERS)
+            d.declareAttackers(me, attackers, opponent)
+            d.passPriorityUntil(Step.DECLARE_BLOCKERS)
+            d.declareBlockers(opponent, mapOf(wall to attackers))
+            val decision = d.advanceToCombatResolution()
+            d.submitDecision(me, d.aiAnswer(decision)).error shouldBe null
+            d.findPermanent(opponent, shared.name) shouldBe null
+            return 20 - d.getLifeTotal(opponent)
+        }
+        withClue("deathtouch beside it") { trampledFor(setOf(Keyword.DEATHTOUCH)) shouldBe 5 }
+        withClue("one ordinary damage beside it") { trampledFor(emptySet()) shouldBe 3 }
+        withClue("ordinary damage beside a deathtouch trampler") { trampledFor(emptySet(), setOf(Keyword.DEATHTOUCH)) shouldBe 4 }
+    }
+
     test("a plan the engine would refuse gives way to the board's own amounts") {
         // One source split between two choosers: no board has it, and the planner's budget for it is short.
         val (me, other) = EntityId("me") to EntityId("other")
