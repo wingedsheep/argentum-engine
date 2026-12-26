@@ -186,10 +186,12 @@ class ActivateAbilityHandler(
         return ManaPaymentWindow.resumeIfPending(restored, result.events, manaSolver)
             ?: ExecutionResult.success(restored, result.events)
     }
-    internal fun executeWithLockedCost(state: GameState, action: ActivateAbility, cost: AbilityCost, x: Int?): ExecutionResult =
-        executeActivation(state, action, cost, x)
+    internal fun executeWithLockedCost(state: GameState, action: ActivateAbility, cost: AbilityCost, x: Int?,
+        selfGrantsAsTargeted: Map<EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>? = null): ExecutionResult =
+        executeActivation(state, action, cost, x, selfGrantsAsTargeted)
 
-    private fun executeActivation(state: GameState, action: ActivateAbility, lockedCost: AbilityCost? = null, lockedX: Int? = null): ExecutionResult {
+    private fun executeActivation(state: GameState, action: ActivateAbility, lockedCost: AbilityCost? = null, lockedX: Int? = null,
+        selfGrantsWhenTargeted: Map<EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>? = null): ExecutionResult {
         // 1. Announce (CR 602.2a–b): the ability, X, and the total cost.
         val activation = when (val announced = announce(state, action)) {
             is Announcement.Announced -> if (lockedCost == null) announced.activation else announced.activation.copy(effectiveCost = lockedCost, effectiveXValue = lockedX)
@@ -218,6 +220,10 @@ class ActivateAbilityHandler(
         //    cost-defined X.
         drawRandomTarget(state, activation, lockedCost, lockedX)?.let { return it }
         choicePauses.firstPendingChoice(state, activation)?.let { return it }
+
+        // Targets are chosen by now (CR 602.2b, 601.2c); every payment and any mana made for one comes later.
+        val selfGrantsAsTargeted = selfGrantsWhenTargeted ?: if (action.targets.isEmpty()) null
+            else com.wingedsheep.engine.event.ConditionalSelfGrants.asTargetsWereChosen(state, null, cardRegistry, conditionEvaluator)
 
         // 3. Pay the total cost (CR 601.2g–h): mana abilities first, then every cost atom.
         val paymentContext =
@@ -251,7 +257,8 @@ class ActivateAbilityHandler(
                         ) },
                         answer = com.wingedsheep.engine.core.ManaActionPaymentContinuation(action, mana,
                             lockedAbilityCost = activation.effectiveCost, lockedAbilityX = activation.effectiveXValue,
-                            excludedSources = excluded, paymentContext = paymentContext),
+                            excludedSources = excluded, paymentContext = paymentContext,
+                            selfGrantsAsTargeted = selfGrantsAsTargeted),
                     )
                 }
             }
@@ -329,10 +336,10 @@ class ActivateAbilityHandler(
             )
             return putOnStack(
                 state, roll.state, activation.copy(effectiveXValue = roll.updatedStoredNumbers.getValue("costRoll")),
-                effect, payment.copy(state = roll.state, events = payment.events + roll.events), paymentContext
+                effect, payment.copy(state = roll.state, events = payment.events + roll.events), paymentContext, selfGrantsAsTargeted
             )
         }
-        return putOnStack(state, recorded, activation, effect, payment, paymentContext)
+        return putOnStack(state, recorded, activation, effect, payment, paymentContext, selfGrantsAsTargeted)
     }
 
     private sealed interface Announcement {
@@ -597,6 +604,7 @@ class ActivateAbilityHandler(
         effect: Effect,
         payment: ActivationPayment,
         paymentContext: SpellPaymentContext?,
+        selfGrantsAsTargeted: Map<EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>?,
     ): ExecutionResult {
         val action = activation.action
         val ability = activation.ability
@@ -717,6 +725,7 @@ class ActivateAbilityHandler(
                 snapshots.lastKnownSourceSnapshot
             },
             sourceZone = activatedFrom,
+            selfGrantsAsTargeted = selfGrantsAsTargeted,
         )
         var currentState = stackResult.newState
         events.addAll(stackResult.events)
@@ -776,6 +785,9 @@ class ActivateAbilityHandler(
         val manaCost = payment.manaCost
         var currentState = state
         for (i in 2..action.repeatCount) {
+            // Each repeat chooses its targets anew, before its own cost is paid.
+            val selfGrantsAsTargeted = if (action.targets.isEmpty()) null
+                else com.wingedsheep.engine.event.ConditionalSelfGrants.asTargetsWereChosen(currentState, null, cardRegistry, conditionEvaluator)
             // Re-read mana pool from current state
             val repeatPoolComponent = currentState.getEntity(action.playerId)?.get<ManaPoolComponent>()
                 ?: ManaPoolComponent()
@@ -873,6 +885,7 @@ class ActivateAbilityHandler(
                 currentState, repeatAbilityOnStack, action.targets,
                 targetRequirements = effectiveTargetReqs,
                 onceOnlyKind = ability.onceOnlyKind,
+                selfGrantsAsTargeted = selfGrantsAsTargeted,
             )
             currentState = repeatStackResult.newState
             events.addAll(repeatStackResult.events)

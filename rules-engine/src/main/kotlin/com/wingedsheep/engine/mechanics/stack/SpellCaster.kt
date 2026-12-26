@@ -137,6 +137,8 @@ internal class SpellCaster(
         // input is consulted only while capturing the event; the event retains no GameState.
         castOriginState: GameState = state,
         freeCast: Boolean = false,
+        /** The becomes-target self-grants as targets were chosen, when that was before [castOriginState]. */
+        selfGrantsAsTargeted: Map<EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>? = null,
     ): ExecutionResult {
         val container = state.getEntity(cardId)
             ?: return ExecutionResult.error(state, "Card not found: $cardId")
@@ -414,7 +416,10 @@ internal class SpellCaster(
 
         newState = OffspringGrants.recordGained(
             newState, castOriginState, cardId, casterId, cardRegistry, predicateEvaluator)
-        newState = announceTargets(newState, cardId, casterId, spellName, effectiveTargets, events)
+        newState = announceTargets(newState, cardId, casterId, spellName, effectiveTargets, events) {
+            selfGrantsAsTargeted ?: com.wingedsheep.engine.event.ConditionalSelfGrants.asTargetsWereChosen(
+                castOriginState, cardId, cardRegistry, predicateEvaluator.conditions)
+        }
         addPermissionRiderEvents(state, castFromZone, cardId, casterId, events)
 
         return ExecutionResult.success(
@@ -692,7 +697,8 @@ internal class SpellCaster(
         casterId: EntityId,
         spellName: String,
         effectiveTargets: List<ChosenTarget>,
-        events: MutableList<GameEvent>
+        events: MutableList<GameEvent>,
+        selfGrantsAsTargeted: () -> Map<EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>,
     ): GameState {
         var newState = state
         // Crime detection (CR Outlaws of Thunder Junction). Emit at most once per cast,
@@ -710,8 +716,10 @@ internal class SpellCaster(
 
         // Emit BecomesTargetEvent for each permanent, spell, or player target (Rule 601.2c)
         // Also track targeting for Valiant ("first time each turn")
+        val grants = if (effectiveTargets.isEmpty()) null else selfGrantsAsTargeted()
         for (target in effectiveTargets.distinct()) {
-            newState = StackPlacement.emitBecomesTarget(newState, target, cardId, casterId, events, sourceIsSpell = true)
+            newState = StackPlacement.emitBecomesTarget(
+                newState, target, cardId, casterId, events, sourceIsSpell = true, selfGrantsAsTargeted = grants)
         }
         return newState
     }

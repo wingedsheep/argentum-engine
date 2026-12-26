@@ -1554,7 +1554,8 @@ class ModalAndCloneContinuationResumer(
             continuation.xValue,
             continuation.sacrificedPermanents,
             targetRequirements = continuation.targetRequirements,
-            chosenCreatureType = chosenType
+            chosenCreatureType = chosenType,
+            selfGrantsAsTargeted = continuation.selfGrantsAsTargeted
         )
 
         if (castResult.outcome !is Outcome.Done) {

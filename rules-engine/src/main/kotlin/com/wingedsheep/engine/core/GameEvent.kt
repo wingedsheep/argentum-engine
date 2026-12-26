@@ -132,6 +132,14 @@ data class ZoneChangeEvent(
     /** The controller of the exiling spell or ability, kept even for immediate exile-and-return. */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val exiledByEffect: EntityId? = null,
+    /**
+     * On an entry: the conditional self-granted enters abilities ("has 'When this creature enters, …'
+     * as long as …") each permanent had right after it, which is when it's checked for triggers
+     * (CR 603.6a, 603.10). Null when nothing has frozen them, and they are read live
+     * ([com.wingedsheep.engine.event.ConditionalSelfGrants]).
+     */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val selfGrantsAtEvent: Map<EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>? = null,
 ) : GameEvent {
     /** A meld partner arrives as a card; it is not another permanent leaving (CR 712.21). */
     val isBattlefieldDeparture: Boolean get() = fromZone == Zone.BATTLEFIELD && meldedPermanent == null
@@ -2731,7 +2739,15 @@ data class BecomesTargetEvent(
     val targetIsSpell: Boolean = false,
     /** True when the targeting source is a spell on the stack (vs. an activated/triggered ability). */
     val sourceIsSpell: Boolean = false,
-    val targetIsPlayer: Boolean = false
+    val targetIsPlayer: Boolean = false,
+    /**
+     * The conditional self-granted becomes-target abilities each permanent had as the target was
+     * chosen, which for a spell or activated ability is before its costs are paid (CR 601.2c, 601.2h).
+     * Null when nothing has frozen them, and they are read live
+     * ([com.wingedsheep.engine.event.ConditionalSelfGrants]).
+     */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val selfGrantsAtEvent: Map<EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>? = null,
 ) : GameEvent
 
 // =============================================================================

@@ -17978,6 +17978,15 @@ MacCready, Lamplight Mayor (granted).
   permanent's conditional self-granted leaves-the-battlefield abilities (`LookBackGrants.observerSelfGrantIds`), and
   a departure event reads those instead of the live grants. Sacrificing the only Cleric still triggers the Vial; a
   grant whose condition only the death itself makes true (a creature card now in your graveyard) doesn't.
+  A **conditional enters or becomes-target trigger** — "Threshold — as long as seven or more cards are in your graveyard,
+  this creature has 'When this creature enters, …'" — is the same shape:
+  `ConditionalStaticAbility(GrantTriggeredAbility(grantedTriggeredAbility { trigger = Triggers.self.enters(); … },
+  GroupFilter.source()), Conditions.CardsInGraveyardAtLeast(7))`. It doesn't look back, but it is judged at the event and
+  not when the whole spell or ability is over: right after the permanent enters (CR 603.6a, 603.10), so the spell that
+  returned it isn't counted as the seventh card, and as targets are chosen (CR 601.2c), so a cost that exiles or discards
+  cards afterwards doesn't matter. The event carries the answer (`selfGrantsAtEvent`, `ConditionalSelfGrants.freeze`).
+  Keep the `ConditionalStaticAbility` at the top level of the `staticAbility` block, or the grant isn't found, and don't use
+  `triggerRestriction` for this wording: that one is checked only once the whole spell or ability is over.
 - `Increment` — "Whenever you cast a spell, if the amount of mana you spent is greater than this creature's power
   or toughness, put a +1/+1 counter on this creature." (Secrets of Strixhaven). Display-only; wire the behavior with
   the `card { increment() }` builder helper, which adds the `KeywordAbility.Increment` display marker (surfacing

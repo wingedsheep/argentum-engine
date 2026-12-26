@@ -252,7 +252,9 @@ data class CastWithCreatureTypeContinuation(
     val sacrificedPermanents: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot> = emptyList(),
     val targetRequirements: List<TargetRequirement> = emptyList(),
     val count: Int,
-    val creatureTypes: List<String>
+    val creatureTypes: List<String>,
+    /** The becomes-target self-grants as targets were chosen: the costs are paid by now (CR 601.2c, 601.2h). */
+    val selfGrantsAsTargeted: Map<com.wingedsheep.sdk.model.EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>? = null,
 ) : AnswerContinuation
 
 /**

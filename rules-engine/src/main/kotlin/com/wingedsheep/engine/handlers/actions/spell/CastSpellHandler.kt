@@ -423,10 +423,11 @@ class CastSpellHandler(
     override fun execute(state: GameState, action: CastSpell): ExecutionResult = executeWithLockedManaCost(state, action, null)
 
     internal fun executeWithLockedManaCost(state: GameState, action: CastSpell, lockedCost: ManaCost?, lockedAdditionalCosts: List<AdditionalCost>? = null,
-        assist: AssistPayment? = null): ExecutionResult {
+        assist: AssistPayment? = null,
+        selfGrantsAsTargeted: Map<EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>? = null): ExecutionResult {
         val cast = resolveGraveyardAlternative(state, action)
             ?: return ExecutionResult.error(state, "No alternative casting cost available")
-        val result = executeAnnounced(state, cast, lockedCost, lockedAdditionalCosts, assist)
+        val result = executeAnnounced(state, cast, lockedCost, lockedAdditionalCosts, assist, selfGrantsWhenTargeted = selfGrantsAsTargeted)
         // An unfinished cost/target picker still presents a card in its original zone. Rebuild
         // the announcement when resumed; cancellation must not leave Aura characteristics behind.
         return if (action.cardId !in result.state.stack && action.cardId !in result.state.getBattlefield()) {
@@ -720,13 +721,14 @@ class CastSpellHandler(
         assist: AssistPayment?,
     ): ExecutionResult = executeAnnounced(
         state.withPriority(frame.action.playerId), frame.action, frame.cost.reduceGeneric(assist?.share?.amount ?: 0),
-        assist = assist, assistAnswered = true,
+        assist = assist, assistAnswered = true, selfGrantsWhenTargeted = frame.selfGrantsAsTargeted,
     )
 
     private fun executeAnnounced(
         inputState: GameState, declaration: CastSpell, lockedCost: ManaCost? = null,
         lockedAdditionalCosts: List<AdditionalCost>? = null,
         assist: AssistPayment? = null, assistAnswered: Boolean = false,
+        selfGrantsWhenTargeted: Map<EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>? = null,
     ): ExecutionResult {
         val contribution = assist?.share?.amount ?: 0
         val state = com.wingedsheep.engine.mechanics.CastCharacteristics.announce(inputState, declaration, cardRegistry)
@@ -778,6 +780,12 @@ class CastSpellHandler(
         val authorization = castRecords.captureAuthorization(announcedState, action, cardComponent)
 
         // --- 2. Determine the total cost (CR 601.2f) ---------------------------------------------
+
+        // Targets are chosen now (CR 601.2c); every payment and any mana made for one comes later.
+        val untargeted = action.targets.isEmpty() && action.modeTargetsOrdered.all { it.isEmpty() }
+        val selfGrantsAsTargeted = selfGrantsWhenTargeted ?: if (untargeted) null
+            else com.wingedsheep.engine.event.ConditionalSelfGrants.asTargetsWereChosen(
+                announcedState, action.cardId, cardRegistry, conditionEvaluator)
 
         // Free if PlayWithoutPayingCostComponent is present, or if a MayCastWithoutPayingManaCost
         // battlefield source (e.g. Weftwalking) is the chosen alt; mutual exclusion and the gate were
@@ -837,7 +845,8 @@ class CastSpellHandler(
                     },
                     canCancel = true
                 ) },
-                answer = com.wingedsheep.engine.core.CastAssistContinuation(action, totalCost, candidates, spellName)
+                answer = com.wingedsheep.engine.core.CastAssistContinuation(action, totalCost, candidates, spellName,
+                    selfGrantsAsTargeted = selfGrantsAsTargeted)
             )
         }
 
@@ -875,7 +884,8 @@ class CastSpellHandler(
                         ) },
                         answer = com.wingedsheep.engine.core.ManaActionPaymentContinuation(action, cost, lockedCastCost = totalCost, lockedAdditionalCosts = owedCosts,
                             excludedSources = refused, assist = assist?.share,
-                            paymentContext = castCostPayer.spellPaymentContext(announcedState, action, cardComponent)),
+                            paymentContext = castCostPayer.spellPaymentContext(announcedState, action, cardComponent),
+                            selfGrantsAsTargeted = selfGrantsAsTargeted),
                     )
                 }
             }
@@ -929,7 +939,8 @@ class CastSpellHandler(
         // A creature type chosen as the spell is cast (e.g., Aphetto Dredging).
         cardDef?.script?.castTimeCreatureTypeChoice?.let { castTimeChoice ->
             pauseForCreatureTypeChoice(
-                ledger.state, action, castTimeChoice, ledger.sacrificedSnapshots, targeting.requirements, ledger.events
+                ledger.state, action, castTimeChoice, ledger.sacrificedSnapshots, targeting.requirements, ledger.events,
+                selfGrantsAsTargeted
             )?.let { return it }
         }
 
@@ -967,7 +978,7 @@ class CastSpellHandler(
 
         val castResult = putSpellOnStack(
             currentState, state, action, cardDef, transformedFace, ledger, paid, targeting, returned, marks, splicedCardNames,
-            additionalEntryCounters,
+            additionalEntryCounters, selfGrantsAsTargeted,
         )
         if (castResult.outcome !is Outcome.Done) {
             return castResult
@@ -1192,6 +1203,7 @@ class CastSpellHandler(
         marks: AlternativeCostMarks,
         splicedCardNames: List<String>,
         additionalEntryCounters: List<AdditionalEntryCounters>,
+        selfGrantsAsTargeted: Map<EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>?,
     ): ExecutionResult {
         // Derive per-mode target groups from the flat target list when the action arrived with
         // chosenModes but no modeTargetsOrdered (current web-client cast-time UI for choose-1 modal
@@ -1302,7 +1314,8 @@ class CastSpellHandler(
             // consequences ride the `was*` flags above.
             alternativeCost = castCostTotaller.paidAlternativeCostType(originState, action, cardDef),
             freeCast = action.useWithoutPayingManaCost,
-            castOriginState = originState
+            castOriginState = originState,
+            selfGrantsAsTargeted = selfGrantsAsTargeted
         )
     }
 
@@ -1337,7 +1350,8 @@ class CastSpellHandler(
         source: com.wingedsheep.sdk.model.CastTimeCreatureTypeSource,
         sacrificedSnapshots: List<EntitySnapshot>,
         spellTargetRequirements: List<com.wingedsheep.sdk.scripting.targets.TargetRequirement>,
-        priorEvents: List<GameEvent>
+        priorEvents: List<GameEvent>,
+        selfGrantsAsTargeted: Map<EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>?,
     ): ExecutionResult? {
         // Determine which zone to scan based on source
         val zone = when (source) {
@@ -1378,7 +1392,8 @@ class CastSpellHandler(
             sacrificedPermanents = sacrificedSnapshots,
             targetRequirements = spellTargetRequirements,
             count = 0,
-            creatureTypes = sortedTypes
+            creatureTypes = sortedTypes,
+            selfGrantsAsTargeted = selfGrantsAsTargeted
         )
         return currentState.withPriority(action.playerId).suspendForDecision(
             question = { decisionId ->

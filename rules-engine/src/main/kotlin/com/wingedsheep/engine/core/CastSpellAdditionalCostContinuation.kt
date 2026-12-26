@@ -90,4 +90,6 @@ data class CastAssistContinuation(
     val sourceName: String,
     val helper: EntityId? = null,
     val amounts: List<Int> = emptyList(),
+    /** The becomes-target self-grants as targets were chosen: mana made since doesn't count (CR 601.2c, 601.2g). */
+    val selfGrantsAsTargeted: Map<com.wingedsheep.sdk.model.EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>? = null,
 ) : AnswerContinuation

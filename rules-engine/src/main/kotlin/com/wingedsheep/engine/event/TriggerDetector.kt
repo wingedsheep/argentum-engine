@@ -6,6 +6,7 @@ import com.wingedsheep.engine.state.components.player.CardsPutIntoGraveyardThisT
 import com.wingedsheep.engine.core.ClassLevelChangedEvent
 import com.wingedsheep.engine.core.CountersAddedEvent
 import com.wingedsheep.engine.core.AttackersDeclaredEvent
+import com.wingedsheep.engine.core.BecomesTargetEvent
 import com.wingedsheep.engine.core.CardCycledEvent
 import com.wingedsheep.engine.core.CardExiledWithMadnessEvent
 import com.wingedsheep.engine.core.CardRevealedForMiracleEvent
@@ -56,6 +57,7 @@ import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.engine.state.components.identity.RoomComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceId
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
+import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
@@ -1897,30 +1899,64 @@ class TriggerDetector(
     }
 
     /**
-     * CR 603.10a for a source that stays on the battlefield: whether it has a conditional
-     * self-granted leaves-the-battlefield ability ("as long as you control a Cleric, this has
-     * 'whenever a creature you control dies, …'") is decided by the game state immediately before
-     * the departure, frozen onto its snapshot ([ConditionalSelfGrants.observers]). Swaps each
-     * observer's live grants for the frozen ones, and adds the observers whose grant the departure
-     * itself switched off — they hold no live ability in this event's category, so the index missed them.
+     * [live] as [event] is judged. Whether a source on the battlefield has a conditional self-granted
+     * ability ("as long as you control a Cleric, this has 'whenever a creature you control dies, …'")
+     * is decided by the state before a departure (CR 603.10a), or right after an entry or a targeting
+     * (CR 603.10), and the event carries what it was ([ConditionalSelfGrants.frozenBy]). Swaps each
+     * observer's live grants for the frozen ones, and adds the observers that have lost theirs since —
+     * they hold no live ability in this event's category, so the index missed them. [liveOnly] when
+     * [live] is a narrower set than that category, such as one permanent's attachments.
      */
-    private fun withObserverLookBack(
+    private fun entriesAsOf(
+        state: GameState,
+        event: EngineGameEvent,
+        live: List<TriggerIndex.IndexedEntity>,
+        liveOnly: Boolean = false,
+    ): List<TriggerIndex.IndexedEntity> {
+        val (kind, observers) = ConditionalSelfGrants.frozenBy(event) ?: return live
+        return withFrozenGrants(state, live, observers, kind, liveOnly)
+    }
+
+    /**
+     * [live] plus every conditional self-granted ability a source had at any of [events]. For a batch
+     * detector, which then asks [ConditionalSelfGrants.hadAt] of each event it matches.
+     */
+    private fun entriesAsOfAny(
+        state: GameState,
+        events: List<EngineGameEvent>,
+        live: List<TriggerIndex.IndexedEntity>,
+    ): List<TriggerIndex.IndexedEntity> {
+        val frozen = events.mapNotNull(ConditionalSelfGrants::frozenBy).distinct()
+        if (frozen.isEmpty()) return live
+        val liveIds = live.associate { entry -> entry.entityId to entry.abilities.map { it.id } }
+        val hadAtSomePoint = frozen.flatMap { it.second.entries }.groupBy({ it.key }, { it.value })
+            .mapValues { (id, ids) -> (liveIds[id].orEmpty() + ids.flatten()).distinct() }
+        return withFrozenGrants(state, live, hadAtSomePoint, frozen.first().first)
+    }
+
+    private fun withFrozenGrants(
         state: GameState,
         live: List<TriggerIndex.IndexedEntity>,
         observers: Map<EntityId, List<AbilityId>>,
+        kind: ConditionalSelfGrants.Kind,
+        liveOnly: Boolean = false,
     ): List<TriggerIndex.IndexedEntity> {
         val result = live.mapTo(ArrayList(live.size + observers.size)) { entry ->
             val frozen = observers[entry.entityId] ?: return@mapTo entry
             entry.copy(abilities = ConditionalSelfGrants.lookBack(
-                entry.abilities, entry.cardComponent.cardDefinitionId, frozen, cardRegistry
+                entry.abilities, entry.cardComponent.cardDefinitionId, frozen, cardRegistry, kind,
+                TextChanges.of(state, entry.entityId)
             ))
         }
+        if (liveOnly) return result
         val battlefield = state.getBattlefield()
         for ((observerId, frozen) in observers) {
             if (frozen.isEmpty() || live.any { it.entityId == observerId } || observerId !in battlefield) continue
             val cardComponent = state.getEntity(observerId)?.get<CardComponent>() ?: continue
             val controllerId = state.projectedState.getController(observerId) ?: continue
-            val abilities = ConditionalSelfGrants.byIds(cardComponent.cardDefinitionId, frozen, cardRegistry)
+            val abilities = ConditionalSelfGrants.lookBack(
+                emptyList(), cardComponent.cardDefinitionId, frozen, cardRegistry, kind, TextChanges.of(state, observerId)
+            )
             if (abilities.isNotEmpty()) result += TriggerIndex.IndexedEntity(observerId, cardComponent, controllerId, abilities)
         }
         return result
@@ -2623,11 +2659,7 @@ class TriggerDetector(
         val projected = state.projectedState
 
         // Check only battlefield permanents with triggers relevant to this event type
-        val observerLookBack = (event as? ZoneChangeEvent)?.takeIf { it.isBattlefieldDeparture }
-            ?.lastKnown?.lookBackGrants?.observerSelfGrantIds
-        val entries = index.getEntitiesForEvent(event).let { live ->
-            if (observerLookBack.isNullOrEmpty()) live else withObserverLookBack(state, live, observerLookBack)
-        }
+        val entries = entriesAsOf(state, event, index.getEntitiesForEvent(event))
         for (entry in entries) {
             val entityId = entry.entityId
             val cardComponent = entry.cardComponent
@@ -2835,7 +2867,9 @@ class TriggerDetector(
 
         // Handle all ATTACHED-bound triggers on auras/equipment (e.g., Frozen Solid, One with Nature,
         // Guilty Conscience, Extra Arms, Heart-Piercer Bow, Fatal Mutation, Uncontrolled Infestation)
-        attachmentDetector.detectAttachmentTriggers(state, event, triggers, index, battlefieldDepartures)
+        attachmentDetector.detectAttachmentTriggers(state, event, triggers, index, battlefieldDepartures) { live ->
+            if (event is BecomesTargetEvent) entriesAsOf(state, event, live, liveOnly = true) else live
+        }
 
         // Handle "when you gain control of this from another player" triggers (e.g., Risky Move)
         // and "whenever an opponent gains control of a permanent from you" triggers (e.g., Zidane).
@@ -4122,7 +4156,7 @@ class TriggerDetector(
         if (targetEvents.isEmpty()) return
         val byTargetingObject = targetEvents.groupBy { it.sourceEntityId }
 
-        for (entry in index.getEntitiesForCategory(TriggerCategory.BECOMES_TARGET)) {
+        for (entry in entriesAsOfAny(state, targetEvents, index.getEntitiesForCategory(TriggerCategory.BECOMES_TARGET))) {
             for (ability in entry.abilities) {
                 val trigger = ability.trigger
                 if (trigger !is EventPattern.BecomesTargetEvent || !trigger.batch) continue
@@ -4132,7 +4166,9 @@ class TriggerDetector(
 
                 for (group in byTargetingObject.values) {
                     val first = group.firstOrNull { event ->
-                        matcher.matchesBecomesTargetTrigger(
+                        ConditionalSelfGrants.hadAt(
+                            event, entry.entityId, ability, entry.cardComponent.cardDefinitionId, cardRegistry
+                        ) && matcher.matchesBecomesTargetTrigger(
                             perTarget, TriggerBinding.ANY, event, entry.entityId, entry.controllerId, state
                         )
                     } ?: continue
@@ -5144,7 +5180,8 @@ class TriggerDetector(
             val isToken: Boolean,
             val controllerId: EntityId,
             val created: Boolean,
-            val entryGroup: String?
+            val entryGroup: String?,
+            val event: ZoneChangeEvent
         )
         val playedLands = events.filterIsInstance<com.wingedsheep.engine.core.LandPlayedEvent>()
             .mapTo(mutableSetOf()) { it.cardId }
@@ -5157,7 +5194,7 @@ class TriggerDetector(
                 val controllerId = entity.get<ControllerComponent>()?.playerId ?: event.ownerId
                 enters.add(EnterInfo(
                     event.entityId, card, isToken, controllerId, isToken && event.fromZone == null,
-                    event.simultaneousEntryGroup
+                    event.simultaneousEntryGroup, event
                 ))
             }
         }
@@ -5188,7 +5225,8 @@ class TriggerDetector(
                 }
             }
 
-        for (entry in index.getEntitiesForCategory(TriggerCategory.PERMANENTS_ENTERED_BATCH)) {
+        val live = index.getEntitiesForCategory(TriggerCategory.PERMANENTS_ENTERED_BATCH)
+        for (entry in entriesAsOfAny(state, enters.map { it.event }, live)) {
             for (ability in entry.abilities) {
                 val trigger = ability.trigger
                 if (trigger !is EventPattern.PermanentsEnteredEvent) continue
@@ -5224,6 +5262,9 @@ class TriggerDetector(
                     (!trigger.excludeSource || info.entityId != entry.entityId) &&
                         (!trigger.excludePlayedLands || info.entityId !in playedLands) &&
                         controllerMatches(info.controllerId) &&
+                        ConditionalSelfGrants.hadAt(
+                            info.event, entry.entityId, ability, entry.cardComponent.cardDefinitionId, cardRegistry
+                        ) &&
                         if (trigger.createdOnly) {
                             info.created && predicateEvaluator.matches(
                                 state, state.projectedState, info.entityId, trigger.filter,

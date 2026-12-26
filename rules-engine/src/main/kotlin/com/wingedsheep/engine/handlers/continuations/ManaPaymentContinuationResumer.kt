@@ -87,7 +87,7 @@ class ManaPaymentContinuationResumer(
                 else PaymentStrategy.Explicit(response.selectedSources)
             return services.castSpellHandler.executeWithLockedManaCost(state.withPriority(player),
                 cast.copy(paymentStrategy = strategy), continuation.lockedCastCost, continuation.lockedAdditionalCosts,
-                continuation.assist?.let { assistPayment(services, it, cast.cardId) })
+                continuation.assist?.let { assistPayment(services, it, cast.cardId) }, continuation.selfGrantsAsTargeted)
         }
         val decision = services.manaSolver.sourcesForPicking(state, player, continuation.paymentContext)
             .filter { it.entityId !in continuation.excludedSources && it.tapPermanentsSubCost == null }
@@ -100,9 +100,10 @@ class ManaPaymentContinuationResumer(
         val current = floated.state.withPriority(player)
         val result = when (val action = continuation.action) {
             is CastSpell -> services.castSpellHandler.executeWithLockedManaCost(current, action, continuation.lockedCastCost,
-                continuation.lockedAdditionalCosts, continuation.assist?.let { assistPayment(services, it, action.cardId) })
+                continuation.lockedAdditionalCosts, continuation.assist?.let { assistPayment(services, it, action.cardId) }, continuation.selfGrantsAsTargeted)
             is ActivateAbility -> com.wingedsheep.engine.handlers.actions.ability.ActivateAbilityHandler.create(services).executeWithLockedCost(current, action,
-                continuation.lockedAbilityCost ?: return ExecutionResult.error(state, "Missing locked ability cost"), continuation.lockedAbilityX)
+                continuation.lockedAbilityCost ?: return ExecutionResult.error(state, "Missing locked ability cost"), continuation.lockedAbilityX,
+                continuation.selfGrantsAsTargeted)
             else -> return ExecutionResult.error(state, "Unsupported mana-payment action")
         }
         return result.copy(events = floated.events + result.events)

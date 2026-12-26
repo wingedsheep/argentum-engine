@@ -40,6 +40,8 @@ class AttachmentTriggerDetector(
         index: TriggerIndex,
         /** Permanents this batch took off the battlefield, by entity — see [lastKnownAttachments]. */
         battlefieldDepartures: Map<com.wingedsheep.sdk.model.EntityId, ZoneChangeEvent>,
+        /** The attachments' abilities as the event is judged — see [ConditionalSelfGrants.frozenBy]. */
+        asOfEvent: (List<TriggerIndex.IndexedEntity>) -> List<TriggerIndex.IndexedEntity>,
     ) {
         val relevantIds = getRelevantEntityIds(event)
         if (relevantIds.isEmpty()) return
@@ -47,7 +49,7 @@ class AttachmentTriggerDetector(
         val isZoneChange = event is ZoneChangeEvent
 
         for (entityId in relevantIds) {
-            val live = index.aurasByTarget[entityId].orEmpty()
+            val live = asOfEvent(index.aurasByTarget[entityId].orEmpty())
             // When the attached permanent left the battlefield, the live links may already be torn
             // down — see [lastKnownAttachments].
             val entries = live + lastKnownAttachments(state, event, entityId, index, live, battlefieldDepartures)
