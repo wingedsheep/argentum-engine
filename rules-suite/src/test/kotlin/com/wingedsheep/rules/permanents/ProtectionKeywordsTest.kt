@@ -283,6 +283,28 @@ class ProtectionKeywordsTest : RulesTest({
             listOf(bear, lasting).map { it.onBattlefield } shouldBe listOf(true, true)
             you.life shouldBe 20
         }
+        /** Its controller's enchantments have indestructible. */
+        val lord = creature(1, 1) { staticAbility { ability = GrantKeyword(Keyword.INDESTRUCTIBLE, GroupFilter(GameObjectFilter.Enchantment.youControl())) } }
+        rule("702.12b", "stays, when what made it indestructible is destroyed with the permanent it saves") {
+            // One lord comes before the enchanted creature on the battlefield, the other after it.
+            val early = you.controls(lord)
+            val hosts = listOf(you, opponent).map { it.controls(creature(2, 2)) }
+            val late = opponent.controls(lord)
+            val yours = you.resolves(aura { keywords(Keyword.UMBRA_ARMOR) }, hosts[0])
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            val theirs = opponent.resolves(aura { keywords(Keyword.UMBRA_ARMOR) }, hosts[1])
+            you.does(wrath(GameObjectFilter.Creature))
+            (hosts + yours + theirs).map { it.onBattlefield } shouldBe List(4) { true }
+            listOf(early, late).map { it.inGraveyard } shouldBe listOf(true, true)
+        }
+        rule("704.3", "stays, when what made it indestructible dies of the same damage") {
+            val lord = you.controls(lord)
+            val bear = you.controls(creature(2, 2))
+            val umbra = you.resolves(aura { keywords(Keyword.UMBRA_ARMOR) }, bear)
+            you.does(Effects.ForEachInGroup(GroupFilter(GameObjectFilter.Creature)) { Effects.DealDamage(2, it) })
+            listOf(lord, bear, umbra).map { it.onBattlefield } shouldBe listOf(false, true, true)
+            bear.damage shouldBe 0
+        }
         rule("702.89a", "saves another such Aura, and is the one destroyed this way") {
             val bear = you.controls(creature(2, 2))
             val white = you.resolves(aura("{W}") { keywords(Keyword.UMBRA_ARMOR) }, bear)

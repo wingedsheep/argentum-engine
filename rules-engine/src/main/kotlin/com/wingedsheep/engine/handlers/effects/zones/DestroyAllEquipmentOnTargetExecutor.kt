@@ -56,7 +56,8 @@ class DestroyAllEquipmentOnTargetExecutor(private val zones: ZoneTransitionServi
 
         for (equipmentId in equipmentIds) {
             if (!currentState.getBattlefield().contains(equipmentId)) continue
-            val result = destroyPermanent(zones, currentState, equipmentId, destroyedBy = context.effectControllerId ?: context.controllerId)
+            val result = destroyPermanent(zones, currentState, equipmentId,
+                destroyedBy = context.effectControllerId ?: context.controllerId, lookupState = state)
             if (result.outcome is Outcome.Done) {
                 currentState = result.state
                 allEvents.addAll(result.events)

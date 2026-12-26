@@ -91,7 +91,7 @@ class LethalDamageCheck(private val zones: ZoneTransitionService) : StateBasedAc
                 // `passStartState`: every destruction in this pass is simultaneous (CR 704.3).
                 val umbraAura = ZoneMovementUtils.findUmbraArmorAura(newState, entityId, passStartState)
                 if (umbraAura != null) {
-                    val umbraResult = ZoneMovementUtils.applyUmbraArmor(zones, newState, entityId, umbraAura)
+                    val umbraResult = ZoneMovementUtils.applyUmbraArmor(zones, newState, entityId, umbraAura, lookupState = passStartState)
                     newState = umbraResult.newState
                     events.addAll(umbraResult.events)
                     continue

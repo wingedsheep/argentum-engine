@@ -1252,7 +1252,7 @@ class MoveCollectionExecutor(
                 // the Aura still saves the creature.
                 val umbraAura = ZoneMovementUtils.findUmbraArmorAura(newState, cardId, state)
                 if (umbraAura != null) {
-                    val umbraResult = ZoneMovementUtils.applyUmbraArmor(zones, newState, cardId, umbraAura, !noRegenerate)
+                    val umbraResult = ZoneMovementUtils.applyUmbraArmor(zones, newState, cardId, umbraAura, !noRegenerate, state)
                     // An Aura of this batch spent here was destroyed this way too, whichever of the
                     // two the loop reaches first. Compared by what left, not by [umbraAura]: that
                     // Aura may itself be saved by the umbra armor of another one.
