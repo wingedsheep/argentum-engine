@@ -13,6 +13,15 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.dsl.DynamicAmounts
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Triggers
+import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.scripting.CantAttackYou
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
+import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
@@ -60,6 +69,23 @@ class TaxedWalkerAttackAiTest : ScenarioTestBase() {
         return game.advanceToPriority(1, Step.PRECOMBAT_MAIN)
     }
 
+    private val activePlayersCreatures = GroupFilter(GameObjectFilter.Creature.controlledByActivePlayer())
+
+    /** An artifact with Jace, Multiverse Architect's {2} tax, granting [shield] when it goes unpaid. */
+    private fun attackTaxer(name: String, shield: CantAttackYou) = card(name) {
+        manaCost = "{3}"
+        typeLine = "Artifact"
+        triggeredAbility {
+            trigger = Triggers.anOpponent.beginningOf(Step.BEGIN_COMBAT)
+            effect = Effects.MayPay(
+                cost = Effects.PayDynamicMana(DynamicAmounts.fixed(2), Player.ActivePlayer),
+                then = Effects.Nothing,
+                otherwise = Effects.GrantStaticAbility(shield, EffectTarget.Controller),
+                decisionMaker = EffectTarget.PlayerRef(Player.ActivePlayer),
+            )
+        }
+    }
+
     private fun TestGame.valueOf(name: String): Double {
         val id = findPermanent(name)!!
         return BoardPresence.permanentValue(
@@ -93,13 +119,27 @@ class TaxedWalkerAttackAiTest : ScenarioTestBase() {
             game.doomed(garruk) shouldBe true
         }
 
-        test("a tax on attacking the player leaves the planeswalker as exposed as before") {
-            board(1, listOf(garruk), ours = listOf("Champions of Minas Tirith")).let { game ->
-                val intents = IntentCatalog.of(cardRegistry)
-                PlaneswalkerThreat.attackTax(
-                    game.state, game.state.projectedState, game.findPermanent(garruk)!!, game.player1Id, intents,
-                ) shouldBe 0
+        test("a tax the opponent can just afford deters them without making Jace safe") {
+            val (broke, exact, stretched) = listOf(1, 2, 4).map { board(it, listOf(architect)) }
+            broke.valueOf(architect) shouldBeGreaterThan exact.valueOf(architect)
+            exact.valueOf(architect) shouldBeGreaterThan stretched.valueOf(architect)
+        }
+
+        test("a tax on attacking the player protects their planeswalkers only when it says so") {
+            // Same trigger and price as Jace's, with no "if", so only what it shields differs.
+            cardRegistry.register(attackTaxer("Player Taxer", CantAttackYou(activePlayersCreatures)))
+            cardRegistry.register(
+                attackTaxer("Player and Walker Taxer", CantAttackYou(activePlayersCreatures, coversPlaneswalkers = true))
+            )
+            fun taxOnGarruk(taxer: String): Int {
+                val game = board(1, listOf(garruk), ours = listOf(taxer))
+                return PlaneswalkerThreat.attackTax(
+                    game.state, game.state.projectedState, game.findPermanent(garruk)!!, game.player1Id,
+                    IntentCatalog.of(cardRegistry),
+                )
             }
+            taxOnGarruk("Player Taxer") shouldBe 0
+            taxOnGarruk("Player and Walker Taxer") shouldBe 2
         }
 
         test("uses Jace before casting a blocker when the opponent can't pay to attack him") {

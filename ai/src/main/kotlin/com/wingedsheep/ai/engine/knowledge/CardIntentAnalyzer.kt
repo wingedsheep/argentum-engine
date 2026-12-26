@@ -4343,6 +4343,10 @@ object CardIntentAnalyzer {
             }
     }
 
+    /** Whether [trigger] is such a tax. */
+    internal fun taxesAttacksOnUs(trigger: TriggeredAbility): Boolean =
+        (trigger.effect as? GatedEffect)?.let { taxesAttacksOnUs(it) } == true
+
     /** Upkeep choices that unlock attackers, payments to avert a forced attack, and payments to be allowed to attack us. */
     private fun paymentChoiceIntent(effect: GatedEffect): IntentTag? {
         if (effect.gate !is Gate.MayPay) return null
@@ -7644,7 +7648,7 @@ object CardIntentAnalyzer {
             // Every attack on us paid for or called off while this stands (Champions of Minas Tirith): the
             // noncreature rung for protection is 1.0 over a permanent nothing reads, less the share of
             // attacks that get bought — the discount LimitedCardRater gives the same tax.
-            val attackTax = scripts.any { it.triggeredAbilities.any { trigger -> (trigger.effect as? GatedEffect)?.let(::taxesAttacksOnUs) == true } }
+            val attackTax = scripts.any { it.triggeredAbilities.any(::taxesAttacksOnUs) }
             val ability = when {
                 repeatableRemoval || lossShield -> 1.5
                 shieldsItself || repeatableDraw || growsEntrants -> 1.0
