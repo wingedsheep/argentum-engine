@@ -7,6 +7,7 @@ import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.legalactions.TargetInfo
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.model.GameRng
 
@@ -102,11 +103,17 @@ object XCostSelection {
             }
         } else narrowedCandidates(state, action).take(MAX_X_CANDIDATES).toList()
 
-    /** Whether [action] casts a spell whose X is announced for a cost other than its mana ("discard X cards"). */
+    /**
+     * Whether [action] casts a spell whose X is announced for a cost other than its mana ("discard X
+     * cards"). The offer's own mana cost says so, not the card's: the {X} may be in a kicker, a
+     * madness cost or another face (Scavenger Regent's Exude Toxin).
+     */
     private fun xIsNotMana(state: GameState, action: LegalAction): Boolean {
         val cast = action.action as? CastSpell ?: return false
         if (action.additionalCostInfo?.countIsX == true) return true
-        return state.getEntity(cast.cardId)?.get<CardComponent>()?.manaCost?.hasX == false
+        val manaCost = action.manaCostString?.let(ManaCost::parse)
+            ?: state.getEntity(cast.cardId)?.get<CardComponent>()?.manaCost
+        return manaCost?.hasX == false
     }
 
     /**
