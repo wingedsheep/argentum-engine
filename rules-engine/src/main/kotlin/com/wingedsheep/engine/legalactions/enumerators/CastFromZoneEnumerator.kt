@@ -9,6 +9,8 @@ import com.wingedsheep.engine.state.LifePaymentPurpose
 
 import com.wingedsheep.engine.state.components.battlefield.controlledActiveStaticAbilities
 import com.wingedsheep.engine.handlers.actions.spell.chosenKickersLabel
+import com.wingedsheep.engine.handlers.actions.spell.DistinctColorX
+import com.wingedsheep.sdk.scripting.XManaPayment
 import com.wingedsheep.engine.handlers.actions.spell.MAX_OPTIONAL_COST_REPEATS
 import com.wingedsheep.engine.handlers.actions.spell.hasSplitManaCost
 import com.wingedsheep.engine.handlers.actions.spell.splitManaLabel
@@ -3590,13 +3592,15 @@ class CastFromZoneEnumerator(
                     // ride the kicked variant exactly as they do on a hand cast.
                     val kickedHasXCost = kickedCost.hasX
                     val kickedMaxAffordableX: Int? = if (!kickedHasXCost) null
-                    else if (harmonizeCreatures != null) context.costUtils.maxAffordableXWithHarmonize(
+                    else if (kickers.any { it.xPayment == XManaPayment.DISTINCT_COLORS }) {
+                        DistinctColorX.maximum(kickedCost, kickedPricing.xCredit) { context.canPayForSpell(state, it, kickedSpellContext) }
+                    } else if (harmonizeCreatures != null) context.costUtils.maxAffordableXWithHarmonize(
                         state, playerId, kickedCost, harmonizeCreatures, context.availableManaSources, kickedSpellContext,
                     ) else {
                         val availableSources = context.manaSolver.getAvailableManaCount(state, playerId, precomputedSources = context.availableManaSources, spellContext = kickedSpellContext)
                         context.costCalculator.maxAffordableX(
                             state, cardDef, playerId, cardId,
-                            payable = availableSources - context.manaSolver.leastManaOwed(state, playerId, kickedCost), xCount = kickedCost.xCount,
+                            payable = availableSources + kickedPricing.xCredit - context.manaSolver.leastManaOwed(state, playerId, kickedCost), xCount = kickedCost.xCount,
                             fromZone = sourceZone?.let { zone -> Zone.entries.firstOrNull { it.name == zone } },
                         )
                     }

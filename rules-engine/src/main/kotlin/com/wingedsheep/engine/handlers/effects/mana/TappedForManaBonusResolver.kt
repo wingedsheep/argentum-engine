@@ -214,6 +214,7 @@ class TappedForManaBonusResolver(
         EffectContext(
             sourceId = auraId,
             controllerId = controllerId,
+            effectControllerId = state.projectedState.getController(auraId) ?: auraId.takeIf { it in state.turnOrder },
             targets = emptyList(),
             xValue = null,
         )

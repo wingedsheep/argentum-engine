@@ -478,7 +478,7 @@ object Hand {
         tableWide(
             "each player shuffles the cards from their hand into their library, then draws that many cards",
             "the wheel",
-            Patterns.Hand.wheelEffect(Player.Each),
+            Patterns.Hand.wheelEffect(Player.ActivePlayerFirst),
         ),
     )
 }

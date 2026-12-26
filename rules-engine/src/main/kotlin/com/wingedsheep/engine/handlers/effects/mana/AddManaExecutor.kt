@@ -32,29 +32,31 @@ class AddManaExecutor(
             return EffectResult.success(state)
         }
 
+        val color = state.projectedState.coloredManaReplacement(context.effectControllerId ?: context.controllerId)
+            ?: effect.color
         var newState = state.updateEntity(context.controllerId) { container ->
             val manaPool = container.get<ManaPoolComponent>() ?: ManaPoolComponent()
             val updatedPool = when {
                 effect.restriction != null ->
-                    manaPool.addRestricted(effect.color, amount, ChosenTypeManaRestriction.bind(effect.restriction, state, context.sourceId)!!, effect.riders, expiry = effect.expiry)
+                    manaPool.addRestricted(color, amount, ChosenTypeManaRestriction.bind(effect.restriction, state, context.sourceId)!!, effect.riders, expiry = effect.expiry)
                 effect.riders.isNotEmpty() ->
                     // Rider-carrying mana (Pyromancer's Goggles): stored as an AnySpend restricted
                     // entry so the rider set survives in the pool while the mana itself stays
                     // spendable on anything. Mirrors AddManaOfChoiceExecutor.
-                    manaPool.addRestricted(effect.color, amount, ManaRestriction.AnySpend, effect.riders, expiry = effect.expiry)
+                    manaPool.addRestricted(color, amount, ManaRestriction.AnySpend, effect.riders, expiry = effect.expiry)
                 effect.expiry != ManaExpiry.END_OF_TURN ->
                     // Combat-duration (firebending) mana: spendable anywhere, but tagged so the
                     // pool discards it when combat ends. Stored as an AnySpend restricted entry
                     // so it flows through the normal spend logic (canPay / pay / solver).
-                    manaPool.addRestricted(effect.color, amount, ManaRestriction.AnySpend, expiry = effect.expiry)
+                    manaPool.addRestricted(color, amount, ManaRestriction.AnySpend, expiry = effect.expiry)
                 else ->
-                    manaPool.add(effect.color, amount)
+                    manaPool.add(color, amount)
             }
             container.with(updatedPool)
         }
 
         newState = if (effect.restriction == null && effect.riders.isEmpty() && effect.expiry == ManaExpiry.END_OF_TURN) {
-            ManaProvenanceTracker.tagAddedMana(newState, context.controllerId, context.sourceId, amount, effect.color, context)
+            ManaProvenanceTracker.tagAddedMana(newState, context.controllerId, context.sourceId, amount, color, context)
         } else {
             ManaProvenanceTracker.tagAddedRestrictedMana(newState, context.controllerId, context.sourceId, amount, context)
         }

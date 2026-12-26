@@ -718,6 +718,7 @@ internal class ActivationValidator(
                 // need the chosen X to validate — mirror the spell path.
                 xValue = effectiveXValue,
                 targetingSourceType = TargetingSourceType.ACTIVATED_ABILITY,
+                announcement = true,
                 groupCounts = action.targetGroupCounts.takeIf { controllerTargetReqs.size == effectiveTargetReqs.size }
             )
         } else if (controllerTargetReqs.isNotEmpty() && action.targets.isEmpty()) {

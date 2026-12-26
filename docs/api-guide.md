@@ -210,7 +210,7 @@ Patterns.Library.mill(3)          // Gather → Move(graveyard)
 Patterns.Library.searchLibrary(filter = GameObjectFilter.BasicLand)
 
 Patterns.Library.lookAtTopAndKeep(count = 7, keepCount = 2)   // Ancestral Memories
-Patterns.Hand.wheelEffect(Player.Each)                     // Winds of Change
+Patterns.Hand.wheelEffect(Player.ActivePlayerFirst)                     // Winds of Change
 Patterns.Library.revealUntilNonlandDealDamage(target)         // Erratic Explosion
 ```
 

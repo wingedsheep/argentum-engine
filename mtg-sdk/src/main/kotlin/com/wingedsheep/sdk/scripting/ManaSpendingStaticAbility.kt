@@ -56,3 +56,18 @@ data class SpendManaAsColor(
         return if (newFrom == fromColor && newTo == toColor) this else copy(fromColor = newFrom, toColor = newTo)
     }
 }
+
+/**
+ * Spells and abilities you control add [color] mana in place of colored mana, even for
+ * another recipient. [ReplaceLandManaColor] matches a permanent tapped for mana, while
+ * [SpendManaAsColor] changes only payment permissions after mana has been produced.
+ */
+@Serializable
+@SerialName("ReplaceColoredMana")
+data class ReplaceColoredMana(val color: Color) : ProjectedStaticAbility {
+    override val description: String =
+        "Spells and abilities you control that would add colored mana instead add that much ${color.name.lowercase()} mana."
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility =
+        copy(color = replacer.replaceColor(color))
+}

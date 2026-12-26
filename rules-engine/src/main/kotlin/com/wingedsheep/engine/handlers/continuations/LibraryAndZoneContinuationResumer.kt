@@ -1437,6 +1437,9 @@ class LibraryAndZoneContinuationResumer(
         // can't always recover it (two optional groups with overlapping filters).
         val groupCounts = response.selectedTargets.keys.maxOrNull()
             ?.let { last -> (0..last).map { response.selectedTargets[it]?.size ?: 0 } }
+        // Refused, not failed: the caster is still choosing and can pick again.
+        castSpellHandler.requiredTargetError(state, continuation.cast(chosenTargets, groupCounts))
+            ?.let { return ExecutionResult.error(state, it) }
         return castFromCollectionWithTargets(state, continuation, chosenTargets, groupCounts, checkForMore)
     }
 

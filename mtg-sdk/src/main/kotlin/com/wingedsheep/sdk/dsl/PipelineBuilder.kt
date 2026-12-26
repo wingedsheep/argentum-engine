@@ -904,7 +904,8 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         name: String? = null,
         purpose: CategoryPickPurpose = CategoryPickPurpose.KEEP,
         distinctPicks: Boolean = false,
-        optional: Boolean = false
+        optional: Boolean = false,
+        chooser: Player? = null
     ): CollectionSlot {
         val slot = CollectionSlot(slotKey(if (purpose == CategoryPickPurpose.KEEP) "kept" else "picked", nextIndex(), name))
         steps += ChooseOnePerCategoryEffect(
@@ -913,7 +914,8 @@ class PipelineBuilder private constructor(private val shared: Shared) {
             storeAs = slot.key,
             purpose = purpose,
             distinctPicks = distinctPicks,
-            optional = optional
+            optional = optional,
+            chooser = chooser
         )
         return slot
     }

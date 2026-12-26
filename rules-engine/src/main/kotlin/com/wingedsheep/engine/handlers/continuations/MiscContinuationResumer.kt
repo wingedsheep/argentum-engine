@@ -469,7 +469,7 @@ class MiscContinuationResumer(
      * answers whether to keep going (Fiery Gambit).
      *
      * "Stop" ends the run and publishes the tally the frame has been carrying; "continue" hands the
-     * tally back to [FlipCoinsUntilLossExecutor.flipOnce], which flips exactly one more coin and
+     * tally back to [FlipCoinsUntilLossExecutor.advance], which flips exactly one more coin and
      * either finishes or pauses again.
      *
      * The tally is published with [exposeCollectionsToNextFrame], not with the resumer's own return
@@ -496,9 +496,12 @@ class MiscContinuationResumer(
             return checkForMore(published, emptyList())
         }
 
-        val result = com.wingedsheep.engine.handlers.effects.composite.FlipCoinsUntilLossExecutor.flipOnce(
+        val result = com.wingedsheep.engine.handlers.effects.composite.FlipCoinsUntilLossExecutor.advance(
             state = state,
-            effect = com.wingedsheep.sdk.scripting.effects.FlipCoinsUntilLossEffect(continuation.storeWinsAs),
+            effect = FlipCoinsUntilLossEffect(
+                continuation.storeWinsAs,
+                maxFlips = continuation.maxFlips?.let { com.wingedsheep.sdk.scripting.values.DynamicAmount.Fixed(it) }
+            ),
             context = com.wingedsheep.engine.handlers.effects.composite.FlipCoinsUntilLossExecutor
                 .contextFor(continuation.flipperId, continuation.sourceId),
             winsSoFar = continuation.winsSoFar,
@@ -582,11 +585,11 @@ class MiscContinuationResumer(
 
             is FlipCoinsUntilLossEffect -> {
                 val result = com.wingedsheep.engine.handlers.effects.composite.FlipCoinsUntilLossExecutor
-                    .afterFlip(
+                    .advance(
                         state = settled.state,
                         effect = effect,
                         context = context,
-                        won = settled.results.firstOrNull() == true,
+                        settledFlip = settled.results.firstOrNull() == true,
                         winsSoFar = continuation.winsSoFar,
                         cardRegistry = services.cardRegistry,
                         decisionHandler = decisionHandler,

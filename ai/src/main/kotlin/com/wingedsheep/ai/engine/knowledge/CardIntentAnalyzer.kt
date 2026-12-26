@@ -1264,7 +1264,12 @@ object CardIntentAnalyzer {
                     ?: hostTaxSuffer(leaf)?.let { readingLeaves(it, requirements) } ?: listOf(leaf)
                 is ChooseActionEffect -> punisherChoiceLeaves(leaf, requirements) ?: listOf(leaf)
                 is AnyPlayerMayPayEffect -> unlessManaPaid(leaf)?.let { readingLeaves(it, requirements) }
-                    ?: opponentOfferLeaves(leaf, requirements) ?: listOf(leaf)
+                    ?: opponentOfferLeaves(leaf, requirements)
+                    // Ice Cave offers every player except the caster the same counter.
+                    ?: leaf.consequence?.takeIf {
+                        leaf.manaCostOfSpell == EffectTarget.TriggeringEntity && leaf.except == Player.TriggeringPlayer &&
+                            it is CounterEffect && it.targetSource == CounterTargetSource.TriggeringEntity
+                    }?.let { listOf(it) } ?: listOf(leaf)
                 // "Tap target creature unless its controller pays 2 life" (Vectis Dominator),
                 // "counter target black spell unless its controller pays {B} or {3}" (Thrull Wizard):
                 // a tax the target's controller pays to buy the target out. Like an opponent's mana
@@ -3074,11 +3079,12 @@ object CardIntentAnalyzer {
      * Internal so the reading audit can skip such a pipeline the way it skips a scry leaf, and
      * [TargetPolarityAnalyzer] can read its player slot as usable on either side.
      */
-    internal fun reordersTargetLibraryTop(leaves: List<Effect>): Boolean {
+    internal fun reordersTargetLibraryTop(leaves: List<Effect>, reciprocal: Boolean = false): Boolean {
         val targeted = setOf(Player.TargetPlayer, Player.TargetOpponent)
         val gathers = leaves.filterIsInstance<GatherCardsEffect>().filter {
             val top = it.source as? CardSource.TopOfLibrary
-            top != null && (top.player in targeted || top.player is Player.BoundVariable ||
+            top != null && ((reciprocal && top.player == Player.ControllerOfSource) ||
+                top.player in targeted || top.player is Player.BoundVariable ||
                 top.player is Player.ContextPlayer) && !top.isMill && !top.isScry && !top.isSurveil
         }
         // The random split leaves a second collection. We still decide the order of
@@ -4758,6 +4764,7 @@ object CardIntentAnalyzer {
         is CounterEffect ->
             if (effect.targetSource == CounterTargetSource.TargetingSource) setOf(IntentTag.PROTECTION)
             else setOf(IntentTag.COUNTERSPELL)
+        is BecomeCreatureTypeEffect -> setOf(IntentTag.TRIBAL_ENABLER)
         is CounterAllOnStackEffect -> setOf(IntentTag.COUNTERSPELL)
         // Outright exile answers the spell (Mindbreak Trap, Brazen Bluff). Temporary exile on
         // a flash body must leave it available as a blocker even with an empty stack.

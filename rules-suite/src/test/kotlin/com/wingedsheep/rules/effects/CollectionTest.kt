@@ -399,6 +399,57 @@ class CollectionTest : RulesTest({
             you.does(Effects.SacrificeAll(Filter.Creature))
             (bear.inGraveyard to rooted.onBattlefield) shouldBe (true to true)
         }
+        fact("one chosen opponent picks across categories in another player's pool") {
+            val first = you.controls(creature(1, 1))
+            val second = you.controls(creature(2, 2))
+            val relic = you.controls(artifact())
+            you.does(Effects.Pipeline {
+                val cards = gather(Zone.BATTLEFIELD)
+                val chosen = chooseOnePerCategory(
+                    cards, listOf(Filter.Creature, Filter.Artifact),
+                    distinctPicks = true, chooser = Player.AnOpponent
+                )
+                toHand(chosen)
+            })
+            pending<SelectCardsDecision>().playerId shouldBe opponent.id
+            choose(first)
+            listOf(first, second, relic).map { it.zone } shouldBe listOf(Zone.HAND, Zone.BATTLEFIELD, Zone.HAND)
+        }
+
+        fact("a forced sacrifice remembers power when the player controls a borrowed creature") {
+            val borrowed = opponent.controls(creature(4, 4))
+            you.does(borrowed) { Effects.GainControl(it) }
+            val altar = you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Sacrifice(Filter.Creature)
+                    effect = Effects.GainLife(DynamicAmounts.sacrificedPower())
+                }
+            })
+            val before = you.life
+            you.activates(altar)
+            resolve()
+            borrowed.zone shouldBe Zone.GRAVEYARD
+            you.life shouldBe before + 4
+        }
+
+        fact("color matching sees the sacrificed creature as it last existed") {
+            val victim = you.controls(creature(1, 1, cost = "{G}"))
+            val red = you.controls(creature(1, 1, cost = "{R}"))
+            val green = you.controls(creature(1, 1, cost = "{G}"))
+            you.does(victim) { Effects.ChangeColor(it, setOf(Color.RED)) }
+            val spell = instant(text = {
+                additionalCost(Costs.additional.SacrificePermanent(Filter.Creature))
+            }) {
+                effect = Effects.Pipeline {
+                    val pool = gather(Zone.BATTLEFIELD)
+                    toHand(filter(pool, Filter.Creature.sharingColorWith(EffectTarget.SacrificedAsCost())))
+                }
+            }
+            you.resolves(spell, with = { copy(additionalCostPayment = costs(sacrificing = listOf(victim))) })
+            red.zone shouldBe Zone.HAND
+            green.zone shouldBe Zone.BATTLEFIELD
+        }
+
         fact("one for each player, without asking a player who has just one") {
             val (mine, theirs) = you.controls(creature(1, 1)) to opponent.controls(creature(1, 1))
             val extra = opponent.controls(creature(2, 2))

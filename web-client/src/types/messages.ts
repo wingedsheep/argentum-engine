@@ -1080,6 +1080,8 @@ export type PendingDecision =
  * Includes valid targets so the client knows which entities can be selected.
  */
 export interface LegalActionTargetInfo {
+  /** Include one across all filled slots carrying this requirement. */
+  readonly requiredTargets?: readonly EntityId[] | null
   /** Server-approved pools whose members may be selected together. */
   selectionGroups?: readonly (readonly EntityId[])[] | null
   exclusiveGroups?: readonly (readonly EntityId[])[] | null

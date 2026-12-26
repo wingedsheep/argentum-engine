@@ -29,6 +29,8 @@ export interface ChooseTargetsWalkState {
   readonly pilePickerOpen: boolean
   /** Set once the final requirement is confirmed: the payload to submit, keyed by requirement. */
   readonly submission: Readonly<Record<number, readonly EntityId[]>> | null
+  /** How often the server refused a submission. Keys the collectors, so a refused one starts over. */
+  readonly refusals: number
 }
 
 export const initialChooseTargetsWalk: ChooseTargetsWalkState = {
@@ -37,6 +39,7 @@ export const initialChooseTargetsWalk: ChooseTargetsWalkState = {
   pending: [],
   pilePickerOpen: false,
   submission: null,
+  refusals: 0,
 }
 
 export type ChooseTargetsWalkEvent =
@@ -44,6 +47,8 @@ export type ChooseTargetsWalkEvent =
   | { readonly type: 'confirm'; readonly targets: readonly EntityId[]; readonly totalRequirements: number }
   /** Revise the previous requirement. */
   | { readonly type: 'back' }
+  /** The server refused the submitted targets as a whole ("choose at least one Flagbearer if able"). */
+  | { readonly type: 'refused' }
   /** Mixed requirement: open the pile picker, carrying the picks made on the board. */
   | { readonly type: 'openPile'; readonly carried: readonly EntityId[] }
   /** Mixed requirement: hand control back to the board banner, carrying the picks made in the pile. */
@@ -58,6 +63,7 @@ export function chooseTargetsWalkReducer(
       const collected = { ...state.collected, [state.requirementIndex]: event.targets }
       if (state.requirementIndex + 1 < event.totalRequirements) {
         return {
+          ...state,
           requirementIndex: state.requirementIndex + 1,
           collected,
           pending: [],
@@ -75,6 +81,7 @@ export function chooseTargetsWalkReducer(
       const collected = { ...state.collected }
       delete collected[prevIndex]
       return {
+        ...state,
         requirementIndex: prevIndex,
         collected,
         // Restore the previous requirement's confirmed picks so they can be revised. The current
@@ -84,6 +91,8 @@ export function chooseTargetsWalkReducer(
         submission: null,
       }
     }
+    case 'refused':
+      return state.submission ? { ...initialChooseTargetsWalk, refusals: state.refusals + 1 } : state
     case 'openPile':
       return { ...state, pending: event.carried, pilePickerOpen: true }
     case 'closePile':

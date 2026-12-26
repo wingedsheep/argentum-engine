@@ -194,13 +194,12 @@ class ManaAbilityResolutionPipeline(
 
                 // Resolve the color: if the ability specifies null, read the aura's chosen color.
                 // If no color is chosen (e.g., somehow on battlefield without a choice), skip.
-                val manaColor = additionalMana.color
-                    ?: container.chosenColor()
-                    ?: continue
+                val printedColor = additionalMana.color ?: container.chosenColor() ?: continue
 
                 // Triggered mana ability — apply AdditionalSourceTriggers doublers
                 // (e.g., Twinflame Travelers) so the bonus fires N+1 times.
-                val auraController = container.get<ControllerComponent>()?.playerId ?: landController
+                val auraController = currentState.projectedState.getController(entityId) ?: landController
+                val manaColor = currentState.projectedState.coloredManaReplacement(auraController) ?: printedColor
                 val extraFirings = countAdditionalSourceTriggerDoublers(currentState, entityId, auraController)
                 val firings = 1 + extraFirings
                 // The aura is the source of this mana (CR 106.3), so a snow aura's bonus is snow
@@ -324,7 +323,8 @@ class ManaAbilityResolutionPipeline(
 
                 // A fixed or gated bonus has no choice. A mirror chooses separately for each firing.
                 val colorlessOnly = onSourceTap.whenProducing == TappedForManaType.COLORLESS
-                val bonusColor = onSourceTap.color ?: chosenColor ?: if (colorlessOnly) null else producedColor
+                val original = onSourceTap.color ?: chosenColor ?: if (colorlessOnly) null else producedColor
+                val bonusColor = original?.let { currentState.projectedState.coloredManaReplacement(staticController) ?: it }
                 val bonusColorless = bonusColor == null && producedColorless
                 val copyColorless = producedColorless && onSourceTap.whenProducing == TappedForManaType.ANY
                 val mirrorChoice = onSourceTap.color == null && chosenColor == null && !colorlessOnly &&

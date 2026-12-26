@@ -30,6 +30,52 @@ class UnlessPaidTest : RulesTest({
      */
     class Price(val name: String, val cost: PayCost, val decline: Game.() -> Unit = { choose() }, val ready: Seat.() -> Obj, val pays: Game.(Obj) -> Unit = { choose(it) }, val gone: Game.(Obj) -> Boolean)
 
+    section("Paying a spell's mana cost") {
+        val offer = enchantment {
+            triggeredAbility {
+                trigger = Triggers.anyPlayer.casts()
+                effect = Effects.AnyPlayerMayPayManaCostOf(
+                    spell = EffectTarget.TriggeringEntity,
+                    except = Player.TriggeringPlayer,
+                    consequence = Effects.CounterTriggeringSpell()
+                )
+            }
+        }
+        fact("each noncaster gets an offer in turn order, including the ability controller", players = 3) {
+            you.controls(offer)
+            you.addMana("{2}{R}")
+            opponent.addMana("{2}{R}")
+            thirdPlayer.addMana("{2}{R}")
+            opponent.resolves(instant("{X}{R}") { effect = Effects.GainLife(3) }, x = 2)
+            pending<YesNoDecision>().playerId shouldBe you.id
+            pending<YesNoDecision>().prompt.startsWith("Pay {2}{R} to counter ") shouldBe true
+            no()
+            pending<YesNoDecision>().playerId shouldBe thirdPlayer.id
+            yes()
+            resolve()
+            opponent.life shouldBe 20
+            opponent.floatingMana shouldBe 3
+            thirdPlayer.floatingMana shouldBe 0
+        }
+        fact("the wrong color cannot pay even when the mana value matches") {
+            you.controls(offer)
+            opponent.addMana("{U}")
+            you.addMana("{R}")
+            you.resolves(instant("{R}") { effect = Effects.GainLife(3) })
+            decision shouldBe null
+            you.life shouldBe 23
+        }
+        fact("a printed zero can be paid and the first acceptance ends the offers", players = 3) {
+            you.controls(offer)
+            you.does(Effects.GainLife(3))
+            pending<YesNoDecision>().playerId shouldBe opponent.id
+            yes()
+            decision shouldBe null
+            resolve()
+            you.life shouldBe 20
+        }
+    }
+
     section("Mana choices") {
         fact("unless any player pays X uses the announced amount for every payer") {
             val spell = sorcery("{X}") {

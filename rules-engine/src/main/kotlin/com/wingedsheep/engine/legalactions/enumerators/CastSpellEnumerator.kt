@@ -7,6 +7,8 @@ import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.actions.spell.MAX_OPTIONAL_COST_REPEATS
 import com.wingedsheep.engine.handlers.actions.spell.chosenKickersLabel
+import com.wingedsheep.engine.handlers.actions.spell.DistinctColorX
+import com.wingedsheep.sdk.scripting.XManaPayment
 import com.wingedsheep.engine.handlers.actions.spell.hasSplitManaCost
 import com.wingedsheep.engine.handlers.actions.spell.optionalCostDeclarations
 import com.wingedsheep.engine.handlers.actions.spell.optionalCostsAdditionalPaid
@@ -2852,15 +2854,18 @@ class CastSpellEnumerator(
                     // through CastSpell.xValue → SpellOnStackComponent.xValue → the ETB event's
                     // xValue, which "create X tokens" reads via DynamicAmount.XValue.
                     val kickedHasXCost = kickedCost.hasX
-                    val kickedMaxAffordableX: Int? = if (kickedHasXCost) {
+                    val kickedMaxAffordableX: Int? = if (!kickedHasXCost) null
+                    else if (kickers.any { it.xPayment == XManaPayment.DISTINCT_COLORS }) {
+                        DistinctColorX.maximum(kickedCost, kickedPricing.xCredit) { context.canPayForSpell(state, it, kickedSpellContext) }
+                    } else {
                         val availableSources = context.manaSolver.getAvailableManaCount(state, playerId, precomputedSources = context.availableManaSources, spellContext = kickedSpellContext)
                         // The kicker adds to the cost, never to the mana value: only a printed {X}
                         // moves a mana-value modifier (CR 202.3e).
                         context.costCalculator.maxAffordableX(
                             state, cardDef, playerId, cardId,
-                            payable = availableSources - context.manaSolver.leastManaOwed(state, playerId, kickedCost), xCount = kickedCost.xCount,
+                            payable = availableSources + kickedPricing.xCredit - context.manaSolver.leastManaOwed(state, playerId, kickedCost), xCount = kickedCost.xCount,
                         )
-                    } else null
+                    }
                     // "Kicker {X}. X can't be 0" (Thieving Skydiver): the kicked cast floors X, so a
                     // variant whose ceiling is below the floor can't be cast.
                     val kickedMinX = if (kickedHasXCost) kickers.maxOf { it.minimumXValue } else 0
@@ -3006,6 +3011,8 @@ class CastSpellEnumerator(
                                 spellContext = kickedSpellContext,
                                 cachedSources = context.availableManaSources,
                                 priceModeByTargets = kickerModalEffect.chooseCount == 1,
+                                declaredCostSlot = declaredSlot,
+                                declaredManaCost = kickedManaCost,
                             )
                         }
                         // The declaration is what moves the mode count, so evaluate it with *this* slot
@@ -3681,6 +3688,9 @@ class CastSpellEnumerator(
         // targets. A choose-N mode is only part of one: [baseEffectiveCost] is already the cheapest
         // reachable combination, and the combination's targets are priced at cast time.
         priceModeByTargets: Boolean = true,
+        // The optional cost [baseEffectiveCost] includes: reductions reach its mana too.
+        declaredCostSlot: ChoiceSlot? = null,
+        declaredManaCost: ManaCost? = null,
     ): ModeEnumeration {
         val state = context.state
 
@@ -3689,11 +3699,14 @@ class CastSpellEnumerator(
         // [baseEffectiveCost] was priced at the spell's cheapest mode, and target counts only move
         // the generic, so this mode owes the generic difference on top — per target count, too.
         val cardDef = state.getEntity(cardId)?.get<CardComponent>()?.name?.let { context.cardRegistry.getCard(it) }
-        val modePricing = cardDef?.takeIf { priceModeByTargets && context.costCalculator.pricedByTargets(state, it, playerId) }?.let {
-            context.costCalculator.priceByTargets(state, it, playerId, cardId, requirements = mode.targetRequirements)
+        val calculator = context.costCalculator.withDeclaredMana(declaredManaCost)
+        val modePricing = cardDef?.takeIf { priceModeByTargets && calculator.pricedByTargets(state, it, playerId) }?.let {
+            calculator.priceByTargets(state, it, playerId, cardId, requirements = mode.targetRequirements,
+                declaredCostSlot = declaredCostSlot)
         }
         val cheapestMode = if (modePricing != null) {
-            context.costCalculator.calculateMinPossibleCost(state, cardDef, playerId, cardId).cmc
+            calculator.priceByTargets(state, cardDef, playerId, cardId, withTable = false,
+                declaredCostSlot = declaredCostSlot).min.cmc
         } else null
         fun overCheapest(cost: ManaCost) =
             context.costCalculator.increaseGenericCost(baseEffectiveCost, cost.cmc - (cheapestMode ?: cost.cmc))
@@ -3748,7 +3761,8 @@ class CastSpellEnumerator(
 
         val modeTargetReqs = mode.targetRequirements
         val modeTargetInfos = if (modeTargetReqs.isNotEmpty()) {
-            context.targetUtils.buildSpellTargetInfos(state, playerId, modeTargetReqs, cardId)
+            context.targetUtils.buildSpellTargetInfos(state, playerId, modeTargetReqs, cardId,
+                wholeAnnouncement = priceModeByTargets)
         } else {
             emptyList()
         }
@@ -4052,15 +4066,16 @@ private class AltFlashOnly(val cardId: EntityId, val fromIndex: Int, val flashTy
 internal class KickedCastPricing(
     val cost: ManaCost,
     val costByTargetCount: Map<Int, String>?,
+    /** Generic reductions left to cover X after paying the fixed part of the cost. */
+    val xCredit: Int,
     /** The kicked spell's target requirements — its kicker targets when it has them, plus an Aura target. */
     val targetRequirements: List<com.wingedsheep.sdk.scripting.targets.TargetRequirement>,
 )
 
 /**
  * Price a cast that declares [declaredSlot] (kicker, bargain, offspring, …) against the kicked
- * spell's own target requirements: the base is priced for this declaration (a "costs {2} less if
- * it's bargained" reduction applies only here), then [kickedManaCost] and any elected optional
- * payments land on each target count's price. Shared by the hand and other-zone kicker offers.
+ * spell's own target requirements. Include [kickedManaCost] before applying reductions to the
+ * total cost. Shared by the hand and other-zone kicker offers.
  */
 internal fun priceKickedCast(
     context: EnumerationContext,
@@ -4077,18 +4092,17 @@ internal fun priceKickedCast(
     val script = cardDef.script
     val targetReqs = script.kickerTargetRequirements.ifEmpty { script.targetRequirements } +
         listOfNotNull(script.castAuraTarget)
-    val basePricing = context.costCalculator.withOptionalPayments(emptyList()).priceByTargets(
-        state, cardDef, playerId, cardId, baseCost = baseCost, requirements = targetReqs.ifEmpty { null },
-        withTable = !context.skipAutoTapPreview, fromZone = fromZone, declaredCostSlot = declaredSlot,
-        castUsing = castUsing,
+    fun priceAt(x: Int?) = context.costCalculator.withDeclaredMana(
+        if (x == null) kickedManaCost else kickedManaCost?.withXAs(x)
+    ).priceByTargets(
+        state, cardDef, playerId, cardId, baseCost = if (x == null) baseCost else baseCost.withXAs(x),
+        requirements = targetReqs.ifEmpty { null }, withTable = x == null && !context.skipAutoTapPreview,
+        fromZone = fromZone, declaredCostSlot = declaredSlot, castUsing = castUsing,
     )
-    fun kicked(baseCost: ManaCost): ManaCost = context.costCalculator.applyOptionalPayments(
-        state, cardDef, playerId, if (kickedManaCost != null) baseCost + kickedManaCost else baseCost,
-        declaredCostSlot = declaredSlot,
-    )
-    return KickedCastPricing(
-        kicked(basePricing.min), basePricing.byCount?.mapValues { kicked(it.value).toString() }, targetReqs,
-    )
+    val pricing = priceAt(null)
+    // The reductions reach a printed {X} and a kicker's alike; X that must stay apart takes none.
+    val credit = if (script.xManaRestriction.isEmpty()) context.costCalculator.xCredit(pricing.min) { priceAt(it).min } else 0
+    return KickedCastPricing(pricing.min, pricing.byCount?.mapValues { it.value.toString() }, credit, targetReqs)
 }
 
 /**

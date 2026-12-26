@@ -975,6 +975,18 @@ object Effects {
         consequenceIfNonePaid = otherwise, prompt = prompt
     )
 
+    /** Offer the referenced spell's mana cost to each eligible player, in turn order. */
+    fun AnyPlayerMayPayManaCostOf(
+        spell: EffectTarget,
+        consequence: Effect,
+        except: Player? = null,
+        eligiblePlayers: Player = Player.Each,
+        otherwise: Effect? = null
+    ): Effect = AnyPlayerMayPayEffect(
+        cost = null, manaCostOfSpell = spell, consequence = consequence, except = except,
+        eligiblePlayers = eligiblePlayers, consequenceIfNonePaid = otherwise
+    )
+
     /**
      * "Any opponent may have [consequence]. If a player does, … Otherwise, [otherwise]." — the free
      * choice form of [AnyPlayerMayPay]: nothing is paid, each eligible player in turn order answers
@@ -7469,8 +7481,11 @@ object Effects {
      * choice: the run continues until a flip is lost (Mirror March's "flip a coin until you lose a
      * flip").
      */
-    fun FlipCoinsUntilLoss(storeWinsAs: String = "wins", mayStop: Boolean = true): Effect =
-        com.wingedsheep.sdk.scripting.effects.FlipCoinsUntilLossEffect(storeWinsAs, mayStop)
+    fun FlipCoinsUntilLoss(
+        storeWinsAs: String = "wins",
+        mayStop: Boolean = true,
+        maxFlips: DynamicAmount? = null
+    ): Effect = com.wingedsheep.sdk.scripting.effects.FlipCoinsUntilLossEffect(storeWinsAs, mayStop, maxFlips)
 
     /**
      * [target] skips their next [part] — `TurnPart.DRAW_STEP` ("you skip your next draw step":

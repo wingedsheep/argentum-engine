@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.legalactions.utils
 
 import com.wingedsheep.engine.mechanics.targeting.CreatureTypeTargets
+import com.wingedsheep.engine.mechanics.targeting.RequiredTargets
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PipelineState
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
@@ -332,11 +333,13 @@ class TargetEnumerationUtils(
         cardId: EntityId,
         declaredCostSlot: com.wingedsheep.sdk.scripting.ChoiceSlot? = null,
         declaredCostTimes: Int = 1,
+        wholeAnnouncement: Boolean = true,
     ): List<TargetInfo> {
         val text = com.wingedsheep.engine.state.components.identity.TextChanges.forSpell(state, cardId)
         val effective = targetReqs.applyTextReplacement(text)
         return buildTargetInfos(state, playerId, effective, cardId, TargetingSourceType.SPELL,
-            declaredCostSlot = declaredCostSlot, declaredCostTimes = declaredCostTimes)
+            declaredCostSlot = declaredCostSlot, declaredCostTimes = declaredCostTimes,
+            wholeAnnouncement = wholeAnnouncement)
     }
 
     fun buildTargetInfos(
@@ -348,11 +351,13 @@ class TargetEnumerationUtils(
         spellSubtypes: Set<String>? = null,
         declaredCostSlot: com.wingedsheep.sdk.scripting.ChoiceSlot? = null,
         declaredCostTimes: Int = 1,
+        wholeAnnouncement: Boolean = true,
     ): List<TargetInfo> {
         if (com.wingedsheep.engine.handlers.DependentTargetSelection.isRequired(targetReqs)) {
-            return dependentTargetInfos(state, playerId, targetReqs, sourceId, targetingSourceType)
+            return withRequiredTargets(state, playerId, targetReqs, targetingSourceType,
+                dependentTargetInfos(state, playerId, targetReqs, sourceId, targetingSourceType), wholeAnnouncement)
         }
-        return targetReqs.mapIndexed { index, req ->
+        val infos = targetReqs.mapIndexed { index, req ->
             // A board-state count ("X target creatures, where X is …") is knowable now; an X from
             // the cost is not, and stays at the static bounds until the player announces it.
             val candidates = findValidTargets(state, playerId, req, sourceId, targetingSourceType, spellSubtypes)
@@ -434,6 +439,58 @@ class TargetEnumerationUtils(
                 differentControllers = (req as? TargetObject)?.differentControllers == true,
                 distinctCategories = distinctCategories?.filterKeys { it in validTargets },
             )
+        }
+        return withRequiredTargets(state, playerId, targetReqs, targetingSourceType, infos, wholeAnnouncement)
+    }
+
+    /** Point an announcement's [infos] at the permanents a required-target rule asks for (CR 601.2c). */
+    private fun withRequiredTargets(
+        state: GameState,
+        playerId: EntityId,
+        targetReqs: List<TargetRequirement>,
+        targetingSourceType: TargetingSourceType,
+        infos: List<TargetInfo>,
+        wholeAnnouncement: Boolean,
+    ): List<TargetInfo> {
+        if (infos.isEmpty() ||
+            targetingSourceType != TargetingSourceType.SPELL && targetingSourceType != TargetingSourceType.ACTIVATED_ABILITY
+        ) return infos
+        val types = RequiredTargets.subtypes(state, playerId)
+        if (types.isEmpty()) return infos
+        val projected = state.projectedState
+        // Single-target offers narrow outright. Multiple targets share one obligation, so
+        // preserve every legal order and mark the eligible picks for the UI and AI.
+        val ownSlots = targetReqs.indices.filter { targetReqs[it].chooser == TargetChooser.Controller }
+        return infos.mapIndexed { i, info ->
+            if (i !in ownSlots) return@mapIndexed info
+            val required = info.validTargets.filter { id ->
+                id in state.getBattlefield() && types.any { projected.hasSubtype(id, it) }
+            }
+            if (required.isEmpty()) return@mapIndexed info
+            val single = wholeAnnouncement && ownSlots.size == 1 && info.maxTargets == 1 && !info.xConstrainsCount &&
+                !info.xConstrainsManaValue && !info.xConstrainsManaValueExactly && !info.xConstrainsPower
+            if (single) {
+                val best = RequiredTargets.best(state, types, required)
+                info.copy(
+                    validTargets = best,
+                    requiredTargets = best,
+                    description = (if (info.minTargets == 0) "up to one " else "one ") + types.distinct().joinToString(" or ")
+                )
+            } else {
+                val objectReq = DynamicTargetCount.objectOf(targetReqs[i])
+                // Same-controller groups need a whole pool, e.g. a lone Flagbearer cannot be
+                // chosen as one of two creatures controlled by the same player.
+                val groups = if (objectReq?.sameController == true && info.minTargets > 1) {
+                    (info.selectionGroups ?: listOf(info.validTargets)).flatMap { pool ->
+                        pool.groupBy(projected::getController).values
+                    }.filter { it.size >= info.minTargets && it.any(required::contains) }
+                } else null
+                if (groups != null && groups.isEmpty()) return@mapIndexed info
+                val restricted = if (groups != null && wholeAnnouncement && ownSlots.size == 1)
+                    info.copy(validTargets = groups.flatten(), selectionGroups = groups) else info
+                restricted.copy(requiredTargets = required.filter { it in restricted.validTargets },
+                    description = info.description + RequiredTargets.acrossTargets(types))
+            }
         }
     }
 
@@ -522,7 +579,20 @@ class TargetEnumerationUtils(
     }
 
     fun allRequirementsSatisfied(targetInfos: List<TargetInfo>): Boolean {
-        return targetInfos.all { it.validTargets.isNotEmpty() || it.minTargets == 0 }
+        for ((index, info) in targetInfos.withIndex()) {
+            if (info.minTargets == 0) continue
+            if (info.validTargets.isEmpty()) return false
+            if (!info.mustDifferFromEarlier) continue
+            // "Another target" and a required earlier slot must have enough different candidates
+            // between them. A lone creature in both lists doesn't let a player cast that branch.
+            for (i in 0 until index) {
+                val earlier = targetInfos[i]
+                val required = info.minTargets + earlier.minTargets
+                if (earlier.minTargets == 0 || maxOf(info.validTargets.size, earlier.validTargets.size) >= required) continue
+                if (info.validTargets.size + earlier.validTargets.count { it !in info.validTargets } < required) return false
+            }
+        }
+        return true
     }
 
     // Player protection checks

@@ -980,8 +980,14 @@ object AiReadingAudit {
             // their own cards back (Induced Amnesia's "return the exiled cards to their owner's hand"):
             // the release half of an exile already read where it was made — no target, nothing to time.
             val releasesThePile = players == Player.OwnersOfLinkedExile
+            // Tahngarth's Glare: the opponent returns the favour on our library. The
+            // two halves share a selection intent, but only the first is our decision.
+            val reciprocalOrder = players != null && !ownSide &&
+                CardIntentAnalyzer.reordersTargetLibraryTop(leaves) &&
+                CardIntentAnalyzer.reordersTargetLibraryTop(body, reciprocal = true)
             labels(body).filterNot {
                 it.first in NO_INTENT_PIPELINES || (ownSide && noIntentPipeline(it.first, body)) ||
+                    (reciprocalOrder && it.first == "Pipeline(TopOfLibrary→library)") ||
                     (releasesThePile && it.first.startsWith(LINKED_EXILE_PIPELINE))
             }.forEach { (label, _) ->
                 sink += gap(Check.INTENT, unread, "ForEach>$label", step(leaves, each))

@@ -65,6 +65,14 @@ export function ChooseTargetsUI({ decision }: { decision: ChooseTargetsDecision 
     }
   }, [walk.submission])
 
+  // The decision stays open when the targets are refused as a whole, so ask for them again.
+  const lastError = useGameStore((s) => s.lastError)
+  useEffect(() => {
+    if (lastError) dispatch({ type: 'refused' })
+  }, [lastError])
+
+  const collectorKey = `${walk.refusals}-${walk.requirementIndex}`
+
   const handleComplete = (targets: readonly EntityId[]) =>
     dispatch({ type: 'confirm', targets, totalRequirements })
 
@@ -73,7 +81,7 @@ export function ChooseTargetsUI({ decision }: { decision: ChooseTargetsDecision 
   if (view.collector === 'pile') {
     return (
       <GraveyardTargetingUI
-        key={walk.requirementIndex}
+        key={collectorKey}
         decision={decision}
         graveyardCards={view.pileCards}
         responsive={responsive}
@@ -91,7 +99,7 @@ export function ChooseTargetsUI({ decision }: { decision: ChooseTargetsDecision 
 
   return (
     <BattlefieldTargetingUI
-      key={walk.requirementIndex}
+      key={collectorKey}
       decision={decision}
       requirementIndex={walk.requirementIndex}
       totalRequirements={totalRequirements}

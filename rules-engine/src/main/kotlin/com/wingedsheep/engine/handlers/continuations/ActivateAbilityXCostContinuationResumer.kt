@@ -484,6 +484,10 @@ class ActivateAbilityXCostContinuationResumer(
             targets = chosen,
             targetGroupCounts = continuation.requirements.indices.map { response.selectedTargets[it]?.size ?: 0 },
         )
+        // These targets were not present during initial activation validation.
+        if (chosen.isNotEmpty() && state.projectedState.requiredTargetSubtypes.isNotEmpty()) {
+            handler.validate(state.withPriority(replay.playerId), replay)?.let { return ExecutionResult.error(state, it) }
+        }
         return reenter(handler.execute(state, replay), checkForMore)
     }
 

@@ -116,7 +116,7 @@ class WhichCostWasPaidTest : RulesTest({
         fact("a single kicker can require both mana and a discard, measured as the creature enters") {
             val entrant = creature(1, 1, cost = "{1}") {
                 keywordAbility(KeywordAbility.kicker("{B}", Costs.additional.DiscardCards(filter = Filter.Creature)))
-                replacementEffect(EntersWithKeywords(listOf(Keyword.FLYING), condition = Conditions.WasKicked, selfOnly = true))
+                replacementEffect(EntersWithAbilities(listOf(Keyword.FLYING), condition = Conditions.WasKicked, selfOnly = true))
                 replacementEffect(EntersWithDynamicCounters(count = DynamicAmounts.conditional(
                     Conditions.WasKicked, DynamicAmounts.discardedAsCostTotalManaValue(), Amount.Fixed(0)
                 )))

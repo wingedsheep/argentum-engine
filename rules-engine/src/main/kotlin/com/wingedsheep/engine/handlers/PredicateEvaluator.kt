@@ -1771,7 +1771,9 @@ class PredicateEvaluator(
         context: PredicateContext?,
     ): Boolean {
         val referenceId = resolveEntity(state, predicate.entity, context, projected) ?: return false
-        val referenceColors = projected.colorsOf(referenceId)
+        // A creature sacrificed as a cost may have had different colors on the battlefield.
+        val referenceColors = referenceLastKnown(state, projected, predicate.entity, referenceId, context)?.colors
+            ?: projected.colorsOf(referenceId)
         if (referenceColors.isEmpty()) return false
         return colors.any { it in referenceColors }
     }

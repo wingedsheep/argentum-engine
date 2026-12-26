@@ -120,6 +120,7 @@ import com.wingedsheep.sdk.scripting.effects.RedirectNextDamageEffect
 import com.wingedsheep.sdk.scripting.effects.PreventionSourceFilter
 import com.wingedsheep.sdk.scripting.effects.PreventionDirection
 import com.wingedsheep.sdk.scripting.effects.SetBaseStatsEffect
+import com.wingedsheep.sdk.scripting.effects.BecomeCreatureTypeEffect
 import com.wingedsheep.sdk.scripting.effects.SetCreatureSubtypesEffect
 import com.wingedsheep.sdk.scripting.effects.SetLandTypeEffect
 import com.wingedsheep.sdk.scripting.effects.SwitchPowerToughnessEffect
@@ -588,7 +589,7 @@ internal object ExpiringGrantWindow {
                         )
                     }
                 }
-                PayoffKind.LAND -> affected.any { canStillMatter(state, projected, playerId, it) }
+                PayoffKind.LAND, PayoffKind.CREATURE_TYPE -> affected.any { canStillMatter(state, projected, playerId, it) }
                 PayoffKind.ISOLATE -> affected.any { id ->
                     if (projected.getController(id) == playerId) canStillFight(state, projected, playerId, id, sourceId, sourceTaps)
                     else opposingCanStillFight(state, projected, playerId, id)
@@ -1856,6 +1857,7 @@ internal object ExpiringGrantWindow {
     private enum class PayoffKind {
         CREATURE,
         LAND,
+        CREATURE_TYPE,
 
         /**
          * "Prevent all combat damage that would be dealt to and dealt by target creature this turn"
@@ -2267,6 +2269,9 @@ internal object ExpiringGrantWindow {
                 // the body's own payoffs, whichever colors they are.
                 leaf is ForEachEffect && (leaf.space is IterationSpace.ChosenColorsOf || leaf.space is IterationSpace.ColorsOf) ->
                     payoffs += expiringPayoffs(leaf.body, readShrinks, source = source) ?: return null
+                // A chosen type can affect both combat and noncombat tribal interactions.
+                leaf is BecomeCreatureTypeEffect && leaf.duration == Duration.EndOfTurn ->
+                    payoffs += Payoff(PayoffKind.CREATURE_TYPE, leaf.target)
                 leaf is SetLandTypeEffect && leaf.duration == Duration.EndOfTurn ->
                     payoffs += Payoff(PayoffKind.LAND, leaf.target)
                 // "Until end of turn, target creature loses all abilities and becomes a green Elephant

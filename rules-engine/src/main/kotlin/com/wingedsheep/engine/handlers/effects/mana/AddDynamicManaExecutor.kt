@@ -50,6 +50,15 @@ class AddDynamicManaExecutor(
         val unit = context.manaUnitMultiplier
         val colors = effect.allowedColors.toList().sorted()
 
+        // Once the number of legal units is known every split produces the same result.
+        val replacement = state.projectedState.coloredManaReplacement(context.effectControllerId ?: context.controllerId)
+        if (replacement != null && colors.isNotEmpty()) {
+            val units = if (effect.differentColors) minOf(amount, colors.size) else amount
+            return EffectResult.success(addMana(
+                state, context.controllerId, mapOf(replacement to units * unit), restriction, effect.expiry
+            ))
+        }
+
         // Single color — just add it all
         if (colors.size <= 1) {
             val color = colors.firstOrNull() ?: return EffectResult.success(state)

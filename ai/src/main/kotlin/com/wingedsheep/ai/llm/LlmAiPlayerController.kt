@@ -401,8 +401,14 @@ class LlmAiPlayerController(
         val laValidTargets = legalAction.validTargets
         if (!laTargetReqs.isNullOrEmpty()) {
             for (req in laTargetReqs) {
-                val validTargets = req.validTargetsByPrefix?.get(targets.joinToString(",") { it.toEntityId().toString() })
+                val offered = req.validTargetsByPrefix?.get(targets.joinToString(",") { it.toEntityId().toString() })
                     ?: if (req.validTargetsByPrefix == null) req.validTargets else emptyList()
+                // A Flagbearer has to be among the targets: the last slot that can take one does,
+                // unless an earlier slot already did.
+                val required = if (req == laTargetReqs.lastOrNull { !it.requiredTargets.isNullOrEmpty() } &&
+                    laTargetReqs.none { slot -> targets.any { it.toEntityId() in slot.requiredTargets.orEmpty() } }
+                ) offered.filter { it in req.requiredTargets.orEmpty() } else emptyList()
+                val validTargets = required.ifEmpty { offered }
                 if (validTargets.isEmpty()) {
                     if (req.minTargets > 0) return legalAction.action
                     continue

@@ -1791,6 +1791,15 @@ data class ChooseOptionEffect(
     val recordOnSource: Boolean = false,
     val sourceSlot: ChoiceSlot? = null
 ) : Effect {
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        if (optionType != OptionType.BASIC_LAND_TYPE || excludedOptions.isEmpty()) return this
+        // The printed words name the allowed types ("a Plains or an Island"), not the exclusions.
+        val types = com.wingedsheep.sdk.core.Subtype.ALL_BASIC_LAND_TYPES
+        val allowed = types.filterNot { type -> excludedOptions.any { it.equals(type, ignoreCase = true) } }
+        val changed = allowed.map { replacer.replaceSubtype(com.wingedsheep.sdk.core.Subtype(it)).value }
+        return if (changed == allowed) this else copy(excludedOptions = types.filterNot { it in changed })
+    }
+
     override val description: String = buildString {
         append("Choose ")
         append(when (optionType) {
@@ -2696,7 +2705,9 @@ data class ChooseOnePerCategoryEffect(
     val purpose: CategoryPickPurpose = CategoryPickPurpose.KEEP,
     val distinctPicks: Boolean = false,
     /** Each pick may be declined: "choose up to one each of Cleric, Rogue, Warrior, and Wizard" (Stick Together). */
-    val optional: Boolean = false
+    val optional: Boolean = false,
+    /** A single player choosing from the entire pool, instead of each controller choosing from their share. */
+    val chooser: Player? = null
 ) : Effect {
     init {
         require(categories.isNotEmpty()) {
@@ -2704,7 +2715,9 @@ data class ChooseOnePerCategoryEffect(
         }
     }
 
-    override val description: String = when (purpose) {
+    override val description: String = if (chooser != null) {
+        "${chooser.description} chooses ${categories.joinToString(", ") { it.description }}"
+    } else when (purpose) {
         CategoryPickPurpose.KEEP ->
             "each player chooses ${categories.joinToString(", ") { it.description }} they control"
         CategoryPickPurpose.SACRIFICE ->

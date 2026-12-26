@@ -58,7 +58,8 @@ class RedirectNextDamageExecutor(
         // with no protected targets covers every recipient (Reverberation).
         val coversAnyRecipient = effect.fromSource != null && effect.protectedTargets.isEmpty()
         if (protectedIds.isEmpty() && effect.protectedFilter == null && !coversAnyRecipient) {
-            return EffectResult.error(state, "Could not resolve any protected targets for RedirectNextDamageEffect")
+            // A still-legal destination cannot rescue the protected target that left in response.
+            return EffectResult.success(state)
         }
 
         // Capacity is fixed at resolution. X = 0 must never become an unlimited shield.
@@ -73,7 +74,7 @@ class RedirectNextDamageExecutor(
                 // Keyed to objects, as RedirectDamageFromChosenSource's shield is: a protected or
                 // redirect-to permanent that leaves the battlefield ends the shield (CR 400.7) — a
                 // flickered "that creature" comes back as a new object and soaks nothing.
-                protectedRef = if (fromSource != null) protectedIds.singleOrNull()?.let(state::objectRef) else null,
+                protectedRef = if (effect.protectedFilter == null) protectedIds.singleOrNull()?.let(state::objectRef) else null,
                 redirectToRef = state.objectRef(redirectToId),
                 sourceFilter = effect.sourceFilter,
                 damageType = effect.damageType

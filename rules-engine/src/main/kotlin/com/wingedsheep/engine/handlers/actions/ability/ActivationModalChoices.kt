@@ -157,7 +157,14 @@ internal class ActivationModalChoices(
                     prompt = "Choose targets for $name — ${mode.description}",
                     context = DecisionContext(sourceId = action.sourceId, sourceName = name,
                         phase = DecisionPhase.CASTING, effectHint = mode.description),
-                    targetRequirements = infos, legalTargets = legal, canCancel = true) },
+                    targetRequirements = infos, canCancel = true,
+                    legalTargets = com.wingedsheep.engine.mechanics.targeting.RequiredTargets.forDecision(
+                        state, action.playerId, infos, legal, action.targets + targets.flatten()
+                    ) {
+                        selected.drop(ordinal + 1).flatMap { next ->
+                            modal.modes[next].targetRequirements.flatMap { req -> this@ActivationModalChoices.legal(state, action, req) }
+                        }
+                    }) },
                 answer = ActivationModalTargetContinuation(action.copy(modeTargetGroupCountsOrdered = groups), modal, selected, targets, ordinal)
             )
         }
