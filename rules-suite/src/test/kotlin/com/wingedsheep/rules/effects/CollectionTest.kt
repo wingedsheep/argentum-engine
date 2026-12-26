@@ -653,7 +653,7 @@ class CollectionTest : RulesTest({
             val look = pending<SelectCardsDecision>()
             look.options shouldBe emptyList()
             look.nonSelectableOptions.size shouldBe opponent.library.size
-            look.librarySearch shouldBe false
+            look.librarySearch shouldBe true
             choose()
         }
         fact("one of each kind asked for, or none of a kind you don't care for") {
