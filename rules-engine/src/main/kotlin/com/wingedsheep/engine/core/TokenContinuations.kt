@@ -2,6 +2,7 @@ package com.wingedsheep.engine.core
 
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.CreateAdditionalToken
 import com.wingedsheep.sdk.scripting.effects.Effect
 import kotlinx.serialization.Serializable
 
@@ -51,3 +52,29 @@ data class TokenSubstitutionChoiceContinuation(
     val choiceKey: String,
     val substituteCount: Int
 ) : AnswerContinuation
+
+/**
+ * Waits beneath a token-creation event to add its additional tokens ("those tokens plus an
+ * additional Map token") once every token of the event exists, however many questions their creation
+ * asks — see [com.wingedsheep.engine.handlers.effects.token.TokenCreationEvent].
+ *
+ * @property group the event's entry group
+ * @property firstEntity the number of the first entity made since the event began
+ * @property riders the replacements in force before the event; a later one can't modify it (CR 614.4)
+ * @property tapped the instruction creates its tokens tapped
+ */
+@Serializable
+data class AdditionalTokensContinuation(
+    val group: String,
+    val firstEntity: Long,
+    val riders: List<AdditionalTokenRider>,
+    val tapped: Boolean,
+) : AutomaticContinuation
+
+/** A [CreateAdditionalToken] of [sourceId] in force as an event began, for tokens [creators] create. */
+@Serializable
+data class AdditionalTokenRider(
+    val sourceId: EntityId,
+    val effect: CreateAdditionalToken,
+    val creators: Set<EntityId>,
+)

@@ -635,17 +635,6 @@ class CreateTokenExecutor(
             )
         }
 
-        // Apply "create those tokens plus an additional X token" replacements (Worldwalker
-        // Helm) once for this batch. Only the just-created tokens are matched against the
-        // filter, so an added artifact token can't recursively re-trigger.
-        val (afterAdditional, additionalEvents) = if (TokenCreationBatch.active(context)) newState to emptyList() else TokenCreationReplacementHelper
-            .applyAdditionalTokenReplacements(
-                // Tokens a redirect sent elsewhere were still created (Worldwalker Helm still adds).
-                newState, tokenControllerId, createdTokens + divertedEvents.map { it.entityId }, effect.tapped,
-                cardRegistry, staticAbilityHandler, amountEvaluator.predicates, board
-            )
-        newState = afterAdditional
-
         // Publish the freshly-created token entity IDs to the pipeline so sibling effects in a
         // CompositeEffect can address them via EffectTarget.PipelineTarget(CREATED_TOKENS, index).
         // Mirrors CreatePredefinedTokenExecutor — lets a composite grant keywords/counters to the
@@ -653,7 +642,7 @@ class CreateTokenExecutor(
         // haste until end of turn").
         return EffectResult(
             state = newState,
-            events = devourSacrificeEvents + divertedEvents + events + counterEvents + additionalEvents,
+            events = devourSacrificeEvents + divertedEvents + events + counterEvents,
             updatedCollections = mapOf(CREATED_TOKENS to createdTokens)
         )
     }

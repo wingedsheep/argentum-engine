@@ -23383,9 +23383,15 @@ The priority groups are (CR 616.1a–f):
   affected player would order the riders (CR 616.1); the engine applies the order that makes the most
   tokens — `PER_EVENT` sources before `PER_MATCHING_TOKEN`; among `PER_EVENT`, unfiltered before filtered (Peregrin's Food earns Helm's Map); among `PER_MATCHING_TOKEN`, filtered before unfiltered — so Chatterfang
   also counts Quina's Frog and every token a Manufactor added. No source re-judges its own additions, so
-  a Map added for an artifact-token event does not recursively trigger itself. Read only by
-  `CreateTokenExecutor` and `CreatePredefinedTokenExecutor`; token *copies* (`CreateTokenCopyOfTarget`)
-  don't reach this rider yet. The count replacements (`MultiplyTokenCreation`, `ModifyTokenCount`) do
+  a Map added for an artifact-token event does not recursively trigger itself. It applies to **every
+  token-creation event**, whatever makes the tokens: creature and predefined tokens, token copies of any kind, Aura
+  tokens, and substitutes or copies another replacement makes instead. One event is one instruction, or a whole
+  `ForEach…` loop over a token-creating effect (`TokenCreationEvent` in the engine): each player who created
+  tokens in it gets the rider once for all of them (CR 614.5), judged by the riders in force before the event
+  (CR 614.4), and the added tokens enter with the rest. They aren't "those tokens": they stay out of
+  `CREATED_TOKENS`, and the instruction's later clauses ("sacrifice it at the beginning of the next end
+  step") don't reach them. `inheritTapped` reads the instruction's own `tapped`, not an effect that taps
+  what enters. The count replacements (`MultiplyTokenCreation`, `ModifyTokenCount`) do
   reach `CreateTokenCopyOfTarget` and `CreateTokenCopyOfSelf`: a doubler doubles a token copy like any other token. Used by Worldwalker Helm (`TokenCreationEvent(You, Artifact)`, add `Map`, `inheritTapped = true`)
   and Peregrin Took (`additionalTokenType = "Food"`, "those tokens plus an additional Food token are created instead")
   and Quina, Qu Gourmet (`additionalTokenType = "Frog"`, default `appliesTo` = any token you create, adds a 1/1 green Frog).

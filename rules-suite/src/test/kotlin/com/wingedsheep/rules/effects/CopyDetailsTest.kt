@@ -711,4 +711,163 @@ class CopyDetailsTest : RulesTest({
             you.pool.green shouldBe 1
         }
     }
+
+    section("Copies, plus an additional token") {
+        fun food(each: Boolean = false, tokenFilter: Filter? = null, inheritTapped: Boolean = false) = CreateAdditionalToken(
+            "Food", scale = if (each) AdditionalTokenScale.PER_MATCHING_TOKEN else AdditionalTokenScale.PER_EVENT,
+            appliesTo = EventPattern.TokenCreationEvent(tokenFilter = tokenFilter), inheritTapped = inheritTapped,
+        )
+        fun Seat.made(name: String) = tokens.count { it.name == name }
+        val ofEach = Effects.ForEachInGroup(Group(creatures)) {
+            Effects.CreateTokenCopyOfTarget(it, controller = EffectTarget.PlayerRef(Player.ControllerOfIterationEntity))
+        }
+        /** Enters with a choice, so each copy asks before the next one is made. */
+        val chooser = creature(3, 3) { replacementEffect(EntersWithChoice(ChoiceType.COLOR)) }
+
+        rule("614.1a", "a copy of a permanent, of itself, of the equipped creature, of one you choose") {
+            you.controls(replacing(food()))
+            val it = you.controls(free(Effects.CreateTokenCopyOfSelf()))
+            you.does(it) { t -> Effects.CreateTokenCopyOfTarget(t) }
+            you.made("Food") shouldBe 1
+            you.activates(it)
+            resolve()
+            you.made("Food") shouldBe 2
+            val sword = you.controls(equipment { activatedAbility { cost = Costs.Free; effect = Effects.CreateTokenCopyOfEquippedCreature() } })
+            you.does(sword, it) { e, c -> Effects.AttachTargetEquipmentToCreature(e, c) }
+            you.activates(sword, index = 1)
+            resolve()
+            you.made("Food") shouldBe 3
+            you.does(Effects.CreateTokenCopyOfChosenPermanent(Filter.Enchantment))
+            you.made("Food") shouldBe 4
+            you.tokens.size shouldBe 8
+        }
+        rule("701.7b", "even if the copy ends up in exile instead") {
+            you.controls(replacing(food()))
+            you.controls(replacing(RedirectZoneChange(newDestination = Zone.EXILE, appliesTo = EventPattern.ZoneChangeEvent(filter = creatures.notCast(), to = Zone.BATTLEFIELD))))
+            you.does(opponent.controls(bear)) { Effects.CreateTokenCopyOfTarget(it) }
+            you.tokens.map { it.name } shouldBe listOf("Food")
+        }
+        rule("614.5", "once for all the copies of one instruction, or as many as there are") {
+            for ((each, foods) in listOf(false to 1, true to 3)) {
+                val rider = you.controls(replacing(food(each)))
+                val before = you.made("Food")
+                you.does(opponent.controls(bear)) { Effects.CreateTokenCopyOfTarget(it, count = 3) }
+                you.made("Food") shouldBe before + foods
+                you.does(rider) { Effects.Exile(it) }
+            }
+        }
+        rule("701.7b", "only if a copy is what it asks for") {
+            you.controls(replacing(food(tokenFilter = Filter.Artifact)))
+            you.does(opponent.controls(bear)) { Effects.CreateTokenCopyOfTarget(it) }
+            you.made("Food") shouldBe 0
+            you.does(opponent.controls(artifact())) { Effects.CreateTokenCopyOfTarget(it) }
+            you.made("Food") shouldBe 1
+        }
+        rule("614.5", "once for each player who made some, when each of several creatures is copied") {
+            repeat(2) { you.controls(bear) }
+            repeat(3) { opponent.controls(bear) }
+            you.controls(replacing(food()))
+            opponent.controls(replacing(food(each = true)))
+            you.does(ofEach)
+            seats.map { it.made("Food") } shouldBe listOf(1, 3)
+            seats.map { it.tokens.size } shouldBe listOf(3, 6)
+        }
+        rule("614.5", "once when a Treasure is made for each of several creatures") {
+            repeat(3) { you.controls(bear) }
+            you.controls(replacing(food()))
+            you.does(Effects.ForEachInGroup(Group(creatures)) { Effects.CreateTreasure(1) })
+            you.tokens.size shouldBe 4
+        }
+        rule("614.4", "not from one that is itself among the copies") {
+            you.controls(bear)
+            val rider = opponent.controls(creature(1, 1) { replacementEffect(food()) })
+            you.does(rider) { Effects.CreateTokenCopyOfTarget(it) }
+            you.made("Food") shouldBe 0
+            you.does(Effects.ForEachInGroup(Group(creatures.opponentControls())) { Effects.CreateTokenCopyOfTarget(it, count = 2) })
+            // The first copy was there by then, the two made now were not.
+            you.made("Food") shouldBe 1
+        }
+        rule("614.12a", "once, after a choice each copy asks for") {
+            you.controls(replacing(food(each = true)))
+            you.does(opponent.controls(chooser)) { Effects.CreateTokenCopyOfTarget(it, count = 2) }
+            repeat(2) {
+                you.made("Food") shouldBe 0
+                chooseColor(Color.RED)
+            }
+            you.tokens.size shouldBe 4
+        }
+        rule("614.12a", "once for a loop interrupted by a choice, and not from a copy it made before it") {
+            you.controls(replacing(food()))
+            opponent.controls(creature(3, 3) {
+                replacementEffect(EntersWithChoice(ChoiceType.COLOR))
+                replacementEffect(food())
+            })
+            opponent.controls(bear)
+            you.does(Effects.ForEachInGroup(Group(creatures)) { Effects.CreateTokenCopyOfTarget(it) })
+            chooseColor(Color.RED)
+            resolve()
+            you.made("Food") shouldBe 1
+            you.tokens.size shouldBe 3
+        }
+        rule("614.4", "still from one the copy devours") {
+            you.controls(creature(1, 1) { replacementEffect(food()) })
+            you.does(opponent.controls(creature(1, 1) { replacementEffect(EntersWithDevour(1)) })) { Effects.CreateTokenCopyOfTarget(it) }
+            choose(you.battlefield.single { it.isCreature })
+            you.made("Food") shouldBe 1
+            you.tokens.size shouldBe 2
+        }
+        rule("616.2", "once beside copies another effect makes instead, taken or declined") {
+            you.controls(replacing(food()))
+            you.resolves(aura { replacementEffect(ReplaceTokenCreationWithCopy(optional = true)) }, you.controls(creature(7, 7)))
+            for (accept in listOf(true, false)) {
+                val before = you.tokens.size
+                you.does(opponent.controls(bear)) { Effects.CreateTokenCopyOfTarget(it, count = 2) }
+                if (accept) yes() else no()
+                you.tokens.size shouldBe before + 3
+                advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+                advanceTo(Step.PRECOMBAT_MAIN, whose = you)
+            }
+            you.tokens.map { it.power }.count { it == 7 } shouldBe 2
+        }
+        rule("616.2", "once beside the tokens made instead of copies") {
+            you.controls(replacing(food()))
+            you.controls(replacing(ReplaceTokenCreationWithToken(listOf(Effects.CreateToken(5, 5, creatureTypes = setOf("Dragon"))), appliesTo = EventPattern.TokenCreationEvent(tokenFilter = creatures))))
+            you.does(opponent.controls(bear)) { Effects.CreateTokenCopyOfTarget(it, count = 2) }
+            you.made("Food") shouldBe 1
+            you.tokens.size shouldBe 3
+        }
+        rule("614.1a", "which isn't one of those tokens: no counter for it, and it isn't sacrificed") {
+            you.controls(replacing(food()))
+            you.does(opponent.controls(bear)) {
+                Effects.CreateTokenCopyOfTarget(it, sacrificeAtStep = Step.END) then
+                    Effects.AddCountersToCollection(CREATED_TOKENS, CounterType.PLUS_ONE_PLUS_ONE, 1)
+            }
+            you.tokens.map { it.counters() } shouldBe listOf(1, 0)
+            advanceTo(Step.END, whose = you)
+            resolve()
+            you.tokens.map { it.name } shouldBe listOf("Food")
+        }
+        rule("614.1a", "nor when making those tokens took an answer") {
+            you.controls(replacing(food()))
+            you.controls(replacing(ReplaceTokenCreationWithToken(listOf(Effects.CreateToken(5, 5, creatureTypes = setOf("Dragon"))), optional = true)))
+            you.does(Effects.CreateTreasure(2) then Effects.AddCountersToCollection(CREATED_TOKENS, CounterType.PLUS_ONE_PLUS_ONE, 1))
+            chooseOption(0)
+            you.tokens.map { it.counters() } shouldBe listOf(1, 1, 0)
+        }
+        rule("614.1a", "tapped if the copies are created tapped, not if something taps them as they enter") {
+            you.controls(replacing(food(inheritTapped = true)))
+            for (tapped in listOf(true, false)) you.does(opponent.controls(bear)) { Effects.CreateTokenCopyOfTarget(it, tapped = tapped) }
+            you.controls(replacing(PermanentsEnterTapped(EventPattern.ZoneChangeEvent(filter = creatures, to = Zone.BATTLEFIELD))))
+            you.does(opponent.controls(bear)) { Effects.CreateTokenCopyOfTarget(it) }
+            you.tokens.map { it.isTapped } shouldBe listOf(true, true, false, false, true, false)
+        }
+        rule("603.6a", "which the copies see enter with them") {
+            you.controls(replacing(food()))
+            you.does(opponent.controls(creature(1, 1) {
+                triggeredAbility { trigger = Triggers.a(Filter.Artifact).enters(); effect = gainLife() }
+            })) { Effects.CreateTokenCopyOfTarget(it) }
+            resolve()
+            seats.map { it.life } shouldBe listOf(21, 21)
+        }
+    }
 })

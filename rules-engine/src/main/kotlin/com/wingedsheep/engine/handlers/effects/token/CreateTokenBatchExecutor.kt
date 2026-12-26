@@ -10,7 +10,6 @@ import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.sdk.scripting.effects.*
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
@@ -51,13 +50,7 @@ class CreateTokenBatchExecutor(
             val created = state.getBattlefield().filter {
                 it !in before && state.getEntity(it)?.has<TokenComponent>() == true
             }
-            val (after, events) = TokenCreationReplacementHelper.applyAdditionalTokenReplacements(
-                state, context.controllerId, created,
-                originalTapped = created.isNotEmpty() && created.all { state.getEntity(it)?.has<TappedComponent>() == true },
-                cardRegistry, staticAbilityHandler, amountEvaluator.predicates,
-                board = TokenEntryGroups.boardBefore(state, context),
-            )
-            return EffectResult(after, events, updatedCollections = mapOf(CREATED_TOKENS to created))
+            return EffectResult(state, emptyList(), updatedCollections = mapOf(CREATED_TOKENS to created))
         }
         check(!TokenCreationBatch.active(context)) { "Token creation batches cannot nest" }
         val wouldBeController = effect.controller?.let { context.resolvePlayerTarget(it, state) }

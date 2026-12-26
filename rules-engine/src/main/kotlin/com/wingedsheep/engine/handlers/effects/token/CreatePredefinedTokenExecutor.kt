@@ -255,18 +255,6 @@ class CreatePredefinedTokenExecutor(
         }.toMutableList<com.wingedsheep.engine.core.GameEvent>()
         events.addAll(0, divertedEvents)
 
-        // Apply "create those tokens plus an additional X token" replacements (Worldwalker
-        // Helm) once for this batch. Only the original tokens are matched against the filter,
-        // so the added token can't recursively re-trigger.
-        val (afterAdditional, additionalEvents) = if (TokenCreationBatch.active(context)) newState to emptyList() else TokenCreationReplacementHelper
-            .applyAdditionalTokenReplacements(
-                // Tokens a redirect sent elsewhere were still created (Worldwalker Helm still adds).
-                newState, tokenControllerId, createdTokenIds + divertedEvents.map { it.entityId }, effect.tapped,
-                cardRegistry, staticAbilityHandler, amountEvaluator.predicates, board
-            )
-        newState = afterAdditional
-        events.addAll(additionalEvents)
-
         // Publish the freshly-created token entity IDs to the pipeline so
         // sibling effects in a CompositeEffect can address them via
         // EffectTarget.PipelineTarget(CREATED_TOKENS, index). This is how

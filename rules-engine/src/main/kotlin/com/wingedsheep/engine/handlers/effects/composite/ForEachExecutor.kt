@@ -10,6 +10,7 @@ import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.stack.sourceChosenColors
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.effects.token.TokenCreationEvent
 import com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups
 import com.wingedsheep.engine.handlers.effects.BattlefieldFilterUtils
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
@@ -17,6 +18,7 @@ import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.toEntityId
 import com.wingedsheep.engine.mechanics.layers.Layer
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
+import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
 import com.wingedsheep.engine.mechanics.layers.addFloatingEffect
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -108,7 +110,7 @@ class ForEachExecutor(
         // Group with noRegenerate: mark every matched entity before any iteration
         // applies, so the first iteration's destruction can't be regenerated either.
         val space = effect.space
-        var currentState = markCantBeRegenerated(state, space, items, context)
+        val markedState = markCantBeRegenerated(state, space, items, context)
 
         // A group loop is one simultaneous event: freeze each member's look-back grants
         // before the first iteration moves anything, for its leaves-the-battlefield look-back
@@ -120,15 +122,6 @@ class ForEachExecutor(
             )
             if (frozen.isEmpty()) context else context.copy(lookBackGrants = context.lookBackGrants + frozen)
         } else context
-
-        // "For each creature, create a token …" is one instruction: every token it makes enters
-        // at once and sees the others enter (CR 603.6a), so the iterations share one entry group.
-        // Carried on the outer context, so it survives a mid-loop pause.
-        val loopContext = if (TokenEntryGroups.createsTokens(effect.body) && TokenEntryGroups.group(context) == null) {
-            val (group, allocated) = currentState.newRoutingId()
-            currentState = allocated
-            TokenEntryGroups.withGroup(lookBackContext, group)
-        } else lookBackContext
 
         val move = effect.body as? com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect
         // An atomic move over a group or all chosen targets is one instruction. A
@@ -142,12 +135,19 @@ class ForEachExecutor(
         // Start a fresh aggregate on entry only. A paused loop resumes in processItems
         // with earlier players' picks intact.
         val outputs = effect.collectCollections.values
-        val pipeline = loopContext.pipeline
+        val pipeline = lookBackContext.pipeline
         val fresh = if (outputs.any { it in pipeline.storedCollections }) {
-            loopContext.copy(pipeline = pipeline.copy(storedCollections = pipeline.storedCollections - outputs))
-        } else loopContext
-        return processItems(currentState, effect, items,
-            if (simultaneousMove) fresh.copy(deferGraveyardOrdering = true) else fresh)
+            lookBackContext.copy(pipeline = pipeline.copy(storedCollections = pipeline.storedCollections - outputs))
+        } else lookBackContext
+        val loopContext = if (simultaneousMove) fresh.copy(deferGraveyardOrdering = true) else fresh
+        // "For each creature, create a token …" is one instruction: every token it makes enters
+        // at once and sees the others enter (CR 603.6a), so the iterations are one creation event.
+        // Carried on the outer context, so it survives a mid-loop pause.
+        if (cardRegistry != null && TokenEntryGroups.createsTokens(effect.body)) {
+            return TokenCreationEvent(cardRegistry, StaticAbilityHandler(cardRegistry), predicateEvaluator)
+                .run(markedState, effect.body, loopContext) { opened, scoped -> processItems(opened, effect, items, scoped) }
+        }
+        return processItems(markedState, effect, items, loopContext)
     }
 
     /** A damage loop ready to be dealt: its step, the state it is dealt from, and what a pause replays. */

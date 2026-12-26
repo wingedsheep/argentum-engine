@@ -314,6 +314,15 @@ class CoreAutoResumerModule(
             mergeAndContinue(grouped.toExecutionResult(), events, checkForMore)
         },
 
+        // Every token of a creation event exists: add its "those tokens plus …" tokens.
+        autoResumer(AdditionalTokensContinuation::class) { state, continuation, events, checkForMore ->
+            val added = com.wingedsheep.engine.handlers.effects.token.TokenCreationEvent(
+                services.cardRegistry, com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler(services.cardRegistry),
+                services.predicateEvaluator,
+            ).finish(state, continuation)
+            mergeAndContinue(added.toExecutionResult(), events, checkForMore)
+        },
+
         // CR 605.3a — the player activated a mana ability while the engine was asking them for a
         // mana payment, and that ability needed a decision of its own. Now that it has resolved,
         // put the payment window back up (refreshed: the source they just tapped is gone from the

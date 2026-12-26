@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.token
 
+import com.wingedsheep.engine.core.AdditionalTokenRider
 import com.wingedsheep.engine.core.suspendForDecision
 import com.wingedsheep.engine.core.DecisionContext
 import com.wingedsheep.engine.core.DecisionPhase
@@ -220,17 +221,36 @@ object TokenCreationReplacementHelper {
     }
 
     /**
-     * Apply [CreateAdditionalToken] replacement effects after a batch of tokens has been
-     * created. Models Worldwalker Helm ("instead create those tokens plus an additional Map
+     * The [CreateAdditionalToken]s in force on [board], the game before a creation event (CR 614.4),
+     * each with the players whose creations it applies to. Whose tokens they modify and the extra
+     * gates (CR 614) are settled here: a gate is evaluated with the *creating* player as the
+     * controller — the player the event happens to, matching `ReplacementEffect.restrictions` — and
+     * with the rider's own permanent as the source, so a source-relative gate resolves. That is what
+     * puts Case of the Pilfered Proof's Clue rider behind its solved designation (CR 702.169b).
+     */
+    fun additionalTokenRiders(board: GameState, predicateEvaluator: PredicateEvaluator): List<AdditionalTokenRider> =
+        ActiveReplacements.all(board) { it is CreateAdditionalToken }.mapNotNull { active ->
+            val effect = active.effect as CreateAdditionalToken
+            val event = effect.appliesTo as? SdkGameEvent.TokenCreationEvent ?: return@mapNotNull null
+            val creators = board.turnOrder.filterTo(LinkedHashSet()) { creator ->
+                controllerMatches(event.controller, board, active.controllerId, creator, predicateEvaluator) &&
+                    effect.restrictions.all {
+                        predicateEvaluator.conditions.evaluate(board, it, EffectContext(active.sourceId, creator))
+                    }
+            }
+            if (creators.isEmpty()) null else AdditionalTokenRider(active.sourceId, effect, creators)
+        }
+
+    /**
+     * Apply [CreateAdditionalToken] replacement effects to the tokens one player created in one
+     * event. Models Worldwalker Helm ("instead create those tokens plus an additional Map
      * token"), Chatterfang ("those tokens plus that many 1/1 green Squirrel creature tokens") and
      * Academy Manufactor ("instead create one of each").
      *
-     * Called by the token-creation executors *after* they place their batch, passing the
-     * IDs of the tokens just created and the player who created them. Every active
-     * [CreateAdditionalToken] (printed on a battlefield permanent or granted — see
-     * [ActiveReplacements]) whose `appliesTo` controller filter matches and whose `tokenFilter`
-     * (if any) matches at least one token of the batch adds its tokens: once per event, or once
-     * per matching token under [AdditionalTokenScale.PER_MATCHING_TOKEN].
+     * Called by [TokenCreationEvent] once every token of the event exists. Every one of [riders]
+     * ([additionalTokenRiders]) for this player whose `tokenFilter` (if any) matches at least one
+     * token of the batch adds its tokens: once per event, or once per matching token under
+     * [AdditionalTokenScale.PER_MATCHING_TOKEN].
      *
      * Each replacement modifies the event once (CR 614.5), and the next one applies to the
      * event as modified — so the batch grows source by source. The entries one source carries are
@@ -245,8 +265,8 @@ object TokenCreationReplacementHelper {
      * "that many" riders before unfiltered ones — so Chatterfang counts Quina's Frog and Manufactor's
      * whole set.
      *
-     * [board] is the game before the creation event ([TokenEntryGroups.boardBefore]): only what was
-     * in force then applies (CR 614.4), and its restrictions are judged there.
+     * [board] is the game before the creation event ([TokenEntryGroups.boardBefore]), which decides
+     * how the additional tokens enter.
      *
      * @return the updated state plus the created additional-token events (empty if none applied).
      */
@@ -255,17 +275,13 @@ object TokenCreationReplacementHelper {
         tokenControllerId: EntityId,
         createdTokenIds: List<EntityId>,
         originalTapped: Boolean,
-        cardRegistry: CardRegistry?,
+        riders: List<AdditionalTokenRider>,
+        cardRegistry: CardRegistry,
         staticAbilityHandler: StaticAbilityHandler?,
         predicateEvaluator: PredicateEvaluator,
         board: GameState,
     ): Pair<GameState, List<com.wingedsheep.engine.core.GameEvent>> {
-        if (createdTokenIds.isEmpty() || cardRegistry == null) return state to emptyList()
-        val conditionEvaluator = predicateEvaluator.conditions
-
-        val riders = ActiveReplacements.all(board) { it is CreateAdditionalToken }
-        if (riders.isEmpty()) return state to emptyList()
-        val bySource = riders.groupBy { it.sourceId }.values.sortedWith(
+        val bySource = riders.filter { tokenControllerId in it.creators }.groupBy { it.sourceId }.values.sortedWith(
             compareBy(
                 { group -> group.perMatching() },
                 // An unfiltered fixed-count rider always fires, so it goes first and can only enable
@@ -282,18 +298,12 @@ object TokenCreationReplacementHelper {
             // The batch as this source sees it — its own additions don't feed its other entries.
             val judged = batch.toList()
             val judgedState = newState
-            for (active in group) {
-                val entityId = active.sourceId
-                val effect = active.effect as CreateAdditionalToken
-                val event = effect.appliesTo
-                if (event !is SdkGameEvent.TokenCreationEvent) continue
-
-                if (!controllerMatches(event.controller, board, active.controllerId, tokenControllerId, predicateEvaluator = predicateEvaluator)) continue
-
+            for (rider in group) {
+                val effect = rider.effect
                 // How many tokens of the batch match the event's token filter (e.g. "artifact
                 // tokens", "a Clue"). A null filter means "any token". Matched against the tokens
                 // as they now stand on the battlefield.
-                val filter = event.tokenFilter
+                val filter = effect.tokenFilter()
                 val matching = if (filter == null) {
                     judged.size
                 } else {
@@ -305,22 +315,6 @@ object TokenCreationReplacementHelper {
                     }
                 }
                 if (matching == 0) continue
-
-                // Extra gates on the rider (CR 614). Evaluated with the *creating* player as the
-                // controller — the player the event happens to, matching
-                // `ReplacementEffect.restrictions` — and with the rider's own permanent as the
-                // source, so a source-relative gate resolves. That is what puts Case of the
-                // Pilfered Proof's Clue rider behind its solved designation (CR 702.169b).
-                if (effect.restrictions.isNotEmpty()) {
-                    val restrictionContext = EffectContext(
-                        sourceId = entityId,
-                        controllerId = tokenControllerId
-                    )
-                    val allHold = effect.restrictions.all { restriction ->
-                        conditionEvaluator.evaluate(board, restriction, restrictionContext)
-                    }
-                    if (!allHold) continue
-                }
 
                 val cardDef = cardRegistry.getCard(effect.additionalTokenType) ?: continue
                 val tapped = effect.inheritTapped && originalTapped
@@ -983,9 +977,10 @@ object TokenCreationReplacementHelper {
         return EffectResult.success(newState, events)
     }
 
-    private fun List<ActiveReplacement>.perMatching() =
-        any { (it.effect as CreateAdditionalToken).scale == AdditionalTokenScale.PER_MATCHING_TOKEN }
+    private fun CreateAdditionalToken.tokenFilter() = (appliesTo as? SdkGameEvent.TokenCreationEvent)?.tokenFilter
 
-    private fun List<ActiveReplacement>.unfiltered() =
-        all { ((it.effect as CreateAdditionalToken).appliesTo as? SdkGameEvent.TokenCreationEvent)?.tokenFilter == null }
+    private fun List<AdditionalTokenRider>.perMatching() =
+        any { it.effect.scale == AdditionalTokenScale.PER_MATCHING_TOKEN }
+
+    private fun List<AdditionalTokenRider>.unfiltered() = all { it.effect.tokenFilter() == null }
 }
