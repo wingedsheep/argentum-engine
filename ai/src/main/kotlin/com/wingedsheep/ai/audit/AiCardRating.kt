@@ -25,7 +25,6 @@ import com.wingedsheep.sdk.scripting.CanBlockAdditionalForCreatureGroup
 import com.wingedsheep.sdk.scripting.CanBlockAnyNumber
 import com.wingedsheep.sdk.scripting.GrantDynamicStats
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
-import com.wingedsheep.sdk.scripting.effects.GatedEffect
 
 /**
  * How the engine AI **rates** a card — the companion to [AiReadingAudit]'s "what does it read". Two
@@ -191,8 +190,7 @@ object AiCardRating {
                         IntentTag.REMOVAL in inPlayIntent.tags || IntentTag.EXILE_REMOVAL in inPlayIntent.tags -> "Repeatable removal"
                         IntentTag.GRAVEYARD_HATE in inPlayIntent.tags -> "Repeatable graveyard hate"
                         card.script.triggeredAbilities.any(CardIntentAnalyzer::countersWhatTargetsIt) -> "Counters what targets it"
-                        card.script.triggeredAbilities.any { (it.effect as? GatedEffect)?.let(CardIntentAnalyzer::taxesAttacksOnUs) == true } ->
-                            "Taxes attacks on us"
+                        card.script.triggeredAbilities.any { CardIntentAnalyzer.taxesAttacksOnUs(it) } -> "Taxes attacks on us"
                         else -> "Ability value"
                     }
                     add(Part(label, abilityValue))
