@@ -266,6 +266,19 @@ class ObjectTriggersTest : RulesTest({
             you.does(returnAll() then wrath)
             energy() shouldBe (2 to 0)
         }
+        rule("603.2d", "twice, when what is destroyed with it doubles only the abilities of the creature type chosen for it") {
+            you.casts(creature(1, 1) {
+                replacementEffect(EntersWithChoice(ChoiceType.CREATURE_TYPE))
+                staticAbility { ability = AdditionalSourceTriggers(creatures.withChosenSubtype()) }
+            })
+            resolveTop()
+            chooseOption("Goblin")
+            for (type in listOf("Goblin", "Elf")) {
+                you.hasInGraveyard(creature(2, 2, type = "Creature — $type") { countsEach(Triggers.self.enters()) })
+            }
+            you.does(returnAll() then wrath)
+            energy() shouldBe (3 to 0)
+        }
         rule("603.2d", "twice, when only Goblins' abilities do and it was one by another's word") {
             you.controls(static(AdditionalSourceTriggers(creatures.withSubtype("Goblin"))))
             you.controls(static(GrantSubtype("Goblin", Group(creatures))))

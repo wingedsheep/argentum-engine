@@ -40,6 +40,8 @@ internal class SourceTriggerDoublers(
         val holderId: EntityId,
         val controllerId: EntityId,
         val ability: AdditionalSourceTriggers,
+        /** What the holder last was, once it has left: a type chosen for it is read there (CR 608.2h). */
+        val lastKnown: EntitySnapshot? = null,
     )
 
     fun collect(state: GameState): List<Doubler> {
@@ -89,7 +91,9 @@ internal class SourceTriggerDoublers(
         // "or ~ itself" leg of "a triggered ability of ~ or an Equipment attached to it" (Cloud).
         if (ability.alsoSource && triggerSourceId == doubler.holderId) return true
         if (ability.excludeSelf && triggerSourceId == doubler.holderId) return false
-        val context = PredicateContext(controllerId = doubler.controllerId, sourceId = doubler.holderId)
+        val context = PredicateContext(
+            controllerId = doubler.controllerId, sourceId = doubler.holderId, lastKnownSourceSnapshot = doubler.lastKnown,
+        )
         if (departedSource != null) {
             return predicateEvaluator.matchesSnapshot(state, departedSource, ability.sourceFilter, context, Zone.BATTLEFIELD)
         }
@@ -110,6 +114,6 @@ internal class SourceTriggerDoublers(
                 state, gate, EffectContext(sourceId = holderId, controllerId = controllerId, lastKnownSourceSnapshot = lastKnown)
             )
         ) return
-        into.add(Doubler(holderId, controllerId, ability))
+        into.add(Doubler(holderId, controllerId, ability, lastKnown))
     }
 }
