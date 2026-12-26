@@ -549,8 +549,6 @@ val engineSerializersModule = SerializersModule {
         subclass(VentureChooseDungeonContinuation::class)
         subclass(VentureChooseRoomContinuation::class)
         subclass(AmassContinuation::class)
-        subclass(CopyTriggeredAbilityTargetContinuation::class)
-        subclass(CopyActivatedAbilityTargetContinuation::class)
         subclass(CopyAbilityTargetContinuation::class)
         subclass(StormCopyTargetContinuation::class)
         subclass(CopyEachSpellContinuation::class)

@@ -52,8 +52,6 @@ class MiscContinuationResumer(
         resumer(StormCopyModalTargetContinuation::class, ::resumeStormCopyModalTarget),
         resumer(CopyEachSpellContinuation::class, ::resumeCopyEachSpell),
         resumer(CopyForPossibleTargetsContinuation::class, ::resumeCopyForPossibleTargets),
-        resumer(CopyTriggeredAbilityTargetContinuation::class, ::resumeCopyTriggeredAbilityTarget),
-        resumer(CopyActivatedAbilityTargetContinuation::class, ::resumeCopyActivatedAbilityTarget),
         resumer(CopyAbilityTargetContinuation::class, ::resumeCopyAbilityTarget),
         resumer(DistributeCountersContinuation::class, ::resumeDistributeCounters),
         resumer(RemoveAnyNumberOfCountersContinuation::class, ::resumeRemoveAnyNumberOfCounters),
@@ -110,78 +108,6 @@ class MiscContinuationResumer(
         )
         val newState = exposeCollectionsToNextFrame(rolled, mapOf(continuation.storeTouchedAs to affected))
         return checkForMore(newState, listOf(event))
-    }
-
-    private fun resumeCopyTriggeredAbilityTarget(
-        state: GameState,
-        continuation: CopyTriggeredAbilityTargetContinuation,
-        response: DecisionResponse,
-        checkForMore: CheckForMore
-    ): ExecutionResult {
-        if (response !is TargetsResponse) {
-            return ExecutionResult.error(state, "Expected target selection response for triggered ability copy")
-        }
-
-        val selectedTargets = response.selectedTargets.entries
-            .sortedBy { it.key }
-            .flatMap { (_, targetIds) ->
-                targetIds.map { entityId -> entityIdToChosenTarget(state, entityId) }
-            }
-
-        val sourceAbility = state.getEntity(continuation.abilityEntityId)
-            ?.get<com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent>()
-            ?: return ExecutionResult.error(state, "Source triggered ability no longer on stack")
-
-        val copy = com.wingedsheep.engine.handlers.effects.stack.CopyTargetTriggeredAbilityExecutor
-            .cloneAbility(sourceAbility, continuation.controllerId)
-
-        val stackResult = services.stackResolver.putTriggeredAbility(
-            state = state,
-            ability = copy,
-            targets = selectedTargets,
-            targetRequirements = continuation.targetRequirements
-        )
-        if (stackResult.outcome !is Outcome.Done) return stackResult
-
-        return checkForMore(stackResult.newState, stackResult.events)
-    }
-
-    private fun resumeCopyActivatedAbilityTarget(
-        state: GameState,
-        continuation: CopyActivatedAbilityTargetContinuation,
-        response: DecisionResponse,
-        checkForMore: CheckForMore
-    ): ExecutionResult {
-        if (response !is TargetsResponse) {
-            return ExecutionResult.error(state, "Expected target selection response for activated ability copy")
-        }
-
-        val selectedTargets = response.selectedTargets.entries
-            .sortedBy { it.key }
-            .flatMap { (_, targetIds) ->
-                targetIds.map { entityId -> entityIdToChosenTarget(state, entityId) }
-            }
-
-        val sourceAbility = state.getEntity(continuation.abilityEntityId)
-            ?.get<com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent>()
-            ?: return ExecutionResult.error(state, "Source activated ability no longer on stack")
-
-        // CR 707.10: the copy inherits every cast-time value (X, sacrificed/tapped permanents) and
-        // is controlled by the copier.
-        val copy = sourceAbility.copy(controllerId = continuation.controllerId)
-
-        val stackResult = services.stackResolver.putActivatedAbility(
-            state = state,
-            ability = copy,
-            targets = selectedTargets,
-            targetRequirements = continuation.targetRequirements,
-            // CR 707.10: a copy isn't activated — suppress the AbilityActivatedEvent so the copy
-            // doesn't itself re-trigger "whenever you activate an ability" abilities.
-            emitActivationEvent = false
-        )
-        if (stackResult.outcome !is Outcome.Done) return stackResult
-
-        return checkForMore(stackResult.newState, stackResult.events)
     }
 
     /**

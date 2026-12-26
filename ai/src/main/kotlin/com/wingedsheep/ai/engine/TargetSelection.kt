@@ -23,8 +23,6 @@ import com.wingedsheep.engine.core.Suspension
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
-import com.wingedsheep.engine.core.CopyTriggeredAbilityTargetContinuation
-import com.wingedsheep.engine.core.CopyActivatedAbilityTargetContinuation
 import com.wingedsheep.engine.core.CopyAbilityTargetContinuation
 import com.wingedsheep.engine.state.components.stack.TargetsComponent
 import com.wingedsheep.engine.core.TriggerModalTargetSelectionContinuation
@@ -501,8 +499,6 @@ object TargetSelection {
             is AttachToChosenHostContinuation -> graveyardAuraName(state, answer, intents)
                 ?.let(intents::spellTargetPolarities).orEmpty()
             is CopyAbilityTargetContinuation -> abilityCopySlots(state, answer.abilityEntityId, answer.targetRequirements, decision, intents)
-            is CopyActivatedAbilityTargetContinuation -> abilityCopySlots(state, answer.abilityEntityId, answer.targetRequirements, decision, intents)
-            is CopyTriggeredAbilityTargetContinuation -> abilityCopySlots(state, answer.abilityEntityId, answer.targetRequirements, decision, intents)
             else -> emptyList()
         }
         return decision.targetRequirements.mapNotNull { req ->

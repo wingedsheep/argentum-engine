@@ -1,11 +1,13 @@
 package com.wingedsheep.engine.handlers.effects.stack
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.handlers.DependentTargetSelection
 import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.TargetFinder
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.mechanics.stack.StackPlacement
+import com.wingedsheep.engine.mechanics.targeting.withTargetConstraints
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CantBeCopiedComponent
@@ -13,12 +15,12 @@ import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComp
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.state.components.stack.TargetsComponent
 import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
-import com.wingedsheep.engine.event.TriggerContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.CopyTargetSpellEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.effects.CopyTargetSpellOrAbilityEffect
+import com.wingedsheep.sdk.scripting.targets.TargetOther
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import kotlin.reflect.KClass
 
@@ -39,7 +41,7 @@ import kotlin.reflect.KClass
  *    pausing per copy that has targets so the copier can retarget it. A no-target ability is copied
  *    just the same (CR — Gogo can copy any ability on the stack, not only targeted ones).
  *
- * CR 707.10e: an ability tagged [CantBeCopiedComponent] ("This ability can't be copied") produces no
+ * An ability tagged [CantBeCopiedComponent] ("This ability can't be copied") produces no
  * copies at all.
  */
 class CopyTargetSpellOrAbilityExecutor(
@@ -75,28 +77,10 @@ class CopyTargetSpellOrAbilityExecutor(
         val isAbility = container.has<TriggeredAbilityOnStackComponent>() ||
             container.has<ActivatedAbilityOnStackComponent>()
 
-        // CR 707.10e — "This ability can't be copied": make no copy of a flagged ability.
-        if (isAbility && container.has<CantBeCopiedComponent>()) {
-            return EffectResult.success(state)
-        }
-
         return when {
-            isAbility -> {
-                val copyCount = dynamicAmountEvaluator.evaluate(state, effect.copies, context)
-                if (copyCount <= 0) return EffectResult.success(state)
-                EffectResult.from(
-                    driveAbilityCopies(
-                        state = state,
-                        targetFinder = targetFinder,
-                        abilityEntityId = targetId,
-                        controllerId = context.controllerId,
-                        copierSourceId = context.sourceId,
-                        remainingCopies = copyCount,
-                        totalCopies = copyCount,
-                        priorEvents = emptyList()
-                    )
-                )
-            }
+            isAbility -> copyAbility(
+                state, targetFinder, targetId, context, dynamicAmountEvaluator.evaluate(state, effect.copies, context)
+            )
 
             // Otherwise it's a spell on the stack (instant/sorcery). The spell executor handles
             // modal / targeted / no-target paths, the choose-new-targets prompt, and the
@@ -109,14 +93,42 @@ class CopyTargetSpellOrAbilityExecutor(
 
     companion object {
         /**
+         * Copy the ability at [abilityEntityId] [copies] times for [context]'s controller. An ability
+         * that "can't be copied" makes no copies.
+         */
+        fun copyAbility(
+            state: GameState,
+            targetFinder: TargetFinder,
+            abilityEntityId: EntityId,
+            context: EffectContext,
+            copies: Int = 1,
+        ): EffectResult {
+            if (stackObjectOrLastKnown(state, abilityEntityId)?.has<CantBeCopiedComponent>() == true) {
+                return EffectResult.success(state)
+            }
+            return EffectResult.from(
+                driveAbilityCopies(
+                    state = state,
+                    targetFinder = targetFinder,
+                    abilityEntityId = abilityEntityId,
+                    controllerId = context.controllerId,
+                    copierSourceId = context.sourceId,
+                    remainingCopies = copies,
+                    totalCopies = copies,
+                    priorEvents = emptyList()
+                )
+            )
+        }
+
+        /**
          * Drive the "copy this ability [remainingCopies] times" loop. Each iteration clones the
          * source ability on the stack (activated or triggered) into a fresh copy controlled by
          * [controllerId] and pushes it. When the source has targets and legal replacements exist, it
          * pauses with a [ChooseTargetsDecision] + [CopyAbilityTargetContinuation] so the copier picks
-         * new targets for that copy (CR 707.10c); the loop resumes for the next copy from the
-         * resumer. A no-target ability, or one whose targets have no legal replacement, is copied
-         * without a prompt (the latter inheriting the source's — possibly now-illegal — targets, per
-         * CR 707.10c). Copies are pushed one at a time, so they end up above the source and resolve
+         * new targets for that copy, as many as the source has (CR 707.10c); the loop resumes for the
+         * next copy from the resumer. A no-target ability, or one with too few legal replacements,
+         * is copied without a prompt (the latter inheriting the source's — possibly now-illegal —
+         * targets, per CR 707.10c). Copies are pushed one at a time, so they end up above the source and resolve
          * before it.
          *
          * Called from [execute] on first entry and from the resumer after each copy's targets are
@@ -139,8 +151,12 @@ class CopyTargetSpellOrAbilityExecutor(
             while (copiesLeft > 0) {
                 val container = stackObjectOrLastKnown(currentState, abilityEntityId)
                     ?: return ExecutionResult.success(currentState, allEvents) // source gone — stop
-                val targetRequirements = container.get<TargetsComponent>()?.targetRequirements
-                    ?: emptyList()
+                val targetsComponent = container.get<TargetsComponent>()
+                val originalTargets = targetsComponent?.targets.orEmpty()
+                // How many targets each requirement has was chosen for the original (CR 707.10).
+                val targetRequirements = SpellCopyTargets.alignedRequirements(
+                    targetsComponent?.targetRequirements.orEmpty(), originalTargets.size
+                ).filter { it.count > 0 }
 
                 // No targets — clone and push directly (CR: any ability may be copied, not just
                 // targeted ones).
@@ -153,22 +169,17 @@ class CopyTargetSpellOrAbilityExecutor(
                     continue
                 }
 
-                // Legal targets are found from the *copier's* perspective (its source), matching
-                // how new targets for a copy are validated — not from the copied ability's entity.
-                val legalTargetsMap = legalTargetsFor(
-                    currentState, targetFinder, targetRequirements, controllerId, copierSourceId,
-                    container.get<TriggeredAbilityOnStackComponent>()?.triggerContext
-                )
-
-                // CR 707.10c: no legal replacement for some requirement — the copy is still made,
+                // CR 707.10c: too few legal replacements for some requirement — the copy is still made,
                 // inheriting the source's targets (which may be illegal, so it's removed on
                 // resolution per CR 608.2b). The board doesn't change between copies, so this holds
                 // for every remaining copy.
-                if (legalTargetsMap.any { (_, targets) -> targets.isEmpty() }) {
-                    val inherited = container.get<TargetsComponent>()?.targets ?: emptyList()
+                val question = newTargetsQuestion(
+                    currentState, targetFinder, container, originalTargets, targetRequirements, controllerId, copierSourceId
+                )
+                if (question == null) {
                     val push = cloneAndPush(
                         currentState, abilityEntityId, controllerId,
-                        inherited, targetRequirements
+                        originalTargets, targetRequirements
                     )
                     if (push.outcome !is Outcome.Done) return push
                     currentState = push.newState
@@ -192,10 +203,8 @@ class CopyTargetSpellOrAbilityExecutor(
                         sourceName = sourceName,
                         effectHint = "Copy of $sourceName's ability"
                     ),
-                    targetRequirements = targetRequirements.mapIndexed { index, req ->
-                        TargetRequirementInfo(index = index, description = req.description)
-                    },
-                    legalTargets = legalTargetsMap
+                    targetRequirements = question.requirements,
+                    legalTargets = question.legal
                 ) }
                 val continuation = CopyAbilityTargetContinuation(
                     abilityEntityId = abilityEntityId,
@@ -251,26 +260,56 @@ class CopyTargetSpellOrAbilityExecutor(
             )
         }
 
-        private fun legalTargetsFor(
+        /**
+         * The new-target choices for one copy, or null when some requirement has too few. The copy
+         * takes as many targets for each of [requirements] as the original had, and a division's
+         * amounts go to them in order. Legality is found from the *copier's* perspective (its source).
+         */
+        private fun newTargetsQuestion(
             state: GameState,
             targetFinder: TargetFinder,
-            targetRequirements: List<TargetRequirement>,
+            ability: ComponentContainer,
+            originalTargets: List<ChosenTarget>,
+            requirements: List<TargetRequirement>,
             controllerId: EntityId,
             sourceId: EntityId?,
-            triggerContext: TriggerContext?
-        ): Map<Int, List<EntityId>> {
+        ): SpellCopyTargets.Prompt? {
             // A copied trigger keeps its trigger (CR 707.10), so a restriction reading
             // Player.TriggeringPlayer ("another target player", The Lord of Pain) sees the same player.
-            val triggerBinding = triggerContext?.let {
-                PredicateContext(controllerId = controllerId, sourceId = sourceId,
-                    triggeringEntityId = it.triggeringEntityId, triggeringPlayerId = it.triggeringPlayerId)
+            val trigger = ability.get<TriggeredAbilityOnStackComponent>()?.triggerContext
+            val predicates = PredicateContext(controllerId = controllerId, sourceId = sourceId,
+                triggeringEntityId = trigger?.triggeringEntityId, triggeringPlayerId = trigger?.triggeringPlayerId)
+            // A slot that reads an earlier target ("target land that player controls") is offered per
+            // earlier pick, as when the original was put on the stack.
+            val prefixTables = if (DependentTargetSelection.isRequired(requirements) && requirements.dropLast(1).all { it.count == 1 }) {
+                DependentTargetSelection.prefixTables(state, requirements, predicates, targetFinder)
+            } else null
+            val division = ability.get<TriggeredAbilityOnStackComponent>()?.damageDistribution
+                ?: ability.get<ActivatedAbilityOnStackComponent>()?.damageDistribution
+            val amounts = originalTargets.map { target -> ContestedRetargetLogic.entityIdOf(target)?.let { division?.get(it) } }
+
+            val legal = mutableMapOf<Int, List<EntityId>>()
+            var slot = 0
+            val infos = requirements.mapIndexed { index, requirement ->
+                val choices = prefixTables?.get(index)?.values?.flatten()?.distinct()
+                    ?: targetFinder.findLegalTargets(state, requirement, controllerId, sourceId,
+                        triggeringEntityId = trigger?.triggeringEntityId, pipelineContext = trigger?.let { predicates })
+                legal[index] = choices
+                val shares = amounts.subList(slot, slot + requirement.count).filterNotNull()
+                slot += requirement.count
+                val info = TargetRequirementInfo(
+                    index = index,
+                    description = if (shares.isEmpty()) requirement.description
+                        else "${requirement.description} (in order: ${shares.joinToString()})",
+                    minTargets = requirement.count,
+                    maxTargets = requirement.count,
+                    mustDifferFromEarlier = requirement is TargetOther,
+                    legalTargetsByPrefix = prefixTables?.get(index)?.takeIf { index > 0 },
+                ).withTargetConstraints(state, requirement, choices)
+                if (minOf(choices.size, info.maxTargets) < requirement.count) return null
+                info
             }
-            val map = mutableMapOf<Int, List<EntityId>>()
-            for ((index, requirement) in targetRequirements.withIndex()) {
-                map[index] = targetFinder.findLegalTargets(state, requirement, controllerId, sourceId,
-                    triggeringEntityId = triggerContext?.triggeringEntityId, pipelineContext = triggerBinding)
-            }
-            return map
+            return SpellCopyTargets.Prompt(infos, legal)
         }
 
         /** The ability on the stack, or — once it was countered — as it last existed there. */

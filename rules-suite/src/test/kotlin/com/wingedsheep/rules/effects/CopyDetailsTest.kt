@@ -416,6 +416,54 @@ class CopyDetailsTest : RulesTest({
             resolve()
             row.map { it.damage } shouldBe listOf(7, 7)
         }
+        rule("707.10c", "with a division's amounts on the new targets, for a triggered or an activated ability") {
+            you.controls(enchantment { triggeredAbility {
+                trigger = Triggers.you.gainsLife()
+                target = AnyTarget(count = 3, minCount = 1)
+                effect = Effects.DividedDamage(3, maxTargets = 3)
+            } })
+            val cannon = you.controls(artifact { activatedAbility {
+                cost = Costs.Free
+                target = AnyTarget(count = 3, minCount = 1)
+                effect = Effects.DividedDamage(3, maxTargets = 3)
+            } })
+            for (triggered in listOf(true, false)) {
+                val (a, b, c, d) = List(4) { opponent.controls(creature(0, 9)) }
+                if (triggered) {
+                    you.does(gainLife())
+                    chooseTargets(a, b)
+                    distribute(a to 1, b to 2)
+                } else you.activates(cannon, a, b) { copy(damageDistribution = mapOf(a.id to 1, b.id to 2)) }
+                you.casts(instant {
+                    val t = target(TargetFilter.ActivatedOrTriggeredAbilityOnStack)
+                    effect = if (triggered) Effects.CopyTargetTriggeredAbility(t) else Effects.CopyTargetSpellOrAbility(t)
+                }, obj(state.stack.last()))
+                resolveTop()
+                pending<ChooseTargetsDecision>().targetRequirements.single().let { it.minTargets to it.maxTargets } shouldBe (2 to 2)
+                chooseTargets(c, d)
+                resolve()
+                listOf(a, b, c, d).map { it.damage } shouldBe listOf(1, 2, 1, 2)
+            }
+        }
+        rule("707.10c", "with an ability's own targets when there aren't enough others to choose") {
+            you.controls(enchantment { triggeredAbility {
+                trigger = Triggers.you.gainsLife()
+                targets(TargetFilter.Creature, count = 2)
+                effect = Effects.ForEachTarget(Effects.DealDamage(1, EffectTarget.ContextTarget(0)))
+            } })
+            val (a, b) = List(2) { opponent.controls(creature(0, 9)) }
+            you.does(gainLife())
+            chooseTargets(a, b)
+            val trigger = obj(state.stack.last())
+            you.casts(targeting(TargetFilter.Creature) { Effects.Exile(it) }, b)
+            resolveTop()
+            you.casts(instant { effect = Effects.CopyTargetTriggeredAbility(target(TargetFilter.TriggeredAbilityOnStack)) }, trigger)
+            resolveTop()
+            decision shouldBe null
+            state.stack.size shouldBe 2
+            resolve()
+            a.damage shouldBe 2
+        }
         rule("700.2g", "with the targets chosen for each mode") {
             val charm = instant { modal(chooseCount = 2) {
                 mode("Burn") { val t = target(TargetFilter.CreatureOpponentControls, optional = true); effect = Effects.DealDamage(4, t) }

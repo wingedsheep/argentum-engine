@@ -364,52 +364,18 @@ data class AmassContinuation(
 ) : AnswerContinuation
 
 /**
- * Resume creating a copy of a triggered ability after the player selects new targets.
- *
- * Used by Kirol-style effects ("Copy target triggered ability you control. You may choose
- * new targets for the copy."). The controller re-chooses targets, then the copy is cloned
- * from the source ability's TriggeredAbilityOnStackComponent and pushed onto the stack.
- *
- * @property abilityEntityId The triggered ability being copied (on the stack)
- * @property controllerId The player controlling the copy (also the target-chooser)
- * @property targetRequirements Target requirements inherited from the source ability
- */
-@Serializable
-data class CopyTriggeredAbilityTargetContinuation(
-    val abilityEntityId: EntityId,
-    val controllerId: EntityId,
-    val targetRequirements: List<TargetRequirement>
-) : AnswerContinuation
-
-/**
- * Resume creating a copy of an *activated* ability after the copier selects new targets
- * (CR 707.10c). The mirror of [CopyTriggeredAbilityTargetContinuation] for the activated-ability
- * branch of "copy target spell or ability" (Return the Favor). The copy is cloned from the source
- * ability's ActivatedAbilityOnStackComponent and pushed onto the stack under [controllerId].
- *
- * @property abilityEntityId The activated ability being copied (on the stack)
- * @property controllerId The player controlling the copy (also the target-chooser)
- * @property targetRequirements Target requirements inherited from the source ability
- */
-@Serializable
-data class CopyActivatedAbilityTargetContinuation(
-    val abilityEntityId: EntityId,
-    val controllerId: EntityId,
-    val targetRequirements: List<TargetRequirement>
-) : AnswerContinuation
-
-/**
  * Resume the "copy target activated or triggered ability [N] times" loop after the copier chooses
- * new targets for one copy (CR 707.10 / 707.10c). Backs [Effects.CopyTargetSpellOrAbility] with
- * `copies > 1` — Gogo, Master of Mimicry ("Copy target activated or triggered ability you control X
- * times. You may choose new targets for the copies."). Each pause handles a single copy; after its
+ * new targets for one copy (CR 707.10 / 707.10c). Backs [Effects.CopyTargetTriggeredAbility]
+ * (Strionic Resonator) and [Effects.CopyTargetSpellOrAbility], including `copies > 1` — Gogo,
+ * Master of Mimicry ("Copy target activated or triggered ability you control X times. You may
+ * choose new targets for the copies."). Each pause handles a single copy; after its
  * copy is pushed, [remainingCopies] drives whether the loop prompts again for the next copy.
  * Handles both the activated and triggered branches — the resumer reads the kind off the source
  * ability entity.
  *
  * @property abilityEntityId The ability being copied (still on the stack)
  * @property controllerId The player controlling the copies (also the target-chooser)
- * @property targetRequirements Target requirements inherited from the source ability
+ * @property targetRequirements The source ability's target requirements, each counting its chosen targets
  * @property remainingCopies Copies still to create, including the one whose targets were just chosen
  * @property totalCopies Total copies requested (for the "copy i of N" prompt label)
  */
