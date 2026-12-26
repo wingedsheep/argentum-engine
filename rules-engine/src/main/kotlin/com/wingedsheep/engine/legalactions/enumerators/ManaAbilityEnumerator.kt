@@ -4,6 +4,7 @@ import com.wingedsheep.engine.handlers.actions.ability.hasTapCost
 import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.state.LifePaymentPurpose
 
+import com.wingedsheep.engine.mechanics.cost.SameNameDiscardCost
 import com.wingedsheep.engine.mechanics.cost.SharedCreatureTypeTapCost
 import com.wingedsheep.engine.handlers.costs.CostAtomAmounts
 import com.wingedsheep.engine.mechanics.cost.CostPaymentService
@@ -204,6 +205,26 @@ class ManaAbilityEnumerator(
                 var sacrificeTargets: List<EntityId>? = null
                 var sacrificeCost: CostAtom.Sacrifice? = null
                 var affordable = true
+                var discardInfo: AdditionalCostData? = null
+
+                fun canDiscard(atom: CostAtom.Discard): Boolean {
+                    val targets = SameNameDiscardCost.eligible(
+                        state, atom, context.costUtils.findDiscardTargets(state, playerId, atom.filter, entityId)
+                    )
+                    if (targets.size < atom.count) return false
+                    if (!atom.random) {
+                        discardInfo = SameNameDiscardCost.withNameGroups(
+                            state, AdditionalCostData(
+                                description = atom.description.replaceFirstChar { it.uppercase() },
+                                costType = "DiscardCard",
+                                validDiscardTargets = targets,
+                                discardCount = atom.count,
+                                discardSameName = atom.sameName
+                            )
+                        )
+                    }
+                    return true
+                }
 
                 if (!com.wingedsheep.engine.mechanics.cost.PlayerCounterPayment.canAffordAbility(state, playerId, effectiveCost)) continue
 
@@ -244,6 +265,7 @@ class ManaAbilityEnumerator(
                         is CostAtom.Mill -> {
                             if (state.getZone(ZoneKey(playerId, Zone.LIBRARY)).size < atom.count) affordable = false
                         }
+                        is CostAtom.Discard -> if (!canDiscard(atom)) affordable = false
                         is CostAtom.ExileFrom -> if (!canExile(atom)) affordable = false
                         // CR 118.3 — same shallow-library gate for exiling the top N.
                         is CostAtom.ExileTopOfLibrary -> {
@@ -266,7 +288,7 @@ class ManaAbilityEnumerator(
                         is CostAtom.Mana -> {
                             if (!context.manaSolver.canPay(state, playerId, atom.cost, precomputedSources = context.availableManaSources, spellContext = manaAbilityContext())) affordable = false
                         }
-                        // Other atoms (life, discard, …) — engine validates at payment.
+                        // Other atoms (life, …) — engine validates at payment.
                         else -> {}
                     }
                     is AbilityCost.SacrificeChosenCreatureType -> {
@@ -348,8 +370,9 @@ class ManaAbilityEnumerator(
                                             affordable = false; break
                                         }
                                     }
+                                    is CostAtom.Discard -> if (!canDiscard(atom)) affordable = false
                                     is CostAtom.ExileFrom -> if (!canExile(atom)) affordable = false
-                                    // Other atoms (life, discard, reveal) — engine validates at payment.
+                                    // Other atoms (life, reveal) — engine validates at payment.
                                     else -> {}
                                 }
                                 is AbilityCost.SacrificeChosenCreatureType -> {
@@ -413,7 +436,7 @@ class ManaAbilityEnumerator(
                         validSacrificeTargets = sacrificeTargets,
                         sacrificeCount = sacrificeCost.count
                     )
-                } else null
+                } else discardInfo
 
                 val manaAbilityManaCostString = when (effectiveCost) {
                     is AbilityCost.Atom -> effectiveCost.manaCostOrNull?.toString()
