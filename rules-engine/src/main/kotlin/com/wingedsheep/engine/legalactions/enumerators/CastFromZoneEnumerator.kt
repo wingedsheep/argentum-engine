@@ -12,9 +12,7 @@ import com.wingedsheep.engine.state.components.battlefield.controlledActiveStati
 import com.wingedsheep.engine.handlers.actions.spell.chosenKickersLabel
 import com.wingedsheep.engine.handlers.actions.spell.DistinctColorX
 import com.wingedsheep.sdk.scripting.XManaPayment
-import com.wingedsheep.engine.handlers.actions.spell.MAX_OPTIONAL_COST_REPEATS
-import com.wingedsheep.engine.handlers.actions.spell.hasSplitManaCost
-import com.wingedsheep.engine.handlers.actions.spell.splitManaLabel
+import com.wingedsheep.engine.handlers.actions.spell.usesOptionalSpellText
 import com.wingedsheep.engine.handlers.actions.spell.optionalCostDeclarations
 import com.wingedsheep.engine.handlers.actions.spell.optionalCostsManaPaid
 import com.wingedsheep.engine.legalactions.surfacedRequirements
@@ -485,7 +483,7 @@ class CastFromZoneEnumerator(
 
         // Land on top of library (PlayFromTopOfLibrary or PlayLandsAndCastFilteredFromTopOfLibrary)
         if (canPlayLandsFromTop && topCardComponent.typeLine.isLand && context.canPlayLand &&
-            context.landTimingAllows(topCardId)
+            context.landTimingAllows(topCardId) && !context.cantPlayLand(topCardId)
         ) {
             result.add(
                 LegalAction(
@@ -3534,13 +3532,11 @@ class CastFromZoneEnumerator(
             // bargain → BARGAINED, CR 702.166b), and one per combination of a two-kicker card's
             // kickers (CR 702.33b) — the same declarations the hand-cast enumerator offers.
             for ((declaredSlot, kickers, declaredIndices) in optionalCostDeclarations(optionalCosts)) {
-                val repeatable = kickers.any { it.multi }
-                val split = kickers.hasSplitManaCost()
-                val maxPayments = if (repeatable) MAX_OPTIONAL_COST_REPEATS else 1
-                // Each row fixes the second cost and adds repetitions of the first until
-                // unaffordable. Once the second cost alone is too expensive, no rows remain.
-                rates@ for (second in 0..(if (split) maxPayments else 0))
-                for (times in maxOf(1, second)..maxPayments) {
+                val menu = OptionalCostMenu(kickers)
+                while (true) {
+                    val plan = menu.next() ?: break
+                    val times = plan.total
+                    val second = plan.second
                     val additionalCostKicker = kickers.firstOrNull { it.additionalCost != null }
                     val offspringAbility = kickers.firstOrNull { it.keyword == Keyword.OFFSPRING }
                     val collectEvidenceAtom = (
@@ -3551,7 +3547,7 @@ class CastFromZoneEnumerator(
                     // to cast if it's bargained") applies only to the variant that declares it.
                     // Priced by target count against the kicked spell's own requirements.
                     val kickedManaCost = optionalCostsManaPaid(
-                        kickers.filter { it.manaCost != null && it.keyword != Keyword.OFFSPRING }, times, second
+                        kickers.filter { it.keyword != Keyword.OFFSPRING }, times, second, plan.counts
                     ) ?: offspringAbility?.manaCost
                     val kickedPricing = priceKickedCast(
                         context, cardId, cardDef, declaredSlot, kickedManaCost,
@@ -3608,7 +3604,7 @@ class CastFromZoneEnumerator(
                     // Check additional cost payability
                     var kickerCostInfo: AdditionalCostData? = null
                     var canPayKickerAdditionalCost = true
-                    val repeatedCost = com.wingedsheep.engine.handlers.actions.spell.optionalCostsAdditionalPaid(kickers, times)
+                    val repeatedCost = com.wingedsheep.engine.handlers.actions.spell.optionalCostsAdditionalPaid(kickers, times, second, plan.counts)
                     if (repeatedCost != null) {
                         when (val atom = (repeatedCost as? AdditionalCost.Atom)?.atom) {
                             is CostAtom.Sacrifice -> {
@@ -3659,10 +3655,8 @@ class CastFromZoneEnumerator(
                     }
 
                     val canAffordKicked = canAffordKickedMana && canPayKickerAdditionalCost
-                    if (times > 1 && !canAffordKicked) {
-                        if (times == second) break@rates
-                        break
-                    }
+                    if (!canAffordKicked && times > 1) continue
+                    if (canAffordKicked) menu.offerMore(plan)
 
                     val kickLabel = when {
                         declaredSlot == ChoiceSlot.BARGAINED -> "Bargained"
@@ -3695,21 +3689,19 @@ class CastFromZoneEnumerator(
                         else -> "Kicked"
                     }
 
-                    val optionalLabel = when {
-                        split -> splitManaLabel(kickers, times, second)
-                        repeatable -> "$kickLabel ×$times"
-                        else -> kickLabel
-                    }
+                    val optionalLabel = menu.label(kickLabel, plan)
                     // The graveyard offer names the allowance or payment this cast uses.
                     val baseLabel = if (sourceZone == "GRAVEYARD") originalAction.description else "Cast ${cardComponent.name}"
                     val description = "$baseLabel ($optionalLabel)"
                     val kickedCast = originalCast.copy(
                         targets = emptyList(), declaredCostSlot = declaredSlot, declaredCostTimes = times,
                         declaredSecondCostTimes = second, declaredCostIndices = declaredIndices,
+                        additionalCostPayment = originalCast.additionalCostPayment?.copy(replicatePayments = plan.counts) ?: plan.extra,
                     )
 
                     // The damage or damage prevention the kicked spell effect divides as it is cast
-                    val kickerSpellEffect = cardDef.script.kickerSpellEffect ?: cardDef.script.spellEffect
+                    val kickerSpellEffect = cardDef.script.kickerSpellEffect?.takeIf { declaredSlot.usesOptionalSpellText }
+                        ?: cardDef.script.spellEffect
                     val kickerDivision = AnnouncedDivision.ofSpell(kickerSpellEffect)
                         ?.takeIf(AnnouncedDivision::mustBeAnnouncedAtCast)
                     val kickerRequiresDamageDistribution = kickerDivision != null
@@ -3722,9 +3714,7 @@ class CastFromZoneEnumerator(
                     val kickerMinDamagePerTarget = kickerDivision?.let(AnnouncedDivision::minPerTarget)
                     val kickerDistributionUnit = kickerDivision?.let(AnnouncedDivision::unit)
                     val kickerDistributionTargetGroup = kickerDivision?.let {
-                        AnnouncedDivision.groupIndex(
-                            it, cardDef.script.kickerTargetRequirements.ifEmpty { cardDef.script.targetRequirements }
-                        )
+                        AnnouncedDivision.groupIndex(it, targetReqs)
                     }
 
                     val offer = LegalAction(

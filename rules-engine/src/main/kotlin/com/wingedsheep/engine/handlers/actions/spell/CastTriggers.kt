@@ -190,11 +190,14 @@ internal class CastTriggers(
             listOf(selfTrigger(state, spell, "casualty", casualtyCopyEffect(spell, cardDef, spellEffect), "Casualty — copy $name"))
         } else emptyList()
         // Replicate (CR 702.56a): "When you cast this spell, if a replicate cost was paid for it,
-        // copy it for each time its replicate cost was paid." One trigger making N copies, each
-        // of which may be given new targets.
-        val replicate = if (action.declaredCostSlot == ChoiceSlot.REPLICATED && action.declaredCostTimes > 0) {
-            val times = action.declaredCostTimes
-            listOf(selfTrigger(state, spell, "replicate", copyEffect(spell, spellEffect, times), "Replicate — copy $name $times time(s)"))
+        // copy it for each time its replicate cost was paid." Each paid instance triggers separately.
+        val replicate = if (action.declaredCostSlot == ChoiceSlot.REPLICATED) {
+            val second = action.declaredSecondCostTimes
+            val counts = action.additionalCostPayment?.replicatePayments.orEmpty()
+                .ifEmpty { listOf(action.declaredCostTimes - second, second) }
+            counts.filter { it > 0 }.map { times ->
+                selfTrigger(state, spell, "replicate", copyEffect(spell, spellEffect, times), "Replicate — copy $name $times time(s)")
+            }
         } else emptyList()
         val storm = List(stormInstances(state, action, cardDef)) {
             selfTrigger(state, spell, "storm", copyEffect(spell, spellEffect, stormCount), "Storm — copy $name $stormCount time(s)")

@@ -693,7 +693,12 @@ data class AdditionalCostPayment(
      * next to a "+4", CR 616.1). `null` when there was no order to choose; the engine accepts only a
      * count some order actually produces.
      */
-    val millCount: Int? = null
+    val millCount: Int? = null,
+
+    /** Payment counts in ability order for a spell with three or more instances of replicate. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val replicatePayments: List<Int> = emptyList(),
 ) {
     /** Check if any costs were paid */
     val isEmpty: Boolean
@@ -712,7 +717,8 @@ data class AdditionalCostPayment(
                 blightAmount == 0 &&
                 payXLifeAmount == 0 &&
                 distributedCounterRemovals.isEmpty() &&
-                lifeGainRecipient == null
+                lifeGainRecipient == null &&
+                replicatePayments.isEmpty()
 
     companion object {
         val NONE = AdditionalCostPayment()

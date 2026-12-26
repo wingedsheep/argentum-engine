@@ -1281,7 +1281,7 @@ class CastSpellHandler(
             // Plus which kicker(s) of a two-kicker card were paid (CR 702.33f), recorded on the
             // same cast-choice rail so the linked "kicked with its [A] kicker" abilities read them.
             additionalCostChoices = action.additionalCostChoices +
-                (if (action.declaredSecondCostTimes > 0) mapOf(
+                (if (action.declaredSecondCostTimes > 0 && action.declaredCostSlot == ChoiceSlot.ADDITIONAL_COST_PAID) mapOf(
                     ChoiceSlot.SECOND_ADDITIONAL_COST_PAID to action.declaredSecondCostTimes
                 ) else emptyMap()) +
                 listOfNotNull(action.declaredCostSlot?.takeIf {

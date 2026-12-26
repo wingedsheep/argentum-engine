@@ -96,7 +96,7 @@ data class CastSpell(
      * Ignored when [declaredCostSlot] is null.
      */
     val declaredCostTimes: Int = 1,
-    /** How many of those payments use the second of two repeatable mana costs. */
+    /** How many payments use the second repeatable cost, e.g. granted replicate alongside printed replicate. */
     val declaredSecondCostTimes: Int = 0,
     /**
      * Which of the card's optional costs under [declaredCostSlot] this cast pays, by printed

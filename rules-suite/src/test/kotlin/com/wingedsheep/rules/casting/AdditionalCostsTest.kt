@@ -203,6 +203,92 @@ class AdditionalCostsTest : RulesTest({
     }
 
     keyword(Keyword.REPLICATE) {
+        val grant = static(GrantKeywordToOwnSpells(Keyword.REPLICATE, GameObjectFilter.InstantOrSorcery))
+        fact("a stolen permanent grants replicate only to its new controller") {
+            val granter = opponent.controls(grant)
+            you.does(granter) { Effects.GainControl(it) }
+            val spell = instant("{1}") { effect = gainLife() }
+            illegal { opponent.casts(spell, paying = "{2}", with = paying(ChoiceSlot.REPLICATED)) }
+            you.resolves(spell, paying = "{2}", with = paying(ChoiceSlot.REPLICATED))
+            you.life shouldBe 22
+        }
+        fact("replicate at a spell's mana cost distinguishes no cost from a printed zero") {
+            you.controls(grant)
+            you.controls(static(MayCastWithoutPayingManaCost()))
+            val absent = you.holds(sorcery("") { effect = gainLife() })
+            illegal {
+                you.casts(absent) { copy(useWithoutPayingManaCost = true, declaredCostSlot = ChoiceSlot.REPLICATED) }
+            }
+            you.resolves(absent) { copy(useWithoutPayingManaCost = true) }
+            you.life shouldBe 21
+            you.resolves(sorcery("{0}") { effect = gainLife() }, with = paying(ChoiceSlot.REPLICATED))
+            you.life shouldBe 23
+        }
+        fact("a spell's X also sets its granted replicate cost") {
+            you.controls(grant)
+            you.resolves(sorcery("{X}") { effect = Effects.GainLife(DynamicAmounts.xValue()) },
+                x = 2, paying = "{4}", with = paying(ChoiceSlot.REPLICATED))
+            you.life shouldBe 24
+        }
+        fact("printed and granted replicate are paid independently and trigger separately") {
+            you.controls(grant)
+            val spell = sorcery("{2}", text = { keywordAbility(KeywordAbility.replicate("{1}")) }) { effect = gainLife() }
+            you.casts(spell, paying = "{6}") {
+                copy(declaredCostSlot = ChoiceSlot.REPLICATED, declaredCostTimes = 3, declaredSecondCostTimes = 1)
+            }
+            stackSize shouldBe 3
+            resolve()
+            you.life shouldBe 24
+        }
+        fact("two grants give separate triggers and identical splits appear only once") {
+            repeat(2) { you.controls(grant) }
+            repeat(5) { you.controls(land("Basic Land — Plains")) }
+            val spell = you.holds(sorcery("{1}", text = { keywordAbility(KeywordAbility.replicate("{1}")) }) {
+                effect = gainLife()
+            })
+            val offers = you.legalActions.filterIsInstance<CastSpell>()
+                .filter { it.cardId == spell.id && it.declaredCostSlot == ChoiceSlot.REPLICATED && it.declaredCostTimes == 4 }
+            offers.map { it.additionalCostPayment?.replicatePayments } shouldBe listOf(
+                listOf(4, 0, 0), listOf(3, 1, 0), listOf(2, 2, 0), listOf(2, 1, 1)
+            )
+            val json = kotlinx.serialization.json.Json
+            val offered = offers.last()
+            val wire = json.encodeToString(CastSpell.serializer(), offered)
+            json.decodeFromString(CastSpell.serializer(), wire) shouldBe offered
+            json.decodeFromString(AdditionalCostPayment.serializer(), "{}").replicatePayments shouldBe emptyList<Int>()
+            illegal {
+                you.casts(spell, paying = "{5}") {
+                    copy(declaredCostSlot = ChoiceSlot.REPLICATED, declaredCostTimes = 4,
+                        additionalCostPayment = AdditionalCostPayment(replicatePayments = listOf(2, 1, 0)))
+                }
+            }
+            you.casts(spell, paying = "{5}") {
+                copy(declaredCostSlot = ChoiceSlot.REPLICATED, declaredCostTimes = 4,
+                    additionalCostPayment = offered.additionalCostPayment)
+            }
+            stackSize shouldBe 4
+            resolve()
+            you.life shouldBe 25
+        }
+        fact("replicate alone keeps a spell's ordinary effect and targets") {
+            you.controls(grant)
+            val spell = instant("{1}", text = { keywordAbility(KeywordAbility.kicker("{3}")) }) {
+                effect = gainLife()
+                kickerEffect = Effects.Tap(kickerTarget(TargetFilter.Creature)) then gainLife(3)
+            }
+            you.resolves(spell, paying = "{2}", with = paying(ChoiceSlot.REPLICATED))
+            you.life shouldBe 22
+        }
+        fact("paying only granted replicate skips the printed life cost") {
+            you.controls(grant)
+            val spell = instant("{1}", text = { keywordAbility(KeywordAbility.replicate(Costs.additional.PayLife(3))) }) {
+                effect = gainLife()
+            }
+            you.resolves(spell, paying = "{2}") {
+                copy(declaredCostSlot = ChoiceSlot.REPLICATED, declaredSecondCostTimes = 1)
+            }
+            you.life shouldBe 22
+        }
         rule("702.56a", "copies the spell for each time it was paid") {
             you.resolves(
                 sorcery("{1}", text = { keywordAbility(KeywordAbility.replicate("{1}")) }) { effect = gainLife() },

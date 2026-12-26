@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.handlers.actions.spell.usesOptionalSpellText
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.library.markSuspended
 import com.wingedsheep.engine.handlers.effects.EffectExecutorRegistry
@@ -1056,7 +1057,7 @@ internal fun resolvingSpellEffect(
     }
     val baseSpellEffect = when {
         faceSpellEffect != null -> faceSpellEffect
-        spellComponent.declaredCostSlot != null && cardComponent != null ->
+        spellComponent.declaredCostSlot.usesOptionalSpellText && cardComponent != null ->
             resolvedCardDef?.script?.kickerSpellEffect ?: cardComponent.spellEffect
         // Cleave (CR 702.148): a spell cast for its cleave cost resolves with its
         // brackets-removed effect variant, applied structurally at cast time rather than by

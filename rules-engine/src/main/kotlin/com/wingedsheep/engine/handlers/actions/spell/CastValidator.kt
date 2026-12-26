@@ -212,6 +212,12 @@ internal class CastValidator(
         if (action.declaredCostTimes > MAX_OPTIONAL_COST_REPEATS) {
             return "Optional cost payment count exceeds the engine safety limit"
         }
+        val counts = action.additionalCostPayment?.replicatePayments.orEmpty()
+        if (counts.isNotEmpty() && (
+                action.declaredCostSlot != ChoiceSlot.REPLICATED || action.declaredSecondCostTimes != 0 ||
+                    counts.size < 3 || counts.any { it !in 0..MAX_OPTIONAL_COST_REPEATS } ||
+                    counts.sumOf { it.toLong() } != action.declaredCostTimes.toLong()
+                )) return "Invalid replicate payments"
         if ((action.xValue ?: 0) < 0) return "X can't be negative"
         if (action.opponentTargetChooserId != null) return "Internal resume flag cannot be set by a player"
         if (com.wingedsheep.engine.mechanics.BestowCasts.selected(action) &&
@@ -788,11 +794,16 @@ internal class CastValidator(
         }
         // The declared total fixes the number of targets. Neither filtering out a rate nor
         // moving more payments to the second rate than the total can change what is owed.
+        val replicateCounts = action.additionalCostPayment?.replicatePayments.orEmpty()
+        if (replicateCounts.isNotEmpty() &&
+            replicateCounts.size != slotOptionalCosts(action, optionalCosts(state, action, cardDef)).size
+        ) return "Wrong number of replicate costs"
         if (action.declaredSecondCostTimes !in 0..action.declaredCostTimes ||
             (action.declaredSecondCostTimes > 0 &&
-                !slotOptionalCosts(action, optionalCosts(state, action, cardDef)).hasSplitManaCost()) ||
-            (action.declaredCostSlot == ChoiceSlot.ADDITIONAL_COST_PAID && action.declaredCostIndices.isNotEmpty())
-        ) return "Invalid split of optional mana costs"
+                !slotOptionalCosts(action, optionalCosts(state, action, cardDef)).hasSplitRepeatableCost()) ||
+            ((action.declaredCostSlot == ChoiceSlot.ADDITIONAL_COST_PAID || action.declaredCostSlot == ChoiceSlot.REPLICATED) &&
+                action.declaredCostIndices.isNotEmpty())
+        ) return "Invalid split of optional costs"
         // Picking among a slot's costs ("Kicker [A] and/or [B]", CR 702.33b): each index must name
         // one of the costs the card lists under that slot.
         if (action.declaredCostSlot != null && action.declaredCostIndices.isNotEmpty() &&
@@ -1162,7 +1173,7 @@ internal class CastValidator(
      * cleaved or overloaded effect when that variant is cast — or null when it divides nothing.
      */
     internal fun castDivision(action: CastSpell, cardDef: CardDefinition): Effect? {
-        val spellEffect = if (action.declaredCostSlot != null && cardDef.script.kickerSpellEffect != null) {
+        val spellEffect = if (action.declaredCostSlot.usesOptionalSpellText && cardDef.script.kickerSpellEffect != null) {
             cardDef.script.kickerSpellEffect
         } else if (isCleaveCast(action, cardDef) && cardDef.script.cleaveSpellEffect != null) {
             cardDef.script.cleaveSpellEffect
@@ -1187,7 +1198,7 @@ internal class CastValidator(
         division: Effect,
         transformedFace: CardDefinition?,
     ): List<ChosenTarget> {
-        val requirements = if (action.declaredCostSlot != null && cardDef.script.kickerTargetRequirements.isNotEmpty()) {
+        val requirements = if (action.declaredCostSlot.usesOptionalSpellText && cardDef.script.kickerTargetRequirements.isNotEmpty()) {
             cardDef.script.kickerTargetRequirements
         } else cardDef.script.targetRequirements
         if (AnnouncedDivision.groupIndex(division, requirements) == null) return action.targets
