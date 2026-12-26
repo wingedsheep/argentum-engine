@@ -34,7 +34,7 @@ val HighwayRobber = card("Highway Robber") {
         rarity = Rarity.COMMON
         collectorNumber = "139"
         artist = "Kev Walker"
-        flavorText = "\"Tonight, madam, it's your money and your life.\""
+        flavorText = "\"Tonight, madam, it's your money *and* your life.\""
         imageUri = "https://cards.scryfall.io/normal/front/f/c/fc826c88-fe3c-4004-8283-27910c550fae.jpg"
     }
 }

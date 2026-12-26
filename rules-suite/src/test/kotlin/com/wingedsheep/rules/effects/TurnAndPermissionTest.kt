@@ -144,6 +144,25 @@ class TurnAndPermissionTest : RulesTest({
             advanceToNextTurn()
             activePlayer shouldBe opponent
         }
+        rule("614.10", "skipping only the next combat this turn leaves a second combat intact") {
+            you.does(Effects.AddCombatPhaseWithBeginningTrigger(gainLife()))
+            opponent.does(you) { Effects.SkipNextStepOrPhaseThisTurn(TurnPart.COMBAT_PHASE, it) }
+            stepsLeft().count { it == Step.BEGIN_COMBAT } shouldBe 1
+            you.life shouldBe 20
+        }
+        rule("614.10", "a pending skip this turn leaves the current combat and later turns intact") {
+            advanceTo(Step.BEGIN_COMBAT)
+            opponent.does(you) { Effects.SkipNextStepOrPhaseThisTurn(TurnPart.COMBAT_PHASE, it) }
+            you.does(opponent) { Effects.SkipNextStepOrPhaseThisTurn(TurnPart.COMBAT_PHASE, it) }
+            stepsLeft() shouldContain Step.DECLARE_ATTACKERS
+            stepsLeft() shouldContain Step.BEGIN_COMBAT
+            stepsLeft() shouldContain Step.BEGIN_COMBAT
+        }
+        rule("614.10a", "two skips this turn leave only the third combat") {
+            repeat(2) { you.does(Effects.AddCombatPhase) }
+            repeat(2) { you.does(Effects.SkipNextStepOrPhaseThisTurn(TurnPart.COMBAT_PHASE)) }
+            stepsLeft().count { it == Step.BEGIN_COMBAT } shouldBe 1
+        }
         rule("614.10", "an added combat phase that is skipped does nothing at its beginning") {
             you.does(Effects.AddCombatPhaseWithBeginningTrigger(gainLife()))
             you.does(you) { Effects.SkipCombatPhases(it) }

@@ -184,6 +184,19 @@ class SpellCostsTest : RulesTest({
             cast(Costs.additional.TapPermanents(1), costs(tapping = listOf(bear)))
             bear.isTapped shouldBe true
         }
+        fact("an empty remaining hand is a legal reveal cost") {
+            you.resolves(costing(Costs.additional.RevealHand))
+            you.life shouldBe 21
+        }
+        fact("revealing the remaining hand requires no selections and excludes the spell itself") {
+            val cards = listOf(you.holds(land()), you.holds(creature(2, 2)))
+            val spell = you.holds(costing(Costs.additional.RevealHand))
+            // Inspect a single cast. The normal submit helper also tries alternative payments.
+            val result = driver.submit(CastSpell(you.id, spell.id))
+            result.error shouldBe null
+            result.events.filterIsInstance<CardsRevealedEvent>().single().cardIds shouldBe cards.map { it.id }
+            you.hand shouldBe cards
+        }
         fact("revealing a card, or beholding a creature") {
             val dragon = you.holds(creature(1, 1, type = "Creature — Dragon"))
             val dragons = Filter.Any.withSubtype("Dragon")
@@ -258,6 +271,25 @@ class SpellCostsTest : RulesTest({
     }
 
     section("Additional costs that choose or give") {
+        fact("a creature type chosen during casting remains on the resulting permanent") {
+            val beast = creature(0, 0, type = "Creature — Beast") {
+                castTimeCreatureTypeChoice = CastTimeCreatureTypeSource.ANY
+                dynamicStats(DynamicAmounts.battlefield(Player.Each, Filter.Creature.withChosenSubtype()).count())
+            }
+            opponent.controls(creature(1, 1, type = "Creature — Elf"))
+            val spell = you.casts(beast)
+            legal {
+                answer(CancelDecisionResponse(pending<ChooseOptionDecision>().id))
+                listOf(decision, spell.zone, stackSize) shouldBe listOf(null, Zone.HAND, 0)
+            }
+            pending<ChooseOptionDecision>().options shouldContain "Goblin"
+            chooseOption("Elf")
+            spell.zone shouldBe Zone.STACK
+            resolve()
+            spell.stats shouldBe (1 to 1)
+            you.controls(creature(2, 2, type = "Creature — Elf"))
+            spell.stats shouldBe (2 to 2)
+        }
         fact("one of two costs") {
             val either = Costs.additional.Choice(Costs.additional.SacrificePermanent(Filter.Artifact), Costs.additional.DiscardCards())
             val (rock, card) = you.controls(artifact()) to you.holds(land())

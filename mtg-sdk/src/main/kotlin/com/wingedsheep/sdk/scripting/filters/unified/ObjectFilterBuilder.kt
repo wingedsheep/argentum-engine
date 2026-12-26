@@ -702,8 +702,10 @@ interface ObjectFilterBuilder<out Self> {
         withStatePredicate(StatePredicate.IsAttackingYouOrYourPlaneswalkers)
 
     /** Scope an attacker to the defending side of a referenced player or permanent. */
-    fun attackingDefenderOf(reference: com.wingedsheep.sdk.scripting.targets.EffectTarget.SingleEntity) =
-        withStatePredicate(StatePredicate.IsAttackingDefenderOf(reference))
+    fun attackingDefenderOf(
+        reference: com.wingedsheep.sdk.scripting.targets.EffectTarget.SingleEntity,
+        includeTeammates: Boolean = true
+    ) = withStatePredicate(StatePredicate.IsAttackingDefenderOf(reference, includeTeammates))
 
     /** "attacking [player]" — that player themself, not their planeswalkers or battles. */
     fun attackingPlayer(player: com.wingedsheep.sdk.scripting.targets.EffectTarget, orTheirPermanents: Boolean = false) =

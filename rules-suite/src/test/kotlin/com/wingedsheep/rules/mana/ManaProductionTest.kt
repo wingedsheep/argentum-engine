@@ -109,6 +109,55 @@ class ManaProductionTest : RulesTest({
             you.activates(explorer(Costs.UntapPermanents(1, Filter.Land), ManaColorSet.UntappedLand())) { copy(costPayment = costs(tapping = listOf(island))) }
             you.pool.blue shouldBe 1
         }
+        fact("an exiled creature sets the amount of restricted mana, before or after choosing a color") {
+            val source = you.controls(enchantment {
+                activatedAbility {
+                    cost = Costs.ExilePermanentsFixed(filter = creatures)
+                    manaAbility = true
+                    effect = Effects.AddAnyColorMana(
+                        amount = DynamicAmounts.manaValueOf(EffectTarget.ExiledAsCost()) + 1,
+                        restriction = ManaRestriction.CreatureSpellsOnly
+                    )
+                }
+            })
+            val theirs = opponent.controls(creature(3, 3, cost = "{2}{G}"))
+            you.legalActions.none { it is ActivateAbility && it.sourceId == source.id } shouldBe true
+            illegal { you.activates(source) { copy(costPayment = costs(exiling = listOf(theirs))) } }
+
+            val small = you.controls(creature(1, 1, cost = "{G}"))
+            you.does(theirs) { Effects.GainControl(it) }
+            you.activates(source) { copy(manaColorChoice = Color.BLUE) }
+            pending<SelectCardsDecision>().options.toSet() shouldBe setOf(small.id, theirs.id)
+            choose(theirs)
+            theirs.zone shouldBe Zone.EXILE
+            small.onBattlefield shouldBe true
+            you.pool.restrictedMana.map { it.color to it.restriction } shouldBe
+                List(4) { Color.BLUE to ManaRestriction.CreatureSpellsOnly }
+
+            you.activates(source)
+            chooseColor(Color.RED)
+            small.zone shouldBe Zone.EXILE
+            you.pool.restrictedMana.count { it.color == Color.RED } shouldBe 2
+            you.floatingMana shouldBe 6
+            val trick = you.holds(instant("{U}") { effect = idle })
+            illegal { you.takes { CastSpell(it, trick.id, paymentStrategy = PaymentStrategy.FromPool) } }
+            val giant = you.holds(creature(6, 6, cost = "{4}{U}{R}"))
+            you.takes { CastSpell(it, giant.id, paymentStrategy = PaymentStrategy.FromPool) }
+            you.floatingMana shouldBe 0
+        }
+        fact("restricted mana still to be made affords only what it may pay for") {
+            you.controls(enchantment {
+                activatedAbility {
+                    cost = Costs.ExilePermanentsFixed(filter = creatures)
+                    manaAbility = true
+                    effect = Effects.AddAnyColorMana(1, restriction = ManaRestriction.CreatureSpellsOnly)
+                }
+            })
+            you.controls(creature(2, 2))
+            val (trick, elf) = you.holds(instant("{U}") { effect = idle }) to you.holds(creature(1, 1, cost = "{G}"))
+            fun affordable(card: Obj) = driver.legalActions(you.id).any { it.affordable && (it.action as? CastSpell)?.cardId == card.id }
+            listOf(affordable(trick), affordable(elf)) shouldBe listOf(false, true)
+        }
         fact("none, from two lands that copy each other's colors") {
             val pools = List(2) { you.controls(land { activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddManaOfColorLandsCouldProduce(LandControllerScope.YOU) } }) }
             you.activates(pools[0])

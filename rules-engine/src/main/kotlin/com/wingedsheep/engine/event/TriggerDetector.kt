@@ -1468,8 +1468,7 @@ class TriggerDetector(
                 if (specEvent is com.wingedsheep.sdk.scripting.EventPattern.BlockEvent && !specEvent.batch &&
                     event is com.wingedsheep.engine.core.BlockingRelationshipsEvent
                 ) {
-                    for (blockerId in event.newBlockers) {
-                        if (!delayedBlockerMatches(specEvent, blockerId, delayed.controllerId, delayed.sourceId, state)) continue
+                    for (blockerId in matchingBlockers(specEvent, event, delayed.controllerId, delayed.sourceId, state)) {
                         if (delayed.fireOnce && delayed.id in firedOnceIds) continue
                         if (delayed.fireOnce) firedOnceIds.add(delayed.id)
                         triggers.add(
@@ -1604,19 +1603,31 @@ class TriggerDetector(
         }
     }
 
-    /** Does [blockerId] satisfy a filter-scoped block delayed trigger's blocker filter? */
-    private fun delayedBlockerMatches(
-        spec: com.wingedsheep.sdk.scripting.EventPattern.BlockEvent,
-        blockerId: EntityId,
+    /** Bare "blocks" fires once per new blocker. "Blocks a creature" fires once per new pair. */
+    private fun matchingBlockers(
+        spec: EventPattern.BlockEvent,
+        event: com.wingedsheep.engine.core.BlockingRelationshipsEvent,
         controllerId: EntityId,
         sourceId: EntityId,
         state: GameState
-    ): Boolean {
-        val filter = spec.filter ?: return true
-        return predicateEvaluator.matches(
-            state, state.projectedState, blockerId, filter,
-            PredicateContext(controllerId = controllerId, sourceId = sourceId)
-        )
+    ): List<EntityId> {
+        val context = PredicateContext(controllerId = controllerId, sourceId = sourceId)
+        val projected = state.projectedState
+        val filter = spec.filter
+        val attackers = spec.attackerFilter
+        if (attackers == null) return event.newBlockers.filter {
+            filter == null || predicateEvaluator.matches(state, projected, it, filter, context)
+        }
+        return buildList {
+            for ((blocker, blocked) in event.blockers) {
+                if (blocker in event.enteredBlockers) continue
+                if (filter != null && !predicateEvaluator.matches(state, projected, blocker, filter, context)) continue
+                val pairContext = context.copy(triggeringEntityId = blocker)
+                for (attacker in blocked) {
+                    if (predicateEvaluator.matches(state, projected, attacker, attackers, pairContext)) add(blocker)
+                }
+            }
+        }
     }
 
     /**
@@ -1857,13 +1868,12 @@ class TriggerDetector(
                 }
             }
             // "Whenever a creature blocks this turn" (Noxious Assault). Filter-scoped only — a
-            // watched creature has its own SELF `blocks()` trigger and no printed rider needs it —
-            // and the attacker-side axes are SELF-only (`Triggers.blocks` rejects them elsewhere).
+            // watched creature has its own SELF `blocks()` trigger.
             // Which blockers it fires for is decided by the per-blocker fan-out above.
             is com.wingedsheep.sdk.scripting.EventPattern.BlockEvent -> {
                 if (event !is com.wingedsheep.engine.core.BlockingRelationshipsEvent) return false
                 if (watchedEntityId != null) return false
-                event.newBlockers.any { delayedBlockerMatches(specEvent, it, controllerId, sourceId, state) }
+                matchingBlockers(specEvent, event, controllerId, sourceId, state).isNotEmpty()
             }
             // CR 509.3c: the watched attacker became blocked, once regardless of the number
             // of blockers (including zero if a spell made it blocked).
@@ -2045,7 +2055,9 @@ class TriggerDetector(
             // in turn (CR 802.4), but the step's blocks are still one "creatures block"
             // — so a matching creature already blocking from an earlier declaration
             // means this ability has already triggered this step.
-            val blockerIds = if (!blockTrigger.batch) event.newBlockers else {
+            val blockerIds = if (!blockTrigger.batch) {
+                matchingBlockers(blockTrigger, event, controllerId, entityId, state)
+            } else {
                 val blockerMatches = { blockerId: EntityId ->
                     blockFilter == null || predicateEvaluator.matches(
                         state, projected, blockerId, blockFilter,
@@ -2068,35 +2080,18 @@ class TriggerDetector(
                         )
                     )
                 }
-                emptySet()
+                emptyList()
             }
             for (blockerId in blockerIds) {
-                if (blockFilter != null) {
-                    if (predicateEvaluator.matches(
-                            state, projected, blockerId, blockFilter,
-                            PredicateContext(controllerId = controllerId, sourceId = entityId)
-                        )) {
-                        triggers.add(
-                            PendingTrigger(
-                                ability = ability,
-                                sourceId = entityId,
-                                sourceName = cardComponent.name,
-                                controllerId = controllerId,
-                                triggerContext = TriggerContext(triggeringEntityId = blockerId)
-                            )
-                        )
-                    }
-                } else {
-                    triggers.add(
-                        PendingTrigger(
-                            ability = ability,
-                            sourceId = entityId,
-                            sourceName = cardComponent.name,
-                            controllerId = controllerId,
-                            triggerContext = TriggerContext(triggeringEntityId = blockerId)
-                        )
+                triggers.add(
+                    PendingTrigger(
+                        ability = ability,
+                        sourceId = entityId,
+                        sourceName = cardComponent.name,
+                        controllerId = controllerId,
+                        triggerContext = TriggerContext(triggeringEntityId = blockerId)
                     )
-                }
+                )
             }
         }
         // For "whenever this creature blocks a [filter]" (BlockEvent with SELF binding +
@@ -4485,6 +4480,11 @@ class TriggerDetector(
                 // through here — the per-event path skips it for detectDamageObserverBatchTriggers.
                 trigger.batch ->
                     listOf(pending.sourceId, pending.ability.id, pending.granterId, "batch-dealt-by", event.sourceId)
+                // "Whenever you're dealt damage" counts the player once per simultaneous
+                // instruction (CR 603.2c). Wording naming a source still fires per source.
+                pending.ability.binding == TriggerBinding.ANY && trigger.recipient == Recipient.You &&
+                    trigger.sourceFilter == null && trigger.requires.isEmpty() && !trigger.requireExcess && trigger.exactAmount == null ->
+                    listOf(pending.sourceId, pending.ability.id, pending.granterId, damageInstruction, "received", event.targetId)
                 // Only the unrestricted spelling folds across recipients; "a permanent or player"
                 // (Recipient.PermanentOrPlayer) reaches the same ones but stays per recipient (Ghyrson Starn).
                 else ->

@@ -1,0 +1,1 @@
+- #5417 Bots draft Mercadian Masques across all ten color pairs, account for free permanents given to opponents, and time attack taxes and land animation around combat.

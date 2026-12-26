@@ -691,8 +691,12 @@ class PreventDamageExecutor(
             // controller life for what it prevents (Candles' Glow), optionally combat-only
             // (Decorated Griffin).
             effect.amount != null -> {
-                val targetId = context.resolveTarget(effect.target, state)
-                    ?: return EffectResult.success(state)
+                // A source's ability on the stack can still deal damage after the source
+                // leaves. Pin its original object reference when the shield is created.
+                val fromSource = effect.direction == PreventionDirection.FromTarget
+                val targetId = if (fromSource && effect.target == EffectTarget.Self) {
+                    context.sourceId ?: return EffectResult.success(state)
+                } else context.resolveTarget(effect.target, state) ?: return EffectResult.success(state)
                 val effectAmount = effect.amount!!
                 val amount = amountEvaluator.evaluate(state, effectAmount, context)
                 if (amount <= 0) return EffectResult.success(state)
@@ -706,9 +710,12 @@ class PreventDamageExecutor(
                             "preventDamage = false, nextInstanceOnly, halvePreventedDamage and FromTarget aren't supported"
                     )
                 }
-                affectedEntities = setOf(targetId)
+                // "Prevent the next N damage this source would deal" follows the source
+                // across recipients. A recipient shield would instead protect the source.
+                affectedEntities = if (fromSource) emptySet() else setOf(targetId)
                 modification = SerializableModification.PreventNextDamage(
                     amount,
+                    onlyFromSource = targetId.takeIf { fromSource },
                     controllerGainsLife = effect.gainLifeFromPrevented,
                     combatOnly = effect.scope == PreventionScope.CombatOnly,
                     // "If damage is prevented this way, Acolyte's Reward deals that much damage to

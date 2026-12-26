@@ -650,7 +650,11 @@ class TurnManager(
 
     /** True when a member of [playerId]'s (shared-turn) team has a pending "skip your next combat phase". */
     private fun hasNextCombatSkip(state: GameState, playerId: EntityId): Boolean =
-        state.sharedTurnTeam(playerId).any { state.getEntity(it)?.has<SkipNextCombatPhaseComponent>() == true }
+        state.sharedTurnTeam(playerId).any { member ->
+            val entity = state.getEntity(member)
+            entity?.has<SkipNextCombatPhaseComponent>() == true ||
+                (entity?.get<SkippedTurnPartsComponent>()?.nextCombatPhases ?: 0) > 0
+        }
 
     /**
      * Use up one pending [SkipNextCombatPhaseComponent] from [playerId]'s team. A player's skip is
@@ -660,8 +664,17 @@ class TurnManager(
      * teammates would cost the team two phases rather than one; no card does that today.
      */
     private fun consumeNextCombatSkip(state: GameState, playerId: EntityId): GameState {
-        val member = state.sharedTurnTeam(playerId)
-            .firstOrNull { state.getEntity(it)?.has<SkipNextCombatPhaseComponent>() == true } ?: return state
+        val team = state.sharedTurnTeam(playerId)
+        // Spend a skip that expires this turn before one that can wait for a later turn.
+        for (member in team) {
+            val skips = state.getEntity(member)?.get<SkippedTurnPartsComponent>() ?: continue
+            if (skips.nextCombatPhases == 0) continue
+            return state.updateEntity(member) {
+                if (skips.nextCombatPhases == 1 && skips.parts.isEmpty()) it.without<SkippedTurnPartsComponent>()
+                else it.with(skips.copy(nextCombatPhases = skips.nextCombatPhases - 1))
+            }
+        }
+        val member = team.firstOrNull { state.getEntity(it)?.has<SkipNextCombatPhaseComponent>() == true } ?: return state
         val pending = requireNotNull(state.getEntity(member)?.get<SkipNextCombatPhaseComponent>())
         return state.updateEntity(member) {
             if (pending.phases > 1) it.with(SkipNextCombatPhaseComponent(pending.phases - 1))

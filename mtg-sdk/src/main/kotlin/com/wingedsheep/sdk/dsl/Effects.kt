@@ -7486,6 +7486,15 @@ object Effects {
     ): Effect = SkipStepOrPhaseEffect(part, SkipDuration.NEXT, target)
 
     /**
+     * Skip the next [part] this turn, if any. Currently supports [com.wingedsheep.sdk.core.TurnPart.COMBAT_PHASE].
+     * A combat phase already in progress continues normally.
+     */
+    fun SkipNextStepOrPhaseThisTurn(
+        part: com.wingedsheep.sdk.core.TurnPart,
+        target: EffectTarget = EffectTarget.Controller
+    ): Effect = SkipStepOrPhaseEffect(part, SkipDuration.NEXT_THIS_TURN, target)
+
+    /**
      * The target player skips **every** instance of [part] for the rest of this turn — the
      * until-end-of-turn sibling of the one-shot [SkipNextStepOrPhase] / `SkipCombatPhases` markers.
      * A skipped step or phase is proceeded past as though it didn't exist (CR 500.11 / 614.10): no

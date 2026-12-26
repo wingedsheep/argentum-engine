@@ -1,6 +1,10 @@
 package com.wingedsheep.engine.handlers.actions.ability
 
 import com.wingedsheep.engine.core.ActivateAbility
+import com.wingedsheep.engine.core.ActivateAbilityChooseManaXContinuation
+import com.wingedsheep.engine.core.ChooseOptionDecision
+import com.wingedsheep.engine.core.DecisionContext
+import com.wingedsheep.engine.core.DecisionPhase
 import com.wingedsheep.engine.core.EngineServices
 import com.wingedsheep.engine.core.ExecutionResult
 import com.wingedsheep.engine.core.GameEvent
@@ -39,6 +43,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.AbilityActivatedEverComponent
 import com.wingedsheep.engine.state.components.battlefield.AbilityActivatedThisTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.BattlefieldEntryTimestampComponent
+import com.wingedsheep.engine.state.components.identity.PlayerComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.DoubleFacedComponent
 import com.wingedsheep.engine.state.components.identity.TextChanges
@@ -189,12 +194,43 @@ class ActivateAbilityHandler(
     internal fun executeWithLockedCost(state: GameState, action: ActivateAbility, cost: AbilityCost, x: Int?): ExecutionResult =
         executeActivation(state, action, cost, x)
 
+    private fun choosePlayerForX(state: GameState, activation: Activation): ExecutionResult {
+        val action = activation.action
+        // Each candidate must be payable at their own price. A duel or a single affordable
+        // option needs no prompt. Re-enter before any payment, locking in the chosen player.
+        val eligible = castPermissionUtils.playersDefiningX(state, activation.ability, action.playerId)
+            .filter { validator.validate(state, action.copy(xPlayerId = it)) == null }
+        if (eligible.isEmpty()) return ExecutionResult.error(state, "No player gives a payable X")
+        if (eligible.size == 1) return executeActivation(state, action.copy(xPlayerId = eligible.single()))
+        return state.suspendForDecision(
+            question = { id ->
+                ChooseOptionDecision(
+                    id, action.playerId, "Choose a player to determine X",
+                    DecisionContext(action.sourceId, activation.sourceName, DecisionPhase.CASTING),
+                    options = eligible.map { player ->
+                        val name = state.getEntity(player)?.get<PlayerComponent>()?.name ?: "Player"
+                        val x = castPermissionUtils.definedXValue(
+                            state, activation.ability, action.sourceId, action.playerId, player
+                        )
+                        "$name (X = $x)"
+                    },
+                    canCancel = true
+                )
+            },
+            answer = ActivateAbilityChooseManaXContinuation(action, eligible)
+        )
+    }
+
     private fun executeActivation(state: GameState, action: ActivateAbility, lockedCost: AbilityCost? = null, lockedX: Int? = null): ExecutionResult {
         // 1. Announce (CR 602.2a–b): the ability, X, and the total cost.
         val activation = when (val announced = announce(state, action)) {
             is Announcement.Announced -> if (lockedCost == null) announced.activation else announced.activation.copy(effectiveCost = lockedCost, effectiveXValue = lockedX)
             is Announcement.Rejected -> return ExecutionResult.error(state, announced.reason)
         }.let { choicePauses.withForcedSacrifices(state, it) }
+
+        if (activation.ability.xPlayerChoices != null && action.xPlayerId == null) {
+            return choosePlayerForX(state, activation)
+        }
 
         val modal = (activation.ability.effect as? com.wingedsheep.sdk.scripting.effects.ModalEffect)
         if (modal != null && action.chosenModes == null) {
@@ -312,9 +348,7 @@ class ActivateAbilityHandler(
                 state = recorded,
                 activation = activation,
                 effect = effect,
-                events = payment.events,
-                sacrificedSnapshots = payment.snapshots.sacrificed,
-                manaSpent = payment.manaSpent,
+                payment = payment,
             )
         }
         // A roll paid during activation happens even if the ability is later countered.
@@ -386,7 +420,7 @@ class ActivateAbilityHandler(
         // Resolve a *defined* {X} (CR 107.3c) before the reductions, matching validate() and the
         // enumerator so all three paths charge the same number.
         val textReplacement = TextChanges.of(state, action.sourceId)
-        val definedXValue = castPermissionUtils.definedXValue(state, ability, action.sourceId, action.playerId)
+        val definedXValue = castPermissionUtils.definedXValue(state, ability, action.sourceId, action.playerId, action.xPlayerId)
         val effectiveCost = costTotaller.total(state, action, ability, textReplacement)
             ?: return Announcement.Rejected(ActivationValidator.PAY_ONLY_WITH_MANA_OF_UNPAYABLE)
 

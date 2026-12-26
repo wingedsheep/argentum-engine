@@ -27,7 +27,9 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.ManaSymbol
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.engine.handlers.CapturedObjectBinding
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.sdk.scripting.BlockerCountLimit
 import com.wingedsheep.sdk.scripting.BlockerQuota
@@ -136,7 +138,9 @@ internal class BlockPhaseManager(
             return ExecutionResult.error(state, coBlockerValidation)
         }
 
-        val eachRequirements = eachAttackerRequirements(state, blockingPlayer, blockers)
+        val projected = state.projectedState
+        val blockTaxes = CombatTaxes.blockTaxes(state, cardRegistry, projected, predicateEvaluator)
+        val eachRequirements = eachAttackerRequirements(state, blockingPlayer, blockers, blockTaxes)
         if (eachRequirements != null) {
             if (eachRequirements != blockers) {
                 return ExecutionResult.error(state, unmetRequirementMessage(state, blockers, eachRequirements))
@@ -161,11 +165,8 @@ internal class BlockPhaseManager(
             }
         }
 
-        // Calculate (but don't pay) the block tax. If non-zero, pause for the blocking
-        // player to confirm — same reasoning as attack taxes: don't tap their mana
-        // without consent.
-        val projected = state.projectedState
-        val lifeTaxes = CombatTaxes.blockLifePayments(state, cardRegistry, blockers, predicateEvaluator)
+        // Ask each payer to confirm the declaration, including a tax of {0}.
+        val lifeTaxes = blockTaxes.life(blockers)
         for ((player, amount) in lifeTaxes) {
             if (!state.canPayLife(player, amount, LifePaymentPurpose.OTHER)) {
                 return ExecutionResult.error(state, "Can't pay $amount life to block")
@@ -173,8 +174,8 @@ internal class BlockPhaseManager(
         }
         val taxes = state.sharedTurnTeam(blockingPlayer).mapNotNull { member ->
             val owned = blockers.filterKeys { projected.getController(it) == member }
-            CombatTaxes.blockTax(state, cardRegistry, owned, projected, predicateEvaluator = predicateEvaluator)
-                .takeIf { it > 0 || member in lifeTaxes }?.let { member to it }
+            CombatTaxes.blockTax(state, cardRegistry, owned, projected, predicateEvaluator, blockTaxes)
+                .takeIf { it > 0 || blockTaxes.appliesTo(owned) }?.let { member to it }
         }.toMap()
         if (taxes.isNotEmpty()) {
             return pauseForBlockTaxConfirmation(state, blockingPlayer, blockers, taxes)
@@ -530,16 +531,12 @@ internal class BlockPhaseManager(
         val blockerContainer = state.getEntity(blockerId) ?: return false
         blockerContainer.get<CardComponent>() ?: return false
 
-        val isFaceDown = blockerContainer.has<FaceDownComponent>()
-
         val projected = state.projectedState
 
         // A creature's own "can't block" reaches the projection as SetCantBlock, which drops out
         // once the creature loses all abilities (CR 604.2) — so read the projection, never the
         // card definition.
         if (projected.cantBlock(blockerId) || cantBlockWhileGoaded(state, blockerId)) return false
-
-        if (!isFaceDown && hasCantBlockUnlessRestriction(state, blockerId, blockingPlayer, projected)) return false
 
         val attackers = state.entities.filter { (_, container) -> container.has<AttackingComponent>() }.keys
 
@@ -616,6 +613,7 @@ internal class BlockPhaseManager(
         state: GameState,
         blockingPlayer: EntityId,
         submitted: Map<EntityId, List<EntityId>>? = null,
+        taxes: CombatTaxes.BlockTaxes = CombatTaxes.blockTaxes(state, cardRegistry, state.projectedState, predicateEvaluator),
     ): Map<EntityId, List<EntityId>>? {
         val rules = BlockStaticRules(state, cardRegistry, predicateEvaluator)
         val potential = findPotentialBlockers(state, blockingPlayer)
@@ -628,11 +626,7 @@ internal class BlockPhaseManager(
         if (each.isEmpty() && state.sharedTurnTeam(blockingPlayer).size == 1 &&
             mustBeBlockedIfAble.none { it.blockers != null || it.quota == BlockerQuota.EXACTLY_ONE } &&
             // Only the search below excludes optional costs from the maximum (CR 509.1c).
-            state.getBattlefield().none { id ->
-                state.functioningCardDefinition(id, cardRegistry)?.staticAbilities?.any {
-                    it is com.wingedsheep.sdk.scripting.BlockTax
-                } == true
-            }) return null
+            taxes.isEmpty()) return null
         val attackers = state.findEntitiesWith<AttackingComponent>().map { it.first }
         data class Demand(
             val blocker: EntityId? = null,
@@ -677,7 +671,6 @@ internal class BlockPhaseManager(
         fun score(blocks: Map<EntityId, List<EntityId>>) = demands.count { obeyed(it, blocks) }
         // Costs are never compulsory to satisfy a requirement. Voluntary taxed blocks are still
         // validated normally; the hypothetical maximum uses only cost-free blockers.
-        val taxes = CombatTaxes.blockTaxes(state, cardRegistry, state.projectedState, predicateEvaluator)
         val candidates = removeImpossibleBlockEdges(state, potential.filter { blocker ->
             CombatTaxes.blockTax(state, cardRegistry, mapOf(blocker to emptyList()), state.projectedState,
                 predicateEvaluator, taxes) == 0
@@ -685,8 +678,8 @@ internal class BlockPhaseManager(
             attackers.filter { attacker ->
                 val block = mapOf(blocker to listOf(attacker))
                 validateBlocker(state, blockingPlayer, blocker, listOf(attacker)) == null &&
-                    CombatTaxes.blockTax(state, cardRegistry, block, state.projectedState, predicateEvaluator, taxes) == 0 &&
-                    taxes.life(block).isEmpty()
+                    !taxes.appliesTo(block) &&
+                    CombatTaxes.blockTax(state, cardRegistry, block, state.projectedState, predicateEvaluator, taxes) == 0
             }
         }.filterValues { it.isNotEmpty() })
         val capacities = candidates.keys.associateWith(rules::maxBlocks)
@@ -892,15 +885,8 @@ internal class BlockPhaseManager(
             return "${publicName(state, blockerId)} is already blocking"
         }
 
-        val isFaceDown = container.has<FaceDownComponent>()
-
         if (projected.cantBlock(blockerId) || cantBlockWhileGoaded(state, blockerId)) {
             return "${publicName(state, blockerId)} can't block"
-        }
-
-        if (!isFaceDown) {
-            val cantBlockUnlessError = validateCantBlockUnless(state, blockerId, blockingPlayer, projected)
-            if (cantBlockUnlessError != null) return cantBlockUnlessError
         }
 
         if (attackerIds.isEmpty() || attackerIds.distinct().size != attackerIds.size) {
@@ -929,6 +915,7 @@ internal class BlockPhaseManager(
                 return "${publicName(state, blockerId)} can't block a creature attacking another player"
             }
 
+            validateCantBlockUnless(state, blockerId, attackerId, blockingPlayer, projected)?.let { return it }
             val evasionValidation = validateCanBlock(state, blockerId, attackerId, blockingPlayer)
             if (evasionValidation != null) {
                 return evasionValidation
@@ -989,7 +976,7 @@ internal class BlockPhaseManager(
         val attack = state.getEntity(attackerId)?.get<AttackingComponent>() ?: return false
         val controller = projected.getController(blockerId) ?: return false
         if (CombatDefenders.defendingPlayerOf(state, attack, projected) !in state.sharedTurnTeam(controller)) return false
-        if (hasCantBlockUnlessRestriction(state, blockerId, controller, projected)) return false
+        if (validateCantBlockUnless(state, blockerId, attackerId, controller, projected) != null) return false
 
         val ctx = BlockCheckContext(
             state = state,
@@ -1688,6 +1675,7 @@ internal class BlockPhaseManager(
     private fun validateCantBlockUnless(
         state: GameState,
         blockerId: EntityId,
+        attackerId: EntityId,
         blockingPlayer: EntityId,
         projected: ProjectedState
     ): String? {
@@ -1702,52 +1690,20 @@ internal class BlockPhaseManager(
             .filterIsInstance<CantBlockUnless>()
             .firstOrNull { it.filter.scope is com.wingedsheep.sdk.scripting.filters.unified.Scope.Self } ?: return null
 
-        val attackers = state.entities.filter { (_, c) -> c.has<AttackingComponent>() }
-        if (attackers.isEmpty()) return null
-
-        val anyAttacker = attackers.keys.first()
-        val attackingPlayer = projected.getController(anyAttacker) ?: return null
-
+        // Teammates can attack together. Bind the specific attacker so its controller
+        // can be compared with the blocker’s controller for each proposed block.
         val effectContext = EffectContext(
             sourceId = blockerId,
             controllerId = projected.getController(blockerId) ?: blockingPlayer,
+            objectReferences = ObjectReferenceEnvironment(
+                iteration = CapturedObjectBinding(attackerId, state.objectRef(attackerId))
+            )
         )
         if (!conditionEvaluator.evaluate(state, restriction.condition, effectContext)) {
             return "${publicName(state, blockerId)} ${restriction.description}"
         }
 
         return null
-    }
-
-    /**
-     * Check if a creature has a CantBlockUnless restriction.
-     */
-    private fun hasCantBlockUnlessRestriction(
-        state: GameState,
-        blockerId: EntityId,
-        blockingPlayer: EntityId,
-        projected: ProjectedState
-    ): Boolean {
-        val container = state.getEntity(blockerId) ?: return false
-        if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(blockerId)) return false
-        val cardComponent = container.get<CardComponent>() ?: return false
-        val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId) ?: return false
-
-        val restriction = cardDef.staticAbilities
-            .filterIsInstance<CantBlockUnless>()
-            .firstOrNull { it.filter.scope is com.wingedsheep.sdk.scripting.filters.unified.Scope.Self } ?: return false
-
-        val attackers = state.entities.filter { (_, c) -> c.has<AttackingComponent>() }
-        if (attackers.isEmpty()) return false
-
-        val anyAttacker = attackers.keys.first()
-        val attackingPlayer = projected.getController(anyAttacker) ?: return false
-
-        val effectContext = EffectContext(
-            sourceId = blockerId,
-            controllerId = projected.getController(blockerId) ?: blockingPlayer,
-        )
-        return !conditionEvaluator.evaluate(state, restriction.condition, effectContext)
     }
 
     // =========================================================================
@@ -1764,7 +1720,7 @@ internal class BlockPhaseManager(
         val (payingPlayer, totalTax) = taxes.entries.first()
         val life = CombatTaxes.blockLifePayments(state, cardRegistry, blockers, predicateEvaluator)[payingPlayer] ?: 0
         val price = listOfNotNull(
-            "{$totalTax}".takeIf { totalTax > 0 },
+            "{$totalTax}".takeIf { totalTax > 0 || life == 0 },
             "$life life".takeIf { life > 0 }
         ).joinToString(" and ")
         val manaCost = com.wingedsheep.sdk.core.ManaCost(
@@ -1802,7 +1758,7 @@ internal class BlockPhaseManager(
                         phase = com.wingedsheep.engine.core.DecisionPhase.COMBAT,
                     ),
                     availableSources = sourceOptions,
-                    requiredCost = manaCost.toString(),
+                    requiredCost = if (totalTax == 0 && life == 0) "{0}" else manaCost.toString(),
                     autoPaySuggestion = autoPaySuggestion,
                     canDecline = true,
                 )

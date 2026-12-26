@@ -151,6 +151,8 @@ data class PayOrSufferContinuation(
      * for the common case where the payer *is* the controller.
      */
     val abilityControllerId: EntityId? = null,
+    /** Original controller before a player loop rebound "you" to the payer. */
+    val effectControllerId: EntityId? = null,
     /**
      * The resolving pipeline's collections, carried across the pay-or-decline pause so a suffer
      * effect can still name them. Wand of Ith's suffer is "discard the card revealed this way" — a
@@ -216,6 +218,8 @@ data class PayOrSufferChoiceContinuation(
     val triggeringPlayerId: EntityId? = null,
     /** Mirror of [PayOrSufferContinuation.abilityControllerId] for the multi-option path. */
     val abilityControllerId: EntityId? = null,
+    /** Original controller before a player loop rebound "you" to the payer. */
+    val effectControllerId: EntityId? = null,
     /**
      * The effect's authored consequence clause, carried so the second prompt — the one for the
      * cost option the player picked — asks in the same words as the first. Rebuilding a

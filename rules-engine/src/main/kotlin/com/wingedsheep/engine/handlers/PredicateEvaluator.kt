@@ -2315,7 +2315,7 @@ class PredicateEvaluator(
             // policy as IsAttackingAnOpponent.
             is StatePredicate.IsAttackingDefenderOf -> context != null &&
                 com.wingedsheep.engine.handlers.predicates.isAttackingDefenderOf(
-                    state, projected, entityId, predicate.reference, context
+                    state, projected, entityId, predicate, context
                 )
             // "Attacking that player": the declared defender is the referenced player themself
             // (Echoing Assault's per-attacked-player trigger binds it as TriggeringPlayer). A

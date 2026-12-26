@@ -671,10 +671,10 @@ data class CanOnlyAttackAlone(
 
 /**
  * This creature can't block unless a condition is met.
- * Checked at block declaration time when the attacking player is known.
+ * Checked separately for each attacker the creature would block.
  *
- * The condition is evaluated with "you" = the creature's controller and
- * "opponent" = the attacking player.
+ * The condition is evaluated with "you" = the creature's controller. The attacking player is
+ * `Player.ControllerOfIterationEntity`; `Player.EachOpponent` still means every opponent.
  *
  * @property condition The condition that must be met for the creature to block
  * @property filter What this ability applies to
@@ -731,9 +731,8 @@ data class CantBlockUnlessCoBlocker(
  *
  * Only attacks on this permanent's controller are taxed — "creatures can't attack you" — unless
  * [coversPlaneswalkers] widens it to "you or planeswalkers you control" (Archangel of Tithes, Baird).
- * Attacks on a battle the controller protects are never taxed: no printed tax names battles, and a
- * battle is neither "you" nor a planeswalker. Multiple AttackTax effects from different permanents
- * stack additively.
+ * [coversAllDefenders] instead taxes every attacker, including creatures attacking battles
+ * and players other than the controller (War Tax). Several taxes stack additively.
  *
  * The per-attacker amount is a [DynamicAmount] so it can scale with game state
  * (e.g., [com.wingedsheep.sdk.dsl.DynamicAmounts.domain] for "{X} where X is your
@@ -768,6 +767,9 @@ data class AttackTax(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val coversPlayer: Boolean = true,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val coversAllDefenders: Boolean = false,
 ) : StaticAbility {
     init {
         require(manaPerAttacker.genericAmount == 0) { "AttackTax's generic part goes in amountPerAttacker, not manaPerAttacker" }
@@ -776,9 +778,11 @@ data class AttackTax(
 
     override val description: String = buildString {
         if (condition != null) append("As long as ${condition.description}, ")
-        append("creatures can't attack ")
-        if (coversPlayer) append("you")
-        if (coversPlaneswalkers) append(if (coversPlayer) " or planeswalkers you control" else "planeswalkers you control")
+        append("creatures can't attack")
+        if (!coversAllDefenders) {
+            if (coversPlayer) append(" you")
+            if (coversPlaneswalkers) append(if (coversPlayer) " or planeswalkers you control" else " planeswalkers you control")
+        }
         val manaPrice = when {
             lifePerAttacker > 0 && manaPerAttacker.isEmpty() && amountPerAttacker == DynamicAmount.Fixed(0) -> ""
             manaPerAttacker.isEmpty() -> "{${amountPerAttacker.description}}"
@@ -789,7 +793,11 @@ data class AttackTax(
             manaPrice.ifEmpty { null }, if (lifePerAttacker > 0) "$lifePerAttacker life" else null
         ).joinToString(" and ")
         append(" unless their controller pays $price for each ")
-        append(if (coversPlaneswalkers) "of those creatures" else "creature they control that's attacking you")
+        append(when {
+            coversAllDefenders -> "attacking creature"
+            coversPlaneswalkers -> "of those creatures"
+            else -> "creature they control that's attacking you"
+        })
     }
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newAmountPerAttacker = amountPerAttacker.applyTextReplacement(replacer)

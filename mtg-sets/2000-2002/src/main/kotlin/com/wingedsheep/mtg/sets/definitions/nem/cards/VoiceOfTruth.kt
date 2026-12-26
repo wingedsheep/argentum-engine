@@ -32,7 +32,7 @@ val VoiceOfTruth = card("Voice of Truth") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "25"
         artist = "rk post"
-        flavorText = "\"Above them all is Truth, and Truth must be set free. If the wings of Truth are clipped, the voices will fall silent.\"\n—Song of All, canto 167"
+        flavorText = "\"Above them all is Truth, and Truth must be set free. If the wings of Truth are clipped, the voices will fall silent.\"\n—*Song of All*, canto 167"
         imageUri = "https://cards.scryfall.io/normal/front/4/0/40377e3d-77d9-4d86-ac8c-4e27803e48d8.jpg"
     }
 }

@@ -158,6 +158,7 @@ fun colorChoiceValue(color: Color, colors: List<Color>): ChoiceValue =
 /** The creature type chosen as this object entered, or null. */
 fun ComponentContainer.chosenCreatureType(): String? =
     (get<CastChoicesComponent>()?.chosen?.get(ChoiceSlot.CREATURE_TYPE) as? ChoiceValue.TextChoice)?.text
+        ?: get<SpellOnStackComponent>()?.chosenCreatureType
 
 /** The planeswalker type chosen as this object entered (Deification), or null. */
 fun ComponentContainer.chosenPlaneswalkerType(): String? =

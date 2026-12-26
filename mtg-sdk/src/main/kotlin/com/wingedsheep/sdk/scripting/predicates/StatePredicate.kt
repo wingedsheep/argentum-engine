@@ -246,7 +246,9 @@ sealed interface StatePredicate {
     @SerialName("IsAttackingDefenderOf")
     @Serializable
     data class IsAttackingDefenderOf(
-        val reference: com.wingedsheep.sdk.scripting.targets.EffectTarget.SingleEntity
+        val reference: com.wingedsheep.sdk.scripting.targets.EffectTarget.SingleEntity,
+        /** Include shared-turn teammates for blocking. Disable for each attacker's own defending player. */
+        val includeTeammates: Boolean = true
     ) : Entity {
         override val description: String = "attacking the defender of ${reference.description}"
     }

@@ -388,8 +388,7 @@ internal class ActivationChoicePauses(
     }
 
     // -------------------------------------------------------------------
-    // Chosen-card exile cost pause (graveyard or hand; legal-actions submission path).
-    // Also asks for a hand exile cost ("Exile a card from your hand"), same shape.
+    // Chosen-card exile cost pause, including mana abilities that exile a permanent.
     //
     // When the cost is `ExileFromGraveyard(count, filter)` (Rust Harvester:
     // "{2}, {T}, Exile an artifact card from your graveyard: ...") and the
@@ -440,6 +439,8 @@ internal class ActivationChoicePauses(
         val plural = if (exileCost.count > 1) "s" else ""
         val prompt = if (exileCost.zone == Zone.STACK) {
             "Select ${exileCost.count} spell$plural you control to exile for ${sourceName}"
+        } else if (exileCost.zone == Zone.BATTLEFIELD && exileCost.exiles) {
+            "Select ${exileCost.count} permanent$plural to exile for $sourceName"
         } else if (exileCost.exiles) {
             val zoneLabel = if (exileCost.zone == Zone.HAND) "your hand" else "graveyard"
             "Select ${exileCost.count} card$plural to exile from $zoneLabel for ${sourceName}"

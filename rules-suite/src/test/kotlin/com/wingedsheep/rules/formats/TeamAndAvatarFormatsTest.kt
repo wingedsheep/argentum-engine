@@ -105,6 +105,29 @@ class TeamAndAvatarFormatsTest : RulesTest({
             you.counters(CounterType.ENERGY) shouldBe 1
             seats[2].counters(CounterType.ENERGY) shouldBe 0
         }
+        fact("a block restriction compares with the controller of each attacker on a shared turn",
+            players = 4, format = Format.TwoHeadedGiant()) {
+            val enemy = seats[2]
+            val blocker = enemy.controls(creature(2, 2) {
+                staticAbility {
+                    ability = CantBlockUnless(Conditions.CompareAmounts(
+                        DynamicAmounts.battlefield(Player.You, Filter.Creature).count(),
+                        ComparisonOperator.GT,
+                        DynamicAmounts.battlefield(Player.ControllerOfIterationEntity, Filter.Creature).count()
+                    ))
+                }
+            })
+            enemy.controls(creature(1, 1))
+            val mine = you.controls(creature(1, 1))
+            you.controls(creature(1, 1))
+            val ally = seats[1].controls(creature(1, 1))
+            attack(mine, ally, defender = enemy)
+            illegal { block(blocker to mine) }
+            block(blocker to ally)
+            combatDamage()
+            ally.inGraveyard shouldBe true
+            enemy.life shouldBe 29
+        }
         rule("810.8d", "at 15 poison counters", players = 4, format = Format.TwoHeadedGiant()) {
             val enemy = seats[2]
             you.does(enemy) { Effects.AddCounters(CounterType.POISON, 14, it) }

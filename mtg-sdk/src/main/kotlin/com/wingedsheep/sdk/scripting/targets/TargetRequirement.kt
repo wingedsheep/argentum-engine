@@ -56,13 +56,9 @@ data class TotalCap(val property: CardNumericProperty, val amount: DynamicAmount
  * after the controller's own choices (CR 601.7b / 602.3b: the controller goes first, then the other
  * player).
  *
- * [TriggeringPlayer] and [ControllerOfTriggeringEntity] are the triggered-ability cases: a trigger
- * whose printed text hands the choice to somebody other than the ability's controller. They are two
- * cases rather than one because a trigger names its player in two different ways, exactly as
- * [com.wingedsheep.sdk.scripting.targets.EffectTarget] already splits `TriggeringEntity` from
- * `ControllerOfTriggeringEntity`: a step trigger's "that player" *is* the triggering entity, while
- * an enters trigger's "its controller" has to be read off the permanent that entered. Collapsing
- * them would make the right answer depend on the trigger's event shape rather than on the card.
+ * [TriggeringPlayer], [DefendingPlayer] and [ControllerOfTriggeringEntity] hand a triggered
+ * ability's choice to the player named by the event, the defender of the attacking creature,
+ * or the controller of the object that triggered the ability, respectively.
  *
  * The chooser is orthogonal to legality: target-finding and validation ignore it (they always run
  * relative to the controller) — except [ControllingOpponent], which binds the filter to the chosen
@@ -103,6 +99,9 @@ enum class TargetChooser {
      * trigger that names a distinct player both land on the same case.
      */
     TriggeringPlayer,
+
+    /** "Target creature of defending player's choice" (Erithizon). The attacker determines the defender. */
+    DefendingPlayer,
 
     /**
      * The controller of the permanent that caused the trigger decides — "its controller chooses
@@ -730,7 +729,7 @@ data class TargetObject(
      * stays the *controller's* target either way (legality, respondability and CR 115 all still
      * run relative to the controller); only the selection decision is routed elsewhere
      * (and [TargetChooser.ControllingOpponent] also binds [filter] to the chosen opponent).
-     * [TargetChooser.TriggeringPlayer] and [TargetChooser.ControllerOfTriggeringEntity] are honored
+     * [TargetChooser.TriggeringPlayer], [TargetChooser.DefendingPlayer] and [TargetChooser.ControllerOfTriggeringEntity] are honored
      * on triggered abilities, [TargetChooser.Opponent] and [TargetChooser.ControllingOpponent] on
      * triggered and activated ones and on a non-modal spell's own targets; `CardLinter` fails a card that puts one in a context the engine
      * doesn't route.

@@ -6,6 +6,7 @@ import com.wingedsheep.engine.state.LifePaymentPurpose
 
 import com.wingedsheep.engine.mechanics.cost.SharedCreatureTypeTapCost
 import com.wingedsheep.engine.handlers.costs.CostAtomAmounts
+import com.wingedsheep.engine.mechanics.cost.CostPaymentService
 import com.wingedsheep.engine.mechanics.cost.CounterRemovalPool
 import com.wingedsheep.engine.mechanics.cost.PlayerCounterPayment
 import com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -15,6 +16,7 @@ import com.wingedsheep.engine.legalactions.ActionEnumerator
 import com.wingedsheep.engine.legalactions.AdditionalCostData
 import com.wingedsheep.engine.legalactions.EnumerationContext
 import com.wingedsheep.engine.legalactions.LegalAction
+import com.wingedsheep.engine.legality.LegalityKernel
 import com.wingedsheep.engine.mechanics.SummoningSicknessRules
 import com.wingedsheep.engine.mechanics.mana.BorrowedManaAbilities
 import com.wingedsheep.engine.mechanics.mana.IntrinsicManaAbilities
@@ -49,7 +51,7 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.values.ManaColorSet
 
 /**
- * Enumerates mana abilities on battlefield permanents controlled by the player.
+ * Enumerates mana abilities the player can activate on battlefield permanents.
  *
  * Mana abilities are special actions that don't use the stack (CR 605).
  * This handles Tap, TapAttachedCreature, TapPermanents, Sacrifice,
@@ -74,7 +76,9 @@ class ManaAbilityEnumerator(
             com.wingedsheep.engine.mechanics.mana.ManaAbilityActivationGate.mayChangeManaAbilityCosts(state, context.cardRegistry)
         }
 
-        for (entityId in context.battlefieldPermanents + borrowed.keys) {
+        val shared = context.otherPlayersSharedAbilities.filterValues { abilities -> abilities.any { it.isManaAbility } }
+        val others = if (shared.isEmpty()) borrowed.keys else borrowed.keys + shared.keys
+        for (entityId in context.battlefieldPermanents + others) {
             val container = state.getEntity(entityId) ?: continue
             val cardComponent = container.get<CardComponent>() ?: continue
 
@@ -117,14 +121,17 @@ class ManaAbilityEnumerator(
             val classLevel = container.get<com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent>()?.currentLevel
             val intrinsic = if (IntrinsicManaAbilities.retainsIntrinsic(projected, entityId))
                 IntrinsicManaAbilities.forEntity(state, projected, entityId) else emptyList()
-            val printed = if (isFaceDown || cardDef == null) emptyList() else
-                cardDef.script.effectiveActivatedAbilities(classLevel).filter {
+            val printed = if (isFaceDown) emptyList() else
+                com.wingedsheep.engine.state.components.identity.ownActivatedAbilities(cardComponent, cardDef, classLevel).filter {
                     IntrinsicManaAbilities.printedManaAbility(it, projected, entityId)
                 }
             if (intrinsic.isEmpty() && printed.isEmpty() && grantedManaAbilities.isEmpty() && staticManaAbilities.isEmpty()) continue
             val ownManaAbilities = intrinsic + printed
             val manaAbilities = (ownManaAbilities + grantedManaAbilities + staticManaAbilities).let { all ->
-                if (entityId in borrowed) all.filter(BorrowedManaAbilities::isTapManaAbility) else all
+                if (entityId !in others) all else all.filter {
+                    LegalityKernel.anyPlayerMay(it) ||
+                        (entityId in borrowed && BorrowedManaAbilities.isTapManaAbility(it))
+                }
             }.let { all ->
                 // Thran Portal: every mana ability of this permanent costs additional life.
                 com.wingedsheep.engine.mechanics.mana.ManaAbilityLifeCost.withTax(state, entityId, all)
@@ -182,6 +189,15 @@ class ManaAbilityEnumerator(
                         cardComponent, projected, entityId, ability, playerId
                     )
 
+                // The activation asks which cards to exile if there is a real choice.
+                fun canExile(atom: CostAtom.ExileFrom): Boolean {
+                    val candidates = context.costUtils.findExileTargets(
+                        state, playerId, atom, excludeSelfId = entityId.takeIf { atom.excludeSelf }
+                    )
+                    return candidates.size >= atom.count &&
+                        (!atom.distinctNames || CostPaymentService.distinctNameCount(state, candidates) >= atom.count)
+                }
+
                 // Check if the ability can be activated and gather cost info
                 var tapTargets: List<EntityId>? = null
                 var tapCost: CostAtom.TapPermanents? = null
@@ -228,6 +244,7 @@ class ManaAbilityEnumerator(
                         is CostAtom.Mill -> {
                             if (state.getZone(ZoneKey(playerId, Zone.LIBRARY)).size < atom.count) affordable = false
                         }
+                        is CostAtom.ExileFrom -> if (!canExile(atom)) affordable = false
                         // CR 118.3 — same shallow-library gate for exiling the top N.
                         is CostAtom.ExileTopOfLibrary -> {
                             if (state.getZone(ZoneKey(playerId, Zone.LIBRARY)).size < atom.count) affordable = false
@@ -331,7 +348,8 @@ class ManaAbilityEnumerator(
                                             affordable = false; break
                                         }
                                     }
-                                    // Other atoms (life, discard, exile, reveal) — engine validates at payment.
+                                    is CostAtom.ExileFrom -> if (!canExile(atom)) affordable = false
+                                    // Other atoms (life, discard, reveal) — engine validates at payment.
                                     else -> {}
                                 }
                                 is AbilityCost.SacrificeChosenCreatureType -> {

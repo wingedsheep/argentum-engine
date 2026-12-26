@@ -784,6 +784,13 @@ object TargetPolarityAnalyzer {
                 // Start an auction on someone else's creature. We might not win it.
                 slotOf((leaf.onWin as GainControlEffect).target, requirements)?.let { perSlot[it] += TargetPolarity.HARMFUL }
             }
+            // A step trigger can retain a spell or ability's original target until it destroys it.
+            if (leaf is CreateDelayedTriggerEffect && leaf.step != null && leaf.trigger == null && leaf == effect) {
+                val destroy = leaf.effect as? MoveToZoneEffect
+                if (destroy != null && destroy.byDestruction) {
+                    slotOf(destroy.target, requirements)?.let { perSlot[it] += TargetPolarity.HARMFUL }
+                }
+            }
             if (leaf is CreateDelayedTriggerEffect && leaf.effect is DrawCardsEffect) {
                 slotOf((leaf.effect as DrawCardsEffect).target, requirements)?.let { perSlot[it] += TargetPolarity.BENEFICIAL }
             }
@@ -3882,6 +3889,9 @@ object TargetPolarityAnalyzer {
      */
     private fun oneShotStatsPolarity(power: DynamicAmount, toughness: DynamicAmount): TargetPolarity? =
         statsPolarity(power, toughness)
+            ?: TargetPolarity.FLEXIBLE.takeIf {
+                toughness == DynamicAmount.XValue && power == DynamicAmount.Multiply(toughness, -1)
+            }
             ?: TargetPolarity.HARMFUL.takeIf { toughness !is DynamicAmount.Fixed && AmountSign.of(toughness) == AmountSign.LOSS }
             ?: if (power is DynamicAmount.Fixed && toughness is DynamicAmount.Fixed) {
                 lastingTradePolarity(power.amount, toughness.amount)
@@ -4167,6 +4177,29 @@ object TargetPolarityAnalyzer {
         }
         for (ability in card.script.triggeredAbilities) {
             val leaves = EffectWalker.payoffLeaves(ability.effect)
+            val trigger = ability.trigger
+            val combatant = when (trigger) {
+                is EventPattern.BlockEvent -> trigger.filter
+                is EventPattern.BecomesBlockedEvent -> trigger.filter
+                else -> null
+            }
+            if (combatant != null && StatePredicate.IsAttachedToBySource in combatant.statePredicates &&
+                leaves.any { it is AddCountersEffect && it.target == EffectTarget.TriggeringEntity &&
+                    it.counterType == CounterType.PLUS_ONE_PLUS_ONE }
+            ) return TargetPolarity.BENEFICIAL
+            if (ability.binding == TriggerBinding.ATTACHED) {
+                // The attacker is ours. Its combat takes the opposing creature or taps their lands.
+                if (trigger is EventPattern.DealsDamageEvent && trigger.recipient == Recipient.AnyCreature &&
+                    leaves.any { it is GainControlEffect && it.target == EffectTarget.TriggeringEntity }
+                ) return TargetPolarity.BENEFICIAL
+                if (trigger is EventPattern.BecomesBlockedEvent && leaves.filterIsInstance<ForEachEffect>().any { loop ->
+                        val group = loop.space as? IterationSpace.Group
+                        group?.filter?.baseFilter?.controllerPredicate ==
+                            ControllerPredicate.ControlledByReferencedPlayer(EffectTarget.PlayerRef(Player.DefendingPlayer)) &&
+                            EffectWalker.payoffLeaves(loop.body).any { it is TapUntapEffect && it.tap && it.target == EffectTarget.IterationEntity }
+                    }
+                ) return TargetPolarity.BENEFICIAL
+            }
             when (val event = ability.trigger) {
                 is EventPattern.ZoneChangeEvent -> if (GroupFilter(event.filter).reachesEnchantedPlayer() &&
                     leaves.any { it is CreateTokenEffect && it.controller == null }
@@ -4757,7 +4790,12 @@ object TargetPolarityAnalyzer {
             check.entity in names && StatePredicate.Not(StatePredicate.AttackedThisTurn) in check.filter.statePredicates &&
                 EffectWalker.payoffLeaves(gate.then).any { it is MoveToZoneEffect && it.target in names && it.byDestruction }
         }
-        if ((growsThenDestroys || destroysIdleHost) && harmful.all { it is MoveToZoneEffect || it is CantBeRegeneratedEffect }) return true
+        // Fading puts a deadline on the bonus. The Aura can also remove an enemy
+        // creature when it leaves, so simulate either side of the battlefield.
+        val fadesThenDestroys = card.keywordAbilities.any { it.keyword == Keyword.FADING } &&
+            pumpsHostPower(card.script.staticAbilities) &&
+            harmful.any { it is MoveToZoneEffect && it.byDestruction }
+        if ((growsThenDestroys || destroysIdleHost || fadesThenDestroys) && harmful.all { it is MoveToZoneEffect || it is CantBeRegeneratedEffect }) return true
         return harmful.isNotEmpty() && harmful.all { leaf ->
             leaf is DealDamageEffect || (leaf is AddCountersEffect && (leaf.counterType.ptDelta?.second ?: 0) < 0)
         }

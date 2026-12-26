@@ -2178,7 +2178,10 @@ class CostHandler(
             )
         }
         return owners.associateWith { owner ->
-            val matching = findMatchingCardsUnified(state, state.getZone(ZoneKey(owner, atom.zone)), atom.filter, controllerId, sourceId, xValue)
+            // Battlefield zone keys need not follow a change of control.
+            val pool = if (atom.zone == Zone.BATTLEFIELD) state.projectedState.getBattlefieldControlledBy(owner)
+                else state.getZone(ZoneKey(owner, atom.zone))
+            val matching = findMatchingCardsUnified(state, pool, atom.filter, controllerId, sourceId, xValue)
                 .filter { it != excluded }
             // Graveyards store the most recent object last. Apply the same rule to
             // automatic payment and validation of client-supplied exile choices.

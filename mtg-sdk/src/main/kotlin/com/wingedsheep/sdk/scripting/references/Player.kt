@@ -421,7 +421,9 @@ sealed interface Player {
      * Distinct from [ControllerOfSource], which stays the enchantment's controller inside such a
      * loop, and from [ControllerOf], which reads the effect's first *chosen target*. A
      * `CantAttackUnless` condition binds the creature being checked, so there it is the player
-     * attacking with it (Angelic Arbiter). Null outside a ForEach-over-entities or that check.
+     * attacking with it (Angelic Arbiter). A `CantBlockUnless` condition binds the attacker to be
+     * blocked, so there it is the attacking player (Mogg Toady). Null outside a
+     * ForEach-over-entities or those checks.
      */
     @SerialName("ControllerOfIterationEntity")
     @Serializable

@@ -220,6 +220,7 @@ value class Subtype(val value: String) {
         val FOOD = Subtype("Food")
         val FORTIFICATION = Subtype("Fortification")
         val LANDER = Subtype("Lander")
+        val SPACECRAFT = Subtype("Spacecraft")
         val TREASURE = Subtype("Treasure")
         val VEHICLE = Subtype("Vehicle")
 
