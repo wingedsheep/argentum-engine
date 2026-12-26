@@ -1,0 +1,104 @@
+{
+  "Archery Training": [
+    "removal",
+    "creature-removal"
+  ],
+  "Attrition": [
+    "removal",
+    "creature-removal"
+  ],
+  "Bloodshot Cyclops": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Caltrops": [
+    "removal",
+    "creature-removal"
+  ],
+  "Chime of Night": [
+    "removal",
+    "creature-removal"
+  ],
+  "Cinder Seer": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Disappear": [
+    "removal",
+    "creature-removal"
+  ],
+  "Disease Carriers": [
+    "removal",
+    "creature-removal"
+  ],
+  "Eradicate": [
+    "removal",
+    "creature-removal"
+  ],
+  "False Prophet": [
+    "removal",
+    "creature-removal"
+  ],
+  "Fodder Cannon": [
+    "removal",
+    "creature-removal"
+  ],
+  "Goblin Festival": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Incendiary": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Masticore": [
+    "removal",
+    "creature-removal"
+  ],
+  "Nightshade Seer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Plague Dogs": [
+    "removal",
+    "creature-removal"
+  ],
+  "Powder Keg": [
+    "removal",
+    "creature-removal"
+  ],
+  "Reckless Abandon": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Scent of Cinder": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Scent of Nightshade": [
+    "removal",
+    "creature-removal"
+  ],
+  "Sigil of Sleep": [
+    "removal",
+    "creature-removal"
+  ],
+  "Temporal Adept": [
+    "removal",
+    "creature-removal"
+  ],
+  "Treachery": [
+    "removal",
+    "creature-removal"
+  ],
+  "Twisted Experiment": [
+    "removal",
+    "creature-removal"
+  ]
+}

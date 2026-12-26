@@ -9141,42 +9141,6 @@
     ]
 }
 
-// Rescue
-{
-    "name": "Rescue",
-    "manaCost": "{U}",
-    "typeLine": "Instant",
-    "oracleText": "Return target permanent you control to its owner's hand.",
-    "script": {
-        "spellEffect": {
-            "type": "MoveToZone",
-            "target": {
-                "type": "BoundVariable",
-                "name": "t0"
-            },
-            "destination": "Hand"
-        },
-        "targetRequirements": [
-            {
-                "type": "TargetObject",
-                "filter": {
-                    "baseFilter": "permanent ctrl:you"
-                },
-                "id": "t0"
-            }
-        ]
-    },
-    "metadata": {
-        "collectorNumber": "63",
-        "artist": "Joe Slucher",
-        "flavorText": "\"With just a few seconds to escape, Deryan saved Hurkyl's editions on restoring physical objects from ash.\"",
-        "imageUri": "https://cards.scryfall.io/normal/front/0/8/08050607-b558-4f99-b716-bbbab54e9b68.jpg?1562730962"
-    },
-    "colorIdentityOverride": [
-        "BLUE"
-    ]
-}
-
 // Rite of Belzenlok
 {
     "name": "Rite of Belzenlok",
@@ -12411,33 +12375,6 @@
     },
     "colorIdentityOverride": [
         "BLUE"
-    ]
-}
-
-// Thorn Elemental
-{
-    "name": "Thorn Elemental",
-    "manaCost": "{5}{G}{G}",
-    "typeLine": "Creature — Elemental",
-    "oracleText": "You may have Thorn Elemental assign its combat damage as though it weren't blocked.",
-    "creatureStats": {
-        "power": 7,
-        "toughness": 7
-    },
-    "script": {
-        "staticAbilities": [
-            "AssignCombatDamageAsUnblocked"
-        ]
-    },
-    "metadata": {
-        "collectorNumber": "185",
-        "rarity": "UNCOMMON",
-        "artist": "Daarken",
-        "flavorText": "The first law of Yavimaya is that guests may kill only to survive. As fires aren't needed in the warm weather, cutting trees for wood means death.",
-        "imageUri": "https://cards.scryfall.io/normal/front/d/a/da901037-20e6-4445-8e7e-1ccd2e8b13ae.jpg?1562743950"
-    },
-    "colorIdentityOverride": [
-        "GREEN"
     ]
 }
 

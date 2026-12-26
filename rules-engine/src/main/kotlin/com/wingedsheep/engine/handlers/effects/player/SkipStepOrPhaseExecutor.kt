@@ -18,7 +18,7 @@ import kotlin.reflect.KClass
  * Executor for [SkipStepOrPhaseEffect].
  *
  * [SkipDuration.NEXT] arms a one-shot marker for the target player's next part:
- * - [TurnPart.DRAW_STEP] adds [SkipDrawStepComponent], consumed by
+ * - [TurnPart.DRAW_STEP] adds one pending skip to [SkipDrawStepComponent], consumed by
  *   [com.wingedsheep.engine.core.DrawPhaseManager.performDrawStep].
  * - [TurnPart.UNTAP_STEP] adds one pending skip to [SkipNextUntapStepComponent]; a second skip on
  *   the same player stacks rather than overwriting (CR 614.10a — they skip the next two untap
@@ -51,7 +51,10 @@ class SkipStepOrPhaseExecutor : EffectExecutor<SkipStepOrPhaseEffect> {
                     container.with(SkippedTurnPartsComponent(existing + effect.part))
                 }
                 SkipDuration.NEXT -> when (effect.part) {
-                    TurnPart.DRAW_STEP -> container.with(SkipDrawStepComponent)
+                    TurnPart.DRAW_STEP -> {
+                        val pending = container.get<SkipDrawStepComponent>()?.steps ?: 0
+                        container.with(SkipDrawStepComponent(steps = pending + 1))
+                    }
                     TurnPart.UNTAP_STEP -> {
                         val pending = container.get<SkipNextUntapStepComponent>()?.steps ?: 0
                         container.with(SkipNextUntapStepComponent(steps = pending + 1))

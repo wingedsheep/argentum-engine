@@ -1085,6 +1085,12 @@ object CardIntentAnalyzer {
                         gather.storeAs == leaf.collectionName && lands?.group?.baseFilter == GameObjectFilter.BasicLand &&
                             (lands.player == Player.TargetPlayer || lands.player is Player.BoundVariable)
                     }) listOf(UNTAP_OUR_LANDS)
+                    // Land selection on resolution refunds mana just like a targeted land untap.
+                    else if (!leaf.tap && leaf.collectionName in closedCollections(payoff) {
+                            it is CardSource.BattlefieldMatching && it.group.baseFilter == GameObjectFilter.Land &&
+                                (it.player == Player.Each || it.player == Player.You || it.player == Player.Any)
+                        }
+                    ) listOf(UNTAP_OUR_LANDS)
                     else if (!leaf.tap && leaf.collectionName in TargetPolarityAnalyzer.allChosenTargets(effect) &&
                         payoff.count { it !is GatherCardsEffect } == 1 && requirements.any(::isUntappableLandSlot)
                     ) listOf(UNTAP_OUR_LANDS) else listOf(leaf)
@@ -1925,6 +1931,7 @@ object CardIntentAnalyzer {
         // Exile it, its owner may cast it again (Airbend, Release to the Wind): a bounce that skips
         // the hand, so it reads as a bounce's MoveToZone does in [tagsOf] — tempo removal.
         if (TargetPolarityAnalyzer.ownerRecastsChosenTargets(root)) add(IntentTag.REMOVAL)
+        if (TargetPolarityAnalyzer.ownersPutTargetsOnTop(root)) add(IntentTag.REMOVAL)
         // readingLeaves opens the reflexive payoff but discards its composite boundary. Keep
         // composition readings here too: Escape Protocol's exile-and-return is one blink.
         EffectWalker.payoffLeaves(root).filterIsInstance<ReflexiveTriggerEffect>().forEach {
@@ -4879,7 +4886,8 @@ object CardIntentAnalyzer {
         is GrantStaticAbilityEffect -> {
             val ability = effect.ability
             val grant = (ability as? ConditionalStaticAbility)?.ability ?: ability
-            if (grant is com.wingedsheep.sdk.scripting.RemoveCardType && grant.cardType == "SNOW") setOf(IntentTag.RECOLOR)
+            if (grant is AdditionalManaOnSourceTap && effect.target == EffectTarget.Controller) tagsOf(grant)
+            else if (grant is com.wingedsheep.sdk.scripting.RemoveCardType && grant.cardType == "SNOW") setOf(IntentTag.RECOLOR)
             else if (grant is com.wingedsheep.sdk.scripting.CantAttackUnless && effect.target == EffectTarget.Self)
                 setOf(IntentTag.COMBAT_RESTRICTION)
             else if (grant is com.wingedsheep.sdk.scripting.CreaturesDamagedBySourceAreDoomed && grant.cantBeRegenerated)

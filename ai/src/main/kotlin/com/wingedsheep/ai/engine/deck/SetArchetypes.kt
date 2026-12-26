@@ -546,6 +546,32 @@ object SetArchetypes {
                     "Save Seal of Removal for your own Skyshroud Behemoth or Cloudskate. Return it before the last upkeep trigger resolves and cast it again."),
             )
         ),
+        "UDS" to SetSynergies(
+            setCode = "UDS",
+            setName = "Urza's Destiny",
+            archetypes = listOf(
+                Archetype("Enchanted Fliers", listOf(Color.WHITE, Color.BLUE),
+                    "Put Capashen Standard on Fledgling Osprey to send it over blockers. Cash in the Aura for a card if the creature is about to die."),
+                Archetype("Evasive Saboteurs", listOf(Color.BLUE, Color.BLACK),
+                    "Enchant Metathran Soldier with Sigil of Sleep to bounce a blocker. Replay Ravenous Rats with Rescue to attack the hand as well."),
+                Archetype("Sacrifice Outlets", listOf(Color.BLACK, Color.RED),
+                    "Feed Goblin Marshal tokens to Attrition. Sacrifice the Marshal before its echo payment to get two more Goblins."),
+                Archetype("Trample and Burn", listOf(Color.RED, Color.GREEN),
+                    "Clear a blocker with Scent of Cinder before casting more red creatures. Attack with Goliath Beetle and use Ivy Seer to push damage through."),
+                Archetype("Growing Auras", listOf(Color.GREEN, Color.WHITE),
+                    "Grow Yavimaya Enchantress with Momentum. Leave mana to sacrifice Capashen Standard if its host faces removal."),
+                Archetype("Death Triggers", listOf(Color.WHITE, Color.BLACK),
+                    "Enchant a disposable creature with Chime of Night, then sacrifice it to Attrition to destroy two nonblack creatures."),
+                Archetype("Tap and Attack", listOf(Color.BLUE, Color.RED),
+                    "Use Goblin Marshal tokens to tap blockers with Opposition. Leave a blue card in hand for Brine Seer."),
+                Archetype("Graveyard Value", listOf(Color.BLACK, Color.GREEN),
+                    "Sacrifice Yavimaya Elder for cards and lands. Apprentice Necromancer can bring it back for another trip to the graveyard."),
+                Archetype("Goblin Assault", listOf(Color.RED, Color.WHITE),
+                    "Build a board with Goblin Marshal. After blocks, cast Trumpet Blast to turn small attackers into serious threats."),
+                Archetype("Card Advantage", listOf(Color.GREEN, Color.BLUE),
+                    "Draw extra cards with Thieving Magpie. Use Ivy Seer to turn the green cards you keep into combat tricks."),
+            )
+        ),
         "FUT" to SetSynergies(
             setCode = "FUT",
             setName = "Future Sight",
