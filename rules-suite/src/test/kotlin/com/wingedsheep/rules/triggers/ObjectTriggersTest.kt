@@ -233,19 +233,19 @@ class ObjectTriggersTest : RulesTest({
             you.does(returnAll() then wrath)
             energy() shouldBe (1 to 0)
         }
-        rule("614.1a", "not while creatures entering don't cause abilities to trigger") {
+        rule("603.10", "not while creatures entering don't cause abilities to trigger") {
             you.controls(static(SuppressZoneChangeTriggers(creatures)))
             you.hasInGraveyard(creature(2, 2) { countsEach(Triggers.self.enters()) })
             you.does(returnAll() then wrath)
             energy() shouldBe (0 to 0)
         }
-        rule("614.1a", "nor when what stopped them is a creature destroyed with it") {
+        rule("603.10", "nor when what stopped them is a creature destroyed with it") {
             you.controls(creature(1, 1) { staticAbility { ability = SuppressZoneChangeTriggers(creatures) } })
             you.hasInGraveyard(creature(2, 2) { countsEach(Triggers.self.enters()) })
             you.does(returnAll() then wrath)
             energy() shouldBe (0 to 0)
         }
-        rule("614.1a", "nor an opponent's, though it has left, while only opponents' abilities are stopped") {
+        rule("603.10", "nor an opponent's, though it has left, while only opponents' abilities are stopped") {
             opponent.controls(static(SuppressZoneChangeTriggers(Filter.Permanent, abilitiesOf = Filter.Permanent.opponentControls())))
             you.hasInGraveyard(creature(2, 2) { countsEach(Triggers.self.enters()) })
             you.does(returnAll() then wrath)
@@ -259,6 +259,77 @@ class ObjectTriggersTest : RulesTest({
             you.hasInGraveyard(creature(2, 2) { countsEach(Triggers.self.enters()) })
             you.does(returnAll() then wrath)
             energy() shouldBe (2 to 0)
+        }
+        rule("603.2d", "twice, also when what doubles its source's abilities is destroyed with it") {
+            you.controls(creature(1, 1) { staticAbility { ability = AdditionalSourceTriggers(creatures) } })
+            you.hasInGraveyard(creature(2, 2) { countsEach(Triggers.self.enters()) })
+            you.does(returnAll() then wrath)
+            energy() shouldBe (2 to 0)
+        }
+        rule("603.2d", "twice, when only Goblins' abilities do and it was one by another's word") {
+            you.controls(static(AdditionalSourceTriggers(creatures.withSubtype("Goblin"))))
+            you.controls(static(GrantSubtype("Goblin", Group(creatures))))
+            you.hasInGraveyard(creature(2, 2) { countsEach(Triggers.self.enters()); countsEach(Triggers.oneOrMore(creatures).enter()) })
+            you.does(returnAll() then wrath)
+            energy() shouldBe (4 to 0)
+        }
+        // Of a token nothing is left to read them off.
+        val anthem = static(ModifyStats(1, 1, Group(creatures)))
+        rule("608.2h", "a token deals damage equal to the power it had") {
+            you.controls(anthem)
+            val redcap = you.controls(creature(2, 2) {
+                triggeredAbility { trigger = Triggers.self.enters(); effect = Effects.DealDamage(DynamicAmounts.sourcePower(), target(Targets.Player)) }
+            })
+            you.does(redcap) { Effects.CreateTokenCopyOfTarget(it) then wrath }
+            chooseTargets(opponent)
+            resolve()
+            opponent.life shouldBe 17
+        }
+        rule("608.2h", "one still there reads the power a token had") {
+            you.controls(anthem)
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.a(creatures).enters(); effect = Effects.GainLife(DynamicAmounts.triggeringPower()) } })
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Rat")) then wrath)
+            resolve()
+            you.life shouldBe 22
+        }
+        rule("608.2h", "a token destroyed with it had the power it had, whether each entry or all of them set it off") {
+            you.controls(anthem)
+            for (trigger in listOf(Triggers.another(creatures).enters(), Triggers.oneOrMore(creatures).enter())) {
+                val model = you.controls(creature(3, 3) { triggeredAbility { this.trigger = trigger; effect = Effects.GainLife(DynamicAmounts.sourcePower()) } })
+                you.does(model) { Effects.CreateTokenCopyOfTarget(it) }
+                resolve()
+                you.does(model) { Effects.Exile(it) }
+                val before = you.life
+                val other = you.hasInGraveyard(bear)
+                you.does(returnAll() then wrath)
+                resolve()
+                you.life shouldBe before + 4
+                other.putInto(Zone.EXILE)
+            }
+        }
+        rule("603.3a", "an ability that is its controller's stays with the player who controlled it") {
+            you.controls(enchantment {
+                triggeredAbility { trigger = Triggers.a(creatures).enters(); controlledByTriggeringEntityController = true; effect = Effects.GetEnergy(1) }
+            })
+            you.hasInGraveyard(bear)
+            opponent.does(returnAll() then wrath)
+            energy() shouldBe (0 to 1)
+        }
+        rule("702.123a", "with fabricate, which can only make Servos by then") {
+            you.hasInGraveyard(creature(2, 2) { keywordAbility(KeywordAbility.fabricate(2)) })
+            you.does(returnAll() then wrath)
+            resolve()
+            if (decision != null) { no(); resolve() }
+            you.tokens.map { it.stats } shouldBe listOf(1 to 1, 1 to 1)
+        }
+        rule("603.10", "an Elf entered, though what is left of it is a Shapeshifter card") {
+            you.controls(enchantment { countsEach(Triggers.oneOrMore(creatures.withSubtype("Elf")).enter()) })
+            val elf = you.controls(creature(1, 1, type = "Creature — Elf"))
+            you.hasInGraveyard(creature(0, 1, type = "Creature — Shapeshifter") { replacementEffect(EntersAsCopy()) })
+            you.does(returnAll() then wrath)
+            choose(elf)
+            resolve()
+            energy() shouldBe (1 to 0)
         }
         rule("603.10", "one still there saw what it was: controlled by you, a creature, a Goblin") {
             you.controls(enchantment { countsEach(Triggers.a(creatures.youControl().withSubtype("Goblin")).enters()) })

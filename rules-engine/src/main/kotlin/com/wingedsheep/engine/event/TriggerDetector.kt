@@ -415,6 +415,8 @@ class TriggerDetector(
         } else null
 
         for ((eventIndex, event) in events.withIndex()) {
+            // The event as an entrant that is gone was: its last-known information is on it.
+            val judged = departedObservers.events[eventIndex]
             // DrawEvent firing counts are derived from CardsDrawnThisTurnComponent, which `state`
             // holds at its POST-batch value. When one execution emits several CardsDrawnEvents for
             // the same player, each event needs to know how many of those draws happened after it
@@ -435,7 +437,6 @@ class TriggerDetector(
             val matching = if (event is PhasedOutEvent && beforePhasing != null) {
                 detectTriggersForEvent(beforePhasing.first, event, beforePhasing.second)
             } else {
-                val judged = departedObservers.events[eventIndex]
                 detectTriggersForEvent(state, judged, eventIndexed, samePlayerDrawsLaterInBatch, battlefieldDepartures, indexBefore) +
                     detectDepartedObserversOfEntry(state, eventIndex, judged, departedObservers, index)
             }
@@ -452,7 +453,7 @@ class TriggerDetector(
                         // A damage-death trigger already captured both the dying object and the
                         // damaging host. Rebuilding from the zone event loses the second object.
                         val context = if (it === event && pending.triggerContext.damageSourceId != null)
-                            pending.triggerContext else TriggerContext.fromEvent(it)
+                            pending.triggerContext else TriggerContext.fromEvent(if (it === event) judged else it)
                         destructionContext(pending.ability.trigger, it, context)
                     }
                     ?: pending.triggerContext)
@@ -473,7 +474,7 @@ class TriggerDetector(
                             // "When this Aura enters attached to a creature, … that creature": the
                             // host it entered on, not whatever it is attached to by resolution.
                             enteredAttachedToEntityId = source.get<AttachedToComponent>()?.targetId
-                                ?: (departedObservers.events[eventIndex] as ZoneChangeEvent).lastKnown?.attachedTo,
+                                ?: (judged as ZoneChangeEvent).lastKnown?.attachedTo,
                         )
                         val definitionId = source.get<CardComponent>()?.cardDefinitionId ?: return@let paid
                         val chosen = source.get<CastChoicesComponent>()?.chosen.orEmpty()
@@ -679,7 +680,7 @@ class TriggerDetector(
         // Duplicate triggers for "all triggers from a filtered source trigger again" static
         // abilities (e.g., Twinflame Travelers). For each pending trigger whose source matches
         // a doubler's filter, add a copy.
-        duplicateSourceTriggers(state, triggers)
+        duplicateSourceTriggers(state, triggers, departedObservers)
 
         // Duplicate dungeon room abilities for their owner's AdditionalDungeonRoomTriggers statics
         // (Hama Pashar, Ruin Seeker). Room abilities trigger from the command zone, outside any
@@ -2596,7 +2597,8 @@ class TriggerDetector(
             val effectiveControllerId = if (ability.controlledByTriggeringEntityController) {
                 val triggeringEntityId = TriggerContext.fromEvent(event).triggeringEntityId
                 if (triggeringEntityId != null) {
-                    projected.getController(triggeringEntityId) ?: controllerId
+                    (event as? ZoneChangeEvent)?.lastKnown?.controllerId
+                        ?: projected.getController(triggeringEntityId) ?: controllerId
                 } else {
                     controllerId
                 }
@@ -2683,12 +2685,20 @@ class TriggerDetector(
             val observer = visit.observer(state, index, listOf(event), abilityResolver, cardRegistry) ?: continue
             for (ability in observer.abilities) {
                 if (matcher.matchesTrigger(ability.trigger, ability.binding, event, observer.entityId, observer.controllerId, state)) {
+                    val firstNew = triggers.size
                     addMatchedTriggers(state, state.projectedState, event, observer, ability, 0, triggers)
+                    for (i in firstNew until triggers.size) triggers[i] = triggers[i].fromDeparted(visit)
                 }
             }
         }
         return triggers
     }
+
+    /** This trigger with its source as it was on [visit]: it left before the ability could be told of it (CR 608.2h). */
+    private fun PendingTrigger.fromDeparted(visit: DepartedEntryObservers.Visit): PendingTrigger = copy(
+        sourceBattlefieldTimestamp = visit.departure.lastKnown?.battlefieldEntryTimestamp,
+        lastKnownSourceSnapshot = visit.departure.lastKnown,
+    )
 
     private fun detectTriggersForEvent(
         state: GameState,
@@ -5250,11 +5260,11 @@ class TriggerDetector(
         val enters = mutableListOf<EnterInfo>()
         for ((eventIndex, event) in events.withIndex()) {
             if (event is ZoneChangeEvent && event.toZone == Zone.BATTLEFIELD) {
-                val entity = state.getEntity(event.entityId) ?: continue
-                val card = entity.get<CardComponent>() ?: continue
-                val isToken = entity.has<TokenComponent>()
+                val entity = state.getEntity(event.entityId)
+                val card = entity?.get<CardComponent>() ?: event.lastKnown?.copiableCard ?: continue
+                val isToken = event.lastKnown?.wasToken ?: (entity?.has<TokenComponent>() == true)
                 val controllerId = event.lastKnown?.controllerId
-                    ?: entity.get<ControllerComponent>()?.playerId ?: event.ownerId
+                    ?: entity?.get<ControllerComponent>()?.playerId ?: event.ownerId
                 enters.add(EnterInfo(
                     event.entityId, card, isToken, controllerId, isToken && event.fromZone == null,
                     event.simultaneousEntryGroup, eventIndex, event
@@ -5340,6 +5350,11 @@ class TriggerDetector(
                                 state, info.event, trigger.filter,
                                 PredicateContext(controllerId = observerId, sourceId = entry.entityId)
                             )
+                        } else if (info.event.lastKnown != null) {
+                            matchesEntrant(
+                                state, info.event, trigger.filter,
+                                PredicateContext(controllerId = observerId, sourceId = entry.entityId)
+                            )
                         } else matchesCardPredicates(info, trigger.filter)
                 }
 
@@ -5347,17 +5362,16 @@ class TriggerDetector(
                 // One resolution can contain several creation instructions (Wurmquake).
                 val batches = if (trigger.createdOnly) matching.groupBy { it.entryGroup }.values else listOf(matching)
                 for (batch in batches) {
-                    triggers.add(
-                        PendingTrigger(
-                            ability = ability,
-                            sourceId = entry.entityId,
-                            sourceName = entry.cardComponent.name,
-                            controllerId = observerId,
-                            triggerContext = TriggerContext(
-                                capturedEntityIds = batch.map { it.entityId }
-                            )
+                    val pending = PendingTrigger(
+                        ability = ability,
+                        sourceId = entry.entityId,
+                        sourceName = entry.cardComponent.name,
+                        controllerId = observerId,
+                        triggerContext = TriggerContext(
+                            capturedEntityIds = batch.map { it.entityId }
                         )
                     )
+                    triggers.add(if (visit == null) pending else pending.fromDeparted(visit))
                 }
             }
         }
@@ -6208,22 +6222,43 @@ class TriggerDetector(
      *
      * Multiple copies are additive: N doublers each cause one extra firing per matching trigger,
      * yielding N+1 total firings.
+     *
+     * How often an ability triggers on an entry is settled as the entry happens (CR 603.2d): a doubler
+     * that saw it counts though it has left since, and a source that has is judged as it was
+     * ([DepartedEntryObservers]).
      */
     private fun duplicateSourceTriggers(
         state: GameState,
-        triggers: MutableList<PendingTrigger>
+        triggers: MutableList<PendingTrigger>,
+        departed: DepartedEntryObservers? = null,
     ) {
         if (triggers.isEmpty()) return
-        val doublers = sourceTriggerDoublers.collect(state)
+        val doublers = sourceTriggerDoublers.collect(state).map { it to null } +
+            departed?.visits.orEmpty().flatMap { visit ->
+                visit.staticAbilities(state, cardRegistry).filterIsInstance<AdditionalSourceTriggers>()
+                    .mapNotNull { sourceTriggerDoublers.departed(state, visit, it) }.map { it to visit }
+            }
         if (doublers.isEmpty()) return
+
+        val battlefield = state.getBattlefield().toSet()
+        val sourceVisits = departed?.visits.orEmpty().associateBy { it.entityId }
+        fun DepartedEntryObservers.Visit.sawCauseOf(trigger: PendingTrigger): Boolean {
+            val entrants = trigger.triggerContext.capturedEntityIds.orEmpty() + listOfNotNull(trigger.triggerContext.triggeringEntityId)
+            return departed?.events.orEmpty().withIndex().any { (i, event) ->
+                event is ZoneChangeEvent && event.toZone == Zone.BATTLEFIELD && event.entityId in entrants && saw(i, event)
+            }
+        }
 
         val duplicates = mutableListOf<PendingTrigger>()
         // Iterate over a snapshot so duplicates added by earlier doublers don't re-multiply.
         val originals = triggers.toList()
-        for (doubler in doublers) {
+        for ((doubler, visit) in doublers) {
             for (trigger in originals) {
+                val entryCaused = trigger.isEntryCaused()
+                if (visit != null && !(entryCaused && visit.sawCauseOf(trigger))) continue
                 if (sourceTriggerDoublers.doubles(
-                        state, doubler, trigger.sourceId, trigger.controllerId, triggerCauseOf(trigger)
+                        state, doubler, trigger.sourceId, trigger.controllerId, triggerCauseOf(trigger),
+                        departedSource = if (entryCaused && trigger.sourceId !in battlefield) sourceVisits[trigger.sourceId]?.departure?.lastKnown else null,
                     )
                 ) {
                     duplicates.add(trigger)
