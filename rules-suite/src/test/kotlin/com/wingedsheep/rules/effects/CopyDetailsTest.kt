@@ -308,6 +308,17 @@ class CopyDetailsTest : RulesTest({
                 row.forEach { creature -> you.does(creature) { Effects.Exile(it) } }
             }
         }
+        rule("707.10d", "only for what is a legal target with the X paid in life for the spell") {
+            val row = (1..3).map { opponent.controls(creature(0, 9, cost = "{$it}")) }
+            val original = you.casts(instant(text = { additionalCost(Costs.additional.PayXLife()) }) {
+                effect = Effects.DealDamage(1, target(TargetFilter(creatures.manaValueAtMostX())))
+            }, row[0]) { copy(additionalCostPayment = AdditionalCostPayment(payXLifeAmount = 2)) }
+            you.casts(targeting(TargetFilter.SpellOnStack) { Effects.CopyForEachOtherPossibleTarget(creatures, target = it) }, original)
+            resolveTop()
+            state.stack.size shouldBe 2
+            resolve()
+            row.map { it.damage } shouldBe listOf(1, 1, 0)
+        }
         rule("707.10d", "for nothing bigger than an X of 0") {
             val (small, _) = opponent.controls(creature(0, 9, cost = "{0}")) to opponent.controls(creature(0, 9, cost = "{1}"))
             val original = you.casts(targeting(TargetFilter(creatures.manaValueAtMostX()), cost = "{X}") { Effects.DealDamage(1, it) }, small, x = 0)
