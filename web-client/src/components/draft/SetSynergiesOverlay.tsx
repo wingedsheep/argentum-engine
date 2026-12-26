@@ -768,7 +768,7 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
         name: 'Snow Control',
         colors: ['U', 'B'],
         keyCard: 'Blizzard Specter',
-        description: 'Chill to the Bone and Rune Snag answer early threats, and Rimewind Taskmage taps down a permanent each turn once you control four snow permanents. Every hit from Blizzard Specter costs your opponent a permanent or a card in hand.',
+        description: 'Chill to the Bone and Rune Snag answer early threats, and Rimewind Taskmage taps down a permanent each turn once you control four snow permanents. Every hit from Blizzard Specter makes your opponent return a permanent to hand or discard a card.',
       },
       {
         name: 'Sacrifice and Recover',
@@ -817,7 +817,7 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
         name: 'Deep Winter',
         colors: ['G', 'U'],
         keyCard: 'Rimewind Taskmage',
-        description: 'Boreal Druid and Into the North help you reach the four snow permanents that switch on Rimewind Taskmage and Rimewind Cryomancer. Adarkar Windform and Ronom Serpent finish the game.',
+        description: 'Boreal Druid and Into the North help you reach the four snow permanents that switch on Rimewind Taskmage and Rimewind Cryomancer. Ronom Serpent holds the ground, and Adarkar Windform finishes the game in the air.',
       },
     ],
   },

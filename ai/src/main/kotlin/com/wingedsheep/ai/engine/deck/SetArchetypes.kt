@@ -651,7 +651,7 @@ object SetArchetypes {
                 Archetype("Frozen Skies", listOf(Color.WHITE, Color.BLUE),
                     "Squall Drifter, Boreal Griffin and Frost Raptor attack in the air while Gelid Shackles and Frozen Solid lock down the ground. Vanish into Memory takes a blocker away for a turn and draws cards equal to its power."),
                 Archetype("Snow Control", listOf(Color.BLUE, Color.BLACK),
-                    "Chill to the Bone and Rune Snag answer early threats, and Rimewind Taskmage taps down a permanent each turn once you control four snow permanents. Every hit from Blizzard Specter costs your opponent a permanent or a card in hand."),
+                    "Chill to the Bone and Rune Snag answer early threats, and Rimewind Taskmage taps down a permanent each turn once you control four snow permanents. Every hit from Blizzard Specter makes your opponent return a permanent to hand or discard a card."),
                 Archetype("Sacrifice and Recover", listOf(Color.BLACK, Color.RED),
                     "Orcish Bloodpainter and Gutless Ghoul turn your creatures into damage and life, and each death lets you pay recover to get back Grim Harvest or Icefall. Later in the game, Deepfire Elemental spends your spare mana on destroying creatures and artifacts."),
                 Archetype("Aurochs Stampede", listOf(Color.RED, Color.GREEN),
@@ -668,7 +668,7 @@ object SetArchetypes {
                 Archetype("Surging Assault", listOf(Color.RED, Color.WHITE),
                     "Draft several copies of Surging Sentinels, Surging Flame and Kjeldoran War Cry, because each gets better the more of them you play. Goblin Rimerunner stops a blocker every turn to keep the attack going."),
                 Archetype("Deep Winter", listOf(Color.GREEN, Color.BLUE),
-                    "Boreal Druid and Into the North help you reach the four snow permanents that switch on Rimewind Taskmage and Rimewind Cryomancer. Adarkar Windform and Ronom Serpent finish the game."),
+                    "Boreal Druid and Into the North help you reach the four snow permanents that switch on Rimewind Taskmage and Rimewind Cryomancer. Ronom Serpent holds the ground, and Adarkar Windform finishes the game in the air."),
             )
         ),
         "PLC" to SetSynergies(
