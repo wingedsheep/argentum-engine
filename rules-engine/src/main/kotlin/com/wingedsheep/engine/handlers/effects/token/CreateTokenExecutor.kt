@@ -734,7 +734,7 @@ class CreateTokenExecutor(
                 val card = container.get<CardComponent>() ?: return@flatMap emptyList()
                 registry.getCard(card.cardDefinitionId)?.script?.triggeredAbilities.orEmpty()
             }
-            .mapIndexed { index, ability -> ability.copy(id = AbilityId("copy:$index:${ability.id.value}")) }
+            .mapIndexed { index, ability -> ability.copy(id = ability.id.qualifiedBy("copy:$index")) }
     }
 
     private companion object {

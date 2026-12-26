@@ -11,6 +11,7 @@ import com.wingedsheep.sdk.scripting.conditions.*
 import com.wingedsheep.sdk.scripting.effects.*
 import com.wingedsheep.sdk.scripting.events.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.predicates.*
 import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
@@ -167,6 +168,184 @@ class PlayerReferenceTest : RulesTest({
             you.activates(doll)
             resolve()
             gained() shouldBe listOf(opponent)
+        }
+    }
+
+    section("Targeted by a linked ability") {
+        val thatPlayer = EffectTarget.PlayerRef(Player.TargetedByLinkedAbility)
+
+        fun TriggeredAbilityBuilder.enters(life: Int) {
+            trigger = Triggers.self.enters()
+            linksTargetedPlayer = true
+            effect = Effects.LoseLife(life, target(Targets.Player))
+        }
+
+        /** Enters: target player loses [life] life. Leaves: that player gains it, or [leaves]. */
+        fun scourge(life: Int = 3, leaves: Effect = Effects.GainLife(life, thatPlayer)) = creature(1, 1) {
+            triggeredAbility { enters(life) }
+            triggeredAbility { trigger = Triggers.self.leaves(); effect = leaves }
+        }
+
+        /** You cast [card] and puts its enters trigger on the stack, targeting [target]. */
+        fun Game.entersTargeting(target: Seat, card: CardDefinition = scourge()): Obj {
+            val creature = you.casts(card)
+            resolveTop()
+            chooseTargets(target)
+            return creature
+        }
+        fun Game.lives() = seats.map { it.life }
+        val blink = targeting(TargetFilter.Creature) { Effects.Move(it, Zone.EXILE) then Effects.Move(it, Zone.BATTLEFIELD) }
+        val theAbility = TargetFilter.TriggeredAbilityOnStack
+
+        rule("607.1", "whoever the first ability targeted, however the source leaves") {
+            for (target in seats) for (leave in listOf<(EffectTarget) -> Effect>({ Effects.Destroy(it) }, { Effects.Exile(it) }, { Effects.ReturnToHand(it) })) {
+                val creature = entersTargeting(target)
+                resolve()
+                target.life shouldBe 17
+                you.does(creature, leave)
+                resolve()
+                lives() shouldBe listOf(20, 20)
+            }
+        }
+        rule("607.1", "nobody when the first ability never targeted anyone") {
+            you.does(you.controls(scourge())) { Effects.Destroy(it) }
+            resolve()
+            lives() shouldBe listOf(20, 20)
+        }
+        fact("the player who is its target while it is still on the stack") {
+            val creature = entersTargeting(opponent)
+            you.casts(targeting(TargetFilter.Creature) { Effects.Destroy(it) }, creature)
+            resolveTop()
+            resolveTop()
+            lives() shouldBe listOf(20, 23)
+            resolve()
+            lives() shouldBe listOf(20, 20)
+        }
+        fact("the player it targeted, even if it was countered") {
+            val creature = entersTargeting(opponent)
+            you.casts(instant { target(theAbility); effect = Effects.CounterAbility() }, obj(state.stack.last()))
+            resolve()
+            lives() shouldBe listOf(20, 20)
+            you.does(creature) { Effects.Destroy(it) }
+            resolve()
+            lives() shouldBe listOf(20, 23)
+        }
+        rule("608.2b", "the player it targeted, even if they were an illegal target by then") {
+            val creature = entersTargeting(opponent)
+            opponent.controls(static(GrantHexproofToController))
+            resolve()
+            you.does(creature) { Effects.Destroy(it) }
+            resolve()
+            lives() shouldBe listOf(20, 23)
+        }
+        rule("115.7a", "its new target when the target was changed") {
+            val creature = entersTargeting(you)
+            you.casts(instant {
+                val ability = target(theAbility)
+                effect = Effects.ChangeTarget(to = target(Targets.Player), spell = ability)
+            }, obj(state.stack.last()), opponent)
+            resolveTop()
+            if (decision != null) chooseTargets(opponent)
+            resolve()
+            lives() shouldBe listOf(20, 17)
+            you.does(creature) { Effects.Destroy(it) }
+            resolve()
+            lives() shouldBe listOf(20, 20)
+        }
+        rule("400.7", "the target from that stay on the battlefield, not from another") {
+            val creature = entersTargeting(opponent)
+            resolve()
+            you.casts(blink, creature)
+            resolveTop()
+            chooseTargets(you)
+            resolve()
+            lives() shouldBe listOf(17, 20)
+            you.casts(blink, creature)
+            resolveTop()
+            chooseTargets(opponent)
+            resolve()
+            lives() shouldBe listOf(20, 17)
+        }
+        rule("607.3", "each player targeted, once, when the ability was copied", players = 3) {
+            val creature = entersTargeting(opponent)
+            for (target in listOf(thirdPlayer, opponent)) {
+                you.casts(instant { effect = Effects.CopyTargetTriggeredAbility(target(theAbility)) }, obj(state.stack.last()))
+                resolveTop()
+                chooseTargets(target)
+            }
+            resolve()
+            lives() shouldBe listOf(20, 14, 17)
+            you.does(creature) { Effects.Destroy(it) }
+            resolve()
+            lives() shouldBe listOf(20, 17, 20)
+        }
+        rule("707.2", "for a copy of the card too") {
+            val original = you.controls(scourge())
+            val copy = you.casts(creature(0, 0) { replacementEffect(EntersAsCopy()) })
+            resolveTop()
+            choose(original)
+            chooseTargets(opponent)
+            resolve()
+            you.does(copy) { Effects.Destroy(it) }
+            resolve()
+            lives() shouldBe listOf(20, 20)
+        }
+        rule("607.1", "not the target of another card's ability it had before becoming a copy") {
+            val other = opponent.controls(scourge(life = 5))
+            val creature = entersTargeting(opponent)
+            resolve()
+            you.does(creature, other) { it, model -> Effects.EachPermanentBecomesCopyOfTarget(model, affected = it) }
+            you.does(creature) { Effects.Destroy(it) }
+            resolve()
+            lives() shouldBe listOf(20, 17)
+        }
+        rule("607.5", "of a pair granted together") {
+            you.controls(enchantment {
+                staticAbility { ability = GrantTriggeredAbility(grantedTriggeredAbility { enters(3) }, Group(Filter.Creature)) }
+                // A capped grant is an ability of its own per granter, still from the same card.
+                staticAbility {
+                    ability = GrantTriggeredAbility(grantedTriggeredAbility {
+                        trigger = Triggers.self.leaves()
+                        oncePerTurn = true
+                        effect = Effects.GainLife(3, thatPlayer)
+                    }, Group(Filter.Creature))
+                }
+            })
+            val bear = entersTargeting(opponent, creature(1, 1))
+            resolve()
+            lives() shouldBe listOf(20, 17)
+            you.does(bear) { Effects.Destroy(it) }
+            resolve()
+            lives() shouldBe listOf(20, 20)
+        }
+        rule("800.4a", "nobody once they have left the game", players = 3) {
+            val creature = entersTargeting(thirdPlayer)
+            resolve()
+            thirdPlayer.does(Effects.LoseGame(EffectTarget.Controller))
+            you.does(creature) { Effects.Destroy(it) }
+            resolve()
+            (you.life to opponent.life) shouldBe (20 to 20)
+        }
+        fact("in a loop, a count, a gather and a filter") {
+            fun leaving(effect: Effect) {
+                val creature = entersTargeting(opponent, scourge(leaves = effect))
+                resolve()
+                you.does(creature) { Effects.Destroy(it) }
+                resolve()
+            }
+            leaving(gain(Player.TargetedByLinkedAbility))
+            lives() shouldBe listOf(20, 18)
+
+            val (theirs, _) = List(2) { opponent.controls(creature(1, 1)) }
+            val yours = you.controls(creature(1, 1))
+            leaving(Effects.GainLife(DynamicAmounts.battlefield(Player.TargetedByLinkedAbility, Filter.Creature).count()))
+            you.life shouldBe 22
+            leaving(Effects.DestroyAll(Filter.Creature.copy(controllerPredicate = ControllerPredicate.ControlledByReferencedPlayer(thatPlayer))))
+            theirs.onBattlefield to yours.onBattlefield shouldBe (false to true)
+
+            val (mine, held) = you.holds(creature(1, 1)) to opponent.holds(creature(1, 1))
+            leaving(Effects.Pipeline { exile(gather(CardSource.FromZone(Zone.HAND, Player.TargetedByLinkedAbility))) })
+            mine.zone to held.zone shouldBe (Zone.HAND to Zone.EXILE)
         }
     }
 })

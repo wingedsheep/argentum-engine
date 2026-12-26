@@ -233,6 +233,6 @@ internal object GroupGrantedTriggers {
         if (ability.perTurnTriggerCap == null && !ability.triggersOnce) return ability
         val granterId = entry.sourceEntityId
         val generation = entry.departed?.generation ?: state.objectRef(granterId)?.generation ?: 0
-        return ability.copy(id = AbilityId("granted_${granterId.value}_g${generation}_${ability.id.value}"))
+        return ability.copy(id = ability.id.qualifiedBy("granted_${granterId.value}_g$generation"))
     }
 }

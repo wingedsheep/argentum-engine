@@ -381,6 +381,26 @@ sealed interface Player {
     }
 
     /**
+     * The player targeted by the ability linked to this one (CR 607.1) — the one printed beside it
+     * that sets [com.wingedsheep.sdk.scripting.TriggeredAbility.linksTargetedPlayer]. "When this
+     * creature leaves the battlefield, **that player** gains 6 life" (Laquatus's Champion) names
+     * whoever its enters ability targeted, whether that ability resolved, was countered or is still
+     * on the stack; if its target was changed, the new one. Only the source's own stay on the
+     * battlefield counts (CR 400.7). Nobody when the linked ability never targeted anyone.
+     *
+     * A linked ability that was copied may have targeted several players; then this is each of them,
+     * once, in APNAP order. An effect that takes only one player needs a `ForEachPlayer` around it.
+     *
+     * [ChosenPlayer] is chosen as the permanent enters and is forgotten when it leaves;
+     * [TargetPlayer] is the resolving ability's own target.
+     */
+    @SerialName("TargetedByLinkedAbility")
+    @Serializable
+    data object TargetedByLinkedAbility : Player {
+        override val description: String = "that player"
+    }
+
+    /**
      * The player enchanted by the source Aura — read from the source's
      * [com.wingedsheep.engine.state.components.battlefield.AttachedToComponent] target id when it
      * is a player. Used by "enchant player" Auras (Grievous Wound) for both the payoff target
@@ -628,7 +648,7 @@ sealed interface Player {
             Candidate -> "that player's"
             TriggeringPlayer -> "that player's"
             ChosenOpponent -> "the chosen player's"
-            ChosenPlayer -> "that player's"
+            ChosenPlayer, TargetedByLinkedAbility -> "that player's"
             EnchantedPlayer -> "enchanted player's"
             is ControllerOf -> "its controller's"
             is OwnerOf -> "$description's"

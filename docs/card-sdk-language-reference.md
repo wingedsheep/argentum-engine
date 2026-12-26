@@ -7288,6 +7288,12 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
   `ChoiceSlot.PLAYER` slot as it entered — written by `EntersWithChoice(ChoiceType.PLAYER)` (Stuffy Doll) or
   `PutOntoBattlefieldAsNonAura(chosenPlayer = …)`.
   `StepEvent(step, Player.ChosenPlayer)` fires only on that player's step (Takklemaggot's "that player's upkeep").
+- `Player.TargetedByLinkedAbility` — the player targeted by the ability linked to this one (CR 607.1), the one of
+  the same card with `linksTargetedPlayer = true` (§ triggered abilities). It works after the source has left, for
+  that stay on the battlefield only, and names nobody when the linked ability targeted nobody. If that ability was
+  copied and targeted several players, it is each of them once: `GainLife` / `LoseLife` and other effects that take
+  a list of players handle that, anything that takes one player needs `ForEachPlayer`. Both abilities must be
+  printed on the same card face, or granted by the same card.
 - `Player.EnchantedPlayer` — the player the source Aura is attached to ("enchant player", CR 303),
   read from the source's `AttachedToComponent` when its target is a player. Use it both for the payoff
   (`DynamicAmount.LifeTotal(EnchantedPlayer)`, `EffectTarget.PlayerRef(EnchantedPlayer)`) and to scope a
@@ -9930,7 +9936,7 @@ costs, and records the chosen face's name in turn history.
 
 ## 8. Triggered abilities (`Triggers.*`)
 
-`triggeredAbility { trigger; effect; target?; triggerZone?/triggerZones?; interveningIf?; triggerRestriction?; optional?; elseEffect?; checkOnNextState?; dealsDamageBeforeResolve?; controlledByTriggeringEntityController?; oncePerTurn?; triggersPerTurn?; effectOncePerTurn?; triggersOnce?; isBackup?; resolvesWithIllegalTargets? }`.
+`triggeredAbility { trigger; effect; target?; triggerZone?/triggerZones?; interveningIf?; triggerRestriction?; optional?; elseEffect?; checkOnNextState?; dealsDamageBeforeResolve?; controlledByTriggeringEntityController?; oncePerTurn?; triggersPerTurn?; effectOncePerTurn?; triggersOnce?; isBackup?; resolvesWithIllegalTargets?; linksTargetedPlayer? }`.
 
 ### Writing a trigger: subject, then verb
 
@@ -10181,6 +10187,25 @@ it rides onto the stack (`TriggeredAbilityOnStackComponent.isBackup`, kept by co
 **`resolvesWithIllegalTargets = true`** — "This ability still resolves if its target becomes illegal" (Gilded
 Drake), the exception to CR 608.2b. The illegal target still isn't affected: the part of the effect that names
 it does nothing, and an `IfYouDo` around that part takes its `otherwise`.
+
+**`linksTargetedPlayer = true`** — remembers the player this ability targets for a linked ability of the same
+card (CR 607.1), which names them as `Player.TargetedByLinkedAbility`. Laquatus's Champion's "target player
+loses 6 life" sets it, and its leaves-the-battlefield trigger gives "that player" the life back:
+
+```kotlin
+triggeredAbility {
+    trigger = Triggers.self.enters()
+    linksTargetedPlayer = true
+    effect = Effects.LoseLife(6, target(Targets.Player))
+}
+triggeredAbility {
+    trigger = Triggers.self.leaves()
+    effect = Effects.GainLife(6, EffectTarget.PlayerRef(Player.TargetedByLinkedAbility))
+}
+```
+
+The player is recorded as the ability goes on the stack and again when its target is changed, so the ability
+may still be on the stack, or have been countered. Building the ability without a target fails.
 
 **`effectOncePerTurn` — "Do this only once each turn", and the one that is easy to get wrong.** Magic
 prints two different "only once each turn" riders and they need two different flags:

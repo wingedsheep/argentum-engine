@@ -75,6 +75,14 @@ data class GameState(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val sourceObjectRecords: Map<String, SourceObjectRecord> = emptyMap(),
 
+    /**
+     * The players targeted by abilities another ability refers back to
+     * ([com.wingedsheep.sdk.scripting.TriggeredAbility.linksTargetedPlayer]), keyed by the targeting
+     * ability's id on the stack. Kept after it and its source are gone.
+     */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val linkedTargetPlayers: Map<EntityId, LinkedTargetPlayers> = emptyMap(),
+
     /** Captured stack-object control windows, inactive until that object resolves. */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val resolutionControls: List<ResolutionControl> = emptyList(),

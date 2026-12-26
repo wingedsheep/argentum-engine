@@ -127,14 +127,10 @@ object CopyExceptionApplier {
             // Each instance gets its own identity, including two copies of a once-per-turn
             // trigger. Plain subsequent copies retain these ids rather than adding instances.
             copyTriggeredAbilities = base.copyTriggeredAbilities + addedTriggers.mapIndexed { index, ability ->
-                ability.copy(id = com.wingedsheep.sdk.scripting.AbilityId(
-                    "copy:${base.copyTriggeredAbilities.size + index}:${ability.id.value}"
-                ))
+                ability.copy(id = ability.id.qualifiedBy("copy:${base.copyTriggeredAbilities.size + index}"))
             },
             copyActivatedAbilities = base.copyActivatedAbilities + exceptions.addedActivatedAbilities.mapIndexed { index, ability ->
-                ability.copy(id = com.wingedsheep.sdk.scripting.AbilityId(
-                    "copy_act:${base.copyActivatedAbilities.size + index}:${ability.id.value}"
-                ))
+                ability.copy(id = ability.id.qualifiedBy("copy_act:${base.copyActivatedAbilities.size + index}"))
             },
             typeLine = typeLine,
             // "Its power and toughness are equal to this creature's" keeps the copier's own base

@@ -333,7 +333,7 @@ class HiddenIdentityForkChecker(private val registry: CardRegistry) {
      * `GameState` fields: every other `granted*` list, `playerActionPermissions`, `delayedTriggers`,
      * `pendingTriggers`, `floatingEffects`, the `pending*Spell*` lists, `spellCostModifiers`,
      * `spellsCastThisTurnByPlayer`, `enlistmentsThisCombat`, `resolutionControls`, `zoneReturns`,
-     * `departedLinkedExile`, `sourceObjectRecords`, `pendingSacrificeIds`,
+     * `departedLinkedExile`, `sourceObjectRecords`, `linkedTargetPlayers`, `pendingSacrificeIds`,
      * `pendingDiscardCauseControllers`, `pendingCyclingDiscardIds`, `pendingReplacementRiders` and `activeReplacementChain`.
      * A field not named here is not checked. The list belongs in [HiddenSlotRewrite] itself, which
      * the AI's determinizer would then share; that is an engine change and left for later.
@@ -388,6 +388,7 @@ class HiddenIdentityForkChecker(private val registry: CardRegistry) {
         state.sourceObjectRecords.values.any { record ->
             record.source.entityId == id || record.slots.values.any { refs -> refs.any { it.entityId == id } }
         } -> "sourceObjectRecords"
+        state.linkedTargetPlayers.values.any { it.sourceId == id } -> "linkedTargetPlayers"
         state.pendingReplacementRiders.any { it.hostId == id || it.subjectId == id } -> "pendingReplacementRiders"
         state.spellsCastThisTurnByPlayer.values.any { records -> records.any { it.sourceEntityId == id } } -> "spellsCastThisTurnByPlayer"
         id in state.pendingSacrificeIds -> "pendingSacrificeIds"

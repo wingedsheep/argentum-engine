@@ -1607,6 +1607,7 @@ Families:
 - `Player.OwnersOfLinkedExile` — The distinct owners of the cards currently in the effect source's *linked-exile pile* (the source's com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent, populated by com.winged…
 - `Player.TargetOpponent` — A targeted opponent (resolved at effect execution)
 - `Player.TargetPlayer` — A targeted player (resolved at effect execution)
+- `Player.TargetedByLinkedAbility` — The player targeted by the ability linked to this one (CR 607.1) — the one printed beside it that sets com.wingedsheep.sdk.scripting.TriggeredAbility.linksTargetedPlayer.
 - `Player.TriggeringPlayer` — The player from the trigger context (e.g., player dealt combat damage)
 - `Player.You` — The controller of the ability/effect
 

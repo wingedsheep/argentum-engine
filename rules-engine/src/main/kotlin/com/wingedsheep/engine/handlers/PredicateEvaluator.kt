@@ -2102,6 +2102,8 @@ class PredicateEvaluator(
             Player.TriggeringPlayer ->
                 context.triggeringEntityId?.takeIf { it in state.turnOrder }
             Player.ChosenPlayer -> context.sourceId?.let { state.getEntity(it)?.chosenPlayer() }
+            Player.TargetedByLinkedAbility ->
+                TargetResolutionUtils.resolvePlayerRef(player, context.toEffectContext(), state)
             // "you", read off the source rather than off the context's controller — which a
             // per-player loop rebinds to the iterated player. "Each player chooses a creature you
             // don't control" (Sadistic Shell Game) is `Not(ControlledByReferencedPlayer(this))`

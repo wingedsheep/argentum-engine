@@ -742,6 +742,7 @@ class GatherCardsExecutor(
             listOfNotNull(TargetResolutionUtils.resolvePlayerRef(player, context, state))
         // An empty collection is nobody, not the controller.
         is Player.InCollection -> TargetResolutionUtils.playersInCollection(state, context, player.collection)
+        is Player.TargetedByLinkedAbility -> com.wingedsheep.engine.state.LinkedTargetPlayers.of(state, context)
         else -> resolvePlayer(player, context, state)?.let { listOf(it) }
     }
 
