@@ -45,6 +45,9 @@ class AddOneManaOfEachColorAmongExecutor(
                     }
                 }
             }
+            // The activation resolver binds the actual mill payment before executing mana effects.
+            // Outside a paid activation no cards were milled as a cost.
+            ManaColorSource.MilledSymbols -> return EffectResult.success(state)
             ManaColorSource.CraftedMaterials -> {
                 // The exile-zone materials' colors: printed, unless an off-battlefield color
                 // effect (Mycosynth Lattice) sets them.

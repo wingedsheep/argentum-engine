@@ -3585,6 +3585,12 @@ object Effects {
             colorSource = ManaColorSource.CraftedMaterials
         )
 
+    /** Mill as a cost, then produce one mana per colored symbol, choosing a color for each hybrid. */
+    fun AddManaForMilledSymbols(): Effect = AddOneManaOfEachColorAmongEffect(
+        filter = GameObjectFilter.Any,
+        colorSource = ManaColorSource.MilledSymbols
+    )
+
     /**
      * Add one mana of any color that a land in the given scope could produce.
      * Used for cards like Fellwar Stone (OPPONENTS), Exotic Orchard (OPPONENTS),

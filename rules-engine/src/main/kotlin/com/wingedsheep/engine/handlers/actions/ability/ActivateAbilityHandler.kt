@@ -64,6 +64,12 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.ActivationRestriction
+import com.wingedsheep.engine.core.CardsMilledEvent
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.scripting.effects.CompositeEffect
+import com.wingedsheep.sdk.scripting.effects.ManaColorSource
+import com.wingedsheep.sdk.scripting.effects.AddOneManaOfEachColorAmongEffect
+import com.wingedsheep.sdk.scripting.values.ManaColorSet
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.targets.TargetChooser
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
@@ -345,11 +351,29 @@ class ActivateAbilityHandler(
         val payment = if (dilemmaEvents.isEmpty()) rawPayment else rawPayment.copy(events = rawPayment.events + dilemmaEvents)
 
         // Apply text replacement if the source has a TextReplacementComponent
-        val effect = if (modal != null && action.chosenModes?.isEmpty() == true) {
+        val rawEffect = if (modal != null && action.chosenModes?.isEmpty() == true) {
             com.wingedsheep.sdk.scripting.effects.CompositeEffect(emptyList())
         } else activation.textReplacement
             ?.let { activation.ability.effect.applyTextReplacement(it) }
             ?: activation.ability.effect
+
+        // Read the mill event from this payment, never the next card of the library or the
+        // top of the graveyard. Each hybrid buys one choice. Identical pips still pay separately.
+        val effect = if (rawEffect is AddOneManaOfEachColorAmongEffect &&
+            rawEffect.colorSource == ManaColorSource.MilledSymbols
+        ) {
+            val symbols = payment.events.filterIsInstance<CardsMilledEvent>()
+                .flatMap { it.cardIds }
+                .flatMap { state.getEntity(it)?.get<CardComponent>()?.manaCost?.symbols.orEmpty() }
+            CompositeEffect(symbols.mapNotNull { symbol ->
+                val colors = symbol.colors
+                when (colors.size) {
+                    0 -> null
+                    1 -> Effects.AddMana(colors.single(), restriction = rawEffect.restriction)
+                    else -> Effects.AddManaOfChoice(ManaColorSet.Specific(colors), restriction = rawEffect.restriction)
+                }
+            })
+        } else rawEffect
 
         // 5. Mana abilities don't use the stack (CR 605.3); everything else goes on it.
         if (activation.ability.isManaAbility) {

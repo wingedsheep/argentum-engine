@@ -165,6 +165,46 @@ class ManaProductionTest : RulesTest({
         }
     }
 
+    section("Colored symbols of a mill cost") {
+        val pendant = artifact {
+            activatedAbility {
+                cost = Costs.Composite(Costs.Tap, Costs.MillCard)
+                effect = Effects.AddManaForMilledSymbols()
+            }
+        }
+        fact("the payment supplies repeated colored symbols but no generic mana") {
+            val source = you.controls(pendant)
+            you.hasOnTopOfLibrary(creature(1, 1, cost = "{3}{U}{U}{B}"))
+            you.activates(source)
+            stackSize shouldBe 1
+            you.floatingMana shouldBe 0
+            resolve()
+            listOf(you.pool.blue, you.pool.black, you.floatingMana) shouldBe listOf(2, 1, 3)
+        }
+        fact("each hybrid supplies just one of its colors, then production continues") {
+            val source = you.controls(pendant)
+            you.hasOnTopOfLibrary(creature(1, 1, cost = "{U/R}{G}{W/B}"))
+            you.activates(source)
+            stackSize shouldBe 1
+            you.floatingMana shouldBe 0
+            resolve()
+            pending<ChooseColorDecision>().availableColors shouldBe setOf(Color.BLUE, Color.RED)
+            chooseColor(Color.RED)
+            pending<ChooseColorDecision>().availableColors shouldBe setOf(Color.WHITE, Color.BLACK)
+            chooseColor(Color.WHITE)
+            listOf(you.pool.red, you.pool.green, you.pool.white, you.floatingMana) shouldBe listOf(1, 1, 1, 3)
+        }
+        fact("a basic land is still milled and produces nothing") {
+            val source = you.controls(pendant)
+            you.hasOnTopOfLibrary(land("Basic Land — Forest"))
+            you.activates(source)
+            stackSize shouldBe 1
+            you.floatingMana shouldBe 0
+            resolve()
+            you.floatingMana shouldBe 0
+        }
+    }
+
     section("Mana symbols") {
         rule("107.4c", "colorless mana pays {C}, and nothing else does") {
             val eldrazi = creature(1, 1, cost = "{C}")
