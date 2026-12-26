@@ -17,6 +17,7 @@ import com.wingedsheep.engine.handlers.effects.EffectExecutorRegistry
 import com.wingedsheep.engine.handlers.effects.mana.ManaAbilityResolutionPipeline
 import com.wingedsheep.engine.handlers.effects.mana.manaAmountAdded
 import com.wingedsheep.engine.handlers.effects.mana.manaColorsAdded
+import com.wingedsheep.engine.handlers.effects.mana.manaColorlessAdded
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.activeManaSpendingScope
@@ -330,7 +331,8 @@ internal class ActivatedManaAbilityResolver(
         if (!costsTap) return ExecutionResult.success(currentState, eventsWithMana + effectResult.events)
         return manaPipeline.finishTapBonuses(
             currentState, action.sourceId, cardComponent, action.playerId,
-            manaEvent, eventsWithMana + effectResult.events, producedColors
+            manaEvent, eventsWithMana + effectResult.events, producedColors,
+            producedColorless = dampening.dampened || manaColorlessAdded(stateBeforeEffect, dampening.state, action.playerId)
         )
     }
 

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.legalactions.utils
 
+import com.wingedsheep.engine.mechanics.GraveyardPlay
 import com.wingedsheep.engine.mechanics.cost.ManaSymbolCosts
 import com.wingedsheep.engine.mechanics.forEachStackStatic
 import com.wingedsheep.engine.mechanics.matchesStaticGroup
@@ -30,12 +31,13 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.mana.anyTargetInGroup
+import com.wingedsheep.engine.mechanics.mana.isSelfManaGrant
+import com.wingedsheep.engine.mechanics.mana.selfGrantedManaAbilities
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.PendingOneSpellAnyManaType
 import com.wingedsheep.engine.state.components.battlefield.CastFromTopOfLibraryUsesThisTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.EnteredThisTurnComponent
-import com.wingedsheep.engine.state.components.battlefield.GraveyardPlayPermissionUsedComponent
 import com.wingedsheep.engine.state.components.battlefield.LoyaltyAllowance
 import com.wingedsheep.engine.state.components.battlefield.TimestampComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -68,7 +70,6 @@ import com.wingedsheep.sdk.scripting.FreeFirstEquipEachTurn
 import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.GrantActivatedAbility
-import com.wingedsheep.sdk.scripting.MayPlayPermanentsFromGraveyard
 import com.wingedsheep.sdk.scripting.PlayFromTopOfLibrary
 import com.wingedsheep.sdk.scripting.PlayLandsAndCastFilteredFromTopOfLibrary
 import com.wingedsheep.engine.handlers.actions.spell.allowsLand
@@ -252,6 +253,9 @@ class CastPermissionUtils(
         state: GameState, action: CastSpell,
         staticRestrictionPresent: Boolean = true,
     ): String? {
+        if (GraveyardPlay.prohibited(state, action.playerId, action.cardId)) {
+            return "You can't cast spells from your graveyard"
+        }
         val bans = state.bindingCastBans(action.playerId)
         if (bans.any { it.spellFilter == GameObjectFilter.Any }) return BANNED
         val statics = if (staticRestrictionPresent) {
@@ -1376,6 +1380,9 @@ class CastPermissionUtils(
      * is enforced by `EndedDurationExpiryCheck`, which physically removes the grant the moment
      * its condition fails.
      *
+     * An Aura's opt-out belongs to [activatingPlayerId]. Someone else may be allowed to
+     * activate the same ability, even without controlling [sourceId].
+     *
      * Callers should skip both mana and non-mana activated abilities of [sourceId] when this
      * returns true. Loyalty abilities of planeswalkers are not blocked (Cursed Totem's filter
      * is `Creature`); abilities of noncreature permanents that animate them into creatures
@@ -1390,6 +1397,7 @@ class CastPermissionUtils(
     fun isActivationPrevented(
         state: GameState,
         sourceId: EntityId,
+        activatingPlayerId: EntityId,
         abilityIsManaAbility: Boolean = false,
         abilityIsLoyaltyAbility: Boolean = false,
         hasTapSymbol: Boolean = false
@@ -1401,8 +1409,8 @@ class CastPermissionUtils(
             var context: PredicateContext? = null
             for (ability in cardDef.liveStaticAbilities(state, entityId)) {
                 val prevent = ability as? PreventActivatedAbilities ?: continue
-                if (prevent.maySacrificeToIgnore && com.wingedsheep.engine.mechanics.optout.StaticEffectOptOuts.ignored(
-                        state, projected.getController(sourceId), entityId
+                if (prevent.canIgnore && com.wingedsheep.engine.mechanics.optout.StaticEffectOptOuts.ignored(
+                        state, activatingPlayerId, entityId
                     )) continue
                 // "… can't be activated unless they're mana abilities" — exempt mana abilities.
                 if ((prevent.tapSymbolOnly && !hasTapSymbol) ||
@@ -1455,7 +1463,7 @@ class CastPermissionUtils(
 
     /**
      * True when either kind of activation prohibition forbids [activatingPlayerId] from activating
-     * an ability of [sourceId]: a who-blind [PreventActivatedAbilities] lock
+     * an ability of [sourceId]: a source-based [PreventActivatedAbilities] lock
      * ([isActivationPrevented] — Pithing Needle, Cursed Totem) or a who/when-scoped
      * [PlayersCantActivateAbilities] one ([isActivationPreventedForPlayer] — Grand Abolisher,
      * Yuriko). The single check for the activation paths that report one reason for both: cycling
@@ -1469,7 +1477,7 @@ class CastPermissionUtils(
         abilityIsManaAbility: Boolean = false,
         hasTapSymbol: Boolean = false
     ): Boolean =
-        isActivationPrevented(state, sourceId, abilityIsManaAbility, hasTapSymbol = hasTapSymbol) ||
+        isActivationPrevented(state, sourceId, activatingPlayerId, abilityIsManaAbility, hasTapSymbol = hasTapSymbol) ||
             isActivationPreventedForPlayer(state, sourceId, activatingPlayerId, abilityIsManaAbility)
 
     /**
@@ -1483,7 +1491,7 @@ class CastPermissionUtils(
      *
      * Grand Abolisher's activate clause flows through here: "During your turn, your opponents
      * can't activate abilities of artifacts, creatures, or enchantments." Mirrors
-     * [isActivationPrevented] (Cursed Totem's who/when-blind block), but additionally scopes by
+     * [isActivationPrevented] (Cursed Totem's source filter), but additionally scopes by
      * who is activating and when. Face-down permanents (no abilities) are skipped as granters.
      *
      * [abilityIsManaAbility] and [abilityIsLoyaltyAbility] say which kind of ability is being
@@ -1714,15 +1722,7 @@ class CastPermissionUtils(
         playerId: EntityId,
         typeName: String
     ): Boolean {
-        for (entityId in state.getBattlefield(playerId)) {
-            val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
-            if (cardDef.liveStaticAbilities(state, entityId).any { it is MayPlayPermanentsFromGraveyard }) {
-                val tracker = state.getEntity(entityId)?.get<GraveyardPlayPermissionUsedComponent>()
-                if (tracker == null || !tracker.hasUsedType(typeName)) {
-                    return true
-                }
-            }
-        }
+        if (GraveyardPlay.permissionSource(state, playerId, typeName, cardRegistry) != null) return true
         // Crucible of Worlds style: unlimited land plays from graveyard (land-drop is the limit).
         return typeName == com.wingedsheep.sdk.core.CardType.LAND.name &&
             LandDropUtils.hasGraveyardLandPlayPermission(state, playerId)
@@ -1770,6 +1770,12 @@ class CastPermissionUtils(
         if (state.getEntity(entityId) == null) return emptyList()
 
         val result = mutableListOf<StaticGrantedAbility>()
+
+        // A projected self grant also works on a token or face-down permanent with no printed
+        // statics to scan. Use the same grants as auto-pay and land color reflection.
+        for (mana in projected.selfGrantedManaAbilities(entityId)) {
+            result.add(StaticGrantedAbility(mana, entityId))
+        }
 
         state.forEachStackStatic<GrantActivatedAbility>(cardRegistry) { spellId, controller, grant ->
             if (state.logicalZone(entityId)?.zoneType == grant.recipientZone &&
@@ -1860,11 +1866,10 @@ class CastPermissionUtils(
             // (StaticAbilityHandler reads them here, above), so nothing is counted twice. Projection
             // already applied any lose-all-abilities effect on the holder in timestamp order, so a grant
             // held here is live as it stands; one that reaches another permanent is still compared with
-            // that permanent's own ability loss. A *mana* ability granted this way would be activatable but isn't
-            // indexed for auto-pay (ManaStaticsIndex reads printed grants); no card does that yet.
+            // that permanent's own ability loss. Self-granted mana was collected directly above.
             val heldFrom = projected.getStaticAbilitySourceIds(permanentId)
             for ((index, held) in projected.getStaticAbilities(permanentId).withIndex()) {
-                if (held !is com.wingedsheep.sdk.scripting.GrantActivatedAbility) continue
+                if (held !is GrantActivatedAbility || held.isSelfManaGrant) continue
                 val gainedAt = heldFrom.getOrNull(index)?.let { LayerTimestamps.of(state, it) }
                 if (grantReaches(state, projected, permanentId, held, entityId, gainedAt)) {
                     result.add(StaticGrantedAbility(held.ability, permanentId))

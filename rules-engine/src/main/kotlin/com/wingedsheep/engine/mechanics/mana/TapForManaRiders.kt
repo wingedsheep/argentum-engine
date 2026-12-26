@@ -5,7 +5,6 @@ import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.event.SourceTriggerDoublers
 import com.wingedsheep.engine.handlers.EffectContext
-import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
@@ -63,10 +62,7 @@ internal object TapForManaRiders {
             // A grant held by a player has no controller of its own; the holder is the player.
             val controller = current.projectedState.getController(holderId)
                 ?: holderId.takeIf { it in current.turnOrder } ?: continue
-            if (!predicateEvaluator.matches(
-                    current, current.projectedState, sourceId, static.sourceFilter,
-                    PredicateContext(controllerId = controller, sourceId = holderId)
-                )) continue
+            if (!static.matchesTap(current, sourceId, tapperId, holderId, controller, predicateEvaluator)) continue
             val context = EffectContext(sourceId = holderId, controllerId = tapperId, triggeringEntityId = sourceId)
             val firings = 1 + doublers.collect(current).count { doublers.doubles(current, it, holderId, controller) }
             fun execute(effect: Effect, effectContext: EffectContext) {

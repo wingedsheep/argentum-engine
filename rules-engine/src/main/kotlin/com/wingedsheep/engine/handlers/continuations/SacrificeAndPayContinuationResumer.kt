@@ -662,38 +662,13 @@ class SacrificeAndPayContinuationResumer(
             return ExecutionResult.error(state, "Expected card selection response for pay or suffer exile")
         }
 
-        val playerId = continuation.playerId
-        val selectedCards = response.selectedCards
-
-        // If player didn't select enough cards, execute the suffer effect
-        if (selectedCards.size < continuation.requiredCount) {
+        val selected = response.selectedCards
+        if (selected.size < continuation.requiredCount) {
             return executePayOrSufferConsequence(state, continuation, checkForMore)
         }
 
-        // Player paid the cost - exile the selected cards
-        val sourceZone = continuation.zone ?: Zone.HAND
-        val fromZone = ZoneKey(playerId, sourceZone)
-        val exileZone = ZoneKey(playerId, Zone.EXILE)
-        var newState = state
-        val events = mutableListOf<GameEvent>()
-
-        for (cardId in selectedCards) {
-            val cardName = newState.getEntity(cardId)?.get<CardComponent>()?.name ?: "Unknown"
-            val oldObject = newState.objectRef(cardId)
-            newState = newState.removeFromZone(fromZone, cardId)
-            newState = newState.addToZone(exileZone, cardId)
-            events.add(
-                ZoneChangeEvent(
-                    entityId = cardId,
-                    entityName = cardName,
-                    fromZone = sourceZone,
-                    toZone = Zone.EXILE,
-                    ownerId = playerId, oldObject = oldObject, newObject = newState.objectRef(cardId)
-                )
-            )
-        }
-
-        return checkForMore(newState, events)
+        val moved = services.zones.moveToZoneBatch(state, selected, Zone.EXILE)
+        return checkForMore(moved.state, moved.events)
     }
 
     /**

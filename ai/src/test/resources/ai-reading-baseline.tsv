@@ -158,6 +158,7 @@ Acolyte of Xathrid
 Acolyte of the Inferno
 Acolyte's Reward
 Acorn Catapult
+Acorn Harvest
 Acquired Mutation
 Acquisition Octopus
 Acquisitions Expert
@@ -1847,7 +1848,7 @@ Bane of Progress
 Bane of the Living
 Bane's Contingency
 Bane's Invoker
-Bane, Lord of Darkness	intent: GatedEffect
+Bane, Lord of Darkness
 Baneblade Scoundrel
 Banefire
 Baneful Omen
@@ -2055,6 +2056,7 @@ Battlefield Percher
 Battlefield Promotion
 Battlefield Raptor
 Battlefield Scavenger
+Battlefield Scrounger
 Battlefield Thaumaturge
 Battleflight Eagle
 Battlefly Swarm
@@ -3140,6 +3142,7 @@ Breaking Wave
 Breaking of the Fellowship
 Breakneck Berserker
 Breakneck Rider
+Breakthrough
 Breath Weapon
 Breath of Darigaaz
 Breath of Dreams
@@ -4297,6 +4300,7 @@ Chthonian Nightmare
 Chub Toad
 Chulane, Teller of Tales
 Chupacabra Echo
+Churning Eddy
 Churning Reservoir	intent: AddCountersEffect; polarity: AddCountersEffect
 Cid, Freeflier Pilot
 Cid, Timeless Artificer
@@ -4341,6 +4345,7 @@ Circling Vultures
 Circu, Dimir Lobotomist
 Circuit Mender
 Circuitous Route
+Circular Logic
 Cirith Ungol Patrol
 Citadel Castellan
 Citadel Gate
@@ -5220,6 +5225,7 @@ Crimson Roc
 Crimson Wisps
 Crippling Blight
 Crippling Chill
+Crippling Fatigue
 Crippling Fear
 Crisis of Conscience
 Critical Hit
@@ -6318,6 +6324,7 @@ Detonate
 Detritivore
 Deus of Calamity
 Devastate
+Devastating Dreams
 Devastating Mastery
 Devastating Onslaught
 Devastating Summons
@@ -6572,7 +6579,7 @@ Distemper of the Blood
 Distended Mindbender
 Distinguished Conjurer
 Distorted Curiosity
-Distorting Wake	intent: Pipeline(ChosenTargets→hand)
+Distorting Wake
 Distortion Strike
 Distracting Geist
 Distress
@@ -9055,6 +9062,7 @@ Flamewake Phoenix
 Flamewave Invoker
 Flaming Fist
 Flaming Fist Officer
+Flaming Gambit
 Flaming Sword
 Flaming Tyrannosaurus
 Flanking Troops
@@ -9073,6 +9081,7 @@ Flash Counter
 Flash Flood
 Flash Photography
 Flash Thompson, Spider-Fan
+Flash of Defiance
 Flash of Insight
 Flashback
 Flashfires
@@ -9607,6 +9616,7 @@ Fumulus, the Infestation
 Funeral Charm
 Funeral Longboat
 Funeral March
+Funeral Pyre
 Funeral Rites
 Funeral Room // Awakening Hall
 Fungal Behemoth
@@ -10830,6 +10840,7 @@ Gravblade Heavy
 Grave Betrayal
 Grave Birthing
 Grave Bramble
+Grave Consequences
 Grave Endeavor
 Grave Exchange
 Grave Pact
@@ -11031,6 +11042,7 @@ Grindstone
 Grinning Demon
 Grinning Ignus
 Grinning Totem
+Grip of Amnesia
 Grip of Chaos	intent: ReselectTargetRandomlyEffect
 Grip of Desolation
 Grip of Phyresis
@@ -12328,6 +12340,8 @@ Hydroelectric Specimen
 Hydroform
 Hydroid Krasis
 Hydrolash
+Hydromorph Guardian
+Hydromorph Gull
 Hydrosurge
 Hyena Pack
 Hyena Umbra
@@ -12668,6 +12682,7 @@ Infectious Bloodlust
 Infectious Horror
 Infectious Host
 Infectious Inquiry
+Infectious Rage
 Infernal Captor
 Infernal Caretaker
 Infernal Contract
@@ -12793,11 +12808,13 @@ Inside Information
 Inside Out
 Inside Source
 Insidious Bookworms
+Insidious Dreams
 Insidious Fungus
 Insidious Roots
 Insidious Will
 Insight
 Insight Engine
+Insist
 Insolent Neonate
 Insomnia, Crown City
 Inspiration
@@ -14806,6 +14823,7 @@ Lion Sash
 Lion Umbra
 Lion's Eye Diamond
 Lionheart Glimmer
+Liquify
 Liquimetal Coating	intent: AddCardTypeEffect
 Liquimetal Torque	intent: AddCardTypeEffect
 Lita, Little Orphan Amphibian
@@ -15029,6 +15047,7 @@ Lost Monarch of Ifnir
 Lost Order of Jarkeld
 Lost Soul
 Lost in Space
+Lost in Thought
 Lost in a Labyrinth
 Lost in the Maze
 Lost in the Mist
@@ -15520,7 +15539,7 @@ Maraleaf Rider
 Maralen of the Mornsong
 Maralen, Fae Ascendant
 Marang River Prowler
-Marang River Regent	intent: Pipeline(ChosenTargets→hand)
+Marang River Regent
 Marang River Skeleton
 Marath, Will of the Wild
 Marauder's Axe
@@ -15680,6 +15699,7 @@ Mask of the Schemer
 Masked Admirers
 Masked Bandits
 Masked Blackguard
+Masked Gorgon
 Masked Meower
 Masked Vandal
 Maskwood Nexus
@@ -16252,7 +16272,7 @@ Mirkwood Bats
 Mirkwood Channeler
 Mirkwood Elk
 Mirkwood Meditator
-Mirkwood Nurturer	intent: Pipeline(ChosenTargets→hand)
+Mirkwood Nurturer
 Mirkwood Pathmaker
 Mirkwood Spider
 Mirkwood Trapper
@@ -16350,6 +16370,7 @@ Mist Dragon
 Mist Intruder
 Mist Leopard
 Mist Raven
+Mist of Stagnation
 Mist-Cloaked Herald
 Mist-Syndicate Naga
 Mistbind Clique	polarity: Pipeline(BattlefieldMatching→?)
@@ -16626,6 +16647,7 @@ Moorland Haunt
 Moorland Inquisitor
 Moorland Rescuer
 Morale
+Morality Shift
 Moraug, Fury of Akoum
 Morbid Bloom
 Morbid Curiosity
@@ -17002,8 +17024,10 @@ Nantuko Cultivator
 Nantuko Disciple
 Nantuko Elder
 Nantuko Husk
+Nantuko Monastery
 Nantuko Shade
 Nantuko Shaman
+Nantuko Tracer
 Nantuko Vigilante
 Naomi, Pillar of Order
 Narci, Fable Singer
@@ -17506,6 +17530,7 @@ Norwood Priestess
 Norwood Ranger
 Norwood Riders
 Norwood Warrior
+Nostalgic Dreams
 Nosy Goblin
 Not Dead After All	polarity: GrantTriggeredAbilityEffect
 Not Forgotten
@@ -18182,6 +18207,7 @@ Overlord of the Boilerbilges
 Overlord of the Floodpits
 Overlord of the Hauntwoods
 Overlord of the Mistmoors
+Overmaster
 Overprotect
 Override
 Overrun
@@ -19646,6 +19672,7 @@ Quicksmith Spy
 Quiet Contemplation
 Quiet Disrepair
 Quiet Purity
+Quiet Speculation
 Quietus Spike
 Quill-Blade Laureate
 Quill-Slinger Boggart
@@ -19716,6 +19743,7 @@ Radiant's Dragoons
 Radiant's Judgment
 Radiant, Archangel
 Radiant, Serra Archangel
+Radiate
 Radiating Lightning
 Radical Idea
 Radioactive Man
@@ -19981,6 +20009,7 @@ Rathi Dragon
 Rathi Intimidator
 Rathi Trapper
 Rats of Rath
+Rats' Feast
 Rattleback Apothecary
 Rattleblaze Scarecrow
 Rattlechains
@@ -20523,6 +20552,7 @@ Restless Bivouac
 Restless Bloodseeker
 Restless Cottage
 Restless Dead
+Restless Dreams
 Restless Fortress
 Restless Prairie
 Restless Reef
@@ -20553,6 +20583,7 @@ Retaliation
 Retaliator Griffin
 Retched Wretch
 Retether
+Retraced Image
 Retraction Helix
 Retreat to Coralhelm
 Retreat to Emeria
@@ -20714,6 +20745,7 @@ Rift Elemental
 Rift Sower
 Riftburst Hellion
 Riftmarked Knight
+Riftstone Portal
 Riftsweeper
 Riftwing Cloudskate
 Rig for War
@@ -22116,6 +22148,7 @@ Seeds of Strength
 Seedship Agrarian
 Seedship Broodtender
 Seedship Impact
+Seedtime
 Seek the Horizon
 Seek the Wilds
 Seeker
@@ -22196,6 +22229,7 @@ Self-Inflicted Wound
 Self-Reflection
 Selfcraft Mechan
 Selfless Cathar
+Selfless Exorcist
 Selfless Glyphweaver
 Selfless Police Captain
 Selfless Safewright
@@ -22448,6 +22482,7 @@ Shaman of Forgotten Ways
 Shaman of Spring
 Shaman of the Great Hunt
 Shaman of the Pack
+Shaman's Trance
 Shamanic Revelation
 Shamble Back
 Shambleshark
@@ -22784,6 +22819,7 @@ Sick and Tired
 Sickbay
 Sickbay Orderly
 Sicken
+Sickening Dreams
 Sickle Ripper
 Sickleslicer
 Sidar Jabari
@@ -23149,6 +23185,7 @@ Skullcrack
 Skullknocker Ogre
 Skullmulcher
 Skullport Merchant
+Skullscorch
 Skullslither Worm
 Skullsnap Nuisance
 Skullsnatcher
@@ -23536,6 +23573,7 @@ Solidarity
 Solidarity of Heroes
 Solitary Camel
 Solitary Cell
+Solitary Confinement
 Solitary Hunter
 Solitary Sanctuary
 Soliton
@@ -23585,6 +23623,7 @@ Songstitcher
 Sonic Assault
 Sonic Burst
 Sonic Screwdriver
+Sonic Seizure
 Sonic Shrieker
 Sonorous Howlbonder
 Sontaran General
@@ -23704,6 +23743,7 @@ Souldrinker
 Soulfire Eruption
 Soulfire Grand Master
 Soulflayer
+Soulgorger Orgg
 Soulherder
 Soulknife Spy
 Soulless Jailer
@@ -24023,6 +24063,7 @@ Spirespine
 Spirit Away
 Spirit Bonds
 Spirit Cairn
+Spirit Flare
 Spirit Link
 Spirit Loop
 Spirit Mantle
@@ -25128,7 +25169,7 @@ Sweet-Gum Recluse
 Sweettooth Witch
 Swell of Courage
 Swell of Growth
-Swelter	polarity: ForEachEffect
+Swelter
 Sweltering Suns
 Swerve
 Swift Justice
@@ -25584,6 +25625,7 @@ Tel-Jilad Fallen
 Tel-Jilad Justice
 Tel-Jilad Stylus
 Telekinesis
+Telekinetic Bonds
 Telekinetic Sliver
 Telemin Performance
 Telepathic Spies	intent: LookAtTargetHandEffect
@@ -27238,6 +27280,7 @@ Tunneler Wurm
 Tunneling Geopede
 Tura Kennerüd, Skyknight
 Turbulent Crater
+Turbulent Dreams
 Turbulent Fen
 Turbulent Moor
 Turbulent Shore
@@ -28042,6 +28085,7 @@ Vengeful Archon
 Vengeful Bloodwitch
 Vengeful Creeper
 Vengeful Dead
+Vengeful Dreams
 Vengeful Firebrand
 Vengeful Pharaoh
 Vengeful Possession
@@ -29028,6 +29072,7 @@ Weaver of Lies
 Weaver of Lightning
 Web
 Web Up
+Web of Inertia
 Web of Life and Destiny
 Web-Shooters
 Web-Warriors
@@ -29616,7 +29661,11 @@ Worldspine Wurm
 Worldwalker Helm
 Worm Harvest
 Wormfang Behemoth
+Wormfang Crab
+Wormfang Drake
 Wormfang Manta
+Wormfang Newt
+Wormfang Turtle
 Wormhole Serpent
 Worms of the Earth
 Wormwood Dryad

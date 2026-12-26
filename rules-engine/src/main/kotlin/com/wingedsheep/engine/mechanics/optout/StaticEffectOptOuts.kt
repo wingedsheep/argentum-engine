@@ -3,6 +3,7 @@ package com.wingedsheep.engine.mechanics.optout
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.library.LibrarySearchRestrictions
+import com.wingedsheep.engine.legalactions.AdditionalCostData
 import com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
@@ -19,7 +20,7 @@ import com.wingedsheep.sdk.scripting.references.Player
 /**
  * Costs and eligibility for special actions that end a continuous effect (CR 116.2c)
  * or let a player ignore one for the turn (CR 116.2d). The enumerator and handler
- * use the same checks for mana payments and permanent sacrifices.
+ * use the same eligibility checks and payment choices.
  */
 object StaticEffectOptOuts {
 
@@ -61,25 +62,49 @@ object StaticEffectOptOuts {
         return evaluator.evaluate(state, condition, context)
     }
 
-    fun sacrificeOptions(
+    /** One offer per source, available only to the player its restriction affects. */
+    fun cardPayment(
         state: GameState, playerId: EntityId, sourceId: EntityId, registry: CardRegistry,
         evaluator: ConditionEvaluator
-    ): List<EntityId> {
-        val source = state.getEntity(sourceId) ?: return emptyList()
-        val abilities = source.faceUpCardDefinition(registry)?.staticAbilities ?: return emptyList()
-        if (abilities.none { ability ->
-                when (ability) {
-                    is PreventActivatedAbilities -> ability.maySacrificeToIgnore &&
-                        source.get<AttachedToComponent>()?.targetId?.let(state.projectedState::getController) == playerId
-                    is PlayersCantPlayLands -> ability.maySacrificeToIgnore &&
-                        landLockApplies(state, playerId, sourceId, state.projectedState.getController(sourceId) ?: return@none false, ability, evaluator)
-                    else -> false
+    ): AdditionalCostData? {
+        val source = state.getEntity(sourceId) ?: return null
+        val abilities = source.faceUpCardDefinition(registry)?.staticAbilities ?: return null
+        val projected = state.projectedState
+        val lock = abilities.firstOrNull { ability ->
+            when (ability) {
+                is PreventActivatedAbilities -> ability.canIgnore &&
+                    source.get<AttachedToComponent>()?.targetId?.let(projected::getController) == playerId
+                is PlayersCantPlayLands -> {
+                    val controller = projected.getController(sourceId) ?: return@firstOrNull false
+                    ability.maySacrificeToIgnore && landLockApplies(state, playerId, sourceId, controller, ability, evaluator)
                 }
-            }) return emptyList()
-        if (sourceId !in state.getBattlefield() || state.projectedState.hasLostAllAbilities(sourceId) ||
-            ignored(state, playerId, sourceId)) return emptyList()
-        return state.projectedState.getBattlefieldControlledBy(playerId).filter {
+                else -> false
+            }
+        } ?: return null
+        if (sourceId !in state.getBattlefield() || projected.hasLostAllAbilities(sourceId) ||
+            ignored(state, playerId, sourceId)) return null
+
+        if (lock is PreventActivatedAbilities && lock.exileFromGraveyardToIgnore > 0) {
+            val count = lock.exileFromGraveyardToIgnore
+            val cards = state.getGraveyard(playerId)
+            if (cards.size < count) return null
+            return AdditionalCostData(
+                description = if (count == 1) "Exile a card from your graveyard" else "Exile $count cards from your graveyard",
+                costType = "ExileFromGraveyard",
+                validExileTargets = cards,
+                exileMinCount = count,
+                exileMaxCount = count,
+            )
+        }
+
+        val sacrifices = projected.getBattlefieldControlledBy(playerId).filter {
             SacrificeCostLegality.canSacrificeForCost(state, it)
         }
+        if (sacrifices.isEmpty()) return null
+        return AdditionalCostData(
+            description = "Sacrifice a permanent",
+            costType = "SacrificePermanent",
+            validSacrificeTargets = sacrifices,
+        )
     }
 }

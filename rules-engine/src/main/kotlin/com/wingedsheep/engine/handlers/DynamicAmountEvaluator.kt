@@ -4,6 +4,7 @@ import com.wingedsheep.engine.handlers.costs.GraveyardTotalExileResolver
 import com.wingedsheep.engine.core.GameLimits
 import com.wingedsheep.engine.handlers.effects.LkiPolicy
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
+import com.wingedsheep.engine.handlers.effects.departedSourceSnapshot
 import com.wingedsheep.engine.handlers.effects.lkiPolicyFor
 import com.wingedsheep.engine.handlers.effects.lkiSnapshotFor
 import com.wingedsheep.engine.mechanics.ControllerGrants
@@ -796,7 +797,7 @@ class DynamicAmountEvaluator(
             // Last of all, the count announced for this very cast (CR 601.2b) when the
             // spell doesn't exist yet: the enumerator offering and the validator checking
             // "another target for each time this spell was kicked" (Comet Storm).
-            else -> context.lastKnownSourceSnapshot?.let { it.numberChoices[amount.slot] ?: 0 }
+            else -> context.departedSourceSnapshot()?.let { it.numberChoices[amount.slot] ?: 0 }
                 ?: source?.numberChoice(amount.slot)
                 ?: context.declaredCostTimes.takeIf { context.declaredCostSlot == amount.slot }
                 ?: 0

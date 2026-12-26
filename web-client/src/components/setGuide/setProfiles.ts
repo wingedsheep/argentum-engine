@@ -535,6 +535,25 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Split cards', inPlay: 'Two spells on one card, like Fire // Ice, give you a choice of effect every time you draw them.' },
     ],
   },
+  JUD: {
+    tagline: 'A seventh card in your graveyard can turn a pair of Bears into four. Casting a spell with flashback can cost you that bonus.',
+    setting: 'On the continent of Otaria, Kamahl carries the Mirari into the Krosan Forest.',
+    gameplay: 'Green and white have the deepest pools with 33 monocoloured cards each. Their Phantoms can hold the ground for several turns, so races often come down to fliers. Watch both graveyards before you attack. A discarded Wonder can put a whole army in the air, and Prismatic Strands can stop a lethal attack even when all the lands are tapped.',
+    tips: [
+      'Keep a white creature untapped before casting Battle Screech. Tap it and the two new Birds to cast the spell again right away.',
+      'For four Bears, wait until you have at least eight cards in your graveyard before flashing back Grizzly Fate. The spell leaves your graveyard as you cast it.',
+      'Play Nantuko Tracer before combat to send Wonder from the opposing graveyard to the bottom of the library.',
+    ],
+    tryIf: 'combat tricks, graveyard planning and getting two casts out of one card',
+    power: 3, speed: 2, complexity: 4,
+    themes: ['graveyard', 'counters', 'flyers', 'tokens'],
+    mechanics: [
+      { name: 'Threshold', inPlay: 'With seven cards in your graveyard, Battlewise Aven grows from a 2/2 flier into a 3/3 with first strike. A single instant can change the fight after blocks.' },
+      { name: 'Flashback', inPlay: 'Cast a spell again from your graveyard. Some costs let you tap creatures or sacrifice a land, so check for tricks even when your opponent is out of mana.' },
+      { name: 'Phantoms', inPlay: 'A Phantom loses a +1/+1 counter each time it prevents damage. With a toughness boost from an Aura, it can keep preventing damage at zero counters.' },
+      { name: 'Incarnations', inPlay: 'Discard Wonder with an Island in play to give your team flying, or discard Anger with a Mountain to give it haste.' },
+    ],
+  },
   ONS: {
     tagline: 'A board full of face-down 2/2s where every attack is a guess. Morph bluffs, scarce removal and cycling make for tense, skill-testing combat.',
     setting: 'Otaria, a plane where Goblins, Elves, Clerics, Soldiers, Wizards and Zombies care about their own kind.',

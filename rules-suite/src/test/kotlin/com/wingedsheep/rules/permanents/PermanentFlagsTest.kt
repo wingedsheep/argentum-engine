@@ -250,6 +250,61 @@ class PermanentFlagsTest : RulesTest({
                 clone.zone shouldBe zone
             }
         }
+
+        val shielded = flagged(AbilityFlag.CANT_BE_EXILED_BY_OWN_TRIGGERS)
+        fun Game.onEntry(action: Effect) = you.resolves(enchantment {
+            triggeredAbility { trigger = Triggers.self.enters(); effect = action }
+        })
+
+        fact("be chosen for exile by its controller's trigger, even when an opponent chooses", players = 3) {
+            val yours = you.controls(shielded)
+            val ordinary = you.controls(bear)
+            val theirs = opponent.controls(shielded)
+            onEntry(Effects.Pipeline {
+                exile(chooseExactly(1, gather(Filter.Creature), chooser = Chooser.Opponent))
+            })
+            chooseOption("Player 2")
+            val pick = pending<SelectCardsDecision>()
+            pick.playerId shouldBe opponent.id
+            pick.options shouldContainExactlyInAnyOrder listOf(ordinary.id, theirs.id)
+            illegal { choose(yours) }
+            choose(theirs)
+            theirs.zone shouldBe Zone.EXILE
+            yours.onBattlefield shouldBe true
+        }
+        fact("take the place of a legal choice when a trigger requires an exile") {
+            val safe = you.controls(shielded)
+            val other = you.controls(bear)
+            onEntry(Effects.Pipeline { exile(chooseExactly(1, gather(Filter.Creature))) })
+            decision shouldBe null
+            safe.onBattlefield shouldBe true
+            other.zone shouldBe Zone.EXILE
+        }
+        fact("satisfy its controller's optional exile choice, though a spell can still exile it") {
+            val safe = you.controls(shielded)
+            val source = onEntry(Effects.Pipeline {
+                val chosen = chooseUpTo(1, gather(Filter.Creature))
+                exile(chosen, linkToSource = true)
+                run(Effects.If(Conditions.Not(Conditions.CollectionContainsMatch(chosen)), SacrificeSelfEffect))
+            })
+            decision shouldBe null
+            source.inGraveyard shouldBe true
+            safe.onBattlefield shouldBe true
+            you.does(Effects.Pipeline { exile(chooseUpTo(1, gather(Filter.Creature))) })
+            choose(safe)
+            safe.zone shouldBe Zone.EXILE
+        }
+        fact("prevent a choice to keep it when only the remainder is exiled") {
+            val safe = you.controls(shielded)
+            val other = you.controls(bear)
+            onEntry(Effects.Pipeline {
+                val (_, rest) = chooseExactlySplit(1, gather(Filter.Creature))
+                exile(rest)
+            })
+            choose(safe)
+            other.zone shouldBe Zone.EXILE
+            safe.onBattlefield shouldBe true
+        }
     }
 
     section("Keeps") {

@@ -1,5 +1,9 @@
 package com.wingedsheep.ai.engine
 
+import com.wingedsheep.engine.handlers.actions.decision.legalOrComplete
+import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
+import com.wingedsheep.engine.state.components.stack.TargetsComponent
+import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
 import com.wingedsheep.ai.engine.advisor.AdvisorDecisionContext
 import com.wingedsheep.ai.engine.advisor.CardAdvisorRegistry
 import com.wingedsheep.ai.engine.budget.BudgetPolicy
@@ -36,6 +40,7 @@ import com.wingedsheep.engine.state.components.identity.OwnerComponent
 import com.wingedsheep.engine.state.components.player.LandDropsComponent
 import com.wingedsheep.engine.state.components.player.PlayerLostComponent
 import com.wingedsheep.engine.state.components.player.SkipDrawStepComponent
+import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Phase
@@ -45,6 +50,8 @@ import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.costs.CostAtom
+import com.wingedsheep.sdk.scripting.costs.PayCost
 import com.wingedsheep.sdk.scripting.effects.BecomeBlockingEffect
 import com.wingedsheep.sdk.scripting.effects.SecretChoice
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -212,7 +219,7 @@ class DecisionResponder(
             is PlayCardDecision -> PlayCardResponse(decision.id,
                 forcedPlayPicker(state, decision.playerId))
             is ChooseTargetsDecision ->
-                respondTargets(state, decision, playerId, budgetPolicy.budgetForDecision(state, playerId))
+                decision.legalOrComplete(state, respondTargets(state, decision, playerId, budgetPolicy.budgetForDecision(state, playerId)))
             is SelectCardsDecision -> respondSelectCards(state, decision, playerId)
             is YesNoDecision -> if (!decision.yesAvailable) YesNoResponse(decision.id, false)
                 else respondYesNo(state, decision, playerId)
@@ -347,7 +354,15 @@ class DecisionResponder(
             val targets = polarityPool(state, legal, playerId, polarities[req.index], optional = req.minTargets == 0, taken = req.index in taken)
             // An optional slot whose every legal target is on the wrong side stays empty.
             if (targets.isEmpty()) return TargetsResponse(decision.id, mapOf(req.index to emptyList()))
-            val heuristic = heuristicFor(req)
+            // While a trigger is still going on the stack, simulation can tie all its targets.
+            // A tap-or-untap choice can use our tapped permanent or an opponent's untapped one.
+            val trigger = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
+                ?.answer as? TriggeredAbilityContinuation
+            val heuristic: (EntityId) -> Double = if (polarities[req.index] == TargetPolarity.FLEXIBLE &&
+                trigger != null && TargetPolarityAnalyzer.isTapOrUntapChoice(trigger.effect)
+            ) {
+                { id -> untapValue(state, id, playerId, mayTapInstead = true) }
+            } else heuristicFor(req)
 
             // For small target pools, simulate each; for large pools, use heuristics then simulate top candidates
             val candidates = if (targets.size <= maxCandidates) {
@@ -622,6 +637,23 @@ class DecisionResponder(
 
     // ── Card selection ───────────────────────────────────────────────────
 
+    /** Positive for a useful untap, negative for one we give away. An unchanged permanent costs nothing. */
+    private fun untapValue(state: GameState, id: EntityId, playerId: EntityId, mayTapInstead: Boolean): Double {
+        val entity = state.getEntity(id) ?: return 0.0
+        val projected = state.projectedState
+        val tapped = entity.has<TappedComponent>()
+        if (tapped && projected.hasKeyword(id, AbilityFlag.CANT_BECOME_UNTAPPED)) return 0.0
+        val opponent = TargetSelection.isTheirs(state, id, playerId)
+        val card = entity.get<CardComponent>() ?: return 0.0
+        val value = BoardPresence.permanentValue(state, projected, id, card, intents).coerceAtLeast(0.1)
+        return when {
+            tapped && TargetSelection.isOurs(state, id, playerId) -> value
+            mayTapInstead && !tapped && opponent -> value
+            !mayTapInstead && tapped && opponent -> -value
+            else -> 0.0
+        }
+    }
+
     private fun respondSelectCards(
         state: GameState,
         offered: SelectCardsDecision,
@@ -692,9 +724,41 @@ class DecisionResponder(
             spellRedirect.choose(state, decision, playerId, redirect)?.let { return CardsSelectedResponse(decision.id, it) }
         }
 
+        val sourceChoice = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }?.answer
+        if (min == max && sourceChoice is SelectFromCollectionContinuation && sourceChoice.restrictions.isEmpty()) {
+            val program = state.continuationStack.lastOrNull { it is EffectProgram } as? EffectProgram
+            val leaves = program?.let { EffectWalker.leaves(it.root) }.orEmpty()
+            if (min == 1 && EffectWalker.linkedExileSelection(leaves)?.storeSelected == sourceChoice.storeSelected &&
+                options.all { state.projectedState.getController(it) == playerId }
+            ) {
+                // A tapped basic costs less to lose for the turn than an untapped land.
+                val cheapest = SelectionCostPayment.CandidateOrder(state, playerId, intents).permanents(options)
+                return CardsSelectedResponse(decision.id, cheapest.take(1))
+            }
+            val pick = EffectWalker.untapSelection(leaves)
+            if (pick?.storeSelected == sourceChoice.storeSelected) {
+                // Fill excess mandatory picks with already untapped permanents before helping an opponent.
+                val ranked = options.map { it to untapValue(state, it, playerId, mayTapInstead = false) }
+                    .sortedByDescending { it.second }
+                return CardsSelectedResponse(decision.id, ranked.take(min).map { it.first })
+            }
+        }
+        if (min == 0 && max == options.size && sourceChoice is SelectFromCollectionContinuation) {
+            // The player loop collects everyone's picks before the outer program exiles them.
+            val frames = state.continuationStack
+            val loop = frames.getOrNull(frames.lastIndex - 2) as? ForEachContinuation
+            val outer = frames.getOrNull(frames.lastIndex - 3) as? EffectProgram
+            if (loop != null && outer != null && sourceChoice.storeSelected in loop.effect.collectCollections &&
+                EffectWalker.exileBeforeGraveyardLoss(outer.root)?.storeSelected == sourceChoice.storeSelected
+            ) {
+                // Leaving the cards in the graveyard can be lethal. Keep them if exiling buys nothing.
+                val keep = CardsSelectedResponse(decision.id, emptyList())
+                val exile = CardsSelectedResponse(decision.id, options)
+                return listOf(keep, exile).maxBy { evaluateChoice(state, simulator.simulateDecision(state, it), playerId) }
+            }
+        }
         // "A source of your choice" for a damage shield: the threat it is raised against, not the
         // card worth keeping most — the generic ranking named one of our own creatures.
-        val sourceChoice = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }?.answer
         if (DamageSourceChoice.isSourceChoice(sourceChoice)) {
             DamageSourceChoice.choose(state, decision, playerId)?.let { return CardsSelectedResponse(decision.id, it) }
         }
@@ -778,6 +842,15 @@ class DecisionResponder(
             return CardsSelectedResponse(decision.id, ranked.take(min))
         }
 
+        // Permanents that pay for a spell an effect casts ("return X creatures you control to their
+        // owner's hand", "blight 2"): the cost is owed, so it takes the ones worth least. The "pick
+        // best" ranking below gave up our best creature.
+        val spellCost = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
+            ?.answer as? CastSpellAdditionalCostContinuation
+        if (spellCost != null && min > 0 && min == max && options.all { it in state.getBattlefield() }) {
+            return CardsSelectedResponse(decision.id, SelectionCostPayment.CandidateOrder(state, playerId, intents).permanents(options).take(min))
+        }
+
         // "Sacrifice it unless you [cost]" / "you may [cost]" answered with cards: all of the cost or none
         // of it. The prompt-word routing below offered one card for "sacrifice two lands" (Cosmic
         // Larva), which the engine reads as declining.
@@ -785,7 +858,21 @@ class DecisionResponder(
         // If you don't, this land enters tapped" (Auntie's Hovel), "you may behold a Dragon. If you do, …"
         // (Dragon's Disciple). The prompt names no word the routing below knows, and a lone card to
         // show was declined under profiles that don't count selections by value.
-        val payment = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }?.answer
+        val payment = sourceChoice
+        // Return good future draws, but keep cards whose abilities work from the graveyard when possible.
+        if (payment is ActivateAbilityPutOnLibraryContinuation &&
+            options.all { state.logicalZone(it)?.zoneType == Zone.GRAVEYARD }
+        ) {
+            val ranked = rankCardsContextual(state, options, playerId, wantToKeep = true)
+            val spare = SelectionCostPayment.CandidateOrder(state, playerId, intents).exileFromGraveyard(ranked, max)
+            return CardsSelectedResponse(decision.id, spare)
+        }
+        if (min == 0 && payment is PayOrSufferContinuation && payment.costType == PayOrSufferCostType.EXILE &&
+            payment.zone == Zone.GRAVEYARD
+        ) {
+            val spare = SelectionCostPayment.CandidateOrder(state, playerId, intents).exileFromGraveyard(options, max)
+            return payOrDecline(state, decision, playerId, spendable = spare)
+        }
         if (min == 0 && (payment is CostPaymentContinuation || payment is PayOrSufferContinuation ||
                 payment is MayRevealCardFromHandContinuation)
         ) {
@@ -852,6 +939,11 @@ class DecisionResponder(
             max > 0 && max < options.size -> {
                 // Generic "select up to N" — pick best
                 val ranked = distinctPicks(state, decision, rankCardsContextual(state, options, playerId, wantToKeep = true))
+                if (isSearch && max == 1 && ranked.size >= 2 && sourceChoice is SelectFromCollectionContinuation &&
+                    sourceChoice.storeRemainder != null && sourceChoice.restrictions.isEmpty()
+                ) {
+                    return firstSearchPick(state, decision, ranked[0], ranked[1])
+                }
                 CardsSelectedResponse(decision.id, ranked.take(max))
             }
             selectionCountsByValue && (isSearch || decision.selectedLabel == null) && max > 0 -> {
@@ -866,6 +958,23 @@ class DecisionResponder(
                 CardsSelectedResponse(decision.id, ranked.take(min.coerceAtLeast(0)))
             }
         }
+    }
+
+    /** Reserve a dual land when picking it first would leave the next pick empty. */
+    private fun firstSearchPick(
+        state: GameState, decision: SelectCardsDecision, best: EntityId, alternative: EntityId,
+    ): CardsSelectedResponse {
+        fun next(pick: CardsSelectedResponse): List<EntityId>? {
+            val followUp = simulator.nextDecisionAfter(state, pick) as? SelectCardsDecision ?: return null
+            return followUp.options.takeIf {
+                followUp.librarySearch && followUp.playerId == decision.playerId &&
+                    followUp.context.sourceId == decision.context.sourceId
+            }
+        }
+        val preferred = CardsSelectedResponse(decision.id, listOf(best))
+        if (next(preferred)?.isEmpty() != true) return preferred
+        val other = CardsSelectedResponse(decision.id, listOf(alternative))
+        return if (best in next(other).orEmpty()) other else preferred
     }
 
     /**
@@ -1607,8 +1716,18 @@ class DecisionResponder(
         decision: OrderObjectsDecision,
         playerId: EntityId
     ): DecisionResponse {
-        // For blocker ordering: kill the most threatening blocker first
+        // The payer is ordering future draws. A card still in a graveyard or in hand
+        // has no battlefield combat stats by which to rank it.
+        val answer = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }?.answer
+        if (answer is ActivateAbilityPutOnLibraryContinuation ||
+            answer is CostPaymentContinuation && (answer.cost as? PayCost.Atom)?.atom is CostAtom.PutOnLibrary
+        ) {
+            val ranked = rankCardsContextual(state, decision.objects, playerId, wantToKeep = true, drawnLater = true)
+            return OrderedResponse(decision.id, ranked)
+        }
         val projected = state.projectedState
+        copiesBeingOrdered(state, decision)?.let { return orderCopies(state, decision, it, playerId) }
+        // For blocker ordering: kill the most threatening blocker first
         val ordered = decision.objects.sortedByDescending { entityId ->
             val power = projected.getPower(entityId) ?: 0
             val toughness = projected.getToughness(entityId) ?: 0
@@ -1623,6 +1742,58 @@ class DecisionResponder(
             threat
         }
         return OrderedResponse(decision.id, ordered)
+    }
+
+    /** The copies [decision] orders (Radiate, Zada), or null when it orders something else. */
+    private fun copiesBeingOrdered(state: GameState, decision: OrderObjectsDecision): CopyForPossibleTargetsContinuation? =
+        (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
+            ?.answer as? CopyForPossibleTargetsContinuation
+
+    /**
+     * Copies of one spell or ability, one per target, first to resolve first. A copy that helps its
+     * target resolves on our side first. Any other resolves on opponents first, then their
+     * permanents, then ours, and on us last: if a burn copy ends the game, ours should still be
+     * waiting. The best permanents go first within each group.
+     */
+    private fun orderCopies(
+        state: GameState,
+        decision: OrderObjectsDecision,
+        copies: CopyForPossibleTargetsContinuation,
+        playerId: EntityId,
+    ): DecisionResponse {
+        val projected = state.projectedState
+        val opponents = state.getOpponents(playerId).toSet()
+        val helps = copiedSlots(state, copies.originalId).let { slots ->
+            slots.isNotEmpty() && slots.all { it == TargetPolarity.BENEFICIAL }
+        }
+        fun group(id: EntityId): Int {
+            val player = id in state.turnOrder
+            val ours = (if (player) id else projected.getController(id)) !in opponents
+            return when {
+                helps -> if (ours) 0 else 1
+                id == playerId -> 4
+                player -> if (ours) 3 else 0
+                else -> if (ours) 2 else 1
+            }
+        }
+        fun value(id: EntityId): Double =
+            if (id in state.turnOrder) -state.lifeTotal(id).toDouble()
+            else state.getEntity(id)?.get<CardComponent>()
+                ?.let { BoardPresence.permanentValue(state, projected, id, it, intents) } ?: 0.0
+        return OrderedResponse(
+            decision.id, decision.objects.sortedWith(compareBy(::group).thenByDescending(::value)),
+        )
+    }
+
+    /** What the copied object [id] does to each of its targets. */
+    private fun copiedSlots(state: GameState, id: EntityId): List<TargetPolarity> {
+        val original = state.getEntity(id) ?: return emptyList()
+        val requirements = original.get<TargetsComponent>()?.targetRequirements.orEmpty()
+        original.get<TriggeredAbilityOnStackComponent>()
+            ?.let { return intents.effectTargetPolarities(it.effect, requirements, it.sourceName) }
+        original.get<ActivatedAbilityOnStackComponent>()
+            ?.let { return intents.effectTargetPolarities(it.effect, requirements, it.sourceName) }
+        return original.get<CardComponent>()?.let { intents.spellTargetPolarities(it.name) }.orEmpty()
     }
 
     // ── Split piles ──────────────────────────────────────────────────────

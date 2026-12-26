@@ -897,12 +897,17 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
      * doesn't target (CR 303.4f), so hexproof and shroud don't matter. "You" in a restriction
      * ("Enchant creature you control") is the evaluating controller — the player who would put the
      * card onto the battlefield. Any other card never matches, and nor does an unresolvable
-     * reference.
+     * reference. With [candidateIsHost], the reference is the attachment and the filter picks
+     * permanents it can legally attach to (Infectious Rage).
      */
     @SerialName("CouldAttachTo")
     @Serializable
-    data class CouldAttachTo(val reference: EffectTarget.SingleEntity) : CardPredicate {
-        override val description: String = "that could be attached to ${reference.description}"
+    data class CouldAttachTo(
+        val reference: EffectTarget.SingleEntity,
+        val candidateIsHost: Boolean = false,
+    ) : CardPredicate {
+        override val description: String = if (candidateIsHost) "that ${reference.description} could attach to"
+            else "that could be attached to ${reference.description}"
         override fun applyTextReplacement(replacer: TextReplacer): CardPredicate = this
     }
 

@@ -757,7 +757,7 @@ class TriggerMatcher(
                     matchingDiscardedCards(trigger, event, sourceId, controllerId, state).isNotEmpty()
             }
             is EventPattern.SearchLibraryEvent -> {
-                event is com.wingedsheep.engine.core.LibrarySearchedEvent &&
+                event is com.wingedsheep.engine.core.LibrarySearchedEvent && event.searchedOwn &&
                     matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId)
             }
             is EventPattern.ShuffleLibraryEvent -> {
@@ -2449,8 +2449,8 @@ class TriggerMatcher(
      * step in Two-Headed Giant (CR 805.4d): every member of the active team sees their own "at the
      * beginning of your upkeep/draw/end step" trigger fire, and a nonactive player's "each opponent's
      * step" trigger fires while the opposing team is active. In a non-team game this reduces to the
-     * ordinary active-player comparison. (The 805.4d per-opponent *multiplicity* nuance — firing once
-     * per opposing teammate — is not yet modelled; the trigger fires once.)
+     * ordinary active-player comparison. [TriggerDetector.detectPhaseStepTriggers] binds one
+     * instance per active teammate when the ability refers to "that player" or "that opponent".
      *
      * [Player.ChosenOpponent] keys the step to the opponent stored on the source permanent when
      * it entered (`ChoiceSlot.OPPONENT`, via [com.wingedsheep.sdk.scripting.EntersWithChoice]) —

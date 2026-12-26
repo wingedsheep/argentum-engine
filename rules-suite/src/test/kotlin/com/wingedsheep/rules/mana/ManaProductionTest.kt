@@ -291,6 +291,472 @@ class ManaProductionTest : RulesTest({
         }
     }
 
+    section("Mana granted by a card in a graveyard") {
+        val colors = setOf(Color.GREEN, Color.WHITE)
+        val lands = GroupFilter(Filter.Land.youControl())
+        val grant = land {
+            staticAbility {
+                activeZones = setOf(Zone.GRAVEYARD)
+                val tap = grantedActivatedAbility {
+                    cost = Costs.Tap
+                    manaAbility = true
+                    effect = Effects.AddManaOfChoice(ManaColorSet.Specific(colors))
+                }
+                ability = GrantStaticAbility(GrantActivatedAbility(tap, GroupFilter.source()), lands)
+            }
+        }
+
+        fact("only the owner's lands gain the ability, and only while the card stays there") {
+            val island = you.controls(land("Basic Land — Island"))
+            val green = you.holds(spell(idle, "{G}"))
+            opponent.hasInGraveyard(grant)
+            you.canCast(green) shouldBe false
+            val mine = you.hasInGraveyard(grant)
+            you.canCast(green) shouldBe true
+            you.canCast(you.holds(spell(idle, "{G}{U}"))) shouldBe false
+            you.does(mine) { Effects.Exile(it, fromZone = Zone.GRAVEYARD) }
+            you.canCast(green) shouldBe false
+            you.legalActions.count { it is ActivateAbility && it.sourceId == island.id } shouldBe 1
+            you.activates(island)
+            you.pool.blue shouldBe 1
+        }
+        fact("auto-pay and effects looking at what lands could produce see both colors") {
+            you.hasInGraveyard(grant)
+            val islands = List(2) { you.controls(land("Basic Land — Island")) }
+            you.resolves(spell(gainLife(), "{G}{W}"), paying = "") { copy(paymentStrategy = PaymentStrategy.AutoPay) }
+            islands.map { it.isTapped } shouldBe listOf(true, true)
+            you.life shouldBe 21
+            you.activates(you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Tap
+                    manaAbility = true
+                    effect = Effects.AddManaOfColorLandsCouldProduce(LandControllerScope.YOU)
+                }
+            }))
+            pending<ChooseColorDecision>().availableColors shouldBe (colors + Color.BLUE)
+            chooseColor(Color.WHITE)
+            you.pool.white shouldBe 1
+        }
+        fact("a granted tap and the printed two-color tap are alternatives") {
+            you.hasInGraveyard(grant)
+            you.controls(land {
+                activatedAbility {
+                    cost = Costs.Tap
+                    manaAbility = true
+                    effect = Effects.AddMana(Color.RED) then Effects.AddMana(Color.GREEN)
+                }
+            })
+            fun payable(cost: String) = you.canCast(you.holds(spell(idle, cost)))
+            payable("{W}{G}") shouldBe false
+            payable("{G}{G}") shouldBe false
+            payable("{G}{R}") shouldBe true
+            you.controls(static(AdditionalManaOnSourceTap(Filter.Land.youControl())))
+            payable("{W}{G}") shouldBe false
+            payable("{G}{G}{R}") shouldBe true
+            you.resolves(spell(gainLife(), "{W}{W}"), paying = "") { copy(paymentStrategy = PaymentStrategy.AutoPay) }
+            you.floatingMana shouldBe 0
+        }
+        fact("a free grant of either color does not waive the cost of making both") {
+            you.hasInGraveyard(grant)
+            you.controls(land {
+                activatedAbility {
+                    cost = Costs.Composite(Costs.Mana("{1}"), Costs.Tap)
+                    manaAbility = true
+                    effect = Effects.AddMana(Color.GREEN) then Effects.AddMana(Color.WHITE)
+                }
+            })
+            you.canCast(you.holds(spell(idle, "{G}{W}"))) shouldBe false
+            you.canCast(you.holds(spell(idle, "{W}"))) shouldBe true
+        }
+        fact("a land whose only tap is the grant gets the same multiplier") {
+            you.hasInGraveyard(grant)
+            you.controls(land())
+            you.controls(static(MultiplyManaOnSourceTap(Filter.Land, 2)))
+            you.canCast(you.holds(spell(idle, "{G}{G}"))) shouldBe true
+        }
+        fact("the granted tap avoids a printed life cost for the same color") {
+            you.hasInGraveyard(grant)
+            you.controls(land {
+                activatedAbility {
+                    cost = Costs.Composite(Costs.Tap, Costs.PayLife(1))
+                    manaAbility = true
+                    effect = Effects.AddMana(Color.GREEN)
+                }
+            })
+            you.resolves(spell(gainLife(), "{G}"), paying = "") { copy(paymentStrategy = PaymentStrategy.AutoPay) }
+            you.life shouldBe 21
+        }
+        fact("the granted tap does not waive the price of a larger tap of the same color") {
+            you.hasInGraveyard(grant)
+            you.controls(creature(1, 1, cost = "{G}{G}{G}{G}"))
+            val shrine = you.controls(land {
+                activatedAbility {
+                    cost = Costs.Composite(Costs.Mana("{2}"), Costs.Tap)
+                    manaAbility = true
+                    effect = Effects.AddAnyColorMana(DynamicAmounts.devotionToChosenColor())
+                }
+            })
+            you.canCast(you.holds(spell(idle, "{G}"))) shouldBe true
+            you.canCast(you.holds(spell(idle, "{G}{G}"))) shouldBe false
+            val lands = List(2) { you.controls(land("Basic Land — Island")) }
+            you.resolves(spell(gainLife(), "{G}{G}{G}{G}"), paying = "") { copy(paymentStrategy = PaymentStrategy.AutoPay) }
+            (lands + shrine).all { it.isTapped } shouldBe true
+            you.floatingMana shouldBe 0
+        }
+        fact("the additional color of one tap cannot join a larger tap of the same color") {
+            you.controls(land {
+                activatedAbility {
+                    cost = Costs.Tap
+                    manaAbility = true
+                    effect = Effects.AddMana(Color.BLUE, 2)
+                }
+                activatedAbility {
+                    cost = Costs.Tap
+                    manaAbility = true
+                    effect = Effects.AddMana(Color.BLUE) then Effects.AddMana(Color.BLACK)
+                }
+            })
+            you.canCast(you.holds(spell(idle, "{U}{U}{B}"))) shouldBe false
+            you.canCast(you.holds(spell(idle, "{U}{B}"))) shouldBe true
+            you.canCast(you.holds(spell(idle, "{U}{U}"))) shouldBe true
+        }
+        fact("a land can still tap by hand for mana granted by another permanent") {
+            val red = ActivatedAbility(AbilityId("red"), Costs.Tap, Effects.AddMana(Color.RED),
+                timing = TimingRule.ManaAbility, isManaAbility = true)
+            you.controls(static(GrantActivatedAbility(red, lands)))
+            val first = you.controls(land())
+            val second = you.controls(land())
+            you.hasInGraveyard(grant)
+            fun taps(source: Obj) = you.legalActions.filterIsInstance<ActivateAbility>().filter { it.sourceId == source.id }
+            taps(first).size shouldBe 2
+            you.takes { taps(first).single { it.abilityId == red.id } }
+            you.pool.red shouldBe 1
+            you.takes { taps(second).single { it.abilityId != red.id } }
+            pending<ChooseColorDecision>().availableColors shouldBe colors
+            chooseColor(Color.GREEN)
+            you.pool.green shouldBe 1
+        }
+    }
+
+    section("Extra mana of a type the source produced") {
+        val mirror = static(AdditionalManaOnSourceTap(Filter.Land.youControl()))
+        fun producer(mana: Effect) = land {
+            activatedAbility {
+                cost = Costs.Tap
+                manaAbility = true
+                effect = mana
+            }
+        }
+        val both = producer(Effects.AddMana(Color.WHITE) then Effects.AddMana(Color.BLUE))
+        val mixed = producer(Effects.AddColorlessMana(1) then Effects.AddMana(Color.BLUE))
+
+        val filterLand = land {
+            activatedAbility {
+                cost = Costs.Composite(Costs.Mana("{1}"), Costs.Tap)
+                manaAbility = true
+                effect = Effects.AddAnyColorMana(1)
+            }
+        }
+
+        fact("a copy can pay an instant while the land's own mana stays creature-only") {
+            val land = you.controls(producer(Effects.AddManaOfChoice(restriction = ManaRestriction.CreatureSpellsOnly)))
+            val instant = you.holds(spell(gainLife(), "{U}"))
+            you.canCast(instant) shouldBe false
+            you.controls(mirror)
+            you.canCast(instant) shouldBe true
+            you.canCast(you.holds(spell(idle, "{U}{U}"))) shouldBe false
+            submit(CastSpell(you.id, instant.id, paymentStrategy = PaymentStrategy.AutoPay))
+            land.isTapped shouldBe true
+            driver.events.filterIsInstance<ManaSpentEvent>().last().blue shouldBe 1
+            you.pool.blue shouldBe 0
+            you.pool.restrictedMana.single().color shouldBe Color.BLUE
+            you.pool.restrictedMana.single().restriction shouldBe ManaRestriction.CreatureSpellsOnly
+            resolve()
+            you.canCast(you.holds(spell(idle, "{U}"))) shouldBe false
+            you.canCast(you.holds(creature(1, 1, cost = "{U}"))) shouldBe true
+        }
+        for ((cost, payCopy) in mapOf<String, Game.() -> Unit>(
+            "a fixed optional cost" to {
+                you.does(Effects.MayPay(ManaCost.parse("{U}"), gainLife()))
+                yes()
+                pay()
+            },
+            "an optional X cost" to {
+                you.does(Effects.MayPayX(Effects.GainLife(DynamicAmounts.xValue())))
+                yes()
+                pending<ChooseNumberDecision>().maxValue shouldBe 1
+                chooseNumber(1)
+            },
+            "a required cost" to { you.does(Effects.PayMana("{U}") then gainLife()) },
+            "ward" to {
+                val victim = opponent.controls(creature(1, 1) { keywordAbility(KeywordAbility.Ward(WardCost.Mana("{U}"))) })
+                you.casts(targeting(TargetFilter.Creature) { gainLife() }, victim)
+                resolveTop()
+                if (decision is YesNoDecision) yes()
+                pay()
+                resolve()
+            },
+        )) fact("paying $cost with the copy leaves the land's own mana creature-only") {
+            val land = you.controls(producer(Effects.AddMana(Color.BLUE, restriction = ManaRestriction.CreatureSpellsOnly)))
+            you.controls(mirror)
+            payCopy()
+            land.isTapped shouldBe true
+            you.life shouldBe 21
+            you.pool.blue shouldBe 0
+            val left = you.pool.restrictedMana.single()
+            left.source?.sourceId shouldBe land.id
+            left.restriction shouldBe ManaRestriction.CreatureSpellsOnly
+            you.canCast(you.holds(spell(idle, "{U}"))) shouldBe false
+            you.canCast(you.holds(creature(1, 1, cost = "{U}"))) shouldBe true
+        }
+        fact("manual selection can spend the copy without lifting the land's own restriction") {
+            val land = you.controls(producer(Effects.AddMana(Color.BLUE, restriction = ManaRestriction.CreatureSpellsOnly)))
+            you.controls(mirror)
+            you.does(Effects.MayPay(ManaCost.parse("{U}"), gainLife()))
+            yes()
+            payWith(land)
+            land.isTapped shouldBe true
+            you.life shouldBe 21
+            you.pool.blue shouldBe 0
+            val left = you.pool.restrictedMana.single()
+            left.source?.sourceId shouldBe land.id
+            left.restriction shouldBe ManaRestriction.CreatureSpellsOnly
+        }
+        for (method in listOf("manual", "automatic")) fact("a restriction on colorless leaves both blue units usable with $method payment") {
+            val restricted = Effects.AddColorlessMana(1, restriction = ManaRestriction.CreatureSpellsOnly)
+            you.controls(mirror)
+            val land = you.controls(producer(restricted then Effects.AddMana(Color.BLUE)))
+            you.canCast(you.holds(spell(idle, "{C}{C}"))) shouldBe false
+            if (method == "manual") {
+                you.does(Effects.MayPay(ManaCost.parse("{U}{U}"), gainLife()))
+                yes()
+                payWith(land)
+            } else {
+                val spell = you.holds(spell(gainLife(), "{U}{U}"))
+                submit(CastSpell(you.id, spell.id, paymentStrategy = PaymentStrategy.AutoPay))
+                resolve()
+            }
+            you.life shouldBe 21
+            val left = you.pool.restrictedMana.single()
+            left.color shouldBe null
+            left.source?.sourceId shouldBe land.id
+            left.restriction shouldBe ManaRestriction.CreatureSpellsOnly
+        }
+        fact("the first output's restriction does not bind the second or the copy") {
+            val restricted = Effects.AddMana(Color.BLUE, restriction = ManaRestriction.CreatureSpellsOnly)
+            you.controls(mirror)
+            you.controls(producer(restricted then Effects.AddMana(Color.WHITE)))
+            you.canCast(you.holds(spell(idle, "{U}{U}"))) shouldBe false
+            submit(CastSpell(you.id, you.holds(spell(gainLife(), "{W}{U}")).id, paymentStrategy = PaymentStrategy.AutoPay))
+            you.pool.restrictedMana.single().color shouldBe Color.BLUE
+            you.pool.blue shouldBe 0
+            resolve()
+        }
+        fact("auto-pay may spend only the copy when one output is restricted") {
+            val restricted = Effects.AddMana(Color.BLUE, restriction = ManaRestriction.CreatureSpellsOnly)
+            you.controls(mirror)
+            you.controls(producer(Effects.AddMana(Color.WHITE) then restricted))
+            you.canCast(you.holds(spell(idle, "{U}{U}"))) shouldBe false
+            submit(CastSpell(you.id, you.holds(spell(gainLife(), "{W}{U}")).id, paymentStrategy = PaymentStrategy.AutoPay))
+            you.pool.restrictedMana.size shouldBe 1
+            you.pool.blue shouldBe 0
+            resolve()
+        }
+        fact("the largest X offered includes the extra mana and can be paid") {
+            you.controls(mirror)
+            val forest = you.controls(land("Basic Land — Forest"))
+            you.does(Effects.MayPayX(Effects.GainLife(DynamicAmounts.xValue())))
+            yes()
+            pending<ChooseNumberDecision>().maxValue shouldBe 2
+            chooseNumber(2)
+            forest.isTapped shouldBe true
+            you.life shouldBe 22
+            you.floatingMana shouldBe 0
+        }
+        val paidFilter = land {
+            activatedAbility {
+                cost = Costs.Composite(Costs.Mana("{1}"), Costs.Tap)
+                manaAbility = true
+                effect = Effects.AddMana(Color.GREEN) then Effects.AddMana(Color.WHITE)
+            }
+        }
+        fact("the largest X accounts for the activation cost of a doubled filter") {
+            you.controls(mirror)
+            you.controls(land("Basic Land — Forest"))
+            you.controls(paidFilter)
+            you.does(Effects.MayPayX(Effects.GainLife(DynamicAmounts.xValue())))
+            yes()
+            pending<ChooseNumberDecision>().maxValue shouldBe 4
+            chooseNumber(4)
+            you.life shouldBe 24
+            you.floatingMana shouldBe 0
+        }
+        for ((prompt, payment) in listOf(
+            "may pay" to Effects.MayPay(ManaCost.parse("{3}"), gainLife()),
+            "pay or suffer" to Effects.PayOrSuffer(Costs.pay.Mana("{3}"), Effects.LoseLife(1, EffectTarget.Controller))
+        )) fact("$prompt requires paying to activate a filter even with extra mana") {
+            you.controls(mirror)
+            val forest = you.controls(land("Basic Land — Forest"))
+            val filter = you.controls(paidFilter)
+            you.does(payment)
+            yes()
+            val option = pending<SelectManaSourcesDecision>().availableSources.single()
+            option.entityId shouldBe forest.id
+            option.manaAmount shouldBe 2
+            illegal { payWith(filter) }
+            forest.isTapped shouldBe false
+            filter.isTapped shouldBe false
+            you.activates(forest)
+            you.activates(filter)
+            chooseColor(Color.WHITE)
+            pay()
+            you.floatingMana shouldBe 1
+            you.life shouldBe if (prompt == "may pay") 21 else 20
+        }
+        fact("a source with a paid filter can still tap directly for its free colorless mode") {
+            you.controls(mirror)
+            val source = you.controls(land {
+                activatedAbility {
+                    cost = Costs.Composite(Costs.Mana("{1}"), Costs.Tap)
+                    manaAbility = true
+                    effect = Effects.AddAnyColorMana(1)
+                }
+                activatedAbility {
+                    cost = Costs.Tap
+                    manaAbility = true
+                    effect = Effects.AddColorlessMana(1)
+                }
+            })
+            you.does(Effects.MayPay(ManaCost.parse("{1}"), gainLife()))
+            yes()
+            pending<SelectManaSourcesDecision>().availableSources.single().producesColors.isEmpty() shouldBe true
+            payWith(source)
+            you.life shouldBe 21
+            you.pool.colorless shouldBe 1
+        }
+        fact("a direct tap credits the extra mana shown in the menu exactly once") {
+            you.controls(mirror)
+            val forest = you.controls(land("Basic Land — Forest"))
+            you.does(Effects.MayPay(ManaCost.parse("{2}"), gainLife()))
+            yes()
+            pending<SelectManaSourcesDecision>().availableSources.single().manaAmount shouldBe 2
+            payWith(forest)
+            you.life shouldBe 21
+            you.floatingMana shouldBe 0
+        }
+        fact("two activations cannot fund each other with their future bonuses") {
+            you.controls(mirror)
+            repeat(2) { you.controls(filterLand) }
+            you.canCast(you.holds(spell(idle, "{R}{U}"))) shouldBe false
+        }
+        fact("a bonus spent activating a filter is not returned to the pool") {
+            you.controls(mirror)
+            you.controls(land("Basic Land — Forest"))
+            you.controls(filterLand)
+            val sink = you.controls(artifact {
+                activatedAbility { cost = Costs.Mana("{G}{U}"); effect = gainLife() }
+            })
+            you.activates(sink) { copy(paymentStrategy = PaymentStrategy.AutoPay) }
+            resolve()
+            you.life shouldBe 21
+            you.floatingMana shouldBe 1
+            you.pool.blue shouldBe 1
+        }
+        fact("a borrowed land triggers the tapper's bonus, excluding the land controller's") {
+            val forest = opponent.controls(land("Basic Land — Forest"))
+            opponent.controls(mirror)
+            you.does(Effects.TapForManaPermanentsYouDontControl())
+            val doubleGreen = you.holds(spell(idle, "{G}{G}"))
+            you.canCast(doubleGreen) shouldBe false
+            you.controls(mirror)
+            you.canCast(doubleGreen) shouldBe true
+            you.activates(forest)
+            you.pool.green shouldBe 2
+            opponent.floatingMana shouldBe 0
+        }
+        fact("each bonus copies a type the tap produced, excluding other bonuses") {
+            you.controls(mirror)
+            you.controls(mirror)
+            you.controls(static(AdditionalManaOnSourceTap(Filter.Land, Color.RED)))
+            you.activates(you.controls(both))
+            for (color in listOf(Color.BLUE, Color.WHITE)) {
+                pending<ChooseColorDecision>().availableColors shouldBe setOf(Color.WHITE, Color.BLUE)
+                chooseColor(color)
+            }
+            (you.pool.white to you.pool.blue) shouldBe (2 to 2)
+            you.pool.red shouldBe 1
+        }
+        fact("auto-pay can double either color of a two-color tap, and no other type") {
+            you.controls(mirror)
+            val source = you.controls(both)
+            you.canCast(you.holds(spell(idle, "{W}{W}{U}"))) shouldBe true
+            you.canCast(you.holds(spell(idle, "{W}{U}{G}"))) shouldBe false
+            you.canCast(you.holds(spell(idle, "{U}{U}{U}"))) shouldBe false
+            you.resolves(spell(gainLife(), "{U}{U}{W}"), paying = "") { copy(paymentStrategy = PaymentStrategy.AutoPay) }
+            source.isTapped shouldBe true
+            you.life shouldBe 21
+            you.floatingMana shouldBe 0
+        }
+        fact("the bonus can copy restricted mana without inheriting the restriction") {
+            val restricted = Effects.AddMana(Color.BLUE, restriction = ManaRestriction.CreatureSpellsOnly)
+            you.controls(mirror)
+            you.activates(you.controls(producer(Effects.AddMana(Color.WHITE) then restricted)))
+            chooseColor(Color.BLUE)
+            you.pool.restrictedMana.size shouldBe 1
+            you.pool.blue shouldBe 1
+        }
+        fact("a source offering either color makes just its chosen color twice") {
+            you.controls(mirror)
+            val source = you.controls(producer(Effects.AddManaOfChoice(ManaColorSet.Specific(setOf(Color.WHITE, Color.BLUE)))))
+            you.canCast(you.holds(spell(idle, "{U}{W}"))) shouldBe false
+            you.canCast(you.holds(spell(idle, "{U}{U}"))) shouldBe true
+            you.activates(source)
+            chooseColor(Color.BLUE)
+            decision shouldBe null
+            you.pool.blue shouldBe 2
+        }
+        fact("a mixed tap can copy colorless too") {
+            you.controls(mirror)
+            val source = you.controls(mixed)
+            you.canCast(you.holds(spell(idle, "{C}{U}{U}"))) shouldBe true
+            you.canCast(you.holds(spell(idle, "{U}{C}{C}"))) shouldBe true
+            you.activates(source)
+            pending<ChooseOptionDecision>().options.toSet() shouldBe setOf("Blue", "Colorless")
+            chooseOption("Colorless")
+            (you.pool.colorless to you.pool.blue) shouldBe (2 to 1)
+        }
+        fact("the order of the colored and colorless effects does not matter") {
+            you.controls(mirror)
+            you.controls(producer(Effects.AddMana(Color.BLUE) then Effects.AddColorlessMana(1)))
+            you.resolves(spell(gainLife(), "{C}{C}{U}"), paying = "") { copy(paymentStrategy = PaymentStrategy.AutoPay) }
+            val spent = driver.events.filterIsInstance<ManaSpentEvent>().last()
+            (spent.colorless to spent.blue) shouldBe (2 to 1)
+            you.life shouldBe 21
+            you.floatingMana shouldBe 0
+        }
+        fact("the chosen bonus also pays an activated ability through the pool") {
+            you.controls(mirror)
+            you.controls(both)
+            val sink = you.controls(artifact {
+                activatedAbility { cost = Costs.Mana("{W}{U}{U}"); effect = gainLife() }
+            })
+            you.activates(sink) { copy(paymentStrategy = PaymentStrategy.AutoPay) }
+            resolve()
+            you.life shouldBe 21
+            you.floatingMana shouldBe 0
+        }
+        fact("a replacement that leaves only colorless removes the choice") {
+            you.controls(mirror)
+            you.controls(static(DampLandManaProduction))
+            val source = you.controls(both)
+            you.canCast(you.holds(spell(idle, "{C}{C}"))) shouldBe true
+            you.canCast(you.holds(spell(idle, "{U}"))) shouldBe false
+            you.activates(source)
+            decision shouldBe null
+            you.pool.colorless shouldBe 2
+        }
+    }
+
     section("Extra mana, and mana that lasts") {
         fun Game.taps(type: String): Obj = you.controls(land(type)).also { you.activates(it) }
         fact("of any color, or of the chosen color only") {

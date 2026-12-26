@@ -9,14 +9,17 @@ import com.wingedsheep.engine.handlers.effects.ChooserResolution
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.mechanics.CompelledActionImmunity
+import com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality
 import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.LifePaymentPurpose
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.CompelledAction
+import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.IterationSpace
@@ -113,6 +116,30 @@ class SelectFromCollectionExecutor(
     private fun Effect.discards(slot: String) =
         this is MoveCollectionEffect && from == slot && moveType == MoveType.Discard
 
+    /**
+     * A player choosing what to exile must be able to exile it. Random picks and
+     * choices of what to keep (exile the remainder) have no such restriction.
+     */
+    private fun choosingForExile(
+        state: GameState,
+        effect: SelectFromCollectionEffect,
+        context: EffectContext
+    ): Boolean {
+        when (effect.selection) {
+            is SelectionMode.ChooseExactly, is SelectionMode.ChooseUpTo, SelectionMode.ChooseAnyNumber -> Unit
+            else -> return false
+        }
+        // Picking which opponent decides replays this selection in a one-step program.
+        // Its caller still holds the original selection and the move that follows it.
+        val frames = state.continuationStack
+        val replay = effect.chooser == Chooser.Opponent && context.opponentDeciderId != null
+        val program = frames.getOrNull(if (replay) frames.lastIndex - 1 else frames.lastIndex) as? EffectProgram
+            ?: return false
+        val move = program.followingSteps(effect)?.firstOrNull() as? MoveCollectionEffect ?: return false
+        return move.from == effect.storeSelected && move.filter == null &&
+            (move.destination as? CardDestination.ToZone)?.zone == Zone.EXILE
+    }
+
     /** Siblings after the current instruction, or null if the cursor doesn't point at [current]. */
     private fun EffectProgram.followingSteps(current: Effect): List<Effect>? {
         var node = root
@@ -155,7 +182,11 @@ class SelectFromCollectionExecutor(
                 is SelectionRestriction.OnePerBasicLandType -> true
             }
         }
-        val characteristicEligible = if (readsCharacteristics) cards.filterNot { it in unknown } else cards
+        // Keep the full collection for the remainder. Only the options and their count narrow.
+        val candidates = if (context.resolvingTriggeredAbility != null && choosingForExile(state, original, context)) {
+            cards.filter { SacrificeCostLegality.canBeExiled(state, it, context) }
+        } else cards
+        val characteristicEligible = if (readsCharacteristics) candidates.filterNot { it in unknown } else candidates
 
         // Every player sees whether a question is pending, so the question is skipped, or answered
         // here, only on facts every player has (#3340). A pool whose membership hidden cards
@@ -163,12 +194,10 @@ class SelectFromCollectionExecutor(
         // answer ("fail to find", CR 701.23b) is a real one rather than a skipped question.
         val poolDeciders = HiddenPools.deciders(context.pipeline.storedCollections, effect.from)
 
-        if (cards.isEmpty() && poolDeciders.isEmpty()) {
-            // Nothing to select from, and everyone can see that — store empty collections
+        if (candidates.isEmpty() && poolDeciders.isEmpty()) {
+            // No legal choices and everyone can see that, so skip even the choice of opponent.
             val collections = mutableMapOf(effect.storeSelected to emptyList<EntityId>())
-            if (remainderName != null) {
-                collections[remainderName] = emptyList()
-            }
+            if (remainderName != null) collections[remainderName] = cards
             return EffectResult.success(state).copy(updatedCollections = collections)
         }
 
@@ -270,7 +299,7 @@ class SelectFromCollectionExecutor(
             // "An opponent chooses…" with several opponents: the controller says which one, then
             // this same effect runs again and presents the selection to them.
             is ChooserResolution.Outcome.NeedsOpponentPick -> return ChooserResolution.pauseForOpponentPick(
-                state, outcome.opponents, effect, context,
+                state, outcome.opponents, original, context,
                 prompt = "Choose which opponent makes this choice"
             )
             // A chooser read off the cards ("that card's controller") has nobody to ask once the
@@ -321,7 +350,7 @@ class SelectFromCollectionExecutor(
             val collections = mutableMapOf(effect.storeSelected to selected)
             if (remainderName != null) collections[remainderName] = cards.filter { it !in selected }
             collections += HiddenPools.marks(listOfNotNull(effect.storeSelected, remainderName), hiddenDeciders, prior)
-            collections += LibrarySearchControl.narrowPool(prior, effect.from, cards, selected)
+            collections += LibrarySearchControl.narrowPool(prior, effect.from, cards, selected, remainderName)
             return EffectResult.success(stateAfter).copy(updatedCollections = collections)
         }
 
@@ -336,7 +365,8 @@ class SelectFromCollectionExecutor(
             return createDecision(
                 state, context, effect, emptyList(), 0, 0, decidingPlayerId,
                 allCards = cards, nonSelectableCards = if (effect.showAllCards) cards else emptyList(),
-                controllerPermanentColors = controllerPermanentColors, hiddenDeciders = hiddenDeciders
+                controllerPermanentColors = controllerPermanentColors, hiddenDeciders = hiddenDeciders,
+                lookOnly = requested == 0
             )
         }
 
@@ -647,6 +677,9 @@ class SelectFromCollectionExecutor(
      * @param allCards The full collection for remainder computation (defaults to [cards]).
      *   When a filter narrows the selectable options, allCards should contain all cards
      *   so that non-eligible cards are included in the remainder.
+     * @param lookOnly The effect asked for no cards at all (a search for X cards with X = 0), so the
+     *   decision only shows them. It isn't a library-search pick: nothing was sought that could
+     *   fail to be found, and a client must not answer it unseen as a failed search.
      */
     private fun createDecision(
         state: GameState,
@@ -661,7 +694,8 @@ class SelectFromCollectionExecutor(
         controllerPermanentColors: Set<com.wingedsheep.sdk.core.Color>? = null,
         conditionalMinimums: List<ConditionalSelectionMinimum> = emptyList(),
         spellFaces: Map<EntityId, List<Int>>? = null,
-        hiddenDeciders: List<EntityId> = emptyList()
+        hiddenDeciders: List<EntityId> = emptyList(),
+        lookOnly: Boolean = false
     ): EffectResult {
         // A searcher someone else controls while they search (Opposition Agent) doesn't make the pick.
         val playerId = LibrarySearchControl.decider(
@@ -710,7 +744,7 @@ class SelectFromCollectionExecutor(
             else -> "Choose $minSelections to $maxSelections cards$where"
         }
 
-        val librarySearch = context.pipeline.storedCollections[PipelineState.searchedKey(effect.from)]
+        val librarySearch = !lookOnly && context.pipeline.storedCollections[PipelineState.searchedKey(effect.from)]
             .orEmpty().isNotEmpty()
         // The controlling player picks for the searcher, and what they find is exiled for the picker.
         val controlledSearch = playerId != (decidingPlayerId ?: context.controllerId)

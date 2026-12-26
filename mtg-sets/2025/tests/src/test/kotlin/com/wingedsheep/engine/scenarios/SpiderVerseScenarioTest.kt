@@ -1,5 +1,8 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.AlternativeCostType
+import com.wingedsheep.engine.core.CastSpell
+import com.wingedsheep.engine.core.PaymentStrategy
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.sdk.core.Color
@@ -107,8 +110,17 @@ class SpiderVerseScenarioTest : FunSpec({
 
         val startLife = driver.getLifeTotal(you)
 
+        fun flashback(card: EntityId) {
+            driver.submit(CastSpell(
+                you, card,
+                paymentStrategy = PaymentStrategy.FromPool,
+                useAlternativeCost = true,
+                alternativeCostType = AlternativeCostType.FLASHBACK,
+            )).error shouldBe null
+        }
+
         // First flashback cast: the copy trigger fires — decline it.
-        driver.castSpell(you, first)
+        flashback(first)
         advanceToDecision(driver)
         withClue("the first non-hand cast offers the copy") {
             (driver.pendingDecision != null) shouldBe true
@@ -120,7 +132,7 @@ class SpiderVerseScenarioTest : FunSpec({
         }
 
         // Second flashback cast the same turn: the ability triggers again.
-        driver.castSpell(you, second)
+        flashback(second)
         advanceToDecision(driver)
         withClue("the ability triggers again after a decline") {
             (driver.pendingDecision != null) shouldBe true

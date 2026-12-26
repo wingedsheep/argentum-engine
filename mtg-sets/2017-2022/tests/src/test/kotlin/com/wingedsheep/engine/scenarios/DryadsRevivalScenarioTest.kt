@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.AlternativeCostType
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
@@ -62,7 +63,11 @@ class DryadsRevivalScenarioTest : ScenarioTestBase() {
                 val revival = game.findCardsInGraveyard(1, "Dryad's Revival").single()
                 val bears = game.findCardsInGraveyard(1, "Grizzly Bears").single()
                 game.execute(
-                    CastSpell(game.player1Id, revival, listOf(ChosenTarget.Card(bears, game.player1Id, Zone.GRAVEYARD)))
+                    CastSpell(
+                        game.player1Id, revival, listOf(ChosenTarget.Card(bears, game.player1Id, Zone.GRAVEYARD)),
+                        useAlternativeCost = true,
+                        alternativeCostType = AlternativeCostType.FLASHBACK,
+                    )
                 ).error shouldBe null
                 game.resolveStack()
 

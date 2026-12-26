@@ -92,7 +92,7 @@ class GraveyardCastScopeTest : FunSpec({
         val opp = driver.getOpponent(you)
         grantToPlayer(
             driver, you,
-            MayCastFromGraveyard(GameObjectFilter.InstantOrSorcery, exileCastThisWay = CastThisWayExile.INSTEAD_OF_GRAVEYARD, fromAnyGraveyard = true)
+            MayCastFromGraveyard(GameObjectFilter.InstantOrSorcery, exileCastThisWay = CastThisWayExile.INSTEAD_OF_ANY_GRAVEYARD, fromAnyGraveyard = true)
         )
         val theirs = driver.putCardInGraveyard(opp, "Scope Test Sorcery")
 

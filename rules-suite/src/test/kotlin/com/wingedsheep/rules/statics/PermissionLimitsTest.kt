@@ -330,6 +330,86 @@ class PermissionLimitsTest : RulesTest({
             advanceTo(Step.UPKEEP, whose = you)
             illegal { opponent.activates(cursed) }
         }
+        fun bindingAura(count: Int) = aura {
+            staticAbility { ability = CantAttack(Group.attachedCreature()) }
+            staticAbility { ability = CantBlock(Group.attachedCreature()) }
+            staticAbility {
+                ability = PreventActivatedAbilities(Filter.Permanent.attachedToBySource(), exileFromGraveyardToIgnore = count)
+            }
+        }
+
+        fact("only the host's controller can exile the exact number of distinct cards from their own graveyard") {
+            val bound = opponent.controls(creature(2, 2) {
+                activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddMana(Color.GREEN) }
+            })
+            val aura = you.resolves(bindingAura(3), bound)
+            val mine = List(3) { you.hasInGraveyard(land()) }
+            illegal { you.takes { IgnoreStaticEffect(it, aura.id, exiledCards = mine.map(Obj::id)) } }
+            illegal { opponent.activates(bound) }
+            val two = List(2) { opponent.hasInGraveyard(land()) }
+            you.casts(spell(gainLife()))
+            givePriorityTo(opponent)
+            fun offers() = opponent.legalActions.filterIsInstance<IgnoreStaticEffect>()
+            fun pay(cards: List<Obj>) = opponent.takes { IgnoreStaticEffect(it, aura.id, exiledCards = cards.map(Obj::id)) }
+            offers() shouldBe emptyList()
+            val cards = two + List(4) { opponent.hasInGraveyard(land()) }
+            val offer = offers().single()
+            offer.exiledCards.size shouldBe 3
+            illegal { pay(emptyList()) }
+            illegal { pay(two) }
+            illegal { pay(cards.take(4)) }
+            illegal { pay(two + two.first()) }
+            illegal { pay(two + mine.first()) }
+            illegal { pay(two + opponent.holds(land())) }
+            illegal { opponent.takes { offer.copy(sacrificeId = bound.id) } }
+            val chosen = cards.takeLast(3)
+            pay(chosen)
+            opponent.exile.toSet() shouldBe chosen.toSet()
+            (stackSize to state.priorityPlayerId) shouldBe (1 to opponent.id)
+            offers() shouldBe emptyList()
+            illegal { pay(cards.take(3)) }
+            opponent.activates(bound)
+            opponent.pool.green shouldBe 1
+            resolve()
+            advanceTo(Step.UPKEEP, whose = opponent)
+            illegal { opponent.activates(bound) }
+        }
+        fact("paying to ignore an Aura frees an ability for the payer alone even if any player may activate it") {
+            val bound = opponent.controls(creature(2, 2) {
+                activatedAbility {
+                    cost = Costs.Free
+                    restrictions = listOf(ActivationRestriction.AnyPlayerMay)
+                    effect = gainLife()
+                }
+            })
+            legal { you.activates(bound) }
+            val aura = you.resolves(bindingAura(1), bound)
+            val card = opponent.hasInGraveyard(land())
+            opponent.takes { IgnoreStaticEffect(it, aura.id, exiledCards = listOf(card.id)) }
+            opponent.activates(bound)
+            givePriorityTo(you)
+            you.legalActions.none { it is ActivateAbility && it.sourceId == bound.id } shouldBe true
+            illegal { you.activates(bound) }
+            resolve()
+            opponent.life shouldBe 21
+        }
+        fact("ignoring one Aura can free a blocker, but does not lift a second Aura or last into the next turn") {
+            val attacker = you.controls(creature(1, 1))
+            val blocker = opponent.controls(creature(2, 3))
+            val first = you.resolves(bindingAura(1), blocker)
+            val second = you.resolves(bindingAura(1), blocker)
+            val cards = List(2) { opponent.hasInGraveyard(land()) }
+            attack(attacker)
+            opponent.takes { IgnoreStaticEffect(it, first.id, exiledCards = listOf(cards.first().id)) }
+            illegal { block(blocker to attacker) }
+            opponent.takes { IgnoreStaticEffect(it, second.id, exiledCards = listOf(cards.last().id)) }
+            block(blocker to attacker)
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            illegal { attack(blocker) }
+            repeat(2) { opponent.hasInGraveyard(land()) }
+            repeat(2) { opponent.takes { opponent.legalActions.filterIsInstance<IgnoreStaticEffect>().first() } }
+            attack(blocker)
+        }
         rule("101.2", "libraries searched by their owner's own effects") {
             you.controls(static(PlayersCantSearchLibraries(Player.EachOpponent, LibrarySearchProhibition.OWN_LIBRARY_BY_OWN_EFFECTS)))
             val search = Patterns.Library.searchLibrary(creatures)

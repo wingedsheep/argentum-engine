@@ -62,8 +62,6 @@ internal class CastPayment(
     val manaSpent: Int,
     /** The first mana-spent event, carrying the per-colour breakdown mana-spent triggers read. */
     val manaSpentEvent: ManaSpentEvent?,
-    /** Cast from a graveyard through a forage permission (Osteomancer Adept) — the entry rider's cue. */
-    val isForageCast: Boolean,
 )
 
 /** The alternative costs whose non-mana portion returns a creature you control to hand. */
@@ -206,9 +204,6 @@ internal class CastCostPayer(
         if (isEmergeCast) payEmergeSacrifice(ledger, EmergeCasts.printedEmerge(cardDef)?.offeringType != null)
         val manaSpent = recordManaSpent(ledger, paymentResult)
 
-        // Cast from a graveyard through a forage permission (Osteomancer Adept): its forage was paid
-        // with the other additional costs ([CastAdditionalCosts.owedAdditionalCosts]).
-        val isForageCast = additionalCosts.isForageCast(ledger.state, action)
         payGraveyardLifeCost(ledger)
         payTargetLifeTaxes(ledger)?.let { return CastPaymentOutcome.Failed(it) }
 
@@ -217,7 +212,6 @@ internal class CastCostPayer(
                 payment = paymentResult,
                 manaSpent = manaSpent,
                 manaSpentEvent = paymentResult.events.filterIsInstance<ManaSpentEvent>().firstOrNull(),
-                isForageCast = isForageCast,
             )
         )
     }
@@ -504,6 +498,14 @@ internal class CastCostPayer(
             ).copy(spendAsAnyColor = castSpendAsAnyColor(state, action))
         } else null
 
+    /** A graveyard cast through another route cannot borrow a may-play grant's mana riders. */
+    private fun usesMayPlayPermission(state: GameState, action: CastSpell): Boolean {
+        if (isCastFrom(state, action.cardId, Zone.EXILE)) return true
+        if (!isCastFrom(state, action.cardId, Zone.GRAVEYARD)) return false
+        val card = state.getEntity(action.cardId)?.get<CardComponent>() ?: return false
+        return zoneResolver.graveyardCastRoute(state, action, card) == CastSourceRoute.EXILE_PERMISSION
+    }
+
     /**
      * Which mana may be spent as though it were mana of any color on this spell (CR 609.4b), when
      * the cast permission that authorises it carries the narrow rider — colorless mana ("you may
@@ -513,8 +515,7 @@ internal class CastCostPayer(
      * permission grants casting from.
      */
     fun castSpendAsAnyColor(state: GameState, action: CastSpell): com.wingedsheep.sdk.scripting.effects.ManaSpentAsAnyColor? {
-        val inGrantableZone = isCastFrom(state, action.cardId, Zone.EXILE) || isCastFrom(state, action.cardId, Zone.GRAVEYARD)
-        if (!inGrantableZone) return null
+        if (!usesMayPlayPermission(state, action)) return null
         // Two overlapping narrow riders (colorless from one grant, snow from another) aren't
         // modelled: no printed pair of them can cover the same card today, so the first one wins.
         return state.activeMayPlayFor(action.cardId, action.playerId, conditionEvaluator, cardRegistry)
@@ -552,8 +553,7 @@ internal class CastCostPayer(
         ) {
             return true
         }
-        val inGrantableZone = isCastFrom(state, action.cardId, Zone.EXILE) || isCastFrom(state, action.cardId, Zone.GRAVEYARD)
-        if (!inGrantableZone) return false
+        if (!usesMayPlayPermission(state, action)) return false
         if (state.activeMayPlayFor(action.cardId, action.playerId, conditionEvaluator, cardRegistry)
                 .any { it.withAnyManaType }
         ) {
@@ -591,12 +591,12 @@ internal class CastCostPayer(
             // Only the graveyard permission actually used supplies the mana rider. As with
             // CastRecords.captureAuthorization, a spell's own route can bypass the grant.
             val card = state.getEntity(action.cardId)?.get<CardComponent>() ?: return false
-            if ((action.graveyardCastRider != null || !zoneResolver.castGoesThroughOwnRoute(state, action, card)) &&
-                !zoneResolver.castGoesThroughStaticPlayGrant(state, action, card) &&
-                zoneResolver.findMayCastFromGraveyardGrant(
-                    state, action.playerId, action.cardId, card, action.graveyardCastRider
-                )?.withAnyManaColor == true
-            ) return true
+            when (zoneResolver.graveyardCastRoute(state, action, card)) {
+                CastSourceRoute.GRAVEYARD_PERMISSION ->
+                    return zoneResolver.selectedGraveyardGrant(state, action, card)?.withAnyManaColor == true
+                CastSourceRoute.EXILE_PERMISSION -> Unit
+                else -> return false
+            }
         }
         if (isCastFrom(state, action.cardId, Zone.EXILE) &&
             zoneResolver.findLinkedExileGranter(state, action.playerId, action.cardId)?.withAnyManaColor == true

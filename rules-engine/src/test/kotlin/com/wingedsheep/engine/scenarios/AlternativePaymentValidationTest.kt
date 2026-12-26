@@ -209,9 +209,25 @@ class AlternativePaymentValidationTest : FunSpec({
 
     context("harmonize") {
 
-        test("one creature can't be tapped for both convoke and harmonize") {
+        test("requesting an alternative cost from hand doesn't allow a harmonize tap") {
             val board = convokeBoard()
             val routine = board.driver.putCardInHand(board.player, "Convoke Routine")
+            board.driver.giveMana(board.player, Color.GREEN)
+            val result = board.cast(
+                AlternativePaymentChoice(harmonizeCreature = board.whiteCreature),
+                cardId = routine,
+                useAlternativeCost = true,
+            )
+            result.outcome shouldNotBe Outcome.Done
+            result.error!! shouldContain "only tap a creature for harmonize when paying the harmonize cost"
+            board.driver.getHand(board.player).contains(routine) shouldBe true
+            board.boardUntouched()
+        }
+
+        test("one creature can't be tapped for both convoke and harmonize") {
+            val board = convokeBoard()
+            val routine = board.driver.putCardInGraveyard(board.player, "Convoke Routine")
+            board.driver.giveMana(board.player, Color.GREEN)
             // Priced as a convoke pip *and* the creature's power; `apply` taps it once for convoke
             // and harmonize then finds it tapped — so the claim must be refused up front.
             val result = board.cast(
@@ -224,6 +240,7 @@ class AlternativePaymentValidationTest : FunSpec({
             )
             result.outcome shouldNotBe Outcome.Done
             result.error!! shouldContain "can't be tapped for both convoke and harmonize"
+            board.driver.getGraveyard(board.player).contains(routine) shouldBe true
             board.boardUntouched()
         }
     }

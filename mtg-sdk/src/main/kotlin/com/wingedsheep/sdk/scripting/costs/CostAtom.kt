@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.util.quantify
@@ -432,8 +433,7 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
      * [count] matching cards from a zone, move each out of its owner's copy of that zone — with only
      * where the cards land differing, so it is an axis here rather than a sibling atom that would
      * re-wire the selection, affordability and pause plumbing a second time. The neighbours that
-     * don't take it: [PutFromHandOnTopOfLibrary] is a fixed hand→library move with no pool
-     * widening, and [Sacrifice] moves permanents, not cards.
+     * don't take it: [PutOnLibrary] moves the payer's own cards to a library position, and [Sacrifice] moves permanents, not cards.
      *
      * [zone] = [Zone.STACK] reads "exile an instant or sorcery spell **you control**" (Nivmagus
      * Elemental): the pool is the spells on the stack the payer controls that match [filter], and
@@ -1103,26 +1103,29 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
     }
 
     /**
-     * Put [count] cards matching [filter] from your hand on top of your library — "Put a card from
-     * your hand on top of your library: Return this creature to its owner's hand." (Leashling).
+     * Put [count] cards matching [filter] from your [zone] on the top or bottom of your library.
      *
-     * Not a discard: the cards go to the library, not the graveyard, so no "whenever you discard"
-     * trigger or madness replacement sees them. The payer chooses which cards (a real choice even
-     * over identical-looking hands — the order of the library matters), and the cost is
-     * unpayable with fewer than [count] matching cards in hand (CR 118.3). When [count] > 1 the
-     * cards go on top in the order chosen, the last chosen ending up on top.
+     * The payer chooses both the cards and their order. The default puts hand cards on top
+     * (Leashling), without discarding them. The wire name preserves that original shape.
      */
     @SerialName("AtomPutFromHandOnTopOfLibrary")
     @Serializable
-    data class PutFromHandOnTopOfLibrary(
+    data class PutOnLibrary(
         val count: Int = 1,
-        val filter: GameObjectFilter = GameObjectFilter.Any
+        val filter: GameObjectFilter = GameObjectFilter.Any,
+        val zone: Zone = Zone.HAND,
+        val placement: ZonePlacement = ZonePlacement.Top
     ) : CostAtom {
+        init {
+            require(zone == Zone.HAND || zone == Zone.GRAVEYARD)
+            require(placement == ZonePlacement.Top || placement == ZonePlacement.Bottom)
+        }
+
         override val selectionCount: Int get() = count
-        override val description: String get() = buildString {
-            append("put ")
-            append(quantify(count, filter.description))
-            append(" from your hand on top of your library")
+        override val description: String get() {
+            val noun = filter.description.let { if (CARD_NOUN.containsMatchIn(it)) it else "$it card" }
+            val where = if (placement == ZonePlacement.Bottom) "on the bottom" else "on top"
+            return "put ${quantify(count, noun)} from your ${zone.noun} $where of your library"
         }
 
         override fun applyTextReplacement(replacer: TextReplacer): CostAtom {

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics
 
+import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
@@ -77,11 +78,12 @@ object SneakWindow {
         cardRegistry: com.wingedsheep.engine.registry.CardRegistry,
         cardId: EntityId? = null
     ): com.wingedsheep.sdk.core.ManaCost? {
+        val owner = cardId?.let { state.getEntity(it)?.get<CardComponent>()?.ownerId } ?: playerId
         for (permId in state.getBattlefield()) {
             if (cardId != null && state.projectedState.graveyardGrantFromLost(cardId, permId)) continue
             // Projected controller — a control-changing effect on the granting permanent must move
             // the grant with it (CR 613), consistent with unblockedAttackers above.
-            if (state.projectedState.getController(permId) != playerId) continue
+            if (state.projectedState.getController(permId) != owner) continue
             state.functioningPrintedStatics(permId, cardRegistry)
                 .filterIsInstance<com.wingedsheep.sdk.scripting.GraveyardCreaturesHaveSneak>()
                 .firstOrNull()?.let { return it.cost }
@@ -106,7 +108,7 @@ object SneakWindow {
             .filterIsInstance<com.wingedsheep.sdk.scripting.KeywordAbility.Sneak>()
             .firstOrNull()
             ?.let { return it.cost }
-        if (cardDef.typeLine.isCreature && cardId in state.getGraveyard(playerId)) {
+        if (cardDef.typeLine.isCreature && GraveyardPlay.contains(state, playerId, cardId)) {
             return graveyardSneakGrantCost(state, playerId, cardRegistry, cardId)
         }
         return null

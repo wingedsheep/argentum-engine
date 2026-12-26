@@ -179,6 +179,49 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  JUD: {
+    setCode: 'JUD',
+    setName: 'Judgment',
+    archetypes: [
+      {
+        name: 'Phantom Counters',
+        colors: ['G', 'W'],
+        keyCard: 'Phantom Nomad',
+        description: 'Give Phantom Nomad another +1/+1 counter with Ironshell Beetle. Enchant it with Elephant Guide to keep it attacking even after its counters run out.',
+      },
+      {
+        name: 'Birds',
+        colors: ['W', 'U'],
+        creatureTypes: ['Bird'],
+        keyCard: "Soulcatchers' Aerie",
+        description: "Follow Suntail Hawk with Aven Fogbringer and race in the air. Count opposing Birds before playing Soulcatchers' Aerie, since its bonus helps them too.",
+      },
+      {
+        name: 'Flying Bears',
+        colors: ['G', 'U'],
+        keyCard: 'Grizzly Fate',
+        description: 'Fill your graveyard with Mental Note to get four Bears from Grizzly Fate. Discard Wonder to Hapless Researcher and keep an Island in play to fly over blockers.',
+      },
+      {
+        name: 'Tokens and Burn',
+        colors: ['R', 'W'],
+        keyCard: 'Battle Screech',
+        description: 'Attack with the Birds from Battle Screech and use Lava Dart to pick off small fliers. Cast Lead Astray before blocks to tap two creatures and push through the last few points.',
+      },
+      {
+        name: 'Trample and First Strike',
+        colors: ['R', 'G'],
+        keyCard: 'Giant Warthog',
+        description: 'Use Harvester Druid to cast Giant Warthog a turn early. Sacrifice Liberated Dwarf after blocks to let the Warthog trample over a 5/5 and survive with first strike.',
+      },
+      {
+        name: 'Threshold Fliers',
+        colors: ['U', 'B'],
+        keyCard: 'Toxic Stench',
+        description: 'Attack with Wormfang Drake while Mental Note fills your graveyard. At seven cards, Toxic Stench can take down even the biggest nonblack flier.',
+      },
+    ],
+  },
   ONS: {
     setCode: 'ONS',
     setName: 'Onslaught',

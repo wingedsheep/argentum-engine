@@ -21,6 +21,7 @@ import com.wingedsheep.sdk.scripting.effects.AddManaEffect
 import com.wingedsheep.sdk.scripting.effects.AddManaOfChoiceEffect
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.values.ManaColorSet
 
 /**
  * The life a mana ability costs to activate — the one place that adds it up:
@@ -108,6 +109,15 @@ object ManaAbilityLifeCost {
         predicateEvaluator: PredicateEvaluator,
     ): ActivatedAbility? {
         val card = state.getEntity(sourceId)?.get<CardComponent>() ?: return null
+        // The solver can use a free projected tap instead of the printed pain ability.
+        // Match only the actual colors of that grant, without bypassing the land's life tax.
+        if (production?.total == 1) {
+            state.projectedState.selfGrantedManaAbilities(sourceId).firstOrNull {
+                val effect = it.effect as? AddManaOfChoiceEffect
+                val colors = effect?.colorSet as? ManaColorSet.Specific
+                it.cost == AbilityCost.Tap && colors != null && production.color?.let { color -> color in colors.colors } == true
+            }?.let { return it }
+        }
         val printedAbilities = cardRegistry.getCard(card.cardDefinitionId)?.script?.activatedAbilities.orEmpty()
         val granted = state.grantedActivatedAbilities.asSequence()
             .filter { it.entityId == sourceId && !GrantDurationGate.activatedGrantLost(state.projectedState, it) }

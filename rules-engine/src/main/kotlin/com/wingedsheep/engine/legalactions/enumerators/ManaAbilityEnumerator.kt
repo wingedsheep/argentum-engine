@@ -90,7 +90,7 @@ class ManaAbilityEnumerator(
             // per ruling, "Cursed Totem stops players from activating mana abilities of
             // creatures." A `NON_MANA` lock (Sharkey) exempts mana abilities,
             // so pass abilityIsManaAbility = true here.
-            if (context.castPermissionUtils.isActivationPrevented(state, entityId, abilityIsManaAbility = true)) continue
+            if (context.castPermissionUtils.isActivationPrevented(state, entityId, playerId, abilityIsManaAbility = true)) continue
 
             // PlayersCantActivateAbilities (Grand Abolisher) likewise blocks mana abilities of
             // matching permanents for the affected player — "can't activate abilities of …".
@@ -135,7 +135,7 @@ class ManaAbilityEnumerator(
 
             // "Activated abilities with {T} in their costs can't be activated" (Katabatic Winds).
             val tapAbilitiesPrevented by lazy(LazyThreadSafetyMode.NONE) {
-                context.castPermissionUtils.isActivationPrevented(state, entityId, abilityIsManaAbility = true, hasTapSymbol = true)
+                context.castPermissionUtils.isActivationPrevented(state, entityId, playerId, abilityIsManaAbility = true, hasTapSymbol = true)
             }
             for (ability in manaAbilities) {
                 if (ability.cost.hasTapCost() && tapAbilitiesPrevented) continue

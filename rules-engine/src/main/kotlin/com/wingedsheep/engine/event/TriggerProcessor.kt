@@ -3,6 +3,7 @@ package com.wingedsheep.engine.event
 import com.wingedsheep.sdk.scripting.AbilityTriggerCause
 import com.wingedsheep.engine.mechanics.targeting.ControllingOpponentTargets
 import com.wingedsheep.engine.mechanics.targeting.withTargetConstraints
+import com.wingedsheep.engine.mechanics.targeting.withSetRestrictions
 import com.wingedsheep.engine.mechanics.targeting.withTotalCap
 import com.wingedsheep.engine.handlers.TargetingSourceType
 import com.wingedsheep.engine.handlers.DependentTargetSelection
@@ -404,14 +405,10 @@ class TriggerProcessor(
                 selectionGroups = (req as? com.wingedsheep.sdk.scripting.targets.TargetObject)?.sameNumericProperty?.let {
                     com.wingedsheep.engine.mechanics.targeting.NumericTargetEquality.groups(state, allLegalTargets[index].orEmpty(), it)
                 },
-                sameOwner = (req as? com.wingedsheep.sdk.scripting.targets.TargetObject)?.sameOwner == true,
-                differentNames = (req as? com.wingedsheep.sdk.scripting.targets.TargetObject)?.differentNames == true,
-                differentControllers =
-                    (req as? com.wingedsheep.sdk.scripting.targets.TargetObject)?.differentControllers == true
-            ).withTargetConstraints(state, req, allLegalTargets[index].orEmpty())
-                .withTotalCap(state, req, allLegalTargets[index].orEmpty(), amountEvaluator) {
-                    triggerTargetContext(trigger)
-                }
+                sameOwner = (req as? com.wingedsheep.sdk.scripting.targets.TargetObject)?.sameOwner == true
+            ).withSetRestrictions(state, req, allLegalTargets[index].orEmpty(), amountEvaluator) {
+                triggerTargetContext(trigger)
+            }
         }
 
         // Create the target selection decision. The hint banner tells the player *what*

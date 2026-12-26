@@ -112,6 +112,7 @@ import com.wingedsheep.sdk.scripting.effects.Chooser
 import com.wingedsheep.sdk.scripting.effects.SelectFromCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.GrantFlashToSpellsEffect
 import com.wingedsheep.sdk.scripting.effects.GrantCastCreaturesFromGraveyardWithForageEffect
+import com.wingedsheep.sdk.scripting.GraveyardPlayRule
 import com.wingedsheep.sdk.scripting.effects.GrantStaticAbilityEffect
 import com.wingedsheep.sdk.scripting.effects.GrantActivatedAbilityToGroupEffect
 import com.wingedsheep.sdk.scripting.effects.GrantLoyaltyActivationPermissionEffect
@@ -918,7 +919,8 @@ object AiReadingAudit {
         // hangs off the target is only the collection the re-host below moves, which needs no intent.
         val rehosted = leaves.mapNotNullTo(HashSet()) { (it as? AttachToChosenHostEffect)?.from }
         val unreadLeaves = leaves.filterNot {
-            noIntent(it) || blight.any { stage -> stage === it } || quiet.any { stage -> stage === it } ||
+            noIntent(it) || EffectWalker.selfAnimationSubtype(it, leaves) ||
+                blight.any { stage -> stage === it } || quiet.any { stage -> stage === it } ||
                 (it is GatherCardsEffect && it.source is CardSource.AttachedTo && it.storeAs in rehosted)
         }
         labels(unreadLeaves.filterNot { it is ForEachEffect }).filterNot { noIntentPipeline(it.first, unreadLeaves) }.forEach { (label, leaf) ->
@@ -1076,6 +1078,11 @@ object AiReadingAudit {
             val forageCastSpentWithCast = expiring is GrantCastCreaturesFromGraveyardWithForageEffect ||
                 (expiring is GrantStaticAbilityEffect && expiring.target == EffectTarget.Controller &&
                     expiring.ability is com.wingedsheep.sdk.scripting.MayCastFromGraveyard)
+            // Preventing the other players from playing their graveyard cards for the turn
+            // accompanies access to those cards. Strategist weighs the newly legal plays.
+            val ridesOnGraveyardAccess = expiring is GrantStaticAbilityEffect &&
+                (expiring.ability as? GraveyardPlayRule)?.mode == GraveyardPlayRule.Mode.PROHIBIT_OWN &&
+                leaves.any { it is GrantStaticAbilityEffect && ExpiringGrantWindow.spentOnTheCastItGrants(it) }
             // Abeyance locks abilities for the same player and window as its casting restriction.
             val ridesOnCastLock = expiring is GrantStaticAbilityEffect &&
                 expiring.ability is com.wingedsheep.sdk.scripting.PlayersCantActivateAbilities &&
@@ -1128,13 +1135,14 @@ object AiReadingAudit {
             // "Until end of turn, this creature becomes an Angel, gets +3/+3, and gains flying and
             // lifelink" (Paragon of the Amesha): the source's own type change rides on the pump and
             // grants beside it, so it is timed as the whole ability is.
-            val ridesOnSelfGrant = expiring is SetCreatureSubtypesEffect && expiring.target == EffectTarget.Self && isRead(effect)
+            val ridesOnSelfGrant = ((expiring is SetCreatureSubtypesEffect && expiring.target == EffectTarget.Self) ||
+                EffectWalker.selfAnimationSubtype(expiring, leaves)) && isRead(effect)
             // "This land becomes a 1/1 black Skeleton creature with '{B}: Regenerate this creature'
             // until end of turn" (Spawning Pool): the granted ability lives on the body the same effect
             // animates and leaves with it at cleanup, so it is timed as the animation is.
             val ridesOnAnimation = expiring is GrantActivatedAbilityEffect &&
                 leaves.any { it is BecomeCreatureEffect && it.duration == Duration.EndOfTurn && it.target == expiring.target && isRead(it) }
-            if (isRead(leaf) || ridesOnRemoval || ridesOnCopy || spentWithCast || flashSpentWithCast || forageCastSpentWithCast || colourOnly || ridesOnGrant || ridesOnSelfGrant || ridesOnAnimation || ridesOnCounter || ridesOnDamage || ridesOnDividedDamage || ridesOnCastLock) {
+            if (isRead(leaf) || ridesOnRemoval || ridesOnCopy || spentWithCast || flashSpentWithCast || forageCastSpentWithCast || colourOnly || ridesOnGrant || ridesOnSelfGrant || ridesOnAnimation || ridesOnCounter || ridesOnDamage || ridesOnDividedDamage || ridesOnCastLock || ridesOnGraveyardAccess) {
                 sink += Finding(
                     Check.TIMING, read = true, reason = "knows when to spend this until-end-of-turn effect",
                     effectType = label, step = step(leaves, leaf)?.index?.plus(1), stepText = stepText(leaf),

@@ -2,6 +2,7 @@ package com.wingedsheep.engine.handlers
 
 import com.wingedsheep.engine.mechanics.mana.IntrinsicManaAbilities
 import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
+import com.wingedsheep.engine.handlers.predicates.isAttachedEquipment
 import com.wingedsheep.engine.handlers.predicates.matchesFilterTree
 import com.wingedsheep.engine.event.entityId
 import com.wingedsheep.engine.mechanics.ManaValues
@@ -973,7 +974,7 @@ class PredicateEvaluator(
         fun colors(): Set<String> {
             val colors = projectedValues?.colors ?: projected.offBattlefieldColors(entityId)
                 ?: card.colors.map { it.name }.toSet()
-            return if (context?.damageColorSource == entityId) projected.damageColors(colors) else colors
+            return if (context?.damageSourceId == entityId) projected.damageColors(colors) else colors
         }
         // A graveyard card under "Cards in graveyards lose all abilities" (Yixlid Jailer) has none.
         fun lostInGraveyard() = projectedValues == null && projected.hasLostAbilitiesInGraveyard(entityId)
@@ -1229,10 +1230,16 @@ class PredicateEvaluator(
             // enchant restriction off its definition and evaluates it against the referenced
             // permanent — the same reading the enchant SBA uses. Fails closed with no registry.
             is CardPredicate.CouldAttachTo -> {
-                val hostId = resolveEntity(state, predicate.reference, context, projected) ?: return false
+                val ref = resolveEntity(state, predicate.reference, context, projected) ?: return false
                 val registry = cardRegistry ?: return false
+                if (predicate.candidateIsHost && projectedValues == null) return false
+                val attachmentId = if (predicate.candidateIsHost) ref else entityId
+                val hostId = if (predicate.candidateIsHost) entityId else ref
+                val attachment = if (predicate.candidateIsHost) {
+                    state.getEntity(ref)?.get<CardComponent>() ?: return false
+                } else card
                 com.wingedsheep.engine.handlers.effects.permanent.attachments.AttachmentMover.couldAttachCard(
-                    state, this, registry, entityId, card, hostId,
+                    state, this, registry, attachmentId, attachment, hostId,
                     controllerId = context?.controllerId ?: return false
                 )
             }
@@ -1905,9 +1912,7 @@ class PredicateEvaluator(
     ): Boolean {
         val container = state.getEntity(entityId) ?: return false
 
-        // OwnedByYou/OwnedByOpponent check the card's owner, not controller.
-        // These predicates are used for cards in graveyards/exile which don't have ControllerComponent —
-        // so handle them before the controller lookup below.
+        // Ownership predicates still apply to cards without a controller.
         return when (predicate) {
             is ControllerPredicate.And -> predicate.predicates.all {
                 matchesControllerPredicate(state, projected, entityId, it, context)
@@ -1956,6 +1961,15 @@ class PredicateEvaluator(
             ControllerPredicate.ControlledByTargetPlayer,
             ControllerPredicate.ControlledByTriggeringPlayer,
             is ControllerPredicate.ControlledByReferencedPlayer -> {
+                if (state.logicalZone(entityId)?.zoneType == Zone.EXILE) {
+                    // A card dealing damage from exile has no controller (CR 108.4). A departed
+                    // damage source instead uses matchesSnapshot. A resolving effect can still
+                    // ask who controlled a permanent it just exiled (CR 608.2h).
+                    if (context.damageSourceId == entityId) return false
+                    val lastController = container.get<LastKnownPermanentComponent>()?.snapshot?.controllerId
+                        ?: return false
+                    return playerMatchesControlLeaf(state, projected, lastController, predicate, context)
+                }
                 // Use projected controller if available; otherwise fall back to the base
                 // ControllerComponent, for stack objects (spells and abilities) the controllerId
                 // stored on their stack components, and for a departed permanent its last-known one.
@@ -3172,13 +3186,8 @@ class PredicateEvaluator(
         state: GameState,
         container: ComponentContainer,
     ): Boolean {
-        val attachments = container.get<AttachmentsComponent>()
-        if (attachments == null || attachments.attachedIds.isEmpty()) return false
-        return attachments.attachedIds.any { attachId ->
-            val attachContainer = state.getEntity(attachId)
-            val card = attachContainer?.get<CardComponent>()
-            card?.typeLine?.isEquipment == true
-        }
+        val attachments = container.get<AttachmentsComponent>() ?: return false
+        return attachments.attachedIds.any { isAttachedEquipment(state, it) }
     }
 
     private fun matchesIsEnchanted(
@@ -3722,8 +3731,8 @@ data class PredicateContext(
      * relative to what's being damaged (Well-Laid Plans).
      */
     val recipientId: EntityId? = null,
-    /** The source whose colors are being queried by a damage replacement (Ghostly Flame). */
-    val damageColorSource: EntityId? = null,
+    /** Source whose colors and control are being tested by a damage replacement. */
+    val damageSourceId: EntityId? = null,
     /**
      * Last-known information for [sourceId] when the source has left the battlefield, threaded into
      * the [EffectContext] that [PredicateEvaluator.evaluateDynamicCap] reconstructs so a

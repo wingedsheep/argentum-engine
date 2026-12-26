@@ -229,7 +229,7 @@ object LandManaColorInspector {
         cardRegistry.getCard(card.cardDefinitionId)?.script?.activatedAbilities
             ?.filterTo(abilities) { IntrinsicManaAbilities.printedManaAbility(it, projected, entityId) }
 
-        // Granted mana abilities (e.g., from auras / continuous effects)
+        abilities.addAll(projected.selfGrantedManaAbilities(entityId))
         state.grantedActivatedAbilities
             .filter {
                 it.entityId == entityId && it.ability.isManaAbility && !GrantDurationGate.activatedGrantLost(projected, it)

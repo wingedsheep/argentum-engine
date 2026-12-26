@@ -163,8 +163,12 @@ class TriggerFormsTest : RulesTest({
         fires("the first time each turn you gain life", Triggers.you.gainsLife(firstTimeEachTurn = true)) {
             repeat(2) { you.does(gainLife()) }
         }
-        fires("the first time each turn you lose life", Triggers.you.losesLife(firstTimeEachTurn = true)) {
-            repeat(2) { you.does(Effects.LoseLife(1, EffectTarget.Controller)) }
+        fact("losing zero life leaves the first loss of the turn available") {
+            you.controls(enchantment { countsEach(Triggers.you.losesLife(firstTimeEachTurn = true)) })
+            for ((loss, triggers) in listOf(0 to 0, 1 to 1, 1 to 1)) {
+                you.does(Effects.LoseLife(loss, EffectTarget.Controller))
+                you.counters(CounterType.ENERGY) shouldBe triggers
+            }
         }
         for ((words, trigger) in mapOf("gain" to Triggers.you.gainsLife(), "lose" to Triggers.you.losesLife())) {
             rule("119.5", "you $words life by having your life total set") {
@@ -299,6 +303,17 @@ class TriggerFormsTest : RulesTest({
         fires("you search your library", Triggers.you.searchesLibrary()) {
             you.does(Patterns.Library.searchLibrary(creatures, count = 1))
             if (decision != null) choose()
+        }
+        for (own in listOf(true, false)) {
+            val whose = if (own) "your own" else "an opponent's"
+            fires("you search $whose library and find nothing", Triggers.you.searchesLibrary(), times = if (own) 1 else 0) {
+                you.does(Effects.Pipeline {
+                    val library = gather(CardSource.FromZone(Zone.LIBRARY, if (own) Player.You else Player.EachOpponent), search = true)
+                    chooseUpTo(1, library)
+                    run(Effects.EmitLibrarySearched())
+                })
+                if (decision != null) choose()
+            }
         }
         fires("a spell you cast is countered by an opponent", Triggers.you.hasSpellCountered()) {
             opponent.casts(counterSpell, you.casts(spell(gainLife())))

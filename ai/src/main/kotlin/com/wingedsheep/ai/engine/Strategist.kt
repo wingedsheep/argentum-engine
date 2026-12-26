@@ -54,9 +54,11 @@ import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.core.doesntUntapDuringUntapStep
 import com.wingedsheep.ai.engine.knowledge.SelfTapGrowthWindow
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.costs.GraveyardTotalExileResolver
 import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.legalactions.MeaningfulActionFilter
+import com.wingedsheep.engine.mechanics.GraveyardPlay
 import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
@@ -82,10 +84,13 @@ import com.wingedsheep.sdk.scripting.AlternativePaymentChoice
 import com.wingedsheep.sdk.scripting.ConvokePayment
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.EventPattern
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.TimingRule
 import com.wingedsheep.sdk.scripting.effects.CantBeRegeneratedEffect
 import com.wingedsheep.sdk.scripting.effects.DrawCardsEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.effects.GrantNextSpellRiderEffect
+import com.wingedsheep.sdk.scripting.effects.ManaSpellRider
 import com.wingedsheep.sdk.scripting.effects.RemoveAllAbilitiesEffect
 import com.wingedsheep.sdk.scripting.effects.ScryEffect
 import com.wingedsheep.sdk.scripting.effects.SurveilEffect
@@ -657,7 +662,11 @@ class Strategist(
                     val siblingScore = owns[sibling]!!
                     val pairGain = rooted.evaluate(followUp.leaf, followUp.leaf.projectedState, playerId) -
                         rooted.evaluate(leafStates[sibling], leafStates[sibling].projectedState, playerId)
-                    siblingScore.copy(score = siblingScore.score + pairGain)
+                    // A shield for the next spell adds nothing the board shows, but behind the
+                    // spell it is wasted, so the pair is never worth less than the spell alone.
+                    siblingScore.copy(
+                        score = siblingScore.score + if (followUp.shields) maxOf(pairGain, SHIELD_FIRST_EDGE) else pairGain,
+                    )
                 } else {
                     val score = adjustScore(leafStates[i], followUp.action, playerId, followUpScores[f], passScore, followUp.leaf)
                     // Paying to ignore an effect the play never meets buys nothing: the pair must
@@ -1620,12 +1629,14 @@ class Strategist(
          * the static evaluator can't price against the resolved one.
          */
         val mustBeat: List<Int>? = null,
+        /** Whether this line's first action keeps the follow-up from being countered ([enablerFollowUps]). */
+        val shields: Boolean = false,
     )
 
     /**
      * The affordable offers to pay a static ability's opt-out cost (CR 116.2d — Leonin Arbiter's
-     * {2}). Never "meaningful" on their own, so [candidatesFrom] drops them; they are candidates
-     * only so [optOutFollowUps] can price the play the payment lets through.
+     * {2}). [candidatesFrom] already keeps Aura payments that can free a blocker. Include the
+     * mana-only offers too so [optOutFollowUps] can price the play the payment lets through.
      */
     private fun optOutOffers(legalActions: List<LegalAction>): List<LegalAction> =
         legalActions.filter { it.action is IgnoreStaticEffect && it.affordable }
@@ -1884,6 +1895,11 @@ class Strategist(
      * Tetzimoc, Primal Death's "{B}, reveal this card: put a prey counter on target creature" is
      * worth the creature its entry then destroys — a pair the one-ply search scored as {B} spent on
      * a counter, so it cast Tetzimoc bare.
+     *
+     * A spell that shields the next one ("the next creature spell you cast this turn can't be
+     * countered. Draw a card", Insist) is followed by the spells it shields at any price: cast
+     * after them it shields nothing. While an opponent has mana to answer with, the pair never scores
+     * below the shielded spell alone.
      */
     private fun enablerFollowUps(
         root: GameState,
@@ -1896,6 +1912,10 @@ class Strategist(
         if (!root.isActiveTurnFor(playerId) || root.stack.isNotEmpty()) return emptyList()
         if (root.step != Step.PRECOMBAT_MAIN && root.step != Step.POSTCOMBAT_MAIN) return emptyList()
         val hand = root.getZone(ZoneKey(playerId, Zone.HAND)).toSet()
+        val predicates = PredicateEvaluator(simulator.cardRegistry)
+        val asController = PredicateContext(controllerId = playerId)
+        // Without mana, no opponent answers anything and the order makes no difference.
+        val answerable by lazy { root.getOpponents(playerId).any { (intents.availableMana(root, it) ?: 0) > 0 } }
         val rootPrice = HashMap<EntityId, Int>()
         for (action in legalActions) {
             if (!action.affordable) continue
@@ -1921,6 +1941,7 @@ class Strategist(
             if (after.pendingDecision != null || after.stack.isNotEmpty() ||
                 after.step != root.step || after.priorityPlayerId != playerId
             ) continue
+            val protects = (leaves[i].action as? CastSpell)?.let { uncounterableNext(root, it) }.orEmpty()
             val discounted = candidatesFrom(simulator.getLegalActions(after, playerId)).filter { action ->
                 val cast = action.action as? CastSpell ?: return@filter false
                 if (cast.cardId !in hand) return@filter false
@@ -1930,6 +1951,7 @@ class Strategist(
                     return@filter false
                 }
                 if (cast.cardId == setsUp) return@filter true
+                if (protects.any { predicates.matches(root, root.projectedState, cast.cardId, it, asController) }) return@filter true
                 val price = priceOf(action) ?: return@filter false
                 val before = rootPrice[cast.cardId]
                 before == null || price < before
@@ -1942,10 +1964,27 @@ class Strategist(
                 if (simulation is SimulationResult.Illegal || simulation is SimulationResult.StoppedAtLimit) continue
                 val cardId = (action.action as CastSpell).cardId
                 val sibling = leaves.indices.firstOrNull { j -> (leaves[j].action as? CastSpell)?.cardId == cardId }
-                followUps += LandFollowUp(i, action.copy(action = materialized), simulation.state, sibling)
+                // Only for the same cast: one that has to shrink to leave the shield's mana isn't it.
+                val shields = sibling != null && !action.hasXCost &&
+                    priceOf(leaves[sibling]) == priceOf(action) &&
+                    protects.any { predicates.matches(root, root.projectedState, cardId, it, asController) } &&
+                    answerable
+                followUps += LandFollowUp(
+                    i, action.copy(action = materialized), simulation.state, sibling,
+                    note = "first: shields".takeIf { shields },
+                    shields = shields,
+                )
             }
         }
         return followUps
+    }
+
+    /** The spells [cast] makes uncounterable when one of them is cast next — Insist, Overmaster. */
+    private fun uncounterableNext(state: GameState, cast: CastSpell): List<GameObjectFilter> {
+        val name = state.getEntity(cast.cardId)?.get<CardComponent>()?.name ?: return emptyList()
+        val effect = intents.definition(name)?.script?.spellEffect ?: return emptyList()
+        return EffectWalker.leaves(effect).filterIsInstance<GrantNextSpellRiderEffect>()
+            .filter { it.rider is ManaSpellRider.MakesSpellUncounterable }.map { it.spellFilter }
     }
 
     /**
@@ -2153,9 +2192,8 @@ class Strategist(
      *
      * Any window, not only our main phase — an instant granted at the opponent's end step is cast
      * there. Only a leaf where we hold priority again with nothing pending, in the step the line
-     * started in, and only cards in our graveyard the line granted a graveyard-cast keyword
-     * (flashback, harmonize, escape — `GameState.grantedKeywordAbilities`): a leaf with no new grant
-     * costs one list comparison, never an enumeration. Stops when the budget does.
+     * started in. A grant can add a keyword to a card in our graveyard or open other players'
+     * graveyards to our existing permissions. A leaf without a new grant needs no enumeration.
      */
     private fun grantedCastFollowUps(
         root: GameState,
@@ -2177,7 +2215,8 @@ class Strategist(
                 if (budget.expired()) return followUps
                 val (materialized, simulation) = materialize(after, cast, playerId, budget, here)
                 if (simulation is SimulationResult.Illegal || simulation is SimulationResult.StoppedAtLimit) continue
-                followUps += LandFollowUp(i, cast.copy(action = materialized), simulation.state, note = "then casts")
+                val note = if (materialized is PlayLand) "then plays" else "then casts"
+                followUps += LandFollowUp(i, cast.copy(action = materialized), simulation.state, note = note)
             }
         }
         return followUps
@@ -2192,8 +2231,8 @@ class Strategist(
         } ?: Double.NEGATIVE_INFINITY
 
     /**
-     * The affordable casts, from [leaf], of cards in [playerId]'s graveyard that the line from [root]
-     * granted a graveyard-cast keyword. Empty — without enumerating — when the line granted none, or
+     * The affordable graveyard plays a new grant makes legal. Empty without enumerating when
+     * there is no new grant, or
      * when [leaf] is not a position where we hold priority again, in the step the line started in,
      * with nothing pending.
      */
@@ -2201,17 +2240,28 @@ class Strategist(
         if (leaf.gameOver || leaf.pendingDecision != null || leaf.step != root.step ||
             leaf.priorityPlayerId != playerId
         ) return emptyList()
+        val opensOthers = leaf.grantedStaticAbilities !== root.grantedStaticAbilities &&
+            GraveyardPlay.includesOthers(leaf, playerId) && !GraveyardPlay.includesOthers(root, playerId)
         val grants = leaf.grantedKeywordAbilities
-        if (grants.isEmpty() || grants === root.grantedKeywordAbilities) return emptyList()
-        val before = root.grantedKeywordAbilities.toHashSet()
-        val graveyard = leaf.getZone(ZoneKey(playerId, Zone.GRAVEYARD))
-        val granted = grants.mapNotNullTo(HashSet()) { grant ->
-            grant.entityId.takeIf { grant !in before && it in graveyard }
+        val newKeywords = grants.isNotEmpty() && grants !== root.grantedKeywordAbilities
+        if (!opensOthers && !newKeywords) return emptyList()
+        val granted = HashSet<EntityId>()
+        if (newKeywords) {
+            val before = root.grantedKeywordAbilities.toHashSet()
+            val graveyard = leaf.getGraveyard(playerId)
+            for (grant in grants) if (grant !in before && grant.entityId in graveyard) granted.add(grant.entityId)
+        }
+        if (opensOthers) {
+            for (owner in leaf.turnOrder) if (owner != playerId) granted.addAll(leaf.getGraveyard(owner))
         }
         if (granted.isEmpty()) return emptyList()
+        // A permission that already reached another graveyard bought that play without this grant.
+        val existing = if (opensOthers) candidatesFrom(simulator.getLegalActions(root, playerId)).map { it.action } else emptyList()
         return candidatesFrom(simulator.getLegalActions(leaf, playerId)).filter { cast ->
-            val action = cast.action as? CastSpell ?: return@filter false
-            action.cardId in granted && !cast.hasUnfillableTargetRequirement &&
+            val action = cast.action
+            if (action in existing) return@filter false
+            if (action is PlayLand) return@filter action.cardId in granted
+            action is CastSpell && action.cardId in granted && !cast.hasUnfillableTargetRequirement &&
                 !(targetPolarityFromEffect && TargetSelection.aimsOnlyAtTheWrongSide(leaf, cast, playerId, intents))
         }
     }
@@ -2794,6 +2844,9 @@ class Strategist(
      * projected controller/type/counter legality.
      */
     private fun withAutomaticPayments(state: GameState, action: LegalAction): GameAction {
+        if (action.action is IgnoreStaticEffect) {
+            return SelectionCostPayment.withPlainCosts(state, action, action.action, intents)
+        }
         // Crew N / Saddle N: the enumerator offers the activation with no creatures named, and the
         // handler refuses an empty crew, so these were "illegal once materialized" and silently
         // dropped — the AI never crewed a Vehicle or saddled a Mount (2026-10-31 review, game
@@ -2819,7 +2872,6 @@ class Strategist(
             is CastSpell -> gameAction.playerId
             is ActivateAbility -> gameAction.playerId
             is CycleCard -> gameAction.playerId
-            is IgnoreStaticEffect -> gameAction.playerId
             else -> null
         }
         val cheapestFirst = SelectionCostPayment.CandidateOrder(
@@ -2874,7 +2926,6 @@ class Strategist(
             is CastSpell -> gameAction.copy(additionalCostPayment = payment)
             is ActivateAbility -> gameAction.copy(costPayment = payment)
             is CycleCard -> gameAction.copy(costPayment = payment)
-            is IgnoreStaticEffect -> gameAction.copy(sacrificeId = payment.sacrificedPermanents.firstOrNull())
             else -> gameAction
         }
     }
@@ -3522,6 +3573,9 @@ class Strategist(
          * magnitude above this and floating-point summation-order noise orders of magnitude below.
          */
         const val SCORE_EPSILON = 1e-9
+
+        /** What putting a "can't be countered" shield before the spell it covers is worth: enough to settle the order. */
+        const val SHIELD_FIRST_EDGE = 0.01
 
         /** How far below passing an opponent's handle sits until the play it lets through lifts it ([handleFollowUps]). */
         const val HANDLE_FLOOR = 0.01

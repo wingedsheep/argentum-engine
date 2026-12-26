@@ -58,9 +58,10 @@ class BrokenAmbitionsScenarioTest : FunSpec({
                 val libraryBefore = d.state.getZone(ZoneKey(d.player1, Zone.LIBRARY)).size
                 val otherLibraryBefore = d.state.getZone(ZoneKey(d.player2, Zone.LIBRARY)).size
                 d.bothPass().error shouldBe null
-                if (mode == "pay" || mode == "decline") {
+                // X = 0 is a {0} cost, which player1 still has to agree to pay (CR 118.5).
+                if (mode == "pay" || mode == "decline" || mode == "zero") {
                     d.pendingDecision.shouldBeInstanceOf<YesNoDecision>().playerId shouldBe d.player1
-                    d.submitYesNo(d.player1, mode == "pay").error shouldBe null
+                    d.submitYesNo(d.player1, mode != "decline").error shouldBe null
                 }
                 repeat(2) {
                     val choice = d.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()

@@ -30,7 +30,7 @@ object BeamMeUp {
         state: GameState, cardId: EntityId, playerId: EntityId, registry: CardRegistry, predicates: PredicateEvaluator,
         castAs: CardDefinition? = null,
     ): List<Offer> {
-        if (cardId !in state.getGraveyard(playerId)) return emptyList()
+        if (!GraveyardPlay.contains(state, playerId, cardId)) return emptyList()
         val card = state.getEntity(cardId)?.get<CardComponent>() ?: return emptyList()
         // "Only instant and sorcery spells can be cast this way" (Scotty's reminder text).
         val spellTypes = castAs?.typeLine ?: card.typeLine

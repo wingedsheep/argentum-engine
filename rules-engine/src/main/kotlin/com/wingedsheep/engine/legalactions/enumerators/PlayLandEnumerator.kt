@@ -1,15 +1,14 @@
 package com.wingedsheep.engine.legalactions.enumerators
 
+import com.wingedsheep.engine.mechanics.GraveyardPlay
 import com.wingedsheep.engine.core.PlayLand
 import com.wingedsheep.engine.legalactions.ActionEnumerator
 import com.wingedsheep.engine.legalactions.EnumerationContext
 import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.mechanics.ModalDfcCasts
-import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.controlledActiveStaticAbilities
 import com.wingedsheep.sdk.scripting.MayCastFromGraveyard
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 
 class PlayLandEnumerator : ActionEnumerator {
@@ -36,7 +35,9 @@ class PlayLandEnumerator : ActionEnumerator {
         }
 
         // A cross-graveyard grant can coexist with permission to play lands from your own.
-        if (state.controlledActiveStaticAbilities(playerId, context.cardRegistry, context.conditionEvaluator) {
+        // When other graveyards already count as ours the ordinary loops below cover them.
+        if (!GraveyardPlay.includesOthers(state, playerId) &&
+            state.controlledActiveStaticAbilities(playerId, context.cardRegistry, context.conditionEvaluator) {
                 it is MayCastFromGraveyard && it.playsLands && it.fromAnyGraveyard
             }.any()
         ) {
@@ -56,7 +57,7 @@ class PlayLandEnumerator : ActionEnumerator {
 
         // Lands from graveyard (Muldrotha, Crucible of Worlds)
         if (context.castPermissionUtils.hasGraveyardPlayPermissionForType(state, playerId, "LAND")) {
-            val graveyardCards = state.getZone(ZoneKey(playerId, Zone.GRAVEYARD))
+            val graveyardCards = context.graveyardForPlay
             for (cardId in graveyardCards) {
                 val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: continue
                 result.addAll(landPlays(context, cardId, cardComponent, sourceZone = "GRAVEYARD"))
@@ -69,7 +70,7 @@ class PlayLandEnumerator : ActionEnumerator {
             val zones = com.wingedsheep.engine.handlers.actions.spell.CastZoneResolver(
                 context.cardRegistry, context.conditionEvaluator, context.legality
             )
-            for (cardId in state.getZone(ZoneKey(playerId, Zone.GRAVEYARD))) {
+            for (cardId in context.graveyardForPlay) {
                 val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: continue
                 if (!cardComponent.typeLine.isLand) continue
                 if (zones.graveyardLandPlayGrant(state, playerId, cardId) == null) continue
@@ -85,7 +86,7 @@ class PlayLandEnumerator : ActionEnumerator {
             ?.get<com.wingedsheep.engine.state.components.player.CardsDiscardedThisTurnComponent>()
             ?.cardIds ?: emptyList()
         if (discardedThisTurn.isNotEmpty()) {
-            val graveyardCards = state.getZone(ZoneKey(playerId, Zone.GRAVEYARD))
+            val graveyardCards = context.graveyardForPlay
             for (cardId in graveyardCards) {
                 if (cardId !in discardedThisTurn) continue
                 val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: continue

@@ -304,11 +304,11 @@ internal fun AbilityCost.xFixedByTargets(action: ActivateAbility, requirements: 
  * to detect that an activation needs to pause for a sacrifice-target selection when the player
  * controls more matching permanents than the cost requires (Sage of Lat-Nam, Atog, …).
  */
-/** The put-from-hand-on-library atom in this cost (Leashling), top-level or in a Composite. */
-internal fun AbilityCost.extractPutOnLibraryCost(): CostAtom.PutFromHandOnTopOfLibrary? = when (this) {
-    is AbilityCost.Atom -> atom as? CostAtom.PutFromHandOnTopOfLibrary
+/** The put-on-library atom in this cost, top-level or in a Composite. */
+internal fun AbilityCost.extractPutOnLibraryCost(): CostAtom.PutOnLibrary? = when (this) {
+    is AbilityCost.Atom -> atom as? CostAtom.PutOnLibrary
     is AbilityCost.Composite -> costs.firstNotNullOfOrNull {
-        (it as? AbilityCost.Atom)?.atom as? CostAtom.PutFromHandOnTopOfLibrary
+        (it as? AbilityCost.Atom)?.atom as? CostAtom.PutOnLibrary
     }
     else -> null
 }

@@ -166,6 +166,8 @@ object MeaningfulActionFilter {
         // Paying to stop a waiting delayed trigger (CR 116.2c, Quenchable Fire's {U}) is a special
         // action taken any time you have priority, and its window closes when the trigger fires.
         "StopDelayedTrigger",
+        // An Aura may be keeping a needed blocker or an activated ability unavailable.
+        "IgnoreStaticEffect",
         // A land is offered outside a main phase with an empty stack only while it may be played as
         // though it had flash (Scout's Warning over Dryad Arbor), so it is a response there.
         "PlayLand",
@@ -222,10 +224,9 @@ object MeaningfulActionFilter {
         // greyed out outside its window, and that is no reason to stop.
         if (action.actionType == "PlayLand") return action.isAffordableAction
 
-        // Paying to ignore a static effect (CR 116.2d, Leonin Arbiter's {2}) only prepares another
-        // play — the search it lets through is its own action — so on its own it is never a reason
-        // to stop. The AI weighs it as the first half of that play (`Strategist.optOutFollowUps`).
-        if (action.actionType == "IgnoreStaticEffect") return false
+        // Mana-only opt-outs prepare another play, such as a search. A card payment on an Aura
+        // may be the only way to open an activation or free a blocker before the next step.
+        if (action.actionType == "IgnoreStaticEffect" && action.additionalCostType == null) return false
 
         // A targeted spell that cannot be legally targeted is invisible — casting it isn't
         // possible. Both shapes count: the single-requirement one whose `validTargets` is empty,

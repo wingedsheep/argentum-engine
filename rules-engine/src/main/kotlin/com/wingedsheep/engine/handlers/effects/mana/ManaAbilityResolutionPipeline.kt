@@ -10,7 +10,7 @@ import com.wingedsheep.engine.event.SourceTriggerDoublers
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
-import com.wingedsheep.engine.handlers.PredicateContext
+import com.wingedsheep.engine.mechanics.mana.matchesTap
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.EffectExecutorRegistry
 import com.wingedsheep.engine.registry.CardRegistry
@@ -114,11 +114,9 @@ class ManaAbilityResolutionPipeline(
      * (Forbidden Orchard), and finally the any-color tap bonuses (Fertile Ground), which may pause
      * for a color decision.
      *
-     * [manaEvent] describes what the ability itself produced; it gates the `whenProducing` clause
-     * and supplies the color a mirror bonus copies. [producedColors] is every color the whole ability
-     * added — a land adding {G}{U} through two effects reports both, which [manaEvent] (its first
-     * mana-producing part) cannot — and is what the [PermanentTappedForManaEvent] carries (C.A.M.P.). [carriedEvents] is the event list to append to
-     * — the caller has already put [manaEvent] (or its dampened replacement) into it.
+     * [producedColors] and [producedColorless] describe the whole ability, before any tap bonuses.
+     * [manaEvent] alone can report just the first part of a composite like "{T}: Add {G}{U}".
+     * [carriedEvents] already includes [manaEvent] or its dampened replacement.
      */
     fun finishTapBonuses(
         state: GameState,
@@ -128,10 +126,11 @@ class ManaAbilityResolutionPipeline(
         manaEvent: ManaAddedEvent?,
         carriedEvents: List<GameEvent>,
         producedColors: Set<Color> = manaEvent.producedColors(),
+        producedColorless: Boolean = (manaEvent?.colorless ?: 0) > 0,
     ): ExecutionResult {
         val onTap = resolveAdditionalManaOnTap(state, sourceId, tapperId, carriedEvents)
         val onSourceTap = resolveAdditionalManaOnSourceTap(
-            onTap.state, sourceId, tapperId, manaEvent, producedColors, onTap.events
+            onTap.state, sourceId, tapperId, producedColors, producedColorless, onTap.events
         )
         var allManaEvents = onSourceTap.events
 
@@ -248,25 +247,13 @@ class ManaAbilityResolutionPipeline(
         state: GameState,
         sourceId: EntityId,
         tappingPlayerId: EntityId,
-        manaEvent: ManaAddedEvent?,
         producedColors: Set<Color>,
+        producedColorless: Boolean,
         existingEvents: List<GameEvent>
     ): AdditionalManaResult {
         state.getEntity(sourceId) ?: return AdditionalManaResult(state, existingEvents)
 
-        // The mirror-color form (color = null) needs the actual produced color from manaEvent.
-        // The fixed-color form does not.
-        val producedColor: Color? = manaEvent?.let {
-            when {
-                it.white > 0 -> Color.WHITE
-                it.blue > 0 -> Color.BLUE
-                it.black > 0 -> Color.BLACK
-                it.red > 0 -> Color.RED
-                it.green > 0 -> Color.GREEN
-                else -> null
-            }
-        }
-        val producedColorless = manaEvent != null && producedColor == null && manaEvent.colorless > 0
+        val producedColor = producedColors.firstOrNull()
         val choices = mutableListOf<com.wingedsheep.engine.core.AnyColorTapBonus>()
 
         var currentState = state
@@ -305,12 +292,8 @@ class ManaAbilityResolutionPipeline(
                     ?: entityId.takeIf { currentState.turnOrder.contains(it) }
                     ?: continue
 
-                // Filter is evaluated from the static-ability controller's perspective so
-                // `youControl` on the source filter means "controlled by you, the static
-                // controller" — see AdditionalManaOnSourceTap kdoc.
-                val filterContext = PredicateContext(controllerId = staticController, sourceId = entityId)
-                if (!predicateEvaluator.matches(
-                        currentState, currentState.projectedState, sourceId, onSourceTap.sourceFilter, filterContext
+                if (!onSourceTap.matchesTap(
+                        currentState, sourceId, tappingPlayerId, entityId, staticController, predicateEvaluator
                     )) continue
 
                 // The land may be gone: a mana ability can sacrifice its own source.
@@ -339,9 +322,13 @@ class ManaAbilityResolutionPipeline(
                     continue
                 }
 
-                // Resolve the bonus color: explicit color wins; null means mirror the produced color.
-                val bonusColor: Color? = onSourceTap.color ?: chosenColor ?: producedColor
-                val bonusColorless = onSourceTap.color == null && bonusColor == null && producedColorless
+                // A fixed or gated bonus has no choice. A mirror chooses separately for each firing.
+                val colorlessOnly = onSourceTap.whenProducing == TappedForManaType.COLORLESS
+                val bonusColor = onSourceTap.color ?: chosenColor ?: if (colorlessOnly) null else producedColor
+                val bonusColorless = bonusColor == null && producedColorless
+                val copyColorless = producedColorless && onSourceTap.whenProducing == TappedForManaType.ANY
+                val mirrorChoice = onSourceTap.color == null && chosenColor == null && !colorlessOnly &&
+                    (producedColors.size > 1 || (copyColorless && producedColor != null))
                 if (bonusColor == null && !bonusColorless) continue
 
                 // Triggered mana abilities bypass the stack but are still triggered
@@ -359,24 +346,31 @@ class ManaAbilityResolutionPipeline(
                         )
                         return@repeat
                     }
-                    currentState = currentState.updateEntity(recipientId) { c ->
-                        val pool = c.get<ManaPoolComponent>() ?: ManaPoolComponent()
-                        val newPool = if (bonusColor != null) pool.add(bonusColor, bonusAmount)
-                                      else pool.addColorless(bonusAmount)
-                        c.with(if (snowSource) newPool.markSnow(bonusColor, bonusAmount) else newPool)
-                    }
+                    if (mirrorChoice) {
+                        choices += com.wingedsheep.engine.core.AnyColorTapBonus(
+                            entityId, recipientId, bonusAmount,
+                            producedTypes = if (copyColorless) producedColors.toList() + listOf(null) else producedColors.toList()
+                        )
+                    } else {
+                        currentState = currentState.updateEntity(recipientId) { c ->
+                            val pool = c.get<ManaPoolComponent>() ?: ManaPoolComponent()
+                            val newPool = if (bonusColor != null) pool.add(bonusColor, bonusAmount)
+                                          else pool.addColorless(bonusAmount)
+                            c.with(if (snowSource) newPool.markSnow(bonusColor, bonusAmount) else newPool)
+                        }
 
-                    events.add(ManaAddedEvent(
-                        playerId = recipientId,
-                        sourceId = entityId,
-                        sourceName = card?.name ?: "",
-                        white = if (bonusColor == Color.WHITE) bonusAmount else 0,
-                        blue = if (bonusColor == Color.BLUE) bonusAmount else 0,
-                        black = if (bonusColor == Color.BLACK) bonusAmount else 0,
-                        red = if (bonusColor == Color.RED) bonusAmount else 0,
-                        green = if (bonusColor == Color.GREEN) bonusAmount else 0,
-                        colorless = if (bonusColorless) bonusAmount else 0
-                    ))
+                        events.add(ManaAddedEvent(
+                            playerId = recipientId,
+                            sourceId = entityId,
+                            sourceName = card?.name ?: "",
+                            white = if (bonusColor == Color.WHITE) bonusAmount else 0,
+                            blue = if (bonusColor == Color.BLUE) bonusAmount else 0,
+                            black = if (bonusColor == Color.BLACK) bonusAmount else 0,
+                            red = if (bonusColor == Color.RED) bonusAmount else 0,
+                            green = if (bonusColor == Color.GREEN) bonusAmount else 0,
+                            colorless = if (bonusColorless) bonusAmount else 0
+                        ))
+                    }
 
                     // Inline non-mana rider (Overabundance: "deals 1 damage to the player").
                     // Resolved with controllerId = the tapping player, sourceId = this static's
@@ -460,11 +454,15 @@ private fun ManaAddedEvent?.producedColors(): Set<Color> {
     }
 }
 
-/**
- * The colors [playerId]'s pool gained between [before] and [after] — every color a mana ability's
- * resolution added, however many effects it took (restricted mana included). Empty when only
- * colorless was added.
- */
+/** Whether the activation added any colorless mana, including restricted units. */
+internal fun manaColorlessAdded(before: GameState, after: GameState, playerId: EntityId): Boolean {
+    fun total(state: GameState): Int {
+        val pool = state.getEntity(playerId)?.get<ManaPoolComponent>() ?: return 0
+        return pool.colorless + pool.restrictedMana.count { it.color == null }
+    }
+    return total(after) > total(before)
+}
+
 /**
  * How much mana [playerId]'s pool gained between [before] and [after] — "the amount of mana this
  * creature produced" for [com.wingedsheep.engine.core.ManaAbilityResolvedEvent]. Read before
@@ -476,6 +474,7 @@ fun manaAmountAdded(before: GameState, after: GameState, playerId: EntityId): In
     return (new.total - old.total).coerceAtLeast(0)
 }
 
+/** Every color the whole ability produced, including restricted units. */
 fun manaColorsAdded(before: GameState, after: GameState, playerId: EntityId): Set<Color> {
     val old = before.getEntity(playerId)?.get<ManaPoolComponent>() ?: ManaPoolComponent()
     val new = after.getEntity(playerId)?.get<ManaPoolComponent>() ?: ManaPoolComponent()

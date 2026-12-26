@@ -60,11 +60,9 @@ data class ChooseManaColorContinuation(
 ) : AnswerContinuation
 
 /**
- * One pending "additional one mana of any color" bonus from a [com.wingedsheep.sdk.scripting.AdditionalManaOnTap]
- * aura with `anyColor = true` (Fertile Ground, Market Festival). [amount] is the units of the bonus
- * still to be colored (evaluated from the aura's dynamic amount at tap time; each unit is chosen
- * independently, so a two-mana bonus resumes with `amount = 1` after its first pick), [controllerId] is the land controller who
- * gets the mana and chooses the color, and [auraId] is the aura source (for events/messages).
+ * One pending tap bonus, including a choice among the types a source produced.
+ * [amount] counts units still to be chosen. [controllerId] receives the mana and chooses
+ * each unit independently. [auraId] identifies the bonus source for events and messages.
  */
 @Serializable
 data class AnyColorTapBonus(
@@ -75,7 +73,9 @@ data class AnyColorTapBonus(
     val total: Int = amount,
     /** With a fixed color the controller chooses whether to add the mana instead of its color. */
     val fixedColor: com.wingedsheep.sdk.core.Color? = null,
-    val restriction: com.wingedsheep.sdk.scripting.effects.ManaRestriction? = null
+    val restriction: com.wingedsheep.sdk.scripting.effects.ManaRestriction? = null,
+    /** A mirror can copy only a type this activation produced. Null represents colorless. */
+    val producedTypes: List<com.wingedsheep.sdk.core.Color?> = emptyList()
 )
 
 /**

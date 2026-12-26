@@ -302,6 +302,8 @@ class ScopedManaActivationPlanner(private val services: EngineServices, private 
         if (question.playerId != player) return null
         return when (suspension.answer) {
             is ChooseManaColorContinuation, is AddManaPipsContinuation, is ChooseAnyColorTapBonusContinuation -> {
+                if (question is ChooseOptionDecision && suspension.answer is ChooseAnyColorTapBonusContinuation)
+                    return question.options.indices.asSequence().map { OptionChosenResponse(question.id, it) }
                 val colors = question as? ChooseColorDecision ?: return null
                 if (colors.maxColors != 1) return null
                 colors.availableColors.asSequence().map { ColorChosenResponse(question.id, it) }

@@ -121,7 +121,11 @@ data class CastSpell(
      * A cast an effect makes while it resolves (cascade, discover, "cast it without paying its mana
      * cost") has no client to announce how it pays an either/or additional cost, so an empty
      * payment would silently take the mana half. When true and [costLeg] is null, the handler asks
-     * the caster which half before any cost is paid (CR 601.2b, 601.2f).
+     * the caster which half before any cost is paid (CR 601.2b, 601.2f). It likewise asks for the X
+     * of an additional cost when [xValue] is null — "sacrifice X creatures", "pay X life", "discard
+     * X cards", any cost whose `SpellCostKind.announceableX` has one. An X inside an either/or cost
+     * ("sacrifice X creatures or pay {3}", which no card prints) is asked once that half is chosen,
+     * so for a spell with targets it comes after them.
      */
     val askCostLeg: Boolean = false,
     /**
@@ -182,10 +186,9 @@ data class CastSpell(
      * part of casting), exactly as [alternativeCostType] does for alternative costs.
      *
      * `null` means "unspecified" — the handler falls back to its rider-preferring auto-pick. The
-     * graveyard-cast enumerator always stamps it (the chosen permission's entry rider, possibly the
-     * no-rider `GraveyardCastRiderSelection()`); hand-constructed actions and the forage path (whose
-     * finality counter comes from `MayCastCreaturesFromGraveyardWithForageComponent`, not a
-     * `MayCastFromGraveyard` grant) leave it null.
+     * graveyard-cast enumerator stamps the chosen grant's rider (possibly the no-rider
+     * `GraveyardCastRiderSelection()`), forage permission, per-type allowance or competing
+     * once-per-turn play grant so those offers remain distinct from an unspecified cast.
      */
     val graveyardCastRider: GraveyardCastRiderSelection? = null,
     /**
@@ -251,6 +254,10 @@ data class CastSpell(
     val beamMeUpSource: EntityId? = null,
     /** The selected escape cost, echoed from a legal action and checked against current abilities. */
     val escapeAbility: com.wingedsheep.sdk.scripting.KeywordAbility.Escape? = null,
+    /** The selected flashback cost. The server verifies the complete cost against live grants. */
+    val flashbackAbility: com.wingedsheep.sdk.scripting.KeywordAbility.Flashback? = null,
+    /** The selected harmonize payment, checked against the card's live abilities. */
+    val harmonizeAbility: com.wingedsheep.sdk.scripting.KeywordAbility.Harmonize? = null,
     /**
      * How many of [targets] each of the spell's target requirements owns, in requirement order —
      * the boundaries between its instances of the word "target" (CR 601.2c), which a flat list loses
@@ -318,6 +325,12 @@ data class GraveyardCastRiderSelection(
     /** A permanent played under this permission is exiled if it would leave the battlefield. */
     val exileOnLeave: Boolean = false,
     val entersTapped: Boolean = false,
+    /** Use the permission that requires foraging and gives the creature a finality counter. */
+    val forage: Boolean = false,
+    /** Spend a per-type graveyard play allowance for this permanent type. */
+    val permanentType: com.wingedsheep.sdk.core.CardType? = null,
+    /** Choose this once-per-turn play grant when a per-type allowance could also pay. */
+    val oncePerTurnPlaySource: EntityId? = null,
 )
 
 /**
@@ -699,7 +712,9 @@ data class IgnoreStaticEffect(
     override val playerId: EntityId,
     val sourceId: EntityId,
     val paymentStrategy: PaymentStrategy = PaymentStrategy.AutoPay,
-    val sacrificeId: EntityId? = null
+    val sacrificeId: EntityId? = null,
+    /** The cards the payer chose from their graveyard instead of sacrificing a permanent. */
+    val exiledCards: List<EntityId> = emptyList(),
 ) : GameAction
 
 /**

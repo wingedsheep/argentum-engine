@@ -55,7 +55,7 @@ data class DraftsimSetTables(
  *
  * **Provenance.** Most tables are vendored from the Draftsim bundle, but not all of them are:
  * Draftsim's simulator never covered the pre-2004 sets or original Dominaria, so `ATQ`, `SCG`,
- * `LGN`, `POR`, `DOM`, `MRD`, `ONS` and `INV` are **first-party**, hand-curated on the same 0–5
+ * `LGN`, `POR`, `DOM`, `MRD`, `ONS`, `JUD` and `INV` are **first-party**, hand-curated on the same 0–5
  * scale. So are `KHM`, `ZNR`, `M21`, `ELD`, `LRW`, `RAV`, `CHK`, `J22`, `LEA`, `LEB`, `LEG`, `ARN`, `DRK`,
  * `FEM`, `PTK`, `P02`, `S99`, `RIX`, `HOU`, `XLN`, `AKH`, `KLD`, `AER`, `EMN`, `SOI`, `OGW`, `BFZ`, `ORI`, `FRF`, `DTK`, `M15`, `JOU`, `THS`, `DGM`, `M14`, `GTC`, `M13`, `RTR`, `DKA`, `ISD`, `M12`, `NPH`, `MBS`, `SOM`, `M11`, `ROE`, `ZEN`, `M10`, `ARB`, `CON`, `ALA`, `EVE`, `SHM`, `MOR`, `10E`, `PLC`, `FUT`, `TSP`, `UDS`, `ULG`, `USG`, `EXO`, `STH`, `TMP`, `WTH`, `VIS`, `MIR`, `ALL`, `HML` and `ICE`, which the vendored bundle
  * doesn't ship (`LEA`/`LEB` are almost entirely carried from `30A`), and `STX`, `MAT` and the Commander, duel-deck

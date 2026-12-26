@@ -33,6 +33,7 @@ import com.wingedsheep.sdk.scripting.CompositeStaticAbility
 import com.wingedsheep.sdk.scripting.CostModification
 import com.wingedsheep.sdk.scripting.IncreaseActivatedAbilityCost
 import com.wingedsheep.sdk.scripting.PreventActivatedAbilities
+import com.wingedsheep.sdk.scripting.GraveyardPlayRule
 import com.wingedsheep.sdk.scripting.MayCastFromGraveyard
 import com.wingedsheep.sdk.scripting.MayCastSelfFromZones
 import com.wingedsheep.sdk.scripting.MayCastWithoutPayingManaCost
@@ -951,6 +952,7 @@ object CardIntentAnalyzer {
             (if (reanimates) listOf(REANIMATE_FROM_A_GRAVEYARD) else emptyList()) +
             // Hour of Eternity's exile-and-copy pipeline: the single-card exile to use, below.
             (if (exilesChosenGraveyardTargetsToUse(effect, requirements)) listOf(RECAST_FROM_OUR_GRAVEYARD) else emptyList()) +
+            (if (exiledCardHitsSource(effect, requirements)) listOf(GRAVEYARD_HATE_LEAF) else emptyList()) +
             // Wildest Dreams' "return X target cards from your graveyard to your hand" pipeline.
             (if (returnsChosenGraveyardTargetsToHand(effect, requirements)) listOf(RECAST_FROM_OUR_GRAVEYARD) else emptyList()) +
             (if (recyclesChosenGraveyardTargets(effect, requirements)) {
@@ -1217,6 +1219,15 @@ object CardIntentAnalyzer {
                             ),
                             requirements,
                         )
+                    } else if (bouncesChosenTargets(leaf, effect, requirements)) {
+                        // "Return X target nonland permanents to their owners' hands" (Turbulent
+                        // Dreams) moves its targets together: the single-target bounce on each slot.
+                        slots.flatMap { bounced ->
+                            readingLeaves(
+                                MoveToZoneEffect(EffectTarget.ContextTarget(bounced), Zone.HAND, fromZone = Zone.BATTLEFIELD),
+                                requirements,
+                            )
+                        }
                     } else chosenGraveyardExileSlot(leaf, effect, requirements)?.let { graveyardSlot ->
                         // "Exile X target cards from target player's graveyard. For each card exiled
                         // this way, …" (Suffer the Past): the single-card graveyard exile it is.
@@ -1339,6 +1350,11 @@ object CardIntentAnalyzer {
         is PayCost.Atom -> when (val atom = cost.atom) {
             is CostAtom.PayLife -> LoseLifeEffect(atom.amount, payer)
             is CostAtom.Sacrifice -> ForceSacrificeEffect(atom.filter, atom.count, payer)
+            // An opponent who buys their way past a shield with cards from their own graveyard
+            // gives up those cards even when they can still attack.
+            is CostAtom.ExileFrom -> GRAVEYARD_HATE_LEAF.takeIf {
+                atom.zone == Zone.GRAVEYARD && !atom.anyPlayersZone && atom.count > 0
+            }
             else -> null
         }
         else -> null
@@ -1380,6 +1396,9 @@ object CardIntentAnalyzer {
      * value readers' question. Read against [requirements], so damage to the targeted opponent is
      * the clock it is, not removal.
      *
+     * A branch may say what it does only as a pipeline: "discards two cards at random unless that
+     * player has Skullscorch deal 4 damage to them" is damage or a gather → discard.
+     *
      * Null — the gate stays an unread leaf — when either branch does nothing for us: that is a tax
      * ("… unless its controller pays {1}", Crystal Shard), and the decider can always buy their way
      * out of the payoff. A branch that wins us the game never happens — no decider ends the game
@@ -1392,11 +1411,14 @@ object CardIntentAnalyzer {
     private fun punisherBranchLeaves(gate: GatedEffect, requirements: List<TargetRequirement>): List<Effect>? {
         val otherwise = gate.otherwise ?: return null
         if (gate.decisionMaker == null) return null
-        val branches = listOf(gate.then, otherwise).map { readingLeaves(it, requirements) }
-            .filterNot { leaves -> leaves.any { IntentTag.GAME_WIN in tagsOf(it) } }
+        val branches = listOf(gate.then, otherwise).map { it to readingLeaves(it, requirements) }
+            .filterNot { (_, leaves) -> leaves.any { IntentTag.GAME_WIN in tagsOf(it) } }
+        val leaves = branches.flatMap { it.second }
         return when {
-            branches.size < 2 -> branches.flatten()
-            branches.all { leaves -> leaves.any { tagsOf(it).isNotEmpty() } } -> branches.flatten()
+            branches.size < 2 -> leaves
+            branches.all { (branch, read) ->
+                read.any { tagsOf(it).isNotEmpty() } || pipelineTags(branch).isNotEmpty()
+            } -> leaves
             else -> null
         }
     }
@@ -1562,6 +1584,19 @@ object CardIntentAnalyzer {
         }
     }
 
+    /**
+     * Whether [move] returns [effect]'s own chosen permanents to hand together — "return target
+     * creature and target land to their owners' hands" (Churning Eddy). The same move over
+     * graveyard targets is [returnsChosenGraveyardTargetsToHand].
+     */
+    internal fun bouncesChosenTargets(
+        move: MoveCollectionEffect,
+        effect: Effect,
+        requirements: List<TargetRequirement>,
+    ): Boolean = (move.destination as? CardDestination.ToZone)?.zone == Zone.HAND &&
+        move.from in TargetPolarityAnalyzer.allChosenTargets(effect) &&
+        TargetPolarityAnalyzer.permanentSlots(requirements).isNotEmpty()
+
     /** Putting the selected graveyard cards on top sets up a redraw, or spoils an opponent's draw. */
     internal fun recyclesChosenGraveyardTargets(effect: Effect, requirements: List<TargetRequirement>): Boolean {
         if (requirements.singleOrNull()?.let(TargetPolarityAnalyzer::objectFilter)?.zone != Zone.GRAVEYARD) return false
@@ -1595,6 +1630,22 @@ object CardIntentAnalyzer {
         return exiles && usesTheExiledCard(leaves.flatMap { leaf ->
             if (leaf is ForEachEffect) EffectWalker.payoffLeaves(leaf.body) else listOf(leaf)
         })
+    }
+
+    /** A graveyard card deals its power to the activating creature. The exile is the payoff. */
+    internal fun exiledCardHitsSource(effect: Effect, requirements: List<TargetRequirement>): Boolean {
+        val steps = (effect as? CompositeEffect)?.effects ?: return false
+        if (steps.size != 3 || requirements.size != 1) return false
+        val gather = steps[0] as? GatherCardsEffect ?: return false
+        val target = (gather.source as? CardSource.Entity)?.entity ?: return false
+        val filter = slotOf(target, requirements)?.let(TargetPolarityAnalyzer::objectFilter) ?: return false
+        if (filter.zone != Zone.GRAVEYARD || TargetPolarityAnalyzer.ownGraveyardOnly(filter)) return false
+        val exile = steps[1] as? MoveCollectionEffect ?: return false
+        val damage = steps[2] as? DealDamageEffect ?: return false
+        val card = damage.damageSource as? EffectTarget.PipelineTarget ?: return false
+        return exile.from == gather.storeAs && exile.storeMovedAs == card.collectionName &&
+            (exile.destination as? CardDestination.ToZone)?.zone == Zone.EXILE && exile.faceDown == null &&
+            damage.target == EffectTarget.Self && damage.amount == DynamicAmount.EntityProperty(card, EntityNumericProperty.Power)
     }
 
     /**
@@ -1785,12 +1836,13 @@ object CardIntentAnalyzer {
 
     /**
      * A return to hand aimed at a slot only our own permanents can fill ("target permanent you
-     * control"): a save or a re-buy of ours, never removal.
+     * control", "target creature you own"): a save or a re-buy of ours, never removal.
      */
     internal fun bouncesOurOwnPermanent(leaf: MoveToZoneEffect, requirements: List<TargetRequirement>): Boolean =
         leaf.destination == Zone.HAND &&
             (leaf.fromZone == null || leaf.fromZone == Zone.BATTLEFIELD) &&
-            TargetPolarityAnalyzer.targetsOwnSide(leaf.target, requirements)
+            TargetPolarityAnalyzer.slotOf(leaf.target, requirements)
+                ?.let { TargetPolarityAnalyzer.returnsToOurHand(requirements[it]) } == true
 
     /**
      * Whether [exile] is followed, later in the same sequence of [root] and unconditionally, by a move of
@@ -2401,6 +2453,11 @@ object CardIntentAnalyzer {
         requirements: List<TargetRequirement>,
     ): Set<IntentTag> = buildSet {
         addAll(markerCounterTags(source, leaves, requirements))
+        if (TargetPolarityAnalyzer.flashbackTutorSlot(leaves, requirements) != null) add(IntentTag.TUTOR)
+        // The upkeep choice determines which permanents escape the source's normal untap cap.
+        if (EffectWalker.untapSelection(leaves)?.chooser == Chooser.TriggeringPlayer &&
+            source?.script?.staticAbilities?.any { it is UntapLimitPerStep && it.players == Player.Each } == true
+        ) add(IntentTag.UNTAP_LOCK)
         fun ourGraveyard(target: EffectTarget): Boolean {
             val filter = slotOf(target, requirements)?.let(TargetPolarityAnalyzer::objectFilter) ?: return false
             return filter.zone == Zone.GRAVEYARD && !filter.isUnion && TargetPolarityAnalyzer.ownGraveyardOnly(filter)
@@ -2581,6 +2638,11 @@ object CardIntentAnalyzer {
             (leaf as? GatherCardsEffect)
                 ?.takeIf { (it.source as? CardSource.Entity)?.entity == EffectTarget.TriggeringEntity }?.storeAs
         }
+        // A returning Aura can gather itself, then check it is still in the graveyard.
+        // Only the matching output of that filter establishes this origin.
+        val self = leaves.mapNotNullTo(HashSet()) { leaf ->
+            (leaf as? GatherCardsEffect)?.takeIf { (it.source as? CardSource.Entity)?.entity == EffectTarget.Self }?.storeAs
+        }
         // Returning our commander to hand also recovers a card outside the hand without a draw.
         val command = closedCollections(leaves) { it is CardSource.FromZone && it.zone == Zone.COMMAND && it.player == Player.You }
         if (command.isNotEmpty() && leaves.any { it is MoveCollectionEffect && it.from in command &&
@@ -2592,7 +2654,7 @@ object CardIntentAnalyzer {
             val source = (leaf as? GatherCardsEffect)?.source as? CardSource.FromZone ?: return@mapNotNullTo null
             leaf.storeAs.takeIf { source.zone == Zone.EXILE && source.player == Player.You }
         }
-        if (ourGraveyard.isEmpty() && forOurBattlefield.isEmpty() && linkedExile.isEmpty() && triggeringCard.isEmpty() &&
+        if (ourGraveyard.isEmpty() && forOurBattlefield.isEmpty() && linkedExile.isEmpty() && triggeringCard.isEmpty() && self.isEmpty() &&
             ourExile.isEmpty()) return emptySet()
         fun closed(seed: MutableSet<String>): Set<String> {
             expandDerivedCollections(leaves, seed)
@@ -2605,7 +2667,7 @@ object CardIntentAnalyzer {
         val fromOurExile = closed(ourExile)
         // A graveyard check on a dead creature can be a separate filter before the move.
         val dead = leaves.filterIsInstance<FilterCollectionEffect>().filter {
-            it.from in triggeringCard && StatePredicate.InZone(Zone.GRAVEYARD) in it.filter.statePredicates
+            (it.from in triggeringCard || it.from in self) && StatePredicate.InZone(Zone.GRAVEYARD) in it.filter.statePredicates
         }.map { it.storeMatching }
         if (leaves.any { it is MoveCollectionEffect && it.from in dead &&
                 it.destination == CardDestination.ToZone(Zone.BATTLEFIELD) &&
@@ -4850,6 +4912,11 @@ object CardIntentAnalyzer {
                 setOf(IntentTag.HIDDEN_INFO)
             } else if (ability is com.wingedsheep.sdk.scripting.PlayFromHandOf && bansAnOpponent(ability.handOwner)) {
                 setOf(IntentTag.DRAW)
+            } else if (ability is GraveyardPlayRule) {
+                when (ability.mode) {
+                    GraveyardPlayRule.Mode.OTHERS_AS_OWN -> setOf(IntentTag.RECURSION)
+                    GraveyardPlayRule.Mode.PROHIBIT_OWN -> setOf(IntentTag.GRAVEYARD_HATE)
+                }
             }
             // "You may cast a creature spell from your graveyard this turn" (Chainer, Nightmare Adept;
             // Liliana, Untouched by Death; Bilbo, Thief in the Night, who holds it himself): the

@@ -1,5 +1,10 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import type { ClientCard, LegalActionInfo } from '@/types'
+import { ActionMenu } from '@/components/ui/ActionMenu'
+import { useGameStore } from '@/store/gameStore'
+import { mergeResult } from '@/store/slices/ui/pipelinePhases'
+import { entityId, type ClientCard, type ClientGameState, type LegalActionInfo } from '@/types'
 import { buildActionOptions, costFieldsFor, handCostRange, playCostRange, playLadderOptions } from './actionOptions'
 
 /**
@@ -513,6 +518,52 @@ describe('buildActionOptions — mutate', () => {
     expect(options[1]).toMatchObject({ label: 'Mutate Test Mutate', manaCost: '{1}{G}{G}' })
     if (enabled[1]) expect(options[1]!.action).toBe(mutate)
     else expect(options[1]!.action).toBeNull()
+  })
+})
+
+describe('graveyard cast options', () => {
+  it('keeps the life payment on a lone cast and alongside a keyword alternative', () => {
+    const permission = action({ sourceZone: 'GRAVEYARD', description: 'Cast Test Card (pay 1 life)' })
+    for (const spell of [card('{R}'), card('{R}', { evoke: { cost: '{R}' } })]) {
+      const normal = buildActionOptions(spell, [permission]).find(o => o.action === permission)
+      expect(normal?.label).toBe('Cast Test Card (pay 1 life)')
+    }
+  })
+
+  it.each(['Flashback', 'Harmonize'])('shows both kicked %s totals and targets the chosen offer', (keyword) => {
+    const playerId = entityId('p1')
+    const opponent = entityId('p2')
+    const spell = card('{R}', { id: entityId('spell') })
+    const gameState = { players: [{ playerId: opponent }], cards: { [spell.id]: spell } } as unknown as ClientGameState
+    const kicked = (cost: string, total: string, isAffordable: boolean): LegalActionInfo => ({
+      actionType: 'CastWithKicker', sourceZone: 'GRAVEYARD', isAffordable, manaCostString: total,
+      description: `Cast Test Card (${keyword} ${cost}) (Kicked)`,
+      requiresTargets: true, validTargets: [opponent],
+      action: {
+        type: 'CastSpell', playerId, cardId: spell.id, declaredCostSlot: 'KICKED',
+        useAlternativeCost: true, alternativeCostType: keyword.toUpperCase(),
+        ...(keyword === 'Flashback' ? { flashbackAbility: { cost } } : { harmonizeAbility: { cost } }),
+      },
+    })
+    const cheap = kicked('{R}', '{4}{R}', true)
+    const legalActions = [cheap, kicked('{2}{R}', '{6}{R}', false)]
+    const initial = useGameStore.getInitialState()
+    const { gameState: previous, legalActions: previousActions, selectedCardId } = initial
+    try {
+      Object.assign(initial, { gameState, legalActions, selectedCardId: spell.id })
+      const html = renderToStaticMarkup(createElement(ActionMenu))
+      const rows = html.match(/<button[^>]*>.*?<\/button>/gs) ?? []
+      expect(rows[0]).toContain(keyword)
+      expect(rows[0]).toMatch(/Total.*alt="\{4\}".*alt="\{R\}"/s)
+      expect(rows[0]).not.toContain('disabled')
+      expect(rows[1]).toContain('disabled')
+      expect(rows[1]).toMatch(/Total.*alt="\{6\}".*alt="\{R\}"/s)
+    } finally {
+      Object.assign(initial, { gameState: previous, legalActions: previousActions, selectedCardId })
+    }
+    const selected = buildActionOptions(spell, legalActions).find(o => o.isAvailable)!.action!
+    const aimed = mergeResult(selected.action, selected, { type: 'targeting', selectedTargets: [opponent] }, gameState)
+    expect(aimed).toEqual({ ...cheap.action, targets: [{ type: 'Player', playerId: opponent }] })
   })
 })
 

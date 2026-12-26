@@ -25,7 +25,7 @@ val ArcaneTeachings = card("Arcane Teachings") {
     manaCost = "{2}{R}"
     colorIdentity = "R"
     typeLine = "Enchantment — Aura"
-    oracleText = "Enchant creature\n" +
+    oracleText = "Enchant creature (Target a creature as you cast this. This card enters attached to that creature.)\n" +
         "Enchanted creature gets +2/+2 and has \"{T}: This creature deals 1 damage to any target.\""
 
     auraTarget = TargetObject(filter = TargetFilter.Creature)

@@ -636,7 +636,7 @@ class LibraryAndZoneContinuationResumer(
         // A controlled search (Opposition Agent) found only what was picked.
         continuation.sourceCollection?.let { from ->
             updatedCollections += com.wingedsheep.engine.handlers.effects.library.LibrarySearchControl.narrowPool(
-                continuation.storedCollections, from, continuation.allCards, selected
+                continuation.storedCollections, from, continuation.allCards, selected, continuation.storeRemainder
             )
         }
 
@@ -1077,23 +1077,24 @@ class LibraryAndZoneContinuationResumer(
             castTransformed = half.transformed,
         )
 
-        if (targetPrep is CastFromCollectionWithoutPayingCostExecutor.TargetPrep.NeedsTargets) {
+        // An error here is an X nobody can pay: the cast fails like one the handler refuses.
+        val asked = if (targetPrep is CastFromCollectionWithoutPayingCostExecutor.TargetPrep.NeedsTargets) {
             val targetsContinuation = targetPrep.continuation.copy(
                 grantedPermissionId = permId,
                 onCastFailure = FreeCastFallback.BOTTOM_OF_LIBRARY,
             )
-            return stateWithGrant.withPriority(continuation.playerId).suspendForDecision(
-                question = targetPrep.question,
-                answer = targetsContinuation,
-                events = bottomEvents,
+            CastFromCollectionWithoutPayingCostExecutor.askXThenTargets(
+                stateWithGrant, castAction, castSpellHandler, targetPrep.question, targetsContinuation,
+                castTransformed = half.transformed, events = bottomEvents,
             )
-        }
+        } else null
+        if (asked != null && asked.error == null) return asked
 
         // Hand priority to the cascade controller for the synthesized cast. The cast
         // happens *during* cascade resolution (CR 702.85a) rather than on a normal
         // priority window, so we override the priorityPlayerId for this single call.
         val stateForCast = stateWithGrant.copy(priorityPlayerId = continuation.playerId)
-        val castResult = castSpellHandler.execute(stateForCast, castAction)
+        val castResult = asked ?: castSpellHandler.execute(stateForCast, castAction)
 
         if (castResult.error != null) {
             // Cast couldn't initiate (no legal targets, etc.) — revoke the unused free-cast
@@ -1255,20 +1256,21 @@ class LibraryAndZoneContinuationResumer(
             )
         }
 
-        if (targetPrep is CastFromCollectionWithoutPayingCostExecutor.TargetPrep.NeedsTargets) {
+        // An error here is an X nobody can pay: the cast fails like one the handler refuses.
+        val asked = if (targetPrep is CastFromCollectionWithoutPayingCostExecutor.TargetPrep.NeedsTargets) {
             val targetsContinuation = targetPrep.continuation.copy(
                 grantedPermissionId = permId,
                 onCastFailure = FreeCastFallback.HAND,
             )
-            return stateForCast.withPriority(continuation.playerId).suspendForDecision(
-                question = targetPrep.question,
-                answer = targetsContinuation,
-                events = bottomEvents,
+            CastFromCollectionWithoutPayingCostExecutor.askXThenTargets(
+                stateForCast, castAction, castSpellHandler, targetPrep.question, targetsContinuation,
+                castTransformed = half.transformed, events = bottomEvents,
             )
-        }
+        } else null
+        if (asked != null && asked.error == null) return asked
 
         val stateReady = stateForCast.copy(priorityPlayerId = continuation.playerId)
-        val castResult = castSpellHandler.execute(stateReady, castAction)
+        val castResult = asked ?: castSpellHandler.execute(stateReady, castAction)
 
         if (castResult.error != null) {
             // The cast couldn't initiate — pop the pre-pushed follow-up, revoke the unused
@@ -1437,8 +1439,8 @@ class LibraryAndZoneContinuationResumer(
     }
 
     /**
-     * Resume after the caster announces X (CR 601.2b) for a madness or miracle cast whose targets
-     * come next (601.2c): the target question is built with that X — a count that reads it
+     * Resume after the caster announces X (CR 601.2b) for a synthesized cast whose targets come
+     * next (601.2c): the target question is built with that X — a count that reads it
      * (Avacyn's Judgment's madness cap) is only knowable now — and the cast carries it, so the cast
      * handler doesn't ask again. An X that leaves nothing to choose casts untargeted.
      */
@@ -1451,6 +1453,7 @@ class LibraryAndZoneContinuationResumer(
         val x = (response as? com.wingedsheep.engine.core.NumberChosenResponse)?.number?.coerceAtLeast(0)
             ?: return ExecutionResult.error(state, "Expected a number for X")
         val pending = continuation.pending.copy(xValue = x)
+        castSpellHandler.announcedXError(state, continuation.pending.cast(), x)?.let { return ExecutionResult.error(state, it) }
         val prep = CastFromCollectionWithoutPayingCostExecutor.prepareTargetSelection(
             state = state,
             cardId = pending.cardId,
@@ -1474,6 +1477,20 @@ class LibraryAndZoneContinuationResumer(
         }
     }
 
+    /** The cast this frame is choosing targets for, as announced so far. */
+    private fun CastFromCollectionTargetsContinuation.cast(
+        targets: List<com.wingedsheep.engine.state.components.stack.ChosenTarget> = emptyList(),
+        groupCounts: List<Int>? = null,
+    ) = CastSpell(
+        casterId, cardId, targets, faceIndex = faceIndex,
+        castFused = castFused,
+        useAlternativeCost = alternativeCostType != null,
+        alternativeCostType = alternativeCostType,
+        xValue = xValue,
+        targetGroupCounts = groupCounts,
+        askCostLeg = true,
+    )
+
     /** Cast [continuation]'s card with [chosenTargets], or fall it back to its owning flow's zone if the cast can't initiate. */
     private fun castFromCollectionWithTargets(
         state: GameState,
@@ -1485,15 +1502,7 @@ class LibraryAndZoneContinuationResumer(
         val stateForCast = state.copy(priorityPlayerId = continuation.casterId)
         val castResult = castSpellHandler.execute(
             stateForCast,
-            CastSpell(
-                continuation.casterId, continuation.cardId, chosenTargets, faceIndex = continuation.faceIndex,
-                castFused = continuation.castFused,
-                useAlternativeCost = continuation.alternativeCostType != null,
-                alternativeCostType = continuation.alternativeCostType,
-                xValue = continuation.xValue,
-                targetGroupCounts = groupCounts,
-                askCostLeg = true,
-            ),
+            continuation.cast(chosenTargets, groupCounts),
         )
 
         if (castResult.error != null) return failCastFromCollection(state, continuation, checkForMore)

@@ -1178,8 +1178,8 @@ data class PlayFromHandOf(
  *   cast (and any alternative cost the card offers).
  * @property alternativeManaCost The mana paid instead of the card's mana cost when cast through
  *   this permission; null = the card's own mana cost.
- * @property exileCastThisWay Where an instant or sorcery cast through this permission goes instead
- *   of its owner's graveyard; [CastThisWayExile.NONE] = no rider.
+ * @property exileCastThisWay Which destinations are replaced by exile when an instant or sorcery
+ *   cast through this permission leaves the stack.
  * @property costModification The cost change a cast through this permission is priced with; null =
  *   none.
  */
@@ -1225,6 +1225,8 @@ data class MayCastSelfFromZones(
             CastThisWayExile.NONE -> {}
             CastThisWayExile.INSTEAD_OF_GRAVEYARD ->
                 append(" If you cast this card this way and it would be put into your graveyard, exile it instead.")
+            CastThisWayExile.INSTEAD_OF_ANY_GRAVEYARD ->
+                append(" If you cast this card this way and it would be put into a graveyard, exile it instead.")
             CastThisWayExile.ON_ANY_STACK_EXIT ->
                 append(" If you cast this card this way, exile it instead of putting it anywhere else any time it would leave the stack.")
         }
@@ -1445,8 +1447,20 @@ data class PreventActivatedAbilities(
     /** Only activations with the source's own {T} symbol in their costs. */
     val tapSymbolOnly: Boolean = false,
     /** The enchanted permanent's controller can ignore this source's restrictions for this turn. */
-    val maySacrificeToIgnore: Boolean = false
+    val maySacrificeToIgnore: Boolean = false,
+    /** Alternatively, the enchanted permanent's controller may exile this many cards from their graveyard. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val exileFromGraveyardToIgnore: Int = 0,
 ) : StaticAbility {
+    init {
+        require(exileFromGraveyardToIgnore >= 0 && (!maySacrificeToIgnore || exileFromGraveyardToIgnore == 0)) {
+            "An Aura can offer one cost to ignore its restrictions: sacrifice a permanent or exile a positive number of cards"
+        }
+    }
+
+    val canIgnore: Boolean get() = maySacrificeToIgnore || exileFromGraveyardToIgnore > 0
+
     override val description: String = if (tapSymbolOnly) {
         "${abilities.phrase.replaceFirstChar { it.uppercase() }} of ${filter.description} with {T} in their costs can't be activated"
     } else when (abilities) {

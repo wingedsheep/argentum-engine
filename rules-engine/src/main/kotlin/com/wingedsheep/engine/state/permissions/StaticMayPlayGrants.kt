@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.state.permissions
 
+import com.wingedsheep.engine.mechanics.GraveyardPlay
 import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
@@ -55,10 +56,10 @@ internal object StaticMayPlayGrants {
     ): List<MayPlayPermission> {
         // The grant covers only cards still in a zone it reaches — a stash-countered card that has
         // since been played or moved on is no longer playable this way. Exile is any player's; a
-        // graveyard or sideboard grant ("a card you own") reaches only the granted player's own.
+        // graveyard grant respects "as though" for play, with ownership checked by the filter.
         val zone = when {
             state.turnOrder.any { ownerId -> cardId in state.getExile(ownerId) } -> Zone.EXILE
-            cardId in state.getGraveyard(playerId) -> Zone.GRAVEYARD
+            GraveyardPlay.contains(state, playerId, cardId) -> Zone.GRAVEYARD
             cardId in state.getZone(ZoneKey(playerId, Zone.SIDEBOARD)) -> Zone.SIDEBOARD
             else -> return emptyList()
         }

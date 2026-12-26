@@ -48,7 +48,7 @@ class WashAwayScenarioTest : ScenarioTestBase() {
                 val libraryBefore = game.librarySize(2)
 
                 // Player 2 flashback-casts Dreams of Laguna from the graveyard (castFromZone = GRAVEYARD).
-                val flashback = game.castSpellFromGraveyard(2, "Dreams of Laguna")
+                val flashback = game.castSpellFromGraveyard(2, "Dreams of Laguna", viaFlashback = true)
                 withClue("Flashback-casting Dreams of Laguna should succeed: ${flashback.error}") {
                     flashback.error shouldBe null
                 }
@@ -61,11 +61,9 @@ class WashAwayScenarioTest : ScenarioTestBase() {
                 }
                 game.resolveStack()
 
-                // A countered flashback spell goes to the graveyard, not exile — flashback's "then
-                // exile it" only applies on actual resolution (CR 702.34), which never happens here.
-                withClue("Dreams of Laguna is countered: it goes to the graveyard, not the battlefield or exile") {
-                    game.isInGraveyard(2, "Dreams of Laguna") shouldBe true
-                    game.isInExile(2, "Dreams of Laguna") shouldBe false
+                withClue("Flashback exiles Dreams of Laguna even when countered") {
+                    game.isInGraveyard(2, "Dreams of Laguna") shouldBe false
+                    game.isInExile(2, "Dreams of Laguna") shouldBe true
                 }
                 withClue("Its surveil-then-draw never resolves, so neither hand nor library changed") {
                     game.handSize(2) shouldBe handBefore

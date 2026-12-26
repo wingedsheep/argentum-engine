@@ -316,7 +316,7 @@ export function hasMultipleCastingOptions(cardLegalActions: LegalActionInfo[]): 
   )
   const hasMorphCast = cardLegalActions.some((a) => a.actionType === 'CastFaceDown')
   const hasKickerCast = cardLegalActions.some((a) => a.actionType === 'CastWithKicker')
-  const hasFlashbackCast = cardLegalActions.some((a) => a.actionType === 'CastWithFlashback')
+  const flashbackCastCount = cardLegalActions.filter((a) => a.actionType === 'CastWithFlashback').length
   const escapeCastCount = cardLegalActions.filter((a) => a.actionType === 'CastWithEscape').length
   const hasWarpCast = cardLegalActions.some((a) => a.actionType === 'CastWithWarp')
   const hasDashCast = cardLegalActions.some((a) => a.actionType === 'CastWithDash')
@@ -338,7 +338,7 @@ export function hasMultipleCastingOptions(cardLegalActions: LegalActionInfo[]): 
   if (hasNormalCast) options++
   if (hasMorphCast) options++
   if (hasKickerCast) options++
-  if (hasFlashbackCast) options++
+  options += flashbackCastCount
   options += escapeCastCount
   if (hasWarpCast) options++
   if (hasDashCast) options++

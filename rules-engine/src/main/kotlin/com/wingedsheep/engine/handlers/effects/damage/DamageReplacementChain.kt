@@ -474,10 +474,22 @@ object DamageReplacementChain {
         if (!disabled && d.sourceId != null) {
             val source = d.sourceId
             val colors = projected.damageColors(d.sourceSnapshot?.colors ?: if (d.sourceSnapshot == null) projected.colorsOf(source) else emptySet())
-            val types = d.sourceSnapshot?.typeLine?.cardTypes?.map { it.name } ?: if (d.sourceSnapshot == null) projected.getTypes(source) else emptySet()
+            val exiled = if (d.sourceSnapshot == null) DamageUtils.exiledSourceCard(state, source) else null
+            val types = when {
+                d.sourceSnapshot != null -> d.sourceSnapshot.typeLine?.cardTypes.orEmpty().map { it.name }
+                exiled != null -> exiled.typeLine.cardTypes.map { it.name } + projected.crossZoneGrantedCardTypes(source)
+                else -> projected.getTypes(source)
+            }
             val color = (d.sourceSnapshot != null || state.getEntity(source)?.get<CardComponent>() != null || colors.isNotEmpty()) && ColorProtection.isProtected(projected, d.targetId, colors)
-            val quality = (d.sourceSnapshot?.let { TypeQualityProtection.matchedQuality(projected, d.targetId, it.subtypes, it.supertypes, types) }
-                ?: if (d.sourceSnapshot == null) TypeQualityProtection.matchedQuality(projected, d.targetId, source) else null) != null
+            val quality = when {
+                d.sourceSnapshot != null -> TypeQualityProtection.matchedQuality(
+                    projected, d.targetId, d.sourceSnapshot.subtypes, d.sourceSnapshot.supertypes, types
+                )
+                exiled != null -> TypeQualityProtection.matchedQuality(
+                    projected, d.targetId, projected.subtypesOf(state, source), exiled.typeLine.supertypes.map { it.name }, types
+                )
+                else -> TypeQualityProtection.matchedQuality(projected, d.targetId, source)
+            } != null
             val type = types.any { projected.hasKeyword(d.targetId, "PROTECTION_FROM_CARDTYPE_${it.uppercase()}") }
             val sourceController = DamageUtils.damageSourceController(state, projected, source, sourceSnapshot = d.sourceSnapshot)
             val fromPlayer = ControllerProtection.matchedQuality(

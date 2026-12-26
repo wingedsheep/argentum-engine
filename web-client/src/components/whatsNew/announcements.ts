@@ -40,6 +40,16 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     tryIf: 'Seers, growing Auras and sacrifice tricks',
   },
   {
+    id: 'set-jud',
+    date: '2026-12-25',
+    kind: 'set',
+    setCode: 'JUD',
+    title: 'Judgment is complete',
+    body:
+      "Green and white lead the way in the finale of the Odyssey block. Build a wall of Phantoms or fill your graveyard, make four Bears with Grizzly Fate and give them all flying with Wonder.",
+    tryIf: 'graveyard tricks, flashback and flying Bears',
+  },
+  {
     id: 'set-ulg',
     date: '2026-12-25',
     kind: 'set',

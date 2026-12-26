@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.actions.land
 
+import com.wingedsheep.engine.mechanics.GraveyardPlay
 import com.wingedsheep.engine.core.LandEntryPaymentContinuation
 import com.wingedsheep.engine.handlers.effects.EntryPayment
 import com.wingedsheep.engine.handlers.effects.EntryCharacteristics
@@ -42,7 +43,6 @@ import com.wingedsheep.sdk.scripting.EntersTapped
 import com.wingedsheep.sdk.scripting.ChoiceType
 import com.wingedsheep.sdk.scripting.EntersWithChoice
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
-import com.wingedsheep.sdk.scripting.MayPlayPermanentsFromGraveyard
 import com.wingedsheep.engine.legalactions.utils.LandDropUtils
 import com.wingedsheep.sdk.scripting.PlayFromTopOfLibrary
 import com.wingedsheep.sdk.scripting.PlayLandsAndCastFilteredFromTopOfLibrary
@@ -268,8 +268,9 @@ class PlayLandHandler(
         // only when no other graveyard land permission authorizes it, so Crucible of Worlds or a
         // Muldrotha never spends the grant's allowance or attaches its rider. Read off the pre-play
         // `state`, while the card is still in the graveyard.
+        val fromOwnForPlay = fromZone == Zone.GRAVEYARD && GraveyardPlay.contains(state, action.playerId, action.cardId)
         val graveyardLandGrant = if (fromZone == Zone.GRAVEYARD &&
-            (graveyardZone.ownerId != action.playerId || !hasOtherGraveyardLandPermission(state, action.playerId, action.cardId))
+            (!fromOwnForPlay || !hasOtherGraveyardLandPermission(state, action.playerId, action.cardId))
         ) zoneResolver.graveyardLandPlayGrant(state, action.playerId, action.cardId) else null
         if (graveyardLandGrant != null && graveyardLandGrant.second.oncePerTurn) {
             newState = newState.updateEntity(graveyardLandGrant.first) { c ->
@@ -288,8 +289,13 @@ class PlayLandHandler(
             }
         }
 
-        // Record Muldrotha graveyard land permission usage
-        if (fromZone == Zone.GRAVEYARD && graveyardZone.ownerId == action.playerId) {
+        // An unlimited land play or the land's own mayhem leaves the per-type allowance intact.
+        if (fromOwnForPlay && !hasIndependentGraveyardLandPlay(state, action.playerId, action.cardId) &&
+            !zoneResolver.freeGraveyardGrantCovers(state, action.playerId, action.cardId, land = true) &&
+            state.activeMayPlayFor(action.cardId, action.playerId, conditionEvaluator, cardRegistry).none {
+                !it.nonLandOnly && !it.oncePerTurn && it.playsRemaining == null && it.castTypeHistory == null && it.entersTapped == null
+            }
+        ) {
             newState = recordGraveyardPlayPermissionUsage(newState, action.playerId, CardType.LAND.name)
         }
         // Mark the zone it entered from for ETB conditions (Oscorp Industries: "when this land
@@ -960,8 +966,7 @@ class PlayLandHandler(
         playerId: EntityId,
         cardId: EntityId
     ): Boolean {
-        val graveyardZone = ZoneKey(playerId, Zone.GRAVEYARD)
-        if (cardId in state.getZone(graveyardZone) && hasOtherGraveyardLandPermission(state, playerId, cardId)) return true
+        if (GraveyardPlay.contains(state, playerId, cardId) && hasOtherGraveyardLandPermission(state, playerId, cardId)) return true
         // Serra Paragon's shared "play a land or cast a permanent spell" grant.
         return zoneResolver.graveyardLandPlayGrant(state, playerId, cardId) != null
     }
@@ -1099,8 +1104,12 @@ class PlayLandHandler(
         playerId: EntityId,
         cardId: EntityId
     ): Boolean {
+        return hasIndependentGraveyardLandPlay(state, playerId, cardId) ||
+            GraveyardPlay.permissionSource(state, playerId, CardType.LAND.name, cardRegistry) != null
+    }
+
+    private fun hasIndependentGraveyardLandPlay(state: GameState, playerId: EntityId, cardId: EntityId): Boolean {
         if (LandDropUtils.hasGraveyardLandPlayPermission(state, playerId)) return true
-        if (findGraveyardPlayPermissionSource(state, playerId, CardType.LAND.name) != null) return true
         // Mayhem (CR 702.187c): a Mayhem land discarded this turn may be played from the graveyard.
         val discardedThisTurn = state.getEntity(playerId)
             ?.get<com.wingedsheep.engine.state.components.player.CardsDiscardedThisTurnComponent>()
@@ -1134,27 +1143,6 @@ class PlayLandHandler(
     }
 
     /**
-     * Find a battlefield permanent controlled by the player that has MayPlayPermanentsFromGraveyard
-     * and hasn't used its permission for the given type this turn.
-     */
-    private fun findGraveyardPlayPermissionSource(
-        state: GameState,
-        playerId: EntityId,
-        typeName: String
-    ): EntityId? {
-        for (entityId in state.getBattlefield(playerId)) {
-            val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
-            if (cardDef.liveStaticAbilities(state, entityId).any { it is MayPlayPermanentsFromGraveyard }) {
-                val tracker = state.getEntity(entityId)?.get<GraveyardPlayPermissionUsedComponent>()
-                if (tracker == null || !tracker.hasUsedType(typeName)) {
-                    return entityId
-                }
-            }
-        }
-        return null
-    }
-
-    /**
      * Record that a Muldrotha-like permanent's graveyard play permission was used for a type.
      */
     private fun recordGraveyardPlayPermissionUsage(
@@ -1162,7 +1150,7 @@ class PlayLandHandler(
         playerId: EntityId,
         typeName: String
     ): GameState {
-        val sourceId = findGraveyardPlayPermissionSource(state, playerId, typeName) ?: return state
+        val sourceId = GraveyardPlay.permissionSource(state, playerId, typeName, cardRegistry) ?: return state
         return state.updateEntity(sourceId) { c ->
             val tracker = c.get<GraveyardPlayPermissionUsedComponent>() ?: GraveyardPlayPermissionUsedComponent()
             c.with(tracker.withUsedType(typeName))

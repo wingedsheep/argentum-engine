@@ -76,6 +76,9 @@ import com.wingedsheep.sdk.scripting.predicates.evaluateWith
 import com.wingedsheep.sdk.scripting.events.DamageType
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.effects.Chooser
+import com.wingedsheep.sdk.scripting.targets.TargetChooser
+import com.wingedsheep.sdk.serialization.ScriptTreeWalker
 
 /**
  * Detects triggered abilities that should fire based on game events.
@@ -873,6 +876,42 @@ class TriggerDetector(
     }
 
     /**
+     * CR 805.4d: a shared "each upkeep" happens once. An ability that refers to "that player"
+     * at the beginning of each player's or opponent's step triggers once per active teammate.
+     * Bind before checking intervening-if clauses, keeping the ability's controller unchanged.
+     */
+    private fun bindSharedStepPlayers(state: GameState, activePlayerId: EntityId, triggers: MutableList<PendingTrigger>) {
+        if (!state.format.sharesTeamTurns) return
+        val team = state.sharedTurnTeam(activePlayerId)
+        if (team.size < 2) return
+        // Visit only the original batch. Attached abilities and radiation already bind a player.
+        for (index in triggers.indices) {
+            val pending = triggers[index]
+            if (pending.triggerContext.triggeringPlayerId != null) continue
+            val event = pending.ability.trigger as? EventPattern.StepEvent ?: continue
+            if (event.player != Player.Each && event.player != Player.EachOpponent) continue
+            if (!pending.ability.refersToStepPlayer()) continue
+            for (player in team) {
+                val bound = pending.copy(triggerContext = pending.triggerContext.copy(
+                    triggeringEntityId = player, triggeringPlayerId = player
+                ))
+                if (player == activePlayerId) triggers[index] = bound else triggers.add(bound)
+            }
+        }
+    }
+
+    private fun TriggeredAbility.refersToStepPlayer(): Boolean {
+        var found = false
+        ScriptTreeWalker.forEachNode(TriggeredAbility.serializer(), this) { node ->
+            if (node == Player.TriggeringPlayer || node == Chooser.TriggeringPlayer ||
+                node == TargetChooser.TriggeringPlayer || node == ControllerPredicate.ControlledByTriggeringPlayer ||
+                node == ControllerPredicate.OwnedByTriggeringPlayer
+            ) found = true
+        }
+        return found
+    }
+
+    /**
      * Detect triggers for phase/step changes.
      * Uses trigger index to only check entities with step-based triggers.
      */
@@ -1029,6 +1068,8 @@ class TriggerDetector(
                 )
             }
         }
+
+        bindSharedStepPlayers(state, activePlayerId, triggers)
 
         // Duplicate triggers for "all triggers from a filtered source trigger again" static
         // abilities (e.g., Twinflame Travelers) — also applies to phase/step triggers.

@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.mechanics.layers
 
+import com.wingedsheep.engine.handlers.predicates.isAttachedEquipment
+import com.wingedsheep.engine.handlers.predicates.isUnprojectedAura
 import com.wingedsheep.engine.handlers.predicates.matchesFilterTree
 import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
 import com.wingedsheep.engine.state.components.battlefield.chosenColor
@@ -66,7 +68,7 @@ internal class AffectsFilterResolver(
         attachmentId: EntityId,
         projectedValues: Map<EntityId, MutableProjectedValues>
     ): Boolean = projectedValues[attachmentId]?.let { Subtype.AURA.value in it.subtypes }
-        ?: (state.getEntity(attachmentId)?.get<CardComponent>()?.typeLine?.isAura == true)
+        ?: isUnprojectedAura(state, attachmentId)
 
     /**
      * Check if an entity is a creature, preferring projected types over base types.
@@ -814,7 +816,7 @@ internal class AffectsFilterResolver(
         StatePredicate.IsEquipped -> {
             val attachments = container.get<AttachmentsComponent>()
             attachments != null && attachments.attachedIds.any { attachId ->
-                state.getEntity(attachId)?.get<CardComponent>()?.typeLine?.isEquipment == true
+                isAttachedEquipment(state, attachId)
             }
         }
         // "Enchanted creatures you control get +2/+2" (A Tale for the Ages) is a layer-7c group

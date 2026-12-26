@@ -94,6 +94,8 @@ sealed interface AdditionalCost : TextReplaceable<AdditionalCost> {
      * @property minCount Minimum number of cards (default 1; `0` when X may be 0)
      * @property filter Which cards can be chosen
      * @property fromZone Zone the cards come from — `HAND` for `DISCARD`
+     * @property random for `DISCARD`: "discard X cards at random" (Devastating Dreams). The caster
+     *   announces X but picks no cards; the engine draws them as the cost is paid, after the mana (CR 601.2h).
      */
     @SerialName("VariableCards")
     @Serializable
@@ -101,18 +103,21 @@ sealed interface AdditionalCost : TextReplaceable<AdditionalCost> {
         val action: CardCostAction = CardCostAction.EXILE,
         val minCount: Int = 1,
         val filter: GameObjectFilter = GameObjectFilter.Any,
-        val fromZone: CostZone = CostZone.GRAVEYARD
+        val fromZone: CostZone = CostZone.GRAVEYARD,
+        val random: Boolean = false
     ) : AdditionalCost {
         init {
             require(action != CardCostAction.DISCARD || fromZone == CostZone.HAND) {
                 "A discard cost takes cards from the hand"
             }
+            require(!random || action == CardCostAction.DISCARD) { "Only a discard cost is paid at random" }
         }
 
         override val description: String = when (action) {
             CardCostAction.EXILE -> "Exile X ${filter.description}s from your ${fromZone.description}"
             CardCostAction.DISCARD ->
-                if (filter == GameObjectFilter.Any) "Discard X cards" else "Discard X ${filter.description}s"
+                (if (filter == GameObjectFilter.Any) "Discard X cards" else "Discard X ${filter.description}s") +
+                    if (random) " at random" else ""
         }
 
         override fun applyTextReplacement(replacer: TextReplacer): AdditionalCost {
@@ -632,10 +637,8 @@ data class AdditionalCostPayment(
     val revealedCards: List<EntityId> = emptyList(),
 
     /**
-     * Cards put from hand on top of the library for a
-     * [com.wingedsheep.sdk.scripting.costs.CostAtom.PutFromHandOnTopOfLibrary] cost (Leashling),
-     * in the order chosen — the last one ends up on top. Its own channel rather than
-     * [discardedCards] because the move is not a discard (no discard trigger, no madness).
+     * Cards chosen for [com.wingedsheep.sdk.scripting.costs.CostAtom.PutOnLibrary], in placement
+     * order. The last card goes on the indicated end of the library.
      */
     val cardsPutOnLibrary: List<EntityId> = emptyList(),
 

@@ -636,6 +636,7 @@ internal class CombatDamageManager(
                 blockedByIds = candidate?.liveBlockers
                     ?: container.get<BlockedComponent>()?.blockerIds.orEmpty().filter { it in battlefield },
                 markedDamage = container.get<DamageComponent>()?.amount ?: 0,
+                lethalDamage = damageCalculator.damageStillLethal(state, attackerId),
             )
         }
 
@@ -656,6 +657,7 @@ internal class CombatDamageManager(
                 orderedAttackers = container.get<AttackerOrderComponent>()?.orderedAttackers
                     ?: blocking?.blockedAttackerIds.orEmpty(),
                 markedDamage = container.get<DamageComponent>()?.amount ?: 0,
+                lethalDamage = damageCalculator.damageStillLethal(state, blockerId),
             )
         }
 
@@ -694,7 +696,7 @@ internal class CombatDamageManager(
                         amount = (auto[blockerId] ?: 0) + if (blockerId == c.liveBlockers.last()) stranded else 0,
                         maximum = c.availablePower,
                         lethal = damageCalculator.calculateLethalDamage(state, blockerId, c.attackerId)
-                            .lethalAmount.coerceAtLeast(1),
+                            .lethalAmount,
                         orderConstrained = c.orderConstrained,
                         isTrampleDrain = false,
                         editableBy = c.chooser,
@@ -727,15 +729,9 @@ internal class CombatDamageManager(
             }
         }
 
-        // Blocker -> attacker edges for every blocker with damage to divide (CR 510.1d). Seed the
-        // running pending-damage map with the attacker-side amounts so successive blockers see what
-        // each attacker is already taking (Ironfist crossover).
-        val pendingDamage = mutableMapOf<EntityId, Int>()
-        for (edge in edges) {
-            if (edge.direction == DamageEdgeDirection.ATTACKER_TO_BLOCKER) {
-                pendingDamage.merge(edge.targetId, edge.amount, Int::plus)
-            }
-        }
+        // Blocker -> attacker edges for every blocker with damage to divide (CR 510.1d). Successive
+        // blockers' defaults see what each attacker is already taking.
+        val pendingDamage = damageCalculator.lethalTally(state)
         for (blocker in blockerNodes) {
             if (blocker.id !in dividingBlockers) continue
             val defaultChooser = projected.getController(blocker.id) ?: continue
@@ -759,13 +755,13 @@ internal class CombatDamageManager(
                         amount = default,
                         maximum = blockerPower,
                         lethal = damageCalculator.calculateLethalDamage(state, attackerId, blocker.id)
-                            .lethalAmount.coerceAtLeast(1),
+                            .lethalAmount,
                         orderConstrained = chooser.orderConstrained,
                         isTrampleDrain = false,
                         editableBy = chooser.playerId,
                     )
                 )
-                pendingDamage.merge(attackerId, default, Int::plus)
+                pendingDamage.assign(blocker.id, attackerId, default)
             }
         }
 
@@ -973,7 +969,7 @@ internal class CombatDamageManager(
         // Blocker counterattack damage — each blocker divides its damage among attackers it blocks.
         // Per CR 510.1c, lethal damage checks must account for damage being assigned by other
         // creatures in the same combat damage step, so we track pending damage across all blockers.
-        val pendingDamage = mutableMapOf<EntityId, Int>()
+        val pendingDamage = damageCalculator.lethalTally(state)
         val processedBlockers = mutableSetOf<EntityId>()
         for ((attackerId, _) in attackers) {
             if (attackerId !in state.getBattlefield()) continue
@@ -1007,7 +1003,7 @@ internal class CombatDamageManager(
                         if (damage <= 0) continue
                         if (targetId !in state.getBattlefield()) continue
                         assignments.add(CombatDamageAssignment(blockerId, targetId, damage))
-                        pendingDamage[targetId] = (pendingDamage[targetId] ?: 0) + damage
+                        pendingDamage.assign(blockerId, targetId, damage)
                     }
                     continue
                 }
@@ -1017,7 +1013,7 @@ internal class CombatDamageManager(
                     val targetId = blockedAttackerIds.firstOrNull() ?: attackerId
                     if (targetId in state.getBattlefield()) {
                         assignments.add(CombatDamageAssignment(blockerId, targetId, blockerPower))
-                        pendingDamage[targetId] = (pendingDamage[targetId] ?: 0) + blockerPower
+                        pendingDamage.assign(blockerId, targetId, blockerPower)
                     }
                 } else {
                     // Blocking multiple attackers — divide damage among them in order
@@ -1027,7 +1023,7 @@ internal class CombatDamageManager(
                     for ((targetId, damage) in autoDist.assignments) {
                         if (damage > 0) {
                             assignments.add(CombatDamageAssignment(blockerId, targetId, damage))
-                            pendingDamage[targetId] = (pendingDamage[targetId] ?: 0) + damage
+                            pendingDamage.assign(blockerId, targetId, damage)
                         }
                     }
                 }

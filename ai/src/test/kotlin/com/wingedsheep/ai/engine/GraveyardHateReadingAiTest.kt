@@ -21,6 +21,7 @@ import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 
 /**
  * Taking cards out of a graveyard — "exile target card from a graveyard" (Scavenging Ooze,
@@ -190,6 +191,39 @@ class GraveyardHateReadingAiTest : ScenarioTestBase() {
                 ooze shouldBeGreaterThan 0.0
                 ooze shouldBeLessThan 1.5
             }
+        }
+
+        test("damage from an exiled graveyard card to the source earns only the graveyard hate bonus") {
+            val card = cardRegistry.requireCard("Selfless Exorcist")
+            val ability = card.script.activatedAbilities.single()
+            AiReadingAudit.read(card).readFully shouldBe true
+            intents.effectTargetPolarities(ability.effect, ability.targetRequirements) shouldBe listOf(TargetPolarity.HARMFUL)
+            CardIntentAnalyzer.analyzeEffect(ability.effect, ability.targetRequirements).tags shouldBe setOf(IntentTag.GRAVEYARD_HATE)
+            val term = LimitedCardRater.explain(card).heuristic.single { it.part == "Activated ability 1" }
+            term.value shouldBeGreaterThan 0.0
+            term.value shouldBeLessThan 0.2
+        }
+
+        test("at their end step the AI exiles the card giving their creatures flying and survives the hit") {
+            val game = scenario().withPlayers().withActivePlayer(2)
+                .withCardOnBattlefield(1, "Selfless Exorcist")
+                .withCardOnBattlefield(2, "Island")
+                .withCardOnBattlefield(2, "Hill Giant")
+                .withCardOnBattlefield(2, "Grizzly Bears")
+                .withCardInGraveyard(1, "Raging Goblin")
+                .withCardInGraveyard(2, "Serra Angel")
+                .withCardInGraveyard(2, "Wonder")
+                .build().advanceToPriority(1, Step.END)
+            val source = game.findPermanent("Selfless Exorcist")!!
+            val wonder = game.findCardsInGraveyard(2, "Wonder").single()
+            val action = AIPlayer.create(cardRegistry, game.player1Id, AiProfile.LIVE)
+                .chooseAction(game.state).shouldBeInstanceOf<ActivateAbility>()
+            action.sourceId shouldBe source
+            action.targets.single().toEntityId() shouldBe wonder
+            game.execute(action).error shouldBe null
+            game.resolveStack()
+            game.findPermanent("Selfless Exorcist") shouldBe source
+            game.state.getZone(game.player2Id, Zone.EXILE) shouldContain wonder
         }
 
         test("Junktroller tucks the opponent's best graveyard card, not our cheapest") {
