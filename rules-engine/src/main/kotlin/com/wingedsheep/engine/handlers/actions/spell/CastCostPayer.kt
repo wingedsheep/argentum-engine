@@ -30,6 +30,7 @@ import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.mechanics.mana.spellPaymentContextFor
 import com.wingedsheep.engine.mechanics.mana.spellSubtypesOf
 import com.wingedsheep.engine.mechanics.mana.withSpendingColors
+import com.wingedsheep.engine.mechanics.withCastingCostsOf
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.LifePaymentPurpose
@@ -715,7 +716,7 @@ internal class CastCostPayer(
         paymentXValue: Int = action.xValue ?: 0,
         allowOneSpellRider: Boolean = true,
     ): String? {
-        val cardDef = state.getEntity(action.cardId)?.get<CardComponent>()?.let { cardRegistry.getCard(it.cardDefinitionId) }
+        val cardDef = state.getEntity(action.cardId)?.get<CardComponent>()?.let { cardRegistry.getCard(it.cardDefinitionId)?.withCastingCostsOf(state, action.cardId) }
         val restricted = manaSourceRestriction(state, action, cardDef)
         return validateManaPaymentIn(restricted?.state ?: state, action, cost, paymentXValue, allowOneSpellRider)
     }
@@ -733,7 +734,7 @@ internal class CastCostPayer(
         )
 
         // "Spend only [colors] on X" restriction (Soul Burn) — limits which mana can pay X.
-        val cardDef = cardComponent?.let { cardRegistry.getCard(it.cardDefinitionId) }
+        val cardDef = cardComponent?.let { cardRegistry.getCard(it.cardDefinitionId)?.withCastingCostsOf(state, action.cardId) }
         val xManaRestriction = xManaRestriction(state, action, cardDef)
 
         val validationCost = when (val strategy = action.paymentStrategy) {

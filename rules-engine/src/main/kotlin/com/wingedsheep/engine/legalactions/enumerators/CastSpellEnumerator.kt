@@ -31,6 +31,7 @@ import com.wingedsheep.engine.mechanics.EscalateCosts
 import com.wingedsheep.engine.mechanics.ModalChooseCounts
 import com.wingedsheep.engine.mechanics.ModalDfcCasts
 import com.wingedsheep.engine.mechanics.SpliceCasts
+import com.wingedsheep.engine.mechanics.withCastingCostsOf
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
@@ -177,7 +178,7 @@ class CastSpellEnumerator(
             if (context.cantCastSpell(cardId)) continue
 
             // Look up card definition for target requirements and cast restrictions
-            val cardDef = context.cardRegistry.getCard(cardComponent.name) ?: continue
+            val cardDef = context.cardRegistry.getCard(cardComponent.name)?.withCastingCostsOf(context.state, cardId) ?: continue
 
             // "Spend only mana produced by <sources> to cast this spell" (Myr Superion): every
             // affordability check and auto-tap preview for this card runs inside the same restricted
@@ -873,7 +874,7 @@ class CastSpellEnumerator(
             val cast = (offer.action as? CastSpell)
                 ?.takeIf { !offer.hasXCost && !it.castFaceDown && (it.useAlternativeCost || it.useWithoutPayingManaCost) } ?: return@map offer
             val card = context.state.getEntity(cast.cardId)?.get<CardComponent>() ?: return@map offer
-            val cardDef = context.cardRegistry.getCard(card.cardDefinitionId) ?: return@map offer
+            val cardDef = context.cardRegistry.getCard(card.cardDefinitionId)?.withCastingCostsOf(context.state, cast.cardId) ?: return@map offer
             val maxX = SpellCosts.additionalCostMaxX(
                 SpellCostEnumeration(context, cast.cardId), costs.owedAdditionalCosts(context.state, cast, cardDef),
                 manaHasX = false, beside = CastCharacteristics.costsBesidePrintedX(cardDef, cast),
@@ -2161,7 +2162,7 @@ class CastSpellEnumerator(
             val cs = la.action as? CastSpell
             val choice = if (cs != null && la.actionType == "CastSpell" && la.affordable) {
                 val name = state.getEntity(cs.cardId)?.get<CardComponent>()?.name
-                name?.let { context.cardRegistry.getCard(it) }
+                name?.let { context.cardRegistry.getCard(it)?.withCastingCostsOf(state, cs.cardId) }
                     ?.let { CastCharacteristics.scriptForCast(it, cs).additionalCosts }
                     ?.filterIsInstance<AdditionalCost.Choice>()?.firstOrNull()
             } else null
@@ -2206,7 +2207,7 @@ class CastSpellEnumerator(
             val cs = la.action as? CastSpell
             val sacInfo = la.additionalCostInfo?.takeIf { it.costType == "SacrificePermanent" }
             val cardDef = if (cs != null && sacInfo != null && cs.xValue == null) {
-                state.getEntity(cs.cardId)?.get<CardComponent>()?.name?.let { context.cardRegistry.getCard(it) }
+                state.getEntity(cs.cardId)?.get<CardComponent>()?.name?.let { context.cardRegistry.getCard(it)?.withCastingCostsOf(state, cs.cardId) }
             } else null
             val castManaCost = cs?.faceIndex?.let { cardDef?.cardFaces?.getOrNull(it)?.manaCost } ?: cardDef?.manaCost
             val sacCost = cardDef?.takeIf { castManaCost?.hasX == false }
@@ -2402,7 +2403,7 @@ class CastSpellEnumerator(
             val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: continue
             if (cardComponent.typeLine.isLand) continue
 
-            val cardDef = context.cardRegistry.getCard(cardComponent.name) ?: continue
+            val cardDef = context.cardRegistry.getCard(cardComponent.name)?.withCastingCostsOf(state, cardId) ?: continue
             if (!context.grantedKeywordResolver.hasKeyword(state, playerId, cardDef, Keyword.CONSPIRE, cardId)) continue
             // A per-spell restriction (e.g. Mana Maze) removes the conspire variant for this card
             // even though the blanket check above passed.
@@ -2514,7 +2515,7 @@ class CastSpellEnumerator(
             val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: continue
             if (cardComponent.typeLine.isLand) continue
 
-            val cardDef = context.cardRegistry.getCard(cardComponent.name) ?: continue
+            val cardDef = context.cardRegistry.getCard(cardComponent.name)?.withCastingCostsOf(state, cardId) ?: continue
             val casualty = context.grantedKeywordResolver.casualty(state, playerId, cardDef, cardId) ?: continue
             // Casualty X: any creature whose power is at least 0 can pay for some X.
             val threshold = casualty.threshold ?: 0
@@ -2649,7 +2650,7 @@ class CastSpellEnumerator(
             if (cardComponent.typeLine.isLand) continue
             if (context.cantCastSpell(cardId)) continue
 
-            val cardDef = context.cardRegistry.getCard(cardComponent.name) ?: continue
+            val cardDef = context.cardRegistry.getCard(cardComponent.name)?.withCastingCostsOf(state, cardId) ?: continue
             val spellSubtypes = cardDef.characteristicTypeLine.subtypes.map { it.value }
             val instantOrSorcery = cardDef.characteristicTypeLine.let { it.isInstant || it.isSorcery }
             if (spellSubtypes.isEmpty() && !instantOrSorcery) continue
@@ -2769,7 +2770,7 @@ class CastSpellEnumerator(
         for ((cardId, faceIndex) in hand.flatMap { id -> castableFaces(context, id).map { id to it } }) {
             val printed = state.getEntity(cardId)?.get<CardComponent>() ?: continue
             if (context.cantCastSpell(cardId)) continue
-            val wholeCard = context.cardRegistry.getCard(printed.name) ?: continue
+            val wholeCard = context.cardRegistry.getCard(printed.name)?.withCastingCostsOf(state, cardId) ?: continue
             val face = faceIndex?.let { wholeCard.cardFaces[it] }
             val cardComponent = face?.let { printed.copy(name = it.name, typeLine = it.typeLine, manaCost = it.manaCost) } ?: printed
             if (cardComponent.typeLine.isLand) continue
@@ -3238,7 +3239,7 @@ class CastSpellEnumerator(
             if (cardComponent.typeLine.isLand) continue
             if (context.cantCastSpell(cardId)) continue
 
-            val cardDef = context.cardRegistry.getCard(cardComponent.name) ?: continue
+            val cardDef = context.cardRegistry.getCard(cardComponent.name)?.withCastingCostsOf(state, cardId) ?: continue
             val variantCost = costOf(cardDef) ?: continue
 
             // Timing — the alternative cost doesn't change when the spell can be cast; instants keep flash timing,

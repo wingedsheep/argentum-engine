@@ -1,6 +1,7 @@
 package com.wingedsheep.rules.effects
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
@@ -183,7 +184,79 @@ class ChangedTextTest : RulesTest({
         }
     }
 
+    section("In what it costs to cast") {
+        val idle = Effects.Nothing
+        fun sacrifice(color: Color = red) = Costs.additional.SacrificePermanent(of(color))
+        fun card(text: CardBuilder.() -> Unit) = creature(1, 1, cost = "{9}", text = text)
+
+        /** [spell] says red. Once every color word is blue, [paid] with a creature of each color, it takes a blue one alone. */
+        fun Section.costs(words: String, spell: CardDefinition, from: Zone = Zone.HAND, paid: (Obj) -> CastSpell.() -> CastSpell) = rule("612.2", words) {
+            val card = if (from == Zone.HAND) you.holds(spell) else you.hasInGraveyard(spell)
+            everyWordBecomes(blue)
+            colors { color ->
+                val fodder = you.controls(bear(color))
+                !refuses { you.casts(card, paying = "", with = paid(fodder)) }
+            } shouldBe listOf(blue)
+        }
+        fun by(type: AlternativeCostType): (Obj) -> CastSpell.() -> CastSpell = { via(type, costs(sacrificing = listOf(it))) }
+        costs("its additional cost", instant(text = { additionalCost(sacrifice()) }) { effect = idle }) {
+            { copy(additionalCostPayment = costs(sacrificing = listOf(it))) }
+        }
+        costs("the cost of a mode", instant { modal(chooseCount = 1) {
+            mode("Nothing") { effect = idle; additionalCosts = listOf(sacrifice()) }
+            mode("Nothing") { effect = idle; additionalCosts = listOf(sacrifice()) }
+        } }) { { copy(chosenModes = listOf(0), additionalCostPayment = costs(sacrificing = listOf(it))) } }
+        costs("its kicker cost", instant(text = { keywordAbility(KeywordAbility.OptionalAdditionalCost(additionalCost = sacrifice())) }) { effect = idle }) {
+            paying(ChoiceSlot.KICKED, costs = costs(sacrificing = listOf(it)))
+        }
+        costs("its evoke cost", card { keywordAbility(KeywordAbility.Evoke(ManaCost.ZERO, sacrifice())) }, paid = by(AlternativeCostType.EVOKE))
+        costs("its warp cost", card { keywordAbility(KeywordAbility.Warp(ManaCost.ZERO, sacrifice())) }, paid = by(AlternativeCostType.WARP))
+        costs("its blitz cost", card { keywordAbility(KeywordAbility.Blitz(ManaCost.ZERO, sacrifice())) }, paid = by(AlternativeCostType.BLITZ))
+        costs("its flashback cost", instant("{9}", text = { keywordAbility(KeywordAbility.flashback("{0}", sacrifice())) }) { effect = idle },
+            Zone.GRAVEYARD, by(AlternativeCostType.FLASHBACK))
+        costs("its escape cost", card { keywordAbility(KeywordAbility.escape("{0}", sacrifice())) }, Zone.GRAVEYARD, by(AlternativeCostType.ESCAPE))
+        val dismissal = instant("{9}", text = {
+            selfAlternativeCost = SelfAlternativeCost(ManaCost.ZERO, listOf(sacrifice()), condition = Conditions.OpponentControls(of(green)))
+        }) { effect = idle }
+        rule("612.2", "its alternative cost, and when that may be paid") {
+            val spell = you.holds(dismissal)
+            everyWordBecomes(blue)
+            fun Game.casts(asked: Color, given: Color): Boolean {
+                opponent.controls(bear(asked))
+                val fodder = you.controls(bear(given))
+                return !refuses { you.casts(spell, paying = "", with = by(AlternativeCostType.SELF_ALTERNATIVE)(fodder)) }
+            }
+            colors { casts(asked = it, given = blue) } shouldBe listOf(blue)
+            colors { casts(asked = blue, given = it) } shouldBe listOf(blue)
+        }
+        rule("612.2", "but not in the cost another permanent gave it") {
+            val card = you.hasInGraveyard(instant("{9}") { effect = idle })
+            you.does(card) { Effects.GrantFlashback(it, cost = ManaCost.ZERO, additionalCost = sacrifice()) }
+            everyWordBecomes(blue)
+            colors { color ->
+                val fodder = you.controls(bear(color))
+                !refuses { you.casts(card, paying = "", with = by(AlternativeCostType.FLASHBACK)(fodder)) }
+            } shouldBe listOf(red)
+        }
+    }
+
     section("As it is turned face up") {
+        rule("702.37e", "what its morph cost would be if it were face up, changed or changed back") {
+            val spy = you.casts(creature(2, 2, cost = "{5}") { morphCost = Costs.pay.RevealCard(spells(red)) }, paying = "{3}") { copy(castFaceDown = true) }
+            resolve()
+            fun paid() = colors { color ->
+                val card = you.holds(bear(color))
+                if (refuses { you.takes { TurnFaceUp(it, spy.id) } }) return@colors false
+                you.takes { TurnFaceUp(it, spy.id) }
+                if (decision is SelectCardsDecision) choose(card)
+                state.getEntity(spy.id)!!.get<FaceDownComponent>() == null
+            }
+            paid() shouldBe listOf(red)
+            val swirl = everyWordBecomes(blue)
+            paid() shouldBe listOf(blue)
+            you.does(swirl) { Effects.Destroy(it) }
+            paid() shouldBe listOf(red)
+        }
         rule("708.11", "what it can become a copy of") {
             val shifter = you.casts(creature(0, 1, cost = "{5}") {
                 replacementEffect(EntersAsCopy(copyFilter = of(red), alsoAsTurnedFaceUp = true, duration = Duration.UntilTurnedFaceDown))

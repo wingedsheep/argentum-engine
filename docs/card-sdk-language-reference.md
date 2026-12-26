@@ -12841,6 +12841,12 @@ staticAbility {
   permanent's for its own abilities (a token's own and conditional self-grants too), and the granter's for
   one granted by a static ability. An ability an object was *granted* never takes that object's text
   changes (CR 612.3), and one a resolved effect granted takes nobody's.
+  What a spell's own text asks for beyond mana is changed too: additional costs, a mode's costs, kicker,
+  `selfAlternativeCost`, and evoke, flashback, escape, bestow, blitz, warp and emerge. Every casting path starts
+  from `CardDefinition.withCastingCostsOf(state, cardId)`, not the registry's definition. A cost another object
+  gives the spell stays (CR 612.3), and so does what allows the cast: `castRestrictions`, `conditionalFlash` and
+  flashback's condition are read before the card is a spell (CR 601.3). A face-down permanent's morph or
+  disguise cost is read through `MorphDataComponent.proceduresOf(state, id)`.
   An entering permanent's own replacement effects are read through `CardDefinition.entryReplacements(state, id)`,
   and an Aura's enchant ability through `EnchantRestriction.requirementOf`. What a permanent's own copy
   effect adds to it is part of its text, so it is changed when that text is read, not when it copies.
