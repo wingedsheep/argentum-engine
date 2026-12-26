@@ -2095,6 +2095,7 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   Noncombat damage then leaves the replacement available for the next combat damage.
 - `DynamicAmounts.damageDealtToThisTurn(recipient)` counts damage actually dealt to a
   permanent this turn (Whipkeeper). Removing marked damage does not clear that history.
+  It reads `EntityNumericProperty.DamageReceivedThisTurn`, the receiving twin of `DamageDealtThisTurn`.
 - `DoubleDamageThisTurn(appliesTo: EventPattern.DamageEvent)` — the multiplying form of
   `AmplifyDamageThisTurn` (`AmplifyDamageThisTurnEffect` with `multiplier = 2`, `bonus = 0`): every damage
   instance matching `appliesTo` deals *double* that damage for the rest of the turn. Same matchers and
@@ -3592,7 +3593,8 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   source's colors, each extra fixed color is credited separately, so a lone Lotus pays a `{W}{U}{B}{R}{G}` spell.
 - `AddManaForMilledSymbols()` reads the card milled by `Costs.MillCard` during activation
   (Charmed Pendant). Each colored symbol produces one mana, including repeated symbols.
-  Choose one color per hybrid symbol. The library movement makes this an ordinary activated
+  Choose one color per hybrid symbol. The mana costs are captured as the cost is paid, so the
+  effect also works inside a composite. The library movement makes this an ordinary activated
   ability, so the mill happens at activation and mana arrives on resolution.
 - `AddOneManaOfEachColorAmong(filter)` — one mana of *each* color found among matching permanents (Bloom Tender shape).
 - `AddOneManaOfEachCraftedMaterialColor()` — one mana of *each* printed color among the exiled cards used to craft the source (`AddOneManaOfEachColorAmongEffect(colorSource = ManaColorSource.CraftedMaterials)`; Sunbird Effigy).
@@ -6053,7 +6055,8 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
 - `GrantProtectionFromCardType(cardType, target, duration, controller = null, spellsOnly = false)` — the card-type sibling: grant protection from a **fixed** `CardType` (no player choice), a thin recipe over `GrantKeyword("PROTECTION_FROM_CARDTYPE_<TYPE>")` — the same projected keyword the printed `Protection(ProtectionScope.CardType(...))` static and the player-chosen `GrantProtectionFromChosenCardType` produce, so targeting, blocking, and combat damage all read one keyword. Reach for it when the card names the type outright rather than letting the player pick ("gains protection from artifacts" — Razor Barrier). Its optional `controller = ControllerPredicate.ControlledByOpponent` narrows it to "protection from creatures your opponents control" (Crypsis — `PROTECTION_FROM_OPPONENTS_CARDTYPE_<TYPE>`, see `ProtectionScope.CardType`).
   Set `spellsOnly = true` to protect against spells of that type (Devoted Caretaker).
   Abilities from cards of that type can still target the permanent. This option requires
-  `controller = null`.
+  `controller = null`. It is `ProtectionScope.CardType(type, spellsOnly = true)`, which the printed
+  keyword, group, player and hexproof carriers reject.
 - `GrantProtectionFromSubtype(subtype, target, duration, cardType = null, negated = false)` — the subtype sibling: grant protection from a **fixed** subtype, a thin recipe over `GrantKeyword(ProtectionScope.Subtype(...).protectionKeyword())` (`PROTECTION_FROM_SUBTYPE_<X>[@<CARDTYPE>]`, the keyword a printed `Protection(ProtectionScope.Subtype(...))` projects). `negated = true` is the complement — "creatures you control gain protection from non-Human creatures until end of turn" (Spare from Evil) = `ForEachInGroup(GroupFilter(Creature.youControl()), GrantProtectionFromSubtype("Human", IterationEntity, cardType = "Creature", negated = true))`.
 - `GrantPlayerProtection(scope = ProtectionScope.Everything, duration = Duration.UntilYourNextTurn, target = Controller)` — grant a **player** protection from a `ProtectionScope` (CR 702.16); the player-level counterpart of the creature protection statics. For a player only the **D**amage and **T**argeting parts of DEBT apply: a protected player can't be the target of, nor be dealt damage by, a source matching the scope. Adds/merges a `PlayerProtectionComponent` (multiple grants stack their scopes); the targeting validator, target enumerator, and `DamageUtils` all consult the shared `PlayerProtectionRules`. `Duration.UntilYourNextTurn` clears it after the untap step of the player's next turn. "You gain protection from everything until your next turn." (The One Ring).
 - `ChooseColorThenEffect(whenChosen)` — pick a color, then run a function of that color.

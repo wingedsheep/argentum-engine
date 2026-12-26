@@ -13,7 +13,10 @@ val ObstinateFamiliar = card("Obstinate Familiar") {
     toughness = 1
     oracleText = "If you would draw a card, you may skip that draw instead."
 
-    replacementEffect(ReplaceDrawWith(replacementEffect = Effects.Nothing, optional = true))
+    replacementEffect(ReplaceDrawWith(
+        replacementEffect = Effects.Composite(emptyList(), descriptionOverride = "skip that draw"),
+        optional = true
+    ))
 
     metadata {
         rarity = Rarity.RARE

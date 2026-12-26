@@ -72,7 +72,7 @@ object SourceKindProtection {
 
     fun hexproofKeyword(kind: SourceKind): String = HEXPROOF_KEYWORDS[kind.ordinal]
 
-    private val spellTypeKeywords = CardType.entries.associateWith { ProtectionScope.CardType.spellProtectionKeyword(it) }
+    private val spellTypeKeywords = CardType.entries.associateWith { ProtectionScope.CardType(it.name, spellsOnly = true).protectionKeyword() }
 
     /** A spell before it goes on the stack still has its card types. The caller establishes
      * spell status separately so this never treats an ability from an instant as an instant spell. */

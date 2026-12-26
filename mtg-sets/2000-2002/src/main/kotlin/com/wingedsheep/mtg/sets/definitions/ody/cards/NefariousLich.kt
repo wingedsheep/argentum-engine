@@ -28,7 +28,10 @@ val NefariousLich = card("Nefarious Lich") {
             appliesTo = EventPattern.DamageEvent(recipient = Recipient.You),
             replacementEffect = Effects.Pipeline {
                 val count = DynamicAmounts.wouldBeDamage()
-                val chosen = chooseExactly(count, gather(Zone.GRAVEYARD, Player.You))
+                val chosen = chooseExactly(
+                    count, gather(Zone.GRAVEYARD, Player.You),
+                    prompt = "Exile cards from your graveyard instead of being dealt damage"
+                )
                 exile(chosen)
                 ifThen(Conditions.CompareAmounts(chosen.count, ComparisonOperator.LT, count)) {
                     run(Effects.LoseGame())

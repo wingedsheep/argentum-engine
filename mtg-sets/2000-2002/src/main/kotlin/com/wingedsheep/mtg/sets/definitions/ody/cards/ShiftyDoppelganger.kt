@@ -9,7 +9,6 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardDestination
-import com.wingedsheep.sdk.scripting.effects.DelayedTriggerExpiry
 import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -32,8 +31,7 @@ val ShiftyDoppelganger = card("Shifty Doppelganger") {
             ifNotEmpty(chosen) {
                 run(Effects.GrantKeyword(Keyword.HASTE, chosen.asTarget))
                 run(Effects.CreateDelayedTrigger(
-                    step = Step.END, expiry = DelayedTriggerExpiry.Never, fireOnce = true,
-                    carry = listOf(chosen),
+                    step = Step.END,
                     effect = Effects.IfYouDo(
                         action = Effects.SacrificeTarget(chosen.asTarget),
                         then = Effects.Move(

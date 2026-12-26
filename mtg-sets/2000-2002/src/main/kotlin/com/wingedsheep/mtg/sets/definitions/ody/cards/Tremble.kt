@@ -4,7 +4,8 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.CategoryPickPurpose
+import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val Tremble = card("Tremble") {
     manaCost = "{1}{R}"
@@ -13,14 +14,7 @@ val Tremble = card("Tremble") {
     oracleText = "Each player sacrifices a land of their choice."
 
     spell {
-        effect = Effects.Pipeline {
-            val chosen = chooseOnePerCategory(
-                gather(GameObjectFilter.Land),
-                listOf(GameObjectFilter.Land),
-                purpose = CategoryPickPurpose.SACRIFICE
-            )
-            sacrifice(chosen)
-        }
+        effect = Effects.Sacrifice(GameObjectFilter.Land, 1, EffectTarget.PlayerRef(Player.Each))
     }
 
     metadata {

@@ -440,6 +440,10 @@ data class CardScript(
      * offered X slider at it and the cast validator rejects a larger announced X. Null (the
      * default) means only the mana the caster can pay bounds X.
      *
+     * On a spell with no {X} in its mana cost the cap also asks for the number itself: the caster
+     * chooses `xMinimum..xMaximum` as the spell is cast, for no mana (Liquid Fire's "choose a
+     * number between 0 and 5"), and `DynamicAmount.XValue` reads it.
+     *
      * A spell copied on the stack isn't cast, so it keeps its copied X uncapped. Declared with
      * `spell { xMaximum = ... }`.
      */

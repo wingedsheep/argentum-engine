@@ -4504,12 +4504,11 @@ object Effects {
         duration: Duration = Duration.EndOfTurn,
         controller: com.wingedsheep.sdk.scripting.predicates.ControllerPredicate? = null,
         spellsOnly: Boolean = false
-    ): Effect {
-        require(!spellsOnly || controller == null) { "A spell-only quality cannot also specify a controller" }
-        val keyword = if (spellsOnly) ProtectionScope.CardType.spellProtectionKeyword(cardType)
-            else ProtectionScope.CardType(cardType.name, controller).protectionKeyword()
-        return GrantKeywordEffect(keyword, target, duration)
-    }
+    ): Effect = GrantKeywordEffect(
+        ProtectionScope.CardType(cardType.name, controller, spellsOnly).protectionKeyword(),
+        target,
+        duration
+    )
 
     /**
      * Grant protection from a fixed subtype to a target (no player choice) — the subtype sibling

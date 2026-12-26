@@ -1038,9 +1038,7 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
     @Serializable
     data class LastKnownDamageDealtToSource(
         val sourceFilter: GameObjectFilter? = null,
-        val excludeSelf: Boolean = false,
-        /** With a recipient, use its running history on the battlefield instead of a departure snapshot. */
-        val recipient: EffectTarget.SingleEntity? = null
+        val excludeSelf: Boolean = false
     ) : DynamicAmount {
         override val description: String = buildString {
             append("the amount of damage dealt to it this turn")

@@ -19,7 +19,10 @@ val AetherBurst = card("Aether Burst") {
         "named Aether Burst in all graveyards as you cast this spell."
 
     spell {
-        val copies = DynamicAmounts.count(Player.Each, Zone.GRAVEYARD, GameObjectFilter.Any.named("Aether Burst"))
+        // The spell is already on the stack as targets are chosen, so one cast from a graveyard doesn't count itself.
+        val copies = DynamicAmounts.count(
+            Player.Each, Zone.GRAVEYARD, GameObjectFilter.Any.named("Aether Burst").notSourceItself()
+        )
         targets(TargetFilter.Creature, optional = true, dynamicMaxCount = copies + 1)
         effect = Effects.ForEachTarget(Effects.Move(EffectTarget.ContextTarget(0), Zone.HAND))
     }

@@ -574,9 +574,7 @@ internal class EffectApplicator(
                     // layer rewrites a card's types in exile.
                     for (exiledId in LinkedExileLookup.exiledCards(state, effect.sourceId)) {
                         val typeLine = state.getEntity(exiledId)?.get<CardComponent>()?.typeLine ?: continue
-                        for (cardType in typeLine.cardTypes) {
-                            values.keywords.add("PROTECTION_FROM_CARDTYPE_${cardType.name}")
-                        }
+                        addOrdinaryProtections(values, typeLine.cardTypes.map { "PROTECTION_FROM_CARDTYPE_${it.name}" })
                     }
                 }
                 is Modification.GrantKeywordsOfCards -> {

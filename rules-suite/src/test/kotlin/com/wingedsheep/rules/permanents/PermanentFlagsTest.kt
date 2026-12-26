@@ -235,6 +235,15 @@ class PermanentFlagsTest : RulesTest({
             theirs.forEach { it.controller shouldBe opponent }
             driver.events.filterIsInstance<ControlChangedEvent>() shouldBe emptyList()
         }
+        rule("701.12b", "groups with the same controller do nothing") {
+            val pool = List(2) { you.controls(bear) }
+            you.does(Effects.Pipeline {
+                val all = gather(Filter.Creature.youControl())
+                run(Effects.ExchangeControl(all, all))
+            })
+            pool.forEach { it.controller shouldBe you }
+            driver.events.filterIsInstance<ControlChangedEvent>() shouldBe emptyList()
+        }
         rule("701.12a", "unequal selections cannot be exchanged") {
             val mine = you.controls(bear)
             val theirs = List(2) { opponent.controls(bear) }

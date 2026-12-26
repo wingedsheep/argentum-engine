@@ -360,7 +360,8 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
         /** An additional name counted by this spell only while that card has its printed graveyard ability. */
         val alsoCountsInGraveyard: String? = null
     ) : CardPredicate {
-        override val description: String = "named $name"
+        override val description: String =
+            "named $name" + alsoCountsInGraveyard?.let { " (counting $it cards in graveyards)" }.orEmpty()
     }
 
     /**

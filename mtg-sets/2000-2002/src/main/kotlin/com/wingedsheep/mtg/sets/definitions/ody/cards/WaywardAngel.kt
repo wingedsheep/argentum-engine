@@ -16,7 +16,6 @@ import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
 import com.wingedsheep.sdk.scripting.ModifyStats
 import com.wingedsheep.sdk.scripting.SetColors
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val WaywardAngel = card("Wayward Angel") {
     manaCost = "{4}{W}{W}"
@@ -56,7 +55,7 @@ val WaywardAngel = card("Wayward Angel") {
             ability = GrantTriggeredAbility(
                 ability = grantedTriggeredAbility {
                     trigger = Triggers.you.beginningOf(Step.UPKEEP)
-                    effect = Effects.Sacrifice(GameObjectFilter.Creature, 1, EffectTarget.Controller)
+                    effect = Effects.SacrificeOwn(GameObjectFilter.Creature)
                 },
                 filter = GroupFilter.source()
             ),

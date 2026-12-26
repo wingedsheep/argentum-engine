@@ -194,6 +194,26 @@ class ManaProductionTest : RulesTest({
             chooseColor(Color.WHITE)
             listOf(you.pool.red, you.pool.green, you.pool.white, you.floatingMana) shouldBe listOf(1, 1, 1, 3)
         }
+        fact("a Phyrexian or monocolored hybrid symbol is a symbol of its one color") {
+            val source = you.controls(pendant)
+            you.hasOnTopOfLibrary(creature(1, 1, cost = "{G/P}{2/W}"))
+            you.activates(source)
+            resolve()
+            listOf(you.pool.green, you.pool.white, you.floatingMana) shouldBe listOf(1, 1, 2)
+        }
+        fact("the milled card's mana cost is read beside another instruction") {
+            val source = you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Composite(Costs.Tap, Costs.MillCard)
+                    effect = Effects.GainLife(1) then Effects.AddManaForMilledSymbols()
+                }
+            })
+            you.hasOnTopOfLibrary(creature(1, 1, cost = "{1}{R}{R}"))
+            you.activates(source)
+            resolve()
+            you.life shouldBe 21
+            you.pool.red shouldBe 2
+        }
         fact("a basic land is still milled and produces nothing") {
             val source = you.controls(pendant)
             you.hasOnTopOfLibrary(land("Basic Land — Forest"))

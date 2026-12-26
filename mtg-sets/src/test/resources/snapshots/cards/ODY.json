@@ -313,7 +313,20 @@
                         "type": "AggregateZone",
                         "player": "Each",
                         "zone": "Graveyard",
-                        "filter": "name:Aether Burst"
+                        "filter": {
+                            "cardPredicates": [
+                                {
+                                    "type": "NameEquals",
+                                    "name": "Aether Burst"
+                                }
+                            ],
+                            "statePredicates": [
+                                {
+                                    "type": "StateNot",
+                                    "predicate": "IsSource"
+                                }
+                            ]
+                        }
                     },
                     "right": {
                         "type": "Fixed",
@@ -9461,7 +9474,8 @@
                                     "variableName": "discarded_count"
                                 }
                             },
-                            "storeSelected": "selected1"
+                            "storeSelected": "selected1",
+                            "prompt": "Choose nonland cards for that player to discard"
                         },
                         {
                             "type": "MoveCollection",
@@ -11739,20 +11753,34 @@
                 "effect": {
                     "type": "ModifyStats",
                     "powerModifier": {
-                        "type": "EntityProperty",
-                        "entity": {
-                            "type": "BoundVariable",
-                            "name": "t0"
+                        "type": "Max",
+                        "left": {
+                            "type": "Fixed",
+                            "amount": 0
                         },
-                        "numericProperty": "Power"
+                        "right": {
+                            "type": "EntityProperty",
+                            "entity": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "numericProperty": "Power"
+                        }
                     },
                     "toughnessModifier": {
-                        "type": "EntityProperty",
-                        "entity": {
-                            "type": "BoundVariable",
-                            "name": "t0"
+                        "type": "Max",
+                        "left": {
+                            "type": "Fixed",
+                            "amount": 0
                         },
-                        "numericProperty": "Power"
+                        "right": {
+                            "type": "EntityProperty",
+                            "entity": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "numericProperty": "Power"
+                        }
                     },
                     "target": {
                         "type": "BoundVariable",
@@ -11936,7 +11964,8 @@
                                     "key": "WOULD_BE_DAMAGE_AMOUNT"
                                 }
                             },
-                            "storeSelected": "selected1"
+                            "storeSelected": "selected1",
+                            "prompt": "Exile cards from your graveyard instead of being dealt damage"
                         },
                         {
                             "type": "MoveCollection",
@@ -12473,7 +12502,8 @@
                 "type": "ReplaceDrawWith",
                 "replacementEffect": {
                     "type": "Composite",
-                    "effects": []
+                    "effects": [],
+                    "descriptionOverride": "skip that draw"
                 },
                 "optional": true
             }
@@ -15884,12 +15914,7 @@
                                                 "controllerOverride": "Controller",
                                                 "fromZone": "Exile"
                                             }
-                                        },
-                                        "expiry": "DelayedTriggerExpiry.Never",
-                                        "fireOnce": true,
-                                        "carryCollections": [
-                                            "selected1"
-                                        ]
+                                        }
                                     }
                                 ]
                             }
@@ -15994,41 +16019,12 @@
     "oracleText": "Each player sacrifices an enchantment of their choice.",
     "script": {
         "spellEffect": {
-            "type": "Composite",
-            "effects": [
-                {
-                    "type": "GatherCards",
-                    "source": {
-                        "type": "BattlefieldMatching",
-                        "group": {
-                            "baseFilter": "enchantment"
-                        }
-                    },
-                    "storeAs": "gathered0"
-                },
-                {
-                    "type": "ChooseOnePerCategory",
-                    "from": "gathered0",
-                    "categories": [
-                        {
-                            "cardPredicates": [
-                                "IsEnchantment"
-                            ]
-                        }
-                    ],
-                    "storeAs": "picked1",
-                    "purpose": "SACRIFICE"
-                },
-                {
-                    "type": "MoveCollection",
-                    "from": "picked1",
-                    "destination": {
-                        "type": "ToZone",
-                        "zone": "Graveyard"
-                    },
-                    "moveType": "Sacrifice"
-                }
-            ]
+            "type": "ForceSacrifice",
+            "filter": "enchantment",
+            "target": {
+                "type": "PlayerRef",
+                "player": "Each"
+            }
         }
     },
     "metadata": {
@@ -18694,41 +18690,12 @@
     "oracleText": "Each player sacrifices a land of their choice.",
     "script": {
         "spellEffect": {
-            "type": "Composite",
-            "effects": [
-                {
-                    "type": "GatherCards",
-                    "source": {
-                        "type": "BattlefieldMatching",
-                        "group": {
-                            "baseFilter": "land"
-                        }
-                    },
-                    "storeAs": "gathered0"
-                },
-                {
-                    "type": "ChooseOnePerCategory",
-                    "from": "gathered0",
-                    "categories": [
-                        {
-                            "cardPredicates": [
-                                "IsLand"
-                            ]
-                        }
-                    ],
-                    "storeAs": "picked1",
-                    "purpose": "SACRIFICE"
-                },
-                {
-                    "type": "MoveCollection",
-                    "from": "picked1",
-                    "destination": {
-                        "type": "ToZone",
-                        "zone": "Graveyard"
-                    },
-                    "moveType": "Sacrifice"
-                }
-            ]
+            "type": "ForceSacrifice",
+            "filter": "land",
+            "target": {
+                "type": "PlayerRef",
+                "player": "Each"
+            }
         }
     },
     "metadata": {
@@ -19384,9 +19351,8 @@
                         },
                         "binding": "ANY",
                         "effect": {
-                            "type": "ForceSacrifice",
-                            "filter": "creature",
-                            "target": "Controller"
+                            "type": "Sacrifice",
+                            "filter": "creature"
                         }
                     },
                     "filter": {
@@ -19513,11 +19479,12 @@
                 "effect": {
                     "type": "DealDamage",
                     "amount": {
-                        "type": "LastKnownDamageDealtToSource",
-                        "recipient": {
+                        "type": "EntityProperty",
+                        "entity": {
                             "type": "BoundVariable",
                             "name": "t0"
-                        }
+                        },
+                        "numericProperty": "DamageReceivedThisTurn"
                     },
                     "target": {
                         "type": "BoundVariable",

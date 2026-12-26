@@ -18,7 +18,8 @@ val NantukoMentor = card("Nantuko Mentor") {
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{2}{G}"), Costs.Tap)
         val t = target(TargetFilter.Creature)
-        effect = Effects.ModifyStats(DynamicAmounts.powerOf(t), DynamicAmounts.powerOf(t), t)
+        val x = DynamicAmounts.nonNegative(DynamicAmounts.powerOf(t))
+        effect = Effects.ModifyStats(x, x, t)
     }
 
     metadata {

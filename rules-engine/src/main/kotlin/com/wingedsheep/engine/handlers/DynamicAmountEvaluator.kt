@@ -12,6 +12,7 @@ import com.wingedsheep.engine.mechanics.ManaValues
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.state.Component
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.stack.damagedBySourcesOf
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
 import com.wingedsheep.engine.state.components.battlefield.CastChoicesComponent
@@ -741,16 +742,7 @@ class DynamicAmountEvaluator(
         context: EffectContext,
     ): Int {
         val sourceFilter = amount.sourceFilter
-        val recipient = amount.recipient
-        val sources = if (recipient == null) {
-            context.triggerContext?.lastKnownDamageSources.orEmpty()
-        } else {
-            val id = TargetResolutionUtils.resolveEntity(recipient, context, state) ?: return 0
-            state.getEntity(id)
-                ?.get<com.wingedsheep.engine.state.components.battlefield.DamagedBySourcesThisTurnComponent>()
-                ?.sources.orEmpty()
-        }
-        return sources.sumOf { source ->
+        return context.triggerContext?.lastKnownDamageSources.orEmpty().sumOf { source ->
             val counted = !(amount.excludeSelf && source.sourceId == context.sourceId) &&
                 (sourceFilter == null || source.matches(sourceFilter, context.controllerId, state))
             if (counted) source.amount else 0
@@ -2152,6 +2144,8 @@ class DynamicAmountEvaluator(
             // (CR 400.7); a departed source is read from its snapshot above.
             is EntityNumericProperty.TimesMutated ->
                 com.wingedsheep.engine.state.components.stack.timesMutatedOf(state, entityId)
+
+            is EntityNumericProperty.DamageReceivedThisTurn -> damagedBySourcesOf(state, entityId).sumOf { it.amount }
 
             is EntityNumericProperty.DamageDealtThisTurn -> state.getEntity(entityId)
                 ?.get<com.wingedsheep.engine.state.components.battlefield.DamageDealtThisTurnComponent>()

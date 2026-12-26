@@ -19,7 +19,10 @@ val LastRites = card("Last Rites") {
         val t = target(Targets.Player)
         effect = Patterns.Hand.discardAnyNumber() then Effects.RevealHand(t) then Effects.Pipeline {
             val hand = gather(Zone.HAND, t.asPlayer, GameObjectFilter.Nonland)
-            discard(chooseExactly(Patterns.Hand.discarded.count, hand), t.asPlayer)
+            discard(chooseExactly(
+                Patterns.Hand.discarded.count, hand,
+                prompt = "Choose nonland cards for that player to discard"
+            ), t.asPlayer)
         }
     }
 

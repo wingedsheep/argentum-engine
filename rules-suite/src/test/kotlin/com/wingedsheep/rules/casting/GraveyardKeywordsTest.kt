@@ -43,6 +43,28 @@ class GraveyardKeywordsTest : RulesTest({
             creature.zone shouldBe Zone.GRAVEYARD
         }
 
+        fact("a spell cast from a graveyard isn't among the cards there that set its number of targets") {
+            val burst = card("Test Burst") {
+                manaCost = "{0}"
+                typeLine = "Instant"
+                spell {
+                    val copies = DynamicAmounts.count(Player.Each, Zone.GRAVEYARD, Filter.Any.named("Test Burst").notSourceItself())
+                    targets(TargetFilter.Creature, optional = true, dynamicMaxCount = copies + 1)
+                    effect = Effects.ForEachTarget(Effects.Tap(EffectTarget.ContextTarget(0)))
+                }
+            }
+            val card = you.hasInGraveyard(burst)
+            you.does(card) { Effects.GrantFlashback(it) }
+            val (one, two) = List(2) { opponent.controls(creature(1, 1)) }
+            val offer = driver.legalActions(you.id).first { (it.action as? CastSpell)?.cardId == card.id }
+            offer.targetCount shouldBe 1
+            illegal { you.casts(card, one, two, with = via(FLASHBACK)) }
+            you.hasInGraveyard(burst)
+            you.casts(card, one, two, with = via(FLASHBACK))
+            resolve()
+            (one.isTapped to two.isTapped) shouldBe (true to true)
+        }
+
         fact("a grant filtered on flashback cannot recursively give itself to a plain card") {
             val plain = you.hasInGraveyard(spell(gainLife()))
             val matching = Filter.Instant.withKeyword(Keyword.FLASHBACK)
