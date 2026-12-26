@@ -100,6 +100,21 @@ class DamageShieldTest : RulesTest({
         against3("to a creature", life = 20, wall = 3) { Effects.RedirectNextDamage(listOf(you1), redirectTo = it) }
         against3("2 of it", life = 19, wall = 2) { Effects.RedirectNextDamage(listOf(you1), redirectTo = it, amount = Amount.Fixed(2)) }
         against3("from a source you choose", life = 20, wall = 3) { Effects.RedirectDamageFromChosenSource(you1, it) }
+        fact("redirect to the controller of the next matching spell, even one cast later", players = 3) {
+            val source = opponent.controls(creature(1, 1))
+            you.does(Effects.RedirectNextDamage(
+                protectedTargets = listOf(you1),
+                redirectTo = EffectTarget.ControllerOfDamageSource,
+                sourceFilter = Filter.InstantOrSorcery.currentlyIn(Zone.STACK)
+            ))
+            opponent.does(source, you) { a, p -> Effects.DealDamage(2, p, damageSource = a) }
+            you.life shouldBe 18
+            opponent.resolves(damageSpell(3), you)
+            opponent.life shouldBe 17
+            you.life shouldBe 18
+            opponent.resolves(damageSpell(1), you)
+            you.life shouldBe 17
+        }
         against3("back to its controller", life = 20, theirs = 17) { Effects.RedirectDamageFromChosenSource(you1, null) }
         against3("though it can't be prevented", life = 20, wall = 3, unpreventable = true) { Effects.RedirectNextDamage(listOf(you1), redirectTo = it) }
         rule("614.9", "not to something that is no longer a creature, or no longer there") {
