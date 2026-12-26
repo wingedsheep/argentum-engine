@@ -538,7 +538,7 @@ internal class EffectApplicator(
                     addProtection(values, "PROTECTION_FROM_${mod.color}", mod.spares, effect.sourceId)
                 }
                 is Modification.GrantProtectionFromCardType -> {
-                    values.keywords.add("PROTECTION_FROM_CARDTYPE_${mod.cardType.uppercase()}")
+                    addProtection(values, "PROTECTION_FROM_CARDTYPE_${mod.cardType.uppercase()}", mod.spares, effect.sourceId)
                 }
                 is Modification.GrantProtectionFromChosenColor -> {
                     val chosenColor = state.getEntity(effect.sourceId)

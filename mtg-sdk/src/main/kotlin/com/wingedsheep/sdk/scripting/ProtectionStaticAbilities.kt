@@ -83,10 +83,11 @@ data class GrantProtection(
 @Serializable
 data class GrantProtectionFromCardType(
     val cardType: CardType,
-    val filter: GroupFilter = GroupFilter.attachedCreature()
+    val filter: GroupFilter = GroupFilter.attachedCreature(),
+    val spares: ProtectionSpares = ProtectionSpares.NONE
 ) : StaticAbility {
     override val description: String =
-        "${filter.description} have protection from ${cardType.displayName.lowercase()}s"
+        spares.describe("${filter.description} have protection from ${cardType.displayName.lowercase()}s")
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
         return if (newFilter !== filter) copy(filter = newFilter) else this
