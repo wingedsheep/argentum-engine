@@ -6,9 +6,7 @@ import com.wingedsheep.engine.handlers.DecisionHandler
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.effects.DrawUpToEffect
 import kotlin.reflect.KClass
 
@@ -43,11 +41,10 @@ class DrawUpToExecutor(
             state.getEntity(sourceId)?.get<CardComponent>()?.name
         }
 
-        val libraryZone = ZoneKey(playerId, Zone.LIBRARY)
-        val librarySize = state.getZone(libraryZone).size
+        // CR 121.3 permits choosing to draw even from an empty library.
         // A per-turn draw cap (CR 121.2b) means the player can't choose to draw more than it allows.
         val drawsLeft = drawPrimitive.drawsLeftThisTurn(state, playerId) ?: Int.MAX_VALUE
-        val actualMax = effect.maxCards.coerceAtMost(librarySize).coerceAtMost(drawsLeft)
+        val actualMax = effect.maxCards.coerceAtMost(drawsLeft)
 
         if (actualMax == 0) {
             // Can't draw any cards: every card is "not drawn". Nothing paused, so the number is

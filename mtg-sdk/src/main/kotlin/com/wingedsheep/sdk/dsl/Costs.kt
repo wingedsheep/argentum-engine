@@ -1161,6 +1161,9 @@ object Costs {
         fun OrPay(cost: AdditionalCost, alternativeManaCost: String): AdditionalCost =
             AdditionalCost.OrPay(cost, alternativeManaCost)
 
+        /** Reveal every card remaining in the caster's hand, including an empty hand. */
+        val RevealHand: AdditionalCost = AdditionalCost.Atom(CostAtom.RevealFromHand(count = 0, entireHand = true))
+
         /**
          * Reveal [count] cards matching [filter] from your hand. The cards stay in hand
          * (CR 701.20b) — paying publishes them and nothing else.

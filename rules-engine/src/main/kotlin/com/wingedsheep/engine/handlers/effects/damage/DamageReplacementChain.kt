@@ -683,7 +683,8 @@ object DamageReplacementChain {
         // A "prevent the next N" shield covers its affected entities, or — as a shared pool — every
         // recipient in its group, judged now with the shield's controller as "you".
         fun coversNext(floating: ActiveFloatingEffect, mod: SerializableModification.PreventNextDamage, recipient: EntityId): Boolean =
-            if (!mod.isGroupShield) recipient in floating.effect.affectedEntities
+            if (!mod.isGroupShield) recipient in floating.effect.affectedEntities ||
+                (mod.onlyFromSource != null && floating.effect.affectedEntities.isEmpty())
             else mod.groupIncludesController && recipient == floating.controllerId ||
                 mod.recipientGroup != null && recipient in state.getBattlefield() &&
                 evaluator.matches(viewState, projected, recipient, mod.recipientGroup!!, PredicateContext(controllerId = floating.controllerId))

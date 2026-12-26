@@ -851,18 +851,18 @@ data class SkipNextCombatPhaseComponent(val phases: Int = 1) : Component
 data object SkippingCombatPhaseComponent : Component
 
 /**
- * The parts of the *current* turn this player skips every instance of — Fatespinner's "the player
- * skips each instance of the chosen step or phase this turn".
- *
- * Unlike the one-shot [SkipCombatPhasesComponent] / [SkipDrawStepComponent] markers, this is not
- * consumed by the first occurrence: it stands until end-of-turn cleanup removes it, so a second
- * main phase or an additional combat phase created later in the turn is skipped too.
+ * The player skips every occurrence of [parts] this turn (Fatespinner).
+ * [nextCombatPhases] counts one-shot skips of combat phases that expire at this turn's cleanup
+ * (Moment of Silence). Each such skip consumes one natural or additional combat phase.
  * `TurnManager.advanceStepFromEndedStep` reads it *before* emitting the step's `StepChangedEvent`,
  * which is what makes the skip faithful to CR 500.11 — no priority, and no "at the beginning of"
  * trigger for a step that never happened.
  */
 @Serializable
-data class SkippedTurnPartsComponent(val parts: Set<TurnPart>) : Component
+data class SkippedTurnPartsComponent(
+    val parts: Set<TurnPart> = emptySet(),
+    val nextCombatPhases: Int = 0
+) : Component
 
 /**
  * Marker component indicating that a player should skip their next draw step.

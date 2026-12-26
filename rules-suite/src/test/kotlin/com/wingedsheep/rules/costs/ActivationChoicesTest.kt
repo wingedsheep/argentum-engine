@@ -199,6 +199,27 @@ class ActivationChoicesTest : RulesTest({
     }
 
     section("X is given") {
+        rule("601.2b", "an opponent is chosen before X is paid, without targeting", players = 3) {
+            opponent.holds(bear)
+            repeat(3) { thirdPlayer.holds(bear) }
+            val stone = you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Mana("{X}")
+                    xDefinedAs = DynamicAmounts.cardsInYourHand()
+                    xPlayerChoices = Player.EachOpponent
+                    effect = Effects.GainLife(DynamicAmounts.xValue())
+                }
+            })
+            you.addMana("{3}")
+            illegal { you.activates(stone) { copy(xPlayerId = you.id) } }
+            you.activates(stone)
+            pending<ChooseOptionDecision>().options.size shouldBe 2
+            you.floatingMana shouldBe 3
+            chooseOption("X = 3")
+            you.floatingMana shouldBe 0
+            resolve()
+            you.life shouldBe 23
+        }
         fact("by the ability") {
             repeat(2) { you.holds(bear) }
             val stone = you.controls(artifact { activatedAbility { cost = Costs.Mana("{X}"); xDefinedAs = DynamicAmounts.cardsInYourHand(); effect = gainLife() } })

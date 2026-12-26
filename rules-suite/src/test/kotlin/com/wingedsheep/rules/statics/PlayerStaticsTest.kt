@@ -133,6 +133,17 @@ class PlayerStaticsTest : RulesTest({
             opponent.does(you) { Effects.Sacrifice(creatures, 1, it) }
             listOf(card.zone, creature.zone) shouldBe listOf(Zone.HAND, Zone.BATTLEFIELD)
         }
+        fact("declining a payment in a player loop preserves the opponent who demanded the sacrifice") {
+            you.controls(static(OpponentsCantCauseYouTo(setOf(CompelledAction.SACRIFICE))))
+            val victim = you.controls(bear)
+            opponent.does(Effects.ForEachPlayer(Player.EachOpponent, Effects.PayOrSuffer(
+                cost = Costs.pay.PayLife(1),
+                suffer = Effects.Sacrifice(creatures, target = EffectTarget.Controller)
+            )))
+            no()
+            victim.onBattlefield shouldBe true
+            you.life shouldBe 20
+        }
         fact("unlocking a door costs less") {
             you.controls(static(ModifySpecialActionCost(SpecialActionKind.UNLOCK_DOOR, CostModification.ReduceGeneric(1))))
             val room = you.resolves(card("Shed // Cellar") {

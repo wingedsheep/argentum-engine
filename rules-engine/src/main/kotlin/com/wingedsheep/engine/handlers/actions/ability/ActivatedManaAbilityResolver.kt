@@ -5,7 +5,6 @@ import com.wingedsheep.engine.core.AbilityActivatedEvent
 import com.wingedsheep.engine.handlers.effects.mana.ManaProvenanceTracker
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.ExecutionResult
-import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.ManaAddedEvent
 import com.wingedsheep.engine.core.ManaAbilityResolvedEvent
 import com.wingedsheep.engine.core.Outcome
@@ -84,19 +83,19 @@ internal class ActivatedManaAbilityResolver(
      *   reported mana amounts are measured against it.
      * @param state the state after the ability's costs were paid and its activation recorded.
      * @param effect the ability's effect, text changes already applied.
-     * @param events the activation's events so far (its cost side).
-     * @param sacrificedSnapshots last-known information about permanents the cost sacrificed.
+     * @param payment the cost events and the objects paid, including their last-known information.
      */
     fun resolve(
         stateBeforeActivation: GameState,
         state: GameState,
         activation: Activation,
         effect: Effect,
-        events: List<GameEvent>,
-        sacrificedSnapshots: List<EntitySnapshot>,
-        manaSpent: com.wingedsheep.engine.mechanics.mana.SpentMana,
+        payment: ActivationPayment,
     ): ExecutionResult {
         val action = activation.action
+        val sacrificedSnapshots = payment.snapshots.sacrificed
+        val manaSpent = payment.manaSpent
+        val exiles = activation.effectiveCost.hasExileAtom()
         val ability = activation.ability
         val sourceName = activation.sourceName
         val cardComponent = activation.cardComponent
@@ -138,7 +137,7 @@ internal class ActivatedManaAbilityResolver(
             sourceZone = manaActivatedFrom,
             spentManaSubtypes = manaSpent.provenance.spentSubtypes,
         )
-        val activationEvents = events + manaAbilityActivatedEvent
+        val activationEvents = payment.events + manaAbilityActivatedEvent
 
         // Check for an attached aura that overrides the produced mana color
         // (e.g., Shimmerwilds Growth: "Enchanted land is the chosen color").
@@ -212,6 +211,9 @@ internal class ActivatedManaAbilityResolver(
             // permanent is already in the graveyard (CR 113.7a); without the snapshots the
             // amount resolves to 0 and the ability produces nothing.
             sacrificedPermanents = sacrificedSnapshots,
+            // The color picker resumes this same context, after the creature has left play.
+            exiledAsCostCards = if (exiles) payment.exiledAsCost else emptyList(),
+            exiledAsCostSnapshots = if (exiles) payment.exiledAsCostSnapshots else emptyList(),
             manaSpent = manaSpent,
             lastKnownSourceSnapshot = if (state.projectedState.getTypes(action.sourceId).isEmpty())
                 com.wingedsheep.engine.state.components.stack.captureLastKnown(stateBeforeActivation, action.sourceId) else null,

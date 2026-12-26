@@ -1,11 +1,9 @@
 package com.wingedsheep.engine.core
 
 import com.wingedsheep.engine.handlers.EffectContext
-import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.effects.Effect
-import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import kotlinx.serialization.Serializable
 
 /**
@@ -228,30 +226,10 @@ data class EachPlayerChoosesCreatureTypeContinuation(
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
 ) : AnswerContinuation
 
-/**
- * Resume casting a spell after the player chooses a creature type during casting.
- *
- * Used for spells like Aphetto Dredging where the creature type choice is part of
- * casting (not resolution), so the opponent can see the chosen type on the stack.
- *
- * @property cardId The card being cast
- * @property casterId The player casting the spell
- * @property targets The chosen targets
- * @property xValue The X value if applicable
- * @property sacrificedPermanents Snapshots of permanents sacrificed as additional costs
- * @property targetRequirements The target requirements for resolution-time re-validation
- * @property count Legacy field, unused by pipeline effects
- * @property creatureTypes The creature type options (indexed by OptionChosenResponse.optionIndex)
- */
+/** Resume announcement with the original spell, targets and payment choices intact. */
 @Serializable
 data class CastWithCreatureTypeContinuation(
-    val cardId: EntityId,
-    val casterId: EntityId,
-    val targets: List<ChosenTarget> = emptyList(),
-    val xValue: Int? = null,
-    val sacrificedPermanents: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot> = emptyList(),
-    val targetRequirements: List<TargetRequirement> = emptyList(),
-    val count: Int,
+    val action: CastSpell,
     val creatureTypes: List<String>
 ) : AnswerContinuation
 

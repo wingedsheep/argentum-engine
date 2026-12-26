@@ -142,7 +142,7 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.toEntityId
 import com.wingedsheep.engine.state.components.player.GrantedSpellKeywordsComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
-import com.wingedsheep.engine.state.components.stack.EntitySnapshot
+import com.wingedsheep.sdk.model.CastTimeCreatureTypeSource
 import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.captureEntitySnapshots
 import kotlin.reflect.KClass
@@ -680,6 +680,12 @@ class CastSpellHandler(
         SpellCosts.validateChoiceDeclarations(rawCosts, action.additionalCostChoices)?.let {
             return ExecutionResult.error(state, it)
         }
+        val typeChoice = cardDef?.script?.castTimeCreatureTypeChoice?.takeUnless { action.castFaceDown }
+        if (typeChoice != null) {
+            announceCreatureType(announcedState, action, typeChoice, cardComponent.name)?.let { return it }
+        } else if (action.chosenCreatureType != null) {
+            return ExecutionResult.error(state, "This spell does not choose a creature type")
+        }
         surfaceAdditionalCostChoice(announcedState, action, rawCosts)?.let { return it }
         surfaceCostLegAnnouncement(announcedState, action, cardDef, cardComponent)?.let { return it }
         val leg = com.wingedsheep.engine.mechanics.cost.spell.CostLegs.announced(action, cardDef)
@@ -837,13 +843,6 @@ class CastSpellHandler(
         val targeting = if (!announced || TargetValidator.hasFixedGroups(unbound.requirements)) unbound
             else unbound.boundTo(castValidator.targetBinding(state, action, cardDef, transformedFace)
                 ?.takeIf { it.error == null }?.counts)
-
-        // A creature type chosen as the spell is cast (e.g., Aphetto Dredging).
-        cardDef?.script?.castTimeCreatureTypeChoice?.let { castTimeChoice ->
-            pauseForCreatureTypeChoice(
-                ledger.state, action, castTimeChoice, ledger.sacrificedSnapshots, targeting.requirements, ledger.events
-            )?.let { return it }
-        }
 
         val returned = castCostPayer.returnForAlternativeCost(ledger, cardDef)
 
@@ -1139,6 +1138,7 @@ class CastSpellHandler(
             ledger.costDefinedX ?: action.xValue,
             ledger.sacrificedSnapshots,
             castFaceDown = action.castFaceDown,
+            chosenCreatureType = action.chosenCreatureType,
             castTransformed = transformedFace != null,
             damageDistribution = action.damageDistribution,
             targetRequirements = targeting.requirements,
@@ -1238,77 +1238,46 @@ class CastSpellHandler(
         return captures.associate { it.captureName to conditionEvaluator.amounts.evaluate(state, it.value, captureContext) }
     }
 
-    /**
-     * Check if the spell needs a creature type choice during casting (e.g., Aphetto Dredging).
-     * If so, scan the appropriate zone for creature types and pause for the choice.
-     * Returns null if no pause is needed (e.g., no creature types found).
-     */
-    private fun pauseForCreatureTypeChoice(
-        currentState: GameState,
+    /** Make the choice before payment so resumption follows the ordinary cast and trigger paths. */
+    private fun announceCreatureType(
+        state: GameState,
         action: CastSpell,
-        source: com.wingedsheep.sdk.model.CastTimeCreatureTypeSource,
-        sacrificedSnapshots: List<EntitySnapshot>,
-        spellTargetRequirements: List<com.wingedsheep.sdk.scripting.targets.TargetRequirement>,
-        priorEvents: List<GameEvent>
+        source: CastTimeCreatureTypeSource,
+        sourceName: String
     ): ExecutionResult? {
-        // Determine which zone to scan based on source
-        val zone = when (source) {
-            com.wingedsheep.sdk.model.CastTimeCreatureTypeSource.GRAVEYARD ->
-                ZoneKey(action.playerId, Zone.GRAVEYARD)
-        }
-        val zoneCards = currentState.getZone(zone)
-
-        // Collect creature subtypes and which cards have each type
-        val typeToCardIds = mutableMapOf<String, MutableList<EntityId>>()
-        for (cardId in zoneCards) {
-            val cc = currentState.getEntity(cardId)?.get<CardComponent>() ?: continue
-            val typeLine = cc.typeLine
-            if (typeLine.isCreature) {
-                for (subtype in typeLine.subtypes) {
-                    typeToCardIds.getOrPut(subtype.value) { mutableListOf() }.add(cardId)
+        val byType = mutableMapOf<String, MutableList<EntityId>>()
+        val options = when (source) {
+            CastTimeCreatureTypeSource.ANY -> Subtype.ALL_CREATURE_TYPES
+            CastTimeCreatureTypeSource.GRAVEYARD -> {
+                for (id in state.getZone(ZoneKey(action.playerId, Zone.GRAVEYARD))) {
+                    val type = state.getEntity(id)?.get<CardComponent>()?.typeLine ?: continue
+                    if (type.isCreature) for (subtype in type.subtypes) {
+                        byType.getOrPut(subtype.value) { mutableListOf() }.add(id)
+                    }
                 }
+                byType.keys.sorted()
             }
         }
-
-        // If no creature types found, skip the decision — casting proceeds normally
-        if (typeToCardIds.isEmpty()) return null
-
-        val sortedTypes = typeToCardIds.keys.sorted()
-        val cardComponent = currentState.getEntity(action.cardId)?.get<CardComponent>()
-        val sourceName = cardComponent?.name
-
-        // Build option index → card IDs mapping for client preview
-        val optionCardIds = sortedTypes.mapIndexed { index, type ->
-            index to typeToCardIds[type]!!.toList()
-        }.toMap()
-
-        val continuation = CastWithCreatureTypeContinuation(
-            cardId = action.cardId,
-            casterId = action.playerId,
-            targets = action.targets,
-            xValue = action.xValue,
-            sacrificedPermanents = sacrificedSnapshots,
-            targetRequirements = spellTargetRequirements,
-            count = 0,
-            creatureTypes = sortedTypes
-        )
-        return currentState.withPriority(action.playerId).suspendForDecision(
-            question = { decisionId ->
+        if (action.chosenCreatureType != null) {
+            return if (action.chosenCreatureType in options) null
+                else ExecutionResult.error(state, "Invalid creature type")
+        }
+        if (options.isEmpty()) return null
+        return state.withPriority(action.playerId).suspendForDecision(
+            question = { id ->
                 ChooseOptionDecision(
-                    id = decisionId,
+                    id = id,
                     playerId = action.playerId,
                     prompt = "Choose a creature type",
                     context = DecisionContext(
-                        sourceId = action.cardId,
-                        sourceName = sourceName,
-                        phase = DecisionPhase.CASTING
+                        sourceId = action.cardId, sourceName = sourceName, phase = DecisionPhase.CASTING
                     ),
-                    options = sortedTypes,
-                    optionCardIds = optionCardIds
+                    options = options,
+                    optionCardIds = byType.mapKeys { (type, _) -> options.indexOf(type) }.takeIf { it.isNotEmpty() },
+                    canCancel = true
                 )
             },
-            answer = continuation,
-            events = priorEvents
+            answer = CastWithCreatureTypeContinuation(action, options)
         )
     }
 

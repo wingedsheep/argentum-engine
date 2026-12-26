@@ -1084,6 +1084,10 @@ data class PermanentsEnterTapped(
     ),
     val condition: Condition? = null,
     val attackDefender: com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender? = null,
+    /** CR 701. Play means cast the spell or play the land, regardless of its entry controller. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val playedByOpponent: Boolean = false,
 ) : ReplacementEffect {
     init {
         require(attackDefender == null ||

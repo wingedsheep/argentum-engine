@@ -239,6 +239,7 @@ class SacrificeAndPayContinuationResumer(
                 sourceId = continuation.sourceId,
             objectReferences = continuation.objectReferences,
                 controllerId = continuation.abilityControllerId ?: continuation.playerId,
+                effectControllerId = continuation.effectControllerId,
                 targets = continuation.targets,
                 pipeline = PipelineState(
                     namedTargets = continuation.namedTargets,
@@ -269,6 +270,7 @@ class SacrificeAndPayContinuationResumer(
             sourceId = continuation.sourceId,
             objectReferences = continuation.objectReferences,
             controllerId = continuation.abilityControllerId ?: continuation.playerId,
+            effectControllerId = continuation.effectControllerId,
             targets = continuation.targets,
             pipeline = PipelineState(
                 namedTargets = continuation.namedTargets,
@@ -321,7 +323,7 @@ class SacrificeAndPayContinuationResumer(
     ): ExecutionResult {
         val result = com.wingedsheep.engine.handlers.effects.EffectDiscardDestinations.payUnlessDiscard(
             services.effectExecutorRegistry, state, continuation.playerId, cards,
-            demandedBy = continuation.abilityControllerId, sourceId = continuation.sourceId,
+            demandedBy = continuation.effectControllerId ?: continuation.abilityControllerId, sourceId = continuation.sourceId,
             origin = com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter
                 .startedBy(SacrificeAndPayContinuationResumer::class, continuation.programOrigin),
         ).toExecutionResult()
@@ -854,6 +856,7 @@ class SacrificeAndPayContinuationResumer(
             sourceId = sourceId,
             objectReferences = continuation.objectReferences,
             controllerId = continuation.abilityControllerId ?: continuation.playerId,
+            effectControllerId = continuation.effectControllerId,
             targets = continuation.targets,
             pipeline = PipelineState(
                 namedTargets = continuation.namedTargets,

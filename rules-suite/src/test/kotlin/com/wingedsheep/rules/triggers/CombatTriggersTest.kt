@@ -93,6 +93,22 @@ class CombatTriggersTest : RulesTest({
     }
 
     section("Blocking") {
+        rule("509.3b", "a blocker triggers once for each matching attacker it blocks") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.a(creatures.opponentControls()).blocks(creatures.powerAtLeast(2))
+                    effect = Effects.ModifyStats(1, 1, EffectTarget.TriggeringEntity)
+                }
+            })
+            val wall = opponent.controls(creature(0, 5) { staticAbility { ability = CanBlockAnyNumber() } })
+            val first = you.controls(bear())
+            val second = you.controls(bear())
+            val small = you.controls(creature(1, 1))
+            attack(first, second, small)
+            block(wall to first, wall to small, wall to second)
+            resolve()
+            wall.stats shouldBe (2 to 7)
+        }
         itself("it blocks", Triggers.self.blocks()) { bear ->
             opponent.controls(creature(1, 1)).let { attacker ->
                 advanceTo(Step.PRECOMBAT_MAIN, opponent)

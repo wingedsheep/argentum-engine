@@ -30,7 +30,7 @@ import kotlin.reflect.KClass
  * [SkipDuration.THIS_TURN] adds the part to the player's [SkippedTurnPartsComponent], which
  * `TurnManager.advanceStepFromEndedStep` consults before it enters each step. The set is additive,
  * so two sources naming different parts in the same turn both stick, and end-of-turn cleanup drops
- * the whole component.
+ * the whole component. [SkipDuration.NEXT_THIS_TURN] shares that expiry but skips only once.
  */
 class SkipStepOrPhaseExecutor : EffectExecutor<SkipStepOrPhaseEffect> {
 
@@ -47,8 +47,13 @@ class SkipStepOrPhaseExecutor : EffectExecutor<SkipStepOrPhaseEffect> {
         val newState = state.updateEntity(playerId) { container ->
             when (effect.duration) {
                 SkipDuration.THIS_TURN -> {
-                    val existing = container.get<SkippedTurnPartsComponent>()?.parts ?: emptySet()
-                    container.with(SkippedTurnPartsComponent(existing + effect.part))
+                    val existing = container.get<SkippedTurnPartsComponent>() ?: SkippedTurnPartsComponent()
+                    container.with(existing.copy(parts = existing.parts + effect.part))
+                }
+                SkipDuration.NEXT_THIS_TURN -> {
+                    if (!state.isActiveTurnFor(playerId)) return@updateEntity container
+                    val existing = container.get<SkippedTurnPartsComponent>() ?: SkippedTurnPartsComponent()
+                    container.with(existing.copy(nextCombatPhases = existing.nextCombatPhases + 1))
                 }
                 SkipDuration.NEXT -> when (effect.part) {
                     TurnPart.DRAW_STEP -> container.with(SkipDrawStepComponent)

@@ -206,9 +206,10 @@ multi-paragraph entry down the same way when you touch it.
   matched as it made the mana (an animated land's mana is creature mana; a creature sacrificed for
   its own mana still made creature mana). Keep the filter to type-line predicates (card types,
   subtypes, and the basic/snow/legendary supertypes the mana's source tag records). Null = any source.
-- `castTimeCreatureTypeChoice: CastTimeCreatureTypeSource?` — forces a creature-type choice at cast time. No card uses it
-  today: "up to N target creature cards of the creature type of your choice" (Aphetto Dredging) is spelled as
-  real targets with `TargetObject(sameCreatureType = true)` instead.
+- `castTimeCreatureTypeChoice = CastTimeCreatureTypeSource.ANY` asks for any creature type when the
+  spell is announced. `GRAVEYARD` restricts the list to types among creature cards in the caster’s
+  graveyard. A permanent retains the choice from the stack for `GameObjectFilter.Creature.withChosenSubtype()`
+  (Caller of the Hunt). Putting the card directly onto the battlefield makes no choice.
 - `cantBeCountered: Boolean` — spell is uncounterable.
 - `cantBeCounteredIf: Condition?` — "If …, this spell can't be countered." Evaluated against the spell *on the
   stack* each time something tries to counter it: `DynamicAmounts.xValue()` reads its locked-in X and `Player.You` is
@@ -1181,6 +1182,7 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
   `RemoveCounters(counterType = CounterType.TIME, exileFilter = GameObjectFilter.Any.suspended())`.
   Taking a suspended card's last time counter this way triggers its free cast, above the ability
   being activated.
+- Mercadian Lift uses `Costs.RemoveXCounters(counterType = CounterType.WINCH, self = true)` to set X from the number of winch counters spent.
 - `Costs.RemoveXCounters(counterType = CounterType.PLUS_ONE_PLUS_ONE, filter = Permanent, self = false)` — remove X
   counters, where X is the activated ability's chosen variable-cost value. Use
   `Costs.RemoveXCounters()` (the default) to remove X counters of any type. By default the removal
@@ -1506,6 +1508,7 @@ player selection is required.
   storeAs = storeAs), …)`; the behold path surfaces as a `costType = "Behold"` cost over one
   candidate pool spanning battlefield *and* hand, and stores the chosen cards under `storeAs` for
   downstream costs/effects exactly as a plain `Behold` does.
+- `Costs.additional.RevealHand` reveals the caster’s entire remaining hand as a spell cost, without a selection. An empty hand can pay it (Land Grant).
 - `Costs.additional.RevealFromHand(filter = Filters.Any, count = 1)` — "as an additional cost to
   cast this spell, reveal a [filter] card from your hand". `Atom(CostAtom.RevealFromHand(filter,
   count))`; surfaces as a `costType = "RevealCard"` cost over `validRevealTargets` (the caster's
@@ -1965,7 +1968,7 @@ serialized shape; the facade for each is:
 | `ShuffleLibraryEffect` | `Effects.ShuffleLibrary` |
 | `SkipCombatPhasesEffect` | `Effects.SkipCombatPhases` |
 | `SkipUntapEffect` | `Effects.SkipUntap(target, permanents = Creature or Land, lockedAtResolution = false)` |
-| `SkipStepOrPhaseEffect` | `Effects.SkipNextStepOrPhase(part, target)` / `Effects.SkipStepOrPhaseThisTurn(part, target)` |
+| `SkipStepOrPhaseEffect` | `Effects.SkipNextStepOrPhase(part, target)` / `Effects.SkipNextStepOrPhaseThisTurn(part, target)` / `Effects.SkipStepOrPhaseThisTurn(part, target)` |
 | `TakeExtraTurnEffect` | `Effects.TakeExtraTurn` |
 | `TapUntapEffect` | `Effects.Tap(target)` / `Effects.Untap(target)` |
 | `EnterTappedEffect` | `Effects.EnterTapped()` |
@@ -3057,9 +3060,11 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   under `Triggers.self.blocks(attackerFilter = Creature)`. Unlike `CreateToken(attacking = true)`, entering
   blocking is a follow-up effect rather than a token rider so it composes over any created permanent
   (plain tokens, token copies, substitutes) through `CreatedTokens` — don't add a `CreateToken(blocking = …)`.
-- `attackingDefenderOf(reference)` — filter attacking creatures by the defending side of a player or
-  permanent reference. Includes attacks on that player's planeswalkers and protected battles, and shared
-  turn teams; reads projected controllers and resolves current object identity. The attack retains its
+- `attackingDefenderOf(reference, includeTeammates = true)` — filter attacking creatures by the defending
+  side of a player or permanent reference. Includes attacks on that player's planeswalkers and protected
+  battles. By default it also includes shared-turn teammates for blocking. Set `includeTeammates = false`
+  to match only each attacker's own defending player (Mercadia's Downfall, CR 805.10e).
+  The filter reads projected controllers and resolves current object identity. The attack retains its
   original defending player if the attacked planeswalker or battle changes controller/protector or leaves
   combat. Resolution-time targets
   and pipeline references work through the normal predicate context. A missing reference fails closed;
@@ -4498,6 +4503,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   - `DRAW_STEP` adds the `SkipDrawStepComponent` marker consumed by `DrawPhaseManager.performDrawStep` (Elfhame Sanctuary's "you skip your draw step this turn", Fasting).
   - `UNTAP_STEP` skips the player's entire next untap step (CR 500.11): nothing of theirs phases or untaps — every permanent type, not just the creatures/lands `SkipUntap` holds — and their own "next untap step" markers (`SkipUntap`, exert, `Duration.UntilAfterAffectedControllersNextUntap()`) wait for the first step that isn't skipped. Stacks: two skips skip the next two untap steps (CR 614.10a). Adds to a counted `SkipNextUntapStepComponent`, consumed in `TurnManager.finishUntapStep`. Shisato, Whispering Hunter: `Effects.SkipNextStepOrPhase(TurnPart.UNTAP_STEP, EffectTarget.PlayerRef(Player.TriggeringPlayer))`; Yosei, the Morning Star.
   - `COMBAT_PHASE` skips the player's next combat phase — one phase, not every combat of a turn (that is `SkipCombatPhases`, False Peace). It is the next combat phase of a turn the player's team is active in (CR 805.8) that would actually happen, natural or additional (Relentless Assault): one already skipped by another effect (Fatespinner, False Peace) doesn't use it up, and two skips skip the next two (CR 614.10a). Every step of the skipped phase is proceeded past before its `StepChangedEvent` (no priority, no "at the beginning of combat" trigger), and the phase doesn't count as one that ran. Adds to a counted `SkipNextCombatPhaseComponent`, consumed in `TurnManager` as the phase would begin. Stonehorn Dignitary: `Effects.SkipNextStepOrPhase(TurnPart.COMBAT_PHASE, EffectTarget.ContextTarget(0))` on an ETB targeting an opponent.
+- `Effects.SkipNextStepOrPhaseThisTurn(TurnPart.COMBAT_PHASE, target)` (`SkipDuration.NEXT_THIS_TURN`) skips the next combat phase that would begin this turn. A combat already in progress continues. Each copy skips one natural or additional combat. Unused skips expire at cleanup. Moment of Silence uses this duration.
 - `Effects.SkipStepOrPhaseThisTurn(part, target)` (`SkipStepOrPhaseEffect(part, SkipDuration.THIS_TURN, target)`, `part` = `TurnPart.UPKEEP_STEP` | `DRAW_STEP` |
   `MAIN_PHASE` | `COMBAT_PHASE`; `UNTAP_STEP` exists for the one-shot and standing forms) — the target skips **every** instance of that part of the turn for the rest of
   this turn. The **duration** is what separates it from the one-shot `SkipNextStepOrPhase` / `SkipCombatPhases`
@@ -5062,6 +5068,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   duration cleanup applies. This is prevention, so unpreventable damage passes through unchanged.
 - `Effects.PreventDamage(target = Controller, direction = ToTarget, sources = AnySource, amount = null, combatOnly = false, toGroup = null, alsoToYou = false, nextInstanceOnly = false, halve = false, onPrevented = null, stillDealt = false, gainLifeFromColors = emptySet(), gainLifeFromPrevented = false, toPlayersOnly = false, dividedAmongTargets = false, duration = EndOfTurn)` — **the** damage-prevention facade over `PreventDamageEffect` (serial `PreventDamageShield`); each parameter mirrors one field, and a call names only the words the card prints. Named shorthands for the commonest points: `Effects.PreventNextDamage(amount, target)`, `Effects.PreventAllCombatDamage()` (Fog), `Effects.PreventCombatDamageToAndBy(target = Self)`, `Effects.PreventAllDamageDealtBy(target, duration = EndOfTurn, scope = AllDamage)` (pass `PreventionScope.CombatOnly` for "prevent all **combat** damage that would be dealt by …" — Restrain, Safeguard, Loafing Giant, Heroism; `Duration.WhileSourceOnBattlefield` for Old Fat Spider Can't See Me), `Effects.PreventCombatDamageFrom(source: GameObjectFilter, duration)` (Frontline Strategist, Hunter's Ambush; Terrifying Presence's "creatures other than target creature" is `Creature.otherThan(ContextTarget(0))`, the target pinned at resolution).
   - **Amount / scope / direction.** `amount = null` prevents all; `combatOnly` is "combat damage". `direction` is damage dealt *to* `target` (`ToTarget`), *by* it (`FromTarget`), or both. An amount-less combat-only shield left on the default `Controller` target is the global Fog. Fleeting Flight = `PreventDamage(target = t, combatOnly = true)`; Indestructible Aura = `PreventDamage(target = t)`; Decorated Griffin = `PreventDamage(amount = Fixed(1), combatOnly = true)` — a combat-only amount shield lets noncombat damage through and is not spent by it.
+  - **A finite shield on the source.** `PreventDamage(EffectTarget.Self, direction = PreventionDirection.FromTarget, amount = DynamicAmounts.fixed(1))` prevents the next point that object would deal to any recipient this turn (Barbed Wire). A larger pool carries over between damage events and recipients until exhausted.
   - **Divided among targets.** `dividedAmongTargets = true` splits `amount` among every target of the spell or ability, at least 1 each, instead of shielding `target` (which is ignored) — "prevent the next 5 damage that would be dealt this turn to any number of targets, divided as you choose" (Angel of Salvation = `target = AnyTarget(count = 5, minCount = 0, optional = true); effect = Effects.PreventDamage(amount = Fixed(5), dividedAmongTargets = true)`; cap the requirement at the amount, since each target needs 1). The split is announced with the targets (CR 601.2d / 603.3d) exactly as `Effects.DividedDamage`'s is, for spells (kicked variants too), activated and triggered abilities. Each target then carries its own shield for its share: one that became illegal loses it, the others keep what they were assigned, and an unused share never moves. `combatOnly` and `gainLifeFromPrevented` ride every share; a group, a source filter, a reaction, `nextInstanceOnly`, `halve` or `FromTarget` fails at resolution.
   - **Recipient groups.** `toGroup: GameObjectFilter?` protects **every** permanent matching it instead of `target` — "prevent all damage that would be dealt to creatures you control this turn" (Summon: Alexander = `PreventDamage(toGroup = Creature.youControl())`). `alsoToYou` adds the shield's controller ("to **you and** creatures you control" — Safe Passage), and without `toGroup` names you alone. Both recipient filters and any `Matching` source filter are re-evaluated against projected state when each damage instance would be dealt, with the shield's controller as "you"; an unidentifiable damage source fails **closed**. With an `amount` the group shares **one** "prevent the next N" pool instead (any source; a `Matching` source filter, `stillDealt`, `nextInstanceOnly`, `halve` and `FromTarget` fail at resolution): it is spent across every covered recipient, a permanent that joins the group later is covered, and simultaneous damage over what's left is split by the protected player as it would be dealt (CR 615.7) — one player decides for the whole pool, so its group is the controller's own permanents. From a chosen source, a group works only with `nextInstanceOnly` (no `amount`, `halve` or `onPrevented`): "the next time a source of your choice would deal damage to you and/or creatures you control" (Shadowbane) prevents that source's whole simultaneous damage to the group, then is spent. With `onPrevented` it reacts like the amount shield below — once per settled action for the pool's total, not once per recipient. Divine Deflection = `val victim = target(Targets.Any); PreventDamage(amount = xValue(), toGroup = Permanent.youControl(), alsoToYou = true, onPrevented = DealDamage(preventedDamage(), victim))`.
   - **`sources: PreventionSourceFilter`** has five members (`TargetingRecipient` below). `AnySource`. `Matching(filter)` — every source matching a `GameObjectFilter`, re-evaluated at damage time; its recipients must be a group (`toGroup` / `alsoToYou` — "to you by attacking creatures" is Heavy Fog / Deep Wood = `PreventDamage(alsoToYou = true, sources = Matching(Creature.attacking()))`, Scarecrow, Eerie Interference), no recipient at all (`direction = FromTarget` — "by creatures", Ethereal Haze; with `gainLifeFromPrevented = true`, Chant of Vitu-Ghazi), or a single `target` with `nextInstanceOnly` (Circle of Solace = `PreventDamage(sources = Matching(Creature.withChosenSubtype()), nextInstanceOnly = true)`). A chosen-value predicate in the filter is bound to the choice when the shield is created, so it survives the source leaving play: `HasChosenSubtype` reads the type the source chose, `HasChosenColor` the color chosen by an enclosing `ChooseColorThen`, or — with none — the color the ability's source chose as it entered (`EntersWithChoice(COLOR)`) — "prevent all damage that would be dealt to another target creature this turn by sources of the color of your choice" (Avacyn, Guardian Angel = `ChooseColorThen(PreventDamage(target = t, sources = Matching(GameObjectFilter.Any.withChosenColor())))`). Only the choice is pinned; a source's color is still read when its damage would be dealt. A shield whose filter asks for a choice that was never made fails at resolution. Over a single explicit `target` (not the `Controller` default — "to you by …" is `alsoToYou`) without `nextInstanceOnly` it prevents **all** damage matching sources would deal to that one recipient for the duration (Lithomancer's Focus = `PreventDamage(target = t, sources = Matching(GameObjectFilter.Any.withCardPredicate(CardPredicate.IsColorless)))`, "prevent all damage that would be dealt to that creature this turn by colorless sources"; `combatOnly` narrows it to combat damage); the recipient is pinned at resolution, which sources match is read at damage time, and an unidentifiable source fails closed. A capped (`amount`), halving or life-gaining `Matching` shield over one target has no lowering and fails at resolution. `Chosen(eligible = Any)` — the controller picks one source (permanent or stack spell) at resolution among those matching `eligible`, evaluated relative to the ability's source against projected state (stack spells on their base characteristics): Samite Ministration (`Chosen()` + `gainLifeFromColors = {BLACK, RED}`), Circle of Protection: Artifacts (`Chosen(Artifact)` + `nextInstanceOnly`), Story Circle (`EntersWithChoice(COLOR)` + `Chosen(Any.withChosenColor())` + `nextInstanceOnly` — `HasChosenColor` in `eligible` reads the enclosing `ChooseColorThen`'s color, else the source's entered-with color), Protective Sphere ("shares a color with the mana spent" → `Chosen(Any.withCardPredicate(IsColored))`), Healing Grace (`target = t, amount = Fixed(3), sources = Chosen()`). A capped chosen-source shield also takes a recipient group and a reaction — one N-point pool shared by `alsoToYou` and `toGroup` and spent only by the chosen source's damage, with `onPrevented` run for what it prevents against the targets chosen on cast: "prevent the next 3 damage that a source of your choice would deal to you and/or permanents you control this turn. If damage is prevented this way, ~ deals that much damage to any target" (Refraction Trap = `val victim = target(Targets.Any); PreventDamage(sources = Chosen(), amount = Fixed(3), toGroup = Permanent.youControl(), alsoToYou = true, onPrevented = DealDamage(preventedDamage(), victim))`; `gainLifeFromPrevented` and `combatOnly` ride it too). Simultaneous damage over the pool is split by the protected player, as for Divine Deflection. With `direction = FromTarget` and no amount a chosen source loses its recipient clause — "prevent all damage … by a source of your choice" to *anything* (Mourner's Shield = `Chosen(Any.sharingColorWith(LinkedExiledCard()))`, Burrenton Forge-Tender); with `combatOnly = true` only its **combat** damage is prevented and its noncombat damage is still dealt — "prevent all combat damage a creature of your choice would deal this turn" (Ajani's Aid = `PreventDamage(direction = FromTarget, sources = Chosen(Creature.onBattlefield()), combatOnly = true)`); with `nextInstanceOnly = true` the shield is spent by the source's next damage event, whatever it hits — "the next time a black or red source of your choice would deal damage this turn, prevent that damage" (Penance = `Chosen(Any.withAnyColor(BLACK, RED))`), and like every chosen-source shield it checks `eligible` again as the damage would be dealt. The targeted `FromTarget` shield honours `combatOnly` the same way (Restrain, Subdue).
@@ -8096,10 +8103,11 @@ Every `TargetRequirement` carries count semantics (defaults shown):
   filter: on a spell (`target(…)` in `spell { }`) or an activated ability at most one, beside fixed-count controller-chosen targets; on a
   triggered ability it must be the only target; never on a mode.
 
-  Two further cases are honored for **triggered abilities**, for a trigger whose printed text hands the
-  choice to somebody other than the ability's controller. They are two cases rather than one because a
-  trigger names its player in two different ways — exactly as `EffectTarget` splits `TriggeringEntity`
-  from `ControllerOfTriggeringEntity`:
+  For **triggered abilities**, the player choosing the target can depend on the trigger context.
+  - `TargetChooser.DefendingPlayer` lets the defending player choose a target when an attacker
+    triggers the ability (Erithizon). The defending player is the attacked player, the attacked
+    planeswalker's controller or the attacked battle's protector. Target legality still uses the
+    ability's controller.
   - `TargetChooser.TriggeringPlayer` — "**that player** … of their choice" (Quicksilver Fountain:
     "At the beginning of each player's upkeep, that player puts a flood counter on target non-Island land
     they control of their choice"). Resolves the way every other reader of the triggering player does
@@ -9986,7 +9994,7 @@ minLoyaltyRemoved, exhaust, includeManaAbilities, excludeManaAbilities, tapInCos
 `isDealtDamage(by?, damageType?)`, `isDealtCombatDamage()`, `getsCounters(type?)` (`you` only — counters
 put on the player by anyone: "whenever you get one or more {E}", `CountersPlacedEvent.recipient`),
 `draws(firstInDrawStep?)`,
-`drawsNth(n)`, `revealsFirstDraw(card?)`, `discards(card?, batch?, firstTimeEachTurn?)`, `mills(card?, batch?)`, `cycles(firstTimeEachTurn?)`, `playsLand(…)`,
+`drawsNth(n)`, `revealsFirstDraw(card?)`, `discards(card?, batch?, firstTimeEachTurn?, cause?)`, `mills(card?, batch?)`, `cycles(firstTimeEachTurn?)`, `playsLand(…)`,
 `permanentTurnedFaceUp(filter)`, `searchesLibrary()`, `shufflesLibrary()`, `gainsLife(firstTimeEachTurn?)`,
 `losesLife(batch?, exactly?, firstTimeEachTurn?)`, `paysLife()`, `losesGame()`, `sacrifices(filter, batch?)`,
 `sacrificesAnother(filter)`, `taps(filter, batch?)`, `tapsLandForMana(land?)`, `tapsPermanentForMana(permanent?)`, `createsToken(token?)`,
@@ -10512,12 +10520,13 @@ The shapes in this family, with their engine notes.
   Creature.withCardPredicate(IsColorless), oncePerCombat = true)` +
   `Effects.GrantKeyword(DEATHTOUCH, EffectTarget.TriggeringEntity)`.
 - `Triggers.<subject>.blocks(attackerFilter, minBlockedAttackers)` — `filter`
-  constrains the blocker (ANY binding). `attackerFilter` constrains the blocked attacker — requires
-  SELF binding for "whenever this creature blocks a [filter]" (Skystinger), or ATTACHED for
+  constrains the blocker (ANY binding). `attackerFilter` constrains the blocked attacker.
+  With ANY binding, `Triggers.a(Creature).blocks(attackerFilter)` fires once for each matching
+  attacker a creature blocks, with the blocker as `EffectTarget.TriggeringEntity` (Righteous Indignation).
+  Use SELF for "whenever this creature blocks a [filter]" (Skystinger), or ATTACHED for
   "whenever equipped/enchanted creature blocks a [filter]" (the host is the blocker, the attachment
-  the source; pass `GameObjectFilter.Creature` for "blocks a creature");
-  combining it with ANY is rejected (the ANY detector branch ignores `attackerFilter`).
-  It fires once per matching blocked attacker, with `triggeringEntityId` set to that attacker —
+  the source). Pass `GameObjectFilter.Creature` for "blocks a creature".
+  With SELF and ATTACHED each matching blocked attacker is the triggering entity —
   Shield of the Righteous: `Triggers.attached.blocks(attackerFilter = GameObjectFilter.Creature)` +
   `Effects.GrantKeyword(AbilityFlag.DOESNT_UNTAP, EffectTarget.TriggeringEntity,
   Duration.UntilAfterAffectedControllersNextUntap())`. A creature put onto the battlefield blocking
@@ -10942,6 +10951,7 @@ captured collection (`CollectionSlot.TriggerCaptured`), the "them" of the payoff
   (`TriggerDetector.detectSelfDiscardTriggers`, the sibling of the cycling pass), so it needs no
   permanent watching for it. The trigger's controller is the discarding player, which is what
   "when you discard" means even for an opponent's Mind Rot on your hand.
+- `Triggers.you.discards(cause = ZoneChangeCause.DiscardedByOpponentEffect)` checks who caused the discard, as on Spiritual Focus.
 - `Triggers.you.discards(batch = true)` — **batch wording** "whenever you discard one or more cards"
   (CR 603.2c): fires once per discard event no matter how many cards it contained
   (Inti, Seneschal of the Sun). Sequential discards in the same resolution ("discard a
@@ -13780,13 +13790,16 @@ in the declare-blockers step, even before the turn-based block action has comple
   damage dealt by sources you control. Tor Wauki the Younger uses `excludeSelf = true` to keep
   its own damage unchanged and `opponentsOnly = false` to include every recipient.
 - `Effects.CreatePermanentEmblem(...)` — emblem with static abilities (planeswalker ultimates).
-- `AttackTax(amountPerAttacker: DynamicAmount = Fixed(0), condition: Condition? = null, coversPlaneswalkers: Boolean = false, manaPerAttacker: ManaCost = ManaCost.ZERO, lifePerAttacker: Int = 0, coversPlayer: Boolean = true)`
+- `AttackTax(amountPerAttacker: DynamicAmount = Fixed(0), condition: Condition? = null, coversPlaneswalkers: Boolean = false, manaPerAttacker: ManaCost = ManaCost.ZERO, lifePerAttacker: Int = 0, coversPlayer: Boolean = true, coversAllDefenders: Boolean = false)`
   — Propaganda / Ghostly Prison / Windborn Muse / Collective Restraint. Per-attacker generic-mana tax
   for attacking the source's controller ("creatures can't attack you"). `coversPlaneswalkers = true`
   widens it to "you or planeswalkers you control" (Archangel of Tithes, Baird). Pair it with
   `coversPlayer = false` to count only creatures attacking your planeswalkers (Onakke Oathkeeper).
-  An attack on a battle
-  is never taxed — no printed tax names battles. The amount is a `DynamicAmount` so it can scale with
+  With `coversAllDefenders = true`, each attacker incurs the tax once regardless of whether it attacks
+  a player, planeswalker or battle. War Tax uses `Effects.GrantStaticAbility(AttackTax(DynamicAmounts.xValue(),
+  coversAllDefenders = true), EffectTarget.Controller)`. The grant fixes X on resolution. At X = 0
+  the controller may still decline to attack even if a creature would otherwise have to attack.
+  The amount is a `DynamicAmount` so it can scale with
   state (e.g., `DynamicAmounts.domain()` for "{X} where X is your domain"). Evaluated with the source
   permanent's controller as "you". The optional `condition` gates the whole tax on the source's own
   state, evaluated with the source as "you"/source — e.g. Archangel of Tithes
@@ -16619,6 +16632,12 @@ Prototype Portal and Caller of the Untamed.
 `xDefinedAs` is also available on `loyaltyAbility { }`, and an ability with no `{X}` in its cost may
 still set it: the number is then only bound as the activation's X, for an effect-text X locked "as you
 activate this ability" (Lukka, Bound to Ruin — see `Effects.DividedDamage`).
+
+When X depends on one player chosen during announcement, set `xPlayerChoices = Player.EachOpponent`
+(or `Player.Each`) and write `xDefinedAs` from that player's perspective. For example, Bargaining
+Table uses `DynamicAmounts.cardsInYourHand()` with `Player.EachOpponent`. Only affordable choices
+are offered. The choice is untargeted and fixes the price before payment. The activator still
+controls the ability and its effects.
 
 Write the cost as it is printed — `Costs.Mana("{X}")` — and let `xDefinedAs` say what X is. The
 engine evaluates the amount against the source permanent and substitutes it into the cost's `{X}`
@@ -22863,10 +22882,12 @@ The priority groups are (CR 616.1a–f):
   untapped regardless). Edge not covered: a same-event simultaneous mass-entry where the source itself is
   among the entering permanents (the source isn't yet consulted), and a land tapped via a generic
   `OnEnterRun` self-tap (e.g. Game Trail) is not overridden.
-- `PermanentsEnterTapped(appliesTo = ZoneChangeEvent(filter, to = Zone.BATTLEFIELD), condition = null, attackDefender = null)` — the global/group
+- `PermanentsEnterTapped(appliesTo = ZoneChangeEvent(filter, to = Zone.BATTLEFIELD), condition = null, attackDefender = null, playedByOpponent = false)` — the global/group
   counterpart of the self-only `EntersTapped`: "[filter] enter the battlefield tapped" (Zhao, the Moon
   Slayer — "Nonbasic lands enter tapped", `filter = GameObjectFilter.NonbasicLand`; also expresses
-  Imposing Sovereign / Authority of the Consuls "creatures your opponents control enter tapped"). Like
+  Imposing Sovereign / Authority of the Consuls "creatures your opponents control enter tapped").
+  `playedByOpponent = true` (Uphill Battle) checks who cast the spell or played the land. A token
+  or a card put directly onto the battlefield was never played. Like
   `EntersUntapped`, it is a *runtime* replacement stamped into the source's `ReplacementEffectSourceComponent`
   and consulted from the battlefield against OTHER permanents as they enter, so `appliesTo.filter` describes
   the *affected* permanents. The entry paths (`PlayLandHandler`, `ZoneTransitionService`, `StackResolver`,

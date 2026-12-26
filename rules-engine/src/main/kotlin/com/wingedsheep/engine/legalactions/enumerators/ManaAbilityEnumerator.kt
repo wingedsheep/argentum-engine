@@ -6,6 +6,7 @@ import com.wingedsheep.engine.state.LifePaymentPurpose
 
 import com.wingedsheep.engine.mechanics.cost.SharedCreatureTypeTapCost
 import com.wingedsheep.engine.handlers.costs.CostAtomAmounts
+import com.wingedsheep.engine.mechanics.cost.CostPaymentService
 import com.wingedsheep.engine.mechanics.cost.CounterRemovalPool
 import com.wingedsheep.engine.mechanics.cost.PlayerCounterPayment
 import com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -182,6 +183,15 @@ class ManaAbilityEnumerator(
                         cardComponent, projected, entityId, ability, playerId
                     )
 
+                // The activation asks which cards to exile if there is a real choice.
+                fun canExile(atom: CostAtom.ExileFrom): Boolean {
+                    val candidates = context.costUtils.findExileTargets(
+                        state, playerId, atom, excludeSelfId = entityId.takeIf { atom.excludeSelf }
+                    )
+                    return candidates.size >= atom.count &&
+                        (!atom.distinctNames || CostPaymentService.distinctNameCount(state, candidates) >= atom.count)
+                }
+
                 // Check if the ability can be activated and gather cost info
                 var tapTargets: List<EntityId>? = null
                 var tapCost: CostAtom.TapPermanents? = null
@@ -228,6 +238,7 @@ class ManaAbilityEnumerator(
                         is CostAtom.Mill -> {
                             if (state.getZone(ZoneKey(playerId, Zone.LIBRARY)).size < atom.count) affordable = false
                         }
+                        is CostAtom.ExileFrom -> if (!canExile(atom)) affordable = false
                         // CR 118.3 — same shallow-library gate for exiling the top N.
                         is CostAtom.ExileTopOfLibrary -> {
                             if (state.getZone(ZoneKey(playerId, Zone.LIBRARY)).size < atom.count) affordable = false
@@ -331,7 +342,8 @@ class ManaAbilityEnumerator(
                                             affordable = false; break
                                         }
                                     }
-                                    // Other atoms (life, discard, exile, reveal) — engine validates at payment.
+                                    is CostAtom.ExileFrom -> if (!canExile(atom)) affordable = false
+                                    // Other atoms (life, discard, reveal) — engine validates at payment.
                                     else -> {}
                                 }
                                 is AbilityCost.SacrificeChosenCreatureType -> {

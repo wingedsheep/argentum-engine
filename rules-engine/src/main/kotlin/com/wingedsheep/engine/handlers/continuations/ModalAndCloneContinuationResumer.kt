@@ -1545,26 +1545,7 @@ class ModalAndCloneContinuationResumer(
         val chosenType = continuation.creatureTypes.getOrNull(response.optionIndex)
             ?: return ExecutionResult.error(state, "Invalid creature type index: ${response.optionIndex}")
 
-        // Complete casting: put spell on stack with the chosen creature type
-        val castResult = services.stackResolver.castSpell(
-            state,
-            continuation.cardId,
-            continuation.casterId,
-            continuation.targets,
-            continuation.xValue,
-            continuation.sacrificedPermanents,
-            targetRequirements = continuation.targetRequirements,
-            chosenCreatureType = chosenType
-        )
-
-        if (castResult.outcome !is Outcome.Done) {
-            return castResult
-        }
-
-        return ExecutionResult.success(
-            castResult.newState.withPriority(continuation.casterId),
-            castResult.events
-        )
+        return services.castSpellHandler.execute(state, continuation.action.copy(chosenCreatureType = chosenType))
     }
 
     /**

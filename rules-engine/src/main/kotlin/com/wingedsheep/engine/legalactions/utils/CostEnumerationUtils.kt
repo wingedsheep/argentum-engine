@@ -280,7 +280,9 @@ class CostEnumerationUtils(
         }
         val owners = if (anyPlayersZone) state.turnOrder else listOf(playerId)
         val matchesByOwner = owners.map { owner ->
-            state.getZone(ZoneKey(owner, zone)).filter { entityId ->
+            val pool = if (zone == Zone.BATTLEFIELD) state.projectedState.getBattlefieldControlledBy(owner)
+                else state.getZone(ZoneKey(owner, zone))
+            pool.filter { entityId ->
                 entityId != excludeSelfId &&
                     predicateEvaluator.matches(state, state.projectedState, entityId, filter, predicateContext)
             }

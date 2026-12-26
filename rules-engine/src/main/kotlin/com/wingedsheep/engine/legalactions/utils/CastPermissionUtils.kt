@@ -948,12 +948,25 @@ class CastPermissionUtils(
         state: GameState,
         ability: ActivatedAbility,
         sourceId: EntityId?,
-        controllerId: EntityId
+        controllerId: EntityId,
+        xPlayerId: EntityId? = null,
     ): Int? {
         val amount = ability.xDefinedAs ?: return null
-        val context = EffectContext(sourceId = sourceId, controllerId = controllerId)
-        return predicateEvaluator.amounts.evaluate(state, amount, context).coerceAtLeast(0)
+        fun price(player: EntityId): Int = predicateEvaluator.amounts.evaluate(
+            state, amount, EffectContext(sourceId = sourceId, controllerId = player)
+        ).coerceAtLeast(0)
+        if (ability.xPlayerChoices == null) return price(controllerId)
+        if (xPlayerId != null) return price(xPlayerId)
+        // Before announcement, the lowest price determines whether any activation is possible.
+        return playersDefiningX(state, ability, controllerId).minOfOrNull(::price)
     }
+
+    fun playersDefiningX(state: GameState, ability: ActivatedAbility, controllerId: EntityId): List<EntityId> =
+        when (ability.xPlayerChoices) {
+            Player.EachOpponent -> state.getOpponents(controllerId)
+            Player.Each -> state.activePlayers
+            else -> emptyList()
+        }
 
     /**
      * The amount an activated ability's announced division divides ([AnnouncedDivision] — damage, or
@@ -998,9 +1011,10 @@ class CastPermissionUtils(
         ability: ActivatedAbility,
         state: GameState,
         sourceId: EntityId?,
-        controllerId: EntityId
+        controllerId: EntityId,
+        xPlayerId: EntityId? = null,
     ): AbilityCost {
-        val x = definedXValue(state, ability, sourceId, controllerId) ?: return cost
+        val x = definedXValue(state, ability, sourceId, controllerId, xPlayerId) ?: return cost
         fun priceCounters(c: AbilityCost): AbilityCost = when (c) {
             is AbilityCost.Atom -> {
                 val atom = c.atom as? CostAtom.PayPlayerCounters
