@@ -9,6 +9,7 @@ import com.wingedsheep.engine.state.components.battlefield.EnteredThisTurnCompon
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.RingBearerComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
+import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Parity
 import com.wingedsheep.sdk.scripting.ProtectionScope
@@ -70,6 +71,17 @@ object SourceKindProtection {
     fun protectionKeyword(kind: SourceKind): String = PROTECTION_KEYWORDS[kind.ordinal]
 
     fun hexproofKeyword(kind: SourceKind): String = HEXPROOF_KEYWORDS[kind.ordinal]
+
+    private val spellTypeKeywords = CardType.entries.associateWith { ProtectionScope.CardType.spellProtectionKeyword(it) }
+
+    /** A spell before it goes on the stack still has its card types. The caller establishes
+     * spell status separately so this never treats an ability from an instant as an instant spell. */
+    private fun protectedSpellType(state: GameState, protectedId: EntityId, sourceId: EntityId): CardType? {
+        val keywords = state.projectedState.getKeywords(protectedId)
+        if (keywords.isEmpty()) return null
+        return state.getEntity(sourceId)?.get<CardComponent>()?.typeLine?.cardTypes
+            ?.firstOrNull { spellTypeKeywords.getValue(it) in keywords }
+    }
 
     private const val MANA_VALUE_PREFIX = "PROTECTION_FROM_MANAVALUE_"
 
@@ -252,6 +264,11 @@ object SourceKindProtection {
         }
         val kinds = targetingKinds(state, sourceId, targetingSourceType, announcedX)
         if (kinds.isEmpty()) return null
+        if (sourceId != null && SourceKind.SPELL in kinds) {
+            protectedSpellType(state, targetId, sourceId)?.let {
+                return "$name has protection from ${it.displayName.lowercase()} spells"
+            }
+        }
         val projected = state.projectedState
         kinds.firstOrNull { projected.hasKeyword(targetId, protectionKeyword(it)) }
             ?.let { return "$name has protection from ${it.phrase}" }
@@ -278,7 +295,9 @@ object SourceKindProtection {
         }
         if (sourceId == null) return false
         val projected = state.projectedState
-        if (projected.hasKeyword(protectedId, protectionKeyword(SourceKind.SPELL)) && isSpell(state, sourceId)) return true
+        if (isSpell(state, sourceId) && (projected.hasKeyword(protectedId, protectionKeyword(SourceKind.SPELL)) ||
+                protectedSpellType(state, protectedId, sourceId) != null)
+        ) return true
         if (projected.hasKeyword(protectedId, protectionKeyword(SourceKind.COLORED_SPELL)) && isColoredSpell(state, sourceId)) return true
         if (protectedFromManaValue(state, protectedId, manaValue(state, sourceId))) return true
         return objectKinds(state, sourceId).any { projected.hasKeyword(protectedId, protectionKeyword(it)) }

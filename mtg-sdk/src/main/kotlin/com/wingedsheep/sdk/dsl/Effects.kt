@@ -4476,18 +4476,22 @@ object Effects {
      * and combat damage all read it from one place.
      *
      * [controller] = `ControllerPredicate.ControlledByOpponent` narrows it to "protection from
-     * creatures your opponents control" (Crypsis) — see [com.wingedsheep.sdk.scripting.ProtectionScope.CardType].
+     * creatures your opponents control" (Crypsis) — see [ProtectionScope.CardType].
+     * [spellsOnly] restricts the quality to spells of this type (Devoted Caretaker). A cycling
+     * trigger of an instant card is an ability, even though its source has the right card type.
      */
     fun GrantProtectionFromCardType(
         cardType: CardType,
         target: EffectTarget,
         duration: Duration = Duration.EndOfTurn,
-        controller: com.wingedsheep.sdk.scripting.predicates.ControllerPredicate? = null
-    ): Effect = GrantKeywordEffect(
-        com.wingedsheep.sdk.scripting.ProtectionScope.CardType(cardType.name, controller).protectionKeyword(),
-        target,
-        duration
-    )
+        controller: com.wingedsheep.sdk.scripting.predicates.ControllerPredicate? = null,
+        spellsOnly: Boolean = false
+    ): Effect {
+        require(!spellsOnly || controller == null) { "A spell-only quality cannot also specify a controller" }
+        val keyword = if (spellsOnly) ProtectionScope.CardType.spellProtectionKeyword(cardType)
+            else ProtectionScope.CardType(cardType.name, controller).protectionKeyword()
+        return GrantKeywordEffect(keyword, target, duration)
+    }
 
     /**
      * Grant protection from a fixed subtype to a target (no player choice) — the subtype sibling

@@ -89,6 +89,10 @@ sealed interface ProtectionScope {
             (if (controller == null) KEYWORD_PREFIX else OPPONENTS_KEYWORD_PREFIX) + cardType.uppercase()
 
         companion object {
+            /** Spell-only grants do not cover abilities of cards with the same type. */
+            fun spellProtectionKeyword(type: com.wingedsheep.sdk.core.CardType): String =
+                "PROTECTION_FROM_${type.name}_SPELLS"
+
             const val KEYWORD_PREFIX = "PROTECTION_FROM_CARDTYPE_"
             const val OPPONENTS_KEYWORD_PREFIX = "PROTECTION_FROM_OPPONENTS_CARDTYPE_"
         }
