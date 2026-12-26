@@ -152,6 +152,129 @@ class ObjectTriggersTest : RulesTest({
         }
     }
 
+    section("Entering and leaving again before the spell has finished resolving") {
+        fun Game.energy() = you.counters(CounterType.ENERGY) to opponent.counters(CounterType.ENERGY)
+        /** Puts [these] cards from all graveyards onto the battlefield under your control, at once. */
+        fun returnAll(these: Filter = creatures) = Effects.Pipeline {
+            move(gather(CardSource.FromZone(Zone.GRAVEYARD, Player.Each, these)), CardDestination.ToZone(Zone.BATTLEFIELD, Player.You))
+        }
+        val wrath = Effects.DestroyAll(creatures)
+
+        rule("603.6a", "its own enters ability triggers, whatever zone it went to") {
+            for (removal in listOf(wrath, Effects.ForEachInGroup(Group(creatures)) { Effects.Exile(it) })) {
+                val before = energy().first
+                val beast = you.hasInGraveyard(creature(2, 2) { countsEach(Triggers.self.enters()) })
+                you.does(returnAll() then removal)
+                beast.onBattlefield shouldBe false
+                energy() shouldBe (before + 1 to 0)
+                beast.putInto(Zone.EXILE)
+            }
+        }
+        rule("603.6a", "for the player who controlled it, though its owner is another") {
+            opponent.hasInGraveyard(creature(2, 2) { countsEach(Triggers.self.enters()) })
+            you.does(returnAll() then wrath)
+            energy() shouldBe (1 to 0)
+        }
+        rule("603.6a", "it saw what entered with it and after it, not what entered before") {
+            you.does(you.hasInGraveyard(creature(2, 2) { countsEach(Triggers.another(creatures).enters()) })) {
+                Effects.CreateToken(1, 1, creatureTypes = setOf("Rat")) then Effects.PutOntoBattlefield(it) then
+                    Effects.CreateToken(1, 1, creatureTypes = setOf("Rat"), count = 2) then wrath
+            }
+            energy() shouldBe (2 to 0)
+        }
+        rule("603.6a", "two that entered together saw each other") {
+            repeat(2) { you.hasInGraveyard(creature(2, 2) { countsEach(Triggers.a(creatures).enters()) }) }
+            you.does(returnAll() then wrath)
+            energy() shouldBe (4 to 0)
+        }
+        rule("603.6a", "one already there saw it enter before both were destroyed, but not one that entered after") {
+            you.controls(creature(2, 2) { countsEach(Triggers.a(creatures).enters()) })
+            you.controls(creature(2, 2) { countsEach(Triggers.oneOrMore(creatures).enter()) })
+            you.hasInGraveyard(bear)
+            you.does(returnAll() then wrath then Effects.CreateToken(1, 1, creatureTypes = setOf("Rat")))
+            energy() shouldBe (2 to 0)
+        }
+        rule("603.4", "with an if clause, and with a target") {
+            you.hasInGraveyard(creature(2, 2) {
+                triggeredAbility {
+                    trigger = Triggers.self.enters()
+                    interveningIf = Conditions.YouControl(Filter.Artifact)
+                    val it = target(Targets.Player)
+                    effect = Effects.LoseLife(3, it)
+                }
+            })
+            you.does(returnAll() then wrath)
+            decision shouldBe null
+            you.controls(artifact())
+            you.does(returnAll() then wrath)
+            chooseTargets(opponent)
+            resolve()
+            opponent.life shouldBe 17
+        }
+        rule("603.6", "the ability doesn't find it in the graveyard") {
+            val beast = you.hasInGraveyard(creature(2, 2) {
+                triggeredAbility { trigger = Triggers.self.enters(); effect = Effects.Exile(EffectTarget.Self) then Effects.GetEnergy(1) }
+            })
+            you.does(returnAll() then wrath)
+            beast.inGraveyard shouldBe true
+            energy() shouldBe (1 to 0)
+        }
+        rule("603.6b", "it entered without its abilities") {
+            you.controls(static(LoseAllAbilities(Group(creatures))))
+            you.hasInGraveyard(creature(2, 2) { countsEach(Triggers.self.enters()) })
+            you.does(returnAll() then wrath)
+            energy() shouldBe (0 to 0)
+        }
+        rule("603.6a", "an ability granted to it, by one that is destroyed too") {
+            val lord = creature(1, 1) { staticAbility { ability = GrantTriggeredAbility(
+                grantedTriggeredAbility { trigger = Triggers.self.enters(); effect = Effects.GetEnergy(1) }, Group(creatures, excludeSelf = true)) } }
+            you.controls(lord)
+            you.hasInGraveyard(bear)
+            you.does(returnAll() then wrath)
+            energy() shouldBe (1 to 0)
+        }
+        rule("614.1a", "not while creatures entering don't cause abilities to trigger") {
+            you.controls(static(SuppressZoneChangeTriggers(creatures)))
+            you.hasInGraveyard(creature(2, 2) { countsEach(Triggers.self.enters()) })
+            you.does(returnAll() then wrath)
+            energy() shouldBe (0 to 0)
+        }
+        rule("614.1a", "nor when what stopped them is a creature destroyed with it") {
+            you.controls(creature(1, 1) { staticAbility { ability = SuppressZoneChangeTriggers(creatures) } })
+            you.hasInGraveyard(creature(2, 2) { countsEach(Triggers.self.enters()) })
+            you.does(returnAll() then wrath)
+            energy() shouldBe (0 to 0)
+        }
+        rule("614.1a", "nor an opponent's, though it has left, while only opponents' abilities are stopped") {
+            opponent.controls(static(SuppressZoneChangeTriggers(Filter.Permanent, abilitiesOf = Filter.Permanent.opponentControls())))
+            you.hasInGraveyard(creature(2, 2) { countsEach(Triggers.self.enters()) })
+            you.does(returnAll() then wrath)
+            opponent.does(opponent.hasInGraveyard(creature(2, 2) { countsEach(Triggers.self.enters()) })) {
+                Effects.PutOntoBattlefield(it) then wrath
+            }
+            energy() shouldBe (0 to 1)
+        }
+        rule("603.2d", "twice, also when the reason for the second is a creature destroyed with it") {
+            you.controls(creature(1, 1) { staticAbility { ability = AdditionalETBOrLTBTriggers(creatures, directions = setOf(BattlefieldDirection.ENTERING)) } })
+            you.hasInGraveyard(creature(2, 2) { countsEach(Triggers.self.enters()) })
+            you.does(returnAll() then wrath)
+            energy() shouldBe (2 to 0)
+        }
+        rule("603.10", "one still there saw what it was: controlled by you, a creature, a Goblin") {
+            you.controls(enchantment { countsEach(Triggers.a(creatures.youControl().withSubtype("Goblin")).enters()) })
+            you.controls(static(GrantSubtype("Goblin", Group(creatures))))
+            opponent.hasInGraveyard(bear)
+            you.does(returnAll() then wrath)
+            energy() shouldBe (1 to 0)
+        }
+        rule("603.2d", "twice, while creatures entering cause abilities to trigger twice") {
+            you.controls(static(AdditionalETBOrLTBTriggers(creatures, directions = setOf(BattlefieldDirection.ENTERING))))
+            you.hasInGraveyard(creature(2, 2) { countsEach(Triggers.self.enters()) })
+            you.does(returnAll() then wrath)
+            energy() shouldBe (2 to 0)
+        }
+    }
+
     section("Abilities it has only as long as seven cards are in your graveyard") {
         /** "As long as seven or more cards are in your graveyard, this has 'Whenever [trigger], you get {E}.'" */
         fun CardBuilder.atSeven(trigger: TriggerSpec) = staticAbility {
@@ -177,6 +300,13 @@ class ObjectTriggersTest : RulesTest({
             you.does(you.hasInGraveyard(entering)) { returned(it) then Effects.Pipeline { exile(gather(Zone.GRAVEYARD)) } }
             you.graveyard.size shouldBe 1
             energy() shouldBe (1 to 0)
+        }
+        for ((cards, times) in listOf(6 to 0, 7 to 1)) {
+            rule("603.6a", "enters with $cards, and the same spell then destroys it") {
+                you.fillsGraveyard(cards)
+                you.does(you.hasInGraveyard(entering)) { returned(it) then Effects.DestroyAll(creatures) }
+                energy() shouldBe (times to 0)
+            }
         }
         rule("603.6a", "enters with six, and the same spell then mills one") {
             you.fillsGraveyard(6)
