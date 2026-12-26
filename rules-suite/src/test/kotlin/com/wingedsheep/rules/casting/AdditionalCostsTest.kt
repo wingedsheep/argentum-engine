@@ -10,6 +10,8 @@ import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.targets.TargetObject
+import com.wingedsheep.sdk.scripting.targets.TargetOther
 import io.kotest.matchers.shouldBe
 
 /** Keywords that offer an optional additional cost, and what paying it buys. */
@@ -33,6 +35,86 @@ class AdditionalCostsTest : RulesTest({
             )
             you.life shouldBe 24
             fodder.inGraveyard shouldBe true
+        }
+        rule("702.33a", "one kicker can require both mana and a sacrifice") {
+            val spell = card(KeywordAbility.kicker("{R}", Costs.additional.SacrificePermanent(GameObjectFilter.Land)))
+            val land = you.controls(land())
+            val kicked = paying(ChoiceSlot.KICKED, costs = costs(sacrificing = listOf(land)))
+            illegal { you.casts(spell, paying = "{1}", with = kicked) }
+            you.casts(spell, paying = "{1}{R}", with = kicked)
+            land.inGraveyard shouldBe true
+            resolve()
+            you.life shouldBe 24
+        }
+        rule("702.33g", "another target is required only when kicked and must differ from the first") {
+            val spell = you.holds(instant(text = { keywordAbility(KeywordAbility.kicker("{1}")) }) {
+                effect = Effects.Tap(target(TargetFilter.Creature))
+                val first = kickerTarget(TargetFilter.Creature)
+                val other = kickerTarget(TargetOther(TargetObject(filter = TargetFilter.Creature)))
+                kickerEffect = Effects.Tap(first) then Effects.Tap(other)
+            })
+            val first = you.controls(creature(1, 1))
+            you.addMana("{1}")
+            fun offered() = you.legalActions.filterIsInstance<CastSpell>().filter { it.cardId == spell.id }
+            offered().single().declaredCostSlot shouldBe null
+            val second = opponent.controls(creature(1, 1))
+            offered().any { it.declaredCostSlot == ChoiceSlot.KICKED } shouldBe true
+            illegal { you.casts(spell, first, first, with = paying(ChoiceSlot.KICKED)) }
+            you.resolves(spell, first, second, with = paying(ChoiceSlot.KICKED))
+            (first.isTapped to second.isTapped) shouldBe (true to true)
+        }
+        val restrictedX = creature(1, 2, cost = "{2}", type = "Artifact Creature — Golem") {
+            keywordAbility(KeywordAbility.kicker("{X}", xPayment = XManaPayment.DISTINCT_COLORS))
+            replacementEffect(EntersWithDynamicCounters(count = DynamicAmounts.conditional(
+                Conditions.WasKicked, DynamicAmounts.xValue(), DynamicAmounts.fixed(0)
+            )))
+        }
+        fact("only distinct colors may pay X, with no restriction on the base cost") {
+            val kicked = paying(ChoiceSlot.KICKED)
+            illegal { you.casts(restrictedX, x = 2, paying = "{2}{B}{B}", with = kicked) }
+            illegal { you.casts(restrictedX, x = 2, paying = "{3}{R}", with = kicked) }
+            illegal { you.casts(restrictedX, x = 6, paying = "{2}{W}{U}{B}{R}{G}{G}", with = kicked) }
+            you.resolves(restrictedX, x = 0, paying = "{2}", with = kicked).counters() shouldBe 0
+            you.resolves(restrictedX, x = 2, paying = "{W}{W}{W}{U}", with = kicked).counters() shouldBe 2
+            you.resolves(restrictedX, x = 5, paying = "{2}{W}{U}{B}{R}{G}", with = kicked).counters() shouldBe 5
+        }
+        fact("the offered X reserves enough mana for the base and counts each color once") {
+            val card = you.holds(restrictedX)
+            fun maximum() = driver.legalActions(you.id).single {
+                val cast = it.action as? CastSpell
+                cast?.cardId == card.id && cast.declaredCostSlot == ChoiceSlot.KICKED
+            }.maxAffordableX
+            you.addMana("{W}{U}{B}")
+            maximum() shouldBe 1
+            you.addMana("{2}{B}{B}")
+            maximum() shouldBe 3
+        }
+        val reducer = static(ModifySpellCost(
+            SpellCostTarget.YouCast(GameObjectFilter.Artifact), CostModification.ReduceGeneric(1)
+        ))
+        rule("601.2f", "reductions can pay the entire kicker without changing the announced X") {
+            repeat(3) { you.controls(reducer) }
+            val spell = you.holds(restrictedX)
+            val offer = driver.legalActions(you.id).single {
+                val cast = it.action as? CastSpell
+                cast?.cardId == spell.id && cast.declaredCostSlot == ChoiceSlot.KICKED
+            }
+            offer.affordable shouldBe true
+            offer.maxAffordableX shouldBe 1
+            you.resolves(spell, x = 1, paying = "", with = paying(ChoiceSlot.KICKED)).counters() shouldBe 1
+        }
+        rule("601.2f", "only the remaining mana on a reduced X needs distinct colors") {
+            repeat(3) { you.controls(reducer) }
+            val kicked = paying(ChoiceSlot.KICKED)
+            illegal { you.casts(restrictedX, x = 3, paying = "{W}{W}", with = kicked) }
+            illegal { you.casts(restrictedX, x = 3, paying = "{1}{W}", with = kicked) }
+            you.resolves(restrictedX, x = 3, paying = "{W}{U}", with = kicked).counters() shouldBe 3
+            you.resolves(restrictedX, x = 6, paying = "{W}{U}{B}{R}{G}", with = kicked).counters() shouldBe 6
+        }
+        rule("601.2f", "reductions also cover the fixed generic mana of a kicker") {
+            repeat(3) { you.controls(reducer) }
+            val spell = artifact("{2}") { keywordAbility(KeywordAbility.kicker("{1}{R}")) }
+            you.resolves(spell, paying = "{R}", with = paying(ChoiceSlot.KICKED))
         }
         rule("702.33c", "multikicker may be paid any number of times") {
             you.resolves(

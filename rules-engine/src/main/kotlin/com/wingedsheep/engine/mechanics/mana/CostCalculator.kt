@@ -88,14 +88,19 @@ class CostCalculator(
      * Null prices the spell without it.
      */
     val costLeg: Int? = null,
+    /** The declared optional cost (kicker, buyback, etc.) included before spell-wide reductions. */
+    private val declaredMana: ManaCost? = null,
 ) {
     /** Immutable pricing context, used by both declaration variants and the cast totaller. */
     fun withOptionalPayments(payments: List<com.wingedsheep.engine.core.CostModifierPayment>): CostCalculator =
-        if (payments == optionalCostPayments) this else CostCalculator(cardRegistry, predicateEvaluator, payments, costLeg)
+        if (payments == optionalCostPayments) this else CostCalculator(cardRegistry, predicateEvaluator, payments, costLeg, declaredMana)
 
     /** The same pricing for one way of paying a spell's either/or additional costs ([costLeg]). */
     fun withCostLeg(leg: Int?): CostCalculator =
-        if (leg == costLeg) this else CostCalculator(cardRegistry, predicateEvaluator, optionalCostPayments, leg)
+        if (leg == costLeg) this else CostCalculator(cardRegistry, predicateEvaluator, optionalCostPayments, leg, declaredMana)
+
+    internal fun withDeclaredMana(mana: ManaCost?): CostCalculator =
+        if (mana == declaredMana) this else CostCalculator(cardRegistry, predicateEvaluator, optionalCostPayments, costLeg, mana)
 
     private fun legSurcharge(cardDef: CardDefinition): ManaCost = costLeg?.let {
         com.wingedsheep.engine.mechanics.cost.spell.CostLegs.of(cardDef.script.additionalCosts).getOrNull(it)?.surcharge
@@ -302,7 +307,9 @@ class CostCalculator(
         // (e.g. {U} +{1} −{2} → {U}, not {1}{U}).
         // The mana of the either/or half this pricing pays ("… or pay {3}{B}") is an additional
         // cost, so it is part of the total the reductions take generic mana off (CR 601.2f).
-        var effectiveCost = increaseGenericCost(if (costLeg == null) baseCost else baseCost + legSurcharge(cardDef), totalIncrease)
+        val withLeg = if (costLeg == null) baseCost else baseCost + legSurcharge(cardDef)
+        val withDeclaration = if (declaredMana == null) withLeg else withLeg + declaredMana
+        var effectiveCost = increaseGenericCost(withDeclaration, totalIncrease)
         if (coloredIncreaseSymbols.isNotEmpty()) {
             effectiveCost = increaseColoredCost(effectiveCost, coloredIncreaseSymbols)
         }
@@ -1620,11 +1627,16 @@ class CostCalculator(
     ): Int {
         val printed = cardDef.manaCost
         if (!printed.hasX || !minCost.hasX || cardDef.script.xManaRestriction.isNotEmpty()) return 0
+        return xCredit(minCost) { x ->
+            calculateMinPossibleCost(state, cardDef, casterId, spellId, printed.withXAs(x))
+        }
+    }
+
+    /** The probe must include the same alternative and additional costs as the offer. */
+    internal fun xCredit(minCost: ManaCost, priceAt: (Int) -> ManaCost): Int {
         // Generic left over means every reduction found generic to take — nothing spills into X.
-        if (minCost.genericAmount > 0) return 0
-        val probeMana = X_CREDIT_PROBE * printed.xCount
-        val probed = calculateMinPossibleCost(state, cardDef, casterId, spellId, printed.withXAs(X_CREDIT_PROBE))
-        return (probeMana - (probed.genericAmount - minCost.genericAmount)).coerceAtLeast(0)
+        if (!minCost.hasX || minCost.genericAmount > 0) return 0
+        return (X_CREDIT_PROBE * minCost.xCount - priceAt(X_CREDIT_PROBE).genericAmount).coerceAtLeast(0)
     }
 
     /**
