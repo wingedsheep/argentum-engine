@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -22,9 +23,11 @@ val Disappear = card("Disappear") {
     activatedAbility {
         cost = Costs.Mana("{U}")
         effect = Effects.Pipeline {
+            // Names nothing once the creature has left, even if its card is back as a new object.
+            val host = gather(CardSource.Entity(EffectTarget.EnchantedCreature))
             val both = gather(
                 GameObjectFilter.Any.sourceItself() or
-                    GameObjectFilter.Any.withStatePredicate(StatePredicate.IsEntity(EffectTarget.EnchantedCreature))
+                    GameObjectFilter.Any.withStatePredicate(StatePredicate.IsEntity(host.asTarget))
             )
             toHand(both)
         }

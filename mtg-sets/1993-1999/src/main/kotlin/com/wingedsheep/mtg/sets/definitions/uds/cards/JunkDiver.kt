@@ -8,15 +8,6 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
-
-/**
- * Junk Diver
- * {3}
- * Artifact Creature — Bird
- * 1/1
- * Flying
- * When this creature dies, return another target artifact card from your graveyard to your hand.
- */
 val JunkDiver = card("Junk Diver") {
     manaCost = "{3}"
     colorIdentity = ""

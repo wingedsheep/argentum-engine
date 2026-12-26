@@ -2,12 +2,10 @@ package com.wingedsheep.mtg.sets.definitions.uds.cards
 
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Zone
-import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
 
@@ -26,12 +24,7 @@ val ScentOfBrine = card("Scent of Brine") {
                 from = cards, prompt = "Reveal any number of blue cards from your hand"
             )
             reveal(revealed)
-            // Even a payment of {0} can be declined.
-            run(Effects.If(
-                Conditions.CompareAmounts(revealed.count, ComparisonOperator.EQ, 0),
-                then = Effects.CounterUnlessPays("{0}"),
-                otherwise = Effects.CounterUnlessDynamicPays(revealed.count)
-            ))
+            run(Effects.CounterUnlessDynamicPays(revealed.count))
         }
     }
 

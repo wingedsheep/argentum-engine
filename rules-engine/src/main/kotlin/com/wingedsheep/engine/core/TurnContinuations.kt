@@ -36,6 +36,7 @@ data class UntapStepSkipChoiceContinuation(val pendingPlayers: List<EntityId>) :
 /** Type choices are collected before the untap and before applying any numeric caps. */
 @Serializable
 data class UntapTypeChoice(
+    val source: EntityId,
     val player: EntityId,
     val types: List<CardType>,
     val matching: List<EntityId>,

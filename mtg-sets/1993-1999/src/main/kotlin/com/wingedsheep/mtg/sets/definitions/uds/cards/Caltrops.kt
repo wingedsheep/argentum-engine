@@ -6,13 +6,6 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
-
-/**
- * Caltrops
- * {3}
- * Artifact
- * Whenever a creature attacks, this artifact deals 1 damage to it.
- */
 val Caltrops = card("Caltrops") {
     manaCost = "{3}"
     colorIdentity = ""

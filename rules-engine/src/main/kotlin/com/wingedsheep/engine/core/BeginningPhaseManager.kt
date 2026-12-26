@@ -245,13 +245,16 @@ class BeginningPhaseManager(
         events: MutableList<GameEvent>,
     ): ExecutionResult {
         val activePlayer = state.activePlayerId ?: return ExecutionResult.error(state, "No active player")
-        if (choices.isNotEmpty()) {
-            val choice = choices.first()
+        // A choice that can no longer hold anything back isn't worth asking about.
+        val pending = choices.filter { choice -> choice.matching.any { it in permanentsNotRestricted } }
+        if (pending.isNotEmpty()) {
+            val choice = pending.first()
+            val sourceName = state.getEntity(choice.source)?.get<CardComponent>()?.name
             val options = choice.types.map { it.displayName }
             return state.suspendForDecision(
                 question = { id -> ChooseOptionDecision(id, choice.player, "Choose which permanent type can untap",
-                    DecisionContext(phase = DecisionPhase.STATE_BASED), options, defaultSearch = options.first()) },
-                answer = UntapTypeContinuation(choices, permanentsNotRestricted, untappingTeam),
+                    DecisionContext(choice.source, sourceName, DecisionPhase.STATE_BASED), options, defaultSearch = options.first()) },
+                answer = UntapTypeContinuation(pending, permanentsNotRestricted, untappingTeam),
                 events = events,
             )
         }

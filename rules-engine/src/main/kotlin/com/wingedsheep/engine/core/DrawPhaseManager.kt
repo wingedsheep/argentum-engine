@@ -113,7 +113,7 @@ class DrawPhaseManager(
         val teammateEvents = mutableListOf<GameEvent>()
         for ((index, teammate) in teammates.withIndex()) {
             if (s.getEntity(teammate)?.has<SkipDrawStepComponent>() == true) {
-                s = s.updateEntity(teammate) { it.without<SkipDrawStepComponent>() }
+                s = consumeDrawStepSkip(s, teammate)
                 continue
             }
             if (skipsDrawStep(s, teammate)) continue
@@ -129,9 +129,9 @@ class DrawPhaseManager(
         }
 
         // Skip the active player's draw if a "skip your next draw step" marker is present (e.g.,
-        // Elfhame Sanctuary). Consume the marker so it only skips one draw step.
+        // Elfhame Sanctuary). Consume one skip per draw step.
         if (s.getEntity(activePlayer)?.has<SkipDrawStepComponent>() == true) {
-            val consumed = s.updateEntity(activePlayer) { it.without<SkipDrawStepComponent>() }
+            val consumed = consumeDrawStepSkip(s, activePlayer)
             return ExecutionResult.success(
                 consumed.withPriority(activePlayer),
                 teammateEvents + StepChangedEvent(Step.DRAW)
@@ -206,6 +206,14 @@ class DrawPhaseManager(
         if (countFor { true } == 0) return emptyList()
         return state.apnapOrder.flatMap { player -> List(countFor { it == player }) { player } }
     }
+
+    /** One skipped draw step satisfies one skip effect; the rest wait for later ones (CR 614.10a). */
+    private fun consumeDrawStepSkip(state: GameState, playerId: EntityId): GameState =
+        state.updateEntity(playerId) { container ->
+            val remaining = (container.get<SkipDrawStepComponent>()?.steps ?: 1) - 1
+            if (remaining > 0) container.with(SkipDrawStepComponent(remaining))
+            else container.without<SkipDrawStepComponent>()
+        }
 
     /**
      * Whether a standing [SkipStepOrPhase] for the draw step applies to [playerId] ("Skip your

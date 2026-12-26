@@ -68,7 +68,7 @@ internal fun untapTypeChoices(
             val matching = candidates.filter {
                 projected.getController(it) == player && predicates.matches(state, projected, it, ability.filter, context)
             }
-            UntapTypeChoice(player, ability.exceptChosenType, matching)
+            UntapTypeChoice(source, player, ability.exceptChosenType, matching)
         }
     }.flatten()
 }

@@ -12,15 +12,6 @@ import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
-
-/**
- * Iridescent Drake
- * {3}{U}
- * Creature — Drake
- * 2/2
- * Flying
- * When this creature enters, put target Aura card from a graveyard onto the battlefield under your control attached to this creature.
- */
 val IridescentDrake = card("Iridescent Drake") {
     manaCost = "{3}{U}"
     colorIdentity = "U"

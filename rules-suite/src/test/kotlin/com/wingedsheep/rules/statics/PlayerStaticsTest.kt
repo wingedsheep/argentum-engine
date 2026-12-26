@@ -300,6 +300,16 @@ class PlayerStaticsTest : RulesTest({
             construct.isTapped shouldBe false
             rock.isTapped shouldBe true
         }
+        fact("no type is asked for when nothing is tapped, and the question names its source") {
+            val lock = opponent.controls(static(UntapLimitPerStep(Filter.Permanent, 0,
+                exceptChosenType = listOf(CardType.ARTIFACT, CardType.CREATURE, CardType.LAND))))
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            you.controls(artifact(), tapped = true)
+            advanceTo(Step.UPKEEP, opponent)
+            advanceToDecision()
+            decision!!.context.sourceId shouldBe lock.id
+        }
         fact("an untap type choice applies before numeric caps") {
             val rocks = List(2) { you.controls(artifact(), tapped = true) }
             val field = you.controls(land(), tapped = true)

@@ -4507,7 +4507,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   `ForEachInGroup(Creature.wasDealtDamageBySourceThisTurn(), Tap(IterationEntity))`. A `CardFlippedOntoBattlefieldEvent` carries the table and landing so every
   client replays the flight; the engine AI aims with `FlipAim`.
 - `Effects.SkipNextStepOrPhase(part, target = Controller)` (`SkipStepOrPhaseEffect(part, SkipDuration.NEXT, target)`, `part` = `TurnPart.UNTAP_STEP` | `DRAW_STEP` | `COMBAT_PHASE`; `MAIN_PHASE` and `UPKEEP_STEP` are rejected at construction) — a one-shot marker: the target skips their **next** instance of `part`, consumed by the step or phase it skips.
-  - `DRAW_STEP` adds the `SkipDrawStepComponent` marker consumed by `DrawPhaseManager.performDrawStep` (Elfhame Sanctuary's "you skip your draw step this turn", Fasting).
+  - `DRAW_STEP` adds one pending skip to `SkipDrawStepComponent` (stacking, CR 614.10a), consumed one per draw step by `DrawPhaseManager.performDrawStep` (Elfhame Sanctuary's "you skip your draw step this turn", Fasting).
   - `UNTAP_STEP` skips the player's entire next untap step (CR 500.11): nothing of theirs phases or untaps — every permanent type, not just the creatures/lands `SkipUntap` holds — and their own "next untap step" markers (`SkipUntap`, exert, `Duration.UntilAfterAffectedControllersNextUntap()`) wait for the first step that isn't skipped. Stacks: two skips skip the next two untap steps (CR 614.10a). Adds to a counted `SkipNextUntapStepComponent`, consumed in `TurnManager.finishUntapStep`. Shisato, Whispering Hunter: `Effects.SkipNextStepOrPhase(TurnPart.UNTAP_STEP, EffectTarget.PlayerRef(Player.TriggeringPlayer))`; Yosei, the Morning Star.
   - `COMBAT_PHASE` skips the player's next combat phase — one phase, not every combat of a turn (that is `SkipCombatPhases`, False Peace). It is the next combat phase of a turn the player's team is active in (CR 805.8) that would actually happen, natural or additional (Relentless Assault): one already skipped by another effect (Fatespinner, False Peace) doesn't use it up, and two skips skip the next two (CR 614.10a). Every step of the skipped phase is proceeded past before its `StepChangedEvent` (no priority, no "at the beginning of combat" trigger), and the phase doesn't count as one that ran. Adds to a counted `SkipNextCombatPhaseComponent`, consumed in `TurnManager` as the phase would begin. Stonehorn Dignitary: `Effects.SkipNextStepOrPhase(TurnPart.COMBAT_PHASE, EffectTarget.ContextTarget(0))` on an ETB targeting an opponent.
 - `Effects.SkipStepOrPhaseThisTurn(part, target)` (`SkipStepOrPhaseEffect(part, SkipDuration.THIS_TURN, target)`, `part` = `TurnPart.UPKEEP_STEP` | `DRAW_STEP` |
@@ -13595,7 +13595,8 @@ staticAbility {
   `exceptChosenType = listOf(CardType.ARTIFACT, CardType.CREATURE, CardType.LAND)` and
   `condition = Conditions.SourceIsUntapped`. Each affected player chooses a type before untapping.
   A permanent with that type passes this restriction, even if it has other types. Each source makes
-  a separate restriction and other untap limits still apply.
+  a separate restriction and other untap limits still apply. A player with nothing tapped that the
+  restriction could hold back isn't asked.
   Affected players choose permanents to **keep tapped** through the existing battlefield selection
   decision. Keeping all tapped is legal. Duplicate caps do not add; overlapping caps reuse kept
   permanents and each constraint is validated on submission. The minimum selection count is a safe

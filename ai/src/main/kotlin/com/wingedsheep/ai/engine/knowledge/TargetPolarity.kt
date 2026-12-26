@@ -5604,11 +5604,13 @@ object TargetPolarityAnalyzer {
 
     private fun returnsAuraAndHost(effect: Effect): Boolean {
         val steps = (effect as? CompositeEffect)?.effects ?: return false
-        val gather = steps.firstOrNull() as? GatherCardsEffect ?: return false
+        val host = steps.firstOrNull() as? GatherCardsEffect ?: return false
+        if (host.source != CardSource.Entity(EffectTarget.EnchantedCreature)) return false
+        val gather = steps.getOrNull(1) as? GatherCardsEffect ?: return false
         val filter = (gather.source as? CardSource.BattlefieldMatching)?.group?.baseFilter ?: return false
-        val move = steps.getOrNull(1) as? MoveCollectionEffect ?: return false
+        val move = steps.getOrNull(2) as? MoveCollectionEffect ?: return false
         val both = GameObjectFilter.Any.sourceItself() or
-            GameObjectFilter.Any.withStatePredicate(StatePredicate.IsEntity(EffectTarget.EnchantedCreature))
+            GameObjectFilter.Any.withStatePredicate(StatePredicate.IsEntity(EffectTarget.PipelineTarget(host.storeAs)))
         return filter == both && move.from == gather.storeAs && move.destination == CardDestination.ToZone(Zone.HAND)
     }
 

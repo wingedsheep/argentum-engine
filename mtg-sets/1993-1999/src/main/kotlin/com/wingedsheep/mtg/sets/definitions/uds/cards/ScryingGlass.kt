@@ -23,7 +23,7 @@ val ScryingGlass = card("Scrying Glass") {
         val t = target(Targets.Opponent)
         effect = Effects.ChooseNumberThen(
             minValue = 1,
-            maxValue = Int.MAX_VALUE,
+            maxValue = 99,
             then = Effects.ChooseColorThen(
                 then = Effects.Pipeline {
                     run(Effects.RevealHand(t))
