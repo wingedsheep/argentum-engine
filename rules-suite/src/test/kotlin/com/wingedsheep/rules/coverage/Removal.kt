@@ -42,7 +42,7 @@ object Removal {
         for (ability in listOf("AnimateLandGroup", "GrantAdditionalTypesToGroup", "GrantCardType", "GrantSubtype", "SetColors", "SetLandTypesForGroup")) {
             put("$ability when its permanent lost its abilities", "types and colors are settled in layers 4 and 5, before abilities are lost in layer 6")
         }
-        for (ability in listOf("EntersOnlyIfPaid", "EntersTapped", "EntersWithDevour", "OnEnterRun")) {
+        for (ability in listOf("EntersOnlyIfPaid", "EntersTapped", "EntersWithChoice", "EntersWithDevour", "OnEnterRun")) {
             put("$ability when its permanent lost its abilities", "it is about this permanent's own entry, which is over by then")
         }
     }
