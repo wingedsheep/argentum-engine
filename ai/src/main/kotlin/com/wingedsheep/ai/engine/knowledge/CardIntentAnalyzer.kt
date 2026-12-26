@@ -6003,7 +6003,7 @@ object CardIntentAnalyzer {
      * (Tetzimoc, Primal Death's prey counters, Corrosion's rust counters). Harmful to their holder; placing one is removal.
      */
     val MARKED_FOR_REMOVAL_COUNTERS: Set<CounterType> = setOf(
-        CounterType.PREY, CounterType.RUST, CounterType.FUSE, CounterType.of("mine")
+        CounterType.PREY, CounterType.RUST, CounterType.FUSE, CounterType.MINE
     )
 
     // "That player reveals … until …, then puts them into their graveyard" off a combat-damage

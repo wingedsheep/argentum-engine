@@ -817,6 +817,7 @@ export const PASSIVE_COUNTER_TYPES: readonly CounterType[] = [
   CounterType.WISH,
   CounterType.REVIVAL,
   CounterType.FUSE,
+  CounterType.MINE,
   CounterType.FORESHADOW,
   CounterType.LUCK,
   CounterType.INGENUITY,

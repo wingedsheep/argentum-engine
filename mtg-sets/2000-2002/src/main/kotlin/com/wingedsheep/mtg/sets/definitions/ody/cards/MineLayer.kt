@@ -21,22 +21,23 @@ val MineLayer = card("Mine Layer") {
         "Whenever a land with a mine counter on it becomes tapped, destroy it.\n" +
         "When this creature leaves the battlefield, remove all mine counters from all lands."
 
-    val mine = CounterType.of("mine")
-
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{1}{R}"), Costs.Tap)
         val t = target(TargetFilter.Land)
-        effect = Effects.AddCounters(mine, 1, t)
+        effect = Effects.AddCounters(CounterType.MINE, 1, t)
     }
 
     triggeredAbility {
-        trigger = Triggers.a(GameObjectFilter.Land.withCounter(mine)).becomesTapped()
+        trigger = Triggers.a(GameObjectFilter.Land.withCounter(CounterType.MINE)).becomesTapped()
         effect = Effects.Destroy(EffectTarget.TriggeringEntity)
     }
 
     triggeredAbility {
         trigger = Triggers.self.leaves()
-        effect = Effects.ForEachInGroup(GroupFilter(GameObjectFilter.Land.withCounter(mine)), Effects.RemoveAllCountersOfType(mine, EffectTarget.IterationEntity))
+        effect = Effects.ForEachInGroup(
+            GroupFilter(GameObjectFilter.Land.withCounter(CounterType.MINE)),
+            Effects.RemoveAllCountersOfType(CounterType.MINE, EffectTarget.IterationEntity)
+        )
     }
 
     metadata {
