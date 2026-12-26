@@ -678,6 +678,17 @@ object TargetPolarityAnalyzer {
                         // the sequence makes the whole sequence's untap and haste part of it.
                         stolen += part.effects.filterIsInstance<GainControlEffect>().map { it.target }
                         part.effects.forEach(::visit)
+                        // "You may untap ... and gain control of it. That creature gains haste."
+                        // We choose whether to take the creature after targeting. Aim the haste at
+                        // the same theft target without carrying control into unrelated branches.
+                        val choice = part.effects.firstOrNull() as? GatedEffect
+                        val haste = part.effects.getOrNull(1) as? GrantKeywordEffect
+                        if (choice?.gate is Gate.MayDecide && choice.decisionMaker == null &&
+                            choice.otherwise == null && haste?.keyword == Keyword.HASTE.name &&
+                            (choice.then as? CompositeEffect)?.effects.orEmpty().any {
+                                it is GainControlEffect && it.target == haste.target
+                            }
+                        ) gifts += haste
                     }
                     is GainControlEffect -> stolen += part.target
                     is TapUntapEffect -> if (!part.tap && part.target in stolen) gifts += part else stolen.clear()

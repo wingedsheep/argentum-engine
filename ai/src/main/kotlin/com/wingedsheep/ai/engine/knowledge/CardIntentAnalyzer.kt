@@ -5309,10 +5309,11 @@ object CardIntentAnalyzer {
                     // each visited player loses by its own `you` is the same symmetric clock a
                     // direct "each player loses N life" reads as.
                     (if (space.players == Player.Each) visitedOpponentLossTags(effect.body) else emptySet())
-                // "Untap all lands you control" (Emrakul, the Exigent Doom's cast trigger): every
-                // land of ours taps for mana again, the same payoff as the mana it makes.
+                // Refreshing everyone's artifacts (Blinkmoth Infusion) can also give opposing
+                // creatures a block or opposing mana rocks another activation.
                 space is IterationSpace.Group &&
-                    space.filter == GroupFilter(GameObjectFilter.Creature or GameObjectFilter.Land) &&
+                    (space.filter == GroupFilter(GameObjectFilter.Creature or GameObjectFilter.Land) ||
+                        space.filter == GroupFilter(GameObjectFilter.Artifact)) &&
                     effect.body == TapUntapEffect(EffectTarget.IterationEntity, tap = false) ->
                     inner + IntentTag.SYMMETRIC_RULE
                 space is IterationSpace.Group && untapsOurLands(space.filter, effect.body) -> inner + IntentTag.RAMP
