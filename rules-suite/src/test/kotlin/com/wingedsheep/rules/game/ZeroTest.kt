@@ -64,7 +64,7 @@ class ZeroTest : RulesTest({
             })
             you.controls(enchantment {
                 listOf(
-                    ModifyTokenCount(1), ModifyCounterPlacement(), ModifyLifeGain(multiplier = 1, modifier = 1), ModifyDrawAmount(1),
+                    CreateAdditionalToken("Food"), ModifyCounterPlacement(), ModifyLifeGain(multiplier = 1, modifier = 1), ModifyDrawAmount(1),
                     ModifyDamageAmount(1, appliesTo = EventPattern.DamageEvent()), ModifyKeywordActionAmount(EventPattern.ScryEvent(), modifier = 1),
                 ).forEach(::replacementEffect)
             })

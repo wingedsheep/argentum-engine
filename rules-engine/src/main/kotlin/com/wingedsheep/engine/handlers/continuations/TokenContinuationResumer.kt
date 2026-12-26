@@ -74,6 +74,7 @@ class TokenContinuationResumer(
                 model,
                 continuation.tokenControllerId ?: context.controllerId,
                 continuation.tokenCount,
+                continuation.multiplied,
                 cardRegistry = services.cardRegistry,
                 staticAbilityHandler = StaticAbilityHandler(services.cardRegistry),
                 predicateEvaluator = services.predicateEvaluator,

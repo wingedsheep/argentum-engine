@@ -90,9 +90,12 @@ class CreateTokenBatchExecutor(
         }
         val baseCount = counts.fold(0) { total, count -> GameLimits.addClamped(total, count) }
         if (baseCount == 0) return EffectResult.success(state)
-        val adjustedCounts = TokenCreationReplacementHelper.applyBatchCountReplacements(
-            board, controller, counts, amountEvaluator.predicates,
-        )
+        val multipliers = effect.groups.map { group ->
+            prospectiveToken(board, group, context, controller)?.let {
+                TokenCreationReplacementHelper.multipliersOf(board, controller, it, amountEvaluator.predicates)
+            }.orEmpty()
+        }
+        val adjustedCounts = counts.zip(multipliers) { count, of -> TokenCreationReplacementHelper.multiply(count, of) }
         val totalCount = GameLimits.cappedTokenCount(
             adjustedCounts.fold(0) { total, count -> GameLimits.addClamped(total, count) }, "token batch",
         )
@@ -136,7 +139,7 @@ class CreateTokenBatchExecutor(
         val pendingFinish = state.pushContinuation(EffectProgram.queued(listOf(finish), batchContext,
             origin = batchContext.programOrigin))
         val replacement = TokenCreationReplacementHelper.checkReplacement(
-            pendingFinish, CompositeEffect(groups), batchContext, totalCount, controller,
+            pendingFinish, CompositeEffect(groups), batchContext, totalCount, controller, multipliers.flatten().toSet(),
             cardRegistry, staticAbilityHandler, amountEvaluator.predicates,
         )
         if (replacement != null) {

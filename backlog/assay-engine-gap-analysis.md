@@ -388,7 +388,6 @@ Subtypes neither the corpus nor Assay produces (inflated by default values — s
 - **`Scope`** (2): `Battlefield`, `Specific`
 - **`CostGating`** (1): `None`
 - **`CostReductionSource`** (1): `CreaturesYouControl`
-- **`ReplacementEffect`** (1): `ModifyTokenCount`
 - **`TimingRule`** (1): `InstantSpeed`
 - **`NumberProperty`** (1): `MultipleOf`
 - **`CardMeasure`** (1): `MeasureManaValue`

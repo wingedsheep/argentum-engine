@@ -3924,8 +3924,9 @@
         ],
         "replacementEffects": [
             {
-                "type": "ModifyTokenCount",
-                "modifier": 1,
+                "type": "CreateAdditionalToken",
+                "additionalTokenType": "Treasure",
+                "inheritTapped": true,
                 "appliesTo": {
                     "type": "TokenCreationEvent",
                     "tokenFilter": "artifact Treasure"

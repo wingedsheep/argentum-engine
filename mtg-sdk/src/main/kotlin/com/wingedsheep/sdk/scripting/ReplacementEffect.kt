@@ -186,8 +186,11 @@ private inline fun <reified P : EventPattern> ReplacementEffect.rewriteMatch(
 // =============================================================================
 
 /**
- * Double the number of tokens created.
- * Example: Doubling Season, Parallel Lives, Anointed Procession
+ * "If one or more tokens would be created under your control, twice that many of those tokens are
+ * created instead" (Doubling Season, Parallel Lives, Anointed Procession), or [factor] times as many.
+ *
+ * With a `tokenFilter` in [appliesTo] ("three times that many" *creature* tokens — Ojer Taq) only
+ * the tokens it matches are multiplied, those another replacement makes instead included.
  */
 @SerialName("MultiplyTokenCreation")
 @Serializable
@@ -204,28 +207,6 @@ data class MultiplyTokenCreation(
             }
             return "If ${appliesTo.description}, create $times that many of those tokens instead"
         }
-
-    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
-        val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        return if (newAppliesTo !== appliesTo) copy(appliesTo = newAppliesTo) else this
-    }
-}
-
-/**
- * Modify the number of tokens created by a fixed amount.
- */
-@SerialName("ModifyTokenCount")
-@Serializable
-data class ModifyTokenCount(
-    val modifier: Int,
-    override val appliesTo: EventPattern = EventPattern.TokenCreationEvent()
-) : ReplacementEffect {
-    override val description: String = buildString {
-        append("If ${appliesTo.description}, create ")
-        if (modifier > 0) append("$modifier more")
-        else append("${-modifier} fewer")
-        append(" of those tokens instead")
-    }
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
@@ -340,12 +321,11 @@ data class RedirectEntryController(
 
 /**
  * When a player would create one or more tokens matching [appliesTo], also create
- * [additionalTokenCount] predefined token(s) of a *different* type ([additionalTokenType]).
+ * [additionalTokenCount] predefined token(s) of the type [additionalTokenType].
  *
  * Models "If you would create one or more artifact tokens, instead create those tokens
- * plus an additional Map token" (Worldwalker Helm). Unlike [ModifyTokenCount] (which adds
- * more copies of the *same* token), this appends tokens of a named predefined type. The
- * extra tokens are created once per qualifying creation event, regardless of how many
+ * plus an additional Map token" (Worldwalker Helm), and "one or more Treasure tokens … plus an
+ * additional Treasure token" (Jolene, the Plunder Queen; Xorn). The extra tokens are created once per qualifying creation event, regardless of how many
  * tokens the original effect made.
  *
  * The [appliesTo] event's `controller` / `tokenFilter` gate which creations qualify

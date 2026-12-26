@@ -77,7 +77,6 @@ class PlayerReplacementTest : RulesTest({
             you.does(twoTokens)
             you.tokens.size shouldBe count
         }
-        twoTokens("one more", ModifyTokenCount(1), count = 3)
         twoTokens("twice as many", MultiplyTokenCreation(), count = 4)
         twoTokens("a different one besides", CreateAdditionalToken("Food"), count = 3)
         fact("twice as many copies, but only yours") {
@@ -133,6 +132,58 @@ class PlayerReplacementTest : RulesTest({
             chooseOption(0)
             resolve()
             seats.map { seat -> seat.tokens.map { it.stats } } shouldBe listOf(listOf(5 to 5), listOf(1 to 1))
+        }
+    }
+
+    section("One more, or twice as many, of the tokens a filter names") {
+        val treasure = Filter.Artifact.withSubtype("Treasure")
+        fun making(kind: Filter) = EventPattern.TokenCreationEvent(tokenFilter = kind)
+        val oneMoreTreasure = CreateAdditionalToken("Treasure", appliesTo = making(treasure))
+        fun Seat.made(name: String) = tokens.count { it.name == name }
+
+        rule("614.5", "one more Treasure is one more for the event, for however many creatures one is made") {
+            you.controls(replacing(oneMoreTreasure))
+            repeat(3) { you.controls(bear) }
+            you.does(Effects.ForEachInGroup(Group(creatures)) { Effects.CreateTreasure(1) })
+            you.tokens.size shouldBe 4
+            you.does(twoTokens)
+            you.tokens.size shouldBe 6
+        }
+        rule("614.1a", "three times as many creature tokens leaves other tokens alone") {
+            you.controls(replacing(MultiplyTokenCreation(3, making(creatures))))
+            you.does(Effects.CreateTreasure(1))
+            you.tokens.size shouldBe 1
+            you.does(twoTokens)
+            you.tokens.size shouldBe 7
+            you.does(you.controls(artifact())) { Effects.CreateTokenCopyOfTarget(it) }
+            you.tokens.size shouldBe 8
+            you.does(opponent.controls(bear)) { Effects.CreateTokenCopyOfTarget(it) }
+            you.tokens.size shouldBe 11
+        }
+        rule("614.1a", "three times as many of the creatures only, when one event makes both") {
+            you.controls(replacing(MultiplyTokenCreation(3, making(creatures))))
+            you.does(Effects.CreateTokensTogether(Effects.CreateTreasure(1), Effects.CreateToken(1, 1, creatureTypes = setOf("Rat"))))
+            (you.made("Treasure") to you.creatures.size) shouldBe (1 to 3)
+        }
+        rule("616.2", "it applies once other replacements have made creature tokens of them, and only once") {
+            you.controls(replacing(MultiplyTokenCreation(3, making(creatures))))
+            you.controls(replacing(ReplaceTokenCreationWithToken(listOf(Effects.CreateToken(5, 5, creatureTypes = setOf("Dragon"))))))
+            you.does(Effects.CreateTreasure(1))
+            you.tokens.map { it.stats } shouldBe List(3) { 5 to 5 }
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Rat")))
+            you.tokens.map { it.stats } shouldBe List(6) { 5 to 5 }
+        }
+        rule("616.2", "it applies once the tokens are copies of a creature instead") {
+            you.controls(replacing(MultiplyTokenCreation(3, making(creatures))))
+            you.resolves(aura { replacementEffect(ReplaceTokenCreationWithCopy(optional = false)) }, you.controls(creature(7, 7)))
+            you.does(Effects.CreateTreasure(1))
+            you.tokens.map { it.stats } shouldBe List(3) { 7 to 7 }
+        }
+        rule("616.2", "three times as many creature tokens includes the one added to a token of another kind") {
+            you.controls(replacing(MultiplyTokenCreation(3, making(creatures))))
+            you.controls(replacing(CreateAdditionalToken("Frog", appliesTo = making(treasure))))
+            you.does(Effects.CreateTreasure(1))
+            (you.made("Treasure") to you.creatures.size) shouldBe (1 to 3)
         }
     }
 

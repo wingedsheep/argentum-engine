@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.ActivationRestriction
+import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.MultiplyTokenCreation
 import com.wingedsheep.sdk.scripting.TimingRule
@@ -33,11 +34,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *
  * Implementation:
  *  - Token tripling is [MultiplyTokenCreation]`(factor = 3)` — the Doubling Season replacement
- *    generalized to any factor. Its `appliesTo` defaults to `TokenCreationEvent(controller = You)`;
- *    the count multiplier runs in `CreateTokenExecutor`, which is the executor for *creature*
- *    tokens (it always builds a "… Creature" type line — Treasure/Clue/Map and other predefined
- *    tokens use a different executor that isn't multiplied), so the effect's scope coincides with
- *    the oracle's "creature tokens".
+ *    generalized to any factor — filtered to creature tokens.
  *  - Dies-return uses the shared [Effects.ReturnSelfFromGraveyardTransformed]`(tapped = true)`
  *    wired to `Triggers.self.dies()`.
  *  - Back land: `{T}: Add {W}` mana ability + a `{2}{W}, {T}` sorcery-speed [TransformEffect]
@@ -58,7 +55,10 @@ private val OjerTaqDeepestFoundationFront = card("Ojer Taq, Deepest Foundation")
 
     keywords(Keyword.VIGILANCE)
 
-    replacementEffect(MultiplyTokenCreation(factor = 3))
+    replacementEffect(MultiplyTokenCreation(
+        factor = 3,
+        appliesTo = EventPattern.TokenCreationEvent(tokenFilter = GameObjectFilter.Creature),
+    ))
 
     triggeredAbility {
         trigger = Triggers.self.dies()
