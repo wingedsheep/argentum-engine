@@ -152,20 +152,22 @@ class CreateTokenExecutor(
      * token-creation executor that reads the substitution, so the substitute tokens are built by
      * the one creature-token path.
      *
-     * [count] is already final — a doubler scaled the replaced event before the substitution — so
-     * no count replacement runs again. The substitute tokens *are* checked for a further
+     * [count] is what the replaced event would have made, doublers included, so of those only the
+     * ones that didn't apply to [replaced] but do to the substitutes run (CR 616.2). The substitute tokens *are* checked for a further
      * substitution (CR 616.2 — Fisher's Talent's Fish → Shark → Octopus), skipping every
      * substitution already applied to this event (CR 614.5), so the chain can't loop. The
      * substitute's own `count` and `controller` are ignored — "that many", under the player the
      * replaced tokens were for — and its riders are the replaced instruction's [riders] (tapped,
      * attacking, exile/sacrifice at a step), which still apply to the substitutes.
      *
-     * @param alreadyApplied substitutions applied to this event before [substitution].
+     * @param replaced the characteristics of the tokens [substitution] replaced.
+     * @param alreadyApplied replacements applied to this event before that.
      * @param rootEffect the effect being resolved, run again if a further substitution asks a question.
      */
     internal fun createSubstituteTokens(
         state: GameState,
         substitution: TokenSubstitution,
+        replaced: CardComponent,
         context: EffectContext,
         count: Int,
         tokenControllerId: EntityId,
@@ -176,11 +178,14 @@ class CreateTokenExecutor(
     ): EffectResult {
         if (count <= 0) return EffectResult.success(state)
         val template = substitution.token
+        val applied = alreadyApplied + substitution.applied + TokenCreationReplacementHelper.multipliersOf(
+            TokenEntryGroups.boardBefore(state, context), tokenControllerId, replaced, amountEvaluator.predicates
+        )
         if (template is com.wingedsheep.sdk.scripting.effects.CreatePredefinedTokenEffect) {
             val registry = cardRegistry ?: return EffectResult.error(state, "Predefined tokens require the card registry")
             return CreatePredefinedTokenExecutor(registry, staticAbilityHandler, amountEvaluator, tokenArtRegistry).execute(
                 state, template.copy(count = count, dynamicCount = null, controller = null, tapped = riders.tapped),
-                context, rootEffect, tokenControllerId, alreadyApplied + substitution.applied
+                context, rootEffect, tokenControllerId, applied
             )
         }
         val normalized = (template as CreateTokenEffect).copy(
@@ -197,7 +202,7 @@ class CreateTokenExecutor(
         )
         return createTokensFor(
             state, normalized, context, count, tokenControllerId, rootEffect,
-            appliedSubstitutions = alreadyApplied + substitution.applied,
+            alreadyApplied = applied,
             delayedTriggerControllerId = delayedTriggerControllerId
         )
     }
@@ -205,8 +210,8 @@ class CreateTokenExecutor(
     /**
      * Create [baseCount] tokens (pre-replacement) under [tokenControllerId]'s control.
      *
-     * @param appliedSubstitutions the [com.wingedsheep.sdk.scripting.ReplaceTokenCreationWithToken]s
-     *   already applied to this event — non-empty when these tokens are themselves a substitute;
+     * @param alreadyApplied the [com.wingedsheep.sdk.scripting.ReplaceTokenCreationWithToken]s and
+     *   doublers already applied to this event — non-empty when these tokens are themselves a substitute;
      *   see [createSubstituteTokens].
      * @param rootEffect the effect being resolved — [effect] itself unless these are substitutes.
      */
@@ -217,10 +222,10 @@ class CreateTokenExecutor(
         baseCount: Int,
         wouldBeControllerId: EntityId,
         rootEffect: com.wingedsheep.sdk.scripting.effects.Effect,
-        appliedSubstitutions: Set<com.wingedsheep.engine.replacement.ActiveReplacement> = emptySet(),
+        alreadyApplied: Set<com.wingedsheep.engine.replacement.ActiveReplacement> = emptySet(),
         delayedTriggerControllerId: EntityId = wouldBeControllerId
     ): EffectResult {
-        val substituted = appliedSubstitutions.isNotEmpty()
+        val substituted = alreadyApplied.isNotEmpty()
         // Inside a redirected batch the groups already run under the new controller; the batch
         // remembers who it was for, and that player keeps the delayed triggers.
         val delayedController =
@@ -242,11 +247,10 @@ class CreateTokenExecutor(
             is TokenControllerRedirect.Resolved -> redirect.controllerId
             is TokenControllerRedirect.Ask -> return redirect.result
         }
-        // Apply token-count replacements (Doubling Season / Exalted Sunborn,
-        // and per-N modifiers) before downstream replacements get a look.
-        val requestedCount = if (substituted || TokenCreationBatch.active(context)) baseCount else TokenCreationReplacementHelper.applyCountReplacements(
-            board, tokenControllerId, baseCount,
-            predicateEvaluator = amountEvaluator.predicates
+        // Apply token-count replacements (Doubling Season / Exalted Sunborn) before downstream replacements get a look.
+        val requestedCount = if (TokenCreationBatch.active(context) && !substituted) baseCount else TokenCreationReplacementHelper.applyCountReplacements(
+            board, tokenControllerId, baseCount, identity.prospective(effect, tokenControllerId),
+            predicateEvaluator = amountEvaluator.predicates, alreadyApplied = alreadyApplied
         )
         if (requestedCount <= 0) return EffectResult.success(state)
 
@@ -257,7 +261,11 @@ class CreateTokenExecutor(
 
         // Check for token creation replacement effects (e.g., Mirrormind Crown)
         val replacementResult = if (TokenCreationBatch.active(context)) null else TokenCreationReplacementHelper.checkReplacement(
-            state, effect, context, count, tokenControllerId, cardRegistry, staticAbilityHandler,
+            state, effect, context, count, tokenControllerId,
+            TokenCreationReplacementHelper.multipliersOf(
+                board, tokenControllerId, identity.prospective(effect, tokenControllerId), amountEvaluator.predicates
+            ).toSet(),
+            cardRegistry, staticAbilityHandler,
             predicateEvaluator = amountEvaluator.predicates
         )
         if (replacementResult != null) return replacementResult
@@ -278,12 +286,12 @@ class CreateTokenExecutor(
         TokenCreationReplacementHelper.findTokenSubstitution(
             board, tokenControllerId, prospective,
             predicateEvaluator = amountEvaluator.predicates,
-            alreadyApplied = appliedSubstitutions,
+            alreadyApplied = alreadyApplied,
             choices = context.pipeline.chosenValues,
         )?.let { lookup ->
             return when (lookup) {
                 is TokenSubstitution -> createSubstituteTokens(
-                    state, lookup, context, count, tokenControllerId, TokenRiders.of(effect), rootEffect, appliedSubstitutions,
+                    state, lookup, prospective, context, count, tokenControllerId, TokenRiders.of(effect), rootEffect, alreadyApplied,
                     delayedController
                 )
                 is TokenSubstitutionChoice ->

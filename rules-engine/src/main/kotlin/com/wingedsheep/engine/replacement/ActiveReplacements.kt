@@ -6,6 +6,7 @@ import com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSour
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ReplacementEffect
+import kotlinx.serialization.Serializable
 
 /**
  * A replacement effect that is currently in force, together with the player its
@@ -20,6 +21,7 @@ import com.wingedsheep.sdk.scripting.ReplacementEffect
  * @property granted True when this came from [GameState.grantedReplacementEffects] rather
  *   than a permanent's printed [ReplacementEffectSourceComponent]
  */
+@Serializable
 data class ActiveReplacement(
     val effect: ReplacementEffect,
     val controllerId: EntityId,

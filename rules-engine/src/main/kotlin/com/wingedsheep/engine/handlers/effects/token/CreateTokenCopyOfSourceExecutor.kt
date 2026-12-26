@@ -70,20 +70,19 @@ class CreateTokenCopyOfSourceExecutor(
         }
         // Token-count replacements (Doubling Season, Parallel Lives) apply to token copies too.
         // Applied once here, never by the token-by-token resume that re-enters createTokens.
+        val prospective = sourceCard?.let { sourceCopyCharacteristics(it, effect, context, controllerId) }
+            ?: return createTokens(state, effect, context, controllerId, effect.count)
         val count = TokenCreationReplacementHelper.applyCountReplacements(
-            TokenEntryGroups.boardBefore(state, context), controllerId, effect.count, predicateEvaluator = predicateEvaluator
+            TokenEntryGroups.boardBefore(state, context), controllerId, effect.count, prospective, predicateEvaluator
         )
         // "If one or more tokens would be created under your control, that many … are created
         // instead" (Holo-Engineer) replaces token copies too; the copy's characteristics are what
         // its filter reads. The end-step exile rider still applies to the substitutes.
-        copySource(state, context)?.copiableCardComponent()?.let { sourceCard ->
-            val prospective = sourceCopyCharacteristics(sourceCard, effect, context, controllerId)
-            TokenCreationReplacementHelper.substituteIfReplaced(
-                state, prospective, controllerId, count, context, effect,
-                predicateEvaluator, staticAbilityHandler, cardRegistry,
-                riders = TokenRiders(exileAtStep = effect.exileAtStep),
-            )?.let { return it }
-        }
+        TokenCreationReplacementHelper.substituteIfReplaced(
+            state, prospective, controllerId, count, context, effect,
+            predicateEvaluator, staticAbilityHandler, cardRegistry,
+            riders = TokenRiders(exileAtStep = effect.exileAtStep),
+        )?.let { return it }
         return createTokens(state, effect, context, controllerId, count)
     }
 

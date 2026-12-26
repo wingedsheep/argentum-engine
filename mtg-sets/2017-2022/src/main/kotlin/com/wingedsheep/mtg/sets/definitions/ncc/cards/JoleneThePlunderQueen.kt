@@ -6,9 +6,9 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.CreateAdditionalToken
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.ModifyTokenCount
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -29,8 +29,9 @@ val JoleneThePlunderQueen = card("Jolene, the Plunder Queen") {
         effect = Effects.CreateTreasure(controller = EffectTarget.PlayerRef(Player.TriggeringPlayer))
     }
 
-    replacementEffect(ModifyTokenCount(
-        modifier = 1,
+    replacementEffect(CreateAdditionalToken(
+        additionalTokenType = "Treasure",
+        inheritTapped = true,
         appliesTo = EventPattern.TokenCreationEvent(
             controller = Player.You,
             tokenFilter = GameObjectFilter.Artifact.withSubtype("Treasure")

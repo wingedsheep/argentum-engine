@@ -117,23 +117,25 @@ class CreateTokenCopyOfTargetExecutor(
         // Token-count replacements (Doubling Season, Parallel Lives, Mondrak) apply to token copies
         // exactly as to any other token creation, before a substitution gets a look — the order
         // CreateTokenExecutor uses. Applied once here, never by the token-by-token resume.
+        // The copy's characteristics are the copiable values plus this effect's exceptions.
+        val prospective = prospectiveCopyOf(state, effect, context, targetCard, controllerId)
         val count = TokenCreationReplacementHelper.applyCountReplacements(
-            board, controllerId, baseCount, predicateEvaluator = amountEvaluator.predicates
+            board, controllerId, baseCount, prospective, predicateEvaluator = amountEvaluator.predicates
         )
 
         // Check for token creation replacement effects (e.g., Mirrormind Crown).
         // Mirrormind's replacement copies the equipped creature instead of this
         // effect's intended copy, dropping any added keywords / triggered abilities.
         val replacementResult = TokenCreationReplacementHelper.checkReplacement(
-            state, effect, context, count, controllerId, cardRegistry, staticAbilityHandler,
+            state, effect, context, count, controllerId,
+            TokenCreationReplacementHelper.multipliersOf(board, controllerId, prospective, amountEvaluator.predicates).toSet(),
+            cardRegistry, staticAbilityHandler,
             predicateEvaluator = amountEvaluator.predicates
         )
         if (replacementResult != null) return replacementResult
 
         // "If one or more artifact tokens would be created under your control, that many … are
         // created instead" (Draconic Visitor): a token copy of an artifact is an artifact token.
-        // The copy's characteristics are the copiable values plus this effect's exceptions.
-        val prospective = prospectiveCopyOf(state, effect, context, targetCard, controllerId)
         TokenCreationReplacementHelper.findTokenSubstitution(
             board, controllerId, prospective,
             predicateEvaluator = amountEvaluator.predicates,
@@ -145,7 +147,7 @@ class CreateTokenCopyOfTargetExecutor(
                     // The end-step riders go on through this executor's own path, which also
                     // carries "your next end step" and "unless it's your Ring-bearer".
                     val created = substituteExecutor.createSubstituteTokens(
-                        state, lookup, context, tokenCount, controllerId,
+                        state, lookup, prospective, context, tokenCount, controllerId,
                         riders = TokenRiders(
                             tapped = effect.tapped, attacking = effect.attacking,
                             attackDefender = effect.attackDefender, attackedPlayer = effect.attackedPlayer,

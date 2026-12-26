@@ -1207,7 +1207,6 @@ ModifyDrawAmount — ReplacementEffect
 ModifyKeywordAction — ReplacementEffect
 ModifyLifeGain — ReplacementEffect
 ModifyLifeLoss — ReplacementEffect
-ModifyTokenCount — ReplacementEffect
 MultiplyTokenCreation — ReplacementEffect
 OnEnterRun — ReplacementEffect
 OptionalEffectDiscardDestination — ReplacementEffect

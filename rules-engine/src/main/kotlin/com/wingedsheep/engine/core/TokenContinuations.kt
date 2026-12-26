@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.core
 
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.replacement.ActiveReplacement
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.CreateAdditionalToken
 import com.wingedsheep.sdk.scripting.effects.Effect
@@ -32,7 +33,9 @@ data class TokenCreationReplacementContinuation(
      * (Crafty Cutpurse), which needn't be [effectContext]'s controller. Null on frames paused
      * before this field existed, which fall back to the context's controller.
      */
-    val tokenControllerId: EntityId? = null
+    val tokenControllerId: EntityId? = null,
+    /** The "twice that many" replacements [tokenCount] already includes; each applies once (CR 614.5). */
+    val multiplied: Set<ActiveReplacement> = emptySet(),
 ) : AnswerContinuation
 
 /**

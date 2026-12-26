@@ -18,7 +18,6 @@ import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.dsl.DynamicAmounts
-import com.wingedsheep.sdk.scripting.ModifyTokenCount
 import com.wingedsheep.sdk.scripting.MultiplyTokenCreation
 import com.wingedsheep.sdk.scripting.ReplaceTokenCreationWithCopy
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -64,43 +63,35 @@ class CreateAdditionalTokenBatchScenarioTest : ScenarioTestBase() {
             typeLine = "Artifact"
             replacementEffect(MultiplyTokenCreation())
         }
-        val modifier = card("Batch Modifier") {
-            typeLine = "Artifact"
-            replacementEffect(ModifyTokenCount(1))
-        }
         val mirror = card("Batch Copy Mirror") {
             typeLine = "Artifact"
             replacementEffect(ReplaceTokenCreationWithCopy())
         }
-        cardRegistry.register(listOf(doubler, modifier, mirror))
+        cardRegistry.register(listOf(doubler, mirror))
 
         fun robot() = Effects.CreateToken(power = 3, toughness = 3, creatureTypes = setOf("Robot"),
             artifactToken = true, imageUri = "robot-art", initialCounters = mapOf(CounterType.PLUS_ONE_PLUS_ONE to 2))
 
-        test("joint doubling preserves member counters, art and tapped state; modifiers run before doubling") {
-            for (withModifier in listOf(false, true)) {
-                val builder = scenario().withPlayers("Player", "Opponent")
-                    .withCardOnBattlefield(1, "Batch Doubler")
-                    .withCardOnBattlefield(1, "Additional Food Maker")
-                if (withModifier) builder.withCardOnBattlefield(1, "Batch Modifier")
-                val game = builder.build()
-                val result = services.effectExecutorRegistry.execute(game.state,
-                    Effects.CreateTokensTogether(robot(), Effects.CreateTreasure(tapped = true, imageUri = "treasure-art")),
-                    EffectContext(null, game.player1Id))
-                result.outcome shouldBe Outcome.Done
-                game.state = result.state
-                val robots = game.findPermanents("Robot Token")
-                robots.size shouldBe if (withModifier) 4 else 2
-                game.findPermanents("Treasure").size shouldBe 2
-                game.findPermanents("Food").size shouldBe 1
-                for (id in robots) {
-                    game.state.getEntity(id)!!.get<CountersComponent>()!!.getCount(CounterType.PLUS_ONE_PLUS_ONE) shouldBe 2
-                    game.state.getEntity(id)!!.get<CardComponent>()!!.imageUri shouldBe "robot-art"
-                }
-                for (id in game.findPermanents("Treasure")) {
-                    game.state.getEntity(id)!!.has<TappedComponent>() shouldBe true
-                    game.state.getEntity(id)!!.get<CardComponent>()!!.imageUri shouldBe "treasure-art"
-                }
+        test("joint doubling preserves member counters, art and tapped state") {
+            val game = scenario().withPlayers("Player", "Opponent")
+                .withCardOnBattlefield(1, "Batch Doubler")
+                .withCardOnBattlefield(1, "Additional Food Maker").build()
+            val result = services.effectExecutorRegistry.execute(game.state,
+                Effects.CreateTokensTogether(robot(), Effects.CreateTreasure(tapped = true, imageUri = "treasure-art")),
+                EffectContext(null, game.player1Id))
+            result.outcome shouldBe Outcome.Done
+            game.state = result.state
+            val robots = game.findPermanents("Robot Token")
+            robots.size shouldBe 2
+            game.findPermanents("Treasure").size shouldBe 2
+            game.findPermanents("Food").size shouldBe 1
+            for (id in robots) {
+                game.state.getEntity(id)!!.get<CountersComponent>()!!.getCount(CounterType.PLUS_ONE_PLUS_ONE) shouldBe 2
+                game.state.getEntity(id)!!.get<CardComponent>()!!.imageUri shouldBe "robot-art"
+            }
+            for (id in game.findPermanents("Treasure")) {
+                game.state.getEntity(id)!!.has<TappedComponent>() shouldBe true
+                game.state.getEntity(id)!!.get<CardComponent>()!!.imageUri shouldBe "treasure-art"
             }
         }
         test("empty and zero-count joint events add no Food, and later ordinary events retain their own scope") {

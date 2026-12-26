@@ -100,17 +100,20 @@ class CreatePredefinedTokenExecutor(
         // Token-count replacements (Doubling Season, Mondrak, Glory Dominus) apply to predefined
         // tokens exactly as to CreateTokenEffect tokens — before any substitution gets a look,
         // the same order CreateTokenExecutor uses.
+        val prospective = prospectiveToken(cardDef, effect, tokenControllerId)
         val tokenCount = com.wingedsheep.engine.core.GameLimits.cappedTokenCount(
-            if (substituteController != null || TokenCreationBatch.active(context)) baseTokenCount else TokenCreationReplacementHelper.applyCountReplacements(
-                board, tokenControllerId, baseTokenCount,
-                predicateEvaluator = amountEvaluator.predicates
+            if (substituteController == null && TokenCreationBatch.active(context)) baseTokenCount else TokenCreationReplacementHelper.applyCountReplacements(
+                board, tokenControllerId, baseTokenCount, prospective,
+                predicateEvaluator = amountEvaluator.predicates, alreadyApplied = alreadyApplied
             ),
             "predefined tokens"
         )
 
         // Check for token creation replacement effects (e.g., Mirrormind Crown)
         val replacementResult = if (substituteController != null || TokenCreationBatch.active(context)) null else TokenCreationReplacementHelper.checkReplacement(
-            state, effect, context, tokenCount, tokenControllerId, cardRegistry, staticAbilityHandler,
+            state, effect, context, tokenCount, tokenControllerId,
+            TokenCreationReplacementHelper.multipliersOf(board, tokenControllerId, prospective, amountEvaluator.predicates).toSet(),
+            cardRegistry, staticAbilityHandler,
             predicateEvaluator = amountEvaluator.predicates
         )
         if (replacementResult != null) return replacementResult
@@ -118,7 +121,6 @@ class CreatePredefinedTokenExecutor(
         // "If one or more artifact tokens would be created under your control, that many 5/5 red
         // Dragon creature tokens with flying are created instead" (Draconic Visitor). Treasure,
         // Clue, Food, Map and the rest are artifact tokens, so this is the path it bites hardest.
-        val prospective = prospectiveToken(cardDef, effect, tokenControllerId)
         TokenCreationReplacementHelper.findTokenSubstitution(
             board, tokenControllerId, prospective,
             predicateEvaluator = amountEvaluator.predicates,
@@ -127,7 +129,7 @@ class CreatePredefinedTokenExecutor(
         )?.let { lookup ->
             return when (lookup) {
                 is TokenSubstitution -> substituteExecutor.createSubstituteTokens(
-                    state, lookup, context, tokenCount, tokenControllerId,
+                    state, lookup, prospective, context, tokenCount, tokenControllerId,
                     riders = TokenRiders(tapped = effect.tapped), rootEffect = rootEffect, alreadyApplied = alreadyApplied
                 )
                 is TokenSubstitutionChoice ->
