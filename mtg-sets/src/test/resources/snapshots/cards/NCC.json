@@ -6132,8 +6132,21 @@
                             "storeAs": "gathered0"
                         },
                         {
-                            "type": "CastFromCollectionWithoutPayingCost",
+                            "type": "FilterCollection",
                             "from": "gathered0",
+                            "filter": {
+                                "statePredicates": [
+                                    {
+                                        "type": "InZone",
+                                        "zone": "Graveyard"
+                                    }
+                                ]
+                            },
+                            "storeMatching": "matching1"
+                        },
+                        {
+                            "type": "CastFromCollectionWithoutPayingCost",
+                            "from": "matching1",
                             "payManaCost": true
                         }
                     ]

@@ -11507,11 +11507,20 @@
                                 "destination": {
                                     "type": "ToZone",
                                     "zone": "Exile"
+                                },
+                                "storeMovedAs": "moved1",
+                                "filter": {
+                                    "statePredicates": [
+                                        {
+                                            "type": "InZone",
+                                            "zone": "Graveyard"
+                                        }
+                                    ]
                                 }
                             },
                             {
                                 "type": "GrantMayPlayFromExile",
-                                "from": "gathered0",
+                                "from": "moved1",
                                 "expiry": {
                                     "type": "UntilControllerStep",
                                     "step": "CLEANUP",
