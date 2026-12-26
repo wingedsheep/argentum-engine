@@ -62,8 +62,9 @@ internal object VigilantTapWindow {
         if (blockers.sumOf { (projected.getPower(it) ?: 0).coerceAtLeast(0) } >= toughness) return false
 
         return legalActions(state, playerId).none {
-            it.affordable && !it.isManaAbility && it.action !is PassPriority && it.action !is PlayLand &&
-                (it.action as? ActivateAbility)?.sourceId != source
+            val other = it.action
+            it.affordable && !it.isManaAbility && other !is PassPriority && other !is PlayLand &&
+                !(other is ActivateAbility && other.sourceId == source && other.abilityId == activation.abilityId)
         }
     }
 }

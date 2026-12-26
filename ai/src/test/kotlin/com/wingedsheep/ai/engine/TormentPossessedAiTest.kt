@@ -9,6 +9,7 @@ import com.wingedsheep.ai.puzzles.advanceToDeclaration
 import com.wingedsheep.ai.puzzles.advanceToPriority
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.DeclareAttackers
+import com.wingedsheep.engine.state.components.battlefield.DamageComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
@@ -121,6 +122,27 @@ class TormentPossessedAiTest : ScenarioTestBase() {
                 destroysNow {
                     withCardOnBattlefield(2, "Glory Seeker")
                     withCardOnBattlefield(2, "Ghostly Prison")
+                } shouldBe "Glory Seeker"
+            }
+            withClue("the blocker's deathtouch would kill it") {
+                destroysNow { withCardOnBattlefield(2, "Triumphant Adventurer") } shouldBe "Triumphant Adventurer"
+            }
+            withClue("the damage already on it makes a small blocker deadly") {
+                val game = board("Possessed Nomad") { withCardOnBattlefield(2, "Glory Seeker") }
+                val nomad = game.findPermanent("Possessed Nomad")!!
+                game.state = game.state.updateEntity(nomad) { it.with(DamageComponent(2)) }
+                game.name(game.destroys()) shouldBe "Glory Seeker"
+            }
+            withClue("a spell could take the mana first") {
+                destroysNow {
+                    withCardOnBattlefield(2, "Glory Seeker")
+                    withCardInHand(1, "Dark Ritual")
+                } shouldBe "Glory Seeker"
+            }
+            withClue("so could another ability of its own") {
+                destroysNow {
+                    withCardOnBattlefield(2, "Glory Seeker")
+                    withCardAttachedTo(1, "Midnight Covenant", "Possessed Nomad")
                 } shouldBe "Glory Seeker"
             }
         }
