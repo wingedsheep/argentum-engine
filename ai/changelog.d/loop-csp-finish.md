@@ -1,0 +1,1 @@
+- #5426 When it may choose a new target for a spell already on the stack (Lightning Storm), it plays each choice out instead of often picking itself, so it discards lands to make the Storm lethal, kill a creature or turn an opposing one around.

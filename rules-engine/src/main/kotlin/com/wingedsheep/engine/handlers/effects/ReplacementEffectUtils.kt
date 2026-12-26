@@ -83,6 +83,10 @@ object ReplacementEffectUtils {
         // A kind-scoped "can't have +1/+1 counters put on it" (Blightbeetle): that kind doesn't go on.
         if (!state.projectedState.canReceiveCounters(targetId, counterType)) return 0
 
+        // Every one of these speaks of a permanent or a player, never of a spell with counters
+        // (Lightning Storm), even where its recipient is spelled "any" (Vorinclex).
+        if (targetId in state.stack) return count
+
         val additions = mutableListOf<Int>()
         var doublings = 0
         var halvings = 0

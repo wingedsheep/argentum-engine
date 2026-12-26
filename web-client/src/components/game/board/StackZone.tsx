@@ -1,8 +1,8 @@
 import type React from 'react'
 import { useState } from 'react'
 import { useGameStore } from '@/store/gameStore.ts'
-import { useStackCards, selectGameState, selectTeamMap, identitySeatColor } from '@/store/selectors.ts'
-import type { EntityId } from '@/types'
+import { useStackCards, useHighlightableIds, selectGameState, selectTeamMap, identitySeatColor } from '@/store/selectors.ts'
+import { CounterType, type EntityId } from '@/types'
 import type { ClientAbilityIdentity, ClientCard } from '@/types/gameState'
 import { getCardImageUrl, faceDownImageUrl } from '@/utils/cardImages.ts'
 import { railReservedWidth } from '../OpponentRail'
@@ -10,8 +10,11 @@ import { ActiveEffectBadges } from '../card/CardOverlays'
 import { AbilityArtTile, isArtlessAbility } from '../card/AbilityArtTile'
 import { AbilityText, ManaCost } from '../../ui/ManaSymbols'
 import { useOpenCardMenuOnTap } from '@/hooks/useOpenCardMenuOnTap.ts'
-import { useResponsiveContext, handleImageError } from './shared'
-import { styles } from './styles'
+import { useInteraction } from '@/hooks/useInteraction.ts'
+import { TARGET_COLOR, TARGET_GLOW, TARGET_SHADOW } from '@/styles/targetingColors.ts'
+import { counterManaClass } from '@/assets/icons/keywords'
+import { useResponsiveContext, handleImageError, listCardCounters } from './shared'
+import { styles, passiveCounterBadgeStyle } from './styles'
 import { chosenModeGroupsForStack, groupStackCards, type StackGroup } from './stackGrouping'
 import { zoneCardTargetLabels } from './graveyardTargets'
 import { YieldContextMenu } from './YieldContextMenu'
@@ -37,6 +40,16 @@ export function StackDisplay() {
   const decisionSelectionState = useGameStore((state) => state.decisionSelectionState)
   const toggleDecisionSelection = useGameStore((state) => state.toggleDecisionSelection)
   const pendingDecision = useGameStore((state) => state.pendingDecision)
+  // A spell can have an ability of its own that works while it is on the stack (Lightning Storm):
+  // the server lists it like any card's, and the spell glows and opens the same action menu.
+  const { handleCardClick } = useInteraction()
+  const selectCard = useGameStore((state) => state.selectCard)
+  const selectedCardId = useGameStore((state) => state.selectedCardId)
+  const highlightableIds = useHighlightableIds()
+  const isChoosingSomething = useGameStore((state) =>
+    state.targetingState != null || state.decisionSelectionState != null || state.pendingDecision != null
+    || state.pipelineState != null || state.tapForPowerSelectionState != null)
+  const isActivatable = (cardId: EntityId) => !isChoosingSomething && highlightableIds.has(cardId)
   const gameState = useGameStore((state) => state.gameState)
   // Which collapsible piles the player has manually expanded (by groupId = first member's id).
   const [expandedGroups, setExpandedGroups] = useState<ReadonlySet<EntityId>>(() => new Set())
@@ -123,13 +136,18 @@ export function StackDisplay() {
 
   /**
    * A tap/click on a stack item. Targeting and decision selection own it whenever either is
-   * running; otherwise the gesture only ever means "let me read this", which without hover has to
-   * go through the action menu's "View card" row — the same route as any other card the player
-   * can't do anything with.
+   * running, then an ability of the spell's own. Otherwise the gesture only ever means "let me read
+   * this", which without hover has to go through the action menu's "View card" row — the same route
+   * as any other card the player can't do anything with.
    */
   const handleStackItemTap = (cardId: EntityId) => {
     if (targetingState || decisionSelectionState) {
       handleStackItemClick(cardId)
+      return
+    }
+    if (isActivatable(cardId)) {
+      if (selectedCardId === cardId) selectCard(null)
+      else handleCardClick(cardId)
       return
     }
     openCardMenuOnTap?.(cardId)
@@ -192,20 +210,26 @@ export function StackDisplay() {
     const isSelectedTarget = (targetingState?.selectedTargets.includes(card.id) ?? false)
       || (decisionSelectionState?.selectedOptions.includes(card.id) ?? false)
 
+    const activatable = isActivatable(card.id)
+    const isClickable = isValidTarget || activatable || opts.onClick != null
+
     const pileShadow = '5px 5px 0 -2px rgba(40, 22, 64, 0.9), 9px 9px 0 -3px rgba(40, 22, 64, 0.6), 0 2px 8px rgba(0, 0, 0, 0.5)'
     const highlight: React.CSSProperties = isValidTarget && !isSelectedTarget
       ? { boxShadow: '0 0 12px 4px rgba(255, 200, 0, 0.8)', borderRadius: 6 }
       : isSelectedTarget
         ? { boxShadow: '0 0 12px 4px rgba(0, 255, 100, 0.8)', borderRadius: 6 }
-        : opts.stacked
-          ? { boxShadow: pileShadow, borderRadius: 6 }
-          : card.copyIndex != null
-            ? { boxShadow: '0 0 8px 2px rgba(60, 140, 255, 0.5)', borderRadius: 6 }
-            : {}
+        : activatable
+          ? { boxShadow: `0 0 0 2px ${TARGET_COLOR}, 0 0 12px ${TARGET_GLOW}, 0 0 24px ${TARGET_SHADOW}`, borderRadius: 6 }
+          : opts.stacked
+            ? { boxShadow: pileShadow, borderRadius: 6 }
+            : card.copyIndex != null
+              ? { boxShadow: '0 0 8px 2px rgba(60, 140, 255, 0.5)', borderRadius: 6 }
+              : {}
 
     // Badges sharing the top-left corner stack downwards in a fixed order, so adding one never
     // silently parks it on top of another. `topOf` returns the row a badge occupies, given which
     // of the ones above it are showing.
+    const counters = listCardCounters(card)
     const caster = seatMetaFor(card.controllerId)
     const giftRecipient = isMulti && card.giftRecipient
       ? players?.find((player) => player.playerId === card.giftRecipient)?.name
@@ -219,6 +243,29 @@ export function StackDisplay() {
       card.wasBlightPaid ? 'blight' : null,
     ].filter((b): b is string => b !== null)
     const topOf = (badge: string) => 4 + Math.max(0, topLeftBadges.indexOf(badge)) * 22
+
+    // Counters on the spell itself (Lightning Storm's charge counters). They move up into the top badge
+    // row when a later item covers the rest of the card.
+    const isCovered = renderIndex < slots.length - 1
+    const counterBadges = counters.length > 0 && (
+      <div style={{ display: 'flex', gap: 3, pointerEvents: 'auto' }}>
+        {counters.map(({ type, label, count }) => (
+          <div
+            key={type}
+            title={`${label} counters: ${count}`}
+            style={{
+              ...(type === CounterType.CHARGE ? styles.chargeCounterBadge : passiveCounterBadgeStyle(type)),
+              position: 'static',
+              fontSize: compactStack ? 9 : 12,
+              padding: '1px 5px',
+            }}
+          >
+            <i className={`ms ms-${counterManaClass[type]}`} />
+            <span>{count}</span>
+          </div>
+        ))}
+      </div>
+    )
 
     return (
       <div
@@ -261,7 +308,7 @@ export function StackDisplay() {
               width={stackImageWidth}
               height={stackImageHeight}
               fontSize={compactStack ? 8 : 12}
-              style={{ cursor: isValidTarget || opts.onClick ? 'pointer' : 'default' }}
+              style={{ cursor: isClickable ? 'pointer' : 'default' }}
             />
           ) : (
             <img
@@ -281,7 +328,7 @@ export function StackDisplay() {
                       transform: 'translate(-50%, -50%) rotate(90deg)',
                     }
                   : {}),
-                cursor: isValidTarget || opts.onClick ? 'pointer' : 'default',
+                cursor: isClickable ? 'pointer' : 'default',
                 ...dimmed,
               }}
               title={faceDown ? undefined : card.name}
@@ -393,7 +440,7 @@ export function StackDisplay() {
             the provenance label gives way (ellipsis) and the pips never do. It's the one row that
             stays visible when a cast trigger or a later spell covers the rest of this card, so the
             tooltip carries the whole story. Ends short of the corner when an X badge owns it. */}
-        {(card.castProvenanceLabel || card.manaPaidCost) && (
+        {(card.castProvenanceLabel || card.manaPaidCost || (counterBadges && isCovered)) && (
           <div
             style={{
               ...styles.stackTopBadgeRow,
@@ -419,6 +466,9 @@ export function StackDisplay() {
                 {!card.castProvenanceLabel && <span style={{ opacity: 0.75 }}>Paid</span>}
                 <ManaCost cost={card.manaPaidCost} size={9} gap={1} />
               </div>
+            )}
+            {counterBadges && isCovered && (
+              <div style={{ marginLeft: card.manaPaidCost ? 0 : 'auto' }}>{counterBadges}</div>
             )}
           </div>
         )}
@@ -472,6 +522,9 @@ export function StackDisplay() {
           <div style={styles.stackCopyBadge}>
             Copy {card.copyIndex}/{card.copyTotal}
           </div>
+        )}
+        {counterBadges && !isCovered && (
+          <div style={{ position: 'absolute', bottom: 4, right: 4, zIndex: 10 }}>{counterBadges}</div>
         )}
         {/* Show chosen creature type for spells like Aphetto Dredging */}
         {card.chosenCreatureType && (

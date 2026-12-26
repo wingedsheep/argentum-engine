@@ -6193,6 +6193,107 @@
     ]
 }
 
+// Lightning Storm
+{
+    "name": "Lightning Storm",
+    "manaCost": "{1}{R}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Lightning Storm deals X damage to any target, where X is 3 plus the number of charge counters on Lightning Storm.\nDiscard a land card: Put two charge counters on Lightning Storm. You may choose a new target for it. Any player may activate this ability but only if Lightning Storm is on the stack.",
+    "script": {
+        "spellEffect": {
+            "type": "DealDamage",
+            "amount": {
+                "type": "Add",
+                "left": {
+                    "type": "Fixed",
+                    "amount": 3
+                },
+                "right": {
+                    "type": "EntityProperty",
+                    "entity": "Self",
+                    "numericProperty": {
+                        "type": "CounterCount",
+                        "counterType": "CHARGE"
+                    }
+                }
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Lightning Storm:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomDiscard",
+                        "filter": "land"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "CHARGE",
+                            "count": 2,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "ChangeTriggeringObjectTargets",
+                            "spell": "Self"
+                        }
+                    ]
+                },
+                "restrictions": [
+                    "AnyPlayerMay"
+                ],
+                "activateFromZone": "Stack",
+                "descriptionOverride": "Discard a land card: Put two charge counters on Lightning Storm. You may choose a new target for it."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "89",
+        "rarity": "UNCOMMON",
+        "artist": "Luca Zontini",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/9/c9c0388e-a04c-4757-a06d-8e8046f5a783.jpg?1783943338",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "Lightning Storm has an activated ability that can be activated only while the spell is on the stack. Any player may activate that ability. When the ability is activated, it goes on the stack on top of Lightning Storm. When the ability resolves, the Lightning Storm spell is affected."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "When you cast Lightning Storm, you immediately have a chance to activate its ability since you'll have priority. If you don't, and all other players pass, the spell will resolve. You won't receive priority again — and thus won't get another chance to activate its ability — unless someone else activates Lightning Storm's activated ability, casts some other spell, or activates some other ability."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "After an instance of Lightning Storm's activated ability resolves, the active player (not Lightning Storm's controller) receives priority."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "When Lightning Storm's activated ability resolves, if there are no other legal targets to choose for the Lightning Storm spell, you must leave the target the same, even if it's now an illegal target."
+            },
+            {
+                "date": "2006-07-15",
+                "text": "When Lightning Storm leaves the stack, its charge counters go away."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Lovisa Coldeyes
 {
     "name": "Lovisa Coldeyes",

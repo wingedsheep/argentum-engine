@@ -131,6 +131,7 @@ object ContestedRetargetLogic {
             }
 
             val sourceName = sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name }
+            val objectName = state.getEntity(stackObjectId)?.get<CardComponent>()?.name ?: "this ability"
             val continuation = ContestedRetargetContinuation(
                 stackObjectId = stackObjectId,
                 chooserId = chooserId,
@@ -148,9 +149,9 @@ object ContestedRetargetLogic {
                 sourceId = sourceId,
                 sourceName = sourceName,
                 prompt = if (originalTargets.size == 1) {
-                    "Choose this spell or ability's target (or keep the current one)"
+                    "Choose a target for $objectName (or keep the current one)"
                 } else {
-                    "Choose target ${slot + 1} of ${originalTargets.size} (or keep the current one)"
+                    "Choose target ${slot + 1} of ${originalTargets.size} for $objectName (or keep the current one)"
                 },
                 options = options,
                 minSelections = 1,

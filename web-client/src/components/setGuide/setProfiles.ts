@@ -745,6 +745,26 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Clash', inPlay: 'Both players reveal their top card for a bonus, which also lets you send bad draws to the bottom.' },
     ],
   },
+  CSP: {
+    tagline: 'A cold war over snow: lands you have to draft power cheap removal and growing creatures, while Martyrs, ripple and recover squeeze extra value out of a small set.',
+    setting: 'Dominaria after the Ice Age, where Heidar of Rimewind tries to bring the endless winter back.',
+    gameplay: 'Coldsnap is a midrange format built on snow. Snow-Covered lands and the snow dual lands pay for snow abilities, so Chilling Shade grows in the air, Boreal Centaur wins fights on the ground and Skred kills nearly anything for one mana, but only if you drafted enough of them. The set is small, so the same commons come around again and again: ripple cards such as Surging Flame and Surging Sentinels, and spells such as Rune Snag and Kjeldoran War Cry, all get better with each copy. Cumulative upkeep creatures are big for their cost and leave when you stop paying, and recover spells such as Krovikan Rot return when one of your creatures dies.',
+    tips: [
+      'Take Snow-Covered lands from the packs once your colours are settled. The free basics you add when building your deck are not snow.',
+      'Pick one or two commons that reward copies, such as Surging Flame, and take every one you see.',
+      'Keep mana for recover when your creatures might die: if you do not pay, the card is exiled.',
+    ],
+    tryIf: 'drafting your mana base, collecting copies of a common and grinding out value',
+    power: 2, speed: 3, complexity: 4,
+    themes: ['graveyard', 'sacrifice', 'flyers'],
+    mechanics: [
+      { name: 'Snow mana', inPlay: 'Snow costs, printed with a snowflake symbol, take mana from a snow permanent, so every snow land in your deck makes your snow creatures and removal stronger.' },
+      { name: 'Cumulative upkeep', inPlay: 'The cost goes up every turn, so treat the card as a strong threat for a few turns and decide when to let it go.' },
+      { name: 'Recover', inPlay: 'When one of your creatures dies, pay to return the spell from your graveyard to your hand, or lose it for good.' },
+      { name: 'Ripple', inPlay: 'Casting the spell reveals your top four cards and lets you cast any copies among them for free, so every copy you draft makes the others better.' },
+      { name: 'Martyrs', inPlay: 'Each colour has a one-mana creature you sacrifice while revealing cards of its colour, so it is strongest with a full hand in a deck heavy in that colour.' },
+    ],
+  },
   PLC: {
     tagline: 'Dominaria through a warped mirror: 45 colour-shifted cards replay old favourites in the "wrong" colours, beside vanishing creatures, suspend, echo and a Sliver for every enemy pair.',
     setting: 'An alternate-reality Dominaria glimpsed through the time rifts, where white regenerates and black counters spells.',

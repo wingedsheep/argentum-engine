@@ -23,6 +23,7 @@ import com.wingedsheep.engine.core.ChooseTargetsDecision
 import com.wingedsheep.engine.core.constrainedTargetSelection
 import com.wingedsheep.engine.core.legalTargetsFor
 import com.wingedsheep.engine.core.CombatResolutionDecision
+import com.wingedsheep.engine.core.ContestedRetargetContinuation
 import com.wingedsheep.engine.core.DamageAssignmentResponse
 import com.wingedsheep.engine.core.DecisionResponse
 import com.wingedsheep.engine.core.DistributeDecision
@@ -41,10 +42,12 @@ import com.wingedsheep.engine.core.SearchLibraryDecision
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.core.SelectManaSourcesDecision
 import com.wingedsheep.engine.core.SplitPilesDecision
+import com.wingedsheep.engine.core.Suspension
 import com.wingedsheep.engine.core.TargetsResponse
 import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.core.YesNoResponse
 import com.wingedsheep.engine.handlers.actions.decision.legalOrComplete
+import com.wingedsheep.engine.handlers.effects.stack.ContestedRetargetLogic
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Keyword
@@ -135,7 +138,7 @@ class FastDecisionResponder(private val intents: IntentCatalog = IntentCatalog.N
                 } else {
                     CardsSelectedResponse(
                         decision.id,
-                        decision.narrowedToSelectionGroup().options
+                        currentTarget(state, decision)?.let(::listOf) ?: decision.narrowedToSelectionGroup().options
                             .take(decision.minSelections.coerceAtMost(decision.options.size))
                     )
                 }
@@ -255,6 +258,12 @@ class FastDecisionResponder(private val intents: IntentCatalog = IntentCatalog.N
         decision.cards.forEachIndexed { index, card -> piles[index % piles.size].add(card) }
         return piles
     }
+
+    /** The target an optional "choose new targets for it" may keep, or null when that isn't the question. */
+    private fun currentTarget(state: GameState, decision: SelectCardsDecision): EntityId? =
+        ((state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
+            ?.answer as? ContestedRetargetContinuation)
+            ?.let { ContestedRetargetLogic.entityIdOf(it.originalTargets[it.currentSlot]) }
 
     /**
      * Satisfy a `minTotalManaValue` floor with the fewest cards — highest mana values first, the

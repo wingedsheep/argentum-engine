@@ -754,6 +754,73 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  CSP: {
+    setCode: 'CSP',
+    setName: 'Coldsnap',
+    archetypes: [
+      {
+        name: 'Frozen Skies',
+        colors: ['W', 'U'],
+        keyCard: 'Vanish into Memory',
+        description: 'Squall Drifter, Boreal Griffin and Frost Raptor attack in the air while Gelid Shackles and Frozen Solid lock down the ground. Vanish into Memory takes a blocker away for a turn and draws cards equal to its power.',
+      },
+      {
+        name: 'Snow Control',
+        colors: ['U', 'B'],
+        keyCard: 'Blizzard Specter',
+        description: 'Chill to the Bone and Rune Snag answer early threats, and Rimewind Taskmage taps down a permanent each turn once you control four snow permanents. Every hit from Blizzard Specter makes your opponent return a permanent to hand or discard a card.',
+      },
+      {
+        name: 'Sacrifice and Recover',
+        colors: ['B', 'R'],
+        keyCard: 'Deepfire Elemental',
+        description: 'Orcish Bloodpainter and Gutless Ghoul turn your creatures into damage and life, and each death lets you pay recover to get back Grim Harvest or Icefall. Later in the game, Deepfire Elemental spends your spare mana on destroying creatures and artifacts.',
+      },
+      {
+        name: 'Aurochs Stampede',
+        colors: ['R', 'G'],
+        creatureTypes: ['Aurochs'],
+        keyCard: 'Wilderness Elemental',
+        description: 'Bull Aurochs, Rimehorn Aurochs and Aurochs Herd each grow for every other Aurochs in the attack, and Aurochs Herd finds the next one. Skred and Surging Flame clear blockers, and Wilderness Elemental punishes an opponent who plays nonbasic lands.',
+      },
+      {
+        name: 'Growing Ranks',
+        colors: ['G', 'W'],
+        keyCard: 'Juniper Order Ranger',
+        description: 'Every creature you play after Juniper Order Ranger gets a +1/+1 counter and grows the Ranger as well. Surging Sentinels can bring extra copies along with ripple, and Kjeldoran War Cry wins combat for the whole team.',
+      },
+      {
+        name: 'Returning Martyrs',
+        colors: ['W', 'B'],
+        keyCard: 'Grim Harvest',
+        description: "Sacrifice Martyr of Sands or Martyr of Bones with Grim Harvest in your graveyard, pay its recover cost, and cast it to get the Martyr back. Krovikan Rot and Sun's Bounty return the same way in a slow, grinding deck.",
+      },
+      {
+        name: 'Skred Tempo',
+        colors: ['U', 'R'],
+        keyCard: 'Skred',
+        description: 'With enough snow permanents, Skred kills almost anything for one mana. Surging Flame and Rune Snag improve with every copy you draft, and Frost Raptor and Krovikan Mist win in the air.',
+      },
+      {
+        name: 'Snow Mana',
+        colors: ['B', 'G'],
+        keyCard: 'Chilling Shade',
+        description: 'Boreal Druid and Into the North add to your snow mana. Spend it on pumping Chilling Shade in the air and Boreal Centaur on the ground, and on regenerating Zombie Musher.',
+      },
+      {
+        name: 'Surging Assault',
+        colors: ['R', 'W'],
+        keyCard: 'Surging Sentinels',
+        description: 'Draft several copies of Surging Sentinels, Surging Flame and Kjeldoran War Cry, because each gets better the more of them you play. Goblin Rimerunner stops a blocker every turn to keep the attack going.',
+      },
+      {
+        name: 'Deep Winter',
+        colors: ['G', 'U'],
+        keyCard: 'Rimewind Taskmage',
+        description: 'Boreal Druid and Into the North help you reach the four snow permanents that switch on Rimewind Taskmage and Rimewind Cryomancer. Ronom Serpent holds the ground, and Adarkar Windform finishes the game in the air.',
+      },
+    ],
+  },
   TSP: {
     setCode: 'TSP',
     setName: 'Time Spiral',
@@ -6414,6 +6481,19 @@ function isLand(card: SealedCardInfo): boolean {
   return card.typeLine.toLowerCase().includes('land')
 }
 
+/** Creature types whose plural isn't just "+s". */
+const CREATURE_TYPE_PLURALS: Readonly<Record<string, string>> = {
+  Ally: 'Allies', Elf: 'Elves', Fungus: 'Fungi', Hero: 'Heroes', Mercenary: 'Mercenaries', Mouse: 'Mice',
+  Werewolf: 'Werewolves', Wolf: 'Wolves',
+  Aurochs: 'Aurochs', Borg: 'Borg', Eldrazi: 'Eldrazi', Kithkin: 'Kithkin', Merfolk: 'Merfolk', Moonfolk: 'Moonfolk',
+  Myr: 'Myr', Samurai: 'Samurai', Spacecraft: 'Spacecraft', Treefolk: 'Treefolk',
+}
+
+/** "1 Aurochs", "5 Aurochs", "3 Elves", "2 Goblins". */
+export function creatureTypeCountLabel(type: string, count: number): string {
+  return `${count} ${count === 1 ? type : CREATURE_TYPE_PLURALS[type] ?? `${type}s`}`
+}
+
 function getCreatureSubtypes(card: SealedCardInfo): string[] {
   const dashIndex = card.typeLine.indexOf('—')
   if (dashIndex === -1) return []
@@ -6707,9 +6787,9 @@ function ArchetypeCard({
                     borderRadius: 4,
                     backdropFilter: 'blur(2px)',
                   }}
-                  title={`${count} ${type}${count !== 1 ? 's' : ''} in pool`}
+                  title={`${creatureTypeCountLabel(type, count)} in pool`}
                 >
-                  {count} {type}{count !== 1 ? 's' : ''}
+                  {creatureTypeCountLabel(type, count)}
                 </span>
               ))}
             </div>

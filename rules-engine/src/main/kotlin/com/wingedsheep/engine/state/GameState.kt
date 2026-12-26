@@ -27,6 +27,7 @@ import com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
+import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.mechanics.layers.ProjectionReuse
@@ -1054,15 +1055,24 @@ data class GameState(
         }
         val unenchanted = if (old == null || old.logicalZone.zoneType == Zone.BATTLEFIELD) this
             else unattachFromDepartedCard(entityId)
-        // A countered or returned spell can go straight to a hand or library without passing
-        // through the battlefield transition service. No counter survives either destination.
-        val cleaned = if (old != null && (key.zoneType == Zone.HAND || key.zoneType == Zone.LIBRARY) &&
-            unenchanted.getEntity(entityId)?.has<CountersComponent>() == true
-        ) unenchanted.updateEntity(entityId) { it.without<CountersComponent>() } else unenchanted
+        // A spell can go straight to its next zone without passing through the battlefield transition
+        // service. Its counters don't follow it (CR 122.2), except to where a card says it keeps them.
+        val cleaned = if (old != null && losesCountersEntering(key.zoneType, old.logicalZone.zoneType, entityId))
+            unenchanted.updateEntity(entityId) { it.without<CountersComponent>() } else unenchanted
         return cleaned.copy(
             objectIdentities = objectIdentities + (entityId to ObjectIdentity(nextObjectGeneration, key, old?.generation)),
             nextObjectGeneration = nextObjectGeneration + 1
         )
+    }
+
+    private fun losesCountersEntering(to: Zone, from: Zone, entityId: EntityId): Boolean {
+        val entity = getEntity(entityId)?.takeIf { it.has<CountersComponent>() } ?: return false
+        return when (to) {
+            Zone.HAND, Zone.LIBRARY -> true
+            Zone.BATTLEFIELD, Zone.STACK -> false
+            else -> from == Zone.STACK &&
+                AbilityFlag.RETAIN_COUNTERS_EXCEPT_HAND_AND_LIBRARY !in entity.get<CardComponent>()?.baseFlags.orEmpty()
+        }
     }
 
     /**
