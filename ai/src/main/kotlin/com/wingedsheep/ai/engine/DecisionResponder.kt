@@ -841,6 +841,15 @@ class DecisionResponder(
             return CardsSelectedResponse(decision.id, ranked.take(min))
         }
 
+        // Permanents that pay for a spell an effect casts ("return X creatures you control to their
+        // owner's hand", "blight 2"): the cost is owed, so it takes the ones worth least. The "pick
+        // best" ranking below gave up our best creature.
+        val spellCost = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
+            ?.answer as? CastSpellAdditionalCostContinuation
+        if (spellCost != null && min > 0 && min == max && options.all { it in state.getBattlefield() }) {
+            return CardsSelectedResponse(decision.id, SelectionCostPayment.CandidateOrder(state, playerId, intents).permanents(options).take(min))
+        }
+
         // "Sacrifice it unless you [cost]" / "you may [cost]" answered with cards: all of the cost or none
         // of it. The prompt-word routing below offered one card for "sacrifice two lands" (Cosmic
         // Larva), which the engine reads as declining.
