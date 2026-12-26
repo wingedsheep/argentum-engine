@@ -319,6 +319,7 @@ internal object StackPlacement {
         loyaltyCountersRemoved: Int = 0,
         sourceLastKnown: com.wingedsheep.engine.state.components.stack.EntitySnapshot? = null,
         sourceZone: com.wingedsheep.sdk.core.Zone? = null,
+        selfGrantsAsTargeted: Map<EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>? = null,
     ): ExecutionResult {
         val (abilityId, stateWithId) = state.newEntity()
 
@@ -377,7 +378,8 @@ internal object StackPlacement {
         // Use abilityId (the entity on the stack) as source so ward can counter it
         for (target in targets.distinct()) {
             newState = emitBecomesTarget(
-                newState, target, abilityId, ability.controllerId, events, sourceIsSpell = false
+                newState, target, abilityId, ability.controllerId, events, sourceIsSpell = false,
+                selfGrantsAsTargeted = selfGrantsAsTargeted,
             )
         }
 
@@ -417,6 +419,9 @@ internal object StackPlacement {
      *
      * [sourceIsSpell] is required rather than defaulted so every call site has to state whether a
      * spell or an ability did the targeting — `spellsOnly` / `abilitiesOnly` read nothing else.
+     *
+     * [selfGrantsAsTargeted] is [BecomesTargetEvent.selfGrantsAtEvent], for a spell or ability whose
+     * costs were paid since its targets were chosen.
      */
     fun emitBecomesTarget(
         state: GameState,
@@ -424,7 +429,8 @@ internal object StackPlacement {
         sourceEntityId: EntityId,
         controllerId: EntityId,
         events: MutableList<GameEvent>,
-        sourceIsSpell: Boolean
+        sourceIsSpell: Boolean,
+        selfGrantsAsTargeted: Map<EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>? = null,
     ): GameState {
         val isSpell = target is ChosenTarget.Spell
         val isPlayer = target is ChosenTarget.Player
@@ -452,7 +458,8 @@ internal object StackPlacement {
                 firstTimeThisTurn = firstTimeByAnyone,
                 targetIsSpell = isSpell,
                 sourceIsSpell = sourceIsSpell,
-                targetIsPlayer = isPlayer
+                targetIsPlayer = isPlayer,
+                selfGrantsAtEvent = selfGrantsAsTargeted,
             )
         )
         return if (isSpell) state else markTargetedByController(state, targetEntityId, controllerId)

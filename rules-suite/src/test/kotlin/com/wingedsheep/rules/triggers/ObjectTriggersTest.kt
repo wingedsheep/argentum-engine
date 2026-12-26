@@ -152,6 +152,214 @@ class ObjectTriggersTest : RulesTest({
         }
     }
 
+    section("Abilities it has only as long as seven cards are in your graveyard") {
+        /** "As long as seven or more cards are in your graveyard, this has 'Whenever [trigger], you get {E}.'" */
+        fun CardBuilder.atSeven(trigger: TriggerSpec) = staticAbility {
+            ability = ConditionalStaticAbility(
+                GrantTriggeredAbility(grantedTriggeredAbility { this.trigger = trigger; effect = Effects.GetEnergy(1) }, Group.source()),
+                Conditions.CardsInGraveyardAtLeast(7),
+            )
+        }
+        val entering = creature(2, 2) { atSeven(Triggers.self.enters()) }
+        val targeted = creature(2, 2) { atSeven(Triggers.self.becomesTarget()) }
+        fun Seat.fillsGraveyard(cards: Int) = List(cards) { hasInGraveyard(land()) }
+        fun returned(target: EffectTarget) = Effects.PutOntoBattlefield(target)
+        fun Game.energy() = you.counters(CounterType.ENERGY) to opponent.counters(CounterType.ENERGY)
+
+        rule("603.6a", "enters as the sixth card leaves the graveyard, before the spell that returned it makes seven") {
+            you.fillsGraveyard(6)
+            you.does(you.hasInGraveyard(entering), ::returned)
+            you.graveyard.size shouldBe 7
+            energy() shouldBe (0 to 0)
+        }
+        rule("603.6a", "enters with seven, though the same spell then exiles them") {
+            you.fillsGraveyard(7)
+            you.does(you.hasInGraveyard(entering)) { returned(it) then Effects.Pipeline { exile(gather(Zone.GRAVEYARD)) } }
+            you.graveyard.size shouldBe 1
+            energy() shouldBe (1 to 0)
+        }
+        rule("603.6a", "enters with six, and the same spell then mills one") {
+            you.fillsGraveyard(6)
+            you.does(you.hasInGraveyard(entering)) { returned(it) then Patterns.Library.mill(1) }
+            energy() shouldBe (0 to 0)
+        }
+        rule("603.6a", "enters with six, whatever an inner instruction of the same spell puts there afterwards") {
+            you.fillsGraveyard(6)
+            you.does(you.hasInGraveyard(entering)) {
+                Effects.If(Conditions.IsYourTurn, then = returned(it) then Effects.If(Conditions.IsYourTurn, then = Patterns.Library.mill(1)))
+            }
+            energy() shouldBe (0 to 0)
+        }
+        rule("603.6a", "enters with seven, and a question is asked before the same spell exiles them") {
+            you.fillsGraveyard(7)
+            you.does(you.hasInGraveyard(entering)) {
+                returned(it) then Effects.May(gainLife()) then Effects.Pipeline { exile(gather(Zone.GRAVEYARD)) }
+            }
+            yes()
+            resolve()
+            energy() shouldBe (1 to 0)
+        }
+        rule("603.6a", "enters with six once a player has chosen what it enchants, and the same spell then mills one") {
+            val host = you.controls(bear)
+            you.fillsGraveyard(6)
+            you.hasInGraveyard(aura { atSeven(Triggers.self.enters()) })
+            you.does(Effects.Pipeline {
+                move(gather(Zone.GRAVEYARD, filter = Filter.Enchantment), CardDestination.ToZone(Zone.BATTLEFIELD, Player.You))
+            } then Patterns.Library.mill(1))
+            if (decision != null) chooseTargets(host)
+            resolve()
+            you.battlefield.size shouldBe 2
+            energy() shouldBe (0 to 0)
+        }
+        rule("603.6a", "enters without its abilities") {
+            you.fillsGraveyard(7)
+            you.controls(static(LoseAllAbilities(Group(creatures))))
+            you.does(you.hasInGraveyard(entering), ::returned)
+            energy() shouldBe (0 to 0)
+        }
+        rule("603.6a", "two return together, and neither counts the other or itself") {
+            you.fillsGraveyard(6)
+            repeat(2) { you.hasInGraveyard(entering) }
+            you.does(Effects.Pipeline { move(gather(Zone.GRAVEYARD, filter = Filter.Creature), CardDestination.ToZone(Zone.BATTLEFIELD, Player.You)) })
+            you.creatures.size shouldBe 2
+            energy() shouldBe (0 to 0)
+        }
+        rule("603.6a", "counts the graveyard of the player it enters under") {
+            opponent.fillsGraveyard(7)
+            opponent.does(you.hasInGraveyard(entering)) { Effects.PutOntoBattlefieldUnderYourControl(it) }
+            energy() shouldBe (0 to 1)
+        }
+        rule("603.6a", "a token copy has it, and one that enters face down doesn't") {
+            you.fillsGraveyard(7)
+            you.does(you.controls(entering)) { Effects.CreateTokenCopyOfTarget(it) }
+            energy() shouldBe (1 to 0)
+            you.does(you.hasInGraveyard(entering)) { Effects.PutOntoBattlefieldFaceDown(it) }
+            energy() shouldBe (1 to 0)
+        }
+        rule("603.6a", "a permanent already there is judged at the same moment, for one creature or for one or more") {
+            you.controls(enchantment { atSeven(Triggers.a(creatures).enters()) })
+            you.controls(enchantment { atSeven(Triggers.oneOrMore(creatures).enter()) })
+            val graveyard = you.fillsGraveyard(6)
+            you.does(you.hasInGraveyard(bear), ::returned)
+            energy() shouldBe (0 to 0)
+            you.does(you.hasInGraveyard(bear)) { returned(it) then Effects.Pipeline { exile(gather(Zone.GRAVEYARD)) } }
+            graveyard.none { it.inGraveyard } shouldBe true
+            energy() shouldBe (2 to 0)
+        }
+        rule("603.6a", "one that also names another event is judged by each as it happens") {
+            you.fillsGraveyard(6)
+            val beast = you.hasInGraveyard(creature(2, 2) { atSeven(Triggers.or(Triggers.self.enters(), Triggers.self.dies())) })
+            you.does(beast, ::returned)
+            energy() shouldBe (0 to 0)
+            you.does(beast) { Effects.Destroy(it) }
+            energy() shouldBe (1 to 0)
+        }
+        rule("113.7a", "the trigger resolves though the ability is gone by then") {
+            you.fillsGraveyard(7)
+            you.casts(entering)
+            resolveTop()
+            stackSize shouldBe 1
+            you.does(Effects.Pipeline { exile(gather(Zone.GRAVEYARD)) })
+            energy() shouldBe (1 to 0)
+        }
+
+        fun engine(cost: AbilityCost) = artifact {
+            activatedAbility { this.cost = cost; target(TargetFilter.Creature); effect = Effects.Nothing }
+        }
+        rule("602.2b", "targeted by an ability whose cost then exiles the seventh card") {
+            val cards = you.fillsGraveyard(7)
+            you.activates(you.controls(engine(Costs.ExileFromGraveyard(2))), you.controls(targeted)) {
+                copy(costPayment = costs(exiling = cards.take(2)))
+            }
+            resolve()
+            energy() shouldBe (1 to 0)
+        }
+        rule("602.2b", "targeted with six by an ability whose cost then discards the seventh") {
+            you.fillsGraveyard(6)
+            val discard = you.holds(land())
+            you.activates(you.controls(engine(Costs.Discard())), you.controls(targeted)) {
+                copy(costPayment = costs(discarding = listOf(discard)))
+            }
+            you.graveyard.size shouldBe 7
+            resolve()
+            energy() shouldBe (0 to 0)
+        }
+        rule("601.2h", "targeted by a spell whose additional cost then changes the count") {
+            val creature = you.controls(targeted)
+            fun shot(cost: AdditionalCost) = instant(text = { additionalCost(cost) }) { target(TargetFilter.Creature); effect = Effects.Nothing }
+            you.fillsGraveyard(6)
+            val discard = you.holds(land())
+            you.casts(shot(Costs.additional.DiscardCards(1)), creature) { copy(additionalCostPayment = costs(discarding = listOf(discard))) }
+            you.graveyard.size shouldBe 7
+            resolve()
+            energy() shouldBe (0 to 0)
+            you.casts(shot(Costs.additional.ExileCards(2, fromZone = CostZone.GRAVEYARD)), creature) {
+                copy(additionalCostPayment = costs(exiling = you.graveyard.take(2)))
+            }
+            resolve()
+            energy() shouldBe (1 to 0)
+        }
+        rule("601.2a", "a spell cast from the graveyard has left it before it targets") {
+            val creature = you.controls(targeted)
+            you.fillsGraveyard(6)
+            val shot = you.hasInGraveyard(instant(text = { keywordAbility(KeywordAbility.flashback("{0}")) }) { target(TargetFilter.Creature); effect = Effects.Nothing })
+            you.casts(shot, creature, paying = "", with = via(AlternativeCostType.FLASHBACK))
+            resolve()
+            energy() shouldBe (0 to 0)
+        }
+        rule("601.2g", "targeted before a mana ability of a card in the graveyard is activated to pay") {
+            fun ember() = land { activatedAbility { cost = Costs.ExileSelf; activateFromZone = Zone.GRAVEYARD; manaAbility = true; effect = Effects.AddColorlessMana(1) } }
+            val creature = you.controls(targeted)
+            you.fillsGraveyard(6)
+            fun paysFromTheGraveyard(cast: () -> Unit) {
+                val ember = you.hasInGraveyard(ember())
+                cast()
+                you.activates(ember)
+                pay()
+                ember.inGraveyard shouldBe false
+                resolve()
+            }
+            val shot = you.holds(targeting(TargetFilter.Creature, "{1}") { Effects.Nothing })
+            paysFromTheGraveyard { submit(CastSpell(you.id, shot.id, listOf(chosenTarget(creature)), paymentStrategy = PaymentStrategy.AutoPay)) }
+            energy() shouldBe (1 to 0)
+            you.does(Effects.Pipeline { exile(gather(Zone.GRAVEYARD, filter = Filter.Instant)) })
+            you.does(Effects.Pipeline { exile(gather(Zone.GRAVEYARD, filter = Filter.Instant)) })
+            you.graveyard.size shouldBe 7
+            val engine = you.controls(engine(Costs.Mana("{1}")))
+            you.does(Effects.Pipeline { exile(gather(Zone.GRAVEYARD)) })
+            you.graveyard.size shouldBe 1
+            you.fillsGraveyard(5)
+            paysFromTheGraveyard { you.activates(engine, creature) { copy(paymentStrategy = PaymentStrategy.AutoPay) } }
+            energy() shouldBe (2 to 0)
+        }
+        rule("603.10", "made a target by a spell that is itself the seventh card only afterwards") {
+            val (first, second) = you.controls(bear) to you.controls(targeted)
+            you.fillsGraveyard(6)
+            val shot = opponent.casts(targeting(TargetFilter.Creature) { Effects.Nothing }, first)
+            you.does(shot, second) { spell, creature -> Effects.ChangeTarget(to = creature, spell = spell) }
+            resolve()
+            energy() shouldBe (0 to 0)
+        }
+        rule("601.2c", "one or more creatures become targets") {
+            you.controls(enchantment { atSeven(Triggers.a(creatures).becomesTarget(batch = true)) })
+            val cards = you.fillsGraveyard(7)
+            you.activates(you.controls(engine(Costs.ExileFromGraveyard(2))), you.controls(bear)) {
+                copy(costPayment = costs(exiling = cards.take(2)))
+            }
+            resolve()
+            energy() shouldBe (1 to 0)
+        }
+        rule("601.2c", "an Aura's own ability about the creature it enchants") {
+            val bear = you.controls(bear)
+            you.resolves(aura { atSeven(Triggers.attached.becomesTarget()) }, bear)
+            val cards = you.fillsGraveyard(7)
+            val engine = you.controls(engine(Costs.ExileFromGraveyard(2)))
+            you.activates(engine, bear) { copy(costPayment = costs(exiling = cards.take(2))) }
+            resolve()
+            energy() shouldBe (1 to 0)
+        }
+    }
+
     section("Changing") {
         itself("it is turned face up", Triggers.self.turnedFaceUp(), text = { morph = "{0}" }) { bear ->
             you.does(bear) { Effects.TurnFaceDown(it) }

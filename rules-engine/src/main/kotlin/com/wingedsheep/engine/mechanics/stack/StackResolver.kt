@@ -147,6 +147,7 @@ class StackResolver(
         // Payment can tap or remove the source that made the origin visible. This immutable
         // input is consulted only while capturing the event; the event retains no GameState.
         castOriginState: GameState = state,
+        selfGrantsAsTargeted: Map<EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>? = null,
         freeCast: Boolean = false,
     ): ExecutionResult =
         spellCaster.castSpell(
@@ -213,7 +214,8 @@ class StackResolver(
             castTimeValues = castTimeValues,
             alternativeCost = alternativeCost,
             freeCast = freeCast,
-            castOriginState = castOriginState
+            castOriginState = castOriginState,
+            selfGrantsAsTargeted = selfGrantsAsTargeted
         )
 
     /**
@@ -280,10 +282,11 @@ class StackResolver(
         loyaltyCountersRemoved: Int = 0,
         sourceLastKnown: com.wingedsheep.engine.state.components.stack.EntitySnapshot? = null,
         sourceZone: com.wingedsheep.sdk.core.Zone? = null,
+        selfGrantsAsTargeted: Map<EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>? = null,
     ): ExecutionResult =
         StackPlacement.putActivatedAbility(
             state, ability, targets, targetRequirements, emitActivationEvent, costsTap, onceOnlyKind,
-            cantBeCopied, isLoyalty, loyaltyCountersRemoved, sourceLastKnown, sourceZone
+            cantBeCopied, isLoyalty, loyaltyCountersRemoved, sourceLastKnown, sourceZone, selfGrantsAsTargeted
         )
 
     // =========================================================================
