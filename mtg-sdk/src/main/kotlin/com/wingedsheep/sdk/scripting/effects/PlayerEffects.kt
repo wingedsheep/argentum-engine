@@ -875,6 +875,7 @@ enum class HijackScope {
  *   Single Combat), UntilYourNextTurn, DuringAffectedPlayersNextTurn (only during each banned
  *   player's own next turn — Sphinx's Decree), or Permanent
  * @param spellFilter Which announced spells are prohibited; Any preserves the blanket ban.
+ * @param includesLandPlays For "can't play" restrictions, apply the same filter to land plays too.
  * @param moreAllowed How many more spells each target may still cast before the ban takes hold,
  *   counted from resolution — "You can cast only one more spell this turn" (Irencrag Feat) is
  *   `moreAllowed = 1`. 0 (the default) bans at once. The allowance counts every spell against the
@@ -886,10 +887,12 @@ data class CantCastSpellsEffect(
     val target: EffectTarget,
     val duration: Duration = Duration.EndOfTurn,
     val spellFilter: GameObjectFilter = GameObjectFilter.Any,
-    val moreAllowed: Int = 0
+    val moreAllowed: Int = 0,
+    val includesLandPlays: Boolean = false
 ) : Effect {
     init {
         require(moreAllowed >= 0)
+        require(!includesLandPlays || moreAllowed == 0) { "A spell count can't limit land plays" }
         require(moreAllowed == 0 || (spellFilter == GameObjectFilter.Any && duration == Duration.EndOfTurn)) {
             "moreAllowed counts every spell this turn: it needs spellFilter = Any and duration = EndOfTurn"
         }
@@ -902,9 +905,11 @@ data class CantCastSpellsEffect(
             append(duration.description)
             return@buildString
         }
-        append("${target.description.replaceFirstChar { it.uppercase() }} can't cast ")
+        append("${target.description.replaceFirstChar { it.uppercase() }} can't ")
+        append(if (includesLandPlays) "play " else "cast ")
         if (spellFilter != GameObjectFilter.Any) append("${spellFilter.description} ")
-        append("spells ${duration.description}")
+        append(if (includesLandPlays) "cards " else "spells ")
+        append(duration.description)
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect =

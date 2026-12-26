@@ -182,8 +182,8 @@ class EnumerationContext(
     // [perSpellCastRestrictionPresent], and it matters more here: land enumeration reaches every
     // card in hand on every priority pass and every AI/MCTS node.
     private val filteredLandLockPresent: Boolean by lazy {
-        com.wingedsheep.engine.legalactions.utils.LandDropUtils
-            .anyFilteredLandLockPresent(state, cardRegistry)
+        state.bindingCastBans(playerId).any { it.includesLandPlays } ||
+            com.wingedsheep.engine.legalactions.utils.LandDropUtils.anyFilteredLandLockPresent(state, cardRegistry)
     }
 
     /**
@@ -196,12 +196,12 @@ class EnumerationContext(
      * removes the lands the lock actually names. Consulted by every PlayLand enumeration branch,
      * and mirrored in `PlayLandHandler` so the offered list and the handler agree.
      */
-    fun cantPlayLand(cardId: EntityId): Boolean =
+    fun cantPlayLand(cardId: EntityId, asBackFace: Boolean = false): Boolean =
         GraveyardPlay.prohibited(state, playerId, cardId) ||
-        com.wingedsheep.engine.mechanics.HandObjectRestrictions.isCantBePlayed(state, cardId) ||
+            com.wingedsheep.engine.mechanics.HandObjectRestrictions.isCantBePlayed(state, cardId) ||
             (filteredLandLockPresent &&
                 com.wingedsheep.engine.legalactions.utils.LandDropUtils
-                    .playerCantPlayLands(state, playerId, cardRegistry, landCardId = cardId, conditionEvaluator = conditionEvaluator))
+                    .playerCantPlayLands(state, playerId, cardRegistry, conditionEvaluator, cardId, asBackFace))
 
     // Cast restrictions — blanket, spell-independent locks (a Silence-style CantCastSpellsComponent
     // or a RestrictSpellsCastPerTurn per-turn limit). Cached once per enumeration pass.

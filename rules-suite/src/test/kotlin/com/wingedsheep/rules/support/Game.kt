@@ -447,7 +447,7 @@ class Game(
     private fun move(action: GameAction): List<Any?>? = when (action) {
         is CastSpell -> listOf("cast", action.cardId)
         is ActivateAbility -> listOf("activate", action.sourceId, action.abilityId)
-        is PlayLand -> listOf("play", action.cardId)
+        is PlayLand -> listOf("play", action.cardId, action.asBackFace)
         is CycleCard -> listOf("cycle", action.cardId)
         is TypecycleCard -> listOf("typecycle", action.cardId)
         is ForetellCard -> listOf("foretell", action.cardId)

@@ -2737,8 +2737,11 @@ class ConditionEvaluator(
         // even after the spell has left the stack. Composes with PlayerCastSpellsThisTurn (via
         // Conditions.YouCastFirstSpellOfTypeThisTurn) to express "first X spell this turn" — this
         // guard is what stops a non-matching cast from satisfying that count-based payoff.
-        val triggeringId = context.triggeringEntityId ?: return false
-        val entity = state.getEntity(triggeringId) ?: return false
+        val triggeringId = context.triggeringEntityId
+            ?: context.objectReferences.triggering?.let(state::departedSpellEntity)
+            ?: return false
+        val spell = state.spellOrLastKnown(triggeringId)
+        val entity = spell ?: state.getEntity(triggeringId) ?: return false
         val card = entity.get<CardComponent>() ?: return false
         val triggeringRecord = CastSpellRecord(
             manaCost = card.manaCost,
@@ -2749,7 +2752,7 @@ class ConditionEvaluator(
             isFaceDown = entity.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>(),
             name = com.wingedsheep.engine.mechanics.ObjectNames.of(entity)
         )
-        return predicates.matchesFilter(triggeringRecord, filter, PredicateContext.fromEffectContext(context), state)
+        return predicates.matchesFilter(triggeringRecord, filter, PredicateContext.fromEffectContext(context), state, spell)
     }
 
     private fun evaluateFirstSpellPaidWithTreasureMana(

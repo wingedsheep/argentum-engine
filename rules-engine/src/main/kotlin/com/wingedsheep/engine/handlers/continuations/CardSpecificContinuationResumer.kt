@@ -34,6 +34,7 @@ class CardSpecificContinuationResumer(
         val current = continuation.originalTargets.getOrNull(continuation.currentSlot)
             ?: return checkForMore(state, emptyList())
         val selectedId = response.selectedCards.firstOrNull()
+        if (selectedId == null && continuation.allOrNone) return checkForMore(state, emptyList())
         val chosenTarget = if (selectedId == null) {
             current
         } else {
@@ -50,6 +51,7 @@ class CardSpecificContinuationResumer(
             originalTargets = continuation.originalTargets,
             newTargets = continuation.newTargets + chosenTarget,
             startSlot = continuation.currentSlot + 1,
+            allOrNone = continuation.allOrNone,
             sourceId = continuation.sourceId,
             targetFinder = services.targetFinder
         )

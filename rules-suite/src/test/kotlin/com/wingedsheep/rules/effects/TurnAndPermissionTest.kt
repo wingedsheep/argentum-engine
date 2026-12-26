@@ -195,6 +195,42 @@ class TurnAndPermissionTest : RulesTest({
             advanceTo(Step.PRECOMBAT_MAIN, opponent)
             opponent.plays(theirs)
         }
+        fact("a chosen name stops land plays and casts for everyone until your next turn") {
+            val named = land()
+            val ours = you.holds(named)
+            val theirs = opponent.holds(named)
+            val other = you.holds(land())
+            val bear = you.holds(creature(1, 1))
+            fun prohibit(card: Obj) {
+                you.does(Effects.Pipeline {
+                    val name = chooseCardName(prompt = "Name a card")
+                    run(Effects.CantPlayCards(
+                        EffectTarget.PlayerRef(Player.Each), Duration.UntilYourNextTurn, Filter.Any.namedFromVariable(name)
+                    ))
+                })
+                chooseOption(card.name!!)
+            }
+            prohibit(ours)
+            prohibit(bear)
+            illegal { you.casts(bear) }
+            illegal { you.plays(ours) }
+            you.legalActions.filterIsInstance<PlayLand>().map { it.cardId } shouldBe listOf(other.id)
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            illegal { opponent.plays(theirs) }
+            opponent.plays(opponent.holds(land()))
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            you.plays(ours)
+            you.casts(bear)
+        }
+        fact("a name prohibition checks only the land face being played") {
+            val pathway = you.holds(CardDefinition.modalDoubleFacedLand(land(name = "North"), land(name = "South")))
+            you.does(Effects.CantPlayCards(EffectTarget.Controller, filter = Filter.Any.named("North")))
+            illegal { you.plays(pathway) }
+            val back = PlayLand(you.id, pathway.id, asBackFace = true)
+            you.legalActions.filterIsInstance<PlayLand>() shouldBe listOf(back)
+            you.takes { back }
+            pathway.name shouldBe "South"
+        }
         fact("play anything from hand") {
             val (land, bear) = you.holds(land()) to you.holds(creature(1, 1))
             you.does(Effects.CantPlayCardsFromHand())

@@ -150,14 +150,9 @@ class PlayLandEnumerator : ActionEnumerator {
         // path entirely.
         if (!cardComponent.typeLine.isLand && !cardComponent.isDoubleFaced) return emptyList()
 
-        // A filtered "players can't play <these> lands" lock (City in a Bottle). Whole-card, not
-        // per-face: the predicates it can carry — an originally-printed-in set, a name — belong to
-        // the card, so a locked modal DFC offers neither of its faces. Cheap in the common case,
-        // where `EnumerationContext` has already cached that no filtered lock is in play at all.
-        if (context.cantPlayLand(cardId)) return emptyList()
-
+        // A name-based prohibition can affect just one of a modal card's faces.
         val result = mutableListOf<LegalAction>()
-        if (cardComponent.typeLine.isLand && context.landTimingAllows(cardId)) {
+        if (cardComponent.typeLine.isLand && context.landTimingAllows(cardId) && !context.cantPlayLand(cardId)) {
             result.add(LegalAction(
                 actionType = "PlayLand",
                 description = "Play ${cardComponent.name}",
@@ -168,7 +163,9 @@ class PlayLandEnumerator : ActionEnumerator {
         val backLand = ModalDfcCasts.landFace(
             context.cardRegistry.getCard(cardComponent.cardDefinitionId)
         )
-        if (backLand != null && context.landTimingAllows(cardId, asBackFace = true)) {
+        if (backLand != null && context.landTimingAllows(cardId, asBackFace = true) &&
+            !context.cantPlayLand(cardId, asBackFace = true)
+        ) {
             result.add(LegalAction(
                 actionType = "PlayLand",
                 description = "Play ${backLand.name}",

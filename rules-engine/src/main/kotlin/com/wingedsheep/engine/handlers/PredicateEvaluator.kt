@@ -3461,20 +3461,22 @@ class PredicateEvaluator(
      *
      * [state] is needed by the source-relative chosen-color predicate ("a spell of the chosen
      * color", read off [PredicateContext.sourceId]'s recorded choice) and by "you own"; without it
-     * both read false.
+     * both read false. [stackObject] supplies the triggering spell's targets for a condition that
+     * checks them as the trigger resolves. Historical cast records alone have no such information.
      */
     fun matchesFilter(
         record: CastSpellRecord,
         filter: GameObjectFilter,
         context: PredicateContext? = null,
-        state: GameState? = null
+        state: GameState? = null,
+        stackObject: ComponentContainer? = null,
     ): Boolean {
         if (filter == GameObjectFilter.Any) return true
         val judged = if (record.isFaceDown) com.wingedsheep.engine.mechanics.FaceDownSpell.characteristics(record) else record
 
         // Test the zone and face at announcement, even when the card has since changed zones.
         return filter.matchesFilterTree { node ->
-            node.cardPredicates.all { matchesRecordPredicate(judged, it, context, state) } &&
+            node.cardPredicates.all { matchesRecordPredicate(judged, it, context, state, stackObject) } &&
                 node.statePredicates.all { predicate ->
                     when (predicate) {
                         StatePredicate.IsFaceDown -> record.isFaceDown
@@ -3490,8 +3492,9 @@ class PredicateEvaluator(
     private fun matchesRecordPredicate(
         record: CastSpellRecord,
         predicate: CardPredicate,
-        context: PredicateContext? = null,
-        state: GameState? = null
+        context: PredicateContext?,
+        state: GameState?,
+        stackObject: ComponentContainer?,
     ): Boolean {
         val typeLine = record.typeLine
         return when (predicate) {
@@ -3650,10 +3653,10 @@ class PredicateEvaluator(
             CardPredicate.HasKicker -> false
             CardPredicate.CouldProduceColorlessMana -> false
 
-            // Stack-relative targeting predicate — historical cast records have no
-            // chosen-target snapshot, so this always returns false here.
-            is CardPredicate.TargetsMatching -> false
-            is CardPredicate.TargetsPlayer -> false
+            is CardPredicate.TargetsMatching -> state != null && stackObject != null &&
+                matchesTargets(state, state.projectedState, stackObject, predicate, context)
+            is CardPredicate.TargetsPlayer -> state != null && stackObject != null &&
+                matchesTargetsPlayer(state, state.projectedState, stackObject, predicate, context)
             is CardPredicate.WouldDestroy -> false
 
             // Ability-source predicate — a cast-spell record is not an ability and has no source
@@ -3661,11 +3664,11 @@ class PredicateEvaluator(
             is CardPredicate.AbilitySourceMatches -> false
 
             // Composite predicates
-            is CardPredicate.And -> predicate.predicates.all { matchesRecordPredicate(record, it) }
-            is CardPredicate.Or -> predicate.predicates.any { matchesRecordPredicate(record, it) }
+            is CardPredicate.And -> predicate.predicates.all { matchesRecordPredicate(record, it, context, state, stackObject) }
+            is CardPredicate.Or -> predicate.predicates.any { matchesRecordPredicate(record, it, context, state, stackObject) }
             is CardPredicate.Not ->
                 !com.wingedsheep.engine.handlers.predicates.LiveBattlefieldPredicates.answerableOnlyLive(predicate.predicate) &&
-                    !matchesRecordPredicate(record, predicate.predicate)
+                    !matchesRecordPredicate(record, predicate.predicate, context, state, stackObject)
         }
     }
 }
