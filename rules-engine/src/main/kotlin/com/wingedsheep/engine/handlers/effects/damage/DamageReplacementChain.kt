@@ -877,9 +877,9 @@ object DamageReplacementChain {
                     } &&
                     (mod.sourceFilter == null || sourceMatches(floating, mod.sourceFilter!!)) &&
                     redirectShieldCovers(
-                        viewState, floating, mod, d.targetId, evaluator, DamageUtils.redirectRecipient(viewState, mod, d.sourceSnapshot)
+                        viewState, floating, mod, d.targetId, evaluator, DamageUtils.redirectRecipient(viewState, mod, d.sourceSnapshot, d.sourceId)
                     )) {
-                    val recipient = DamageUtils.redirectRecipient(viewState, mod, d.sourceSnapshot)
+                    val recipient = DamageUtils.redirectRecipient(viewState, mod, d.sourceSnapshot, d.sourceId)
                     val redirected = minOf(mod.amount ?: d.amount, d.amount)
                     if (redirected > 0) out += Candidate(key, "$hostName — redirect $redirected damage to ${name(state, recipient)}", floating.sourceId,
                         optionalController = if (mod.optional) floating.controllerId else null,

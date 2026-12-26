@@ -3,6 +3,7 @@ package com.wingedsheep.mtg.sets.definitions.ody.cards
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 /**
@@ -20,14 +21,13 @@ val Decimate = card("Decimate") {
         "(You can't cast this spell unless you have legal choices for all its targets.)"
 
     spell {
-        val artifact = target(TargetFilter.Artifact)
-        val creature = target(TargetFilter.Creature)
-        val enchantment = target(TargetFilter.Enchantment)
-        val land = target(TargetFilter.Land)
-        effect = Effects.Destroy(artifact) then
-            Effects.Destroy(creature) then
-            Effects.Destroy(enchantment) then
-            Effects.Destroy(land)
+        target(TargetFilter.Artifact)
+        target(TargetFilter.Creature)
+        target(TargetFilter.Enchantment)
+        target(TargetFilter.Land)
+        effect = Effects.Pipeline {
+            destroy(gather(CardSource.ChosenTargets))
+        }
     }
 
     metadata {

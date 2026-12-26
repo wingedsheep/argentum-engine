@@ -1,0 +1,1 @@
+- #5434 The AI weighs fuse and mine counters as threats, gives token-producing Auras to friendly creatures, and times temporary land animation and mass evasion for combat. Draft picks use Odyssey ratings and ten color-pair plans.

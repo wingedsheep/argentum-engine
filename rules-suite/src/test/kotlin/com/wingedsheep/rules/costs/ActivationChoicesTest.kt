@@ -305,6 +305,27 @@ class ActivationChoicesTest : RulesTest({
             you.resolves(targeting(TargetFilter.ActivatedAbilityOnStack) { Effects.CopyTargetSpellOrAbility(it) }, ability)
             you.life shouldBe 21
         }
+        fact("a mana ability that costs a discard and sacrificing its source offers the cards to discard") {
+            val source = you.controls(creature(1, 2) {
+                activatedAbility {
+                    cost = Costs.Composite(Costs.DiscardCard, Costs.SacrificeSelf)
+                    manaAbility = true
+                    timing = TimingRule.ManaAbility
+                    effect = Effects.AddMana(Color.BLACK, 3)
+                }
+            })
+            fun offers() = driver.legalActions(you.id).filter { it.affordable && (it.action as? ActivateAbility)?.sourceId == source.id }
+            offers().isEmpty() shouldBe true
+            val kept = you.holds(bear)
+            val discarded = you.holds(bear)
+            val info = offers().single().additionalCostInfo!!
+            info.discardCount shouldBe 1
+            info.validDiscardTargets.toSet() shouldBe setOf(kept.id, discarded.id)
+            you.activates(source) { copy(costPayment = costs(discarding = listOf(discarded))) }
+            you.hand shouldBe listOf(kept)
+            you.graveyard.toSet() shouldBe setOf(discarded, source)
+            you.pool.black shouldBe 3
+        }
         fact("a mana ability only while its player has priority") {
             val diamond = you.controls(artifact { activatedAbility { cost = Costs.SacrificeSelf; manaAbility = true; requiresPriority = true; effect = Effects.AddMana(Color.RED, 3) } })
             you.activates(diamond)

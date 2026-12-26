@@ -91,6 +91,38 @@ class PermanentCombinationsTest : RulesTest({
             you.resolves(spell(Effects.DestroyAll(Filter.Creature), "{R}"), paying = "{R}")
             bear.inGraveyard shouldBe true
         }
+        for (type in listOf(CardType.INSTANT, CardType.SORCERY)) {
+            fact("protection from ${type.displayName} spells leaves a cycling trigger free to target and deal damage") {
+                advanceTo(Step.PRECOMBAT_MAIN, you)
+                val warded = you.controls(creature(1, 5))
+                val other = you.controls(creature(1, 5))
+                val burn = instant(type = type.displayName) {
+                    val t = target(TargetFilter.Creature)
+                    effect = Effects.DealDamage(1, t)
+                }
+                you.casts(burn, warded)
+                you.does(warded) { Effects.GrantProtectionFromCardType(type, it, spellsOnly = true) }
+                resolve()
+                warded.damage shouldBe 0
+                illegal { you.casts(burn, warded) }
+                you.resolves(instant(type = type.displayName) {
+                    effect = Patterns.Group.dealDamageToAll(1, Group.AllCreatures)
+                })
+                (warded.damage to other.damage) shouldBe (0 to 1)
+                val cycler = you.holds(instant(type = type.displayName, text = {
+                    keywordAbility(KeywordAbility.cycling("{0}"))
+                    triggeredAbility {
+                        trigger = Triggers.self.isCycled()
+                        val t = target(TargetFilter.Creature)
+                        effect = Effects.DealDamage(2, t)
+                    }
+                }) { effect = gainLife() })
+                you.takes { CycleCard(it, cycler.id) }
+                choose(warded)
+                resolve()
+                warded.damage shouldBe 2
+            }
+        }
         rule("702.16e", "protection from a kind of spell prevents damage from one that doesn't target") {
             val (monk, sage) = listOf(ProtectionScope.Spells, ProtectionScope.ColoredSpells).map { you.controls(creature(2, 2) { keywordAbility(KeywordAbility.Protection(it)) }) }
             fun quake(cost: String) = opponent.resolves(spell(Patterns.Group.dealDamageToAll(1, Group.AllCreatures), cost))

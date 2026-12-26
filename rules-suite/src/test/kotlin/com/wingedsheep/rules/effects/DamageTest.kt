@@ -240,6 +240,15 @@ class DamageTest : RulesTest({
             bites()
             opponent.life shouldBe 14
         }
+        fact("the next combat damage multiplier ignores a previous hit and expires after first strike") {
+            val striker = you.controls(creature(2, 2, Keyword.DOUBLE_STRIKE))
+            you.does(striker) { Effects.DoubleNextDamageFrom(it, DamageType.Combat) }
+            you.does(striker, opponent) { from, to -> Effects.DealDamage(1, to, damageSource = from) }
+            opponent.life shouldBe 19
+            attack(striker)
+            advanceTo(Step.POSTCOMBAT_MAIN)
+            opponent.life shouldBe 13
+        }
         rule("120.10", "and counting the excess") {
             val bear = opponent.controls(creature(2, 2))
             you.does(bear) { target ->

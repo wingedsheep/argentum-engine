@@ -4,6 +4,9 @@ import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.stack.EntitySnapshot
+import com.wingedsheep.sdk.scripting.conditions.EntityMatches
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
 import com.wingedsheep.engine.state.ObjectRef
 import com.wingedsheep.sdk.scripting.AbilityId
@@ -59,16 +62,18 @@ class StateTriggerPoller(
 
     fun poll(state: GameState): Result {
         // Build once per poll, rather than scanning the stack for each permanent/ability.
-        val occupied = mutableSetOf<Pair<ObjectRef?, AbilityId>>()
+        // "Whenever a creature has ..." binds each such creature independently. A waiting
+        // trigger for one creature must neither suppress another nor fire again for the same one.
+        val occupied = mutableSetOf<Triple<ObjectRef?, AbilityId, ObjectRef?>>()
         for (trigger in state.waitingTriggers) {
             if (trigger.ability.trigger == EventPattern.StateConditionMetEvent) {
-                occupied += trigger.objectReferences.origin to trigger.ability.id
+                occupied += Triple(trigger.objectReferences.origin, trigger.ability.id, trigger.objectReferences.triggering)
             }
         }
         for (stackId in state.stack) {
             val trigger = state.getEntity(stackId)?.get<TriggeredAbilityOnStackComponent>() ?: continue
             val abilityId = trigger.stateTriggerAbilityId ?: continue
-            occupied += trigger.objectReferences.origin to abilityId
+            occupied += Triple(trigger.objectReferences.origin, abilityId, trigger.objectReferences.triggering)
         }
         val newTriggers = mutableListOf<PendingTrigger>()
 
@@ -105,20 +110,34 @@ class StateTriggerPoller(
 
             val sourceObject = state.objectRef(permanentId)
             for (ability in abilities) {
-                val key = sourceObject to ability.id
-                if (key in occupied) continue
-                if (!conditionEvaluator.evaluate(state, ability.condition, effectContext)) continue
-                occupied += key
-                newTriggers += PendingTrigger(
-                    ability = ability.asTriggeredAbility(),
-                    sourceId = permanentId,
-                    sourceName = nameVisibleToAll(state, permanentId, card.name),
-                    controllerId = controllerId,
-                    triggerContext = TriggerContext(),
-                    objectReferences = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(
-                        captured = true, origin = sourceObject, source = sourceObject
+                fun pollObject(watched: ObjectRef?) {
+                    val key = Triple(sourceObject, ability.id, watched)
+                    if (key in occupied) return
+                    val context = if (watched == null) effectContext else effectContext.copy(
+                        triggeringEntityId = watched.entityId
                     )
-                )
+                    if (!conditionEvaluator.evaluate(state, ability.condition, context)) return
+                    occupied += key
+                    newTriggers += PendingTrigger(
+                        ability = ability.asTriggeredAbility(),
+                        sourceId = permanentId,
+                        sourceName = nameVisibleToAll(state, permanentId, card.name),
+                        controllerId = controllerId,
+                        triggerContext = TriggerContext(
+                            triggeringEntityId = watched?.entityId,
+                            triggeringObject = watched,
+                            triggeringLastKnownSnapshot = watched?.let { EntitySnapshot.fromProjection(it.entityId, state) }
+                        ),
+                        objectReferences = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(
+                            captured = true, origin = sourceObject, source = sourceObject, triggering = watched
+                        )
+                    )
+                }
+                if ((ability.condition as? EntityMatches)?.entity == EffectTarget.TriggeringEntity) {
+                    for (id in state.getBattlefield()) pollObject(state.objectRef(id))
+                } else {
+                    pollObject(null)
+                }
             }
         }
 

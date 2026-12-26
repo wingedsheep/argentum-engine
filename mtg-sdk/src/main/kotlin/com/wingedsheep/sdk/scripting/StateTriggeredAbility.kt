@@ -28,7 +28,13 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class StateTriggeredAbility(
     val id: AbilityId,
-    /** The state predicate (CR 603.8). Evaluated against the source permanent's context. */
+    /**
+     * The state predicate (CR 603.8). Evaluated against the source permanent's context, or, when it
+     * is itself `EntityMatches(EffectTarget.TriggeringEntity, …)`, once per permanent on the
+     * battlefield: "whenever a creature has four or more fuse counters on it" (Bomb Squad) triggers
+     * separately for each one, and the effect reads it as the triggering entity. That condition must
+     * be the whole condition; nested in an `All` / `Any` there is no triggering entity to test.
+     */
     val condition: Condition,
     val effect: Effect,
     val activeZone: Zone = Zone.BATTLEFIELD,

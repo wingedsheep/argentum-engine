@@ -28,6 +28,15 @@ sealed interface EntityNumericProperty {
         override val description: String = "damage dealt this turn"
     }
 
+    /** Actual damage dealt to this permanent this turn, even after the marks are removed
+     * (regeneration), after prevention and replacement effects. A zone change resets it.
+     */
+    @SerialName("DamageReceivedThisTurn")
+    @Serializable
+    data object DamageReceivedThisTurn : EntityNumericProperty {
+        override val description: String = "the damage already dealt to it this turn"
+    }
+
     /**
      * How many times this object's counted abilities have resolved this turn — "where X is the
      * number of times this ability has resolved this turn" (Bronze Cudgels), and, compared with

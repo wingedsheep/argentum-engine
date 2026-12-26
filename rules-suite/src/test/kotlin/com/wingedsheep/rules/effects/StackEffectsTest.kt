@@ -161,6 +161,22 @@ class StackEffectsTest : RulesTest({
             stackSize shouldBe 0
             (spell.inGraveyard to opponent.life) shouldBe (true to 20)
         }
+        fact("a cast trigger still asks the original caster to pay after the spell changes hands") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.anOpponent.casts()
+                    effect = Effects.CounterUnlessDynamicPays(Amount.Fixed(0), targetSource = CounterTargetSource.TriggeringEntity)
+                }
+            })
+            val spell = opponent.casts(instant { effect = gainLife() })
+            you.casts(targeting(TargetFilter.SpellOnStack) { Effects.GainControl(it) }, spell)
+            resolveTop()
+            resolveTop()
+            pending<YesNoDecision>().playerId shouldBe opponent.id
+            yes()
+            resolve()
+            you.life shouldBe 21
+        }
         fact("whatever triggered this, or targeted it") {
             you.controls(enchantment { triggeredAbility { trigger = Triggers.anOpponent.casts(); effect = Effects.CounterUnlessPays("{3}", targetSource = CounterTargetSource.TriggeringEntity) } })
             opponent.resolves(instant { effect = gainLife() })

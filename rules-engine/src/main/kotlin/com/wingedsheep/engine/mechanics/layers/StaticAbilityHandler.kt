@@ -1011,12 +1011,8 @@ class StaticAbilityHandler(
                 )
             }
             is GrantProtectionFromCardType -> {
-                // Projected as the keyword PROTECTION_FROM_CARDTYPE_<TYPE>; enforced at targeting
-                // by TargetValidator.checkProtectionFromCardType.
                 ContinuousEffectData(
-                    modification = Modification.GrantKeyword(
-                        "PROTECTION_FROM_CARDTYPE_${ability.cardType.name}"
-                    ),
+                    modification = Modification.GrantProtectionFromCardType(ability.cardType.name, ability.spares),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
             }

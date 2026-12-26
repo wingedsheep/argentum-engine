@@ -295,6 +295,19 @@ class LayersTest : RulesTest({
             you.controls(static(SetLandTypesForGroup(Group(Filter.Land), setOf("Forest"))))
             (swamp has Keyword.INDESTRUCTIBLE) shouldBe true
         }
+        fact("a spell counts an extra name only while the graveyard card retains its printed ability") {
+            you.hasInGraveyard(creature(1, 1, Keyword.HASTE, name = "Companion"))
+            opponent.hasInGraveyard(creature(1, 1, name = "Original"))
+            val count = Effects.Pipeline {
+                val cards = gather(Zone.GRAVEYARD, Player.Each, Filter.Any.namedInGraveyard("Original", "Companion"))
+                run(Effects.GainLife(cards.count))
+            }
+            you.does(count)
+            you.life shouldBe 22
+            you.controls(static(LoseAllAbilities.cardsInGraveyards()))
+            you.does(count)
+            you.life shouldBe 23
+        }
         rule("613.7a", "a card in a graveyard gives nothing once it has lost its abilities there") {
             val bear = you.controls(creature(2, 2))
             you.hasInGraveyard(creature(2, 2) { staticAbility { activeZones = setOf(Zone.GRAVEYARD); ability = GrantKeyword(Keyword.HASTE, Group(Filter.Creature)) } })

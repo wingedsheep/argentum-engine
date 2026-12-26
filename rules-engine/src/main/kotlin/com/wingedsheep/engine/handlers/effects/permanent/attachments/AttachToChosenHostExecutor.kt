@@ -66,7 +66,7 @@ class AttachToChosenHostExecutor(
             else -> state.turnOrder.flatMap { state.getZone(it, effect.hostZone) }
         }
         val legalHosts = candidates.filter { hostId ->
-            hostId !in currentHosts &&
+            (effect.allowCurrentHost || hostId !in currentHosts) &&
                 (players != null || predicateEvaluator.matches(state, projected, hostId, effect.hostFilter, predicateContext)) &&
                 attachments.all { AttachmentMover.canAttach(state, predicateEvaluator, cardRegistry, it, hostId) }
         }
@@ -99,7 +99,8 @@ class AttachToChosenHostExecutor(
             targetRequirements = listOf(
                 TargetRequirementInfo(
                     index = 0,
-                    description = if (attachments.size == 1) "another ${effect.hostDescription}"
+                    description = if (effect.allowCurrentHost) effect.hostDescription
+                        else if (attachments.size == 1) "another ${effect.hostDescription}"
                         else "the permanent all ${attachments.size} attachments move to",
                     minTargets = 1,
                     maxTargets = 1

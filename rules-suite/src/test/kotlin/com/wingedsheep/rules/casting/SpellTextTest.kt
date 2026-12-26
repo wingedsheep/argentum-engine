@@ -49,6 +49,28 @@ class SpellTextTest : RulesTest({
             you.resolves(bounded, x = 3)
             you.life shouldBe 23
         }
+        fact("a bounded choice without a mana symbol costs no extra mana and is copied") {
+            val card = you.holds(sorcery("{R}") {
+                xMaximum = Amount.Fixed(5)
+                effect = Effects.GainLife(DynamicAmounts.xValue())
+            })
+            you.addMana("{R}")
+            val offer = driver.legalActions(you.id).single { (it.action as? CastSpell)?.cardId == card.id }
+            offer.hasXCost shouldBe true
+            offer.maxAffordableX shouldBe 5
+            illegal { you.casts(card, x = 6, paying = "") }
+            you.casts(card, x = 4, paying = "")
+            com.wingedsheep.engine.mechanics.ManaValues.of(state, card.id) shouldBe 1
+            you.resolves(targeting(TargetFilter.SpellOnStack) { Effects.CopyTargetSpell(it, mayChooseNewTargets = false) }, card)
+            you.life shouldBe 28
+        }
+        fact("a missing bounded number is asked for while casting, even with no mana to pay") {
+            you.casts(sorcery { xMaximum = Amount.Fixed(5); effect = Effects.GainLife(DynamicAmounts.xValue()) })
+            (decision as ChooseNumberDecision).maxValue shouldBe 5
+            chooseNumber(3)
+            resolve()
+            you.life shouldBe 23
+        }
         rule("107.3b", "is 0 when it is cast free, unless it can't be 0") {
             you.controls(static(MayCastWithoutPayingManaCost()))
             illegal { you.casts(sorcery("{X}") { xMinimum = 1; effect = gainLife() }, paying = "") { copy(useWithoutPayingManaCost = true) } }

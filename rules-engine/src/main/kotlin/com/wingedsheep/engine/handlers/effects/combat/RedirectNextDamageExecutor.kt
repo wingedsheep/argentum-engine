@@ -11,6 +11,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.effects.RedirectNextDamageEffect
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import kotlin.reflect.KClass
 
 /**
@@ -35,8 +36,10 @@ class RedirectNextDamageExecutor(
     ): EffectResult {
         // No recipient — an illegal target, or nothing to choose ("choose a creature you control"
         // with none) — leaves nothing to redirect to, so the shield is never created.
-        val redirectToId = context.resolveTarget(effect.redirectTo, state)
-            ?: return EffectResult.success(state)
+        // For "that source's controller" the source may not even exist until a later spell resolves.
+        val toSourceController = effect.redirectTo == EffectTarget.ControllerOfDamageSource
+        val redirectToId = if (toSourceController) context.controllerId else
+            context.resolveTarget(effect.redirectTo, state) ?: return EffectResult.success(state)
 
         val protectedIds = effect.protectedTargets.flatMapTo(linkedSetOf()) { target ->
             if (target is com.wingedsheep.sdk.scripting.targets.EffectTarget.PlayerRef) {
@@ -71,11 +74,12 @@ class RedirectNextDamageExecutor(
             modification = SerializableModification.RedirectNextDamage(
                 redirectToId, amount, effect.scope, effect.protectedFilter, effect.optional,
                 chosenSource = fromSource,
+                redirectToSourceController = toSourceController,
                 // Keyed to objects, as RedirectDamageFromChosenSource's shield is: a protected or
                 // redirect-to permanent that leaves the battlefield ends the shield (CR 400.7) — a
                 // flickered "that creature" comes back as a new object and soaks nothing.
                 protectedRef = if (effect.protectedFilter == null) protectedIds.singleOrNull()?.let(state::objectRef) else null,
-                redirectToRef = state.objectRef(redirectToId),
+                redirectToRef = if (toSourceController) null else state.objectRef(redirectToId),
                 sourceFilter = effect.sourceFilter,
                 damageType = effect.damageType
             ),

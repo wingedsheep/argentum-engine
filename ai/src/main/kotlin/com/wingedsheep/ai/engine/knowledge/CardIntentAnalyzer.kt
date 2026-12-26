@@ -1625,7 +1625,8 @@ object CardIntentAnalyzer {
         val chosen = TargetPolarityAnalyzer.allChosenTargets(effect)
         return EffectWalker.payoffLeaves(effect).filterIsInstance<MoveCollectionEffect>().any { move ->
             val to = move.destination as? CardDestination.ToZone
-            move.from in chosen && to?.zone == Zone.LIBRARY && to.placement == ZonePlacement.Top
+            move.from in chosen && to?.zone == Zone.LIBRARY &&
+                (to.placement == ZonePlacement.Top || to.placement == ZonePlacement.Shuffled)
         }
     }
 
@@ -3103,6 +3104,17 @@ object CardIntentAnalyzer {
             val picks = leaves.filterIsInstance<SelectFromCollectionEffect>().filter { it.from == gather.storeAs }
             val piles = setOf(gather.storeAs) + picks.flatMap { listOfNotNull(it.storeSelected, it.storeRemainder) }
             val moves = leaves.filterIsInstance<MoveCollectionEffect>().filter { it.from in piles }
+            // A pick from the revealed cards can go to the graveyard while the rest go back on top.
+            val split = picks.singleOrNull()
+            if (split?.chooser == Chooser.Controller && split.selection !is SelectionMode.Random &&
+                moves.size == 2 && moves.all { move ->
+                    val to = move.destination as? CardDestination.ToZone
+                    to != null && to.player == player && (
+                        (move.from == split.storeSelected && to.zone == Zone.GRAVEYARD) ||
+                            (move.from == split.storeRemainder && to.zone == Zone.LIBRARY && to.placement == ZonePlacement.Top)
+                        )
+                }
+            ) return@all true
             moves.isNotEmpty() && moves.all { move ->
                 val to = move.destination as? CardDestination.ToZone
                 to != null && to.zone == Zone.LIBRARY && to.player == player &&
@@ -4419,6 +4431,10 @@ object CardIntentAnalyzer {
     private fun paymentChoiceIntent(effect: GatedEffect): IntentTag? {
         if (effect.gate !is Gate.MayPay) return null
         val paid = EffectWalker.leaves(effect.then)
+        val payer = EffectTarget.PlayerRef(Player.TriggeringPlayer)
+        if (effect.decisionMaker == payer && paid.any { it is DrawCardsEffect && it.target == payer }) {
+            return IntentTag.DRAW
+        }
         if (paid.any { it is TapUntapEffect && !it.tap && it.target == EffectTarget.EnchantedCreature }) {
             // Its controller buying it back each upkeep is the way out of a lock (Paralyze), not a boost.
             return if (effect.decisionMaker == EffectTarget.PlayerRef(Player.TriggeringPlayer)) IntentTag.UNTAP_LOCK
@@ -4506,6 +4522,8 @@ object CardIntentAnalyzer {
             if (effect.target == EffectTarget.Self || sacrificesOwnAttachedHost(effect)) emptySet() else setOf(IntentTag.REMOVAL)
         is GainControlByRankEffect -> setOf(IntentTag.CONTROL_TRANSFER)
         is PayOrSufferEffect -> when {
+            effect.player == EffectTarget.Controller &&
+                (effect.suffer as? LoseLifeEffect)?.target == EffectTarget.Controller -> setOf(IntentTag.UPKEEP_TAX)
             effect.player == EffectTarget.Controller && readingLeaves(effect.suffer).any {
                 it is MoveCollectionEffect && (it.destination as? CardDestination.ToZone)?.zone == Zone.HAND
             } -> setOf(IntentTag.UPKEEP_TAX)
@@ -4857,7 +4875,8 @@ object CardIntentAnalyzer {
         is AmassEffect -> setOf(IntentTag.TOKEN_MAKER)
 
         is AddManaEffect, is AddColorlessManaEffect, is AddDynamicManaEffect,
-        is AddManaOfChoiceEffect, is AddNotedManaEffect, is PlayAdditionalLandsEffect -> setOf(IntentTag.RAMP)
+        is AddManaOfChoiceEffect, is AddNotedManaEffect, is AddOneManaOfEachColorAmongEffect,
+        is PlayAdditionalLandsEffect -> setOf(IntentTag.RAMP)
         // "You have no maximum hand size for the rest of the game" (Praetor's Counsel, Tamiyo the
         // Moon Sage's −8 emblem), "…until your next turn" (Enter the Infinite): the static's one-shot form.
         is RemoveMaximumHandSizeEffect ->
@@ -5996,7 +6015,9 @@ object CardIntentAnalyzer {
      * Counter kinds with no rule of their own that the cards placing them destroy their holders by
      * (Tetzimoc, Primal Death's prey counters, Corrosion's rust counters). Harmful to their holder; placing one is removal.
      */
-    val MARKED_FOR_REMOVAL_COUNTERS: Set<CounterType> = setOf(CounterType.PREY, CounterType.RUST)
+    val MARKED_FOR_REMOVAL_COUNTERS: Set<CounterType> = setOf(
+        CounterType.PREY, CounterType.RUST, CounterType.FUSE, CounterType.MINE
+    )
 
     // "That player reveals … until …, then puts them into their graveyard" off a combat-damage
     // trigger (Mirko Vosk, Mind Drinker): the player the trigger names is the one hit, as
