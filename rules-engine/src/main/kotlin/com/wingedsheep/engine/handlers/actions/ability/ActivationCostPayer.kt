@@ -566,7 +566,7 @@ internal class ActivationCostPayer(
         val forcedSacrifices = if (chosenSacrifices.isEmpty() && sacrificeCost != null) {
             costHandler
                 .findMatchingCardsUnified(
-                    state, state.getBattlefield(action.playerId), sacrificeCost.filter,
+                    state, state.controlledBattlefield(action.playerId), sacrificeCost.filter,
                     action.playerId, sourceId = action.sourceId,
                 )
                 .let { if (sacrificeCost.excludeSelf) it.filter { id -> id != action.sourceId } else it }
