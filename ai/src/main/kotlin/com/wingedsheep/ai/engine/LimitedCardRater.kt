@@ -835,7 +835,7 @@ object LimitedCardRater {
                 it is MoveCollectionEffect && CardIntentAnalyzer.bouncesChosenTargets(it, root, targets)
             }
         ) {
-            if (TargetPolarityAnalyzer.permanentSlots(targets).all { TargetPolarityAnalyzer.isOwnSide(targets[it]) }) OWN_BOUNCE_SCORE
+            if (TargetPolarityAnalyzer.permanentSlots(targets).all { TargetPolarityAnalyzer.returnsToOurHand(targets[it]) }) OWN_BOUNCE_SCORE
             else BOUNCE_SCORE
         } else 0.0
         val flashbackTutor = targets.any { it is TargetPlayer } &&

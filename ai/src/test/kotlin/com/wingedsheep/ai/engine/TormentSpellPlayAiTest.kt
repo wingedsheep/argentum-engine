@@ -12,8 +12,19 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.CardDestination
+import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
+import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.TargetObject
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 
@@ -31,6 +42,7 @@ class TormentSpellPlayAiTest : ScenarioTestBase() {
                 "Turbulent Dreams" to IntentTag.REMOVAL,
                 "Churning Eddy" to IntentTag.REMOVAL,
                 "Paradoxical Outcome" to IntentTag.PROTECTION,
+                "The Eagles Are Coming!" to IntentTag.PROTECTION,
                 "Restless Dreams" to IntentTag.RECURSION,
             )) withClue(name) {
                 val card = cardRegistry.requireCard(name)
@@ -38,6 +50,24 @@ class TormentSpellPlayAiTest : ScenarioTestBase() {
                 val bounceOrReturn = setOf(IntentTag.REMOVAL, IntentTag.PROTECTION, IntentTag.RECURSION)
                 CardIntentAnalyzer.analyze(card).tags intersect bounceOrReturn shouldBe setOf(tag)
             }
+        }
+
+        test("returning creatures we own rates as a save, not as a bounce of theirs") {
+            fun bounce(name: String, own: Boolean) = card(name) {
+                manaCost = "{1}{W}"
+                typeLine = "Instant"
+                spell {
+                    val creature = GameObjectFilter.Creature
+                    target = TargetObject(filter = TargetFilter(
+                        if (own) creature.withControllerPredicate(ControllerPredicate.OwnedByYou) else creature
+                    ))
+                    effect = Effects.Pipeline {
+                        move(gather(CardSource.ChosenTargets), CardDestination.ToZone(Zone.HAND, Player.You))
+                    }
+                }
+            }
+            val ours = LimitedCardRater.heuristicRate(bounce("Test Rescue", own = true))
+            ours shouldBeLessThan LimitedCardRater.heuristicRate(bounce("Test Unsummon", own = false))
         }
 
         test("Skullscorch reads as either of the branches its target picks between") {

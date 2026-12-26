@@ -1830,12 +1830,13 @@ object CardIntentAnalyzer {
 
     /**
      * A return to hand aimed at a slot only our own permanents can fill ("target permanent you
-     * control"): a save or a re-buy of ours, never removal.
+     * control", "target creature you own"): a save or a re-buy of ours, never removal.
      */
     internal fun bouncesOurOwnPermanent(leaf: MoveToZoneEffect, requirements: List<TargetRequirement>): Boolean =
         leaf.destination == Zone.HAND &&
             (leaf.fromZone == null || leaf.fromZone == Zone.BATTLEFIELD) &&
-            TargetPolarityAnalyzer.targetsOwnSide(leaf.target, requirements)
+            TargetPolarityAnalyzer.slotOf(leaf.target, requirements)
+                ?.let { TargetPolarityAnalyzer.returnsToOurHand(requirements[it]) } == true
 
     /**
      * Whether [exile] is followed, later in the same sequence of [root] and unconditionally, by a move of
