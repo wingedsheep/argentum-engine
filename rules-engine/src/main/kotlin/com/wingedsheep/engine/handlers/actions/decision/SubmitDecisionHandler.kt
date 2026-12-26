@@ -87,7 +87,8 @@ class SubmitDecisionHandler(
         // Declaring blockers is a turn-based action too: its resumers hand priority to the next
         // defender who still owes a declaration, else to the active player (CR 802.4, 509.2).
         val declaredBlocks = answer is BlockerPilesContinuation || answer is BlockerPileRestrictionChoiceContinuation ||
-            answer is BlockTaxManaSelectionContinuation
+            answer is BlockTaxManaSelectionContinuation ||
+            (answer is CombatTapSelectionContinuation && answer.blockers != null)
         val finishedResolution = state.continuationStack.any { it is EndResolutionControlContinuation }
         val finishedDrawStepDraw = answer.isDrawStepDraw() || state.continuationStack.any {
             it is DrawStepTeamDrawsContinuation || it is DrawStepOtherDrawsContinuation ||

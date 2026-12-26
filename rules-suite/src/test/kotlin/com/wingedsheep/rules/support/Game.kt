@@ -3,6 +3,7 @@ package com.wingedsheep.rules.support
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.toEntityId
+import com.wingedsheep.engine.legalactions.AdditionalCostData
 import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.mechanics.layers.Layer
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
@@ -349,17 +350,22 @@ class Game(
     private fun wrongAmount(action: GameAction, offers: List<LegalAction>): String? {
         val paid = payment(action) ?: return null
         if (offers.size != 1 || refusal(action) != null) return null
-        val amounts = offers.mapNotNull { it.additionalCostInfo }.flatMap { listOf(it) + it.alsoRequired }
+        val costs = offers.mapNotNull { it.additionalCostInfo }.flatMap { listOf(it) + it.alsoRequired }
             .filter { it.exileMinTotalWeight == 0 && !it.countIsX }
-            .flatMap {
-                listOf(
-                    it.validSacrificeTargets to it.sacrificeCount..it.sacrificeCount,
-                    it.validTapTargets to it.tapCount..it.tapCount,
-                    it.validDiscardTargets to it.discardCount..(it.discardMaxCount ?: it.discardCount),
-                    it.validBounceTargets to it.bounceCount..it.bounceCount,
-                    it.validExileTargets to it.exileMinCount..it.exileMaxCount,
-                )
-            }
+        // The engine receives one list per payment channel. Two mandatory picks (e.g. a
+        // land and another card) draw from the same list and their counts add up.
+        fun combined(pick: (AdditionalCostData) -> Pair<List<EntityId>, IntRange>): Pair<List<EntityId>, IntRange> {
+            val parts = costs.map(pick).filter { it.first.isNotEmpty() }
+            return parts.flatMap { it.first }.distinct() to
+                (parts.sumOf { it.second.first }..parts.sumOf { it.second.last })
+        }
+        val amounts = listOf(
+            combined { it.validSacrificeTargets to it.sacrificeCount..it.sacrificeCount },
+            combined { it.validTapTargets to it.tapCount..it.tapCount },
+            combined { it.validDiscardTargets to it.discardCount..(it.discardMaxCount ?: it.discardCount) },
+            combined { it.validBounceTargets to it.bounceCount..it.bounceCount },
+            combined { it.validExileTargets to it.exileMinCount..it.exileMaxCount },
+        )
         return payments.firstNotNullOfOrNull { paying ->
             val used = paying.list(paid).orEmpty().ifEmpty { return@firstNotNullOfOrNull null }
             val (from, amount) = amounts.singleOrNull { (from, amount) -> amount.last > 0 && from.containsAll(used) } ?: return@firstNotNullOfOrNull null

@@ -40,6 +40,24 @@ class SpellCostsTest : RulesTest({
         .singleOrNull { (it.action as? CastSpell)?.cardId == card.id }
 
     section("Additional costs") {
+        rule("601.2h", "an alternative cost requiring a land and another card offers both discards only with two cards") {
+            val spell = you.holds(instant("{7}", text = {
+                selfAlternativeCost = SelfAlternativeCost(
+                    ManaCost.parse("{0}"),
+                    listOf(Costs.additional.DiscardCards(filter = Filter.Land), Costs.additional.DiscardCards())
+                )
+            }) { effect = gainLife() })
+            val land = you.holds(land())
+            offer(spell) shouldBe null
+            val second = you.holds(creature(1, 1))
+            val picker = offer(spell)!!.additionalCostInfo!!
+            picker.validDiscardTargets shouldBe listOf(land.id)
+            picker.alsoRequired.single().validDiscardTargets.toSet() shouldBe setOf(land.id, second.id)
+            you.resolves(spell, paying = "", with = via(
+                AlternativeCostType.SELF_ALTERNATIVE, costs(discarding = listOf(land, second))
+            ))
+            (land.inGraveyard && second.inGraveyard) shouldBe true
+        }
         rule("601.2h", "a spell can't be cast without its additional cost") {
             illegal { you.casts(costing(Costs.additional.DiscardCards())) }
         }

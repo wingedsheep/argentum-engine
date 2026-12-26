@@ -487,6 +487,7 @@ val engineSerializersModule = SerializersModule {
         subclass(ConvertCountersToTokensContinuation::class)
         subclass(AttackTaxManaSelectionContinuation::class)
         subclass(AttackPermanentCostSelectionContinuation::class)
+        subclass(CombatTapSelectionContinuation::class)
         subclass(AttackEnlistSelectionContinuation::class)
         subclass(AttackExertSelectionContinuation::class)
         subclass(BlockTaxManaSelectionContinuation::class)

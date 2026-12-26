@@ -542,6 +542,26 @@ class ActivationCostsTest : RulesTest({
             resolve()
             opponent.life shouldBe 21
         }
+        fact("any player pays mana and sacrifices their own land to activate") {
+            val source = opponent.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Composite(Costs.Mana("{1}"), Costs.Sacrifice(Filter.Land))
+                    restrictions = listOf(ActivationRestriction.AnyPlayerMay)
+                    effect = gainLife()
+                }
+            })
+            val theirs = opponent.controls(land())
+            you.addMana("{1}")
+            fun offered() = you.legalActions.any { it is ActivateAbility && it.sourceId == source.id }
+            offered() shouldBe false
+            val mine = you.controls(land())
+            offered() shouldBe true
+            you.activates(source) { copy(costPayment = costs(sacrificing = listOf(mine))) }
+            resolve()
+            mine.inGraveyard shouldBe true
+            theirs.inGraveyard shouldBe false
+            you.life shouldBe 21
+        }
         fact("by any player, for their own life") {
             val dungeon = you.controls(artifact {
                 activatedAbility { cost = Costs.PayLife(5); restrictions = listOf(ActivationRestriction.AnyPlayerMay); effect = Effects.Destroy(EffectTarget.Self) }

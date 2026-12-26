@@ -25,6 +25,7 @@ import com.wingedsheep.engine.legalactions.TargetInfo
 import com.wingedsheep.engine.legalactions.surfacedRequirements
 import com.wingedsheep.engine.legalactions.utils.TargetEnumerationUtils
 import com.wingedsheep.engine.mechanics.AftermathCasts
+import com.wingedsheep.engine.mechanics.BipartiteMatching
 import com.wingedsheep.engine.mechanics.CastCharacteristics
 import com.wingedsheep.engine.mechanics.EscalateCosts
 import com.wingedsheep.engine.mechanics.ModalChooseCounts
@@ -478,14 +479,13 @@ class CastSpellEnumerator(
                     context.predicateEvaluator,
                 ).state
             } ?: state
+            val selfAltCosts = selfAltCost?.additionalCosts?.takeIf { it.isNotEmpty() }
+                ?.let { additionalCostPresentation(costEnv, it) }
             val canAffordSelfAlternative = if (selfAltCost != null) {
                 val selfAltMana = selfAltCost.manaCost
                 val selfAltEffective = context.costCalculator.calculateMinPossibleCost(state, cardDef, playerId, cardId, baseCost = selfAltMana)
                 val canPayMana = context.manaSolver.canPay(selfAltPayState, playerId, selfAltEffective, spellContext = context.paymentFor(cardId), precomputedSources = cachedSources)
-                val canPayAdditional = selfAltCost.additionalCosts.all { cost ->
-                    canPayAdditionalCostForAlternative(context, state, playerId, cardId, cost)
-                }
-                canPayMana && canPayAdditional
+                canPayMana && selfAltCosts?.first != false
             } else false
 
             // Check evoke cost (alternative cost from Evoke keyword)
@@ -742,7 +742,7 @@ class CastSpellEnumerator(
 
             // Compute self-alternative cost info (e.g., Zahid)
             val selfAltCostResult = if (canAffordSelfAlternative && selfAltCost != null) {
-                priceSelfAlternative(context, state, selfAltPayState, cardDef, cardId, selfAltCost)
+                priceSelfAlternative(context, state, selfAltPayState, cardDef, cardId, selfAltCost, selfAltCosts?.second)
             } else null
 
             // Compute evoke cost info
@@ -1950,6 +1950,7 @@ class CastSpellEnumerator(
         cardDef: CardDefinition,
         cardId: EntityId,
         selfAltCost: com.wingedsheep.sdk.scripting.SelfAlternativeCost,
+        addlCostInfo: AdditionalCostData?,
     ): SelfAltCostResult {
         val playerId = context.playerId
         val cachedSources = context.availableManaSources
@@ -1961,9 +1962,6 @@ class CastSpellEnumerator(
         val selfAltPreview = if (context.skipAutoTapPreview) null else {
             context.manaSolver.solve(selfAltPayState, playerId, selfAltEffective, spellContext = context.paymentFor(cardId), precomputedSources = cachedSources)
                 ?.sources?.map { it.entityId }
-        }
-        val addlCostInfo = selfAltCost.additionalCosts.firstNotNullOfOrNull { cost ->
-            additionalCostInfoForAlternative(context, state, playerId, cardId, cost)
         }
         return SelfAltCostResult(
             manaCostString = selfAltEffective.toString(),
@@ -3349,7 +3347,7 @@ class CastSpellEnumerator(
 
     /**
      * Whether the caster can pay one non-mana half of an **alternative** casting cost — a card's own
-     * [com.wingedsheep.sdk.scripting.SelfAlternativeCost] or a battlefield-granted
+     * evoke ability or a battlefield-granted
      * [com.wingedsheep.sdk.scripting.GrantAlternativeCastingCost] (Conspiracy Unraveler's "collect
      * evidence 10 rather than pay the mana cost").
      *
@@ -4123,6 +4121,17 @@ internal fun additionalCostPresentation(
         val candidates = SpellCosts.candidates(env, leaf)
         if (!SpellCosts.canPayFrom(env, leaf, candidates)) payable = false
         SpellCosts.present(env, leaf, candidates)?.second
+    }
+    // A filtered discard and another discard can draw on overlapping pools. Every slot
+    // needs a different card, even when each picker alone has enough candidates.
+    if (payable && selections.size > 1) {
+        val discards = selections.filter { it.discardCount > 0 }
+        if (discards.size > 1) {
+            val slots = discards.flatMap { cost -> List(cost.discardCount) { cost.validDiscardTargets } }
+            payable = BipartiteMatching.canSaturateLeft(slots.indices.toList(), slots.flatten().distinct()) { i, card ->
+                card in slots[i]
+            }
+        }
     }
     return payable to selections.firstOrNull()?.copy(alsoRequired = selections.drop(1))
 }

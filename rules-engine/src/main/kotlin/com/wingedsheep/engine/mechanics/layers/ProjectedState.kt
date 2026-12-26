@@ -303,6 +303,10 @@ class ProjectedState(
     internal var attackPermanentCosts:
         List<com.wingedsheep.engine.mechanics.combat.CombatStaticScan.Entry<com.wingedsheep.sdk.scripting.CantAttackUnlessPermanentCost>>? = null
 
+    /** Combat tap costs are consulted for every candidate attacker and blocker. */
+    internal var combatTapCosts:
+        List<com.wingedsheep.engine.mechanics.combat.CombatStaticScan.Entry<com.wingedsheep.sdk.scripting.CantAttackOrBlockUnlessPay>>? = null
+
     private var damageColorMask: Set<String>? = null
 
     /** Only damage prevention, protection and damage replacement see this view of the colors.

@@ -25,6 +25,18 @@ import com.wingedsheep.sdk.core.TurnPart
 
 /** Static abilities about players: what they can and can't do, their hands, libraries, turns and mana. */
 class PlayerStaticsTest : RulesTest({
+    section("Controller-based grants") {
+        fact("a static grant checks the land count of each land's controller") {
+            val protectedLands = Filter.BasicLand.controllerMeets(Conditions.Not(Conditions.ControlLandsAtLeast(4)))
+            you.controls(static(GrantKeyword(Keyword.SHROUD, Group(protectedLands))))
+            val mine = List(3) { you.controls(land("Basic Land — Forest")) }
+            val theirs = List(4) { opponent.controls(land("Basic Land — Plains")) }
+            mine.all { it.has(Keyword.SHROUD) } shouldBe true
+            theirs.none { it.has(Keyword.SHROUD) } shouldBe true
+            you.controls(land())
+            mine.none { it.has(Keyword.SHROUD) } shouldBe true
+        }
+    }
 
     val creatures = Filter.Creature
     val bear = creature(2, 2, cost = "{2}")

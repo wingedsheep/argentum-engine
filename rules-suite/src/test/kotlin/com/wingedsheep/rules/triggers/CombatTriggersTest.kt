@@ -202,6 +202,18 @@ class CombatTriggersTest : RulesTest({
             you.does(it) { by -> Effects.DealDamage(1, EffectTarget.PlayerRef(Player.EachOpponent), damageSource = by) }
             you.does(it, opponent.controls(creature(0, 5))) { by, to -> Effects.DealDamage(1, to, damageSource = by) }
         }
+        rule("508.5", "an Aura checks the defending player of the enchanted attacker", players = 3) {
+            val attacker = you.controls(bear())
+            you.resolves(aura {
+                triggeredAbility {
+                    trigger = Triggers.attached.dealsCombatDamage(Recipient.Player(Player.DefendingPlayer))
+                    effect = Effects.LoseLife(1, EffectTarget.PlayerRef(Player.TriggeringPlayer))
+                }
+            }, attacker)
+            attackEach(attacker to thirdPlayer)
+            combatDamage()
+            (opponent.life to thirdPlayer.life) shouldBe (20 to 17)
+        }
         fact("the other creature is destroyed, never the one that hurt itself") {
             val fangs = aura { triggeredAbility {
                 trigger = Triggers.attached.dealsDamage(Recipient.AnyCreature)

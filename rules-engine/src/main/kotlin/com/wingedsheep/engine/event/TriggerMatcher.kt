@@ -2347,7 +2347,10 @@ class TriggerMatcher(
         // controls" (CR 603.10), even a token already swept out of existence.
         val recipientMatches = predicateEvaluator.matchesRecipient(
             state, state.projectedState, event.targetId, trigger.recipient,
-            PredicateContext(controllerId = controllerId, sourceId = abilitySourceId),
+            // A defending player is relative to the attacking damage source, even when
+            // an Aura or Equipment bears the trigger. Keep that attachment as the source
+            // for predicates such as "enchanted player".
+            PredicateContext(controllerId = controllerId, sourceId = abilitySourceId, triggeringEntityId = event.sourceId),
             lastKnown = event.targetLastKnown,
         )
         // Check sourceFilter (e.g., "creature you control" for Gossip's Talent)

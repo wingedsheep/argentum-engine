@@ -33,6 +33,23 @@ class ActivationStaticsTest : RulesTest({
     fun engine(cost: String) = artifact { activatedAbility { this.cost = Costs.Mana(cost); effect = gainLife() } }
 
     section("Costs") {
+        fact("a nonmana activation tax requires a land per source, even after a mana reduction") {
+            val rock = you.controls(engine("{1}"))
+            val tax = static(IncreaseActivatedAbilityCost(Group(Filter.Artifact), Amount.Fixed(0),
+                additionalSacrifice = Filter.Land))
+            opponent.controls(tax)
+            opponent.controls(tax)
+            you.controls(static(ReduceActivatedAbilityCost(Group(Filter.Artifact), Amount.Fixed(2))))
+            val first = you.controls(land())
+            illegal { you.activates(rock) { copy(costPayment = costs(sacrificing = listOf(first))) } }
+            val second = you.controls(land())
+            you.activates(rock) { copy(costPayment = costs(sacrificing = listOf(first, second))) }
+            first.inGraveyard shouldBe true
+            second.inGraveyard shouldBe true
+            resolve()
+            you.life shouldBe 21
+        }
+
         fact("activated abilities cost less, but never less than the floor") {
             val rock = you.controls(engine("{3}"))
             you.controls(static(ReduceActivatedAbilityCost(Group(Filter.Artifact), Amount.Fixed(5), manaFloor = 1)))

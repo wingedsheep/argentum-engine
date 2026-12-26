@@ -88,7 +88,13 @@ class PayOrSufferExecutor(
         val payingPlayerId = context.resolvePlayerTarget(effect.player, state)
             ?: context.controllerId
 
-        return resolvePayment(state, lowerKeywordCost(state, effect, payingPlayerId), context, sourceId, payingPlayerId)
+        // CR 107.3: the X announced for the spell also prices each "unless" offer,
+        // including the next payer after a previous player declines.
+        val price = (effect.cost as? PayCost.Atom)?.atom as? CostAtom.Mana
+        val priced = if (price != null && price.cost.hasX) {
+            effect.copy(cost = PayCost.Atom(CostAtom.Mana(price.cost.withXAs(context.xValue ?: 0))))
+        } else effect
+        return resolvePayment(state, lowerKeywordCost(state, priced, payingPlayerId), context, sourceId, payingPlayerId)
     }
 
     /**
@@ -961,6 +967,8 @@ class PayOrSufferExecutor(
             triggeringEntityId = context.triggeringEntityId,
             triggeringPlayerId = context.triggeringPlayerId,
             abilityControllerId = context.controllerId,
+            xValue = context.xValue,
+            chosenColor = context.chosenColor,
             manaCost = cost.cost
         )
 

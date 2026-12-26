@@ -23,6 +23,7 @@ import com.wingedsheep.engine.state.nameVisibleToAll
 import com.wingedsheep.engine.state.components.battlefield.*
 import com.wingedsheep.engine.state.components.identity.*
 import com.wingedsheep.engine.state.components.player.DamageBonusComponent
+import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.*
@@ -471,6 +472,9 @@ object DamageReplacementChain {
             }
         }
 
+        if (projected.hasKeyword(d.targetId, AbilityFlag.PREVENT_ALL_DAMAGE_TO_SELF)) {
+            prevent("self-prevention:${d.targetId}", "${name(state, d.targetId)} — prevent all damage", d.targetId)
+        }
         if (!disabled && d.sourceId != null) {
             val source = d.sourceId
             val colors = projected.damageColors(d.sourceSnapshot?.colors ?: if (d.sourceSnapshot == null) projected.colorsOf(source) else emptySet())

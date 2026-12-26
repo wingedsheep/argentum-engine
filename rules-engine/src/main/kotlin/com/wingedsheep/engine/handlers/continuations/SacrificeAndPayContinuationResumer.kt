@@ -855,6 +855,8 @@ class SacrificeAndPayContinuationResumer(
             objectReferences = continuation.objectReferences,
             controllerId = continuation.abilityControllerId ?: continuation.playerId,
             targets = continuation.targets,
+            xValue = continuation.xValue,
+            chosenColor = continuation.chosenColor,
             pipeline = PipelineState(
                 namedTargets = continuation.namedTargets,
                 // Carried across the pause so a collection-reading suffer effect still resolves —

@@ -1610,6 +1610,8 @@ class ActivatedAbilityEnumerator(
                 val anyPlayerAbilityContext = com.wingedsheep.engine.mechanics.mana.buildAbilityPaymentContext(cardComponent, projected, entityId, ability, playerId)
                 var discardCost: CostAtom.Discard? = null
                 var discardTargets: List<EntityId>? = null
+                var sacrificeCost: CostAtom.Sacrifice? = null
+                var sacrificeTargets: List<EntityId>? = null
                 val anyPlayerManaCostString = when (effectiveCost) {
                     is AbilityCost.Free -> null
                     is AbilityCost.Atom -> {
@@ -1644,11 +1646,24 @@ class ActivatedAbilityEnumerator(
                             }
                         }
                     }
+                    is AbilityCost.Composite -> {
+                        // The activating player pays both parts from their own resources.
+                        if (effectiveCost.costs.size != 2) continue
+                        val mana = effectiveCost.costs.firstNotNullOfOrNull { it.manaCostOrNull } ?: continue
+                        val selection = selectCosts(
+                            context, container, projected, entityId, ability, effectiveCost,
+                            anyPlayerAbilityContext, granterId = null
+                        ) ?: continue
+                        if (!selection.costAffordable) continue
+                        sacrificeCost = selection.sacrificeCost ?: continue
+                        sacrificeTargets = selection.sacrificeTargets ?: continue
+                        mana.toString()
+                    }
                     else -> continue // Other costs on opponent's permanents not yet supported
                 }
 
                 val costInfo = buildAdditionalCostInfo(
-                    ability, null, null, false, null, null, null, null, emptyList(),
+                    ability, null, null, false, sacrificeTargets, sacrificeCost, null, null, emptyList(),
                     discardCost = discardCost, discardTargets = discardTargets
                 )?.let { SameNameDiscardCost.withNameGroups(state, it) }
 
