@@ -28,6 +28,9 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 class TokenEntryGroupContinuationTest : FunSpec({
     fun observer(name: String, riots: Boolean = false) = card(name) {
@@ -75,6 +78,34 @@ class TokenEntryGroupContinuationTest : FunSpec({
         val copies = tokens(d)
         copies.size shouldBe 2
         copies.forEach { quest(d, it) shouldBe 2 }
+    }
+
+    test("a copy offer saved before multipliers were recorded isn't multiplied again") {
+        val doubler = card("Saved Offer Doubler") {
+            typeLine = "Artifact"
+            replacementEffect(com.wingedsheep.sdk.scripting.MultiplyTokenCreation())
+        }
+        val d = driver()
+        d.registerCards(listOf(doubler, PredefinedTokens.Treasure))
+        d.putPermanentOnBattlefield(d.player1, doubler.name)
+        val copied = d.putCreatureOnBattlefield(d.player1, "Savannah Lions")
+        val crown = d.putPermanentOnBattlefield(d.player1, MirrormindCrown.name)
+        d.replaceState(d.state.updateEntity(crown) { it.with(AttachedToComponent(copied)) })
+        d.replaceState(d.services.effectExecutorRegistry.execute(d.state, Effects.CreateTreasure(),
+            EffectContext(sourceId = null, controllerId = d.player1)).state)
+        d.pendingDecision.shouldBeInstanceOf<YesNoDecision>()
+        fun withoutMultiplied(e: JsonElement): JsonElement = when (e) {
+            is JsonObject -> JsonObject((e - "multiplied").mapValues { withoutMultiplied(it.value) })
+            is JsonArray -> JsonArray(e.map(::withoutMultiplied))
+            else -> e
+        }
+        val json = Json { serializersModule = engineSerializersModule; allowStructuredMapKeys = true; encodeDefaults = true }
+        val saved = json.encodeToJsonElement(GameState.serializer(), d.state)
+        val old = withoutMultiplied(saved)
+        (old == saved) shouldBe false
+        d.replaceState(json.decodeFromJsonElement(GameState.serializer(), old))
+        d.submitYesNo(d.player1, true).error shouldBe null
+        tokens(d).size shouldBe 2
     }
 
     test("sequential copy instructions with a riot pause do not become one entry group") {

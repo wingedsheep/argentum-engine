@@ -84,7 +84,7 @@ class CreateAdditionalTokenBatchScenarioTest : ScenarioTestBase() {
             val robots = game.findPermanents("Robot Token")
             robots.size shouldBe 2
             game.findPermanents("Treasure").size shouldBe 2
-            game.findPermanents("Food").size shouldBe 1
+            game.findPermanents("Food").size shouldBe 2
             for (id in robots) {
                 game.state.getEntity(id)!!.get<CountersComponent>()!!.getCount(CounterType.PLUS_ONE_PLUS_ONE) shouldBe 2
                 game.state.getEntity(id)!!.get<CardComponent>()!!.imageUri shouldBe "robot-art"

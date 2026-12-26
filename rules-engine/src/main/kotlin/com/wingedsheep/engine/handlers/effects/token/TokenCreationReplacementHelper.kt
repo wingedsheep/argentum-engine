@@ -245,9 +245,11 @@ object TokenCreationReplacementHelper {
      * "that many" riders before unfiltered ones — so Chatterfang counts Quina's Frog and Manufactor's
      * whole set.
      *
-     * A "three times that many creature tokens" that applied to none of the tokens the event had so
-     * far applies once a rider adds one it names (CR 616.2). One that did apply had its opportunity
-     * (CR 614.5): the riders come after it.
+     * The same order puts a "twice that many" or "three times that many creature tokens" that names
+     * the added tokens after the rider: one more and then twice as many is (1 + 1) × 2. Those
+     * multipliers have already multiplied the tokens created, so what they do to the added ones is
+     * multiplied in here — for a "that many" rider only per matching token they didn't apply to, as
+     * the others are counted multiplied. One that names just the original tokens comes before it.
      *
      * [board] is the game before the creation event ([TokenEntryGroups.boardBefore]), which decides
      * how the additional tokens enter.
@@ -284,30 +286,25 @@ object TokenCreationReplacementHelper {
             val judgedState = newState
             for (rider in group) {
                 val effect = rider.effect
-                // How many tokens of the batch match the event's token filter (e.g. "artifact
+                // The tokens of the batch that match the event's token filter (e.g. "artifact
                 // tokens", "a Clue"). A null filter means "any token". Matched against the tokens
                 // as they now stand on the battlefield.
                 val filter = effect.tokenFilter()
                 val matching = if (filter == null) {
-                    judged.size
+                    judged
                 } else {
-                    judged.count { tokenId ->
+                    judged.filter { tokenId ->
                         predicateEvaluator.matches(
                             judgedState, judgedState.projectedState, tokenId, filter,
                             PredicateContext(controllerId = tokenControllerId)
                         )
                     }
                 }
-                if (matching == 0) continue
+                if (matching.isEmpty()) continue
 
                 val cardDef = cardRegistry.getCard(effect.additionalTokenType) ?: continue
                 val tapped = effect.inheritTapped && originalTapped
 
-                val addCount = when (effect.scale) {
-                    AdditionalTokenScale.PER_EVENT -> effect.additionalTokenCount
-                    AdditionalTokenScale.PER_MATCHING_TOKEN ->
-                        com.wingedsheep.engine.core.GameLimits.mulClamped(effect.additionalTokenCount, matching)
-                }
                 val tokenComponent = CardComponent(
                     cardDefinitionId = effect.additionalTokenType,
                     name = effect.additionalTokenType,
@@ -323,19 +320,24 @@ object TokenCreationReplacementHelper {
                     ownerId = tokenControllerId,
                     imageUri = cardDef.metadata.imageUri
                 )
-                val newlyApplicable = multipliersOf(board, tokenControllerId, tokenComponent, predicateEvaluator)
-                    .filter { multiplier ->
-                        val named = multiplier.tokenFilter() ?: return@filter false
-                        judged.none {
-                            predicateEvaluator.matches(
-                                judgedState, judgedState.projectedState, it, named,
+                val multipliers = multipliersOf(board, tokenControllerId, tokenComponent, predicateEvaluator)
+                val addCount = when (effect.scale) {
+                    AdditionalTokenScale.PER_EVENT -> multiply(effect.additionalTokenCount, multipliers)
+                    AdditionalTokenScale.PER_MATCHING_TOKEN -> matching.fold(0) { total, counted ->
+                        // A multiplier that applied to the counted token already multiplied the count.
+                        val others = multipliers.filterNot { multiplier ->
+                            val named = multiplier.tokenFilter()
+                            named == null || predicateEvaluator.matches(
+                                judgedState, judgedState.projectedState, counted, named,
                                 PredicateContext(controllerId = tokenControllerId, sourceId = multiplier.sourceId)
                             )
                         }
+                        com.wingedsheep.engine.core.GameLimits
+                            .addClamped(total, multiply(effect.additionalTokenCount, others))
                     }
+                }
                 repeat(
-                    com.wingedsheep.engine.core.GameLimits
-                        .cappedTokenCount(multiply(addCount, newlyApplicable), "additional tokens")
+                    com.wingedsheep.engine.core.GameLimits.cappedTokenCount(addCount, "additional tokens")
                 ) {
                     val (tokenId, stateWithId) = newState.newEntity()
                     newState = stateWithId
@@ -815,7 +817,8 @@ object TokenCreationReplacementHelper {
 
     /**
      * Create token copies of the attached permanent (equipped creature, enchanted permanent, etc.)
-     * instead of [replacedCount] tokens, a count that [multiplied] have already been applied to.
+     * instead of [replacedCount] tokens, a count that [multiplied] have already been applied to —
+     * null, from a question saved before they were recorded, when every multiplier in force had been.
      *
      * Per the printed rulings (Mirrormind Crown, Moonlit Meditation), the tokens copy
      * exactly what was printed on the attached permanent. That includes printed
@@ -829,7 +832,7 @@ object TokenCreationReplacementHelper {
         attachedPermanentId: EntityId,
         controllerId: EntityId,
         replacedCount: Int,
-        multiplied: Set<ActiveReplacement>,
+        multiplied: Set<ActiveReplacement>?,
         cardRegistry: CardRegistry? = null,
         staticAbilityHandler: StaticAbilityHandler? = null,
         predicateEvaluator: PredicateEvaluator,
@@ -841,9 +844,11 @@ object TokenCreationReplacementHelper {
 
         val attachedCard = attachedContainer.copiableCardComponent()
             ?: return EffectResult.success(state)
+        val alreadyApplied = multiplied
+            ?: ActiveReplacements.all(TokenEntryGroups.boardBefore(state, context)) { it is MultiplyTokenCreation }.toSet()
         val count = applyCountReplacements(
             TokenEntryGroups.boardBefore(state, context), controllerId, replacedCount, attachedCard,
-            predicateEvaluator, alreadyApplied = multiplied
+            predicateEvaluator, alreadyApplied
         )
 
         // The copies are still tokens being created: a token substitution (Holo-Engineer) gets a
@@ -853,7 +858,7 @@ object TokenCreationReplacementHelper {
         ))
         substituteIfReplaced(
             state, attachedCard.copy(ownerId = controllerId, isDoubleFaced = false), controllerId, count,
-            remembered, rootEffect, predicateEvaluator, staticAbilityHandler, cardRegistry, alreadyApplied = multiplied,
+            remembered, rootEffect, predicateEvaluator, staticAbilityHandler, cardRegistry, alreadyApplied = alreadyApplied,
         )?.let { return it }
 
         // A chosen model can be any matching permanent, including a token with copiable abilities.

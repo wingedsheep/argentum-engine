@@ -709,9 +709,8 @@ data class CreateTokenCopyAuraHostContinuation(
  * "push a tail frame below the nested decision" pattern; the copy analogue of
  * [CreateTokenCopyAuraHostContinuation]'s per-token re-entry.
  *
- * [effect] is the original create-token-copy effect (a
- * [com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfTargetEffect] or
- * [com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfSourceEffect]) and [context] the resolution
+ * [effect] is the original create-token-copy effect (of a target, the source, the equipped creature,
+ * a chosen permanent or a randomly picked creature card) and [context] the resolution
  * context, both re-used so the copy's source/target still resolves on resume — mirroring
  * [CreateTokenCopyAuraHostContinuation].
  *

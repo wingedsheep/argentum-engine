@@ -164,5 +164,19 @@ class TeamAndAvatarFormatsTest : RulesTest({
             resolve()
             you.tokens.map { it.name } shouldBe listOf("Pool Bear")
         }
+        val picky = creature(3, 3, cost = "{3}", name = "Pool Picky") { replacementEffect(EntersWithChoice(ChoiceType.COLOR)) }
+        val paired = listOf(picky, creature(3, 3, cost = "{3}", name = "Pool Plain"))
+        fact("twice, when you create twice as many tokens", format = Format.MomirBasic(avatarCardName = avatar.name, eligibleCreatureNames = paired.map { it.name }), alsoExisting = paired + avatar) {
+            you.controls(replacing(MultiplyTokenCreation()))
+            repeat(3) {
+                you.activates(obj(state.getZone(you.id, Zone.COMMAND).single()), x = 3, paying = "{3}")
+                resolve()
+                while (decision != null) chooseColor(Color.RED)
+                resolve()
+                you.tokens.takeLast(2).map { it.name }.distinct().size shouldBe 1
+                advanceToNextTurn(); advanceToNextTurn()
+            }
+            you.tokens.size shouldBe 6
+        }
     }
 })

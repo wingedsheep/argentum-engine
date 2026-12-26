@@ -34,8 +34,11 @@ data class TokenCreationReplacementContinuation(
      * before this field existed, which fall back to the context's controller.
      */
     val tokenControllerId: EntityId? = null,
-    /** The "twice that many" replacements [tokenCount] already includes; each applies once (CR 614.5). */
-    val multiplied: Set<ActiveReplacement> = emptySet(),
+    /**
+     * The "twice that many" replacements [tokenCount] already includes; each applies once (CR 614.5).
+     * Null on frames paused before this field existed, whose count includes every one in force.
+     */
+    val multiplied: Set<ActiveReplacement>? = null,
 ) : AnswerContinuation
 
 /**

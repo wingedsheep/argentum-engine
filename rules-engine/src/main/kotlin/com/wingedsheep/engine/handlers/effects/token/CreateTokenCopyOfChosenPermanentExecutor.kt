@@ -136,25 +136,41 @@ class CreateTokenCopyOfChosenPermanentExecutor(
                 is TokenControllerRedirect.Resolved -> redirect.controllerId
                 is TokenControllerRedirect.Ask -> return redirect.result
             }
-            return mintTokenCopy(
-                state, chosenId, tokenControllerId, staticAbilityHandler, cardRegistry, predicateEvaluator,
-                effect, remembered
+            val prospective = chosenCard.copy(ownerId = tokenControllerId, isDoubleFaced = false)
+            val count = TokenCreationReplacementHelper.applyCountReplacements(
+                TokenEntryGroups.boardBefore(state, remembered), tokenControllerId, 1, prospective, predicateEvaluator
+            )
+            TokenCreationReplacementHelper.substituteIfReplaced(
+                state, prospective, tokenControllerId, count, remembered, effect,
+                predicateEvaluator, staticAbilityHandler, cardRegistry,
+            )?.let { return it }
+            return createTokens(
+                state, tokenControllerId, staticAbilityHandler, cardRegistry, predicateEvaluator, effect, remembered, count
             )
         }
 
-        private fun mintTokenCopy(
+        /**
+         * Create [count] copies of the permanent [context] remembers as chosen. The tokens still owed
+         * after one paused for a choice as it entered are created by re-entering here, [firstIndex]
+         * being the creation-order index of the first of them.
+         */
+        fun createTokens(
             state: GameState,
-            chosenId: EntityId,
             controllerId: EntityId,
             staticAbilityHandler: StaticAbilityHandler?,
             cardRegistry: CardRegistry?,
             predicateEvaluator: PredicateEvaluator,
             effect: CreateTokenCopyOfChosenPermanentEffect,
-            remembered: EffectContext,
+            context: EffectContext,
+            count: Int,
+            firstIndex: Int = 0,
         ): EffectResult {
-            val chosenContainer = state.getEntity(chosenId)
+            // The board before the creation event: see CreateTokenCopyOfTargetExecutor.
+            val board = TokenEntryGroups.boardBefore(state, context)
+            // An earlier token of the event may have devoured the permanent it copies.
+            val chosenContainer = context.pipeline.chosenValues[CHOSEN_PERMANENT_KEY]
+                ?.let { id -> board.getEntity(EntityId(id)) }
                 ?: return EffectResult.success(state)
-
             val chosenCard = chosenContainer.copiableCardComponent()
                 ?: return EffectResult.success(state)
 
@@ -162,119 +178,130 @@ class CreateTokenCopyOfChosenPermanentExecutor(
             // a token is not a card (CR 111.1) — see CreateTokenCopyOfTargetExecutor.
             val tokenCard = chosenCard.copy(ownerId = controllerId, isDoubleFaced = false)
 
-            TokenCreationReplacementHelper.substituteIfReplaced(
-                state, tokenCard, controllerId, 1, remembered, effect,
-                predicateEvaluator, staticAbilityHandler, cardRegistry,
-            )?.let { return it }
-
+            val cappedCount = GameLimits.cappedTokenCount(count, "chosen-copy tokens")
             val mintedEntry = cardRegistry?.let { MintedEntry(it, predicateEvaluator) }
-            mintedEntry?.prepare(state, effect, remembered, controllerId, listOf(tokenCard))?.let { return it }
+            mintedEntry?.prepare(state, effect, context, controllerId, List(firstIndex + cappedCount) { tokenCard })
+                ?.let { return it }
 
-            // The board before the creation event: see CreateTokenCopyOfTargetExecutor.
-            val board = TokenEntryGroups.boardBefore(state, remembered)
-            val (tokenId, stateWithId) = state.newEntity()
+            var newState = state
+            val events = mutableListOf<GameEvent>()
+            for (index in firstIndex until firstIndex + cappedCount) {
+                val stateBeforeToken = newState
+                val (tokenId, stateWithId) = stateBeforeToken.newEntity()
 
-            var container = ComponentContainer.of(
-                tokenCard,
-                TokenComponent,
-                ControllerComponent(controllerId),
-                SummoningSicknessComponent
-            )
-            // Toxic N / bushido N ride components, not the CardComponent — carry them over too.
-            container = CopyExceptionApplier.withNumericKeywords(container, chosenContainer, CopyExceptions.None, cardRegistry)
+                var container = ComponentContainer.of(
+                    tokenCard,
+                    TokenComponent,
+                    ControllerComponent(controllerId),
+                    SummoningSicknessComponent
+                )
+                // Toxic N / bushido N ride components, not the CardComponent — carry them over too.
+                container = CopyExceptionApplier.withNumericKeywords(container, chosenContainer, CopyExceptions.None, cardRegistry)
 
-            // CR 707.8a: a token copy of a double-faced permanent has both faces and enters
-            // with the same face up as the source.
-            chosenContainer.copiableDoubleFacedComponent {
-                it.copy(ownerId = controllerId, isDoubleFaced = false)
-            }?.let { container = container.with(it) }
+                // CR 707.8a: a token copy of a double-faced permanent has both faces and enters
+                // with the same face up as the source.
+                chosenContainer.copiableDoubleFacedComponent {
+                    it.copy(ownerId = controllerId, isDoubleFaced = false)
+                }?.let { container = container.with(it) }
 
-            // Add static abilities from the card definition
-            if (staticAbilityHandler != null) {
-                container = staticAbilityHandler.addContinuousEffectComponent(container)
-                container = staticAbilityHandler.addReplacementEffectComponent(container)
-            }
-
-            var newState = stateWithId.withEntity(tokenId, container)
-            if (mintedEntry?.refused(newState, tokenId, controllerId, tokenCard, index = 0, remembered, board) == true) return EffectResult.success(state)
-            if (cardRegistry != null) newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, predicateEvaluator, board)
-            // A battlefield-entry replacement sends it elsewhere instead (Hallowed Moonlight).
-            TokenEntryRedirect.divert(newState, tokenId, board, predicateEvaluator, cardRegistry)
-                ?.let { return EffectResult.success(it.state, listOf(it.event)) }
-            newState = com.wingedsheep.engine.handlers.effects.BattlefieldEntry
-                .place(newState, controllerId, tokenId)
-
-            // A token copy honors global "[filter] enter tapped" replacements (Authority of the
-            // Consuls taps an opponent's token copy of a creature).
-            newState = com.wingedsheep.engine.handlers.effects.EnterTappedReplacements
-                .applyCreatedTokenEntryTap(newState, tokenId, controllerId, beforeEntry = board, predicateEvaluator = predicateEvaluator)
-            val (arrived, arrivalEvents) = mintedEntry?.arrive(newState, tokenId, controllerId, index = 0, remembered, board)
-                ?: (newState to emptyList())
-            newState = arrived
-
-            // As-enters "enters with counters" (CR 614.1c): the copied card's own EntersWithCounters
-            // (a copy of a creature that "enters with a +1/+1 counter") plus global grants from other
-            // permanents (Gev, Scaled Scorch). Fall back to the global-only path when no registry is
-            // available (the token's own definition can't be resolved without it).
-            val (stateWithCounters, ownCounterEvents) = if (cardRegistry != null) {
-                EntersWithReplacements.applyOnEntry(newState, tokenId, controllerId, cardRegistry, predicateEvaluator = predicateEvaluator, replacementSourceState = board)
-            } else {
-                EntersWithReplacements.applyGlobal(newState, tokenId, controllerId, cardRegistry, predicateEvaluator = predicateEvaluator, replacementSourceState = board)
-            }
-            newState = stateWithCounters
-            val counterEvents = arrivalEvents + ownCounterEvents
-
-            // As-enters "choose X as this enters" (CR 614.12) + granted riot (CR 702.136): pause for
-            // the player's decision. Exactly one token is created here, so there is no batch to
-            // resume; the entry ZoneChangeEvent is omitted on a pause (the choice resumer synthesizes
-            // it after the choice resolves so ETB triggers fire once). Counters ride along.
-            if (cardRegistry != null) {
-                val choicePlan = TokenEntryReplacements.firstEntersWithChoice(newState, tokenId, board, cardRegistry, predicateEvaluator = predicateEvaluator)
-                if (choicePlan != null) {
-                    val paused = com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements
-                        .pauseForEntersWithChoice(
-                            state = newState,
-                            entityId = tokenId,
-                            controllerId = controllerId,
-                            cardComponent = tokenCard,
-                            choice = choicePlan.choice,
-                            fromZone = null,
-                            carryEvents = counterEvents,
-                            syntheticRiot = choicePlan.syntheticRiot,
-                            syntheticRiotRemaining = choicePlan.syntheticRiotRemaining,
-                            entryGroup = TokenEntryGroups.group(remembered),
-                        )
-                    if (paused != null) return EffectResult.from(paused)
+                // Add static abilities from the card definition
+                if (staticAbilityHandler != null) {
+                    container = staticAbilityHandler.addContinuousEffectComponent(container)
+                    container = staticAbilityHandler.addReplacementEffectComponent(container)
                 }
+
+                newState = stateWithId.withEntity(tokenId, container)
+                if (mintedEntry?.refused(newState, tokenId, controllerId, tokenCard, index, context, board) == true) {
+                    newState = stateBeforeToken
+                    continue
+                }
+                if (cardRegistry != null) newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, predicateEvaluator, board)
+                // A battlefield-entry replacement sends it elsewhere instead (Hallowed Moonlight).
+                val diverted = TokenEntryRedirect.divert(newState, tokenId, board, predicateEvaluator, cardRegistry)
+                if (diverted != null) {
+                    newState = diverted.state
+                    events += diverted.event
+                    continue
+                }
+                newState = com.wingedsheep.engine.handlers.effects.BattlefieldEntry
+                    .place(newState, controllerId, tokenId)
+
+                // A token copy honors global "[filter] enter tapped" replacements (Authority of the
+                // Consuls taps an opponent's token copy of a creature).
+                newState = com.wingedsheep.engine.handlers.effects.EnterTappedReplacements
+                    .applyCreatedTokenEntryTap(newState, tokenId, controllerId, beforeEntry = board, predicateEvaluator = predicateEvaluator)
+                val (arrived, arrivalEvents) = mintedEntry?.arrive(newState, tokenId, controllerId, index, context, board)
+                    ?: (newState to emptyList())
+                newState = arrived
+
+                // As-enters "enters with counters" (CR 614.1c): the copied card's own EntersWithCounters
+                // (a copy of a creature that "enters with a +1/+1 counter") plus global grants from other
+                // permanents (Gev, Scaled Scorch). Fall back to the global-only path when no registry is
+                // available (the token's own definition can't be resolved without it).
+                val (stateWithCounters, ownCounterEvents) = if (cardRegistry != null) {
+                    EntersWithReplacements.applyOnEntry(newState, tokenId, controllerId, cardRegistry, predicateEvaluator = predicateEvaluator, replacementSourceState = board)
+                } else {
+                    EntersWithReplacements.applyGlobal(newState, tokenId, controllerId, cardRegistry, predicateEvaluator = predicateEvaluator, replacementSourceState = board)
+                }
+                newState = stateWithCounters
+                val counterEvents = arrivalEvents + ownCounterEvents
+
+                // As-enters "choose X as this enters" (CR 614.12) + granted riot (CR 702.136): pause for
+                // the player's decision. The entry ZoneChangeEvent is omitted on a pause (the choice resumer
+                // synthesizes it after the choice resolves so ETB triggers fire once); counters ride
+                // along, and the tokens still owed are created once the choice is made.
+                if (cardRegistry != null) {
+                    val choicePlan = TokenEntryReplacements.firstEntersWithChoice(newState, tokenId, board, cardRegistry, predicateEvaluator = predicateEvaluator)
+                    if (choicePlan != null) {
+                        val remaining = firstIndex + cappedCount - (index + 1)
+                        val pausedState = if (remaining == 0) newState else newState.pushContinuation(
+                            CreateTokenCopyRemainingContinuation(effect, context, controllerId, remaining, firstIndex = index + 1)
+                        )
+                        val paused = com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements
+                            .pauseForEntersWithChoice(
+                                state = pausedState,
+                                entityId = tokenId,
+                                controllerId = controllerId,
+                                cardComponent = tokenCard,
+                                choice = choicePlan.choice,
+                                fromZone = null,
+                                carryEvents = events + counterEvents,
+                                syntheticRiot = choicePlan.syntheticRiot,
+                                syntheticRiotRemaining = choicePlan.syntheticRiotRemaining,
+                                entryGroup = TokenEntryGroups.group(context),
+                            )
+                        if (paused != null) return EffectResult.from(paused)
+                    }
+                }
+
+                val event = ZoneChangeEvent(
+                    entityId = tokenId,
+                    entityName = tokenCard.name,
+                    fromZone = null,
+                    toZone = Zone.BATTLEFIELD,
+                    ownerId = controllerId,
+                    oldObject = null,
+                    newObject = newState.objectRef(tokenId)
+                )
+
+                // CR 714.2b/714.3a: a token copy of a Saga enters as a Saga with its on-enter lore
+                // counter. BattlefieldEntry.place skips enters-with-counters setup, so apply the shared
+                // Saga-entry helper (as the standard moveToZone pipeline does). No-op for non-Sagas.
+                val (sagaState, sagaEvents) = com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
+                    .applySagaEntryIfNeeded(newState, tokenId, predicateEvaluator, replacementSourceState = board)
+
+                // CR 306.5b: likewise a token copy of a planeswalker enters with the copied printed
+                // loyalty (a copiable value, CR 707.2), or state-based actions (CR 704.5i) bin it on
+                // arrival. No-op for non-planeswalkers.
+                val (loyaltyState, loyaltyEvents) = cardRegistry?.let { registry ->
+                    com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
+                        .applyIntrinsicEntryCountersIfNeeded(sagaState, tokenId, controllerId, registry, predicateEvaluator = predicateEvaluator, replacementSourceState = board)
+                } ?: (sagaState to emptyList())
+
+                newState = loyaltyState
+                events += listOf(event) + counterEvents + sagaEvents + loyaltyEvents
             }
-
-            val event = ZoneChangeEvent(
-                entityId = tokenId,
-                entityName = tokenCard.name,
-                fromZone = null,
-                toZone = Zone.BATTLEFIELD,
-                ownerId = controllerId,
-                oldObject = null,
-                newObject = newState.objectRef(tokenId)
-            )
-
-            // CR 714.2b/714.3a: a token copy of a Saga enters as a Saga with its on-enter lore
-            // counter. BattlefieldEntry.place skips enters-with-counters setup, so apply the shared
-            // Saga-entry helper (as the standard moveToZone pipeline does). No-op for non-Sagas.
-            val (sagaState, sagaEvents) = com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
-                .applySagaEntryIfNeeded(newState, tokenId, predicateEvaluator, replacementSourceState = board)
-
-            // CR 306.5b: likewise a token copy of a planeswalker enters with the copied printed
-            // loyalty (a copiable value, CR 707.2), or state-based actions (CR 704.5i) bin it on
-            // arrival. No-op for non-planeswalkers.
-            val (loyaltyState, loyaltyEvents) = cardRegistry?.let { registry ->
-                com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
-                    .applyIntrinsicEntryCountersIfNeeded(sagaState, tokenId, controllerId, registry, predicateEvaluator = predicateEvaluator, replacementSourceState = board)
-            } ?: (sagaState to emptyList())
-
-            return EffectResult.success(
-                loyaltyState, listOf(event) + counterEvents + sagaEvents + loyaltyEvents
-            )
+            return EffectResult.success(newState, events)
         }
     }
 }

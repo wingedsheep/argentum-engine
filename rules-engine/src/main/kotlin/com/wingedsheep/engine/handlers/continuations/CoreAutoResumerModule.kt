@@ -319,6 +319,24 @@ class CoreAutoResumerModule(
                         state, e, continuation.context, continuation.controllerId, continuation.remaining,
                         firstIndex = continuation.firstIndex,
                     )
+                is com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfEquippedCreatureEffect ->
+                    com.wingedsheep.engine.handlers.effects.token.CreateTokenCopyOfEquippedCreatureExecutor(
+                        services.cardRegistry, staticAbilityHandler,
+                        predicateEvaluator = services.predicateEvaluator
+                    ).createTokens(
+                        state, e, continuation.context, continuation.controllerId, continuation.remaining,
+                        firstIndex = continuation.firstIndex,
+                    )
+                is com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfChosenPermanentEffect ->
+                    com.wingedsheep.engine.handlers.effects.token.CreateTokenCopyOfChosenPermanentExecutor.createTokens(
+                        state, continuation.controllerId, staticAbilityHandler, services.cardRegistry,
+                        services.predicateEvaluator, e, continuation.context, continuation.remaining,
+                        firstIndex = continuation.firstIndex,
+                    )
+                is com.wingedsheep.sdk.scripting.effects.CreateRandomCreatureTokenWithManaValueEffect ->
+                    com.wingedsheep.engine.handlers.effects.token.CreateRandomCreatureTokenWithManaValueExecutor(
+                        services.dynamicAmountEvaluator, staticAbilityHandler, services.cardRegistry
+                    ).createTokens(state, e, continuation.context, continuation.controllerId, continuation.remaining)
                 else -> com.wingedsheep.engine.core.EffectResult.success(state)
             }
             val grouped = com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups.finishEntries(

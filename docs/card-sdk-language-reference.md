@@ -23439,12 +23439,14 @@ The priority groups are (CR 616.1a–f):
   **static** token-count replacement: "twice that many of those tokens are created instead" (Doubling
   Season / Anointed Procession / Exalted Sunborn — `factor = 2`); several stack multiplicatively.
   `appliesTo` defaults to `EventPattern.TokenCreationEvent(controller = You)`, every token whatever
-  creates it. A `tokenFilter` multiplies only the tokens it matches, judged on the characteristics they
+  creates it: creature and predefined tokens, copies of any kind (populate and "copy of equipped creature"
+  too), Aura and Role tokens, Momir's random creature. A `tokenFilter` multiplies only the tokens it matches, judged on the characteristics they
   would be created with: **Ojer Taq, Deepest Foundation** — `factor = 3`,
   `tokenFilter = GameObjectFilter.Creature` — leaves the Treasure of a "create a Treasure and a Soldier"
   alone. If it didn't apply to the original tokens but does to those another replacement makes instead
   (or adds), it applies then (CR 616.2), and never twice to one event (CR 614.5). "Those tokens plus an
-  additional Treasure token" is `CreateAdditionalToken`.
+  additional Treasure token" is `CreateAdditionalToken`; you choose the order (CR 616.1), and the engine adds
+  first, so that the additional tokens are multiplied too: one Treasure becomes (1 + 1) × 2.
 - `ReplaceTokenCreationWithCopy(optional, oncePerTurn, attachmentVerb, appliesTo)` —
   "the first time you would create one or more tokens each turn, you may instead create that
   many tokens that are copies of [attached] permanent." Works for both Equipment and Auras —
@@ -23479,8 +23481,8 @@ The priority groups are (CR 616.1a–f):
   (CR 614.4), and the added tokens enter with the rest. They aren't "those tokens": they stay out of
   `CREATED_TOKENS`, and the instruction's later clauses ("sacrifice it at the beginning of the next end
   step") don't reach them. `inheritTapped` reads the instruction's own `tapped`, not an effect that taps
-  what enters. `MultiplyTokenCreation` does
-  reach `CreateTokenCopyOfTarget` and `CreateTokenCopyOfSelf`: a doubler doubles a token copy like any other token. Used by Worldwalker Helm (`TokenCreationEvent(You, Artifact)`, add `Map`, `inheritTapped = true`)
+  what enters. `MultiplyTokenCreation`
+  multiplies the added tokens it applies to with the rest, once. Used by Worldwalker Helm (`TokenCreationEvent(You, Artifact)`, add `Map`, `inheritTapped = true`)
   and Peregrin Took (`additionalTokenType = "Food"`, "those tokens plus an additional Food token are created instead")
   and Quina, Qu Gourmet (`additionalTokenType = "Frog"`, default `appliesTo` = any token you create, adds a 1/1 green Frog).
   `restrictions` are extra `Condition` gates, evaluated by `TokenCreationReplacementHelper` with the

@@ -185,6 +185,54 @@ class PlayerReplacementTest : RulesTest({
             you.does(Effects.CreateTreasure(1))
             (you.made("Treasure") to you.creatures.size) shouldBe (1 to 3)
         }
+        rule("616.1", "you have the one more made first, so that it is multiplied with the rest") {
+            you.controls(replacing(oneMoreTreasure))
+            you.controls(replacing(MultiplyTokenCreation()))
+            you.does(Effects.CreateTreasure(1))
+            you.made("Treasure") shouldBe (1 + 1) * 2
+        }
+        rule("616.1", "that many more are multiplied once with the rest, whichever of them the multiplier names") {
+            you.controls(replacing(CreateAdditionalToken("Frog", scale = AdditionalTokenScale.PER_MATCHING_TOKEN)))
+            you.controls(replacing(MultiplyTokenCreation(3, making(creatures))))
+            you.does(Effects.CreateTokensTogether(Effects.CreateTreasure(1), Effects.CreateToken(1, 1, creatureTypes = setOf("Rat"))))
+            (you.made("Treasure") to you.creatures.size) shouldBe (1 to (1 + 2) * 3)
+        }
+    }
+
+    section("Twice as many, by whatever instruction, each entering with its own choices") {
+        val picksColor = creature(2, 2) { replacementEffect(EntersWithChoice(ChoiceType.COLOR)) }
+        /** With a doubler of yours, [make] creates two copies of your creature. */
+        fun Section.twoCopies(words: String, make: Game.(Obj) -> Unit) = rule("614.1a", words) {
+            you.controls(replacing(MultiplyTokenCreation()))
+            for ((model, choices) in listOf(bear to 0, picksColor to 2)) {
+                val before = you.tokens.size
+                make(you.controls(model))
+                repeat(choices) { chooseColor(Color.RED) }
+                resolve()
+                decision shouldBe null
+                you.tokens.size shouldBe before + 2
+            }
+        }
+        twoCopies("copies of a creature you choose") { model ->
+            you.does(Effects.CreateTokenCopyOfChosenPermanent(Filter.Creature.nontoken()))
+            if (decision is SelectCardsDecision) choose(model)
+        }
+        twoCopies("copies of the equipped creature") { model ->
+            val sword = you.controls(equipment { activatedAbility { cost = Costs.Free; effect = Effects.CreateTokenCopyOfEquippedCreature() } })
+            you.does(sword, model) { e, c -> Effects.AttachTargetEquipmentToCreature(e, c) }
+            you.activates(sword, index = 1)
+            resolve()
+        }
+        rule("303.7a", "Auras, though of two Roles only the later stays") {
+            you.controls(replacing(MultiplyTokenCreation()))
+            you.does(you.controls(land())) { Effects.CreateAuraToken("Settlement", it) }
+            you.tokens.size shouldBe 2
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.a(Filter.Enchantment).enters(); effect = gainLife() } })
+            you.does(you.controls(bear)) { Effects.CreateRoleToken("Monster Role", it) }
+            resolve()
+            you.tokens.map { it.name } shouldBe listOf("Settlement", "Settlement", "Monster Role")
+            you.life shouldBe 22
+        }
     }
 
     section("Tokens made for each of several things are made at once") {
