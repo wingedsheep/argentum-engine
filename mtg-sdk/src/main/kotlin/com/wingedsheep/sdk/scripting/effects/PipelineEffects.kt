@@ -2696,7 +2696,9 @@ data class ChooseOnePerCategoryEffect(
     val purpose: CategoryPickPurpose = CategoryPickPurpose.KEEP,
     val distinctPicks: Boolean = false,
     /** Each pick may be declined: "choose up to one each of Cleric, Rogue, Warrior, and Wizard" (Stick Together). */
-    val optional: Boolean = false
+    val optional: Boolean = false,
+    /** A single player choosing from the entire pool, instead of each controller choosing from their share. */
+    val chooser: Player? = null
 ) : Effect {
     init {
         require(categories.isNotEmpty()) {
@@ -2704,7 +2706,9 @@ data class ChooseOnePerCategoryEffect(
         }
     }
 
-    override val description: String = when (purpose) {
+    override val description: String = if (chooser != null) {
+        "${chooser.description} chooses ${categories.joinToString(", ") { it.description }}"
+    } else when (purpose) {
         CategoryPickPurpose.KEEP ->
             "each player chooses ${categories.joinToString(", ") { it.description }} they control"
         CategoryPickPurpose.SACRIFICE ->

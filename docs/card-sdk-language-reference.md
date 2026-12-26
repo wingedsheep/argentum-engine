@@ -6577,6 +6577,16 @@ Effects.ForEachInGroup(GroupFilter.AllCreaturesYouControl) { creature ->
 
 ## 5.5 Inline pipelines (`Effects.Pipeline { }`)
 
+Use `chooseOnePerCategory(pool, categories, distinctPicks = true, chooser = Player.ChosenOpponent)`
+after `Effects.ChooseOpponent()` to have that opponent choose from the entire pool (Guided Passage).
+Omitting `chooser` gives each controller their own subset. Optional distinct choices support one land
+per basic land type without requiring the searcher to find every type (Gaea’s Balance).
+
+`GameObjectFilter.Any.sharingColorWith(EffectTarget.SacrificedAsCost())` compares with the sacrificed
+object’s colors as it left play. A forced sacrifice records the same last-known characteristics as a
+manual pick, including for a borrowed creature.
+
+
 **The one way a card writes a pipeline.** Any Gather → Select → Move (→ Filter, Reveal, branch …)
 sequence in a card file is an `Effects.Pipeline { }` block; the raw string-keyed step constructors
 (`GatherCardsEffect`, `SelectFromCollectionEffect`, `MoveCollectionEffect`, `FilterCollectionEffect`,
