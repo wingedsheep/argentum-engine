@@ -12502,8 +12502,7 @@
                 "type": "ReplaceDrawWith",
                 "replacementEffect": {
                     "type": "Composite",
-                    "effects": [],
-                    "descriptionOverride": "skip that draw"
+                    "effects": []
                 },
                 "optional": true
             }
