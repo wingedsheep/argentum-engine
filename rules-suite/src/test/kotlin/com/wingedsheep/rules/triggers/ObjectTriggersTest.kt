@@ -336,7 +336,7 @@ class ObjectTriggersTest : RulesTest({
             you.does(Effects.Pipeline {
                 move(gather(Zone.GRAVEYARD, filter = Filter.Enchantment), CardDestination.ToZone(Zone.BATTLEFIELD, Player.You))
             } then Patterns.Library.mill(1))
-            if (decision != null) chooseTargets(host)
+            chooseTargets(host)
             resolve()
             you.battlefield.size shouldBe 2
             energy() shouldBe (0 to 0)
@@ -461,6 +461,57 @@ class ObjectTriggersTest : RulesTest({
             you.fillsGraveyard(5)
             paysFromTheGraveyard { you.activates(engine, creature) { copy(paymentStrategy = PaymentStrategy.AutoPay) } }
             energy() shouldBe (2 to 0)
+        }
+        rule("601.2h", "targeted by a spell for which a creature type is chosen once its costs are paid") {
+            val creature = you.controls(targeted)
+            you.fillsGraveyard(6)
+            you.hasInGraveyard(bear)
+            val shot = instant(text = {
+                castTimeCreatureTypeChoice = CastTimeCreatureTypeSource.GRAVEYARD
+                additionalCost(Costs.additional.ExileCards(2, fromZone = CostZone.GRAVEYARD))
+            }) { target(TargetFilter.Creature); effect = Effects.Nothing }
+            you.casts(shot, creature) { copy(additionalCostPayment = costs(exiling = you.graveyard.take(2))) }
+            you.graveyard.size shouldBe 5
+            saveAndLoad()
+            chooseOption(0)
+            resolve()
+            energy() shouldBe (1 to 0)
+        }
+        rule("602.2b", "targeted by each of an ability's activations, before that one's cost is paid") {
+            val creature = you.controls(targeted)
+            val engine = you.controls(engine(Costs.ExileFromGraveyard(1)))
+            fun activatesTwice() = you.activates(engine, creature) {
+                copy(repeatCount = 2, costPayment = costs(exiling = you.graveyard.take(1)))
+            }
+            you.fillsGraveyard(7)
+            activatesTwice()
+            (stackSize to you.graveyard.size) shouldBe (3 to 5)
+            resolve()
+            energy() shouldBe (1 to 0)
+            you.fillsGraveyard(3)
+            activatesTwice()
+            (stackSize to you.graveyard.size) shouldBe (4 to 6)
+            resolve()
+            energy() shouldBe (3 to 0)
+        }
+        rule("702.132a", "targeted by a spell another player helps pay for, before the rest is paid from the graveyard") {
+            val creature = you.controls(targeted)
+            you.controls(static(GrantAssist()))
+            you.fillsGraveyard(6)
+            val ember = you.hasInGraveyard(land { activatedAbility { cost = Costs.ExileSelf; activateFromZone = Zone.GRAVEYARD; manaAbility = true; effect = Effects.AddColorlessMana(1) } })
+            val shot = you.holds(targeting(TargetFilter.Creature, "{3}") { Effects.Nothing })
+            opponent.addMana("{2}")
+            givePriorityTo(you)
+            submit(CastSpell(you.id, shot.id, listOf(chosenTarget(creature)), paymentStrategy = PaymentStrategy.AutoPay))
+            chooseOption(1)
+            saveAndLoad()
+            chooseOption("Pay {2}")
+            you.activates(ember)
+            saveAndLoad()
+            pay()
+            ember.inGraveyard shouldBe false
+            resolve()
+            energy() shouldBe (1 to 0)
         }
         rule("603.10", "made a target by a spell that is itself the seventh card only afterwards") {
             val (first, second) = you.controls(bear) to you.controls(targeted)

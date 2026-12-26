@@ -400,6 +400,30 @@ class ObjectReferenceTest : RulesTest({
             resolve()
             (you.life to mad.zone) shouldBe (23 to Zone.GRAVEYARD)
         }
+        rule("400.7k", "is found by the ability, its own included, or the spell it was discarded to pay for") {
+            val discarded = Effects.ReturnToHand(EffectTarget.DiscardedAsCost())
+            val engine = you.controls(artifact { activatedAbility { cost = Costs.Discard(); effect = discarded } })
+            val ownCost = instant("{5}", text = {
+                madness("{R}")
+                activatedAbility { cost = Costs.DiscardSelf; activateFromZone = Zone.HAND; effect = Effects.ReturnToHandFromGraveyard(EffectTarget.Self) }
+            }) { effect = gainLife(3) }
+            for (paysFor in listOf<(Obj) -> Unit>(
+                { card -> you.activates(engine) { copy(costPayment = costs(discarding = listOf(card))) } },
+                { card -> you.activates(card, index = 0) },
+                { card -> you.casts(instant(text = { additionalCost(Costs.additional.DiscardCards(1)) }) { effect = discarded }) {
+                    copy(additionalCostPayment = costs(discarding = listOf(card)))
+                } },
+            )) {
+                val mad = you.holds(ownCost)
+                paysFor(mad)
+                resolveTop()
+                no()
+                mad.zone shouldBe Zone.GRAVEYARD
+                resolve()
+                mad.zone shouldBe Zone.HAND
+                mad.putInto(Zone.LIBRARY)
+            }
+        }
         rule("400.7k", "isn't found, or a card you discarded, if something other than madness moved it") {
             you.controls(watcher(returned))
             val mad = you.holds(card)
