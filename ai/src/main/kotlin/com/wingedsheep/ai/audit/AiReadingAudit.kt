@@ -355,6 +355,10 @@ object AiReadingAudit {
         // crew cost" (Heart of Kiran): another way to pay its crew, offered as its own crew action
         // and read by VehicleBody as the Vehicle being crewable — part of the Vehicle's body.
         is AlternativeCrewCost -> true
+        // "While you're searching your library, you may cast this card from your library" (Panglacial
+        // Wurm): another way to cast the card itself, asked as a decision during the search that
+        // DecisionResponder answers — part of the card, with nothing of its own to aim or time.
+        is com.wingedsheep.sdk.scripting.MayCastSelfFromZones -> static.whileSearching
         // "This creature can't be the target of nongreen spells or abilities from nongreen
         // sources" (Gaea's Revenge): untargetability on itself, part of its body like hexproof —
         // projected as a keyword the board evaluator prices.

@@ -1,5 +1,6 @@
 package com.wingedsheep.ai.engine
 
+import com.wingedsheep.sdk.scripting.effects.DividedDamageEffect
 import com.wingedsheep.sdk.scripting.effects.PreventDamageEffect
 import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
 import com.wingedsheep.ai.engine.evaluation.BoardPresence
@@ -109,7 +110,7 @@ object TargetSelection {
             -(BoardPresence.spellValue(state, projected, card, playerId, intents)
                 ?: when {
                     card.isLand -> OFF_BATTLEFIELD_LAND
-                    inAGraveyard(state, entityId) ->
+                    inAGraveyardOrExile(state, entityId) ->
                         OFF_BATTLEFIELD_SPELL + card.manaValue * OFF_BATTLEFIELD_SPELL_PER_MANA
                     else -> 0.0
                 })
@@ -519,6 +520,19 @@ object TargetSelection {
         return (shield.amount as? DynamicAmount.Fixed)?.amount ?: decision.targetRequirements.sumOf { it.maxTargets }
     }
 
+    /**
+     * The damage a triggered ability divides among the targets [decision] asks for (Magmatic Core), or
+     * null when it divides none. A total that isn't a printed number reads as one point per target it
+     * may have, which is how many the engine allows.
+     */
+    fun dividedDamagePool(state: GameState, decision: ChooseTargetsDecision): Int? {
+        val suspension = state.peekContinuation() as? Suspension ?: return null
+        if (suspension.question.id != decision.id) return null
+        val trigger = suspension.answer as? TriggeredAbilityContinuation ?: return null
+        val damage = AnnouncedDivision.of(trigger.effect) as? DividedDamageEffect ?: return null
+        return if (damage.dynamicTotal == null) damage.totalDamage else decision.targetRequirements.sumOf { it.maxTargets }
+    }
+
     private fun abilityCopySlots(
         state: GameState,
         abilityId: EntityId,
@@ -617,11 +631,11 @@ object TargetSelection {
      * covers the battlefield only, so the stack falls back to [ControllerComponent]). A teammate
      * is ours (CR 810).
      *
-     * [taken]: the slot's effect puts its graveyard card under our control whoever owns it
-     * ([takenSlots]), so a card in any graveyard is ours to take.
+     * [taken]: the slot's effect puts its graveyard or exiled card under our control whoever owns it
+     * ([takenSlots]), so a card in any graveyard or in exile is ours to take.
      */
     private fun sideOf(state: GameState, entityId: EntityId, playerId: EntityId, taken: Boolean = false): Side {
-        if (taken && inAGraveyard(state, entityId)) return Side.OURS
+        if (taken && inAGraveyardOrExile(state, entityId)) return Side.OURS
         val controller = when {
             state.getEntity(entityId)?.get<PlayerComponent>() != null -> entityId
             else -> state.projectedState.getController(entityId)
@@ -634,9 +648,9 @@ object TargetSelection {
         }
     }
 
-    private fun inAGraveyard(state: GameState, entityId: EntityId): Boolean {
+    private fun inAGraveyardOrExile(state: GameState, entityId: EntityId): Boolean {
         val owner = state.getEntity(entityId)?.get<OwnerComponent>()?.playerId ?: return false
-        return entityId in state.getZone(owner, Zone.GRAVEYARD)
+        return entityId in state.getZone(owner, Zone.GRAVEYARD) || entityId in state.getZone(owner, Zone.EXILE)
     }
 
     /**

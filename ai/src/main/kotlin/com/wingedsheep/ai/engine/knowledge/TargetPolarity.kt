@@ -555,7 +555,7 @@ object TargetPolarityAnalyzer {
             val slot = slotOf(move.target, requirements) ?: return@mapNotNullTo null
             val filter = objectFilter(requirements[slot])
             val fromGraveyard = move.fromZone == Zone.GRAVEYARD || (move.fromZone == null && filter?.zone == Zone.GRAVEYARD)
-            slot.takeIf { fromGraveyard && !ownGraveyardOnly(filter) }
+            slot.takeIf { (fromGraveyard || takesExiledCard(move, requirements)) && !ownGraveyardOnly(filter) }
         }
     }
 
@@ -1963,12 +1963,24 @@ object TargetPolarityAnalyzer {
         if (leaf.destination != Zone.HAND && leaf.destination != Zone.BATTLEFIELD && leaf.destination != Zone.LIBRARY) return null
         val slot = slotOf(leaf.target, requirements) ?: return null
         val filter = (requirements[slot] as? TargetObject)?.filter
+        if (takesExiledCard(leaf, requirements)) return slot
         val fromGraveyard = leaf.fromZone == Zone.GRAVEYARD ||
             (leaf.fromZone == null && filter?.zone == Zone.GRAVEYARD)
         // Into a library is recursion only out of our own graveyard (Mortuary Mire); from any
         // graveyard it is graveyard hate (Junktroller, Sundering Archaic) that may hit either side.
         if (leaf.destination == Zone.LIBRARY && !ownGraveyardOnly(filter)) return null
         return slot.takeIf { fromGraveyard }
+    }
+
+    /**
+     * "Put target creature card exiled with Shelob onto the battlefield under your control": a card
+     * aimed at in exile becomes ours whoever owns it, so the slot wants the best card on offer.
+     */
+    internal fun takesExiledCard(move: MoveToZoneEffect, requirements: List<TargetRequirement>): Boolean {
+        if (move.destination != Zone.BATTLEFIELD || move.faceDown != null) return false
+        if (move.controllerOverride != EffectTarget.Controller) return false
+        val slot = slotOf(move.target, requirements) ?: return false
+        return objectFilter(requirements[slot])?.zone == Zone.EXILE && (move.fromZone == null || move.fromZone == Zone.EXILE)
     }
 
     /**
@@ -4408,7 +4420,9 @@ object TargetPolarityAnalyzer {
      * creature or card type ([conditionalHostTrait]) or card type ([hostTypeGate]) counts only in the world where its
      * condition holds.
      */
-    private fun attachmentReadings(card: CardDefinition, definitions: CardLookup, hostIs: Boolean?): List<TargetPolarity> {
+    private fun attachmentReadings(printed: CardDefinition, definitions: CardLookup, hostIs: Boolean?): List<TargetPolarity> {
+        val script = HostCounterFade.without(printed.script)
+        val card = if (script === printed.script) printed else printed.copy(script = script)
         val readings = mutableListOf<TargetPolarity>()
         // An ability granted to the host is its controller's to activate or ignore — a gift when it
         // is all the Aura does (Abundant Growth), but beside a curse only the consolation the curse

@@ -275,27 +275,29 @@ object CardIntentAnalyzer {
     }
 
     private fun inPlayOf(card: CardDefinition, spentChapters: Int): CardIntent {
+        // Read while the entry that gave the counters is still there to weigh their fading against.
+        val script = HostCounterFade.without(card.script)
         // Its own enter triggers, and triggers that function only in exile (a suspend card's "when the last
         // time counter is removed from this card while it's exiled"), are behind it.
-        val spentTriggers = card.script.triggeredAbilities.filter { isOwnEntry(it) || it.activeZones == setOf(Zone.EXILE) }
+        val spentTriggers = script.triggeredAbilities.filter { isOwnEntry(it) || it.activeZones == setOf(Zone.EXILE) }
         // An ability activated only from another zone — "{1}{W}, Discard this card: …" from the
         // hand (Gideon's Memorial), a graveyard return — is no longer the permanent's to use.
-        val offBoard = card.script.activatedAbilities.filter { it.activateFromZone != Zone.BATTLEFIELD }
+        val offBoard = script.activatedAbilities.filter { it.activateFromZone != Zone.BATTLEFIELD }
         // A Saga's chapter I triggers as it enters, like an ETB; the later ones are still to come.
-        val spent = card.script.sagaChapters.filter { it.chapter <= spentChapters }
+        val spent = script.sagaChapters.filter { it.chapter <= spentChapters }
         // What it did as it entered ([OnEnterRun]: Ixidron turning the other creatures face down) is
         // done too — except an emblem opening the card's own exile pile (Tibalt, Cosmic Impostor),
         // which keeps making cards of everything its later abilities exile.
-        val spentEntries = card.script.replacementEffects.filter { it is OnEnterRun && pilePermissionTags(emblemStatics(it.effect)).isEmpty() }
+        val spentEntries = script.replacementEffects.filter { it is OnEnterRun && pilePermissionTags(emblemStatics(it.effect)).isEmpty() }
         if (spentTriggers.isEmpty() && offBoard.isEmpty() && spent.isEmpty() && spentEntries.isEmpty()) return analyzeSelf(card)
         return compute(
             card,
             listOf(
-                card.script.copy(
-                    triggeredAbilities = card.script.triggeredAbilities - spentTriggers.toSet(),
-                    activatedAbilities = card.script.activatedAbilities - offBoard.toSet(),
-                    sagaChapters = card.script.sagaChapters - spent.toSet(),
-                    replacementEffects = card.script.replacementEffects - spentEntries.toSet(),
+                script.copy(
+                    triggeredAbilities = script.triggeredAbilities - spentTriggers.toSet(),
+                    activatedAbilities = script.activatedAbilities - offBoard.toSet(),
+                    sagaChapters = script.sagaChapters - spent.toSet(),
+                    replacementEffects = script.replacementEffects - spentEntries.toSet(),
                 ),
             ),
         )
@@ -478,7 +480,8 @@ object CardIntentAnalyzer {
      * nothing here reads [card] for anything
      * but its printed characteristics (type line, keywords), which faces share.
      */
-    private fun compute(card: CardDefinition, scripts: List<CardScript>): CardIntent {
+    private fun compute(card: CardDefinition, printed: List<CardScript>): CardIntent {
+        val scripts = printed.map(HostCounterFade::without)
         // Every effect the card can produce, flattened. A tag answers "does this card do X
         // anywhere?", so where in the script the effect sat does not change the answer — the
         // origin discounts [EffectWalker.slots] carries are the rater's concern, not this one's.
@@ -1711,6 +1714,9 @@ object CardIntentAnalyzer {
      * recursion it is; unread, it was no move [tagsOf] could call.
      */
     private fun withSourceZone(move: MoveToZoneEffect, requirements: List<TargetRequirement>): MoveToZoneEffect {
+        // "Put target creature card exiled with Shelob onto the battlefield under your control": a
+        // creature someone else lost, now ours — the reanimation the same move out of a graveyard is.
+        if (TargetPolarityAnalyzer.takesExiledCard(move, requirements)) return move.copy(fromZone = Zone.GRAVEYARD)
         // Only a return to hand, battlefield or library: exiling a graveyard card is graveyard hate,
         // which [tagsOf] must not read as getting the card back.
         if (move.fromZone != null || (move.destination != Zone.HAND && move.destination != Zone.BATTLEFIELD && move.destination != Zone.LIBRARY)) return move
@@ -2028,7 +2034,7 @@ object CardIntentAnalyzer {
     }
 
     /** Whether [filter] (or one of its `or` branches) is "cards exiled with this" ([StatePredicate.ExiledWithSource]). */
-    private fun namesLinkedPile(filter: GameObjectFilter): Boolean =
+    internal fun namesLinkedPile(filter: GameObjectFilter): Boolean =
         StatePredicate.ExiledWithSource in filter.statePredicates || filter.anyOf.any(::namesLinkedPile)
 
     /**

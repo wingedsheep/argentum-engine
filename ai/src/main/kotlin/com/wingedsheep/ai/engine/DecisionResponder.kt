@@ -20,7 +20,7 @@ import com.wingedsheep.ai.engine.knowledge.IntentCatalog
 import com.wingedsheep.ai.engine.knowledge.TargetPolarity
 import com.wingedsheep.ai.engine.knowledge.TargetPolarityAnalyzer
 import com.wingedsheep.ai.engine.rollout.FastDecisionResponder
-import com.wingedsheep.engine.mechanics.AbsorbInstances
+import com.wingedsheep.engine.core.CastWhileSearchingContinuation
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.mechanics.cost.isFreeManaPayment
 import com.wingedsheep.engine.handlers.effects.composite.asConditional
@@ -324,6 +324,17 @@ class DecisionResponder(
                     state, decision.legalTargets[req.index].orEmpty(), playerId, shieldPool, req.maxTargets,
                 ) { creatureKillValue(state, it) }
                 if (shielded.size >= req.minTargets) return TargetsResponse(decision.id, mapOf(req.index to shielded))
+            }
+            val damagePool = if (targetPolarityFromEffect) TargetSelection.dividedDamagePool(state, decision) else null
+            if (damagePool != null && req.exclusiveGroups == null && req.distinctCategories == null &&
+                req.selectionGroups == null && req.totalCap == null
+            ) {
+                val killed = DamageDivision.targets(
+                    state, decision.legalTargets[req.index].orEmpty(), playerId, decision.context.sourceId, damagePool, req.maxTargets,
+                ) { creatureKillValue(state, it) }
+                if (killed.isNotEmpty() && killed.size >= req.minTargets) {
+                    return TargetsResponse(decision.id, mapOf(req.index to killed))
+                }
             }
             if (req.exclusiveGroups != null || req.distinctCategories != null) {
                 val picks = constrainedTargetSelection(decision.legalTargetsFor(req.index, emptyMap()), req.minTargets, req.maxTargets,
@@ -713,6 +724,16 @@ class DecisionResponder(
                     }) keep.add(id)
             }
             return CardsSelectedResponse(decision.id, options.filter { it in keep })
+        }
+
+        // "While you're searching your library, you may cast this card from your library" (Panglacial
+        // Wurm): the engine only offers what we can pay for, and the card costs none of our hand, so
+        // cast the biggest one. Not judged by simulation: the search picks up where it left off with
+        // the spell still on the stack, so the leaf shows the mana gone and no creature for it.
+        if ((state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
+                ?.answer is CastWhileSearchingContinuation
+        ) {
+            return CardsSelectedResponse(decision.id, options.sortedByDescending { manaValueOf(state, it) }.take(max))
         }
 
         // A redirect ("change the target of target spell"): the new target — or, with the new
@@ -1600,6 +1621,16 @@ class DecisionResponder(
             remaining -= decision.minPerTarget
         }
 
+        // What each opposing creature still needs to die, on top of its minimum. -1/-1 counters and the
+        // like aren't damage: they only have to bring its toughness down.
+        val toKill = decision.targets.filter { isOpponentCreature(state, it, playerId) }.mapNotNull { target ->
+            val needed = if (decision.dealsDamage) DamageDivision.toKill(state, target, decision.context.sourceId) else {
+                (projected.getToughness(target) ?: 0) -
+                    (state.getEntity(target)?.get<com.wingedsheep.engine.state.components.battlefield.DamageComponent>()?.amount ?: 0)
+            }
+            needed?.let { target to (it - decision.minPerTarget).coerceAtLeast(0) }
+        }.toMap()
+
         // Smart distribution: try to kill creatures, then hit opponent
         val targetPriority = decision.targets.sortedByDescending { target ->
             when {
@@ -1607,37 +1638,26 @@ class DecisionResponder(
                 // first one in turn order; a teammate is never one (CR 810).
                 state.isOpponentTo(target, playerId) -> 5.0
 
-                // Opponent creature — value killing it
-                isOpponentCreature(state, target, playerId) -> {
-                    val toughness = projected.getToughness(target) ?: 0
-                    val damage = state.getEntity(target)?.get<com.wingedsheep.engine.state.components.battlefield.DamageComponent>()?.amount ?: 0
-                    // Absorb comes off the one hit this source deals, so killing it takes that much
-                    // more damage; it does nothing against -1/-1 counters.
-                    val absorbed = if (decision.dealsDamage) AbsorbInstances.total(state, projected, target) else 0
-                    val remainingToughness = toughness - damage + absorbed
-                    val alreadyAssigned = distribution[target] ?: 0
-                    val neededToKill = (remainingToughness - alreadyAssigned).coerceAtLeast(0)
-
-                    // Prioritize creatures we can actually kill with remaining damage
-                    if (neededToKill <= remaining) {
-                        10.0 + creatureKillValue(state, target)
-                    } else {
-                        1.0 // can't kill it, low priority
-                    }
-                }
+                // Opponent creature — value killing it, if what there is to divide can
+                isOpponentCreature(state, target, playerId) ->
+                    if ((toKill[target] ?: Int.MAX_VALUE) <= remaining) 10.0 + creatureKillValue(state, target) else 1.0
 
                 // Own creature — avoid
                 else -> -10.0
             }
         }
 
-        for (target in targetPriority) {
-            if (remaining <= 0) break
-            val max = decision.maxPerTarget[target] ?: remaining
-            val toAssign = remaining.coerceAtMost(max - (distribution[target] ?: 0))
-            distribution[target] = (distribution[target] ?: 0) + toAssign
-            remaining -= toAssign
+        fun give(target: EntityId, amount: Int) {
+            val room = (decision.maxPerTarget[target] ?: Int.MAX_VALUE) - distribution.getValue(target)
+            val given = amount.coerceAtMost(remaining).coerceAtMost(room).coerceAtLeast(0)
+            distribution[target] = distribution.getValue(target) + given
+            remaining -= given
         }
+        // Each creature it can kill gets just enough, so the rest can kill the next one …
+        for (target in targetPriority) toKill[target]?.takeIf { it <= remaining }?.let { give(target, it) }
+        // … and what is left over hits an opponent before it is wasted on something already dying.
+        val (opponents, others) = targetPriority.partition { state.isOpponentTo(it, playerId) }
+        for (target in opponents + others) give(target, remaining)
 
         return DistributionResponse(decision.id, distribution)
     }

@@ -346,7 +346,7 @@ object EffectWalker {
      */
     fun slots(script: CardScript): List<Slot> = buildList {
         script.spellEffect?.let { add(Slot(it, Origin.SPELL, script.targetRequirements)) }
-        script.triggeredAbilities.forEach {
+        HostCounterFade.without(script).triggeredAbilities.forEach {
             add(Slot(readableEffect(it), Origin.TRIGGERED, listOfNotNull(it.targetRequirement) + it.additionalTargetRequirements, turnAhead = firesWithItsTurnAhead(it), opposingTriggeringEntity = triggersOnOpposingCreature(it)))
         }
         // "As this permanent enters, …" ([OnEnterRun], Ixidron turning every other creature face
