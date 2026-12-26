@@ -8125,9 +8125,11 @@ object Effects {
         hostFilter: GameObjectFilter = GameObjectFilter.Creature,
         hostZone: Zone = Zone.BATTLEFIELD,
         playerHosts: Player? = null,
-        random: Boolean = false
+        random: Boolean = false,
+        allowCurrentHost: Boolean = false
     ): Effect = com.wingedsheep.sdk.scripting.effects.AttachToChosenHostEffect(
-        attachment, hostFilter, hostZone = hostZone, playerHosts = playerHosts, random = random
+        attachment, hostFilter, hostZone = hostZone, playerHosts = playerHosts, random = random,
+        allowCurrentHost = allowCurrentHost
     )
 
     /**

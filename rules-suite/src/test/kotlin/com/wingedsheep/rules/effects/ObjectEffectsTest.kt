@@ -313,6 +313,9 @@ class ObjectEffectsTest : RulesTest({
             val sword = you.controls(equipment { staticAbility { ability = ModifyStats(2, 0) } })
             you.does(sword, one) { e, c -> Effects.AttachTargetEquipmentToCreature(e, c) }
             one.power shouldBe 3
+            you.does(sword) { Effects.AttachToChosenHost(it, allowCurrentHost = true) }
+            choose(one)
+            listOf(one.power, other.power) shouldBe listOf(3, 1)
             you.does(sword) { Effects.AttachToChosenHost(it) }
             choose(other)
             listOf(one.power, other.power) shouldBe listOf(1, 3)
