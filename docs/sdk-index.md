@@ -264,7 +264,7 @@ Families:
 - `CardPredicate.ManaValueEqualsDynamic(amount: DynamicAmount)` — Mana value *exactly* equal to a DynamicAmount resolved when the predicate is checked — the equality sibling of ManaValueAtMostDynamic, and the open-ended counterpart of the fixed ManaValueEquals /…
 - `CardPredicate.ManaValueIsEven`
 - `CardPredicate.ManaValueIsOdd`
-- `CardPredicate.NameEquals(name: String)` — Matches an object that has name as one of its names.
+- `CardPredicate.NameEquals(name: String, alsoCountsInGraveyard: String?)` — Matches an object that has name as one of its names.
 - `CardPredicate.NameEqualsChosen(variableName: String)` — Matches cards whose name equals the value stored in `chosenValuesvariableName` — a card name chosen earlier in the pipeline (via com.wingedsheep.sdk.scripting.effects.OptionType.CARD_NAME or com.wi…
 - `CardPredicate.NameEqualsChosenComponent(slot: ChoiceSlot)` — Matches cards whose name equals a name **durably chosen by the source permanent** as it entered — read from that permanent's com.wingedsheep.engine.state.components.battlefield.CastChoicesComponent…
 - `CardPredicate.NameNotSharedWithControlledRoom` — Matches a card whose name is **not** shared with any Room the evaluating player controls (CR 709).
@@ -703,7 +703,7 @@ Families:
 - `DynamicAmount.GraveyardRelativeCount(entity: EffectTarget.SingleEntity, above: Boolean, filter: GameObjectFilter)` — Count matching cards above or below a current object in its graveyard.
 - `DynamicAmount.GreatestAmongPlayers(players: Player, inner: DynamicAmount)` — The largest value inner takes when measured **once per player** in players — Oracle's "the greatest number of X a player controls / an opponent controls / has".
 - `DynamicAmount.LargestSharedCreatureTypeCount(player: Player)` — The size of the largest creature-type tribe among the creatures player controls — i.e. "the greatest number of creatures you control that have a creature type in common." For every creature type pr…
-- `DynamicAmount.LastKnownDamageDealtToSource(sourceFilter: GameObjectFilter?, excludeSelf: Boolean)` — The total damage dealt to the ability's source this turn, read as last-known information — "where X is the amount of damage dealt to it this turn" (Tangled Colony).
+- `DynamicAmount.LastKnownDamageDealtToSource(sourceFilter: GameObjectFilter?, excludeSelf: Boolean, recipient: EffectTarget.SingleEntity?)` — The total damage dealt to the ability's source this turn, read as last-known information — "where X is the amount of damage dealt to it this turn" (Tangled Colony).
 - `DynamicAmount.LastKnownSourceCounters(counterType: CounterType?)` — The number of counters matching counterType the *source* of the current ability had as it last existed on the battlefield (CR 113.7a / 608.2h last-known information).
 - `DynamicAmount.LeastAmongPlayers(players: Player, inner: DynamicAmount)` — The smallest value inner takes when measured **once per player** in players — Oracle's "the number of lands controlled by the player who controls the fewest" (Balance).
 - `DynamicAmount.LifeTotal(player: Player)` — Life total of a specific player.
@@ -774,7 +774,7 @@ Families:
 - `AnyPlayerMayPayEffect(cost: PayCost?, consequence: Effect?, consequenceIfNonePaid: Effect?, eligiblePlayers: Player, prompt: String?, storePayerAs: String?)` — "Any player may cost." with branching outcomes based on whether anyone paid.
 - `AttachEquipmentEffect(target: EffectTarget)` — Attach this equipment to a target creature.
 - `AttachTargetEquipmentToCreatureEffect(equipmentTarget: EffectTarget, creatureTarget: EffectTarget)` — Attach a targeted Equipment to a targeted creature.
-- `AttachToChosenHostEffect(attachment: EffectTarget, hostFilter: GameObjectFilter, from: String?, hostZone: Zone, playerHosts: Player?, random: Boolean)` — Attach an Aura or Equipment that is already on the battlefield to **another** permanent, or a card in hostZone, that the effect's controller chooses at resolution — the new host is not a target.
+- `AttachToChosenHostEffect(attachment: EffectTarget, hostFilter: GameObjectFilter, from: String?, hostZone: Zone, playerHosts: Player?, random: Boolean, allowCurrentHost: Boolean)` — Attach an Aura or Equipment that is already on the battlefield to **another** permanent, or a card in hostZone, that the effect's controller chooses at resolution — the new host is not a target.
 - `AttacksWithoutTappingGroupEffect(filter: GroupFilter, duration: Duration, condition: Condition?)` — "Attacking doesn't cause filter creatures to tap" for duration — Johan's "attacking doesn't cause creatures you control to tap this combat if Johan is untapped".
 - `BecomeArtifactEffect(target: EffectTarget, cardTypes: Set<String>?, subtypes: Set<String>?, colors: Set<Color>?, loseAllAbilities: Boolean, name: String?, grantedAbility: ActivatedAbility?, grantedStaticAbilities: List<StaticAbility>, duration: Duration)` — Target permanent becomes an artifact with a fixed set of card types and subtypes, optionally losing all other card types and abilities and gaining a single activated ability — modeled as continuous…
 - `BecomeAuraEffect(enchant: GameObjectFilter, attachTo: EffectTarget, endCost: ManaCost?)` — The source permanent turns itself into an Aura and attaches to an object its ability names: "it becomes an Aura with enchant creature.
@@ -904,7 +904,7 @@ Families:
 - `EncodeOnCreatureEffect(from: String)` — Cipher's encoding step (CR 702.99a): "you may exile this card encoded on a creature you control".
 - `EndTurnOrPhaseEffect(scope: EndingScope)` — End the turn (CR 724.1).
 - `EnterTappedEffect` — "This permanent enters tapped" — the rider of an as-enters replacement, run inside com.wingedsheep.sdk.scripting.OnEnterRun: the reveal lands' "if you don't, this land enters tapped" (Auntie's Hove…
-- `ExchangeControlEffect(target1: EffectTarget, target2: EffectTarget)` — Exchange control of two objects — each a permanent on the battlefield or a spell on the stack (CR 701.12b's permanent rule, applied to a spell side as well).
+- `ExchangeControlEffect(target1: EffectTarget, target2: EffectTarget, exchangeCollections: Boolean)` — Exchange control of two objects — each a permanent on the battlefield or a spell on the stack (CR 701.12b's permanent rule, applied to a spell side as well).
 - `ExchangeLifeAndStatEffect(target: EffectTarget, stat: CreatureStat, player: EffectTarget)` — Exchange a player's life total with a creature's power or toughness (CR 701.12g).
 - `ExchangeLifeTotalsEffect(target: EffectTarget, drawEqualToLifeLost: Boolean, player: EffectTarget)` — Exchange player's life total (the controller by default) with target player's (CR 701.12c): each player gains or loses the life needed to reach the other's former total.
 - `ExchangeTextBoxesEffect(first: EffectTarget, second: EffectTarget)` — Exchange the text boxes of two permanents (CR 701.12h, 612.5): the rules text of each becomes the previous rules text of the other.
@@ -2056,7 +2056,7 @@ Families:
 - `GrantMiracleToCardsInHand(filter: GameObjectFilter, cost: ManaCost?, genericReduction: Int)` — Grants miracle (CR 702.94) to cards in the granter's controller's hand that match filter.
 - `GrantOffspringToOwnSpells(cost: ManaCost, spellFilter: GameObjectFilter)` — Grants **offspring cost** (CR 702.175) to spells the controller casts that match spellFilter — Zinnia, Valley's Voice: "Creature spells you cast gain offspring {2} as you cast them." Both halves of…
 - `GrantProtection(color: Color, filter: GroupFilter, spares: ProtectionSpares)` — Grants protection from a color to the target creature.
-- `GrantProtectionFromCardType(cardType: CardType, filter: GroupFilter)` — Grants protection from a card type (e.g. "from instants", "from sorceries") to a filtered set of creatures.
+- `GrantProtectionFromCardType(cardType: CardType, filter: GroupFilter, spares: ProtectionSpares)` — Grants protection from a card type (e.g. "from instants", "from sorceries") to a filtered set of creatures.
 - `GrantProtectionFromChosenColorToGroup(filter: GroupFilter, spares: ProtectionSpares)` — Grants protection from the chosen color to a group of creatures.
 - `GrantProtectionFromControlledColors(qualities: ProtectionQualities, filter: GroupFilter, spares: ProtectionSpares)` — Grants each affected creature protection from the colors of permanents the source's controller currently controls.
 - `GrantProtectionFromLinkedExiledCardTypes(filter: GroupFilter)` — Grants protection from **each card type of the cards exiled with this permanent** — the Imprint payoff (CR 702.15) behind Mirror Golem ("Mirror Golem has protection from each of the exiled card's c…

@@ -1,0 +1,372 @@
+# Odyssey (ODY) - Card Checklist
+
+**Set Size:** 335 cards
+**Release Date:** October 1, 2001
+**Implemented:** 335 / 335
+**Status:** Complete. The set is available for Draft and Sealed.
+
+| Section    | Total | Done |
+|------------|-------|------|
+| White      | 57    |   57 |
+| Blue       | 57    |   57 |
+| Black      | 57    |   57 |
+| Red        | 57    |   57 |
+| Green      | 57    |   57 |
+| Multicolor | 11    |   11 |
+| Artifact   | 15    |   15 |
+| Land       | 24    |   24 |
+
+> Verify status anytime with `scripts/card-status --set ODY` (and `--list`). That command's count is authoritative — keep this file's `Implemented:` line in sync (`just fix-backlog`) as boxes are checked. The set's mechanics are catalogued in [`mechanics.md`](mechanics.md).
+
+---
+
+### White
+- [x] Aegis of Honor
+- [x] Ancestral Tribute
+- [x] Angelic Wall
+- [x] Animal Boneyard
+- [x] Auramancer
+- [x] Aven Archer
+- [x] Aven Cloudchaser
+- [x] Aven Flock
+- [x] Aven Shrine
+- [x] Balancing Act
+- [x] Beloved Chaplain
+- [x] Blessed Orator
+- [x] Cantivore
+- [x] Cease-Fire
+- [x] Confessor
+- [x] Dedicated Martyr
+- [x] Delaying Shield
+- [x] Devoted Caretaker
+- [x] Divine Sacrament
+- [x] Dogged Hunter
+- [x] Earnest Fellowship
+- [x] Embolden
+- [x] Gallantry
+- [x] Graceful Antelope
+- [x] Hallowed Healer
+- [x] Karmic Justice
+- [x] Kirtar's Desire
+- [x] Kirtar's Wrath
+- [x] Lieutenant Kirtar
+- [x] Life Burst
+- [x] Luminous Guardian
+- [x] Master Apothecary
+- [x] Mystic Crusader
+- [x] Mystic Penitent
+- [x] Mystic Visionary
+- [x] Mystic Zealot
+- [x] Nomad Decoy
+- [x] Patrol Hound
+- [x] Pianna, Nomad Captain
+- [x] Pilgrim of Justice
+- [x] Pilgrim of Virtue
+- [x] Ray of Distortion
+- [x] Resilient Wanderer
+- [x] Sacred Rites
+- [x] Second Thoughts
+- [x] Shelter
+- [x] Soulcatcher
+- [x] Sphere of Duty
+- [x] Sphere of Grace
+- [x] Sphere of Law
+- [x] Sphere of Reason
+- [x] Sphere of Truth
+- [x] Spiritualize
+- [x] Tattoo Ward
+- [x] Testament of Faith
+- [x] Tireless Tribe
+- [x] Wayward Angel
+
+### Blue
+- [x] Aboshan's Desire
+- [x] Aboshan, Cephalid Emperor
+- [x] Aether Burst
+- [x] Amugaba
+- [x] Aura Graft
+- [x] Aven Fisher
+- [x] Aven Smokeweaver
+- [x] Aven Windreader
+- [x] Balshan Beguiler
+- [x] Balshan Griffin
+- [x] Bamboozle
+- [x] Battle of Wits
+- [x] Careful Study
+- [x] Cephalid Broker
+- [x] Cephalid Looter
+- [x] Cephalid Retainer
+- [x] Cephalid Scout
+- [x] Cephalid Shrine
+- [x] Chamber of Manipulation
+- [x] Cognivore
+- [x] Concentrate
+- [x] Cultural Exchange
+- [x] Deluge
+- [x] Dematerialize
+- [x] Divert
+- [x] Dreamwinder
+- [x] Escape Artist
+- [x] Extract
+- [x] Fervent Denial
+- [x] Immobilizing Ink
+- [x] Laquatus's Creativity
+- [x] Patron Wizard
+- [x] Pedantic Learning
+- [x] Peek
+- [x] Persuasion
+- [x] Phantom Whelp
+- [x] Predict
+- [x] Psionic Gift
+- [x] Pulsating Illusion
+- [x] Puppeteer
+- [x] Repel
+- [x] Rites of Refusal
+- [x] Scrivener
+- [x] Shifty Doppelganger
+- [x] Standstill
+- [x] Syncopate
+- [x] Think Tank
+- [x] Thought Devourer
+- [x] Thought Eater
+- [x] Thought Nibbler
+- [x] Time Stretch
+- [x] Touch of Invisibility
+- [x] Traumatize
+- [x] Treetop Sentinel
+- [x] Unifying Theory
+- [x] Upheaval
+- [x] Words of Wisdom
+
+### Black
+- [x] Afflict
+- [x] Bloodcurdler
+- [x] Braids, Cabal Minion
+- [x] Buried Alive
+- [x] Cabal Inquisitor
+- [x] Cabal Patriarch
+- [x] Cabal Shrine
+- [x] Caustic Tar
+- [x] Childhood Horror
+- [x] Coffin Purge
+- [x] Crypt Creeper
+- [x] Cursed Monstrosity
+- [x] Decaying Soil
+- [x] Decompose
+- [x] Diabolic Tutor
+- [x] Dirty Wererat
+- [x] Dusk Imp
+- [x] Entomb
+- [x] Execute
+- [x] Face of Fear
+- [x] Famished Ghoul
+- [x] Filthy Cur
+- [x] Fledgling Imp
+- [x] Frightcrawler
+- [x] Ghastly Demise
+- [x] Gravedigger
+- [x] Gravestorm
+- [x] Haunting Echoes
+- [x] Hint of Insanity
+- [x] Infected Vermin
+- [x] Innocent Blood
+- [x] Last Rites
+- [x] Malevolent Awakening
+- [x] Mind Burst
+- [x] Mindslicer
+- [x] Morbid Hunger
+- [x] Morgue Theft
+- [x] Mortivore
+- [x] Nefarious Lich
+- [x] Overeager Apprentice
+- [x] Painbringer
+- [x] Patriarch's Desire
+- [x] Repentant Vampire
+- [x] Rotting Giant
+- [x] Sadistic Hypnotist
+- [x] Screams of the Damned
+- [x] Skeletal Scrying
+- [x] Skull Fracture
+- [x] Stalking Bloodsucker
+- [x] Tainted Pact
+- [x] Tombfire
+- [x] Traveling Plague
+- [x] Whispering Shade
+- [x] Zombie Assassin
+- [x] Zombie Cannibal
+- [x] Zombie Infestation
+- [x] Zombify
+
+### Red
+- [x] Acceptable Losses
+- [x] Anarchist
+- [x] Ashen Firebeast
+- [x] Barbarian Lunatic
+- [x] Bash to Bits
+- [x] Battle Strain
+- [x] Blazing Salvo
+- [x] Bomb Squad
+- [x] Burning Sands
+- [x] Chainflinger
+- [x] Chance Encounter
+- [x] Demolish
+- [x] Demoralize
+- [x] Dwarven Grunt
+- [x] Dwarven Recruiter
+- [x] Dwarven Shrine
+- [x] Dwarven Strike Force
+- [x] Earth Rift
+- [x] Ember Beast
+- [x] Engulfing Flames
+- [x] Epicenter
+- [x] Firebolt
+- [x] Flame Burst
+- [x] Frenetic Ogre
+- [x] Halberdier
+- [x] Impulsive Maneuvers
+- [x] Kamahl's Desire
+- [x] Kamahl, Pit Fighter
+- [x] Lava Blister
+- [x] Liquid Fire
+- [x] Mad Dog
+- [x] Magma Vein
+- [x] Magnivore
+- [x] Mine Layer
+- [x] Minotaur Explorer
+- [x] Molten Influence
+- [x] Mudhole
+- [x] Need for Speed
+- [x] Obstinate Familiar
+- [x] Pardic Firecat
+- [x] Pardic Miner
+- [x] Pardic Swordsmith
+- [x] Price of Glory
+- [x] Reckless Charge
+- [x] Recoup
+- [x] Rites of Initiation
+- [x] Savage Firecat
+- [x] Scorching Missile
+- [x] Seize the Day
+- [x] Shower of Coals
+- [x] Spark Mage
+- [x] Steam Vines
+- [x] Thermal Blast
+- [x] Tremble
+- [x] Volcanic Spray
+- [x] Volley of Boulders
+- [x] Whipkeeper
+
+### Green
+- [x] Bearscape
+- [x] Beast Attack
+- [x] Call of the Herd
+- [x] Cartographer
+- [x] Chatter of the Squirrel
+- [x] Chlorophant
+- [x] Crashing Centaur
+- [x] Deep Reconnaissance
+- [x] Diligent Farmhand
+- [x] Druid Lyrist
+- [x] Druid's Call
+- [x] Elephant Ambush
+- [x] Gorilla Titan
+- [x] Ground Seal
+- [x] Holistic Wisdom
+- [x] Howling Gale
+- [x] Ivy Elemental
+- [x] Krosan Archer
+- [x] Krosan Avenger
+- [x] Krosan Beast
+- [x] Leaf Dancer
+- [x] Metamorphic Wurm
+- [x] Moment's Peace
+- [x] Muscle Burst
+- [x] Nantuko Disciple
+- [x] Nantuko Elder
+- [x] Nantuko Mentor
+- [x] Nantuko Shrine
+- [x] New Frontiers
+- [x] Nimble Mongoose
+- [x] Nut Collector
+- [x] Overrun
+- [x] Piper's Melody
+- [x] Primal Frenzy
+- [x] Rabid Elephant
+- [x] Refresh
+- [x] Rites of Spring
+- [x] Roar of the Wurm
+- [x] Seton's Desire
+- [x] Seton, Krosan Protector
+- [x] Simplify
+- [x] Skyshooter
+- [x] Spellbane Centaur
+- [x] Springing Tiger
+- [x] Squirrel Mob
+- [x] Squirrel Nest
+- [x] Still Life
+- [x] Stone-Tongue Basilisk
+- [x] Sylvan Might
+- [x] Terravore
+- [x] Twigwalker
+- [x] Verdant Succession
+- [x] Vivify
+- [x] Werebear
+- [x] Wild Mongrel
+- [x] Woodland Druid
+- [x] Zoologist
+
+### Multicolor
+- [x] Atogatog
+- [x] Decimate
+- [x] Iridescent Angel
+- [x] Lithatog
+- [x] Mystic Enforcer
+- [x] Phantatog
+- [x] Psychatog
+- [x] Sarcatog
+- [x] Shadowmage Infiltrator
+- [x] Thaumatog
+- [x] Vampiric Dragon
+
+### Artifact
+- [x] Catalyst Stone
+- [x] Charmed Pendant
+- [x] Darkwater Egg
+- [x] Junk Golem
+- [x] Limestone Golem
+- [x] Millikin
+- [x] Mirari
+- [x] Mossfire Egg
+- [x] Otarian Juggernaut
+- [x] Patchwork Gnomes
+- [x] Sandstone Deadfall
+- [x] Shadowblood Egg
+- [x] Skycloud Egg
+- [x] Steamclaw
+- [x] Sungrass Egg
+
+### Land
+- [x] Abandoned Outpost
+- [x] Barbarian Ring
+- [x] Bog Wreckage
+- [x] Cabal Pit
+- [x] Centaur Garden
+- [x] Cephalid Coliseum
+- [x] Crystal Quarry
+- [x] Darkwater Catacombs
+- [x] Deserted Temple
+- [x] Forest
+- [x] Island
+- [x] Mossfire Valley
+- [x] Mountain
+- [x] Nomad Stadium
+- [x] Petrified Field
+- [x] Plains
+- [x] Ravaged Highlands
+- [x] Seafloor Debris
+- [x] Shadowblood Ridge
+- [x] Skycloud Expanse
+- [x] Sungrass Prairie
+- [x] Swamp
+- [x] Tarnished Citadel
+- [x] Timberland Ruins

@@ -38,7 +38,7 @@ val Steamclaw = card("Steamclaw") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "310"
         artist = "Jim Nelson"
-        flavorText = "\"There's dead, and then there's dead dead.\"\n—Steamclaw driver"
+        flavorText = "\"There's dead, and then there's *dead* dead.\"\n—Steamclaw driver"
         imageUri = "https://cards.scryfall.io/normal/front/4/f/4f84a9bf-ce64-4301-8f2c-20f1b4acd3ef.jpg"
     }
 }

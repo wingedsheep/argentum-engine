@@ -1,12 +1,10 @@
 package com.wingedsheep.mtg.sets.definitions.ody.cards
 
 import com.wingedsheep.sdk.core.Color
-import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.sdk.scripting.TimingRule
 
 /**
@@ -20,10 +18,7 @@ val MossfireValley = card("Mossfire Valley") {
     oracleText = "{1}, {T}: Add {R}{G}."
 
     activatedAbility {
-        cost = AbilityCost.Composite(listOf(
-            Costs.Mana(ManaCost.parse("{1}")),
-            AbilityCost.Tap,
-        ))
+        cost = Costs.Composite(Costs.Mana("{1}"), Costs.Tap)
         effect = Effects.AddMana(Color.RED) then Effects.AddMana(Color.GREEN)
         manaAbility = true
         timing = TimingRule.ManaAbility
