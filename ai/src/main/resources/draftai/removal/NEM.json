@@ -1,0 +1,121 @@
+{
+  "Ancient Hydra": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Arc Mage": [
+    "removal",
+    "creature-removal"
+  ],
+  "Ascendant Evincar": [
+    "removal",
+    "creature-removal"
+  ],
+  "Avenger en-Dal": [
+    "removal",
+    "creature-removal"
+  ],
+  "Defiant Vanguard": [
+    "removal",
+    "creature-removal"
+  ],
+  "Dominate": [
+    "removal",
+    "creature-removal"
+  ],
+  "Flowstone Armor": [
+    "removal",
+    "creature-removal"
+  ],
+  "Flowstone Overseer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Flowstone Slide": [
+    "removal",
+    "creature-removal"
+  ],
+  "Flowstone Strike": [
+    "removal",
+    "creature-removal"
+  ],
+  "Laccolith Titan": [
+    "removal",
+    "creature-removal"
+  ],
+  "Laccolith Warrior": [
+    "removal",
+    "creature-removal"
+  ],
+  "Lawbringer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Lightbringer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Massacre": [
+    "removal",
+    "creature-removal"
+  ],
+  "Murderous Betrayal": [
+    "removal",
+    "creature-removal"
+  ],
+  "Parallax Dementia": [
+    "removal",
+    "creature-removal"
+  ],
+  "Parallax Wave": [
+    "removal",
+    "creature-removal"
+  ],
+  "Plague Witch": [
+    "removal",
+    "creature-removal"
+  ],
+  "Predator, Flagship": [
+    "removal",
+    "creature-removal"
+  ],
+  "Rath's Edge": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Rathi Assassin": [
+    "removal",
+    "creature-removal"
+  ],
+  "Rupture": [
+    "removal",
+    "creature-removal"
+  ],
+  "Seal of Doom": [
+    "removal",
+    "creature-removal"
+  ],
+  "Seal of Fire": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Seal of Removal": [
+    "removal",
+    "creature-removal"
+  ],
+  "Submerge": [
+    "removal",
+    "creature-removal"
+  ],
+  "Topple": [
+    "removal",
+    "creature-removal"
+  ],
+  "Vicious Hunger": [
+    "removal",
+    "creature-removal"
+  ]
+}

@@ -2817,6 +2817,11 @@ object CardIntentAnalyzer {
             val choices = handOrTheirLibraryCards(readingLeaves(loop.body), ownHandOnly = true)
             for ((each, all) in loop.collectCollections) choices[each]?.let { shared[all] = it }
         }
+        // A filter on the collected choices (e.g. lowest mana value) narrows the
+        // participants without changing whose hands the winning cards came from.
+        for (filter in leaves.filterIsInstance<FilterCollectionEffect>()) {
+            shared[filter.from]?.let { shared[filter.storeMatching] = it }
+        }
         return leaves.flatMapTo(HashSet()) { leaf ->
             val move = leaf as? MoveCollectionEffect ?: return@flatMapTo emptySet()
             val cards = if (move.underOwnersControl) shared else fromHand
@@ -4855,6 +4860,9 @@ object CardIntentAnalyzer {
             else if (grant is RemoveKeywordStatic && grant.filter.scope == Scope.Self &&
                 hitsAnotherPermanent(effect.target) && keywordTags(grant.keyword).isNotEmpty()
             ) setOf(IntentTag.COMBAT_ENHANCEMENT)
+            else if (ability is ReplaceLandManaColor && ability.produces == null &&
+                ability.filter.controllerPredicate == ControllerPredicate.ControlledByYou
+            ) setOf(IntentTag.RAMP)
             else if (ability is ReplaceLandManaColor) setOf(IntentTag.MANA_DENIAL, IntentTag.SYMMETRIC_RULE)
             else if (grant is GrantKeyword && grant.keyword in LOCKED_TAPPED_FLAGS &&
                 hitsAnotherPermanent(effect.target)
@@ -4918,6 +4926,7 @@ object CardIntentAnalyzer {
         // "Target creature must be blocked this turn if able" / "all creatures able to block it do
         // so" (Magitek Scythe, Lure effects): the attacker picks its fight, or drags every blocker
         // off the rest of the team. Read for our attacker; nobody lures their opponent's creature.
+        is BecomeBlockedEffect -> setOf(IntentTag.PROTECTION)
         is SwapBlockingAssignmentsEffect, is MustBeBlockedEffect -> setOf(IntentTag.COMBAT_ENHANCEMENT)
         // "Creatures your opponents control block this turn if able" (Brutal Hordechief): the lure
         // turned on a whole side — their creatures thrown into blocks they would not choose.

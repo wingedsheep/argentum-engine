@@ -41,6 +41,22 @@ class CardIntentAnalyzerTest : ScenarioTestBase() {
     )
 
     init {
+        test("a shared hand reveal can filter the winning creatures before they enter") {
+            intentOf("Stronghold Gambit").tags shouldContain IntentTag.FREE_SPELL
+        }
+
+        test("becoming blocked protects the defending player") {
+            intentOf("Fog Patch").tags shouldContain IntentTag.PROTECTION
+        }
+
+        test("combat trades and a fading bonus with delayed destruction work on either side") {
+            val armor = cardRegistry.requireCard("Belbe's Armor")
+            TargetPolarityAnalyzer.forAbility(armor, armor.script.activatedAbilities.single()) shouldBe
+                listOf(TargetPolarity.FLEXIBLE)
+            TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard("Parallax Dementia")) shouldBe
+                listOf(TargetPolarity.FLEXIBLE)
+        }
+
         test("a choice between tapping and untapping a player's permanents can target either player") {
             TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard("Turnabout")) shouldBe
                 listOf(TargetPolarity.FLEXIBLE)
