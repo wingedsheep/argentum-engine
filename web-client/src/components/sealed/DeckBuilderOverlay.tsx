@@ -620,7 +620,7 @@ function DeckBuilder({ state }: { state: DeckBuildingState }) {
           </span>
           {isCommanderShape && !isSubmitted && state.commander == null && (
             <div
-              title="Click the crown next to a legendary creature in your deck to designate it as your commander."
+              title="Click the crown next to a legendary creature, Vehicle or Spacecraft in your deck to designate it as your commander."
               style={{
                 padding: responsive.isMobile ? '4px 10px' : '6px 14px',
                 fontSize: responsive.isMobile ? 11 : 12,
@@ -667,7 +667,7 @@ function DeckBuilder({ state }: { state: DeckBuildingState }) {
                 isValidDeck
                   ? undefined
                   : isCommanderShape && state.commander == null
-                  ? 'Designate a commander first — click the crown ♛ on a legendary creature in your deck'
+                  ? 'Designate a commander first — click the crown ♛ on a legendary creature, Vehicle or Spacecraft in your deck'
                   : `Deck needs at least ${requiredSize} cards`
               }
               className={ls.primary}
@@ -2120,7 +2120,7 @@ function DeckListRow({
           aria-label={isCommander ? `Unset ${card.name} as commander` : `Set ${card.name} as commander`}
           title={
             !canBeCommander
-              ? 'Only a legendary creature (or a card that says so) can be a commander; a Background only beside a "Choose a Background" commander'
+              ? 'Only a legendary creature, Vehicle or Spacecraft with power and toughness (or a card that says so) can be a commander; a Background only beside a "Choose a Background" commander'
               : isCommander
               ? 'Commander — click to unset'
               : 'Set as commander'
