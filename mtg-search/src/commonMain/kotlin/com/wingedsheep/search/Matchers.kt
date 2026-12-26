@@ -478,7 +478,7 @@ object Matchers {
         "convention" to "set metadata not surfaced",
         "set_promo" to "set metadata not surfaced",
         "planeswalker_deck" to "set metadata not surfaced",
-        "commander" to "ambiguous (use t:legendary t:creature instead)",
+        "commander" to "ambiguous (use t:legendary with t:creature, t:vehicle or t:spacecraft instead)",
         "brawler" to "format-eligibility metadata not surfaced",
         "companion" to "format-eligibility metadata not surfaced",
         "duelcommander" to "format-eligibility metadata not surfaced",
