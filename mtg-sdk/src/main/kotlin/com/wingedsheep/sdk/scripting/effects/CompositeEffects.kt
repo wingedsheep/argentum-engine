@@ -1374,6 +1374,11 @@ data class FlipCoinsUntilLossEffect(
     /** Limit evaluated before the first flip. Zero publishes no wins without flipping. */
     val maxFlips: DynamicAmount? = null
 ) : Effect {
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val limit = maxFlips?.applyTextReplacement(replacer)
+        return if (limit !== maxFlips) copy(maxFlips = limit) else this
+    }
+
     override val description: String = buildString {
         append("Flip a coin ")
         if (maxFlips != null) append("${maxFlips.description} times or ")
