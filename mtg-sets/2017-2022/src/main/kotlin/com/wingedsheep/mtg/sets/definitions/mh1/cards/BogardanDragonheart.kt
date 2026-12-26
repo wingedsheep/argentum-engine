@@ -17,7 +17,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * Sacrifice another creature: Until end of turn, this creature becomes a Dragon with base power
  * and toughness 4/4, flying, and haste.
  *
- * The Startling Development shape on itself: [Effects.BecomeCreature] *replaces* the creature
+ * A self-animate: [Effects.BecomeCreature] *replaces* the creature
  * subtypes with Dragon (it stops being a Human Shaman), sets base P/T 4/4 in layer 7b — so pumps
  * and +1/+1 counters still apply on top — and grants flying and haste, all until end of turn. It
  * keeps its own abilities (third ruling). "Another" is [Costs.SacrificeAnother], so it can't feed

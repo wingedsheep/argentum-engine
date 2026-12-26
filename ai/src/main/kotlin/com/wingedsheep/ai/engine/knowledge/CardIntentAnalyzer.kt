@@ -593,8 +593,14 @@ object CardIntentAnalyzer {
         }
         // A replacing base P/T until end of turn is a body for this turn's fight, like a copy —
         // unless it is the setup for removal (a fight beside it), whose timing the removal owns.
-        val setToughness = if (IntentTag.REMOVAL in tags) null else leaves.mapNotNull(::expiringBaseToughnessOf).maxOrNull()
-        if (IntentTag.REMOVAL !in tags && leaves.any(::isExpiringBaseStats)) expiringPump = true
+        // Set beside "loses all abilities" on the same creature (Gift of Tusks' vanilla 3/3) it is a
+        // creature shut off, as Turn to Frog's 1/1 is: worth casting outside a fight to silence an
+        // ability or finish a damaged creature, which [ExpiringGrantWindow] judges by its target.
+        val shutOff = if (IntentTag.NEUTRALIZE !in tags) emptySet() else leaves.filterIsInstance<RemoveAllAbilitiesEffect>()
+            .filter { it.duration == Duration.EndOfTurn }.mapTo(HashSet()) { it.target }
+        val bodies = leaves.filterNot { it is SetBaseStatsEffect && it.target in shutOff }
+        val setToughness = if (IntentTag.REMOVAL in tags) null else bodies.mapNotNull(::expiringBaseToughnessOf).maxOrNull()
+        if (IntentTag.REMOVAL !in tags && bodies.any(::isExpiringBaseStats)) expiringPump = true
         // "Switch target creature's power and toughness until end of turn" (Twisted Image, Strange
         // Inversion): the same body reshaped for this turn — a 0/4 wall swinging for four, a blocker
         // shrunk mid-fight, an X/0 killed — spent in a fight or a response, or wasted at cleanup.

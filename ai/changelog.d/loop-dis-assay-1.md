@@ -1,1 +1,1 @@
-- #PRNUM Judges "target creature becomes a Frog with base power and toughness 3/3" effects (Omnibian, Serpentine Ambush, Startling Development) as a base-stats change that can shrink a big creature or grow a small one, and holds them until a fight or kill can use them
+- #PRNUM Judges "target creature becomes a Frog with base power and toughness 3/3" effects as a base-stats change that can shrink a big creature or grow a small one: Omnibian waits for a fight or a kill, and Serpentine Ambush and Startling Development are cast as combat tricks
