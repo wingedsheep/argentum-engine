@@ -523,6 +523,54 @@ class CopyDetailsTest : RulesTest({
             resolve()
             listOf(a, b).map { it.damage } shouldBe listOf(3, 1)
         }
+        rule("707.10", "with as many targets as were chosen \"for each opponent\", or its own when there are too few", players = 3) {
+            fun copyAbility() {
+                you.casts(instant { effect = Effects.CopyTargetSpellOrAbility(target(TargetFilter.ActivatedOrTriggeredAbilityOnStack)) }, obj(state.stack.first()))
+                resolveTop()
+            }
+            for (distribution in OwnerDistribution.entries) {
+                val zapper = you.controls(artifact { activatedAbility {
+                    cost = Costs.Free
+                    target = TargetObject(filter = TargetFilter(creatures.opponentControls()), ownerDistribution = distribution, distributeByController = true)
+                    effect = Effects.GainLife(1) then Effects.ForEachTarget(Effects.DealDamage(1, EffectTarget.ContextTarget(0)))
+                } })
+                fun asked() = pending<ChooseTargetsDecision>().targetRequirements.single().let { it.minTargets to it.maxTargets }
+                val life = you.life
+                val a = opponent.controls(creature(0, 9))
+
+                // Another opponent has become eligible since: still one target.
+                you.activates(zapper, a)
+                val b = seats[2].controls(creature(0, 9))
+                copyAbility()
+                asked() shouldBe (1 to 1)
+                illegal { chooseTargets() }
+                illegal { chooseTargets(a, b) }
+                chooseTargets(b)
+                resolve()
+                listOf(a, b).map { it.damage } shouldBe listOf(1, 1)
+                you.life shouldBe life + 2
+
+                // One of the two opponents has nothing left: both targets are kept, one of them illegal.
+                you.activates(zapper, a, b)
+                you.casts(targeting(TargetFilter.Creature) { Effects.Exile(it) }, b)
+                resolveTop()
+                copyAbility()
+                decision shouldBe null
+                resolve()
+                a.damage shouldBe 3
+                you.life shouldBe life + 4
+
+                // The only target is gone: the copy keeps it, and doesn't resolve (CR 608.2b).
+                you.activates(zapper, a)
+                you.casts(targeting(TargetFilter.Creature) { Effects.Exile(it) }, a)
+                resolveTop()
+                copyAbility()
+                decision shouldBe null
+                state.stack.size shouldBe 2
+                resolve()
+                you.life shouldBe life + 4
+            }
+        }
         rule("707.10c", "with new targets within the total its X allows, or its own when there are none") {
             val source = you.controls(artifact { activatedAbility {
                 cost = Costs.Mana("{X}")

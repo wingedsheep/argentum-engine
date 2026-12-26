@@ -309,6 +309,9 @@ class CopyTargetSpellOrAbilityExecutor(
                     legalTargetsByPrefix = prefixTables?.get(index)?.takeIf { index > 0 },
                 ).withSetRestrictions(state, requirement, choices, targetFinder.predicateEvaluator.amounts) {
                     targetContext(ability, controllerId)
+                }.let {
+                    // "For each opponent" counts who has a candidate now; the copy keeps the original's count.
+                    it.copy(minTargets = requirement.count, maxTargets = minOf(it.maxTargets, requirement.count))
                 }
             }
             return SpellCopyTargets.Prompt(infos, legal)
