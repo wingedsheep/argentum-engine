@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="840" viewBox="0 0 600 840">
+  <title>Sand — colorless 1/1 creature token</title>
+  <defs>
+    <linearGradient id="frame" x2=".8" y2="1">
+      <stop stop-color="#ebd6a5"/><stop offset=".45" stop-color="#755039"/><stop offset="1" stop-color="#ffe4a8"/>
+    </linearGradient>
+    <linearGradient id="sky" x2=".2" y2="1">
+      <stop stop-color="#352f45"/><stop offset=".52" stop-color="#db7150"/><stop offset=".75" stop-color="#ffe199"/><stop offset="1" stop-color="#a44d35"/>
+    </linearGradient>
+    <linearGradient id="dune" x2=".16" y2="1">
+      <stop stop-color="#ffe494"/><stop offset=".42" stop-color="#eaa457"/><stop offset="1" stop-color="#a53e2b"/>
+    </linearGradient>
+    <pattern id="grit" width="37" height="41" patternUnits="userSpaceOnUse">
+      <path d="M5 6h2v2H5zm19 13h3v3h-3zM2 32h1v1H2zm14-3h2v2h-2z" fill="#ffefba"/>
+    </pattern>
+    <clipPath id="window"><path d="M36 119H564V680H36Z"/></clipPath>
+  </defs>
+  <rect width="600" height="840" rx="33" fill="#17151d"/>
+  <rect x="21" y="21" width="558" height="798" rx="19" fill="#33232a" stroke="url(#frame)" stroke-width="6"/>
+  <g clip-path="url(#window)">
+    <path d="M36 119H564V680H36Z" fill="url(#sky)"/>
+    <circle cx="390" cy="324" r="151" fill="#ffd478"/>
+    <circle cx="390" cy="324" r="166" fill="none" stroke="#ffe0a2" stroke-width="2"/>
+    <path fill="#753c39" d="M15 520V341L78 305V245L100 193L122 245V316L145 331V269L156 234L169 274V406L440 431V357L468 335V253L487 204L504 253V369L529 349V284L541 252L553 282V333L600 314V600Z"/>
+    <path fill="#4a2d32" d="M24 409Q85 300 139 399T290 430T500 420L577 383V435Q477 425 457 522H439Q430 444 321 451Q197 451 193 544H165Q165 416 40 448Z"/>
+    <path fill="url(#dune)" d="M-25 486Q143 478 254 522Q401 571 612 458V700H-25Z"/>
+    <path fill="#87402d" d="M25 540Q265 600 384 547Q502 501 604 538V691H20Z"/>
+    <path fill="#542d2c" d="M402 603Q150 522 232 407L194 422L141 509L139 460L92 500L151 376L238 337L216 278L255 220L334 191L389 269L370 328L460 393L525 486L479 457L475 493L419 428L365 410Q315 493 456 546L556 633Z"/>
+    <g fill="url(#dune)" stroke="#ffdb85" stroke-width="2" stroke-linejoin="round">
+      <path d="M211 277L266 208L331 189L389 262L353 305L322 263L259 282L241 322Z"/>
+      <path d="M266 316L307 338L347 311L335 364L303 383L275 354Z"/>
+      <path d="M105 476L142 373L229 333L279 388L182 397L148 442L151 408Z"/>
+      <path d="M358 373L375 333L458 379L514 463L446 410Z"/>
+      <path d="M151 405Q233 438 391 390Q357 421 249 464L230 442Z"/>
+      <path d="M111 540Q309 483 348 430Q326 474 355 483Q244 532 111 540Z"/>
+      <path d="M95 626Q327 561 379 498L423 537Q371 582 95 626Z"/>
+    </g>
+    <path fill="#fff9cd" d="M250 291L286 298L275 308L255 303ZM313 294L349 275L341 294L321 304Z"/>
+    <path fill="url(#grit)" d="M60 501L195 351L199 243L347 151L507 378L435 502L543 646H69Z"/>
+    <path fill="url(#dune)" d="M0 595Q78 566 257 617Q365 642 595 550V690H0Z"/>
+    <path fill="#5a302a" d="M0 639Q181 601 329 632T590 580V700H0Z"/>
+    <path fill="none" stroke="#fff1b1" stroke-width="4" d="M66 461Q67 510 289 450T518 354M30 596Q204 545 337 591T600 572"/>
+  </g>
+  <g fill="#fbe8bf" font-family="Georgia, serif">
+    <text x="54" y="91" font-size="54" font-weight="bold">Sand</text>
+    <text x="54" y="734" font-size="32">Token Creature — Sand</text>
+    <text x="54" y="784" font-family="sans-serif" font-size="17" letter-spacing="5">COLORLESS</text>
+    <text x="534" y="792" text-anchor="end" font-size="47" font-weight="bold">1/1</text>
+  </g>
+  <path d="M36 118H564M36 681H564" stroke="url(#frame)" stroke-width="5"/>
+</svg>

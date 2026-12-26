@@ -3094,6 +3094,28 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         }
     }
 
+    test("Guildpact opens its three equal sheets and supplies Ravnica basics separately") {
+        // mtg.wtf gpt-draft has 55 names per sheet. Foils replace the same rarity.
+        val gpt = boosterGenerator.availableSets["GPT"].shouldNotBeNull()
+        gpt.fullyImplemented shouldBe true
+        gpt.boosterStrategy shouldBe StandardBooster()
+        val eligible = gpt.cards.filter { it.metadata.inBooster && !it.typeLine.isBasicLand }
+        eligible.map { it.metadata.collectorNumber }.toSet() shouldBe (1..165).map { it.toString() }.toSet()
+        eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 55, Rarity.UNCOMMON to 55, Rarity.RARE to 55,
+        )
+        repeat(100) {
+            val pack = boosterGenerator.generateBooster("GPT")
+            pack.map { it.name }.toSet().size shouldBe 15
+            pack.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+                Rarity.COMMON to 11, Rarity.UNCOMMON to 3, Rarity.RARE to 1,
+            )
+        }
+        val basics = boosterGenerator.getBasicLands("GPT")
+        basics.keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+        basics.values.all { it.setCode == "RAV" } shouldBe true
+    }
+
     test("complete sets open their paper pack size, never repeating a name") {
         // Paper pack minus what the engine doesn't model (basic-land slots outside a land-slot set,
         // foil/List/Special Guest/bonus-sheet cards).

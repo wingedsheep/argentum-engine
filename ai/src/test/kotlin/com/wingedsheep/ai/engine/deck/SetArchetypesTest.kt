@@ -1347,6 +1347,17 @@ class SetArchetypesTest : StringSpec({
         )
     }
 
+    "Guildpact pairs its three guilds with their mechanics" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("GPT"))
+
+        synergies.setName shouldBe "Guildpact"
+        synergies.archetypes.associate { it.name to it.colors.toSet() } shouldBe mapOf(
+            "Orzhov Haunt" to setOf(Color.WHITE, Color.BLACK),
+            "Izzet Replicate" to setOf(Color.BLUE, Color.RED),
+            "Gruul Bloodthirst" to setOf(Color.RED, Color.GREEN),
+        )
+    }
+
     "Future Sight has no gold signposts, so it models six colour pairs from its mechanics" {
         val synergies = SetArchetypes.getForSet("FUT")!!
 
