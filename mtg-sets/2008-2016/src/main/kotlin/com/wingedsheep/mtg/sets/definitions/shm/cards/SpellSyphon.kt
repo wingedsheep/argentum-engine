@@ -17,7 +17,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  *
  * "You" is Spell Syphon's controller, so the tax counts *your* blue permanents (Spell Syphon itself
  * is on the stack, not a permanent, so it never counts). The amount is read when the counter
- * resolves; with no blue permanents the tax is {0} and the spell resolves untouched.
+ * resolves; with no blue permanents the tax is {0}, which is still offered.
  */
 val SpellSyphon = card("Spell Syphon") {
     manaCost = "{1}{U}"

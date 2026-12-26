@@ -180,7 +180,8 @@ sealed interface CounterCondition {
     ) : CounterCondition
 
     /**
-     * Counter unless controller pays a dynamic generic mana cost.
+     * Counter unless controller pays a dynamic generic mana cost. An amount of 0 or less is a {0}
+     * cost: its payer is still asked, and may decline and have the spell countered (CR 118.5).
      *
      * @property onPaid See [UnlessPaysMana.onPaid].
      */
@@ -1179,19 +1180,20 @@ enum class PossibleTargetCopies {
  *  - Agrus Kos, Eternal Soldier — "copy that ability for each other creature you control that ability
  *    could target"
  *
- * This is the 707.10d shape, not the 707.10c one: **no retarget decision is involved** (only
- * `ONE_CHOSEN`'s pick of which candidate, made from the board's legal set). Contrast
+ * This is the 707.10d shape, not the 707.10c one: **no retarget decision is involved**. The copier
+ * only chooses the order several copies go on the stack in, or `ONE_CHOSEN`'s candidate. Contrast
  * [CopyTargetSpellEffect] with a `copies` count, which makes N copies and pauses so the controller
  * *may choose* new targets for each — here both the number of copies and each copy's target fall out
- * of the board, so the copies go straight onto the stack.
+ * of the board.
  *
  * [target] may be an instant/sorcery spell or an activated/triggered ability on the stack; the engine
  * dispatches on what it finds there. The candidate set is every object matching [candidates] that is a
  * legal target for **every** instance of the word "target" on the copied object (707.10d: "if that
  * player or object isn't a legal target for each instance of the word *target*, a copy isn't created
  * for that player or object"), minus the objects it already targets — the "each **other** …" in the
- * card text. Each copy is put onto the stack with its object filling all of the original's target
- * slots, and a modal original keeps its chosen modes (700.2g).
+ * card text. Each copy has as many targets as the original, all of them its object, and a modal
+ * original keeps its chosen modes (700.2g). An "up to one target" the original left out stays left
+ * out, and isn't an instance a candidate has to be legal for (707.10).
  *
  * [copier] is the player who copies — who controls every copy, and who [candidates] and the legality
  * of each candidate are read relative to. "You copy" (Zada, Agrus Kos — whose rulings give Agrus's

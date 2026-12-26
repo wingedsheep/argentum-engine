@@ -16,7 +16,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  *
  * The energy amount is chosen on resolution (2024-06-07 ruling), so it is a `PayCounters` step
  * whose paid amount feeds the dynamic "unless pays" tax. Paying zero makes the tax {0}, which the
- * counter executor treats as paid — the spell resolves.
+ * spell's controller is still asked to pay.
  */
 val AetherSpike = card("Aether Spike") {
     manaCost = "{1}{U}"

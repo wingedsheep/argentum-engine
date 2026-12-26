@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.OrderObjectsDecision
+import com.wingedsheep.engine.core.OrderedResponse
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
@@ -30,6 +32,11 @@ class MirrorwingDragonScenarioTest : ScenarioTestBase() {
 
             val dragon = game.findPermanent("Mirrorwing Dragon")!!
             game.castSpell(1, "Giant Growth", dragon).error shouldBe null
+            game.resolveStack()
+            // The caster orders the two copies (CR 707.10d).
+            val order = game.getPendingDecision() as OrderObjectsDecision
+            order.playerId shouldBe game.player1Id
+            game.submitDecision(OrderedResponse(order.id, order.objects)).error shouldBe null
             game.resolveStack()
 
             // The original pumps the Dragon; one copy each pumps the two other creatures.
@@ -169,6 +176,10 @@ class MirrorwingDragonScenarioTest : ScenarioTestBase() {
             // the original plus exactly two copies.
             game.passPriority()
             game.passPriority()
+            // The caster orders the two copies (CR 707.10d).
+            val order = game.getPendingDecision() as OrderObjectsDecision
+            order.playerId shouldBe game.player1Id
+            game.submitDecision(OrderedResponse(order.id, order.objects)).error shouldBe null
             val growthsOnStack = game.state.stack.count { entityId ->
                 game.state.getEntity(entityId)?.get<CardComponent>()?.name == "Giant Growth"
             }

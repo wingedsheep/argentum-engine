@@ -1,7 +1,9 @@
 package com.wingedsheep.ai.engine
 
+import com.wingedsheep.ai.puzzles.advanceToPriority
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.legalactions.LegalAction
+import com.wingedsheep.engine.legalactions.LegalActionEnumerator
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.support.GameTestDriver
@@ -83,6 +85,20 @@ class XCostSpellAiTest : ScenarioTestBase() {
          * instant, and holding it for the opponent's turn is the right play. That would make this a
          * test of the evaluator wearing a wiring test's name.
          */
+        test("an X paid with mana in another face's or the kicker's cost is swept from the top") {
+            for ((name, offer) in mapOf("Scavenger Regent" to "Exude Toxin", "Verdeloth the Ancient" to "Kick")) {
+                val game = scenario().withPlayers()
+                    .withLandsOnBattlefield(1, "Swamp", 7)
+                    .withLandsOnBattlefield(1, "Forest", 7)
+                    .withCardInHand(1, name)
+                    .build().advanceToPriority(1, Step.PRECOMBAT_MAIN)
+                val action = LegalActionEnumerator.create(cardRegistry).enumerate(game.state, game.player1Id).single { it.hasXCost && offer in it.description }
+                val max = action.maxAffordableX.shouldNotBeNull()
+                XCostSelection.expandToX(game.state, action).map { (it.action as CastSpell).xValue } shouldBe
+                    (max downTo max - 4).toList()
+            }
+        }
+
         context("X gates which targets are legal") {
 
             fun repealAgainst(target: String): Pair<GameState, LegalAction> {

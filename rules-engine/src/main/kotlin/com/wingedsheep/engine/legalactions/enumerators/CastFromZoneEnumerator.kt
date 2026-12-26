@@ -197,7 +197,8 @@ class CastFromZoneEnumerator(
             val cardDef = context.cardRegistry.getCard(card.cardDefinitionId)
             val owed = costs.owedAdditionalCosts(state, action, cardDef)
             val counterMaxX = SpellCosts.additionalCostMaxX(
-                state, playerId, owed, context.predicateEvaluator, castCardId = action.cardId, manaHasX = offer.hasXCost,
+                SpellCostEnumeration(context, action.cardId), owed, manaHasX = offer.hasXCost,
+                beside = cardDef?.takeIf { !offer.hasXCost }?.let { CastCharacteristics.costsBesidePrintedX(it, action) },
             )
             val hasXCost = offer.hasXCost || counterMaxX != null
             val payableX = listOfNotNull(offer.maxAffordableX.takeIf { offer.hasXCost }, counterMaxX).minOrNull()
