@@ -113,7 +113,7 @@ class DuringOpponentsStepsStaticsTest : FunSpec({
         d.putPermanentOnBattlefield(opp, skipDraw.name)
         d.passPriorityUntil(Step.UPKEEP, opp)
         val myHand = d.getHandSize(me); val oppHand = d.getHandSize(opp)
-        d.passPriorityUntil(Step.DRAW, opp)
+        d.passPriorityUntil(Step.PRECOMBAT_MAIN, opp)
         d.getHandSize(opp) shouldBe oppHand
         d.getHandSize(me) shouldBe myHand
     }

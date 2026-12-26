@@ -919,6 +919,11 @@ class TurnManager(
                 .updateEntity(activePlayer) { it.with(SkippingCombatPhaseComponent) }
         }
 
+        // A skipped draw step (Fatigue's one-shot, Necropotence's standing skip) is proceeded past
+        // here too. A this-turn skip takes the step by itself, so a pending one keeps waiting.
+        val drawStepSkipped = nextStep == Step.DRAW && !skipsTurnPart(state, Step.DRAW, activePlayer) &&
+            drawPhaseManager.skipDrawStep(state, activePlayer)?.also { state = it } != null
+
         // CR 500.11 / 614.10 — to skip a step or phase is to proceed past it as though it didn't
         // exist. That has to happen *here*, before the StepChangedEvent below is built: that event
         // is what `PassPriorityHandler` feeds to `detectPhaseStepTriggers`, so emitting it for a
@@ -926,7 +931,7 @@ class TurnManager(
         // happened, and the withPriority calls in the `when` would open a priority window in it.
         // The marker is turn-scoped (Fatespinner skips *each* instance this turn), so it is not
         // consumed here — end-of-turn cleanup drops it.
-        if (skipsTurnPart(state, nextStep, activePlayer)) {
+        if (drawStepSkipped || skipsTurnPart(state, nextStep, activePlayer)) {
             var skipped = state.copy(
                 step = nextStep,
                 phase = nextStep.phase,
