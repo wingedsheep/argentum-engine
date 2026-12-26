@@ -86,6 +86,19 @@ class RetiredSdkTypeLiftTest : FunSpec({
         lifted(replacement, old("RedirectTokenCreationController")) shouldBe expected
     }
 
+    test("one more Treasure becomes an additional Treasure token") {
+        val treasure = com.wingedsheep.sdk.scripting.EventPattern.TokenCreationEvent(
+            tokenFilter = GameObjectFilter.Artifact.withSubtype("Treasure")
+        )
+        lifted(
+            com.wingedsheep.sdk.scripting.ReplacementEffect.serializer(),
+            old(
+                "ModifyTokenCount", "modifier" to JsonPrimitive(1),
+                "appliesTo" to json.encodeToJsonElement(com.wingedsheep.sdk.scripting.EventPattern.serializer(), treasure),
+            )
+        ) shouldBe com.wingedsheep.sdk.scripting.CreateAdditionalToken("Treasure", inheritTapped = true, appliesTo = treasure)
+    }
+
     test("the name-not-shared predicates become a negated SharesNameWithYourCard") {
         lifted(CardPredicate.serializer(), old("NameNotSharedWithControlledToken")) shouldBe
             CardPredicate.Not(CardPredicate.SharesNameWithYourCard(GameObjectFilter.Token, excludeSelf = false))

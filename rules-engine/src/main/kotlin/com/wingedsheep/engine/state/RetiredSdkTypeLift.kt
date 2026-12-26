@@ -195,6 +195,19 @@ internal object RetiredSdkTypeLift {
                 )
             )
         },
+        // ReplacementEffect — "plus an additional Treasure token" (Jolene, the Plunder Queen, its only
+        // card), now the replacement every other additional token uses.
+        "ModifyTokenCount" to { old ->
+            JsonObject(
+                buildMap {
+                    put("type", JsonPrimitive("CreateAdditionalToken"))
+                    put("additionalTokenType", JsonPrimitive("Treasure"))
+                    put("additionalTokenCount", old.getValue("modifier"))
+                    put("inheritTapped", JsonPrimitive(true))
+                    old["appliesTo"]?.let { put("appliesTo", it) }
+                }
+            )
+        },
         // StaticAbility — the toughness-only base setter, now the null-power half of the fixed one
         "SetBaseToughnessForCreatureGroup" to { old ->
             JsonObject(old + ("type" to JsonPrimitive("SetBasePowerToughnessStatic")) + ("power" to JsonNull))
