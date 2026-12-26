@@ -182,7 +182,7 @@ object ZoneMovementUtils {
      * count is that choice) while entries that placed the counters before pausing aren't doubled.
      *
      * [replacementSourceState] is the board before the entry, when others enter at the same time: only
-     * what was there changes how many counters it enters with (CR 614.4, 614.12).
+     * what was there changes how many counters it enters with, or forbids them (CR 614.4, 614.12).
      *
      * @return Pair of (updated state, list of events to emit) — empty events if not a Saga
      */
@@ -213,7 +213,7 @@ object ZoneMovementUtils {
         // CR 122.6a — the entering Saga's controller puts its entry counters on it.
         val placerId = state.projectedState.getController(entityId)
         val placed = ReplacementEffectUtils.applyCounterPlacementModifiers(
-            state, entityId, CounterType.LORE, loreCount,
+            EntersWithReplacements.prospectiveEntryView(state, entityId, replacementSourceState), entityId, CounterType.LORE, loreCount,
             placerId = placerId, predicateEvaluator = predicateEvaluator,
             replacementSourceState = replacementSourceState, byEffect = true
         )

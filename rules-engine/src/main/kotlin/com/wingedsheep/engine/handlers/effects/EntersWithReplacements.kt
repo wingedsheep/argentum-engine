@@ -78,6 +78,8 @@ object EntersWithReplacements {
      * to fire. The chosen branch is therefore assembled here from the same primitives the printed
      * path uses ([ReplacementEffectUtils.applyCounterPlacementModifiers] for the counter,
      * `addFloatingEffect(GrantKeyword(HASTE))` for haste), so the two paths stay behaviorally aligned.
+     *
+     * [replacementSourceState]: see [ZoneMovementUtils.applySagaEntryIfNeeded].
      */
     fun applyGrantedRiotBranch(
         state: GameState,
@@ -94,7 +96,7 @@ object EntersWithReplacements {
             com.wingedsheep.sdk.dsl.RIOT_MODE_COUNTER, com.wingedsheep.sdk.dsl.UNLEASH_MODE_COUNTER -> {
                 val counterType = com.wingedsheep.sdk.core.CounterType.PLUS_ONE_PLUS_ONE
                 val count = ReplacementEffectUtils.applyCounterPlacementModifiers(
-                    state, entityId, counterType, 1, placerId = controllerId,
+                    prospectiveEntryView(state, entityId, replacementSourceState), entityId, counterType, 1, placerId = controllerId,
                     predicateEvaluator = predicateEvaluator, replacementSourceState = replacementSourceState, byEffect = true
                 )
                 // "If a creature entering the battlefield has riot but can't have a +1/+1 counter put

@@ -309,6 +309,21 @@ class PlayerReplacementTest : RulesTest({
                 listOf(doubler, rioter).none { it.onBattlefield } shouldBe true
             }
         }
+        rule("614.12", "one that forbids counters keeps neither lore counters nor riot's from the rest") {
+            you.controls(static(GrantKeyword(Keyword.RIOT, Group(creatures.youControl()))))
+            opponent.controls(static(CantReceiveCounters(Group(Filter.Permanent.youControl()))))
+            opponent.controls(saga())
+            opponent.controls(saga { replacementEffect(EntersWithChoice(ChoiceType.COLOR)) })
+            opponent.controls(bear)
+            you.does(copyTheirs)
+            chooseColor(Color.RED)
+            chooseOption("counter")
+            resolve()
+            you.tokens.map { it.counters(CounterType.LORE) to it.counters() } shouldBe listOf(0 to 0, 1 to 0, 1 to 0, 0 to 1)
+            (you.tokens.last() has Keyword.HASTE) shouldBe false
+            you.does(opponent.controls(saga())) { Effects.CreateTokenCopyOfTarget(it) }
+            you.tokens.last().counters(CounterType.LORE) shouldBe 0
+        }
 
         /** The next time creatures enter this turn, they enter as copies of [model]. */
         fun Game.nextEnterAs(model: Obj) = you.does(model) {
