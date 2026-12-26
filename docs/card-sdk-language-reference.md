@@ -851,9 +851,8 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
   names: "exile … artifacts you control named Eye of Vecna and Hand of Vecna" (The Book of Vile Darkness)
   is `count = 2` over `named("Eye of Vecna") or named("Hand of Vecna")` with different names — exactly one
   of each. Payable only with N distinctly named candidates; a selection that repeats a name is rejected. The counted sibling of the variable-count `Costs.ExilePermanents` below — reach for
-  this whenever the card names a specific number and nothing downstream reads an X. Pass a
-  controller-scoped filter (`.youControl()`): the battlefield zone map is keyed by **owner**, so the
-  filter is what enforces "you control". `excludeSelf = true` is "exile **another** …" (Curie,
+  this whenever the card names a specific number and nothing downstream reads an X. Only
+  permanents you control can pay it, whoever owns them. `excludeSelf = true` is "exile **another** …" (Curie,
   Emergent Intelligence). The exile is a full zone transition (counters and Auras fall off, a copy
   reverts — the same `ZoneTransitionService` move every other battlefield exile makes, on both the
   activated-ability and the spell additional-cost paths). Its selection is recorded, so a resolving

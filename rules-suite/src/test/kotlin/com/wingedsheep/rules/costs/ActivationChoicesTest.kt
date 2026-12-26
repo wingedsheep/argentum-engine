@@ -215,6 +215,10 @@ class ActivationChoicesTest : RulesTest({
             you.activates(stone)
             pending<ChooseOptionDecision>().options.size shouldBe 2
             you.floatingMana shouldBe 3
+            legal {
+                answer(CancelDecisionResponse(pending<ChooseOptionDecision>().id))
+                listOf(decision, stackSize, you.floatingMana) shouldBe listOf(null, 0, 3)
+            }
             chooseOption("X = 3")
             you.floatingMana shouldBe 0
             resolve()

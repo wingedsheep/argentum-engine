@@ -25,17 +25,20 @@ val ThievesAuction = card("Thieves' Auction") {
         effect = Effects.Pipeline {
             val auction = gather(GameObjectFilter.Permanent.nontoken())
             exile(auction)
-            repeatProcess {
-                val returned = forEachPlayerAccumulating(Player.EachStartingWithYou) {
-                    val available = filter(auction, GameObjectFilter.Any.currentlyIn(Zone.EXILE))
+            // An instant or sorcery exiled from under a manifest can't be put onto the battlefield.
+            val inExile = GameObjectFilter.Permanent.currentlyIn(Zone.EXILE)
+            repeatAccumulating { done ->
+                val left = exclude(auction, done)
+                val settled = forEachPlayerAccumulating(Player.EachStartingWithYou) { soFar ->
+                    val available = filter(exclude(left, soFar), inExile)
                     val choice = chooseExactly(1, from = available, prompt = "Choose a permanent to put onto the battlefield tapped")
                     move(choice, CardDestination.ToZone(Zone.BATTLEFIELD, placement = ZonePlacement.Tapped))
-                    filter(choice, GameObjectFilter.Any.onBattlefield())
+                    // A chosen card is finished even if something kept it off the battlefield.
+                    // Only an Aura that found nothing to enchant may be chosen again.
+                    filter(choice, GameObjectFilter.Any.onBattlefield() or GameObjectFilter.Any.notSubtype(Subtype.AURA))
                 }
-                // An unattachable Aura may be chosen again. Even a round with no
-                // successful entries cannot end the auction while non-Auras remain.
-                val inExile = GameObjectFilter.Any.currentlyIn(Zone.EXILE)
-                val auras = filter(auction, inExile.withSubtype(Subtype.AURA))
+                val remaining = filter(exclude(left, settled), inExile)
+                val auras = filter(remaining, GameObjectFilter.Any.withSubtype(Subtype.AURA))
                 val attachable = forEachPlayerAccumulating(Player.Each) {
                     forEachInCollectionAccumulating(auras) {
                         storeEntity(onlyIf = Conditions.AnyPlayerControls(
@@ -43,10 +46,10 @@ val ThievesAuction = card("Thieves' Auction") {
                         ))
                     }
                 }
-                RepeatCondition.WhileCondition(Conditions.Any(
-                    Conditions.CollectionContainsMatch(returned),
+                settled to RepeatCondition.WhileCondition(Conditions.Any(
+                    Conditions.CollectionContainsMatch(settled),
                     whenMatches(attachable),
-                    whenMatches(auction, inExile.notSubtype(Subtype.AURA))
+                    whenMatches(remaining, GameObjectFilter.Any.notSubtype(Subtype.AURA))
                 ))
             }
         }

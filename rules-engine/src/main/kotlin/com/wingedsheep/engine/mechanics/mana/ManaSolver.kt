@@ -3492,7 +3492,7 @@ class ManaSolver private constructor(
         // fixing: each of its N mana lets one colored pip be paid by any mana. Try relaxing each
         // distinct colored pip in turn; recursive calls see one more fixer committed.
         val coloredPips = remainingCost.symbols.filterIsInstance<ManaSymbol.Colored>().map { it.color }.distinct()
-        if (coloredPips.isNotEmpty() && colorFixersCommitted < offBattlefieldColorFixers(state, playerId)) {
+        if (coloredPips.isNotEmpty() && colorFixersCommitted < offBattlefieldColorFixers(state, playerId, spellContext)) {
             for (color in coloredPips) {
                 val index = cost.symbols.indexOfFirst { it == ManaSymbol.Colored(color) }
                 if (index < 0) continue
@@ -3513,11 +3513,11 @@ class ManaSolver private constructor(
         //     ability directly. But the spell is still *affordable* — we just need to know it.
         //  3. Cost shapes findAvailableManaSources doesn't model at all (Ashnod's Altar's
         //     "Sacrifice a creature: Add {C}{C}" — no {T} anywhere in the cost).
-        val sacrificeManaBySource = sacrificeSelfManaBySource(state, playerId)
+        val sacrificeManaBySource = sacrificeSelfManaBySource(state, playerId, spellContext)
         val bonus = calculateTapPermanentsBonusMana(state, playerId)
             .plus(sacrificeManaBySource.values.fold(TapPermanentsBonusMana()) { acc, p -> acc + p })
             .plus(calculateCompositeTapPermanentsBonusMana(state, playerId))
-            .plus(calculateExplicitActivationBonusMana(state, playerId))
+            .plus(calculateExplicitActivationBonusMana(state, playerId, spellContext))
             .plus(playerActionMana(state, playerId, phyrexianLifePipsCommitted * 2))
         if (bonus.totalMana == 0) return false
 
@@ -3630,7 +3630,7 @@ class ManaSolver private constructor(
         // Sacrifice-self sources (treasures) and composite tap+TapPermanents sources
         // (Springleaf Drum) are counted below via their dedicated bonus helpers, so skip
         // them here to avoid double-counting.
-        val sacrificeManaBySource = sacrificeSelfManaBySource(state, playerId)
+        val sacrificeManaBySource = sacrificeSelfManaBySource(state, playerId, spellContext)
         val sourcesForCount = if (spellContext != null && BorrowedManaAbilities.hasAny(state, playerId)) {
             // Borrowed sources (Piracy) exist only for a context-aware lookup; the cache lacks them.
             findAvailableManaSources(state, playerId, spellContext)
@@ -3665,7 +3665,7 @@ class ManaSolver private constructor(
         val extrasMana = calculateTapPermanentsBonusMana(state, playerId).totalMana +
             sacrificeExtras +
             calculateCompositeTapPermanentsBonusMana(state, playerId).totalMana +
-            calculateExplicitActivationBonusMana(state, playerId).totalMana + playerActionMana(state, playerId).totalMana
+            calculateExplicitActivationBonusMana(state, playerId, spellContext).totalMana + playerActionMana(state, playerId).totalMana
 
         return floatingMana + sourceMana + extrasMana
     }
@@ -3834,7 +3834,8 @@ class ManaSolver private constructor(
      */
     internal fun calculateExplicitActivationBonusMana(
         state: GameState,
-        playerId: EntityId
+        playerId: EntityId,
+        spellContext: SpellPaymentContext? = null
     ): TapPermanentsBonusMana {
         val projected = state.projectedState
         val manaStatics = ManaStaticsIndex.build(state, cardRegistry, conditionEvaluator)
@@ -3865,7 +3866,7 @@ class ManaSolver private constructor(
                 if (!usableDuringPayment(state, playerId, entityId, ability)) continue
                 if (!nonManaAbilityCostIsPayable(state, playerId, entityId, cost)) continue
 
-                total += manaProducedByEffect(ability.effect)
+                total += manaProducedByEffect(ability.effect, spellContext)
                 total += manaFromSacrificedLands(state, playerId, ability, landsCounted)
             }
         }
@@ -3885,7 +3886,7 @@ class ManaSolver private constructor(
                 if (costHasManaSubCost(cost)) continue
                 if (!usableDuringPayment(state, playerId, entityId, ability)) continue
                 if (!nonManaAbilityCostIsPayable(state, playerId, entityId, cost)) continue
-                total += manaProducedByEffect(ability.effect)
+                total += manaProducedByEffect(ability.effect, spellContext)
             }
         }
 
@@ -3969,7 +3970,7 @@ class ManaSolver private constructor(
      * mana of any color (Jack-o'-Lantern's "{1}, Exile this card from your graveyard: Add one mana of
      * any color."), contributes N. Never auto-paid — the player activates it in the payment window.
      */
-    private fun offBattlefieldColorFixers(state: GameState, playerId: EntityId): Int {
+    private fun offBattlefieldColorFixers(state: GameState, playerId: EntityId, spellContext: SpellPaymentContext?): Int {
         var fixers = 0
         for (zone in ManaPaymentWindow.OFF_BATTLEFIELD_MANA_ZONES) for (entityId in state.getZone(ZoneKey(playerId, zone))) {
             if (state.projectedState.hasLostAbilitiesInGraveyard(entityId)) continue
@@ -3981,7 +3982,7 @@ class ManaSolver private constructor(
                 val manaParts = parts.mapNotNull { ((it as? AbilityCost.Atom)?.atom as? CostAtom.Mana)?.cost }
                 val generic = manaParts.singleOrNull()?.takeIf { it.symbols.all { s -> s is ManaSymbol.Generic } }
                     ?.genericAmount ?: continue
-                val produced = manaProducedByEffect(ability.effect)
+                val produced = manaProducedByEffect(ability.effect, spellContext)
                 if (generic == 0 || produced.anyColorMana != generic || produced.totalMana != generic) continue
                 if (!usableDuringPayment(state, playerId, entityId, ability)) continue
                 val nonMana = parts.filterNot { (it as? AbilityCost.Atom)?.atom is CostAtom.Mana }
@@ -4095,7 +4096,8 @@ class ManaSolver private constructor(
      */
     internal fun sacrificeSelfManaBySource(
         state: GameState,
-        playerId: EntityId
+        playerId: EntityId,
+        spellContext: SpellPaymentContext? = null
     ): Map<EntityId, TapPermanentsBonusMana> {
         val projected = state.projectedState
         val battlefieldCards = projected.getBattlefieldControlledBy(playerId)
@@ -4150,7 +4152,7 @@ class ManaSolver private constructor(
                 val x = ability.xDefinedAs?.let {
                     predicateEvaluator.amounts.evaluate(state, it, EffectContext(sourceId = entityId, controllerId = playerId))
                 }?.coerceAtLeast(0)
-                val produced = manaProducedByEffect(ability.effect, x)
+                val produced = manaProducedByEffect(ability.effect, spellContext, x)
                 bySource[entityId] = (bySource[entityId] ?: TapPermanentsBonusMana()) + produced
             }
         }
@@ -4166,23 +4168,32 @@ class ManaSolver private constructor(
      * is counted in full. Without the recursion such an effect falls into the `else` branch and
      * contributes nothing, so a spell payable only by that ability is wrongly reported
      * unaffordable (Irrigation Ditch's {G}{U} → casting Nomadic Elf, {1}{G}).
+     *
+     * Mana that can't be spent on [spellContext]'s payment counts for nothing: Food Chain's
+     * creature-only mana doesn't make a sorcery affordable.
      */
-    private fun manaProducedByEffect(effect: Effect, definedX: Int? = null): TapPermanentsBonusMana = when (effect) {
-        is AddManaOfChoiceEffect ->
-            if (effect.colorSet is ManaColorSet.AnyColor) {
-                TapPermanentsBonusMana(anyColorMana = producedAmount(effect.amount, definedX))
-            } else {
-                TapPermanentsBonusMana()
-            }
-        is AddManaEffect ->
-            TapPermanentsBonusMana(
-                specificMana = mapOf(effect.color to producedAmount(effect.amount, definedX))
-            )
-        is AddColorlessManaEffect ->
-            TapPermanentsBonusMana(colorlessMana = producedAmount(effect.amount, definedX))
-        is CompositeEffect ->
-            effect.effects.fold(TapPermanentsBonusMana()) { acc, sub -> acc + manaProducedByEffect(sub, definedX) }
-        else -> TapPermanentsBonusMana()
+    private fun manaProducedByEffect(
+        effect: Effect,
+        spellContext: SpellPaymentContext?,
+        definedX: Int? = null
+    ): TapPermanentsBonusMana {
+        fun amount(produced: DynamicAmount, restriction: ManaRestriction?): Int =
+            if (restriction?.isEligibleForPayment(spellContext) == false) 0 else producedAmount(produced, definedX)
+        return when (effect) {
+            is AddManaOfChoiceEffect ->
+                if (effect.colorSet is ManaColorSet.AnyColor) {
+                    TapPermanentsBonusMana(anyColorMana = amount(effect.amount, effect.restriction))
+                } else {
+                    TapPermanentsBonusMana()
+                }
+            is AddManaEffect ->
+                TapPermanentsBonusMana(specificMana = mapOf(effect.color to amount(effect.amount, effect.restriction)))
+            is AddColorlessManaEffect ->
+                TapPermanentsBonusMana(colorlessMana = amount(effect.amount, effect.restriction))
+            is CompositeEffect ->
+                effect.effects.fold(TapPermanentsBonusMana()) { acc, sub -> acc + manaProducedByEffect(sub, spellContext, definedX) }
+            else -> TapPermanentsBonusMana()
+        }
     }
 
     /** [definedX] is what the ability's own text defines X as (Lotus Blossom's petal counters). */

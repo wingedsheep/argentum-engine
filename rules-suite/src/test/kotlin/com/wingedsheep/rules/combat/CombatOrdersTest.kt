@@ -215,6 +215,7 @@ class CombatOrdersTest : RulesTest({
             attack(attacker)
             block(blocker to attacker)
             pending<SelectManaSourcesDecision>().requiredCost shouldBe "{$x}"
+            pending<SelectManaSourcesDecision>().autoPayable shouldBe (x == 0)
             declineToPay()
             legal {
                 block()

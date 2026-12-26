@@ -4661,11 +4661,11 @@ object CardIntentAnalyzer {
         is DrawCardsEffect, is DrawUpToEffect -> setOf(IntentTag.DRAW)
         // Surveil is scry whose bottom is the graveyard: the same look at the top, the same card flow.
         is ScryEffect, is SurveilEffect -> setOf(IntentTag.CARD_SELECTION)
-        // Both players see the other's top card and may put their own on the bottom.
         is LookAtTargetHandEffect -> setOf(IntentTag.HIDDEN_INFO)
         is BecomeBlockedEffect -> setOf(IntentTag.PROTECTION)
         is SetLandTypeEffect -> if (effect.duration == Duration.EndOfTurn && effect.target == EffectTarget.IterationEntity)
             setOf(IntentTag.RECOLOR) else emptySet()
+        // Both players see the other's top card and may put their own on the bottom.
         is ClashEffect -> setOf(IntentTag.HIDDEN_INFO, IntentTag.CARD_SELECTION)
         // An aimed shuffle resets a stacked library, just as reordering its top changes the next draw.
         is ShuffleLibraryEffect -> if (effect.target == EffectTarget.Controller ||

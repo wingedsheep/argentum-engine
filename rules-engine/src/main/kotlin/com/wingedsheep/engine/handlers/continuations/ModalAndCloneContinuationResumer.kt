@@ -82,7 +82,6 @@ class ModalAndCloneContinuationResumer(
         resumer(ExileCountersContinuation::class, ::resumeExileCounters),
         resumer(DevourEntersContinuation::class, ::resumeDevourEnters),
         resumer(DevourMintedTokenContinuation::class, ::resumeDevourMintedToken),
-        resumer(CastWithCreatureTypeContinuation::class, ::resumeCastWithCreatureType),
         resumer(BudgetModalContinuation::class, ::resumeBudgetModal),
         resumer(CreateTokenCopyOfChosenContinuation::class, ::resumeCreateTokenCopyOfChosen),
         resumer(CreateTokenCopyAuraHostContinuation::class, ::resumeCreateTokenCopyAuraHost),
@@ -1524,28 +1523,6 @@ class ModalAndCloneContinuationResumer(
         events.add(ResolvedEvent(continuation.spellId, cardComponent?.name ?: "Unknown"))
 
         return checkForMore(newState, events)
-    }
-
-    /**
-     * Resume casting a spell after the player chose a creature type during casting.
-     *
-     * Completes the casting by putting the spell on the stack with the chosen type,
-     * then detects and processes triggers (same as CastSpellHandler does).
-     */
-    fun resumeCastWithCreatureType(
-        state: GameState,
-        continuation: CastWithCreatureTypeContinuation,
-        response: DecisionResponse,
-        checkForMore: CheckForMore
-    ): ExecutionResult {
-        if (response !is OptionChosenResponse) {
-            return ExecutionResult.error(state, "Expected option choice response for creature type selection")
-        }
-
-        val chosenType = continuation.creatureTypes.getOrNull(response.optionIndex)
-            ?: return ExecutionResult.error(state, "Invalid creature type index: ${response.optionIndex}")
-
-        return services.castSpellHandler.execute(state, continuation.action.copy(chosenCreatureType = chosenType))
     }
 
     /**

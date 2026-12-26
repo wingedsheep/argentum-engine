@@ -145,6 +145,19 @@ class ManaProductionTest : RulesTest({
             you.takes { CastSpell(it, giant.id, paymentStrategy = PaymentStrategy.FromPool) }
             you.floatingMana shouldBe 0
         }
+        fact("restricted mana still to be made affords only what it may pay for") {
+            you.controls(enchantment {
+                activatedAbility {
+                    cost = Costs.ExilePermanentsFixed(filter = creatures)
+                    manaAbility = true
+                    effect = Effects.AddAnyColorMana(1, restriction = ManaRestriction.CreatureSpellsOnly)
+                }
+            })
+            you.controls(creature(2, 2))
+            val (trick, elf) = you.holds(instant("{U}") { effect = idle }) to you.holds(creature(1, 1, cost = "{G}"))
+            fun affordable(card: Obj) = driver.legalActions(you.id).any { it.affordable && (it.action as? CastSpell)?.cardId == card.id }
+            listOf(affordable(trick), affordable(elf)) shouldBe listOf(false, true)
+        }
         fact("none, from two lands that copy each other's colors") {
             val pools = List(2) { you.controls(land { activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddManaOfColorLandsCouldProduce(LandControllerScope.YOU) } }) }
             you.activates(pools[0])

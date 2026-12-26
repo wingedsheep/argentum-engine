@@ -30,7 +30,7 @@ class EntryReplacementTest : RulesTest({
     fun entering(filter: Filter) = EventPattern.ZoneChangeEvent(filter, to = Zone.BATTLEFIELD)
 
     section("Tapped, untapped or changed") {
-        rule("701", "played by an opponent excludes putting a creature directly onto the battlefield") {
+        rule("701.18b", "played by an opponent excludes putting a creature directly onto the battlefield") {
             opponent.controls(replacing(PermanentsEnterTapped(entering(creatures), playedByOpponent = true)))
             you.resolves(bear).isTapped shouldBe true
             val returned = you.hasInGraveyard(bear)

@@ -1310,8 +1310,10 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
 
     /**
      * "is dealt damage [by a [by] source]" — [Triggers.you] only: any source, creature, burn spell
-     * or artifact (Sun Droplet); the damage source is the triggering entity and the amount is
-     * `TRIGGER_DAMAGE_AMOUNT`.
+     * or artifact (Sun Droplet). `TRIGGER_DAMAGE_AMOUNT` is the damage dealt.
+     *
+     * Without [by], damage dealt simultaneously triggers once, for the total. With [by] it triggers
+     * once per source, which is the triggering entity.
      */
     fun isDealtDamage(by: GameObjectFilter? = null, damageType: DamageType = DamageType.Any): TriggerSpec {
         only("isDealtDamage", Player.You)

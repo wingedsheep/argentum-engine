@@ -972,10 +972,11 @@ data class SelectManaSourcesDecision(
     /**
      * Whether `autoPay = true` can pay this: it was checked ([autoPaySucceeds]), the solver found sources, the whole cost goes to
      * life (Norn's Annex's {W/P} with no white source), which leaves no sources to suggest, or no
-     * mana is owed at all (Heat Wave's life-only block tax).
+     * mana is owed at all (Heat Wave's life-only block tax, War Cadence's {0} with X = 0).
      */
     val autoPayable: Boolean
-        get() = autoPaySucceeds || autoPaySuggestion.isNotEmpty() || suggestedPhyrexianLifePayments.isNotEmpty() || requiredCost.isEmpty()
+        get() = autoPaySucceeds || autoPaySuggestion.isNotEmpty() || suggestedPhyrexianLifePayments.isNotEmpty() ||
+            requiredCost.isEmpty() || requiredCost == "{0}"
 }
 
 /**

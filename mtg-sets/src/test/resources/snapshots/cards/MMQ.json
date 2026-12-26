@@ -12388,26 +12388,75 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "ForEach",
-                    "space": {
-                        "type": "IterationSpace.Players",
-                        "players": "EachOpponent"
-                    },
-                    "body": {
-                        "type": "PayOrSuffer",
-                        "cost": {
-                            "type": "PayAtom",
-                            "atom": {
-                                "type": "AtomMana",
-                                "cost": "{3}"
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachOpponent"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "Gated",
+                                        "gate": {
+                                            "type": "Gate.MayPay",
+                                            "cost": {
+                                                "type": "PayManaCost",
+                                                "cost": "{3}"
+                                            }
+                                        },
+                                        "then": {
+                                            "type": "Composite",
+                                            "effects": []
+                                        },
+                                        "otherwise": {
+                                            "type": "StorePlayer",
+                                            "storeAs": "players1"
+                                        },
+                                        "descriptionOverride": "You may pay {3}. If you don't, sacrifice a permanent of your choice."
+                                    },
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "ControlledPermanents",
+                                            "filter": "permanent",
+                                            "forSacrifice": true
+                                        },
+                                        "storeAs": "gathered2"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered2",
+                                        "selection": {
+                                            "type": "ChooseExactly",
+                                            "count": {
+                                                "type": "VariableReference",
+                                                "variableName": "players1_count"
+                                            }
+                                        },
+                                        "storeSelected": "selected3",
+                                        "prompt": "Choose a permanent to sacrifice",
+                                        "useTargetingUI": true
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "selected3": "collected4"
                             }
                         },
-                        "suffer": {
-                            "type": "ForceSacrifice",
-                            "filter": "permanent",
-                            "target": "Controller"
+                        {
+                            "type": "MoveCollection",
+                            "from": "collected4",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Sacrifice"
                         }
-                    }
+                    ]
                 }
             }
         ],
@@ -12456,26 +12505,75 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "ForEach",
-                    "space": {
-                        "type": "IterationSpace.Players",
-                        "players": "EachOpponent"
-                    },
-                    "body": {
-                        "type": "PayOrSuffer",
-                        "cost": {
-                            "type": "PayAtom",
-                            "atom": {
-                                "type": "AtomMana",
-                                "cost": "{1}"
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachOpponent"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "Gated",
+                                        "gate": {
+                                            "type": "Gate.MayPay",
+                                            "cost": {
+                                                "type": "PayManaCost",
+                                                "cost": "{1}"
+                                            }
+                                        },
+                                        "then": {
+                                            "type": "Composite",
+                                            "effects": []
+                                        },
+                                        "otherwise": {
+                                            "type": "StorePlayer",
+                                            "storeAs": "players1"
+                                        },
+                                        "descriptionOverride": "You may pay {1}. If you don't, sacrifice a permanent of your choice."
+                                    },
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "ControlledPermanents",
+                                            "filter": "permanent",
+                                            "forSacrifice": true
+                                        },
+                                        "storeAs": "gathered2"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered2",
+                                        "selection": {
+                                            "type": "ChooseExactly",
+                                            "count": {
+                                                "type": "VariableReference",
+                                                "variableName": "players1_count"
+                                            }
+                                        },
+                                        "storeSelected": "selected3",
+                                        "prompt": "Choose a permanent to sacrifice",
+                                        "useTargetingUI": true
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "selected3": "collected4"
                             }
                         },
-                        "suffer": {
-                            "type": "ForceSacrifice",
-                            "filter": "permanent",
-                            "target": "Controller"
+                        {
+                            "type": "MoveCollection",
+                            "from": "collected4",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Sacrifice"
                         }
-                    }
+                    ]
                 }
             }
         ]
@@ -12510,26 +12608,75 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "ForEach",
-                    "space": {
-                        "type": "IterationSpace.Players",
-                        "players": "EachOpponent"
-                    },
-                    "body": {
-                        "type": "PayOrSuffer",
-                        "cost": {
-                            "type": "PayAtom",
-                            "atom": {
-                                "type": "AtomMana",
-                                "cost": "{2}"
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachOpponent"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "Gated",
+                                        "gate": {
+                                            "type": "Gate.MayPay",
+                                            "cost": {
+                                                "type": "PayManaCost",
+                                                "cost": "{2}"
+                                            }
+                                        },
+                                        "then": {
+                                            "type": "Composite",
+                                            "effects": []
+                                        },
+                                        "otherwise": {
+                                            "type": "StorePlayer",
+                                            "storeAs": "players1"
+                                        },
+                                        "descriptionOverride": "You may pay {2}. If you don't, sacrifice a permanent of your choice."
+                                    },
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "ControlledPermanents",
+                                            "filter": "permanent",
+                                            "forSacrifice": true
+                                        },
+                                        "storeAs": "gathered2"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered2",
+                                        "selection": {
+                                            "type": "ChooseExactly",
+                                            "count": {
+                                                "type": "VariableReference",
+                                                "variableName": "players1_count"
+                                            }
+                                        },
+                                        "storeSelected": "selected3",
+                                        "prompt": "Choose a permanent to sacrifice",
+                                        "useTargetingUI": true
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "selected3": "collected4"
                             }
                         },
-                        "suffer": {
-                            "type": "ForceSacrifice",
-                            "filter": "permanent",
-                            "target": "Controller"
+                        {
+                            "type": "MoveCollection",
+                            "from": "collected4",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Sacrifice"
                         }
-                    }
+                    ]
                 }
             }
         ]
@@ -15813,13 +15960,24 @@
                         "type": "Composite",
                         "effects": [
                             {
+                                "type": "FilterCollection",
+                                "from": "gathered0",
+                                "collectionFilter": {
+                                    "type": "ExcludeOtherCollection",
+                                    "otherCollectionName": "collected3"
+                                },
+                                "storeMatching": "matching4"
+                            },
+                            {
                                 "type": "ForEach",
                                 "space": {
                                     "type": "IterationSpace.Players",
                                     "players": "EachStartingWithYou",
                                     "readsCollections": [
                                         "gathered0",
-                                        "collected4"
+                                        "collected3",
+                                        "matching4",
+                                        "collected6"
                                     ]
                                 },
                                 "body": {
@@ -15827,8 +15985,20 @@
                                     "effects": [
                                         {
                                             "type": "FilterCollection",
-                                            "from": "gathered0",
+                                            "from": "matching4",
+                                            "collectionFilter": {
+                                                "type": "ExcludeOtherCollection",
+                                                "otherCollectionName": "collected6"
+                                            },
+                                            "storeMatching": "matching7"
+                                        },
+                                        {
+                                            "type": "FilterCollection",
+                                            "from": "matching7",
                                             "filter": {
+                                                "cardPredicates": [
+                                                    "IsPermanent"
+                                                ],
                                                 "statePredicates": [
                                                     {
                                                         "type": "InZone",
@@ -15836,11 +16006,11 @@
                                                     }
                                                 ]
                                             },
-                                            "storeMatching": "matching5"
+                                            "storeMatching": "matching8"
                                         },
                                         {
                                             "type": "SelectFromCollection",
-                                            "from": "matching5",
+                                            "from": "matching8",
                                             "selection": {
                                                 "type": "ChooseExactly",
                                                 "count": {
@@ -15848,12 +16018,12 @@
                                                     "amount": 1
                                                 }
                                             },
-                                            "storeSelected": "selected6",
+                                            "storeSelected": "selected9",
                                             "prompt": "Choose a permanent to put onto the battlefield tapped"
                                         },
                                         {
                                             "type": "MoveCollection",
-                                            "from": "selected6",
+                                            "from": "selected9",
                                             "destination": {
                                                 "type": "ToZone",
                                                 "zone": "Battlefield",
@@ -15862,29 +16032,47 @@
                                         },
                                         {
                                             "type": "FilterCollection",
-                                            "from": "selected6",
+                                            "from": "selected9",
                                             "filter": {
-                                                "statePredicates": [
-                                                    "IsOnBattlefield"
+                                                "anyOf": [
+                                                    {
+                                                        "statePredicates": [
+                                                            "IsOnBattlefield"
+                                                        ]
+                                                    },
+                                                    {
+                                                        "cardPredicates": [
+                                                            {
+                                                                "type": "NotSubtype",
+                                                                "subtype": "Aura"
+                                                            }
+                                                        ]
+                                                    }
                                                 ]
                                             },
-                                            "storeMatching": "matching8"
+                                            "storeMatching": "matching11"
                                         }
                                     ]
                                 },
                                 "collectCollections": {
-                                    "matching8": "collected4"
+                                    "matching11": "collected6"
                                 }
                             },
                             {
                                 "type": "FilterCollection",
-                                "from": "gathered0",
+                                "from": "matching4",
+                                "collectionFilter": {
+                                    "type": "ExcludeOtherCollection",
+                                    "otherCollectionName": "collected6"
+                                },
+                                "storeMatching": "matching12"
+                            },
+                            {
+                                "type": "FilterCollection",
+                                "from": "matching12",
                                 "filter": {
                                     "cardPredicates": [
-                                        {
-                                            "type": "HasSubtype",
-                                            "subtype": "Aura"
-                                        }
+                                        "IsPermanent"
                                     ],
                                     "statePredicates": [
                                         {
@@ -15893,7 +16081,13 @@
                                         }
                                     ]
                                 },
-                                "storeMatching": "matching9"
+                                "storeMatching": "matching13"
+                            },
+                            {
+                                "type": "FilterCollection",
+                                "from": "matching13",
+                                "filter": "Aura",
+                                "storeMatching": "matching14"
                             },
                             {
                                 "type": "ForEach",
@@ -15902,19 +16096,24 @@
                                     "players": "Each",
                                     "readsCollections": [
                                         "gathered0",
-                                        "collected4",
-                                        "matching5",
-                                        "selected6",
+                                        "collected3",
+                                        "matching4",
+                                        "collected6",
+                                        "matching7",
                                         "matching8",
-                                        "matching9",
-                                        "collected11"
+                                        "selected9",
+                                        "matching11",
+                                        "matching12",
+                                        "matching13",
+                                        "matching14",
+                                        "collected16"
                                     ]
                                 },
                                 "body": {
                                     "type": "ForEach",
                                     "space": {
                                         "type": "IterationSpace.Collection",
-                                        "collection": "matching9"
+                                        "collection": "matching14"
                                     },
                                     "body": {
                                         "type": "Gated",
@@ -15942,15 +16141,15 @@
                                                 "type": "Entity",
                                                 "entity": "IterationEntity"
                                             },
-                                            "storeAs": "entities14"
+                                            "storeAs": "entities19"
                                         }
                                     },
                                     "collectCollections": {
-                                        "entities14": "collected13"
+                                        "entities19": "collected18"
                                     }
                                 },
                                 "collectCollections": {
-                                    "collected13": "collected11"
+                                    "collected18": "collected16"
                                 }
                             }
                         ]
@@ -15962,32 +16161,29 @@
                             "conditions": [
                                 {
                                     "type": "CollectionContainsMatch",
-                                    "collection": "collected4"
+                                    "collection": "collected6"
                                 },
                                 {
                                     "type": "CollectionContainsMatch",
-                                    "collection": "collected11"
+                                    "collection": "collected16"
                                 },
                                 {
                                     "type": "CollectionContainsMatch",
-                                    "collection": "gathered0",
+                                    "collection": "matching13",
                                     "filter": {
                                         "cardPredicates": [
                                             {
                                                 "type": "NotSubtype",
                                                 "subtype": "Aura"
                                             }
-                                        ],
-                                        "statePredicates": [
-                                            {
-                                                "type": "InZone",
-                                                "zone": "Exile"
-                                            }
                                         ]
                                     }
                                 }
                             ]
                         }
+                    },
+                    "collectCollections": {
+                        "collected6": "collected3"
                     }
                 }
             ]

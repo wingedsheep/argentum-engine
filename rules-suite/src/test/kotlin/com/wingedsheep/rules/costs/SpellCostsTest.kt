@@ -278,6 +278,10 @@ class SpellCostsTest : RulesTest({
             }
             opponent.controls(creature(1, 1, type = "Creature — Elf"))
             val spell = you.casts(beast)
+            legal {
+                answer(CancelDecisionResponse(pending<ChooseOptionDecision>().id))
+                listOf(decision, spell.zone, stackSize) shouldBe listOf(null, Zone.HAND, 0)
+            }
             pending<ChooseOptionDecision>().options shouldContain "Goblin"
             chooseOption("Elf")
             spell.zone shouldBe Zone.STACK
