@@ -9,6 +9,7 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
 import com.wingedsheep.engine.state.components.identity.SelfZoneRedirectComponent
+import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.ReplacementEffect
@@ -515,7 +516,9 @@ class ReplacementEffectProcessor(
                 ?: container.get<OwnerComponent>()?.playerId
                 ?: continue
 
-            for ((index, effect) in selfRedirect.redirects.withIndex()) {
+            val text = TextChanges.of(state, entityId)
+            for ((index, printed) in selfRedirect.redirects.withIndex()) {
+                val effect = text?.let(printed::applyTextReplacement) ?: printed
                 if (!matchesEvent(effect, event, controllerId, state, context, entityId)) continue
 
                 results.add(

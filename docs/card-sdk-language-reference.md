@@ -12830,7 +12830,9 @@ staticAbility {
   colors, `HasColor`/`NotColor` filters on statics, triggers and activated abilities, and a spell's
   targets as it is cast (`TargetEnumerationUtils.buildSpellTargetInfos`) and re-checked on resolution.
   Mana symbols, names and objects' own colors are untouched (CR 612.2). Cards in other zones keep
-  their text. Stacks with a targeted `ChangeWordInText`, which applies on top of it. The engine reads
+  their text. It combines with a targeted `ChangeWordInText` in the order the two were made (CR 613.7).
+  A permanent entering is read as it will exist on the battlefield (CR 614.12): its own entry
+  replacements and enchant ability already say the chosen color, wherever it comes from. The engine reads
   every text change through `TextChanges.of(state, id)` — never `TextReplacementComponent` directly.
   (Swirl the Mists)
   A triggered or activated ability is changed whole: costs, targets, effect, conditions,
@@ -12839,6 +12841,9 @@ staticAbility {
   permanent's for its own abilities (a token's own and conditional self-grants too), and the granter's for
   one granted by a static ability. An ability an object was *granted* never takes that object's text
   changes (CR 612.3), and one a resolved effect granted takes nobody's.
+  An entering permanent's own replacement effects are read through `CardDefinition.entryReplacements(state, id)`,
+  and an Aura's enchant ability through `EnchantRestriction.requirementOf`. What a permanent's own copy
+  effect adds to it is part of its text, so it is changed when that text is read, not when it copies.
   A static ability projected in layers 4-7 is changed whole too: what it gives, to what, and its condition, so
   "Creatures you control have protection from red" gives protection from blue. A new `Modification` that
   holds a word rewrites it in `applyTextReplacement`; `ModificationTextTest` fails for one that forgets. A

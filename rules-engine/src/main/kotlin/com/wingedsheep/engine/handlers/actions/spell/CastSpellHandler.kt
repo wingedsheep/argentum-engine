@@ -1473,7 +1473,7 @@ class CastSpellHandler(
         mode: com.wingedsheep.sdk.scripting.effects.Mode
     ): Boolean {
         if (mode.targetRequirements.isEmpty()) return true
-        return mode.targetRequirements.all { req ->
+        return mode.targetRequirements.applyTextReplacement(TextChanges.forSpell(state, sourceId)).all { req ->
             req.effectiveMinCount == 0 ||
                 targetFinder.findLegalTargets(state, req, casterId, sourceId, targetingSourceType = TargetingSourceType.SPELL).isNotEmpty()
         }

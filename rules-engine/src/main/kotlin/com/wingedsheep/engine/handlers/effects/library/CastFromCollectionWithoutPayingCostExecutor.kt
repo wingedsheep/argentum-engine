@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.handlers.effects.library
 
+import com.wingedsheep.engine.state.components.identity.TextChanges
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import com.wingedsheep.engine.mechanics.targeting.withTargetConstraints
 import com.wingedsheep.engine.core.suspendForDecision
 import com.wingedsheep.engine.core.AlternativeCostType
@@ -569,7 +571,8 @@ class CastFromCollectionWithoutPayingCostExecutor(
             val (opponentChosen, targetRequirements) = buildList {
                 addAll(script?.targetRequirements.orEmpty())
                 script?.castAuraTarget?.let { add(it) }
-            }.partition(com.wingedsheep.engine.mechanics.targeting.ControllingOpponentTargets::isOpponentChosen)
+            }.applyTextReplacement(TextChanges.forSpell(state, cardId))
+                .partition(com.wingedsheep.engine.mechanics.targeting.ControllingOpponentTargets::isOpponentChosen)
             val opponentCannotChoose = opponentChosen.any { requirement ->
                 val legal = targetFinder.findLegalTargets(
                     state, requirement, casterId, cardId, targetingSourceType = TargetingSourceType.SPELL, pipelineContext = announced,

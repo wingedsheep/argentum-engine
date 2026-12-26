@@ -60,6 +60,7 @@ internal class NonPermanentSpellResolver(
         spellComponent: SpellOnStackComponent,
         boundRequirements: List<TargetRequirement>,
         splicedAlignedTargets: List<ChosenTarget?>,
+        text: TextReplacementComponent?,
     ): List<PreTargetedEffectEntry> {
         // Each spliced card's requirements as the cast bound them — the tail of the recorded list,
         // in splice order — so a partly filled "up to N" spliced group names the targets it holds.
@@ -81,7 +82,8 @@ internal class NonPermanentSpellResolver(
             val effect = splicedDef.script.spellEffect ?: return@mapIndexedNotNull null
             val aligned = alignedSlices[index]
             PreTargetedEffectEntry(
-                effect = effect,
+                // The spliced text is the spell's own, so a change to that spell's text changes it (CR 702.47c).
+                effect = text?.let(effect::applyTextReplacement) ?: effect,
                 targets = aligned.filterNotNull(),
                 targetRequirements = bound[index],
                 alignedTargets = aligned
@@ -130,7 +132,8 @@ internal class NonPermanentSpellResolver(
         val allTargetRequirements = recordedTargets?.targetRequirements ?: emptyList()
         val splicedSlotCount = SpliceCasts
             .splicedTargetSlotCounts(spellComponent.splicedCardNames, cardRegistry, allTargetRequirements).sum()
-        val spliceEntries = buildSpliceEntries(spellComponent, allTargetRequirements, alignedTargets.takeLast(splicedSlotCount))
+        val spliceEntries = buildSpliceEntries(spellComponent, allTargetRequirements, alignedTargets.takeLast(splicedSlotCount),
+            TextChanges.forSpell(state, spellId))
 
         val fusedDefinition = resolvedCardDef?.takeIf { spellComponent.castFused }
         if (spellEffect != null || fusedDefinition != null) {

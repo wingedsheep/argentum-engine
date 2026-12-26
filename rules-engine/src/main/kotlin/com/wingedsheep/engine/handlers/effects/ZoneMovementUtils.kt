@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.engine.state.components.identity.PlayerComponent
 import com.wingedsheep.engine.replacement.OptionalReplacementQuestion
 import com.wingedsheep.engine.replacement.OptionalReplacements
+import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
 import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.core.CountersAddedEvent
@@ -1124,10 +1125,14 @@ object ZoneMovementUtils {
             registry?.getCard(copied.cardDefinitionId)?.script?.replacementEffects
                 ?.filterIsInstance<RedirectZoneChange>()?.filter { it.selfOnly }
         } else container.get<com.wingedsheep.engine.state.components.identity.SelfZoneRedirectComponent>()?.redirects
+        // Entering, it reads as it will on the battlefield (CR 614.12).
+        val selfText = if (redirects.isNullOrEmpty()) null
+            else if (toZone == Zone.BATTLEFIELD) TextChanges.forSpell(state, entityId) else TextChanges.of(state, entityId)
         if (redirects != null &&
             !(fromZone == Zone.BATTLEFIELD && state.projectedState.hasLostAllAbilities(entityId))
         ) {
-            for (effect in redirects) {
+            for (printed in redirects) {
+                val effect = selfText?.let(printed::applyTextReplacement) as RedirectZoneChange? ?: printed
                 // A printed "you may … instead" is asked about below, with the other optionals.
                 if (effect.optional) continue
                 val event = effect.appliesTo

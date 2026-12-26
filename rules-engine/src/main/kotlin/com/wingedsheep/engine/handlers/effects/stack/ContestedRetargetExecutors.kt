@@ -83,7 +83,7 @@ object ContestedRetargetLogic {
             ?: return EffectResult.success(state)
         val ownerControllerId = controllerOfStackObject(state, stackObjectId)
             ?: return EffectResult.success(state)
-        val perSlot = expandRequirements(targetsComponent.targetRequirements, targetsComponent.targets)
+        val perSlot = expandRequirements(targetsComponent.requirementsAsRead(state, stackObjectId), targetsComponent.targets)
 
         return advance(
             state = state,

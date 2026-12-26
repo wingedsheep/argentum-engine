@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.copy
 
+import com.wingedsheep.engine.state.components.identity.entryReplacements
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.event.TriggerContext
 import com.wingedsheep.engine.handlers.EffectContext
@@ -46,8 +47,8 @@ object EffectCopyEntry {
             // choice; the transition installs it, asking for an order between grants by replay.
             if (GrantedEntryCopy.find(state, id, evaluator, controller) != null) continue
             val card = state.getEntity(id)?.get<CardComponent>() ?: continue
-            val replacement = registry.getCard(card.cardDefinitionId)?.script?.replacementEffects
-                ?.filterIsInstance<EntersAsCopy>()?.firstOrNull { it.copyOf == null }
+            val replacement = registry.getCard(card.cardDefinitionId).entryReplacements(state, id)
+                .filterIsInstance<EntersAsCopy>().firstOrNull { it.copyOf == null }
                 ?.let { PermanentEntryReplacements.withConditionalExceptions(state, id, controller, it, evaluator) }
                 ?: continue
             val candidates = PermanentEntryReplacements.entersAsCopyCandidates(
@@ -86,9 +87,9 @@ object EffectCopyEntry {
      * of a Clone *card* (Vizier of Many Faces embalmed from the graveyard) has the Clone's
      * as-enters replacement among its copiable values, so it gets the choice as it enters.
      */
-    fun mintedReplacement(card: CardComponent, registry: CardRegistry?): EntersAsCopy? =
-        registry?.getCard(card.cardDefinitionId)?.script?.replacementEffects
-            ?.filterIsInstance<EntersAsCopy>()?.firstOrNull { it.copyOf == null }
+    fun mintedReplacement(state: GameState, card: CardComponent, registry: CardRegistry?): EntersAsCopy? =
+        registry?.getCard(card.cardDefinitionId).entryReplacements(state, entrantId = null)
+            .filterIsInstance<EntersAsCopy>().firstOrNull { it.copyOf == null }
 
     /**
      * Ask, before any token exists, what the next unanswered one of [count] minted copies enters as

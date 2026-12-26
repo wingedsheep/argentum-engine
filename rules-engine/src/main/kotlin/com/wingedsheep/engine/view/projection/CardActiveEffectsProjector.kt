@@ -262,7 +262,8 @@ internal class CardActiveEffectsProjector(
     private fun wordReplacementBadges(state: GameState, entityId: EntityId): List<ClientCardEffect> {
         val all = TextChanges.of(state, entityId)?.replacements ?: return emptyList()
         val own = state.getEntity(entityId)?.get<TextReplacementComponent>()?.replacements.orEmpty()
-        val globalBadges = all.dropLast(own.size).map { it.toWord }.distinct().map { toWord ->
+        val global = if (all.size > own.size) state.globalTextChanges else emptyList()
+        val globalBadges = global.map { it.toWord }.distinct().map { toWord ->
             ClientCardEffect(
                 effectId = "text_modified_all_colors_$toWord",
                 name = "Text Modified",

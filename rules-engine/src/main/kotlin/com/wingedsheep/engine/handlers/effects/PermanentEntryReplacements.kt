@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects
 
+import com.wingedsheep.engine.state.components.identity.entryReplacements
 import com.wingedsheep.engine.core.playerChoice
 import com.wingedsheep.engine.core.playerPairs
 import com.wingedsheep.engine.mechanics.stack.colorChoicePrompt
@@ -284,10 +285,11 @@ object PermanentEntryReplacements {
         val devoured: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot>,
     )
 
-    fun onEnterRunEffectFor(cardDef: CardDefinition?): OnEnterRun? =
-        cardDef?.script?.replacementEffects
-            ?.filterIsInstance<OnEnterRun>()
-            ?.firstOrNull { it.appliesTo is com.wingedsheep.sdk.scripting.EventPattern.ZoneChangeEvent }
+    /** [cardDef]'s "as this enters, …", in the words of [entrantId] entering as it. */
+    fun onEnterRunEffectFor(cardDef: CardDefinition?, state: GameState, entrantId: EntityId): OnEnterRun? =
+        cardDef.entryReplacements(state, entrantId)
+            .filterIsInstance<OnEnterRun>()
+            .firstOrNull { it.appliesTo is com.wingedsheep.sdk.scripting.EventPattern.ZoneChangeEvent }
 
     /**
      * Run a permanent's own [OnEnterRun] — the generic "as ~ enters, run [effect]"
@@ -324,7 +326,7 @@ object PermanentEntryReplacements {
         parentOrigin: com.wingedsheep.engine.core.ProgramOrigin? = null,
     ): EffectResult? {
         val cardDefinitionId = state.getEntity(entityId)?.get<CardComponent>()?.cardDefinitionId ?: return null
-        val onEnter = onEnterRunEffectFor(cardRegistry.getCard(cardDefinitionId)) ?: return null
+        val onEnter = onEnterRunEffectFor(cardRegistry.getCard(cardDefinitionId), state, entityId) ?: return null
         // A permanent with no abilities on the battlefield (Humility) has no such clause (CR 614.12).
         if (state.projectedState.hasLostAllAbilities(entityId)) return null
         return effectExecutor(state, onEnter.effect, onEnterRunContext(state, entityId, controllerId, xValue, parentOrigin))

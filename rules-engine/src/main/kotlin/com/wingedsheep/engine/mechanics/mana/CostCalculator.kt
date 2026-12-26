@@ -1388,7 +1388,8 @@ class CostCalculator(
         )
         if (countsTargets && pricedByMode) return cheapestModeSelection()
         val pricing = TargetPricing(
-            state, cardDef, casterId, spellId, baseCost, declared, modifiers, fromZone, card, declaredCostSlot, announcedX,
+            state, cardDef, casterId, spellId, baseCost,
+            declared.applyTextReplacement(TextChanges.forSpell(state, spellId)), modifiers, fromZone, card, declaredCostSlot, announcedX,
             castUsing, zonePermissionModification,
         )
         if (!countsTargets) {
@@ -1752,7 +1753,7 @@ class CostCalculator(
     ): Boolean {
         val modal = cardDef.script.spellEffect as? ModalEffect
         val requirements = castRequirements(cardDef) + modal?.modes.orEmpty().flatMap { it.targetRequirements }
-        return requirements.any { requirement ->
+        return requirements.applyTextReplacement(TextChanges.forSpell(state, spellId)).any { requirement ->
             val legal = targetFinder.findLegalTargets(state, requirement, casterId, sourceId = spellId)
             findAnyMatch(state, casterId, legal, filter) != null
         }

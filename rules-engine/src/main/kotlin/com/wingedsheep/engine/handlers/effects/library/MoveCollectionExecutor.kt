@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.library
 
+import com.wingedsheep.engine.handlers.predicates.EnchantRestriction
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PipelineState
@@ -984,8 +985,7 @@ class MoveCollectionExecutor(
         entryGroup: String? = null
     ): EffectResult {
         val cardComponent = state.getEntity(auraId)?.get<CardComponent>()
-        val cardDef = cardComponent?.let { cardRegistry.getCard(it.cardDefinitionId) }
-        val auraTarget = cardDef?.script?.auraTarget
+        val auraTarget = cardComponent?.let { EnchantRestriction.requirementOf(state, auraId, it, cardRegistry) }
 
         if (auraTarget == null) {
             // No aura target defined — skip this aura (leave in current zone)
