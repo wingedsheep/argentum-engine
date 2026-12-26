@@ -960,6 +960,12 @@ enum class Keyword(val displayName: String) {
     SOULSHIFT("Soulshift"),
 
     /**
+     * Graft N (CR 702.58). Display-only; the `graft(n)` DSL helper composes the N +1/+1 counters the
+     * permanent enters with and the trigger that may move one onto each other creature that enters.
+     */
+    GRAFT("Graft"),
+
+    /**
      * Recover [cost] (CR 702.59). Display-only; the `recover(cost)` DSL helper composes the graveyard
      * trigger (when a creature is put into your graveyard from the battlefield, pay the cost to
      * return this card to hand, or exile it).

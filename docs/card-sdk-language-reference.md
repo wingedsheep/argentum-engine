@@ -18428,6 +18428,14 @@ MacCready, Lamplight Mayor (granted).
   `Any.withSubtype("Spirit").manaValueAtMost(n).ownedByYou()` in the graveyard → `Effects.ReturnToHand`. The dying
   permanent is already in the graveyard when the target is chosen, so a Spirit whose own mana value is N or less can
   return itself. Each call is a separate trigger, so multiple instances trigger separately (CR 702.46b).
+- `Graft` — "Graft N (This creature enters with N +1/+1 counters on it. Whenever another creature enters, you may
+  move a +1/+1 counter from this creature onto it.)" (CR 702.58, Dissension; Simic Initiate). Display-only numeric
+  keyword; wire it with `card { graft(n) }`, which adds `KeywordAbility.Numeric(GRAFT, n)`, an
+  `EntersWithCounters(PLUS_ONE_PLUS_ONE, n, selfOnly = true)` replacement, and an optional
+  `Triggers.another(Creature).enters()` trigger with the intervening-if `SourceHasCounter(PLUS_ONE_PLUS_ONE)` →
+  `Effects.MoveCounters(PLUS_ONE_PLUS_ONE, 1, Self, TriggeringEntity)`. It sees creatures entering under any player's
+  control and works on a noncreature permanent (Llanowar Reborn). Each call adds both abilities, so multiple
+  instances work separately (CR 702.58b). A creature with only graft counters is printed 0/0.
 - `Recover` — "Recover [cost] (When a creature is put into your graveyard from the battlefield, you may pay [cost].
   If you do, return this card from your graveyard to your hand. Otherwise, exile this card.)" (CR 702.59, Coldsnap;
   Krovikan Rot). Display-only keyword; wire it with `card { recover(ManaCost.parse("{1}{B}{B}")) }`, or
