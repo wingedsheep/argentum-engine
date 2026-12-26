@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
  * [com.wingedsheep.sdk.scripting.AdditionalCostPayment].
  */
 @Serializable
-enum class AdditionalCostSelectionKind { SACRIFICE, DISCARD, EXILE, TAP, RETURN_TO_HAND, PUT_COUNTERS, BLIGHT }
+enum class AdditionalCostSelectionKind { SACRIFICE, DISCARD, EXILE, TAP, RETURN_TO_HAND, PUT_COUNTERS, BLIGHT, VARIABLE_PERMANENTS, REMOVE_COUNTERS }
 
 /**
  * Pause/resume frame for choosing how to pay one selection-requiring additional cost during a
@@ -31,6 +31,8 @@ data class CastSpellAdditionalCostContinuation(
     val casterId: EntityId,
     val baseCastAction: CastSpell,
     val costKind: AdditionalCostSelectionKind,
+    /** For [AdditionalCostSelectionKind.REMOVE_COUNTERS]: the counters each option can give up, by kind. */
+    val counters: Map<EntityId, Map<com.wingedsheep.sdk.core.CounterType, Int>> = emptyMap(),
 ) : AnswerContinuation
 
 /**

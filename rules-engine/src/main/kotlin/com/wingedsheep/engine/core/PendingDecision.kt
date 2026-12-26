@@ -651,7 +651,12 @@ data class OrderObjectsDecision(
     val firstLabel: String? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val lastLabel: String? = null
-) : PendingDecision
+) : PendingDecision {
+    /** What the player is doing, for those waiting on them: "Order Copies" reads "Ordering copies". */
+    val activityText: String
+        get() = orderingTitle?.lowercase()?.replaceFirst("order ", "ordering ")?.replaceFirstChar { it.uppercase() }
+            ?: "Ordering blockers"
+}
 
 /**
  * Player puts their own simultaneous triggered abilities on the stack in an order they choose

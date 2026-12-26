@@ -62,7 +62,7 @@ class IxidorsWillTest : FunSpec({
         return driver
     }
 
-    test("does not counter when no wizards on battlefield (cost is 0)") {
+    test("with no wizards on the battlefield the cost is {0}, which still has to be paid (CR 118.5)") {
         val driver = createDriver()
         driver.initMirrorMatch(
             deck = Deck.of("Island" to 20, "Mountain" to 20),
@@ -89,10 +89,12 @@ class IxidorsWillTest : FunSpec({
         driver.giveMana(player1, Color.BLUE, 3)
         driver.castSpellWithTargets(player1, ixidorsWill, listOf(ChosenTarget.Spell(spellOnStack)))
 
-        // Resolve Ixidor's Will - no wizards, cost is 0, spell is NOT countered
+        // Resolve Ixidor's Will - no wizards, so the bolt's controller is asked for {0}
         driver.bothPass()
+        driver.pendingDecision.shouldBeInstanceOf<YesNoDecision>().playerId shouldBe player2
+        driver.submitYesNo(player2, true)
 
-        // Spell should still be on the stack (cost was 0 so it resolves through)
+        // Paid, so the spell is still on the stack
         driver.stackSize shouldBe 1
         driver.getStackSpellNames() shouldContain "Lightning Bolt"
     }

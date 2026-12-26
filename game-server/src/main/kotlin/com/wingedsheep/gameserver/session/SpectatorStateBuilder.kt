@@ -105,7 +105,7 @@ class SpectatorStateBuilder(
             is ChooseColorDecision -> "Choosing a color"
             is ChooseNumberDecision -> "Choosing a number"
             is DistributeDecision -> "Distributing"
-            is OrderObjectsDecision -> decision.orderingTitle ?: "Ordering blockers"
+            is OrderObjectsDecision -> decision.activityText
             is com.wingedsheep.engine.core.OrderTriggersDecision -> "Ordering triggers"
             is SplitPilesDecision -> "Splitting piles"
             is SearchLibraryDecision -> "Searching library"

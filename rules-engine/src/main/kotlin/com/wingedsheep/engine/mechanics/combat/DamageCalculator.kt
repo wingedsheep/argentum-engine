@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.combat
 
+import com.wingedsheep.engine.core.LethalDamageTally
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -65,7 +66,8 @@ class DamageCalculator(
      *
      * Damage is lethal if it equals or exceeds toughness (or power, under a lethal-damage-by-power
      * rule modification) minus damage already marked, OR if the source has deathtouch (any
-     * nonzero amount).
+     * nonzero amount). Once lethal damage is marked (an indestructible creature that survived the
+     * first-strike step), nothing more is needed.
      *
      * @param state Current game state
      * @param creatureId The creature receiving damage
@@ -87,12 +89,7 @@ class DamageCalculator(
         // Check if source has deathtouch (using projected keywords)
         val hasDeathtouch = projected.hasKeyword(sourceId, Keyword.DEATHTOUCH)
 
-        // With deathtouch, 1 damage is lethal. Otherwise, need to reach toughness.
-        val lethalAmount = if (hasDeathtouch) {
-            1
-        } else {
-            (projected.lethalDamageThreshold(creatureId) - damageMarked).coerceAtLeast(1)
-        }
+        val lethalAmount = lethalTally(state).needed(sourceId, creatureId)
 
         return LethalDamageInfo(
             creatureId = creatureId,
@@ -102,6 +99,18 @@ class DamageCalculator(
             sourceHasDeathtouch = hasDeathtouch
         )
     }
+
+    /** Damage without deathtouch that would still be lethal to [creatureId] (CR 120.6). */
+    fun damageStillLethal(state: GameState, creatureId: EntityId): Int {
+        val marked = state.getEntity(creatureId)?.get<DamageComponent>()?.amount ?: 0
+        return (state.projectedState.lethalDamageThreshold(creatureId) - marked).coerceAtLeast(0)
+    }
+
+    /** An empty tally of the damage one combat damage step's sources assign. */
+    fun lethalTally(state: GameState) = LethalDamageTally(
+        lethalDamage = { damageStillLethal(state, it) },
+        hasDeathtouch = { state.projectedState.hasKeyword(it, Keyword.DEATHTOUCH) },
+    )
 
     /**
      * Auto-calculate optimal damage distribution for an attacker.
@@ -157,9 +166,8 @@ class DamageCalculator(
             if (remainingPower <= 0) break
 
             val isLastBlocker = index == orderedBlockers.size - 1
-            val lethalInfo = calculateLethalDamage(state, blockerId, attackerId)
-            val preventionAmount = estimateDamagePrevention(state, projected, blockerId)
-            val effectiveLethal = lethalInfo.lethalAmount + preventionAmount
+            val effectiveLethal = lethalTally(state)
+                .neededThrough(estimateDamagePrevention(state, projected, blockerId), attackerId, blockerId)
             val damageToAssign = if (isLastBlocker && !hasTrample) {
                 // Last blocker without trample gets all remaining damage
                 remainingPower
@@ -211,7 +219,7 @@ class DamageCalculator(
     fun calculateBlockerDamageDistribution(
         state: GameState,
         blockerId: EntityId,
-        pendingDamage: Map<EntityId, Int> = emptyMap()
+        pendingDamage: LethalDamageTally = lethalTally(state)
     ): DamageDistribution {
         val blockerContainer = state.getEntity(blockerId)
             ?: return DamageDistribution(emptyMap(), 0, 0)
@@ -243,11 +251,9 @@ class DamageCalculator(
             if (remainingPower <= 0) break
 
             val isLastAttacker = index == orderedAttackers.size - 1
-            val lethalInfo = calculateLethalDamage(state, attackerId, blockerId)
-            val preventionAmount = estimateDamagePrevention(state, projected, attackerId)
-            // Account for damage already being assigned by other sources this step (CR 510.1c)
-            val alreadyPending = pendingDamage[attackerId] ?: 0
-            val effectiveLethal = (lethalInfo.lethalAmount + preventionAmount - alreadyPending).coerceAtLeast(0)
+            // Counts the damage already being assigned by other sources this step.
+            val effectiveLethal = pendingDamage
+                .neededThrough(estimateDamagePrevention(state, projected, attackerId), blockerId, attackerId)
             val damageToAssign = if (isLastAttacker) {
                 // Last attacker gets all remaining damage
                 remainingPower

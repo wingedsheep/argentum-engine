@@ -4,6 +4,7 @@ import com.wingedsheep.engine.view.DecisionEnricher
 import com.wingedsheep.engine.core.ChooseTargetsDecision
 import com.wingedsheep.engine.core.DecisionContext
 import com.wingedsheep.engine.core.DecisionPhase
+import com.wingedsheep.engine.core.OrderObjectsDecision
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.support.GameTestDriver
@@ -54,6 +55,19 @@ class OpponentDecisionSourceArtTest : FunSpec({
 
         status.sourceName shouldBe "Savannah Lions"
         status.sourceImageUri shouldBe art
+    }
+
+    test("a titled ordering reads as something the player is doing") {
+        val (driver, caster, viewer) = setUp()
+        val enricher = DecisionEnricher(driver.cardRegistry)
+        fun status(title: String?) = enricher.createOpponentDecisionStatus(
+            OrderObjectsDecision("d1", caster, "Order", DecisionContext(phase = DecisionPhase.RESOLUTION), emptyList(), orderingTitle = title),
+            driver.state, viewer,
+        ).displayText
+
+        status("Order Copies") shouldBe "Ordering copies"
+        status("Reorder Graveyard") shouldBe "Reordering graveyard"
+        status(null) shouldBe "Ordering blockers"
     }
 
     test("a face-down source sends no art") {

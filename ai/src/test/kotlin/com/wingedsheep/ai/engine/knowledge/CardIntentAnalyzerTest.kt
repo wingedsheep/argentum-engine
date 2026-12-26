@@ -41,6 +41,30 @@ class CardIntentAnalyzerTest : ScenarioTestBase() {
     )
 
     init {
+        test("an Aura that rewards a death belongs on a creature we can sacrifice") {
+            for (name in listOf("Incendiary", "Dying Wail", "Chime of Night", "Pattern of Rebirth")) {
+                withClue(name) {
+                    TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard(name)) shouldBe listOf(TargetPolarity.BENEFICIAL)
+                }
+            }
+            TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard("Disappear")) shouldBe listOf(TargetPolarity.FLEXIBLE)
+        }
+
+        test("returning lands by owner and exiling a group from a graveyard both deny resources") {
+            intentOf("Plow Under").tags shouldContain IntentTag.REMOVAL
+            for (name in listOf("Plow Under", "Rapid Decay")) {
+                withClue(name) {
+                    TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard(name)) shouldBe listOf(TargetPolarity.HARMFUL)
+                }
+            }
+            intentOf("Thran Foundry").tags shouldContain IntentTag.GRAVEYARD_HATE
+        }
+
+        test("extra mana granted for a turn and untapping chosen lands provide mana") {
+            intentOf("Bubbling Muck").tags shouldContain IntentTag.RAMP
+            intentOf("Treachery").tags shouldContain IntentTag.RAMP
+        }
+
         test("a choice between tapping and untapping a player's permanents can target either player") {
             TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard("Turnabout")) shouldBe
                 listOf(TargetPolarity.FLEXIBLE)

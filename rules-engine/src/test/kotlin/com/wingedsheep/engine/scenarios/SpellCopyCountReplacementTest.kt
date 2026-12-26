@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.ChooseTargetsDecision
+import com.wingedsheep.engine.core.OrderObjectsDecision
 import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.handlers.EffectContext
@@ -250,6 +251,10 @@ class SpellCopyCountReplacementTest : FunSpec({
         )
         result.error shouldBe null
         d.replaceState(result.state)
+
+        // You order the candidate copies (CR 707.10d) before the additional one is made.
+        (d.pendingDecision as OrderObjectsDecision).objects.toSet() shouldBe setOf(b, c)
+        d.autoResolveDecision()
 
         // The two candidate copies are on the stack; the additional one waits on its target choice.
         d.copiesOnStack() shouldBe 2

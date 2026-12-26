@@ -224,7 +224,8 @@ class CastModalContinuationResumer(
         val finalAction = castSpellHandler.withAdditionalCostSelection(
             continuation.baseCastAction,
             continuation.costKind,
-            response.selectedCards
+            response.selectedCards,
+            continuation.counters,
         )
         return finishCast(state, checkForMore) { castSpellHandler.execute(state.withPriority(continuation.casterId), finalAction) }
     }

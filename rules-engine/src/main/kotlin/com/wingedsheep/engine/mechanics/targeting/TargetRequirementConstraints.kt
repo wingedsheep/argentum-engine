@@ -21,6 +21,24 @@ fun com.wingedsheep.engine.core.TargetRequirementInfo.withTargetConstraints(
 }
 
 /**
+ * Every restriction [requirement] puts on the targets as a *set*: [withTargetConstraints], different
+ * names or controllers, and a total cap read in [context] ([withTotalCap]).
+ */
+fun com.wingedsheep.engine.core.TargetRequirementInfo.withSetRestrictions(
+    state: GameState,
+    requirement: com.wingedsheep.sdk.scripting.targets.TargetRequirement,
+    candidates: List<EntityId>,
+    evaluator: com.wingedsheep.engine.handlers.DynamicAmountEvaluator,
+    context: () -> com.wingedsheep.engine.handlers.EffectContext,
+): com.wingedsheep.engine.core.TargetRequirementInfo {
+    val target = requirement as? com.wingedsheep.sdk.scripting.targets.TargetObject
+    return copy(
+        differentNames = target?.differentNames == true,
+        differentControllers = target?.differentControllers == true,
+    ).withTargetConstraints(state, requirement, candidates).withTotalCap(state, requirement, candidates, evaluator, context)
+}
+
+/**
  * "… with different mana values": one exclusive pool per value (at most one pick from each), and the
  * count capped at the number of distinct values among the candidates.
  */
