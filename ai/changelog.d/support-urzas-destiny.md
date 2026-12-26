@@ -1,1 +1,1 @@
-- #TBD Draft bots have ratings for all 143 Urza’s Destiny cards and plans for all ten color pairs. The AI can target death-triggered Auras and recognize Plow Under’s removal and Treachery’s mana refund.
+- #5415 Draft bots have ratings for all 143 Urza’s Destiny cards and plans for all ten color pairs. The AI can target death-triggered Auras and recognize Plow Under’s removal and Treachery’s mana refund.

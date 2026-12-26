@@ -909,37 +909,12 @@
                             "from": "selected1"
                         },
                         {
-                            "type": "Gated",
-                            "gate": {
-                                "type": "Gate.WhenCondition",
-                                "condition": {
-                                    "type": "Compare",
-                                    "left": {
-                                        "type": "VariableReference",
-                                        "variableName": "selected1_count"
-                                    },
-                                    "operator": "EQ",
-                                    "right": {
-                                        "type": "Fixed",
-                                        "amount": 0
-                                    }
-                                }
-                            },
-                            "then": {
-                                "type": "Counter",
-                                "condition": {
-                                    "type": "CounterCondition.UnlessPaysMana",
-                                    "cost": "{0}"
-                                }
-                            },
-                            "otherwise": {
-                                "type": "Counter",
-                                "condition": {
-                                    "type": "CounterCondition.UnlessPaysDynamic",
-                                    "amount": {
-                                        "type": "VariableReference",
-                                        "variableName": "selected1_count"
-                                    }
+                            "type": "Counter",
+                            "condition": {
+                                "type": "CounterCondition.UnlessPaysDynamic",
+                                "amount": {
+                                    "type": "VariableReference",
+                                    "variableName": "selected1_count"
                                 }
                             }
                         }
@@ -1603,6 +1578,14 @@
                         {
                             "type": "GatherCards",
                             "source": {
+                                "type": "Entity",
+                                "entity": "EnchantedCreature"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "GatherCards",
+                            "source": {
                                 "type": "BattlefieldMatching",
                                 "group": {
                                     "baseFilter": {
@@ -1616,7 +1599,10 @@
                                                 "statePredicates": [
                                                     {
                                                         "type": "IsEntity",
-                                                        "reference": "EnchantedCreature"
+                                                        "reference": {
+                                                            "type": "PipelineTarget",
+                                                            "collectionName": "gathered0"
+                                                        }
                                                     }
                                                 ]
                                             }
@@ -1624,11 +1610,11 @@
                                     }
                                 }
                             },
-                            "storeAs": "gathered0"
+                            "storeAs": "gathered1"
                         },
                         {
                             "type": "MoveCollection",
-                            "from": "gathered0",
+                            "from": "gathered1",
                             "destination": {
                                 "type": "ToZone",
                                 "zone": "Hand"
@@ -6681,37 +6667,12 @@
                     "from": "selected1"
                 },
                 {
-                    "type": "Gated",
-                    "gate": {
-                        "type": "Gate.WhenCondition",
-                        "condition": {
-                            "type": "Compare",
-                            "left": {
-                                "type": "VariableReference",
-                                "variableName": "selected1_count"
-                            },
-                            "operator": "EQ",
-                            "right": {
-                                "type": "Fixed",
-                                "amount": 0
-                            }
-                        }
-                    },
-                    "then": {
-                        "type": "Counter",
-                        "condition": {
-                            "type": "CounterCondition.UnlessPaysMana",
-                            "cost": "{0}"
-                        }
-                    },
-                    "otherwise": {
-                        "type": "Counter",
-                        "condition": {
-                            "type": "CounterCondition.UnlessPaysDynamic",
-                            "amount": {
-                                "type": "VariableReference",
-                                "variableName": "selected1_count"
-                            }
+                    "type": "Counter",
+                    "condition": {
+                        "type": "CounterCondition.UnlessPaysDynamic",
+                        "amount": {
+                            "type": "VariableReference",
+                            "variableName": "selected1_count"
                         }
                     }
                 }
@@ -7260,7 +7221,7 @@
                     "minValue": 1,
                     "maxValue": {
                         "type": "Fixed",
-                        "amount": 2147483647
+                        "amount": 99
                     }
                 },
                 "targetRequirements": [
