@@ -26,6 +26,14 @@ class SameNameSweepPolarityAiTest : ScenarioTestBase() {
             }
         }
 
+        test("a sweep across zones exiles its graveyard target along with the namesakes") {
+            val card = cardRegistry.requireCard("Moratorium Stone")
+            for (ability in card.activatedAbilities) {
+                TargetPolarityAnalyzer.forAbility(card, ability) shouldBe listOf(TargetPolarity.HARMFUL)
+            }
+            AiReadingAudit.read(card).readFully shouldBe true
+        }
+
         test("Maelstrom Pulse takes the opponent's pair, not our own creature") {
             val result = runner.run(
                 AiPuzzle(
