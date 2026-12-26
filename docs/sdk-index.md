@@ -2113,6 +2113,7 @@ Families:
 - `NoncombatDamageBonus(bonusAmount: Int, excludeSelf: Boolean, opponentsOnly: Boolean)` — If a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, it deals that much damage plus the bonus amount instead.
 - `OpponentsCantCauseYouTo(actions: Set<CompelledAction>)` — Spells and abilities your opponents control can't cause you to discard cards and/or sacrifice permanents, per actions — Sigarda, Host of Herons (sacrifice), Tamiyo, Collector of Tales (both).
 - `OpponentsMustAttackYou(anyDefender: Boolean)` — "Each opponent must attack you or a planeswalker you control with at least one creature each combat if able" (Trove of Temptation) — a requirement on the attacking *player*, not on any one creature…
+- `OpponentsMustTargetSubtype(subtype: String)` — While an opponent announces a spell or activated ability, at least one target must be a battlefield permanent of subtype if possible.
 - `OpponentsPlayWithHandsRevealed` — Your opponents play with their hands revealed.
 - `OverrideEnchantedLandManaColor(color: Color?)` — Replaces the mana produced by the enchanted land's own mana abilities with mana of a specific color.
 - `PayLifeForColoredMana(color: Color)` — "For each {color} in a cost, you may pay 2 life rather than pay that mana." — the controller of this permanent may pay each color mana symbol in any cost *they* pay with 2 life instead (K'rrik, Son…

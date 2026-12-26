@@ -880,6 +880,7 @@ class StaticAbilityHandler(
             )
             // Read at every targeting site from the holder's projected statics
             // (UntargetableByRules.zoneLocks), so losing all abilities lifts the lock.
+            is com.wingedsheep.sdk.scripting.OpponentsMustTargetSubtype,
             is com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted -> ContinuousEffectData(
                 modification = Modification.GrantStaticAbility(ability),
                 affectsFilter = AffectsFilter.Self,

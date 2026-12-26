@@ -638,7 +638,9 @@ class CastFromCollectionWithoutPayingCostExecutor(
                     phase = DecisionPhase.CASTING,
                 ),
                 targetRequirements = requirementInfos,
-                legalTargets = legalTargetsMap,
+                legalTargets = com.wingedsheep.engine.mechanics.targeting.RequiredTargets.forDecision(
+                    state, casterId, requirementInfos, legalTargetsMap
+                ),
                 canCancel = false,
             ) }
             val continuation = CastFromCollectionTargetsContinuation(

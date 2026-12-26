@@ -288,6 +288,20 @@ class ProjectedState(
 ) {
     private val projectedValues: ProjectedValuesMap = ProjectedValuesMap.of(projectedValues)
 
+    /** Only a cast or activation with targets needs the battlefield's target requirements. */
+    internal val requiredTargetSubtypes by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        buildList<Pair<EntityId, String>> {
+            for (id in baseState.getBattlefield()) {
+                for (ability in getStaticAbilities(id)) {
+                    if (ability is com.wingedsheep.sdk.scripting.OpponentsMustTargetSubtype) {
+                        val controller = getController(id) ?: baseState.getEntity(id)?.get<ControllerComponent>()?.playerId ?: continue
+                        add(controller to ability.subtype)
+                    }
+                }
+            }
+        }
+    }
+
     /** Additional nonmana costs read at announcement (CR 601.2f, 602.2b). */
     internal val symbolTaxes by lazy(LazyThreadSafetyMode.PUBLICATION) {
         buildList<com.wingedsheep.sdk.scripting.SacrificePerManaSymbol> {

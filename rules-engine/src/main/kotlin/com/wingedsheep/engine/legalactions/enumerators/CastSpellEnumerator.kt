@@ -3753,7 +3753,8 @@ class CastSpellEnumerator(
 
         val modeTargetReqs = mode.targetRequirements
         val modeTargetInfos = if (modeTargetReqs.isNotEmpty()) {
-            context.targetUtils.buildSpellTargetInfos(state, playerId, modeTargetReqs, cardId)
+            context.targetUtils.buildSpellTargetInfos(state, playerId, modeTargetReqs, cardId,
+                wholeAnnouncement = priceModeByTargets)
         } else {
             emptyList()
         }

@@ -13085,6 +13085,12 @@ staticAbility {
   Not controller-gated (binds its own controller's spells and abilities too). Projected as one keyword per
   quality; enforced at legal-target enumeration, cast/activation validation and the resolution re-check by
   the shared engine helper `UntargetableByRules`.
+- `OpponentsMustTargetSubtype("Flagbearer")` requires opponents casting spells or activating
+  abilities to choose at least one permanent of that subtype if able. Any player's permanent
+  qualifies. Apply this across the announced targets after fixing the modes and target counts.
+  Triggered abilities, choosing new targets for copies, retargeting and resolution are unaffected.
+  Coalition Flag pairs it with `TransformPermanent(setCreatureSubtypes = setOf("Flagbearer"))`
+  on the enchanted creature.
 - `CardsInZonesCantBeTargeted(zones = setOf(Zone.GRAVEYARD), filter = GameObjectFilter.Any, sourceController = Player.Each, spellFilter = null)`
   — "Cards in graveyards can't be the targets of spells or abilities" (Ground Seal; Dennick, Pious
   Apprentice): objects matching `filter` in `zones` can't be chosen as targets by spells or abilities

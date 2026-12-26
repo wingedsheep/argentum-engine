@@ -1930,7 +1930,16 @@ class CastSpellHandler(
                             effectHint = mode.description
                         ),
                         targetRequirements = requirementInfos,
-                        legalTargets = legalTargetsMap,
+                        legalTargets = com.wingedsheep.engine.mechanics.targeting.RequiredTargets.forDecision(
+                            targetState, casterId, requirementInfos, legalTargetsMap, targetsAccum.flatten()
+                        ) {
+                            chosenModeIndices.drop(ordinal + 1).flatMap { next ->
+                                modes[next].targetRequirements.applyTextReplacement(modeText).flatMap { req ->
+                                    targetFinder.findLegalTargets(targetState, req, casterId, cardId,
+                                        targetingSourceType = TargetingSourceType.SPELL, pipelineContext = xContext)
+                                }
+                            }
+                        },
                         // Cast-time per-mode target selection must be cancellable (K2 in plan):
                         // the pause sits before cost payment, so aborting rolls back cleanly.
                         canCancel = true
@@ -1961,6 +1970,14 @@ class CastSpellHandler(
             modeTargetsOrdered = resolvedModeTargets,
             targets = flatTargets
         )
+        // Deferred mode targets bypass the initial validation. Check requirements once across
+        // all the chosen modes before paying, never on an individual mode.
+        if (flatTargets.isNotEmpty() && state.projectedState.requiredTargetSubtypes.isNotEmpty()) {
+            val definition = state.getEntity(finalAction.cardId)?.get<CardComponent>()
+                ?.let { cardRegistry.getCard(it.cardDefinitionId) }
+            castValidator.targetBinding(state, finalAction, definition, transformedCastFace(state, finalAction, null))
+                ?.error?.let { return ExecutionResult.error(state, it) }
+        }
         return execute(state, finalAction)
     }
 

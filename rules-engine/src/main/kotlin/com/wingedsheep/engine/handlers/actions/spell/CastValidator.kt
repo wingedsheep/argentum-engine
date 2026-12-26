@@ -1131,6 +1131,7 @@ internal class CastValidator(
             xValue = targetX,
             targetingSourceType = TargetingSourceType.SPELL,
             explicitCounts = action.targetGroupCounts ?: modeCounts,
+            announcement = true,
             declaredCostSlot = action.declaredCostSlot,
             declaredCostTimes = action.declaredCostTimes,
         )
