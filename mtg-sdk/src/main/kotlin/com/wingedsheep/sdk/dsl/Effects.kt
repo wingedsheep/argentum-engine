@@ -422,10 +422,14 @@ object Effects {
     fun AmplifyDamageThisTurn(bonus: DynamicAmount, appliesTo: EventPattern.DamageEvent): Effect =
         com.wingedsheep.sdk.scripting.effects.AmplifyDamageThisTurnEffect(bonus, appliesTo)
 
-    /** Double the complete next damage event from [source] this turn. */
-    fun DoubleNextDamageFrom(source: EffectTarget): Effect =
+    /** Double the complete next matching damage event from [source] this turn. */
+    fun DoubleNextDamageFrom(
+        source: EffectTarget,
+        damageType: com.wingedsheep.sdk.scripting.events.DamageType = com.wingedsheep.sdk.scripting.events.DamageType.Any
+    ): Effect =
         com.wingedsheep.sdk.scripting.effects.AmplifyDamageThisTurnEffect(
-            DynamicAmount.Fixed(0), EventPattern.DamageEvent(), multiplier = 2, nextInstanceOf = source
+            DynamicAmount.Fixed(0), EventPattern.DamageEvent(damageType = damageType),
+            multiplier = 2, nextInstanceOf = source
         )
 
     /**

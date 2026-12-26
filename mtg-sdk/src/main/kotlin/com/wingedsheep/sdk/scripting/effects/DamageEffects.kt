@@ -162,7 +162,10 @@ data class AmplifyDamageThisTurnEffect(
             else -> "$multiplier times that damage"
         }
         val plus = if (multiplier > 1) "" else " plus $amount"
-        if (nextInstanceOf != null) return "The next time that source would deal damage this turn, it deals $scaled$plus instead"
+        if (nextInstanceOf != null) {
+            val kind = appliesTo.damageType.description.let { if (it.isEmpty()) "" else "$it " }
+            return "The next time that source would deal ${kind}damage this turn, it deals $scaled$plus instead"
+        }
         return "Until end of turn, if ${appliesTo.description}, it's $scaled$plus instead"
     }
 
