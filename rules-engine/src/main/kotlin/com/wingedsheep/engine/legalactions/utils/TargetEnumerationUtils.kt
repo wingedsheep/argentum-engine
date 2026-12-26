@@ -457,7 +457,12 @@ class TargetEnumerationUtils(
             val single = wholeAnnouncement && ownSlots.size == 1 && info.maxTargets == 1 && !info.xConstrainsCount &&
                 !info.xConstrainsManaValue && !info.xConstrainsManaValueExactly && !info.xConstrainsPower
             if (single) {
-                info.copy(validTargets = RequiredTargets.best(state, types, required))
+                val best = RequiredTargets.best(state, types, required)
+                info.copy(
+                    validTargets = best,
+                    requiredTargets = best,
+                    description = "one ${types.distinct().joinToString(" or ")}"
+                )
             } else {
                 val objectReq = DynamicTargetCount.objectOf(targetReqs[i])
                 // Same-controller groups need a whole pool, e.g. a lone Flagbearer cannot be

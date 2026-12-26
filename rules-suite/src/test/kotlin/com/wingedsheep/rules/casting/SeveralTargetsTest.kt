@@ -46,8 +46,11 @@ class SeveralTargetsTest : RulesTest({
             val mine = you.controls(typed("Flagbearer"))
             val other = you.controls(typed("Bear"))
             val bolt = you.holds(damageSpell(1))
-            driver.legalActions(you.id).single { (it.action as? CastSpell)?.cardId == bolt.id }
-                .validTargets!!.toSet() shouldBe setOf(theirs.id, mine.id)
+            val offer = driver.legalActions(you.id).single { (it.action as? CastSpell)?.cardId == bolt.id }
+            offer.validTargets!!.toSet() shouldBe setOf(theirs.id, mine.id)
+            val slot = offer.targetRequirements!!.single()
+            slot.requiredTargets!!.toSet() shouldBe setOf(theirs.id, mine.id)
+            slot.description shouldBe "one Flagbearer"
             illegal { you.casts(bolt, opponent) }
             illegal { you.casts(bolt, other) }
             legal { you.casts(bolt, theirs) }
