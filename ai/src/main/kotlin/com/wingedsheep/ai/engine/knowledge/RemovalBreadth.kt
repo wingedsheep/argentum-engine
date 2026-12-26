@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.scripting.effects.DealDamageEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.ForEachEffect
 import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
@@ -16,6 +17,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
+import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -88,12 +90,17 @@ object RemovalBreadth {
      * Keep role classification ([ofSlot]) separate: these cards still fill a noncreature-answer slot.
      * Spell targets retain their breadth because counters can stop instants and sorceries as well.
      */
-    fun forLimitedSlot(slot: EffectWalker.Slot): Double? = ofSlot(slot, noncreatureWeight = 0.25)
+    fun forLimitedSlot(slot: EffectWalker.Slot): Double? = ofSlot(slot, noncreatureWeight = 0.25, weighsPings = true)
 
-    private fun ofSlot(slot: EffectWalker.Slot, noncreatureWeight: Double): Double? {
+    private fun ofSlot(slot: EffectWalker.Slot, noncreatureWeight: Double, weighsPings: Boolean = false): Double? {
         val aimed = slot.targets.filterIsInstance<TargetObject>().filterNot { ours(it.filter) }
-        val swept = EffectWalker.leaves(slot.effect).mapNotNull(::sweptGroup).filterNot(::ours)
-        if (aimed.isEmpty() && swept.isEmpty()) return 1.0
+        val leaves = EffectWalker.leaves(slot.effect)
+        // A spell's 1 damage to each creature (Rancid Earth at threshold) sweeps only the smallest
+        // ones. An activated ping (Pestilence) can be repeated until it kills, so it keeps its reach.
+        val (pings, sweeps) = leaves.partition { weighsPings && slot.origin == EffectWalker.Origin.SPELL && dealsOneDamageEach(it) }
+        val swept = sweeps.mapNotNull(::sweptGroup).filterNot(::ours)
+        val pinged = pings.mapNotNull(::sweptGroup).filterNot(::ours)
+        if (aimed.isEmpty() && swept.isEmpty() && pinged.isEmpty()) return 1.0
         val breadths = aimed.mapNotNull { target ->
             val filters = listOf(target.filter.baseFilter) + target.filter.alternatives.map { it.baseFilter }
             when (target.filter.zone) {
@@ -101,7 +108,8 @@ object RemovalBreadth {
                 Zone.STACK -> breadth(filters, SPELL_PROBES)
                 else -> null
             }
-        } + swept.map { breadth(listOf(it), PERMANENT_PROBES, noncreatureWeight) }
+        } + swept.map { breadth(listOf(it), PERMANENT_PROBES, noncreatureWeight) } +
+            pinged.map { breadth(listOf(it), PERMANENT_PROBES, 0.0, maxToughness = 1) }
         return breadths.maxOrNull()
     }
 
@@ -124,13 +132,24 @@ object RemovalBreadth {
         else -> null
     }
 
+    /** "Deals 1 damage to each creature": a sweep that kills nothing bigger than toughness 1. */
+    private fun dealsOneDamageEach(leaf: Effect): Boolean {
+        val damage = EffectWalker.leaves((leaf as? ForEachEffect)?.body ?: return false).singleOrNull() as? DealDamageEffect
+        return damage?.amount == DynamicAmount.Fixed(1)
+    }
+
     /**
      * The share of [probes] any of [filters] can hit (a union: "creature or planeswalker"): the
-     * larger of the creature share and the weighted noncreature share.
+     * larger of the creature share and the weighted noncreature share. A creature with more than
+     * [maxToughness] toughness isn't answered.
      */
-    private fun breadth(filters: List<GameObjectFilter>, probes: Probes, noncreatureWeight: Double = 1.0): Double {
+    private fun breadth(
+        filters: List<GameObjectFilter>, probes: Probes, noncreatureWeight: Double = 1.0, maxToughness: Int? = null,
+    ): Double {
         fun hits(probe: CardDefinition): Boolean = filters.any { PrintedFilter.matches(probe, it) != false }
-        val creatures = probes.creatures.count(::hits).toDouble() / probes.creatures.size
+        val creatures = probes.creatures.count {
+            hits(it) && (maxToughness == null || (it.creatureStats?.baseToughness ?: 0) <= maxToughness)
+        }.toDouble() / probes.creatures.size
         val others = probes.others.count(::hits).toDouble() / probes.others.size
         return maxOf(creatures, others * noncreatureWeight)
     }
