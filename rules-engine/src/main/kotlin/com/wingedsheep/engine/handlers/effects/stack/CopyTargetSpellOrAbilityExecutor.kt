@@ -4,10 +4,12 @@ import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.DependentTargetSelection
 import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
 import com.wingedsheep.engine.handlers.TargetFinder
+import com.wingedsheep.engine.handlers.actions.decision.completeSelection
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.mechanics.stack.StackPlacement
-import com.wingedsheep.engine.mechanics.targeting.withTargetConstraints
+import com.wingedsheep.engine.mechanics.targeting.withSetRestrictions
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CantBeCopiedComponent
@@ -126,7 +128,7 @@ class CopyTargetSpellOrAbilityExecutor(
          * [controllerId] and pushes it. When the source has targets and legal replacements exist, it
          * pauses with a [ChooseTargetsDecision] + [CopyAbilityTargetContinuation] so the copier picks
          * new targets for that copy, as many as the source has (CR 707.10c); the loop resumes for the
-         * next copy from the resumer. A no-target ability, or one with too few legal replacements,
+         * next copy from the resumer. A no-target ability, or one with no legal set of replacements,
          * is copied without a prompt (the latter inheriting the source's — possibly now-illegal —
          * targets, per CR 707.10c). Copies are pushed one at a time, so they end up above the source and resolve
          * before it.
@@ -169,31 +171,19 @@ class CopyTargetSpellOrAbilityExecutor(
                     continue
                 }
 
-                // CR 707.10c: too few legal replacements for some requirement — the copy is still made,
+                // CR 707.10c: no legal set of replacements — the copy is still made,
                 // inheriting the source's targets (which may be illegal, so it's removed on
                 // resolution per CR 608.2b). The board doesn't change between copies, so this holds
                 // for every remaining copy.
-                val question = newTargetsQuestion(
-                    currentState, targetFinder, container, originalTargets, targetRequirements, controllerId, copierSourceId
-                )
-                if (question == null) {
-                    val push = cloneAndPush(
-                        currentState, abilityEntityId, controllerId,
-                        originalTargets, targetRequirements
-                    )
-                    if (push.outcome !is Outcome.Done) return push
-                    currentState = push.newState
-                    allEvents.addAll(push.events)
-                    copiesLeft--
-                    continue
-                }
-
-                // Legal replacements exist — pause so the copier chooses new targets for this copy.
+                // Otherwise pause so the copier chooses new targets for this copy.
                 val sourceName = sourceNameOf(container)
                 val copyNumber = totalCopies - copiesLeft + 1
                 val copyLabel = if (totalCopies > 1)
                     "copy $copyNumber of $totalCopies of $sourceName's ability"
                 else "copy of $sourceName's ability"
+                val question = newTargetsQuestion(
+                    currentState, targetFinder, container, originalTargets, targetRequirements, controllerId, copierSourceId
+                )
                 val decision = { decisionId: String -> ChooseTargetsDecision(
                     id = decisionId,
                     playerId = controllerId,
@@ -206,6 +196,18 @@ class CopyTargetSpellOrAbilityExecutor(
                     targetRequirements = question.requirements,
                     legalTargets = question.legal
                 ) }
+                if (decision("").completeSelection(currentState) == null) {
+                    val push = cloneAndPush(
+                        currentState, abilityEntityId, controllerId,
+                        originalTargets, targetRequirements
+                    )
+                    if (push.outcome !is Outcome.Done) return push
+                    currentState = push.newState
+                    allEvents.addAll(push.events)
+                    copiesLeft--
+                    continue
+                }
+
                 val continuation = CopyAbilityTargetContinuation(
                     abilityEntityId = abilityEntityId,
                     controllerId = controllerId,
@@ -261,9 +263,9 @@ class CopyTargetSpellOrAbilityExecutor(
         }
 
         /**
-         * The new-target choices for one copy, or null when some requirement has too few. The copy
-         * takes as many targets for each of [requirements] as the original had, and a division's
-         * amounts go to them in order. Legality is found from the *copier's* perspective (its source).
+         * The new-target choices for one copy. The copy takes as many targets for each of
+         * [requirements] as the original had, with the same restrictions on them as a set, and a
+         * division's amounts go to them in order. Legality is found from the *copier's* perspective (its source).
          */
         private fun newTargetsQuestion(
             state: GameState,
@@ -273,7 +275,7 @@ class CopyTargetSpellOrAbilityExecutor(
             requirements: List<TargetRequirement>,
             controllerId: EntityId,
             sourceId: EntityId?,
-        ): SpellCopyTargets.Prompt? {
+        ): SpellCopyTargets.Prompt {
             // A copied trigger keeps its trigger (CR 707.10), so a restriction reading
             // Player.TriggeringPlayer ("another target player", The Lord of Pain) sees the same player.
             val trigger = ability.get<TriggeredAbilityOnStackComponent>()?.triggerContext
@@ -297,7 +299,7 @@ class CopyTargetSpellOrAbilityExecutor(
                 legal[index] = choices
                 val shares = amounts.subList(slot, slot + requirement.count).filterNotNull()
                 slot += requirement.count
-                val info = TargetRequirementInfo(
+                TargetRequirementInfo(
                     index = index,
                     description = if (shares.isEmpty()) requirement.description
                         else "${requirement.description} (in order: ${shares.joinToString()})",
@@ -305,11 +307,30 @@ class CopyTargetSpellOrAbilityExecutor(
                     maxTargets = requirement.count,
                     mustDifferFromEarlier = requirement is TargetOther,
                     legalTargetsByPrefix = prefixTables?.get(index)?.takeIf { index > 0 },
-                ).withTargetConstraints(state, requirement, choices)
-                if (minOf(choices.size, info.maxTargets) < requirement.count) return null
-                info
+                ).withSetRestrictions(state, requirement, choices, targetFinder.predicateEvaluator.amounts) {
+                    targetContext(ability, controllerId)
+                }
             }
             return SpellCopyTargets.Prompt(infos, legal)
+        }
+
+        /**
+         * What an amount in a target restriction ("total mana value X or less") reads for a copy of
+         * [ability] controlled by [controllerId]: the original's X, trigger and source (CR 707.10).
+         */
+        private fun targetContext(ability: ComponentContainer, controllerId: EntityId): EffectContext {
+            ability.get<TriggeredAbilityOnStackComponent>()?.let {
+                return EffectContext.forTriggeredAbility(it.copy(controllerId = controllerId))
+            }
+            val activated = ability.get<ActivatedAbilityOnStackComponent>()
+            return EffectContext(
+                sourceId = activated?.sourceId,
+                controllerId = controllerId,
+                xValue = activated?.xValue,
+                sourceBattlefieldTimestamp = activated?.sourceBattlefieldTimestamp,
+                objectReferences = activated?.objectReferences ?: ObjectReferenceEnvironment(),
+                lastKnownSourceSnapshot = activated?.lastKnownSourceSnapshot,
+            )
         }
 
         /** The ability on the stack, or — once it was countered — as it last existed there. */
