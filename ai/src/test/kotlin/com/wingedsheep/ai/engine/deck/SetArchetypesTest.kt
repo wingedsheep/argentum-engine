@@ -206,6 +206,40 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
 
+    "Torment models all ten color pairs plus mono-black without gold signposts" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("tor"))
+
+        synergies.setName shouldBe "Torment"
+        synergies.archetypes.map { it.name } shouldContainExactly listOf(
+            "Swamps",
+            "Guarded Fliers",
+            "Early Threshold",
+            "Nightmares",
+            "Threshold Charge",
+            "Protection from Black",
+            "Flashback Removal",
+            "Madness Burn",
+            "Graveyard Returns",
+            "Fliers and Fire",
+            "Madness Creatures",
+        )
+        synergies.archetypes.map { it.colors.toSet() } shouldContainExactly listOf(
+            setOf(Color.BLACK),
+            setOf(Color.WHITE, Color.BLUE),
+            setOf(Color.BLUE, Color.BLACK),
+            setOf(Color.BLACK, Color.RED),
+            setOf(Color.RED, Color.GREEN),
+            setOf(Color.GREEN, Color.WHITE),
+            setOf(Color.WHITE, Color.BLACK),
+            setOf(Color.BLUE, Color.RED),
+            setOf(Color.BLACK, Color.GREEN),
+            setOf(Color.RED, Color.WHITE),
+            setOf(Color.GREEN, Color.BLUE),
+        )
+        synergies.archetypes.filter { it.creatureTypes.isNotEmpty() }.associate { it.name to it.creatureTypes } shouldBe
+            mapOf("Nightmares" to listOf("Nightmare"))
+    }
+
     "Judgment builds around green and white with a Bird deck in white and blue" {
         val synergies = requireNotNull(SetArchetypes.getForSet("jud"))
 
