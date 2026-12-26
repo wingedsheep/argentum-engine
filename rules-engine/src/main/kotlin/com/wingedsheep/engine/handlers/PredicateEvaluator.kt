@@ -965,6 +965,8 @@ class PredicateEvaluator(
         val card = state.getEntity(entityId)?.get<CardComponent>() ?: return false
         val projectedValues = projected.getProjectedValues(entityId)
 
+        fun manaValue() = if (projectedValues?.isFaceDown == true) 0 else ManaValues.of(state, entityId, card)
+
         fun hasSubtype(type: String) = projected.subtypesOf(state, entityId).hasSubtype(type)
 
         fun sharesSubtype(types: Collection<String>): Boolean {
@@ -1107,28 +1109,28 @@ class PredicateEvaluator(
 
             // Mana value predicates - face-down has CMC 0 (Rule 708.2)
             is CardPredicate.ManaValueEquals -> {
-                val cmc = if (projectedValues?.isFaceDown == true) 0 else ManaValues.of(state, entityId, card)
+                val cmc = manaValue()
                 cmc == predicate.value
             }
             is CardPredicate.ManaValueAtMost -> {
-                val cmc = if (projectedValues?.isFaceDown == true) 0 else ManaValues.of(state, entityId, card)
+                val cmc = manaValue()
                 cmc <= predicate.max
             }
             is CardPredicate.ManaValueAtLeast -> {
-                val cmc = if (projectedValues?.isFaceDown == true) 0 else ManaValues.of(state, entityId, card)
+                val cmc = manaValue()
                 cmc >= predicate.min
             }
             is CardPredicate.ManaValueAtMostEntity -> matchesManaValueAtMostEntity(state, projected, entityId, card, projectedValues, predicate, context)
             is CardPredicate.ManaValueAtMostEntityManaSpent -> {
                 val refEntityId = resolveEntity(state, predicate.reference, context, projected) ?: return false
                 val manaSpent = ManaSpentReader.totalSpent(state, refEntityId)
-                val cmc = if (projectedValues?.isFaceDown == true) 0 else ManaValues.of(state, entityId, card)
+                val cmc = manaValue()
                 cmc <= manaSpent
             }
             is CardPredicate.ManaValueAtMostColorsSpent -> {
                 val refEntityId = resolveEntity(state, predicate.reference, context, projected) ?: return false
                 val colorsSpent = ManaSpentReader.distinctColorsSpent(state, refEntityId)
-                val cmc = if (projectedValues?.isFaceDown == true) 0 else ManaValues.of(state, entityId, card)
+                val cmc = manaValue()
                 cmc <= colorsSpent
             }
             // Illusionary Mask: the resolving ability's recorded payment, allocated exactly against
@@ -1141,12 +1143,12 @@ class PredicateEvaluator(
             }
             is CardPredicate.ManaValueAtMostDynamic -> {
                 val cap = evaluateDynamicCap(state, predicate.amount, context, entityId) ?: return false
-                val cmc = if (projectedValues?.isFaceDown == true) 0 else ManaValues.of(state, entityId, card)
+                val cmc = manaValue()
                 cmc <= cap
             }
             is CardPredicate.ManaValueEqualsDynamic -> {
                 val want = evaluateDynamicCap(state, predicate.amount, context, entityId) ?: return false
-                val cmc = if (projectedValues?.isFaceDown == true) 0 else ManaValues.of(state, entityId, card)
+                val cmc = manaValue()
                 cmc == want
             }
             is CardPredicate.PowerEqualsDynamic -> {
@@ -1165,11 +1167,11 @@ class PredicateEvaluator(
                 (projectedValues?.toughness ?: amounts.offBattlefieldStat(state, entityId, isPower = false, projected)) == want
             }
             CardPredicate.ManaValueIsEven -> {
-                val cmc = if (projectedValues?.isFaceDown == true) 0 else ManaValues.of(state, entityId, card)
+                val cmc = manaValue()
                 cmc % 2 == 0
             }
             CardPredicate.ManaValueIsOdd -> {
-                val cmc = if (projectedValues?.isFaceDown == true) 0 else ManaValues.of(state, entityId, card)
+                val cmc = manaValue()
                 cmc % 2 != 0
             }
             is CardPredicate.HasManaSymbolInCost -> {
