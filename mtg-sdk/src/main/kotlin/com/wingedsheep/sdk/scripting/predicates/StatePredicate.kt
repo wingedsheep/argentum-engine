@@ -984,6 +984,10 @@ sealed interface StatePredicate {
     @SerialName("CombatSinceYourLastUpkeep")
     @Serializable
     data class CombatSinceYourLastUpkeep(val deeds: Set<CombatDeed>) : History {
+        init {
+            require(deeds.isNotEmpty()) { "Name what it did in combat: an empty set matches nothing" }
+        }
+
         override val description: String = deeds.joinToString(" or ") { it.phrase } + " since your last upkeep"
     }
 

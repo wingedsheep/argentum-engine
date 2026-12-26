@@ -351,6 +351,7 @@ val engineSerializersModule = SerializersModule {
         subclass(RepeatWhileContinuation::class)
         subclass(ReflexiveTriggerTargetContinuation::class)
         subclass(ChainCopyAfterActionContinuation::class)
+        subclass(ResumeSearchAfterCastContinuation::class)
     }
 
     polymorphic(AnswerContinuation::class) {

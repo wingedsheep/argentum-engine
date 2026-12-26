@@ -318,14 +318,14 @@ class DecisionResponder(
             }
         if (decision.targetRequirements.size == 1) {
             val req = decision.targetRequirements.first()
-            val shieldPool = if (targetPolarityFromEffect) TargetSelection.dividedPreventionPool(state, decision) else null
+            val shieldPool = if (targetPolarityFromEffect) TargetSelection.dividedPreventionPool(state, decision, intents) else null
             if (shieldPool != null) {
                 val shielded = PreventionDivision.targets(
                     state, decision.legalTargets[req.index].orEmpty(), playerId, shieldPool, req.maxTargets,
                 ) { creatureKillValue(state, it) }
                 if (shielded.size >= req.minTargets) return TargetsResponse(decision.id, mapOf(req.index to shielded))
             }
-            val damagePool = if (targetPolarityFromEffect) TargetSelection.dividedDamagePool(state, decision) else null
+            val damagePool = if (targetPolarityFromEffect) TargetSelection.dividedDamagePool(state, decision, intents) else null
             if (damagePool != null && req.exclusiveGroups == null && req.distinctCategories == null &&
                 req.selectionGroups == null && req.totalCap == null
             ) {
@@ -730,9 +730,10 @@ class DecisionResponder(
         // Wurm): the engine only offers what we can pay for, and the card costs none of our hand, so
         // cast the biggest one. Not judged by simulation: the search picks up where it left off with
         // the spell still on the stack, so the leaf shows the mana gone and no creature for it.
-        if ((state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
-                ?.answer is CastWhileSearchingContinuation
-        ) {
+        // Deciding for an opponent whose search we control (Opposition Agent), leave it uncast.
+        ((state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
+            ?.answer as? CastWhileSearchingContinuation)?.let { offer ->
+            if (offer.searcher != playerId) return CardsSelectedResponse(decision.id, emptyList())
             return CardsSelectedResponse(decision.id, options.sortedByDescending { manaValueOf(state, it) }.take(max))
         }
 

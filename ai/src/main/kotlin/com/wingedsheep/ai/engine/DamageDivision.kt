@@ -34,16 +34,17 @@ internal object DamageDivision {
             .mapNotNull { id -> toKill(state, id, sourceId)?.takeIf { it <= pool }?.let { id to it } }
         if (needs.size < 2) return emptyList()
         val budget = pool.coerceAtMost(needs.sumOf { it.second })
-        // The most valuable set of kills for each amount of damage spent.
-        val best = Array(budget + 1) { Kills(emptyList(), 0.0) }
+        val slots = maxTargets.coerceAtMost(needs.size)
+        // The most valuable set of kills for each number of targets and amount of damage spent.
+        val best = Array(slots + 1) { Array(budget + 1) { Kills(emptyList(), 0.0) } }
         for ((id, need) in needs) {
-            for (spent in budget downTo need) {
-                val without = best[spent - need]
+            for (used in slots downTo 1) for (spent in budget downTo need) {
+                val without = best[used - 1][spent - need]
                 val worth = without.worth + value(id)
-                if (without.targets.size < maxTargets && worth > best[spent].worth) best[spent] = Kills(without.targets + id, worth)
+                if (worth > best[used][spent].worth) best[used][spent] = Kills(without.targets + id, worth)
             }
         }
-        return best[budget].targets.takeIf { it.size > 1 }.orEmpty()
+        return best[slots][budget].targets.takeIf { it.size > 1 }.orEmpty()
     }
 
     /** The damage from [sourceId] that kills the creature [target], at least 1; null when none does. */

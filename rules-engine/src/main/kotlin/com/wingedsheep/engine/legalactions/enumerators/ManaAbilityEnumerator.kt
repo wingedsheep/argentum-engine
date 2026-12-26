@@ -192,7 +192,7 @@ class ManaAbilityEnumerator(
                 // The activation asks which cards to exile if there is a real choice.
                 fun canExile(atom: CostAtom.ExileFrom): Boolean {
                     val candidates = context.costUtils.findExileTargets(
-                        state, playerId, atom, excludeSelfId = entityId.takeIf { atom.excludeSelf }
+                        state, playerId, atom, excludeSelfId = entityId.takeIf { atom.excludeSelf }, sourceId = entityId
                     )
                     return candidates.size >= atom.count &&
                         (!atom.distinctNames || CostPaymentService.distinctNameCount(state, candidates) >= atom.count)

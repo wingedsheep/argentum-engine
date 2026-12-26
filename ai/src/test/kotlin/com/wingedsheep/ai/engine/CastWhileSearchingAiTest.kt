@@ -16,6 +16,24 @@ class CastWhileSearchingAiTest : ScenarioTestBase() {
             AiCardRating.of(cardRegistry.getCard("Panglacial Wurm")!!, listOf("CSP")).intent.unrecognised shouldBe false
         }
 
+        test("controlling an opponent's search, it answers the offer and leaves their Wurm uncast") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(2, "Opposition Agent")
+                .withCardInHand(1, "Rampant Growth")
+                .withLandsOnBattlefield(1, "Forest", 9)
+                .withCardInLibrary(1, "Panglacial Wurm").withCardInLibrary(1, "Forest")
+                .withCardInLibrary(2, "Forest")
+                .withActivePlayer(1).inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN).build()
+            game.castSpell(1, "Rampant Growth").error.shouldBeNull()
+            game.resolveStack()
+            val offer = game.getPendingDecision() as SelectCardsDecision
+            offer.playerId shouldBe game.player2Id
+            val ai = AIPlayer.create(cardRegistry, game.player2Id, AiProfile.LIVE)
+            val answer = ai.respondToDecision(game.state, offer) as CardsSelectedResponse
+            answer.selectedCards shouldBe emptyList()
+            game.submitDecision(answer).error.shouldBeNull()
+        }
+
         test("every profile casts an affordable Panglacial Wurm mid-search, then finishes the search") {
             for (profile in listOf(AiProfile.PRODUCTION, AiProfile.LIVE)) {
                 val game = scenario().withPlayers()

@@ -67,11 +67,15 @@ class LibrarySearchCasts(
             state.copy(resolutionControls = state.resolutionControls + control)
                 .rememberResolutionControlHands(control.resolvingObject)
 
+        // Searching is looking at the whole of it, so they see the rest before they decide.
+        val rest = lookedAt - options.toSet()
+
         return EffectResult.from(asked.suspendForDecision(
             question = { decisionId -> SelectCardsDecision(
                 id = decisionId,
-                playerId = searcher,
-                prompt = "While searching your library, you may cast a card from it",
+                playerId = control?.controllerId ?: searcher,
+                prompt = if (control == null) "While searching your library, you may cast a card from it"
+                    else "You control your opponent's search. You may have them cast a card from their library, paying its costs",
                 context = DecisionContext(
                     sourceId = context.sourceId,
                     sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name },
@@ -81,7 +85,8 @@ class LibrarySearchCasts(
                 minSelections = 0,
                 maxSelections = 1,
                 declineLabel = "Don't cast",
-                cardInfo = options.associateWith { cardInfo(state, it) },
+                nonSelectableOptions = rest,
+                cardInfo = lookedAt.associateWith { cardInfo(state, it) },
             ) },
             answer = CastWhileSearchingContinuation(gather, context, searcher, options, control),
         ))

@@ -3,6 +3,8 @@ package com.wingedsheep.ai.engine
 import com.wingedsheep.sdk.scripting.effects.DividedDamageEffect
 import com.wingedsheep.sdk.scripting.effects.PreventDamageEffect
 import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
+import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.ai.engine.evaluation.BoardPresence
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.HostAnimation
@@ -509,28 +511,28 @@ object TargetSelection {
 
     /**
      * The size of the prevention shield a triggered ability divides among the targets [decision]
-     * asks for (Angel of Salvation), or null when it divides none. A pool that isn't a printed number
-     * reads as one point per target it may have.
+     * asks for (Angel of Salvation), or null when it divides none.
      */
-    fun dividedPreventionPool(state: GameState, decision: ChooseTargetsDecision): Int? {
-        val suspension = state.peekContinuation() as? Suspension ?: return null
-        if (suspension.question.id != decision.id) return null
-        val trigger = suspension.answer as? TriggeredAbilityContinuation ?: return null
-        val shield = AnnouncedDivision.of(trigger.effect) as? PreventDamageEffect ?: return null
-        return (shield.amount as? DynamicAmount.Fixed)?.amount ?: decision.targetRequirements.sumOf { it.maxTargets }
-    }
+    fun dividedPreventionPool(state: GameState, decision: ChooseTargetsDecision, intents: IntentCatalog): Int? =
+        dividedPool<PreventDamageEffect>(state, decision, intents)
 
-    /**
-     * The damage a triggered ability divides among the targets [decision] asks for (Magmatic Core), or
-     * null when it divides none. A total that isn't a printed number reads as one point per target it
-     * may have, which is how many the engine allows.
-     */
-    fun dividedDamagePool(state: GameState, decision: ChooseTargetsDecision): Int? {
+    /** The damage a triggered ability divides among the targets [decision] asks for (Magmatic Core), or null. */
+    fun dividedDamagePool(state: GameState, decision: ChooseTargetsDecision, intents: IntentCatalog): Int? =
+        dividedPool<DividedDamageEffect>(state, decision, intents)
+
+    /** The amount the engine will divide, should the trigger [decision] is for announce a division of kind [E]. */
+    private inline fun <reified E : Effect> dividedPool(
+        state: GameState,
+        decision: ChooseTargetsDecision,
+        intents: IntentCatalog,
+    ): Int? {
         val suspension = state.peekContinuation() as? Suspension ?: return null
         if (suspension.question.id != decision.id) return null
         val trigger = suspension.answer as? TriggeredAbilityContinuation ?: return null
-        val damage = AnnouncedDivision.of(trigger.effect) as? DividedDamageEffect ?: return null
-        return if (damage.dynamicTotal == null) damage.totalDamage else decision.targetRequirements.sumOf { it.maxTargets }
+        val division = AnnouncedDivision.of(trigger.effect) as? E ?: return null
+        val amounts = intents.predicates?.amounts ?: return null
+        val context = EffectContext.forTriggeredAbility(trigger.onStack(), emptyList(), emptyList()).forAbilityResolution(state)
+        return AnnouncedDivision.total(state, division, context, amounts)
     }
 
     private fun abilityCopySlots(

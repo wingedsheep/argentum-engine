@@ -9,6 +9,7 @@ import kotlinx.serialization.Serializable
 /**
  * [searcher] picks a card to cast from the library they are searching ("While you're searching your
  * library, you may cast this card from your library"), or none to go on with the search.
+ * A [PrivateQuestion]: it is only asked because that library holds such a card.
  *
  * @property gather The search gather that was interrupted before it looked anything up.
  * @property context The context [gather] runs with once the casting is over.
@@ -21,7 +22,7 @@ data class CastWhileSearchingContinuation(
     val searcher: EntityId,
     val options: List<EntityId>,
     val control: ResolutionControl? = null,
-) : AnswerContinuation
+) : AnswerContinuation, PrivateQuestion
 
 /**
  * Picks the search up where it left off once the cast of [cardId] is over: [gather] runs again,

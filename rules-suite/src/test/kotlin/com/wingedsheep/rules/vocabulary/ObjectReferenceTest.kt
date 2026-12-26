@@ -129,7 +129,7 @@ class ObjectReferenceTest : RulesTest({
                 (spell.zone to you.life) shouldBe (Zone.GRAVEYARD to 20)
             }
         }
-        rule("708.2a", "isn't that of a face-down spell, which has none") {
+        rule("708.4", "isn't that of a face-down spell, which has none") {
             val morph = creature(5, 5) { morph = "{0}" }
             val spell = you.casts(morph, paying = "{3}") { copy(castFaceDown = true) }
             compares(opponent.hasInExile(morph), spell)

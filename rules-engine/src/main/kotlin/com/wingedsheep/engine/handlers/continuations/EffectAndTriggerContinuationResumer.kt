@@ -147,23 +147,7 @@ class EffectAndTriggerContinuationResumer(
         //    (e.g. Samwise's "Then the Ring tempts you" sibling) MUST still execute.
         //    Fall through to the regular put-on-stack path with `selectedTargets = []`.
         if (selectedTargets.isEmpty() && continuation.elseEffect != null) {
-            val elseComponent = TriggeredAbilityOnStackComponent(
-                resolvingTriggeredAbility = continuation.resolvingTriggeredAbility,
-                sourceId = continuation.sourceId,
-                sourceName = continuation.sourceName,
-                sourceBattlefieldTimestamp = continuation.sourceBattlefieldTimestamp,
-                lastKnownSourceSnapshot = continuation.lastKnownSourceSnapshot,
-                objectReferences = continuation.objectReferences,
-                controllerId = continuation.controllerId,
-                effect = continuation.elseEffect,
-                description = continuation.description,
-                abilityIdentity = continuation.abilityIdentity,
-                triggerContext = continuation.triggerContext,
-                xValue = continuation.triggerContext?.xValue,
-                carriedPipeline = continuation.carriedPipeline,
-                interveningIf = continuation.interveningIf,
-                isBackup = continuation.isBackup
-            )
+            val elseComponent = continuation.onStack(continuation.elseEffect)
             val stackResult = services.stackResolver.putTriggeredAbility(
                 state, elseComponent, emptyList(), triggerCause = continuation.triggerContext?.abilityTriggerCause
             )
@@ -171,26 +155,7 @@ class EffectAndTriggerContinuationResumer(
             return checkForMore(stackResult.newState, stackResult.events.toList())
         }
 
-        val abilityComponent = TriggeredAbilityOnStackComponent(
-            resolvingTriggeredAbility = continuation.resolvingTriggeredAbility,
-            sourceId = continuation.sourceId,
-            sourceName = continuation.sourceName,
-            sourceBattlefieldTimestamp = continuation.sourceBattlefieldTimestamp,
-            lastKnownSourceSnapshot = continuation.lastKnownSourceSnapshot,
-            objectReferences = continuation.objectReferences,
-            controllerId = continuation.controllerId,
-            effect = continuation.effect,
-            description = continuation.description,
-            abilityIdentity = continuation.abilityIdentity,
-            // The whole record survives the target-selection pause — including a batch trigger's
-            // captured objects, so a payoff that says "from among them" still finds them
-            // (CR 603.2c; Kaya, Spirits' Justice is a batch trigger that also targets).
-            triggerContext = continuation.triggerContext,
-            xValue = continuation.triggerContext?.xValue,
-            carriedPipeline = continuation.carriedPipeline,
-            interveningIf = continuation.interveningIf,
-            isBackup = continuation.isBackup
-        )
+        val abilityComponent = continuation.onStack()
 
         // A divided effect with two or more targets announces its division now, as the ability goes
         // on the stack (CR 603.3d applies CR 601.2d to triggered abilities). A dynamic total (Ureni —

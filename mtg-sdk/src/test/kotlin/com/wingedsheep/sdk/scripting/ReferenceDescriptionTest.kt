@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.DynamicAmounts
+import com.wingedsheep.sdk.scripting.predicates.CombatDeed
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -19,6 +20,13 @@ class ReferenceDescriptionTest : FunSpec({
     test("a filter without a noun is something the object has") {
         val sameName = GameObjectFilter.Any.sharingNameWith(EffectTarget.PutIntoGraveyardAsCost())
         Conditions.TargetMatchesFilter(sameName).description shouldEndWith "has the same name as that card"
+    }
+
+    test("a filter about what the object did is a verb, not something done to it") {
+        val fought = GameObjectFilter.Any.didSinceYourLastUpkeep(CombatDeed.ATTACKED, CombatDeed.BLOCKED)
+        Conditions.EnchantedPermanentMatches(fought).description shouldEndWith
+            "enchanted permanent attacked or blocked since your last upkeep"
+        Conditions.TargetMatchesFilter(fought).description shouldEndWith "target attacked or blocked since your last upkeep"
     }
 
     test("a card exiled with the source isn't also 'from exile'") {

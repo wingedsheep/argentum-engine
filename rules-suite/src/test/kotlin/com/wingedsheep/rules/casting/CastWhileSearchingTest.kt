@@ -36,7 +36,7 @@ class CastWhileSearchingTest : RulesTest({
             val search = you.casts(tutor)
             you.addMana("{2}")
             resolveTop()
-            pending<SelectCardsDecision>().options shouldBe listOf(card.id)
+            pending<SelectCardsDecision>().let { it.options to it.nonSelectableOptions } shouldBe (listOf(card.id) to order.map { it.id })
             choose(card)
             card.zone shouldBe Zone.STACK
             search.zone shouldBe Zone.STACK
@@ -62,12 +62,30 @@ class CastWhileSearchingTest : RulesTest({
             choose(land)
             cards.map { it.zone } shouldBe listOf(Zone.STACK, Zone.STACK, Zone.LIBRARY)
         }
+        fact("a cast that asks for a target; the search then goes on") {
+            val bear = opponent.controls(creature(2, 2))
+            val aura = you.hasOnTopOfLibrary(aura { staticAbility {
+                ability = MayCastSelfFromZones(listOf(Zone.LIBRARY), whileSearching = true)
+            } })
+            val land = you.hasOnTopOfLibrary(land())
+            you.casts(tutor)
+            you.addMana("{5}")
+            resolveTop()
+            choose(aura)
+            if (decision is ChooseTargetsDecision) chooseTargets(bear) else choose(bear)
+            aura.zone shouldBe Zone.STACK
+            choose(land)
+            land.zone shouldBe Zone.HAND
+            resolve()
+            aura.onBattlefield shouldBe true
+        }
         fact("declined, it isn't offered again, the opponent learns nothing and the search goes on") {
             val card = you.hasOnTopOfLibrary(lurker())
             val land = you.hasOnTopOfLibrary(land())
             you.casts(tutor)
             you.addMana("{2}")
             resolveTop()
+            state.pendingQuestionIsPrivate shouldBe true
             choose()
             opponent.sees(card) shouldBe false
             choose(land)
@@ -237,8 +255,7 @@ class CastWhileSearchingTest : RulesTest({
             you.casts(tutor)
             you.addMana("{2}")
             resolveTop()
-            pending<SelectCardsDecision>().options shouldBe listOf(card.id)
-            state.actorFor(decision!!.playerId) shouldBe opponent.id
+            pending<SelectCardsDecision>().let { it.playerId to it.options } shouldBe (opponent.id to listOf(card.id))
             choose(card)
             you.floatingMana shouldBe 0
             state.actorFor(decision!!.playerId) shouldBe opponent.id

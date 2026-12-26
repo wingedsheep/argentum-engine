@@ -126,7 +126,8 @@
                                     "zone": "Library",
                                     "filter": "basicland"
                                 },
-                                "storeAs": "gathered0"
+                                "storeAs": "gathered0",
+                                "search": true
                             },
                             {
                                 "type": "SelectFromCollection",
@@ -148,7 +149,8 @@
                                     "zone": "Library",
                                     "filter": "Shrine"
                                 },
-                                "storeAs": "gathered2"
+                                "storeAs": "gathered2",
+                                "search": true
                             },
                             {
                                 "type": "SelectFromCollection",
@@ -181,7 +183,8 @@
                                 },
                                 "revealed": true
                             },
-                            "ShuffleLibrary"
+                            "ShuffleLibrary",
+                            "EmitLibrarySearchedEvent"
                         ]
                     },
                     "otherwise": {
