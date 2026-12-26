@@ -15,6 +15,7 @@ import com.wingedsheep.engine.state.components.identity.EmblemActivatedAbilityCo
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
 import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
@@ -226,7 +227,7 @@ class ManaStaticsIndex private constructor(
                     val printed = RoomFaceStatics.activeStaticAbilities(container, cardDef)
                     // Copiable rules text can add an activated mana ability as a self grant.
                     val statics = if (card.copyStaticAbilities.isEmpty()) printed else printed + card.copyStaticAbilities
-                    for (rawAbility in statics) {
+                    for (rawAbility in statics.withTextChangesOf(state, permanentId)) {
                         val ability = if (rawAbility is ConditionalStaticAbility) {
                             val inner = rawAbility.ability
                             if (inner !is GrantActivatedAbility && inner !is HasAllActivatedAbilitiesOfCards) continue

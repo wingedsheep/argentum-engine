@@ -10,6 +10,7 @@ import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AbilityCost
@@ -119,9 +120,10 @@ object ManaAbilityLifeCost {
             }?.let { return it }
         }
         val printedAbilities = cardRegistry.getCard(card.cardDefinitionId)?.script?.activatedAbilities.orEmpty()
+            .withTextChangesOf(state, sourceId)
         val granted = state.grantedActivatedAbilities.asSequence()
             .filter { it.entityId == sourceId && !GrantDurationGate.activatedGrantLost(state.projectedState, it) }
-            .map { it.ability }
+            .map { it.abilityIn(state) }
         val manaAbilities = (printedAbilities.asSequence() + granted).filter { it.isManaAbility }
         return if (production == null) manaAbilities.minByOrNull { printed(state, it.cost, payerId, predicateEvaluator, sourceId) }
         else manaAbilities.firstOrNull { abilityProducesColor(it, production.color) }

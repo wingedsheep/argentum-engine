@@ -41,8 +41,6 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.EmblemOwnedActivatedAbilityComponent
 import com.wingedsheep.engine.state.components.identity.emblemsWithOwnedActivatedAbilities
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
-import com.wingedsheep.engine.state.components.identity.TextChanges
-import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Zone
@@ -57,7 +55,6 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.costs.manaCostOrNull
 import com.wingedsheep.engine.mechanics.cost.ExiledCardManaCostPricing
 import com.wingedsheep.sdk.scripting.effects.*
-import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 
 /**
  * Enumerates non-mana activated abilities on battlefield permanents.
@@ -132,7 +129,7 @@ class ActivatedAbilityEnumerator(
             // Include granted activated abilities alongside the card's own abilities (both temporary and static)
             val grantedAbilities = state.grantedActivatedAbilities
                 .filter { it.entityId == entityId && !GrantDurationGate.activatedGrantLost(projected, it) }
-                .map { it.ability }
+                .map { it.abilityIn(state) }
             val staticGrants = context.castPermissionUtils.getStaticGrantedAbilitiesWithGranter(entityId, state)
             val staticAbilities = staticGrants.map { it.ability }
             val emblemAbilities =
@@ -153,7 +150,7 @@ class ActivatedAbilityEnumerator(
 
             // If entity lost all abilities — or is face down — suppress its own non-mana abilities
             val ownNonManaAbilities = if (isFaceDown || projected.hasLostAllAbilities(entityId)) emptyList()
-            else com.wingedsheep.engine.state.components.identity.ownActivatedAbilities(cardComponent, cardDef, classLevel).filter {
+            else com.wingedsheep.engine.state.components.identity.ownActivatedAbilities(state, entityId, cardComponent, cardDef, classLevel).filter {
                 !it.isManaAbility && it.activateFromZone == Zone.BATTLEFIELD &&
                     it.id != container.get<GainedEnchantRestrictionComponent>()?.lostAbility
             }
@@ -164,9 +161,6 @@ class ActivatedAbilityEnumerator(
             } else emptyList()
 
             val nonManaAbilities = ownNonManaAbilities + levelUpAbilities + allAbilities.filter { !it.isManaAbility && it.activateFromZone == Zone.BATTLEFIELD }
-
-            // Apply text-changing effects to ability costs and targets
-            val textReplacement = TextChanges.merge(context.globalTextChanges, container.get<TextReplacementComponent>())
 
             // "Activated abilities with {T} in their costs can't be activated" (Katabatic Winds). A
             // loyalty ability's cost is its loyalty symbol, so the ordinary kind is the only one to ask.
@@ -216,12 +210,6 @@ class ActivatedAbilityEnumerator(
                     }
                 }
 
-                // Apply text replacement to cost filters (e.g., "Sacrifice a Goblin" -> "Sacrifice a Bird")
-                val rawCost = if (textReplacement != null) {
-                    ability.cost.applyTextReplacement(textReplacement)
-                } else {
-                    ability.cost
-                }
                 // Resolve a *defined* {X} (CR 107.3c — Soul Foundry's "X is the mana value of that
                 // card") first, so the ability is offered at the price the player will actually pay
                 // and never flagged as an X-picker cost. Then apply ability-specific generic cost
@@ -235,7 +223,7 @@ class ActivatedAbilityEnumerator(
                     context.castPermissionUtils.lowerReferencedManaCost(
                         state, entityId,
                         // Carth the Lion's [+1] surcharge, as the totaller applies it.
-                        context.castPermissionUtils.applyLoyaltyCostSurcharge(state, rawCost, playerId, xValue = null)
+                        context.castPermissionUtils.applyLoyaltyCostSurcharge(state, ability.cost, playerId, xValue = null)
                     ),
                     ability, state, entityId, playerId
                 )
@@ -270,12 +258,8 @@ class ActivatedAbilityEnumerator(
                 // prefix from [effectiveCost] so the menu reflects what the player will actually pay.
                 // Cards with an explicit descriptionOverride keep it (we can't safely splice a cost
                 // into custom text).
-                val displayDescription = AbilityCostReduction.describe(ability, effectiveCost, rawCost)
-                val abilityInertReason = inertReason(
-                    context,
-                    if (textReplacement != null) ability.effect.applyTextReplacement(textReplacement) else ability.effect,
-                    entityId
-                )
+                val displayDescription = AbilityCostReduction.describe(ability, effectiveCost, ability.cost)
+                val abilityInertReason = inertReason(context, ability.effect, entityId)
 
                 // Ability payment context — lets the solver consider restricted mana that's
                 // only spendable on this kind of activation (e.g., Steelswarm Operator's mana
@@ -532,8 +516,8 @@ class ActivatedAbilityEnumerator(
                     if (picker.validate(state, modalAction, modal) != null) continue
                 }
 
-                // Check for target requirements (apply text-changing effects to filter)
-                val allTargetReqs = ability.targetRequirements.applyTextReplacement(textReplacement)
+                // Check for target requirements
+                val allTargetReqs = ability.targetRequirements
                 // "… of an opponent's choice" requirements (Cuombajj Witches) are picked by an
                 // opponent at announcement, not by the activating player. Gate activation on them
                 // being satisfiable, but surface only the controller-chosen requirements for this
@@ -1566,8 +1550,6 @@ class ActivatedAbilityEnumerator(
             if (context.castPermissionUtils.isActivationPrevented(state, entityId, playerId)) continue
             if (context.castPermissionUtils.isActivationPreventedForPlayer(state, entityId, playerId)) continue
 
-            val textReplacement = TextChanges.merge(context.globalTextChanges, container.get<TextReplacementComponent>())
-
             val tapAbilitiesPrevented by lazy(LazyThreadSafetyMode.NONE) {
                 context.castPermissionUtils.isActivationPrevented(state, entityId, playerId, hasTapSymbol = true)
             }
@@ -1590,10 +1572,7 @@ class ActivatedAbilityEnumerator(
                 // A cost naming a mana cost (Merseine's "enchanted creature's mana cost", payable by
                 // the opponent whose creature is trapped) is priced before the shape check below,
                 // which only recognises plain atoms — as enumerateOwnPermanents does.
-                val effectiveCost = context.castPermissionUtils.lowerReferencedManaCost(
-                    state, entityId,
-                    if (textReplacement != null) ability.cost.applyTextReplacement(textReplacement) else ability.cost
-                )
+                val effectiveCost = context.castPermissionUtils.lowerReferencedManaCost(state, entityId, ability.cost)
 
                 // Check cost payability (Free cost always passes)
                 val anyPlayerAbilityContext = com.wingedsheep.engine.mechanics.mana.buildAbilityPaymentContext(cardComponent, projected, entityId, ability, playerId)
@@ -1660,7 +1639,7 @@ class ActivatedAbilityEnumerator(
                 if (!context.legality.activationRestrictionsMet(state, playerId, entityId, ability)) continue
 
                 // Check target requirements
-                val targetReqs = ability.targetRequirements.applyTextReplacement(textReplacement)
+                val targetReqs = ability.targetRequirements
                 if (targetReqs.isNotEmpty()) {
                     val targetReqInfos = context.targetUtils.buildTargetInfos(state, playerId, targetReqs, sourceId = entityId, targetingSourceType = TargetingSourceType.ACTIVATED_ABILITY)
 

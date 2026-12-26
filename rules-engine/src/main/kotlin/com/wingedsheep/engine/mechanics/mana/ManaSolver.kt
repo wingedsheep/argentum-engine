@@ -19,6 +19,7 @@ import com.wingedsheep.engine.state.components.battlefield.chosenColor
 import com.wingedsheep.engine.mechanics.mana.withSpendingColors
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.mana.ManaProvenanceTracker
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.player.RestrictedManaEntry
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -1893,7 +1894,7 @@ class ManaSolver private constructor(
             // Suppress the card's own activated abilities when projection has stripped them
             // (e.g., Noggle the Mind / Humility / Deep Freeze). Granted abilities are kept.
             val allAbilities = if (cardDef == null || projected.hasLostManaAbilities(entityId)) emptyList()
-                else cardDef.script.activatedAbilities
+                else cardDef.script.activatedAbilities.withTextChangesOf(state, entityId)
 
             // Include mana abilities granted by static effects from other permanents
             // (e.g., Clement, the Worrywort granting {T}: Add {G} or {U} to Frogs)
@@ -3168,7 +3169,7 @@ class ManaSolver private constructor(
             .asSequence()
             .filter { it.ability.isManaAbility }
             .filter { GrantDurationGate.activatedGrantLive(state, it) }
-            .groupBy({ it.entityId }, { it.ability })
+            .groupBy({ it.entityId }, { it.abilityIn(state) })
     }
 
     /**
@@ -3753,7 +3754,7 @@ class ManaSolver private constructor(
             // Skip own abilities that have been stripped by a continuous effect (Humility, Noggle the Mind, etc.)
             if (projected.hasLostManaAbilities(entityId)) continue
 
-            for (ability in cardDef.script.activatedAbilities) {
+            for (ability in cardDef.script.activatedAbilities.withTextChangesOf(state, entityId)) {
                 if (!ability.isManaAbility || ability.activateFromZone != Zone.BATTLEFIELD) continue
                 val tapCost = (ability.cost as? AbilityCost.Atom)?.atom as? CostAtom.TapPermanents ?: continue
                 // An untap cost produces no tapped-permanent mana; it stays an explicit activation.
@@ -3856,6 +3857,7 @@ class ManaSolver private constructor(
             val sharedAbilities = shared[entityId]
             val ownAbilities = if (projected.hasLostManaAbilities(entityId)) emptyList()
                 else sharedAbilities ?: cardRegistry.getCard(card.cardDefinitionId)?.script?.activatedAbilities.orEmpty()
+                    .withTextChangesOf(state, entityId)
             val abilities = if (sharedAbilities != null) ownAbilities
                 else ownAbilities + getStaticGrantedManaAbilities(entityId, state, manaStatics) +
                     runtimeGrants[entityId].orEmpty()
@@ -4123,6 +4125,7 @@ class ManaSolver private constructor(
             // ability a resolved effect granted still counts.
             val printed = if (projected.hasLostManaAbilities(entityId)) emptyList()
                 else cardRegistry.getCard(card.cardDefinitionId)?.script?.activatedAbilities.orEmpty()
+                    .withTextChangesOf(state, entityId)
             val abilities = printed + runtimeGrants[entityId].orEmpty()
             if (abilities.isEmpty()) continue
 
@@ -4272,7 +4275,7 @@ class ManaSolver private constructor(
                 SummoningSicknessRules.blocksTapOrUntapCost(entityId, container, projected)
             ) continue
 
-            for (ability in cardDef.script.activatedAbilities) {
+            for (ability in cardDef.script.activatedAbilities.withTextChangesOf(state, entityId)) {
                 if (!ability.isManaAbility || ability.activateFromZone != Zone.BATTLEFIELD) continue
                 val composite = ability.cost as? AbilityCost.Composite ?: continue
                 val hasTap = composite.costs.any { it is AbilityCost.Tap }

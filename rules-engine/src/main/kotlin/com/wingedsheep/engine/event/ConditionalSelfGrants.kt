@@ -11,7 +11,8 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
-import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
+import com.wingedsheep.engine.state.components.identity.TextChanges
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AbilityId
@@ -22,6 +23,7 @@ import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
+import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 
 /**
@@ -44,12 +46,13 @@ import com.wingedsheep.sdk.scripting.text.applyTextReplacement
  */
 internal object ConditionalSelfGrants {
 
-    /** The conditional self-granted triggered abilities of [entityId] whose condition holds in [state]. */
+    /** The conditional self-granted triggered abilities of [entityId] whose condition holds in [state], both with its [text] changes. */
     fun active(
         state: GameState,
         entityId: EntityId,
         cardRegistry: CardRegistry,
         conditionEvaluator: ConditionEvaluator,
+        text: TextReplacer? = TextChanges.of(state, entityId),
     ): List<TriggeredAbility> {
         val container = state.getEntity(entityId) ?: return emptyList()
         if (container.has<FaceDownComponent>()) return emptyList()
@@ -58,7 +61,7 @@ internal object ConditionalSelfGrants {
         val classLevel = container.get<ClassLevelComponent>()?.currentLevel
         val controllerId = state.projectedState.getController(entityId) ?: return emptyList()
         val context = EffectContext(sourceId = entityId, controllerId = controllerId)
-        return cardDef.script.effectiveStaticAbilities(classLevel).mapNotNull { ability ->
+        return cardDef.script.effectiveStaticAbilities(classLevel).applyTextReplacement(text).mapNotNull { ability ->
             val conditional = ability as? ConditionalStaticAbility ?: return@mapNotNull null
             val grant = conditional.ability as? GrantTriggeredAbility ?: return@mapNotNull null
             if (grant.filter.scope !is Scope.Self) return@mapNotNull null
@@ -74,15 +77,20 @@ internal object ConditionalSelfGrants {
         conditionEvaluator: ConditionEvaluator,
     ): List<AbilityId> = active(state, entityId, cardRegistry, conditionEvaluator).map { it.id }
 
-    /** The conditional self-granted triggered abilities of [cardDefinitionId] named by [ids]. */
-    fun byIds(cardDefinitionId: String, ids: List<AbilityId>, cardRegistry: CardRegistry): List<TriggeredAbility> {
+    /** The conditional self-granted triggered abilities of [cardDefinitionId] named by [ids], with the permanent's [text] changes. */
+    fun byIds(
+        cardDefinitionId: String,
+        ids: List<AbilityId>,
+        cardRegistry: CardRegistry,
+        text: TextReplacer?,
+    ): List<TriggeredAbility> {
         if (ids.isEmpty()) return emptyList()
         val cardDef = cardRegistry.getCard(cardDefinitionId) ?: return emptyList()
         // Every class level: the frozen ids were already filtered by the level the permanent had.
         return cardDef.script.effectiveStaticAbilities(Int.MAX_VALUE).mapNotNull { ability ->
             val grant = (ability as? ConditionalStaticAbility)?.ability as? GrantTriggeredAbility
             grant?.ability?.takeIf { it.id in ids }
-        }
+        }.applyTextReplacement(text)
     }
 
     /**
@@ -182,7 +190,7 @@ internal object ConditionalSelfGrants {
             val card = container.get<CardComponent>() ?: continue
             val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
             val classLevel = container.get<ClassLevelComponent>()?.currentLevel
-            val grants = selfGrants(cardDef.script.effectiveStaticAbilities(classLevel), kind)
+            val grants = selfGrants(cardDef.script.effectiveStaticAbilities(classLevel).withTextChangesOf(state, entityId), kind)
             if (grants.isEmpty()) continue
             // A face-down permanent, or one that lost all its abilities, has no grant to judge.
             if (container.has<FaceDownComponent>() || state.projectedState.hasLostAllAbilities(entityId)) continue
@@ -212,7 +220,7 @@ internal object ConditionalSelfGrants {
         frozenIds: List<AbilityId>,
         cardRegistry: CardRegistry,
         kind: Kind = Kind.DEPARTURE,
-        textChanges: TextReplacementComponent? = null,
+        textChanges: TextReplacer? = null,
     ): List<TriggeredAbility> {
         val cardDef = cardRegistry.getCard(cardDefinitionId) ?: return abilities
         val grants = selfGrants(cardDef.script.effectiveStaticAbilities(Int.MAX_VALUE), kind).map { it.second }

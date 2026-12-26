@@ -310,7 +310,7 @@ class RetainedTriggeredCopyTest : FunSpec({
         chooseAndCopy(d, bear)
         card(d, id).copyTriggeredAbilities.size shouldBe 1
     }
-    test("text changes are frozen at detection even when the source text changes before resolution") {
+    test("a text change stays in the ability on the stack, but the copy keeps the unchanged words (CR 707.2)") {
         val changedCopier = card("Test Retained Elf Copier") {
             typeLine = "Creature — Shapeshifter"
             power = 1; toughness = 1
@@ -324,7 +324,8 @@ class RetainedTriggeredCopyTest : FunSpec({
             }
         }
         val d = driver()
-        d.registerCards(listOf(changedCopier))
+        val elf = card("Test Retained Elf") { typeLine = "Creature — Elf"; power = 1; toughness = 1 }
+        d.registerCards(listOf(changedCopier, elf))
         val id = d.putPermanentOnBattlefield(d.player1, changedCopier.name)
         val bear = d.putPermanentOnBattlefield(d.player2, "Grizzly Bears")
         val replacement = com.wingedsheep.engine.state.components.identity.TextReplacementComponent(listOf(
@@ -343,10 +344,13 @@ class RetainedTriggeredCopyTest : FunSpec({
         })
         d.bothPass().error shouldBe null
         d.submitYesNo(d.player1, true).error shouldBe null
-        card(d, id).copyTriggeredAbilities.single().targetRequirement shouldBe frozen.targetRequirement
-        nextOwnUpkeep(d)
-        chooseAndCopy(d, bear)
         card(d, id).name shouldBe "Grizzly Bears"
+        card(d, id).copyTriggeredAbilities.single().targetRequirement shouldBe
+            changedCopier.script.triggeredAbilities.single().targetRequirement
+        val elfId = d.putPermanentOnBattlefield(d.player2, elf.name)
+        nextOwnUpkeep(d)
+        chooseAndCopy(d, elfId)
+        card(d, id).name shouldBe elf.name
     }
     test("an illegal copy target fizzles without appending a retained trigger") {
         val removal = card("Test Retained Copy Removal") {

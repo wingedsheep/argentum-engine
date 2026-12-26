@@ -7,6 +7,7 @@ import com.wingedsheep.engine.mechanics.matchesStaticGroup
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.mechanics.optout.StaticEffectOptOuts
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
+import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.engine.state.components.battlefield.liveStaticAbilities
 import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
@@ -1846,14 +1847,17 @@ class CastPermissionUtils(
             val printedStatics = if (projected.hasNoPrintedAbilities(permanentId)) emptyList()
                 else com.wingedsheep.engine.state.components.identity.RoomFaceStatics.activeStaticAbilities(container, cardDef)
                     .let { if (card.copyStaticAbilities.isEmpty()) it else it + card.copyStaticAbilities }
-            for (rawAbility in printedStatics) {
+            val text = TextChanges.of(state, permanentId)
+            for (printed in printedStatics) {
+                if (!grantsActivatedAbilities((printed as? ConditionalStaticAbility)?.ability ?: printed)) continue
+                // The grant reads as its granter now does, and never as its recipient (CR 612.3).
+                val rawAbility = text?.let(printed::applyTextReplacement) ?: printed
                 // A grant can be gated by a ConditionalStaticAbility (Nature's Embrace: the land host
                 // gains "{T}: Add two mana of any one color" only while it is a land). Unwrap the
                 // condition against the granter here — otherwise the raw wrapper is not a
                 // GrantActivatedAbility and the grant is silently dropped. Skip when the gate is false.
                 val ability = when (rawAbility) {
                     is com.wingedsheep.sdk.scripting.ConditionalStaticAbility -> {
-                        if (!grantsActivatedAbilities(rawAbility.ability)) continue
                         val granterController = projected.getController(permanentId)
                             ?: container.get<ControllerComponent>()?.playerId
                             ?: continue
@@ -2003,7 +2007,7 @@ class CastPermissionUtils(
     /**
      * Resolve [com.wingedsheep.sdk.scripting.GainActivatedAbilitiesOfPermanents] grants for
      * [entityId]: for every battlefield permanent bearing this static whose `grantedTo` filter
-     * matches [entityId], copy the printed activated abilities of every permanent matching its
+     * matches [entityId], copy the activated abilities, as they read now, of every permanent matching its
      * `sourceFilter` (only the kinds its `abilities` names — all, non-mana, non-loyalty, or only
      * loyalty abilities; with `spendAsThoughAnyColor`, each copy's colored mana
      * requirements are relaxed so any mana pays them — `{C}` stays strict). The granter is the
@@ -2025,7 +2029,9 @@ class CastPermissionUtils(
             val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
             val classLevel = granter.get<com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent>()?.currentLevel
             for (ability in cardDef.script.effectiveStaticAbilities(classLevel)) {
-                val gain = ability as? com.wingedsheep.sdk.scripting.GainActivatedAbilitiesOfPermanents ?: continue
+                if (ability !is com.wingedsheep.sdk.scripting.GainActivatedAbilitiesOfPermanents) continue
+                val gain = (TextChanges.of(state, granterId)?.let(ability::applyTextReplacement) ?: ability)
+                    as com.wingedsheep.sdk.scripting.GainActivatedAbilitiesOfPermanents
                 val granterController = projected.getController(granterId) ?: continue
 
                 // Does [entityId] match the grantedTo filter of this static?
@@ -2053,7 +2059,7 @@ class CastPermissionUtils(
                     val sourceCard = sourceEntity.get<CardComponent>() ?: continue
                     val sourceDef = cardRegistry.getCard(sourceCard.cardDefinitionId) ?: continue
                     val sourceClassLevel = sourceEntity.get<com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent>()?.currentLevel
-                    for (copied in com.wingedsheep.engine.state.components.identity.ownActivatedAbilities(sourceCard, sourceDef, sourceClassLevel)) {
+                    for (copied in com.wingedsheep.engine.state.components.identity.ownActivatedAbilities(state, sourceId, sourceCard, sourceDef, sourceClassLevel)) {
                         if (copied.activateFromZone != com.wingedsheep.sdk.core.Zone.BATTLEFIELD) continue
                         if (!gain.abilities.includes(copied.isManaAbility, copied.isPlaneswalkerAbility)) continue
                         if (copied.id in ownIds) continue

@@ -18,6 +18,7 @@ import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.legalactions.utils.AbilityCostReduction
 import com.wingedsheep.engine.legalactions.utils.TargetEnumerationUtils
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.state.components.stack.isFaceDownObject
 import com.wingedsheep.sdk.core.AbilityFlag
@@ -102,7 +103,7 @@ class ZoneActivatedAbilityEnumerator(
             val grantedZoneAbilities = state.grantedActivatedAbilities
                 .filter { it.entityId == entityId && it.ability.activateFromZone == zone }
                 .filterNot { state.projectedState.graveyardGrantLost(entityId, it.timestamp) }
-                .map { it.ability }
+                .map { it.abilityIn(state) }
             // A card exiled face down has no characteristics (CR 406.3a), so its printed
             // exile-zone ability (Torrent Elemental's "put this card from exile onto the
             // battlefield") isn't there to activate. Abilities an effect grants it still are.
@@ -110,6 +111,7 @@ class ZoneActivatedAbilityEnumerator(
             else definition
                 ?.script?.activatedAbilities
                 ?.filter { it.activateFromZone == zone }
+                ?.withTextChangesOf(state, entityId)
                 .orEmpty()
             val staticZoneAbilities = if (hasStaticGrants) context.castPermissionUtils
                 .getStaticGrantedActivatedAbilities(entityId, state)

@@ -141,7 +141,7 @@ internal class CardFacesProjector(
         val granted = (
             state.grantedActivatedAbilities
                 .filter { it.entityId == entityId && !GrantDurationGate.activatedGrantLost(state.projectedState, it) }
-                .map { it.ability } +
+                .map { it.abilityIn(state) } +
                 grantedAbilityUtils.getStaticGrantedAbilitiesWithGranter(entityId, state).map { it.ability }
             ).filter { it.isPlaneswalkerAbility }
         val abilities = printed + granted

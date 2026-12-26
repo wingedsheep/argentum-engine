@@ -3,6 +3,9 @@ package com.wingedsheep.sdk.scripting
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.scripting.conditions.Condition
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
+import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -13,7 +16,7 @@ import kotlinx.serialization.Serializable
  * The engine enforces these restrictions during legality checks.
  */
 @Serializable
-sealed interface ActivationRestriction {
+sealed interface ActivationRestriction : TextReplaceable<ActivationRestriction> {
 
     /**
      * Restrict activation to only during your turn.
@@ -53,7 +56,12 @@ sealed interface ActivationRestriction {
      */
     @SerialName("ActivationOnlyIfCondition")
     @Serializable
-    data class OnlyIfCondition(val condition: Condition) : ActivationRestriction
+    data class OnlyIfCondition(val condition: Condition) : ActivationRestriction {
+        override fun applyTextReplacement(replacer: TextReplacer): ActivationRestriction {
+            val newCondition = condition.applyTextReplacement(replacer)
+            return if (newCondition !== condition) copy(condition = newCondition) else this
+        }
+    }
 
     /**
      * Restrict activation to once per turn.
@@ -76,6 +84,11 @@ sealed interface ActivationRestriction {
     ) : ActivationRestriction {
         init {
             require((count > 0) != (dynamicCount != null)) { "MaxPerTurn needs either a count or a dynamicCount" }
+        }
+
+        override fun applyTextReplacement(replacer: TextReplacer): ActivationRestriction {
+            val newCount = dynamicCount?.applyTextReplacement(replacer)
+            return if (newCount !== dynamicCount) copy(dynamicCount = newCount) else this
         }
     }
 
@@ -118,5 +131,10 @@ sealed interface ActivationRestriction {
     @Serializable
     data class All(val restrictions: List<ActivationRestriction>) : ActivationRestriction {
         constructor(vararg restrictions: ActivationRestriction) : this(restrictions.toList())
+
+        override fun applyTextReplacement(replacer: TextReplacer): ActivationRestriction {
+            val newRestrictions = restrictions.applyTextReplacement(replacer)
+            return if (newRestrictions !== restrictions) copy(restrictions = newRestrictions) else this
+        }
     }
 }

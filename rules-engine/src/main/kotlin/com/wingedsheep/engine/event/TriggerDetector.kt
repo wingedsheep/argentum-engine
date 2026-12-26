@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.event
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.stack.isFaceDownObject
 import com.wingedsheep.engine.mechanics.monarch.MonarchService
 import com.wingedsheep.engine.state.components.player.CardsPutIntoGraveyardThisTurnComponent
@@ -6299,7 +6300,7 @@ class TriggerDetector(
             // the event right after applying the unlock, so this should always be true).
             if (event.faceId !in roomComp.unlocked) continue
 
-            for (ability in face.script.effectiveTriggeredAbilities(null)) {
+            for (ability in face.script.effectiveTriggeredAbilities(null).withTextChangesOf(state, event.roomId)) {
                 if (ability.trigger !is EventPattern.DoorUnlockedEvent) continue
                 if (ability.binding != TriggerBinding.SELF) continue
                 triggers.add(

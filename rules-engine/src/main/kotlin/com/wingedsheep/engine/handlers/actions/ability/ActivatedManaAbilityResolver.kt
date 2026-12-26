@@ -84,7 +84,7 @@ internal class ActivatedManaAbilityResolver(
      * @param stateBeforeActivation the state the activation started from — dampening and the
      *   reported mana amounts are measured against it.
      * @param state the state after the ability's costs were paid and its activation recorded.
-     * @param effect the ability's effect, text changes already applied.
+     * @param effect the ability's effect, nothing at all for a modal ability with no mode chosen.
      * @param payment the cost events and the objects paid, including their last-known information.
      */
     fun resolve(

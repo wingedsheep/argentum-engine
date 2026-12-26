@@ -3,6 +3,7 @@ package com.wingedsheep.engine.event
 import com.wingedsheep.engine.mechanics.matchesStaticGroup
 import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.mechanics.battle.Battles
 import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.state.components.stack.EntitySnapshot
@@ -37,6 +38,7 @@ import com.wingedsheep.sdk.scripting.Vanishing
 import com.wingedsheep.sdk.scripting.effects.WardCost
 import com.wingedsheep.sdk.scripting.effects.WardCounterEffect
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
+import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 
 /**
@@ -53,8 +55,8 @@ class TriggerAbilityResolver(
      * Get triggered abilities for a card, checking both the AbilityRegistry
      * and falling back to the CardRegistry for card definitions.
      *
-     * If the entity has a TextReplacementComponent (from Artificial Evolution etc.),
-     * creature type references in triggers and effects are transformed accordingly.
+     * [textReplacement] changes the words of the abilities the entity has of its own, and of no
+     * ability it was granted (CR 612.3): those read as whatever granted them reads.
      */
     fun getTriggeredAbilities(
         entityId: EntityId,
@@ -108,7 +110,7 @@ class TriggerAbilityResolver(
         // counter can leave between two state-based-action passes. The one-way latch that stops a
         // re-added counter resurrecting the grant lives in EndedDurationExpiryCheck.
         val strippedAt = state.projectedState.abilitiesStrippedAt(entityId)
-        val grantedAbilities = getResolvedGrants(entityId, state, strippedAt)
+        val grantedAbilities = getResolvedGrants(entityId, state, strippedAt, textReplacement)
 
         // Merge in triggered abilities granted by static abilities on other permanents
         // (e.g., Hunter Sliver granting provoke to all Slivers)
@@ -121,7 +123,7 @@ class TriggerAbilityResolver(
         // "This creature has '<triggered ability>' [as long as …]" — a Scope.Self GrantTriggeredAbility
         // on the permanent's own definition, optionally gated by a ConditionalStaticAbility.
         val selfGrantedAbilities =
-            if (ownAbilities && hasPrintedStatics) getSelfGrantedTriggeredAbilities(entityId, state) else emptyList()
+            if (ownAbilities && hasPrintedStatics) getSelfGrantedTriggeredAbilities(entityId, state, textReplacement) else emptyList()
 
         // Generate ward triggered abilities from intrinsic keyword abilities and GrantWard
         val mayHaveWard = hasPrintedStatics || cardDef?.keywordAbilities?.any { it is KeywordAbility.Ward } == true ||
@@ -129,7 +131,7 @@ class TriggerAbilityResolver(
             statics.wardGrantProviders.isNotEmpty() || statics.attachmentsOn(entityId).isNotEmpty() ||
             state.projectedState.liveStaticGrants.isNotEmpty()
         val wardAbilities =
-            if (mayHaveWard) getWardTriggeredAbilities(entityId, cardDefinitionId, state, statics) else emptyList()
+            if (mayHaveWard) getWardTriggeredAbilities(entityId, cardDefinitionId, state, statics, textReplacement) else emptyList()
 
         // Flanking (CR 702.25) is a keyword-derived triggered ability, synthesized for any
         // creature that has the keyword (intrinsic or granted).
@@ -234,11 +236,8 @@ class TriggerAbilityResolver(
         grant(blitzAbilities)
         val copyAbilities = if (!ownAbilities) emptyList()
             else state.getEntity(entityId)?.get<CardComponent>()?.copyTriggeredAbilities.orEmpty()
-        val intrinsic = if (copyAbilities.isEmpty()) base else base + copyAbilities
-        val combined = allGranted?.let { intrinsic + it } ?: intrinsic
-
-        // Apply text replacement if the entity has one
-        return combined.applyTextReplacement(textReplacement)
+        val intrinsic = (if (copyAbilities.isEmpty()) base else base + copyAbilities).applyTextReplacement(textReplacement)
+        return allGranted?.let { intrinsic + it } ?: intrinsic
     }
 
     /** See the `ownAbilities` parameter of [getTriggeredAbilities]. */
@@ -341,12 +340,18 @@ class TriggerAbilityResolver(
     /**
      * The triggered abilities resolved effects gave [entityId] that are still live, less those lost
      * to a "loses all abilities" effect at [strippedAt] ([GrantDurationGate.triggeredGrantLive]).
+     * [ownText] changes only those that are really its own ([GrantedTriggeredAbility.abilityWith]).
      */
-    private fun getResolvedGrants(entityId: EntityId, state: GameState, strippedAt: Long?): List<TriggeredAbility> =
+    private fun getResolvedGrants(
+        entityId: EntityId,
+        state: GameState,
+        strippedAt: Long?,
+        ownText: TextReplacer?,
+    ): List<TriggeredAbility> =
         if (state.grantedTriggeredAbilities.isEmpty()) emptyList() else buildList {
             for (grant in state.grantedTriggeredAbilities) {
                 if (grant.entityId == entityId && GrantDurationGate.triggeredGrantLive(state, grant, strippedAt)) {
-                    add(grant.ability)
+                    add(grant.abilityWith(ownText))
                 }
             }
         }
@@ -422,13 +427,17 @@ class TriggerAbilityResolver(
      * static abilities and toggles with the condition each time triggers are computed, so the grant
      * appears and disappears live as the condition changes.
      */
-    private fun getSelfGrantedTriggeredAbilities(entityId: EntityId, state: GameState): List<TriggeredAbility> {
+    private fun getSelfGrantedTriggeredAbilities(
+        entityId: EntityId,
+        state: GameState,
+        ownText: TextReplacer?,
+    ): List<TriggeredAbility> {
         val container = state.getEntity(entityId) ?: return emptyList()
         if (container.has<FaceDownComponent>()) return emptyList()
         val card = container.get<CardComponent>() ?: return emptyList()
         val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: return emptyList()
         val classLevel = container.get<ClassLevelComponent>()?.currentLevel
-        val staticAbilities = cardDef.script.effectiveStaticAbilities(classLevel)
+        val staticAbilities = cardDef.script.effectiveStaticAbilities(classLevel).applyTextReplacement(ownText)
         if (staticAbilities.isEmpty()) return emptyList()
 
         val result = mutableListOf<TriggeredAbility>()
@@ -456,7 +465,7 @@ class TriggerAbilityResolver(
                 else -> {}
             }
         }
-        result += ConditionalSelfGrants.active(state, entityId, cardRegistry, conditionEvaluator)
+        result += ConditionalSelfGrants.active(state, entityId, cardRegistry, conditionEvaluator, ownText)
         return result
     }
 
@@ -480,11 +489,10 @@ class TriggerAbilityResolver(
         // Being face down takes the printed abilities, never a gained one, whenever it was gained.
         val strippedAt = lastKnown?.abilitiesStrippedAt ?: Long.MIN_VALUE.takeIf { lastKnown?.wasFaceDown == true }
         if (lastKnown != null && strippedAt != null) {
-            return (getResolvedGrants(event.entityId, state, strippedAt) +
+            return getResolvedGrants(event.entityId, state, strippedAt, lastKnown.textChanges) +
                 (lastKnown.lookBackGrants?.groupGrantedTriggers
                     ?: getStaticGrantedFromProviders(event.entityId, state, statics.triggerGrantProviders, strippedAt)) +
-                lastKnown.lookBackGrants?.attachmentGrantedTriggers.orEmpty())
-                .applyTextReplacement(lastKnown.textChanges)
+                lastKnown.lookBackGrants?.attachmentGrantedTriggers.orEmpty()
         }
         val currentCopyAbilityIds = state.getEntity(event.entityId)?.get<CardComponent>()
             ?.copyTriggeredAbilities.orEmpty().mapTo(HashSet()) { it.id }
@@ -507,7 +515,7 @@ class TriggerAbilityResolver(
             ) printedFabricateAbilities(cardDefinitionId) else emptyList()
         val frozenIds = event.lastKnown?.lookBackGrants?.conditionalSelfGrantIds ?: return live
         val liveIds = live.mapTo(HashSet()) { it.id }
-        return live + ConditionalSelfGrants.byIds(cardDefinitionId, frozenIds, cardRegistry)
+        return live + ConditionalSelfGrants.byIds(cardDefinitionId, frozenIds, cardRegistry, event.lastKnown?.textChanges)
             .filter { it.id !in liveIds }
     }
 
@@ -530,12 +538,14 @@ class TriggerAbilityResolver(
      * Each found ward produces a TriggeredAbility that fires on BecomesTargetEvent
      * by an opponent, with a WardCounterEffect for the appropriate cost.
      *
+     * [ownText] changes the words of the intrinsic ward; a granted one reads as its granter does (CR 612.3).
      */
     internal fun getWardTriggeredAbilities(
         entityId: EntityId,
         cardDefinitionId: String,
         state: GameState,
-        statics: BattlefieldStaticsIndex = BattlefieldStaticsIndex.build(state, cardRegistry, predicateEvaluator = predicateEvaluator)
+        statics: BattlefieldStaticsIndex = BattlefieldStaticsIndex.build(state, cardRegistry, predicateEvaluator = predicateEvaluator),
+        ownText: TextReplacer? = TextChanges.of(state, entityId),
     ): List<TriggeredAbility> {
         val result = mutableListOf<TriggeredAbility>()
 
@@ -557,13 +567,13 @@ class TriggerAbilityResolver(
             }
         } else {
             targetContainer.get<CardComponent>()!!.copyWardCosts.forEachIndexed { index, cost ->
-                result.add(createWardTriggeredAbility(cost, "copy_$index"))
+                result.add(createWardTriggeredAbility(cost, "copy_$index").withText(ownText))
             }
             val cardDef = cardRegistry.getCard(cardDefinitionId)
             if (cardDef != null) {
                 for (ka in cardDef.keywordAbilities) {
                     if (ka is KeywordAbility.Ward) {
-                        result.add(createWardTriggeredAbility(ka.cost, "intrinsic"))
+                        result.add(createWardTriggeredAbility(ka.cost, "intrinsic").withText(ownText))
                     }
                 }
                 // "This creature has ward {N} [as long as <condition>]" — a Scope.Self GrantWard on
@@ -571,7 +581,7 @@ class TriggerAbilityResolver(
                 // WARD keyword through the grant; the trigger has to be built here too, with the
                 // condition read the same way the projection reads it (this permanent as source).
                 val classLevel = targetContainer.get<ClassLevelComponent>()?.currentLevel
-                cardDef.script.effectiveStaticAbilities(classLevel).forEachIndexed { index, ability ->
+                cardDef.script.effectiveStaticAbilities(classLevel).applyTextReplacement(ownText).forEachIndexed { index, ability ->
                     val ward = when (ability) {
                         is GrantWard -> ability
                         is ConditionalStaticAbility -> (ability.ability as? GrantWard)?.takeIf {
@@ -627,7 +637,7 @@ class TriggerAbilityResolver(
 
             val sourceDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
             val classLevel = container.get<ClassLevelComponent>()?.currentLevel
-            val allStaticAbilities = sourceDef.script.effectiveStaticAbilities(classLevel)
+            val allStaticAbilities = sourceDef.script.effectiveStaticAbilities(classLevel).withTextChangesOf(state, permanentId)
 
             for (ability in allStaticAbilities) {
                 val ward = when (ability) {
@@ -650,6 +660,9 @@ class TriggerAbilityResolver(
 
         return result
     }
+
+    private fun TriggeredAbility.withText(text: TextReplacer?): TriggeredAbility =
+        if (text == null) this else applyTextReplacement(text)
 
     /**
      * Triggered abilities contributed by *unlocked* faces of a Room permanent (CR 709.5).

@@ -13,7 +13,7 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.RoomComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceId
-import com.wingedsheep.engine.state.components.identity.ownActivatedAbilities
+import com.wingedsheep.engine.state.components.identity.ownActivatedAbilitiesAsPrinted
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
@@ -62,12 +62,12 @@ object ActivatedAbilityPresence {
         }
         if (!faceDown && removed && !manaRemoved && !excludeManaAbilities) {
             val level = container.get<ClassLevelComponent>()?.currentLevel
-            total += ownActivatedAbilities(card, registry.getCard(card.cardDefinitionId), level).count(::retainedMana)
+            total += ownActivatedAbilitiesAsPrinted(card, registry.getCard(card.cardDefinitionId), level).count(::retainedMana)
         }
         if (!faceDown && !removed) {
             val definition = registry.getCard(card.cardDefinitionId)
             val level = container.get<ClassLevelComponent>()?.currentLevel
-            val own = ownActivatedAbilities(card, definition, level)
+            val own = ownActivatedAbilitiesAsPrinted(card, definition, level)
             total += own.count { counted(it) && (!it.isManaAbility || retainedMana(it)) }
             if (definition != null) {
                 // Each "Level N" line of a Class is an activated ability (CR 716.2a).

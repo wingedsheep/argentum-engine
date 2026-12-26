@@ -11,7 +11,6 @@ import com.wingedsheep.engine.handlers.TargetingSourceType
 import com.wingedsheep.engine.mechanics.modal.ChosenModeMemory
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.ModalEffect
@@ -25,15 +24,13 @@ internal class ActivationModalChoices(
     private val complete: ((GameState, ActivateAbility) -> ExecutionResult)? = null
 ) {
     fun effective(state: GameState, action: ActivateAbility, modal: ModalEffect): ModalEffect {
-        val text = TextChanges.of(state, action.sourceId)
-        val changed = text?.let { modal.applyTextReplacement(it) as ModalEffect } ?: modal
         val ctx = EffectContext(sourceId = action.sourceId, controllerId = action.playerId, xValue = action.xValue)
-        val max = changed.dynamicChooseCount?.let { conditions.amounts.evaluate(state, it, ctx) }
-            ?: changed.chooseCount
-        val cap = if (changed.allowRepeat) max.coerceAtLeast(0) else max.coerceIn(0, changed.modes.size)
-        val min = changed.dynamicMinChooseCount?.let { conditions.amounts.evaluate(state, it, ctx) }
-            ?: changed.minChooseCount
-        return changed.copy(chooseCount = cap, minChooseCount = min.coerceIn(0, cap))
+        val max = modal.dynamicChooseCount?.let { conditions.amounts.evaluate(state, it, ctx) }
+            ?: modal.chooseCount
+        val cap = if (modal.allowRepeat) max.coerceAtLeast(0) else max.coerceIn(0, modal.modes.size)
+        val min = modal.dynamicMinChooseCount?.let { conditions.amounts.evaluate(state, it, ctx) }
+            ?: modal.minChooseCount
+        return modal.copy(chooseCount = cap, minChooseCount = min.coerceIn(0, cap))
     }
 
     private fun counts(state: GameState, action: ActivateAbility, req: TargetRequirement): DynamicTargetCount.Bounds {

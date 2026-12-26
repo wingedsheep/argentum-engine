@@ -8,7 +8,9 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import kotlinx.serialization.Serializable
 
 /**
@@ -167,3 +169,11 @@ object TextChanges {
         else -> TextReplacementComponent(global + own.replacements)
     }
 }
+
+/**
+ * These printed words as the object [entityId] has them now (CR 613.1c): the same list when nothing
+ * changes its text. Only for words of the object itself. What another object or effect gave it keeps
+ * the words of whatever gave it (CR 612.3), so a granter's text is read through the granter's id.
+ */
+fun <T : TextReplaceable<T>> List<T>.withTextChangesOf(state: GameState, entityId: EntityId): List<T> =
+    if (isEmpty()) this else applyTextReplacement(TextChanges.of(state, entityId))

@@ -12831,6 +12831,12 @@ staticAbility {
   their text. Stacks with a targeted `ChangeWordInText`, which applies on top of it. The engine reads
   every text change through `TextChanges.of(state, id)` — never `TextReplacementComponent` directly.
   (Swirl the Mists)
+  A triggered or activated ability is changed whole: costs, targets, effect, conditions,
+  `restrictions`, cost reductions, a defined X and `xManaRestriction`. It takes the text changes of the
+  object whose words it is, once, where it is read (`List.withTextChangesOf(state, id)`): the
+  permanent's for its own abilities (a token's own and conditional self-grants too), and the granter's for
+  one granted by a static ability. An ability an object was *granted* never takes that object's text
+  changes (CR 612.3), and one a resolved effect granted takes nobody's.
   When implementing a nested SDK node, import `com.wingedsheep.sdk.scripting.text.applyTextReplacement`
   and use `children.applyTextReplacement(replacer)` on lists of `TextReplaceable` values. It preserves
   order and duplicates and returns the original list when the replacer is absent or every child
