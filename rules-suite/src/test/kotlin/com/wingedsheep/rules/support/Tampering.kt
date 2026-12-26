@@ -43,14 +43,15 @@ internal fun Game.forgeries(action: GameAction): List<Pair<String, GameAction>> 
     val nobody = EntityId("nobody")
     // Mulligans are everybody's at once, and teammates have priority together.
     val everybodys = action is TakeMulligan || action is KeepHand || (action is PassPriority && state.format.sharesTeamLife)
-    // In a shared team turn either teammate may submit the combined attack (CR 805.10b).
-    val coAttackers = if (action is DeclareAttackers) state.getTeammates(action.playerId) else emptyList()
-    if (!everybodys) seats.filter { it.id != action.playerId && it.id !in coAttackers }.forEach {
-        add("another player's move" to action.by(it.id))
+    // Under shared turns the team declares one attack or block, using either teammate's creatures.
+    val declarers = when (action) {
+        is DeclareAttackers, is DeclareBlockers -> state.sharedTurnTeam(action.playerId)
+        else -> listOf(action.playerId)
     }
+    if (!everybodys) seats.filter { it.id !in declarers }.forEach { add("another player's move" to action.by(it.id)) }
     fun permanents(what: String, holds: (Obj) -> Boolean) = battlefield.firstOrNull(holds)?.let { what to it.id }
     val wrongCreatures = listOfNotNull(
-        permanents("an opponent's creature") { it.controller?.id != action.playerId && it.isCreature && !it.isTapped },
+        permanents("an opponent's creature") { it.controller?.id !in declarers && it.isCreature && !it.isTapped },
         permanents("a tapped creature") { it.controller?.id == action.playerId && it.isCreature && it.isTapped },
         permanents("a noncreature") { it.controller?.id == action.playerId && !it.isCreature },
         seat(action.playerId).run { hand + graveyard + library }.firstOrNull { it.isCreature || zoneOf(it.id)?.zoneType == Zone.LIBRARY }?.let { "a card that isn't on the battlefield" to it.id },

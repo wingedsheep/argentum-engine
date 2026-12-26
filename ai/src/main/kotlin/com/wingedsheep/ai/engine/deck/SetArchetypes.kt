@@ -520,6 +520,32 @@ object SetArchetypes {
                     "Enchant a land with Fertile Ground. Untap it with Peregrine Drake to cast another spell in the same turn."),
             )
         ),
+        "NEM" to SetSynergies(
+            setCode = "NEM",
+            setName = "Nemesis",
+            archetypes = listOf(
+                Archetype("Flying Rebels", listOf(Color.WHITE, Color.BLUE),
+                    "Use Defiant Falcon to find Defiant Vanguard. Hold the ground with the Vanguard while Cloudskate attacks overhead."),
+                Archetype("Fading Fliers", listOf(Color.BLUE, Color.BLACK),
+                    "Attack with Cloudskate and clear the air with Seal of Doom. Recast a fading flier after bouncing it with Seal of Removal."),
+                Archetype("Repeatable Damage", listOf(Color.BLACK, Color.RED),
+                    "Use Arc Mage and Plague Witch to wear down blockers. Turn excess lands into damage and keep Seal of Doom for bigger threats."),
+                Archetype("Laccolith Attacks", listOf(Color.RED, Color.GREEN),
+                    "Attack with Laccolith Grunt and a Seal of Strength in play. Sacrifice the Seal in response to the blocked trigger to take down a larger creature."),
+                Archetype("Rebel Stampede", listOf(Color.GREEN, Color.WHITE),
+                    "Find Rebels with Defiant Falcon and Defiant Vanguard. Discard a spare card to Stampede Driver to push damage past blockers."),
+                Archetype("Recruiting Rivals", listOf(Color.WHITE, Color.BLACK),
+                    "Use Rathi Intimidator and Defiant Falcon to recruit at the end of the opposing turn. Sacrifice spare recruits to Fanatical Devotion to protect a recruiter."),
+                Archetype("Open Skies", listOf(Color.BLUE, Color.RED),
+                    "Play Seal of Fire early and tap out for Stronghold Zeppelin. Use the Seal or Submerge to clear a blocker."),
+                Archetype("Fading Sacrifices", listOf(Color.BLACK, Color.GREEN),
+                    "Attack with Blastoderm while it has time left. Sacrifice it to Mind Slash before it fades away."),
+                Archetype("First Strike", listOf(Color.RED, Color.WHITE),
+                    "Give a Laccolith first strike with Lashknife. When blocked, choose between winning combat and dealing damage to a different creature."),
+                Archetype("Second Wind", listOf(Color.GREEN, Color.BLUE),
+                    "Save Seal of Removal for your own Skyshroud Behemoth or Cloudskate. Return it before the last upkeep trigger resolves and cast it again."),
+            )
+        ),
         "MMQ" to SetSynergies(
             setCode = "MMQ",
             setName = "Mercadian Masques",

@@ -3889,6 +3889,9 @@ object TargetPolarityAnalyzer {
      */
     private fun oneShotStatsPolarity(power: DynamicAmount, toughness: DynamicAmount): TargetPolarity? =
         statsPolarity(power, toughness)
+            ?: TargetPolarity.FLEXIBLE.takeIf {
+                toughness == DynamicAmount.XValue && power == DynamicAmount.Multiply(toughness, -1)
+            }
             ?: TargetPolarity.HARMFUL.takeIf { toughness !is DynamicAmount.Fixed && AmountSign.of(toughness) == AmountSign.LOSS }
             ?: if (power is DynamicAmount.Fixed && toughness is DynamicAmount.Fixed) {
                 lastingTradePolarity(power.amount, toughness.amount)
@@ -4787,7 +4790,12 @@ object TargetPolarityAnalyzer {
             check.entity in names && StatePredicate.Not(StatePredicate.AttackedThisTurn) in check.filter.statePredicates &&
                 EffectWalker.payoffLeaves(gate.then).any { it is MoveToZoneEffect && it.target in names && it.byDestruction }
         }
-        if ((growsThenDestroys || destroysIdleHost) && harmful.all { it is MoveToZoneEffect || it is CantBeRegeneratedEffect }) return true
+        // Fading puts a deadline on the bonus. The Aura can also remove an enemy
+        // creature when it leaves, so simulate either side of the battlefield.
+        val fadesThenDestroys = card.keywordAbilities.any { it.keyword == Keyword.FADING } &&
+            pumpsHostPower(card.script.staticAbilities) &&
+            harmful.any { it is MoveToZoneEffect && it.byDestruction }
+        if ((growsThenDestroys || destroysIdleHost || fadesThenDestroys) && harmful.all { it is MoveToZoneEffect || it is CantBeRegeneratedEffect }) return true
         return harmful.isNotEmpty() && harmful.all { leaf ->
             leaf is DealDamageEffect || (leaf is AddCountersEffect && (leaf.counterType.ptDelta?.second ?: 0) < 0)
         }

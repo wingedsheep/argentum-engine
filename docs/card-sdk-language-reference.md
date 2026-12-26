@@ -4944,7 +4944,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   `manaValueAtMostDynamic(VariableReference("combatDamage"))` / `manaValueEqualsDynamic(…)` cap reads
   the pipeline's stored numbers, trigger amounts and sacrificed permanents exactly as the effect
   would), and then — when given — the collection-relative `collectionFilter` among those:
-  `CollectionFilter.GreatestPower`, `LeastToughness`, `GreatestManaValue` (ties all kept),
+  `CollectionFilter.GreatestPower`, `LeastToughness`, `GreatestManaValue`, `LeastManaValue` (ties all kept),
   `ExcludeOtherCollection(name)` (set difference), `ExcludeEntity(ref)` ("another"),
   `SharesSubtypeWithSacrificed`, and `LastAdded` (the entry recorded last, empty for an empty
   collection: "the last chosen card" over a loop's running union — Shrouded Lore) with its mirror
@@ -4956,6 +4956,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   creatures and all noncreatures, in input order. Text changes affect the card filter on both steps,
   including when the filtered cards are in exile. Move steps also rewrite their card and Aura host filters.
 - `FilterCollection(from, GameObjectFilter.Any.currentlyIn(zone), storeMatching)` — keep only the cards in pipeline collection `from` that are **currently** in `zone`. Pipeline collections track entity refs, not live location, so a card can leave its zone mid-resolution (e.g. an exiled card cast for free moves to the stack). Use this to act on "the ones still there." Models the "you may cast it … if you don't, put that card into your hand" fallback of the **Tarkir: Dragonstorm "…storm" enchantments** (Breaching Dragonstorm): `GatherUntilMatch(Nonland) → MoveCollection(→ exile) → FilterCollection(Any.manaValueAtMostDynamic(Fixed(8)), "castable") → ConditionalOnCollection("castable", ifNotEmpty = Effects.May(CastFromCollectionWithoutPayingCost("castable"))) → FilterCollection("nonland", Any.currentlyIn(EXILE), "uncast") → MoveCollection("uncast" → hand)` — only the nonland still in exile (not the one just cast) goes to hand; the lands stay exiled. The `ConditionalOnCollection` wrapper suppresses the empty "you may cast" prompt when the nonland's mana value is > 8.
+- `filter(pool, CollectionFilter.LeastManaValue, matching = GameObjectFilter.Creature)` keeps all creatures tied for the lowest mana value in the pool (Stronghold Gambit). Noncreatures do not participate.
 - `FilterCollection(from, collectionFilter = CollectionFilter.GreatestManaValue, storeMatching)` — keep the cards tied for the greatest mana value (ties all kept, so a downstream "exactly one" step can see them). A face-down permanent in the collection counts as mana value 0 (CR 708.2a, 202.3a). Over a gathered battlefield collection it spells "sacrifices a creature with the greatest mana value among creatures they control": Gather → `GreatestManaValue` → `SelectFromCollection(ChooseExactly(1), chooser = TargetPlayer)` → `MoveCollection(moveType = Sacrifice)` (Break Under Pressure). Reveal-and-compare cards use it the same way (Psychic Battle).
 - `MoveCollectionEffect(from, destination, filter = null, …)` *(SDK-internal step; cards use `Effects.Pipeline { move/moveTracked and the destroy/sacrifice/discard/exile/toHand/… shortcuts }` — §5.5.)* — move a pipeline collection to a zone.
   `attackDefender: EnteringAttackDefender` (pipeline `move`, `Patterns.Hand.putFromHand`) says what each card put
@@ -14334,6 +14335,9 @@ in the declare-blockers step, even before the turn-based block action has comple
   declare-attackers legal action lists the restricted creatures in `loneAttackers`. Read
   self-scoped off the card definition and
   `grantedStaticAbilities` (tokens); a face-down creature or one that lost all abilities is free.
+- `CantBlockUnless(condition)` checks the condition for each proposed attacker a creature would block.
+  `Player.You` names the blocker's controller and `Player.ControllerOfIterationEntity` names the
+  attacker's controller, including when teammates attack together (Mogg Toady).
 - `CantBlockUnlessCoBlocker(coBlockerFilter, filter = source, minimum = 1)` — the blocking sibling: "This
   creature can't block unless [a creature matching coBlockerFilter] also blocks." Validated against
   the whole proposed blocker group at declaration time (CR 509.1b, `BlockPhaseManager`); the
@@ -15377,7 +15381,7 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   `RedirectZoneChange` over `.wasDealtDamageBySourceThisTurn()` instead (see that filter).
 - `ReplaceLandManaColor(filter, produces = null, replaces = null, coloredOnly = false, singleMana = false)` — global: lands matching `filter` produce
   other mana instead of their normal mana, whatever shape their mana ability has (fixed, chosen, dynamic, or
-  several mana at once), keeping the amount by default. Set `singleMana = true` with a fixed output
+  several mana at once), keeping the amount by default. Set `singleMana = true` with a fixed output or a choice of color (`produces = null`, Harvest Mage)
   to replace any positive amount with exactly one mana (Contamination; for "two or more mana" only, use `DampLandManaProduction`). With `produces = null` it is mana of a color of their
   controller's choice (manual tap prompts; solver treats a matched basic as a five-color source). (**Pulse of Llanowar** = `GameObjectFilter.BasicLand.youControl()`)
   **`produces`** names the mana instead, as a `ManaSymbol` — `ManaSymbol.Colored(color)` pins a colour

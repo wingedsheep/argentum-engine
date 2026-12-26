@@ -16,6 +16,7 @@ import com.wingedsheep.engine.legalactions.ActionEnumerator
 import com.wingedsheep.engine.legalactions.AdditionalCostData
 import com.wingedsheep.engine.legalactions.EnumerationContext
 import com.wingedsheep.engine.legalactions.LegalAction
+import com.wingedsheep.engine.legality.LegalityKernel
 import com.wingedsheep.engine.mechanics.SummoningSicknessRules
 import com.wingedsheep.engine.mechanics.mana.BorrowedManaAbilities
 import com.wingedsheep.engine.mechanics.mana.IntrinsicManaAbilities
@@ -50,7 +51,7 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.values.ManaColorSet
 
 /**
- * Enumerates mana abilities on battlefield permanents controlled by the player.
+ * Enumerates mana abilities the player can activate on battlefield permanents.
  *
  * Mana abilities are special actions that don't use the stack (CR 605).
  * This handles Tap, TapAttachedCreature, TapPermanents, Sacrifice,
@@ -75,7 +76,9 @@ class ManaAbilityEnumerator(
             com.wingedsheep.engine.mechanics.mana.ManaAbilityActivationGate.mayChangeManaAbilityCosts(state, context.cardRegistry)
         }
 
-        for (entityId in context.battlefieldPermanents + borrowed.keys) {
+        val shared = context.otherPlayersSharedAbilities.filterValues { abilities -> abilities.any { it.isManaAbility } }
+        val others = if (shared.isEmpty()) borrowed.keys else borrowed.keys + shared.keys
+        for (entityId in context.battlefieldPermanents + others) {
             val container = state.getEntity(entityId) ?: continue
             val cardComponent = container.get<CardComponent>() ?: continue
 
@@ -118,14 +121,17 @@ class ManaAbilityEnumerator(
             val classLevel = container.get<com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent>()?.currentLevel
             val intrinsic = if (IntrinsicManaAbilities.retainsIntrinsic(projected, entityId))
                 IntrinsicManaAbilities.forEntity(state, projected, entityId) else emptyList()
-            val printed = if (isFaceDown || cardDef == null) emptyList() else
-                cardDef.script.effectiveActivatedAbilities(classLevel).filter {
+            val printed = if (isFaceDown) emptyList() else
+                com.wingedsheep.engine.state.components.identity.ownActivatedAbilities(cardComponent, cardDef, classLevel).filter {
                     IntrinsicManaAbilities.printedManaAbility(it, projected, entityId)
                 }
             if (intrinsic.isEmpty() && printed.isEmpty() && grantedManaAbilities.isEmpty() && staticManaAbilities.isEmpty()) continue
             val ownManaAbilities = intrinsic + printed
             val manaAbilities = (ownManaAbilities + grantedManaAbilities + staticManaAbilities).let { all ->
-                if (entityId in borrowed) all.filter(BorrowedManaAbilities::isTapManaAbility) else all
+                if (entityId !in others) all else all.filter {
+                    LegalityKernel.anyPlayerMay(it) ||
+                        (entityId in borrowed && BorrowedManaAbilities.isTapManaAbility(it))
+                }
             }.let { all ->
                 // Thran Portal: every mana ability of this permanent costs additional life.
                 com.wingedsheep.engine.mechanics.mana.ManaAbilityLifeCost.withTax(state, entityId, all)

@@ -1556,26 +1556,15 @@ class ActivatedAbilityEnumerator(
         val playerId = context.playerId
         val projected = context.projected
 
-        val opponentPermanents = state.getOpponents(playerId)
-            .flatMap { projected.getBattlefieldControlledBy(it) }
-
-        for (entityId in opponentPermanents) {
+        for ((entityId, shared) in context.otherPlayersSharedAbilities) {
+            val anyPlayerAbilities = shared.filterNot { it.isManaAbility }
+            if (anyPlayerAbilities.isEmpty()) continue
             val container = state.getEntity(entityId) ?: continue
             val cardComponent = container.get<CardComponent>() ?: continue
             if (container.has<FaceDownComponent>()) continue
             if (projected.hasLostAllAbilities(entityId)) continue
             if (context.castPermissionUtils.isActivationPrevented(state, entityId, playerId)) continue
             if (context.castPermissionUtils.isActivationPreventedForPlayer(state, entityId, playerId)) continue
-
-            // By definition id, not name — see enumerateOwnPermanents. An opponent's renamed copy
-            // of a "any player may activate" permanent must still offer its ability.
-            // Null for an inline token, whose own abilities are its CardComponent's copiable text.
-            val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId)
-            val anyPlayerAbilities = com.wingedsheep.engine.state.components.identity.ownActivatedAbilities(cardComponent, cardDef, classLevel = null).filter { ability ->
-                !ability.isManaAbility && ability.activateFromZone == Zone.BATTLEFIELD &&
-                    LegalityKernel.anyPlayerMay(ability)
-            }
-            if (anyPlayerAbilities.isEmpty()) continue
 
             val textReplacement = TextChanges.merge(context.globalTextChanges, container.get<TextReplacementComponent>())
 

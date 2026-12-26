@@ -2036,6 +2036,16 @@ object AiReadingAudit {
         if (label == "Pipeline(ControlledPermanents→?)" && stages.filterIsInstance<GatherCardsEffect>().all {
                 (it.source as? CardSource.ControlledPermanents)?.player == Player.TriggeringPlayer
             } && stages.none { it is MoveCollectionEffect }) return true
+        // An unconditional sacrifice of our entire matching group is an entry
+        // drawback. There is no target to choose or opposing removal to pursue.
+        if (label == "Pipeline(BattlefieldMatching→graveyard)" && stages.size == 2) {
+            val gather = stages.first() as? GatherCardsEffect
+            val source = gather?.source as? CardSource.BattlefieldMatching
+            val move = stages.last() as? MoveCollectionEffect
+            if (source?.group?.baseFilter?.controllerPredicate == ControllerPredicate.ControlledByYou &&
+                move?.moveType == MoveType.Sacrifice && move.from == gather.storeAs
+            ) return true
+        }
         // Expiring a source's own tokens is cleanup, never a sweeper in hand.
         if (label == "Pipeline(BattlefieldMatching→graveyard)" && stages.any {
                 it is GatherCardsEffect && StatePredicate.CreatedBySource in
