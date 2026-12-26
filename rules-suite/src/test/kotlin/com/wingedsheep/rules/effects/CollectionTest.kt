@@ -247,6 +247,28 @@ class CollectionTest : RulesTest({
     }
 
     section("As it last was") {
+        rule("608.2h", "a hand filter counts the source's counters just before it left") {
+            val source = you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Tap
+                    effect = Patterns.Hand.putFromHand(
+                        filter = Filter.Creature.manaValueEqualsDynamic(DynamicAmounts.countersOnSelf(CounterType.CHARGE))
+                    )
+                }
+            }).withCounters(CounterType.CHARGE, 1)
+            val match = you.holds(creature(2, 2, cost = "{2}"))
+            you.holds(creature(1, 1, cost = "{1}"))
+            you.holds(creature(1, 1))
+            you.holds(artifact(cost = "{2}"))
+            you.activates(source)
+            opponent.casts(destroySpell, source)
+            you.does(source) { Effects.AddCounters(CounterType.CHARGE, 1, it) }
+            source.inGraveyard shouldBe true
+            pending<SelectCardsDecision>().options shouldBe listOf(match.id)
+            choose(match)
+            resolve()
+            match.onBattlefield shouldBe true
+        }
         rule("608.2h", "creatures that were fighting it") {
             val attacker = opponent.controls(creature(3, 3))
             val jelly = you.controls(creature(0, 3) {
@@ -770,6 +792,24 @@ class CollectionTest : RulesTest({
             you.does(Effects.Pipeline { reveal(gather(CardSource.TopOfLibrary(1))) })
             driver.events.filterIsInstance<CardsRevealedEvent>().single().cardIds shouldBe listOf(card.id)
             card.zone shouldBe Zone.LIBRARY
+        }
+        fact("a reveal limit includes the match and stops even when nothing matched") {
+            val below = you.hasOnTopOfLibrary(artifact())
+            val hit = you.hasOnTopOfLibrary(artifact())
+            val first = you.hasOnTopOfLibrary(land())
+            fun dig(n: Int) = you.does(Effects.Pipeline {
+                val (match, seen) = gatherUntilMatch(Filter.Artifact, maxCards = DynamicAmounts.fixed(n))
+                toHand(match)
+                toGraveyard(exclude(seen, match))
+            })
+            dig(0)
+            first.zone shouldBe Zone.LIBRARY
+            dig(1)
+            first.zone shouldBe Zone.GRAVEYARD
+            hit.zone shouldBe Zone.LIBRARY
+            dig(2)
+            hit.zone shouldBe Zone.HAND
+            below.zone shouldBe Zone.LIBRARY
         }
         fact("dug for until one matches") {
             val spare = you.hasOnTopOfLibrary(creature(1, 1))

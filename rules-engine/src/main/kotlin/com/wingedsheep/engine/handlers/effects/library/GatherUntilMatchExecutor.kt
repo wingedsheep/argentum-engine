@@ -49,7 +49,8 @@ class GatherUntilMatchExecutor(
         }
 
         val targetCount = amountEvaluator.evaluate(state, effect.count, context)
-        if (targetCount <= 0) {
+        val limit = effect.maxCards?.let { amountEvaluator.evaluate(state, it, context) } ?: Int.MAX_VALUE
+        if (targetCount <= 0 || limit <= 0) {
             return EffectResult.success(state).copy(
                 updatedCollections = mapOf(
                     effect.storeMatch to emptyList(),
@@ -66,7 +67,9 @@ class GatherUntilMatchExecutor(
         // results accumulate into the same two collections, in player order.
         for (playerId in playerIds) {
             var found = 0
+            val start = allRevealed.size
             for (cardId in state.getZone(ZoneKey(playerId, Zone.LIBRARY))) {
+                if (allRevealed.size - start >= limit) break
                 allRevealed.add(cardId)
                 if (predicateEvaluator.matches(state, state.projectedState, cardId, effect.filter, predicateContext)) {
                     matches.add(cardId)
