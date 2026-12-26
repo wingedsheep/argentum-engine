@@ -1429,6 +1429,7 @@ Assault Griffin
 Assault Intercessor
 Assault Strobe
 Assault Suit
+Assault Zeppelid
 Assault on Osgiliath
 Assaultron Dominator
 Assemble the Entmoot
@@ -1566,6 +1567,7 @@ Aurochs Herd
 Auron's Inspiration
 Auron, Venerated Guardian
 Aurora Awakener
+Aurora Eidolon
 Aurora Griffin
 Aurora Phoenix
 Aurora Shifter
@@ -1737,6 +1739,7 @@ Azorius Arrester
 Azorius Chancery
 Azorius Charm
 Azorius Cluestone
+Azorius First-Wing
 Azorius Guildgate
 Azorius Guildmage
 Azorius Herald
@@ -2115,6 +2118,7 @@ Bazaar of Wonders
 Be'lakor, the Dark Master
 Beacon Behemoth
 Beacon Bolt
+Beacon Hawk
 Beacon of Destiny
 Beacon of Destruction
 Beacon of Immortality
@@ -4357,7 +4361,7 @@ Chrome Replicator
 Chrome Steed
 Chromeshell Crab
 Chromium
-Chromium, the Mutable	timing: RemoveAllAbilitiesEffect; timing: SetCreatureSubtypesEffect
+Chromium, the Mutable	timing: RemoveAllAbilitiesEffect
 Chronatog
 Chronatog Totem
 Chronic Flooding
@@ -7146,6 +7150,7 @@ Dreg Reaver
 Dreg Recycler
 Dregs of Sorrow
 Dregscape Zombie
+Drekavac
 Drelnoch
 Drey Keeper
 Drider
@@ -7971,6 +7976,7 @@ Enduring Tenacity
 Enduring Victory
 Enduring Vitality
 Enemy of Enlightenment
+Enemy of the Guildpact
 Energize
 Energizer
 Energy Arc
@@ -7995,6 +8001,7 @@ Engulfing Slagwurm
 Enhanced Awareness
 Enhanced Surveillance
 Enigma Drake
+Enigma Eidolon
 Enigma Sphinx
 Enigma Thief
 Enigmatic Incarnation
@@ -8053,6 +8060,7 @@ Entrapment Maneuver
 Entreat the Angels
 Entreat the Dead
 Entropic Battlecruiser
+Entropic Eidolon
 Entropic Specter
 Entrust the Spark
 Envelop
@@ -10634,6 +10642,7 @@ Gnarlroot Pallbearer
 Gnarlroot Trapper
 Gnarlwood Dryad
 Gnashing of Teeth
+Gnat Alley Creeper
 Gnathosaur
 Gnaw to the Bone
 Gnawing Crescendo
@@ -11502,6 +11511,7 @@ HYDRA Troopers
 Haakon, Stromgald Scourge
 Haazda Marshal
 Haazda Officer
+Haazda Shield Mate
 Haazda Snare Squad
 Haazda Vigilante
 Hackrobat
@@ -16552,6 +16562,7 @@ Minion of the Mighty
 Minion of the Wastes
 Minion's Return
 Minions' Murmurs
+Minister of Impediments
 Minister of Inquiries
 Minister of Pain
 Ministrant of Obligation
@@ -16735,6 +16746,7 @@ Mistmeadow Skulk
 Mistmeadow Vanisher
 Mistmeadow Witch
 Mistmoon Griffin
+Mistral Charger
 Mistral Singer
 Mistrise Village
 Mists of Littjara
@@ -18104,6 +18116,7 @@ Octomancer
 Octoprophet
 Octopus Form
 Octopus Umbra
+Ocular Halo
 Oculus
 Oculus Whelp
 Odious Trow
@@ -18132,6 +18145,7 @@ Ogre Berserker
 Ogre Chitterlord
 Ogre Enforcer
 Ogre Errant
+Ogre Gatecrasher
 Ogre Geargrabber
 Ogre Jailbreaker
 Ogre Leadfoot
@@ -18246,6 +18260,7 @@ Omnath, Locus of the Roil
 Omnath, Locus of the Void
 Omni-Changeling
 Omni-Cheese Pizza
+Omnibian
 Omnipresence
 Omniscience
 Omnispell Adept
@@ -20263,6 +20278,7 @@ Rakdos Cluestone
 Rakdos Drake
 Rakdos Firewheeler
 Rakdos Guildgate
+Rakdos Guildmage
 Rakdos Joins Up
 Rakdos Keyrune
 Rakdos Locket
@@ -20427,6 +20443,7 @@ Rat Colony
 Rat King, Verminister	polarity: ReturnSameNamedFromGraveyardEffect
 Rat Out
 Ratadrabik of Urborg
+Ratcatcher
 Ratcatcher Trainee
 Ratchet Bomb
 Rath's Edge
@@ -21263,6 +21280,7 @@ Riot Devils
 Riot Gear
 Riot Piker
 Riot Ringleader
+Riot Spikes
 Rip Apart
 Rip, Spawn Hunter
 Rip-Clan Crasher
@@ -22057,6 +22075,7 @@ Sandstone Warrior
 Sandstorm
 Sandstorm Charger
 Sandstorm Crasher
+Sandstorm Eidolon
 Sandstorm Salvager
 Sandstorm Verge
 Sandworm
@@ -23447,6 +23466,7 @@ Silkenfist Order
 Silkguard
 Silklash Spider
 Silkweaver Elite
+Silkwing Scout
 Silkwrap
 Silt Crawler
 Silumgar Assassin
@@ -23524,6 +23544,7 @@ Simic Guildgate
 Simic Keyrune
 Simic Locket
 Simic Manipulator
+Simic Ragworm
 Simic Signet
 Simic Sky Swallower
 Simoon
@@ -23704,6 +23725,7 @@ Skullcap Snail
 Skullclamp
 Skullcrack
 Skullknocker Ogre
+Skullmead Cauldron
 Skullmulcher
 Skullport Merchant
 Skullscorch
@@ -24294,6 +24316,7 @@ Soulshriek
 Soulstinger
 Soulstone Sanctuary
 Soulsurge Elemental
+Soulsworn Jury
 Soulsworn Spirit
 Soultether Golem
 Sound the Call
@@ -24749,6 +24772,7 @@ Sprout
 Sprout Swarm
 Sproutback Trudge
 Sprouting Goblin
+Sprouting Phytohydra
 Sprouting Renewal
 Sprouting Thrinax
 Sprouting Vines
@@ -28446,6 +28470,7 @@ Utrom Scientists
 Utter End
 Utter Insignificance
 Utvara Hellkite
+Utvara Scalper
 Uugguu, the Omniplasm
 Uurg, Spawn of Turg
 Uvilda, Dean of Perfection
@@ -28738,6 +28763,7 @@ Verdant Catacombs
 Verdant Command
 Verdant Confluence
 Verdant Crescendo
+Verdant Eidolon
 Verdant Embrace
 Verdant Field
 Verdant Force
@@ -28766,6 +28792,7 @@ Vernal Sovereign
 Veronica, Dissident Scribe
 Verrak, Warped Sengir
 Vertigo
+Vesper Ghoul
 Vesperlark
 Vessel of Endless Rest
 Vessel of Ephemera
@@ -29793,6 +29820,7 @@ Whiplash Wordsmith
 Whiplash, Vengeful Engineer
 Whippoorwill	timing: GrantReplacementEffectEffect
 Whipstitched Zombie
+Whiptail Moloch
 Whiptail Wurm
 Whiptongue Frog
 Whiptongue Hydra
