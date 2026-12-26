@@ -26,7 +26,15 @@ internal class EffectStarts(effects: Iterable<ContinuousEffect>) {
      */
     fun startedBeforeAbility(effect: ContinuousEffect): Boolean {
         val first = effect.groupId?.let { firstLayers[effect.sourceId to it] } ?: return false
-        return first.ordinal < Layer.ABILITY.ordinal
+        return first.isBeforeAbility()
+    }
+
+    companion object {
+        /** [startedBeforeAbility] for one of the effects [printed] on a single permanent. */
+        fun startsBeforeAbility(effect: ContinuousEffectData, printed: List<ContinuousEffectData>): Boolean =
+            effect.groupId != null && printed.any { it.groupId == effect.groupId && it.layer.isBeforeAbility() }
+
+        private fun Layer.isBeforeAbility() = ordinal < Layer.ABILITY.ordinal
     }
 }
 
@@ -128,8 +136,10 @@ internal class EffectSorter {
                 effectA.timestamp == effectB.timestamp &&
                 effectA.affectedEntities.any { it in effectB.affectedEntities }) return true
             // A holder's effect from a granted static also exists only while its *granter* keeps
-            // its abilities (a Rune stripped of its abilities stops the Equipment's trample).
-            if (effectA.grantedBy != null && effectA.grantedBy in effectB.affectedEntities) return true
+            // its abilities (a Rune stripped of its abilities stops the Equipment's trample), or while
+            // the grant goes on without them (CR 613.6).
+            if (effectA.grantedBy != null && !effectA.grantStartedBeforeAbility &&
+                effectA.grantedBy in effectB.affectedEntities) return true
         }
         // "Creatures lose all abilities" is itself an ability its permanent can lose to another such
         // effect, and then never applies. Two that take each other's are a loop: timestamps (CR 613.8b).
