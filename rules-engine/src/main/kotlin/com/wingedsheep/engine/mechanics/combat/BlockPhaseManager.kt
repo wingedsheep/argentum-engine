@@ -27,7 +27,9 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.ManaSymbol
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.engine.handlers.CapturedObjectBinding
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.sdk.scripting.BlockerCountLimit
 import com.wingedsheep.sdk.scripting.BlockerQuota
@@ -530,16 +532,12 @@ internal class BlockPhaseManager(
         val blockerContainer = state.getEntity(blockerId) ?: return false
         blockerContainer.get<CardComponent>() ?: return false
 
-        val isFaceDown = blockerContainer.has<FaceDownComponent>()
-
         val projected = state.projectedState
 
         // A creature's own "can't block" reaches the projection as SetCantBlock, which drops out
         // once the creature loses all abilities (CR 604.2) — so read the projection, never the
         // card definition.
         if (projected.cantBlock(blockerId) || cantBlockWhileGoaded(state, blockerId)) return false
-
-        if (!isFaceDown && hasCantBlockUnlessRestriction(state, blockerId, blockingPlayer, projected)) return false
 
         val attackers = state.entities.filter { (_, container) -> container.has<AttackingComponent>() }.keys
 
@@ -892,15 +890,8 @@ internal class BlockPhaseManager(
             return "${publicName(state, blockerId)} is already blocking"
         }
 
-        val isFaceDown = container.has<FaceDownComponent>()
-
         if (projected.cantBlock(blockerId) || cantBlockWhileGoaded(state, blockerId)) {
             return "${publicName(state, blockerId)} can't block"
-        }
-
-        if (!isFaceDown) {
-            val cantBlockUnlessError = validateCantBlockUnless(state, blockerId, blockingPlayer, projected)
-            if (cantBlockUnlessError != null) return cantBlockUnlessError
         }
 
         if (attackerIds.isEmpty() || attackerIds.distinct().size != attackerIds.size) {
@@ -929,6 +920,7 @@ internal class BlockPhaseManager(
                 return "${publicName(state, blockerId)} can't block a creature attacking another player"
             }
 
+            validateCantBlockUnless(state, blockerId, attackerId, blockingPlayer, projected)?.let { return it }
             val evasionValidation = validateCanBlock(state, blockerId, attackerId, blockingPlayer)
             if (evasionValidation != null) {
                 return evasionValidation
@@ -989,7 +981,7 @@ internal class BlockPhaseManager(
         val attack = state.getEntity(attackerId)?.get<AttackingComponent>() ?: return false
         val controller = projected.getController(blockerId) ?: return false
         if (CombatDefenders.defendingPlayerOf(state, attack, projected) !in state.sharedTurnTeam(controller)) return false
-        if (hasCantBlockUnlessRestriction(state, blockerId, controller, projected)) return false
+        if (validateCantBlockUnless(state, blockerId, attackerId, controller, projected) != null) return false
 
         val ctx = BlockCheckContext(
             state = state,
@@ -1688,6 +1680,7 @@ internal class BlockPhaseManager(
     private fun validateCantBlockUnless(
         state: GameState,
         blockerId: EntityId,
+        attackerId: EntityId,
         blockingPlayer: EntityId,
         projected: ProjectedState
     ): String? {
@@ -1702,52 +1695,20 @@ internal class BlockPhaseManager(
             .filterIsInstance<CantBlockUnless>()
             .firstOrNull { it.filter.scope is com.wingedsheep.sdk.scripting.filters.unified.Scope.Self } ?: return null
 
-        val attackers = state.entities.filter { (_, c) -> c.has<AttackingComponent>() }
-        if (attackers.isEmpty()) return null
-
-        val anyAttacker = attackers.keys.first()
-        val attackingPlayer = projected.getController(anyAttacker) ?: return null
-
+        // Teammates can attack together. Bind the specific attacker so its controller
+        // can be compared with the blocker’s controller for each proposed block.
         val effectContext = EffectContext(
             sourceId = blockerId,
             controllerId = projected.getController(blockerId) ?: blockingPlayer,
+            objectReferences = ObjectReferenceEnvironment(
+                iteration = CapturedObjectBinding(attackerId, state.objectRef(attackerId))
+            )
         )
         if (!conditionEvaluator.evaluate(state, restriction.condition, effectContext)) {
             return "${publicName(state, blockerId)} ${restriction.description}"
         }
 
         return null
-    }
-
-    /**
-     * Check if a creature has a CantBlockUnless restriction.
-     */
-    private fun hasCantBlockUnlessRestriction(
-        state: GameState,
-        blockerId: EntityId,
-        blockingPlayer: EntityId,
-        projected: ProjectedState
-    ): Boolean {
-        val container = state.getEntity(blockerId) ?: return false
-        if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(blockerId)) return false
-        val cardComponent = container.get<CardComponent>() ?: return false
-        val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId) ?: return false
-
-        val restriction = cardDef.staticAbilities
-            .filterIsInstance<CantBlockUnless>()
-            .firstOrNull { it.filter.scope is com.wingedsheep.sdk.scripting.filters.unified.Scope.Self } ?: return false
-
-        val attackers = state.entities.filter { (_, c) -> c.has<AttackingComponent>() }
-        if (attackers.isEmpty()) return false
-
-        val anyAttacker = attackers.keys.first()
-        val attackingPlayer = projected.getController(anyAttacker) ?: return false
-
-        val effectContext = EffectContext(
-            sourceId = blockerId,
-            controllerId = projected.getController(blockerId) ?: blockingPlayer,
-        )
-        return !conditionEvaluator.evaluate(state, restriction.condition, effectContext)
     }
 
     // =========================================================================

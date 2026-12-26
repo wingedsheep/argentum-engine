@@ -664,8 +664,8 @@ data class ReplaceLandManaColor(
     val singleMana: Boolean = false,
 ) : StaticAbility {
     init {
-        require(!singleMana || (replaces == null && !coloredOnly && produces != null)) {
-            "Replacing the whole amount requires one fixed output and no input color constraint"
+        require(!singleMana || (replaces == null && !coloredOnly)) {
+            "Replacing the whole amount requires no input color constraint"
         }
         require(produces == null || produces is ManaSymbol.Colored || produces is ManaSymbol.Colorless) {
             "ReplaceLandManaColor.produces must be a colored or the colorless symbol, was $produces"
@@ -679,7 +679,11 @@ data class ReplaceLandManaColor(
         append("If ${describeObjectForEvent(filter)} is tapped for mana, it produces ")
         append(
             when (produces) {
-                null -> if (coloredOnly) "mana of the chosen color" else "mana of a color of its controller's choice"
+                null -> when {
+                    singleMana -> "one mana of a color of its controller's choice"
+                    coloredOnly -> "mana of the chosen color"
+                    else -> "mana of a color of its controller's choice"
+                }
                 is ManaSymbol.Colorless -> "colorless mana"
                 else -> produces.toString()
             }

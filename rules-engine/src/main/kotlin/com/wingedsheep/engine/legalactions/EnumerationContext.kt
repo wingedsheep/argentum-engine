@@ -31,6 +31,9 @@ import com.wingedsheep.engine.state.components.player.bindingCastBans
 import com.wingedsheep.engine.state.components.player.CantCastFromNonHandZonesComponent
 import com.wingedsheep.engine.state.components.player.PlayerCantPlayFromHandComponent
 import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
+import com.wingedsheep.engine.state.components.identity.ownActivatedAbilities
+import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.CommanderComponent
 import com.wingedsheep.sdk.core.Keyword
@@ -105,6 +108,29 @@ class EnumerationContext(
     // Battlefield permanents controlled by player (via projected state)
     val battlefieldPermanents: List<EntityId> by lazy {
         projected.getBattlefieldControlledBy(playerId)
+    }
+
+    // Both the mana and regular action menus need the same scan of other players' permanents.
+    // This is a permission on an individual ability, never on the whole permanent.
+    val otherPlayersSharedAbilities: Map<EntityId, List<ActivatedAbility>> by lazy {
+        buildMap {
+            for (other in state.turnOrder) {
+                if (other == playerId) continue
+                for (id in projected.getBattlefieldControlledBy(other)) {
+                    val entity = state.getEntity(id) ?: continue
+                    val card = entity.get<CardComponent>() ?: continue
+                    val printed = ownActivatedAbilities(
+                        card, cardRegistry.getCard(card.cardDefinitionId), entity.get<ClassLevelComponent>()?.currentLevel
+                    )
+                    if (printed.isEmpty()) continue
+                    val shared = printed.filter {
+                        it.activateFromZone == Zone.BATTLEFIELD && it.restrictions.isNotEmpty() &&
+                            LegalityKernel.anyPlayerMay(it)
+                    }
+                    if (shared.isNotEmpty()) put(id, shared)
+                }
+            }
+        }
     }
 
     // Available mana sources (cached per enumeration pass — avoids redundant battlefield scans)
