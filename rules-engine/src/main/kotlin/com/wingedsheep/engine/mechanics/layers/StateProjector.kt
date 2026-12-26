@@ -115,7 +115,7 @@ class StateProjector {
             com.wingedsheep.engine.mechanics.BestowCasts.effects(state)
 
         // Sort effects by layer and dependency
-        val sortedEffects = effectSorter.sortByLayerAndDependency(effects, state)
+        val sortedEffects = effectSorter.sortByLayerAndDependency(effects)
 
         // CR 613.6 group locking. A single multi-layer static ability lowers to several effects
         // that share a groupId (within one source permanent). Such an effect must affect the *same
@@ -131,19 +131,10 @@ class StateProjector {
             return lockedGroups.getOrPut(effect.sourceId to groupId) { resolved }
         }
 
-        // Earliest layer each group starts to apply. Per CR 613.6, a group that started applying
-        // before Layer 6 keeps applying its later-layer parts "even if the ability generating the
-        // effect is removed during this process" — used below to exempt such groups from the
-        // Layer-7 lose-all-abilities suppression.
-        val groupFirstLayer = HashMap<Pair<EntityId, String>, Layer>()
-        for (effect in sortedEffects) {
-            val groupId = effect.groupId ?: continue
-            val key = effect.sourceId to groupId
-            val existing = groupFirstLayer[key]
-            if (existing == null || effect.layer.ordinal < existing.ordinal) {
-                groupFirstLayer[key] = effect.layer
-            }
-        }
+        // Which groups started applying before Layer 6. Those keep applying their later parts "even
+        // if the ability generating the effect is removed during this process" (CR 613.6), so the
+        // lose-all-abilities suppressions of Layers 6 and 7 below exempt them.
+        val starts = EffectStarts(sortedEffects)
 
         // === Layer 2 (Control) ===
         // The controller gates are applied *inside* the loop rather than to the whole list first,
@@ -263,11 +254,8 @@ class StateProjector {
                 it.layer != Layer.TEXT && it.layer != Layer.TYPE
             val resolvedForm = java.util.IdentityHashMap<ContinuousEffect, ContinuousEffect>()
             sortedEffects.filter(::isPostType).zip(typeResolvedEffects).forEach { (raw, resolved) -> resolvedForm[raw] = resolved }
-            for (added in regrant.added) {
-                val groupId = added.groupId ?: continue
-                groupFirstLayer.merge(added.sourceId to groupId, added.layer) { a, b -> if (a.ordinal <= b.ordinal) a else b }
-            }
-            val resorted = effectSorter.sortByLayerAndDependency(sortedEffects.filterNot(regrant::drops) + regrant.added, state)
+            regrant.added.forEach(starts::add)
+            val resorted = effectSorter.sortByLayerAndDependency(sortedEffects.filterNot(regrant::drops) + regrant.added)
             postTypeEffects = resorted.filter(::isPostType).map { effect ->
                 resolvedForm[effect] ?: effect.copy(affectedEntities = lockAffected(effect, effect.affectedEntities))
             }
@@ -343,9 +331,7 @@ class StateProjector {
                 projectedValues[effect.sourceId]?.isFaceDown == true) continue
             // CR 613.6: a prohibition belonging to an effect begun in an earlier layer
             // keeps applying even when the source loses the ability during Layer 6.
-            val startedBeforeAbility = effect.groupId?.let { groupId ->
-                (groupFirstLayer[effect.sourceId to groupId]?.ordinal ?: Int.MAX_VALUE) < Layer.ABILITY.ordinal
-            } ?: false
+            val startedBeforeAbility = starts.startedBeforeAbility(effect)
             if (effect.layer == Layer.ABILITY && !startedBeforeAbility && fromStrippedGraveyardCard(effect)) continue
             // A Humility that lost its abilities to another effect first takes nobody's, and none of
             // its own other effects is exempt any more.
@@ -435,9 +421,7 @@ class StateProjector {
             // process" (e.g. Bello's 4/4 set survives Bello losing all abilities). Only such
             // groups are exempt — a standalone P/T static (a lord anthem removed by Humility) has
             // no earlier-layer part and is still suppressed below.
-            val startedBeforeAbility = effect.groupId?.let { groupId ->
-                (groupFirstLayer[effect.sourceId to groupId]?.ordinal ?: Int.MAX_VALUE) < Layer.ABILITY.ordinal
-            } ?: false
+            val startedBeforeAbility = starts.startedBeforeAbility(effect)
 
             // Suppress effects from sources that lost all abilities (e.g., a lord under Humility),
             // but NOT from sources that are themselves the source of a RemoveAllAbilities effect,
