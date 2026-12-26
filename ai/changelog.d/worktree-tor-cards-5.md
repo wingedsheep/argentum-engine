@@ -1,0 +1,1 @@
+- The AI attacks with a vigilant creature before tapping it to destroy a creature (Possessed Nomad at threshold) when the attack is safe, instead of tapping it before combat and giving up the attack.
