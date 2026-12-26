@@ -88,9 +88,6 @@ class UpToNTargetsAiTest : FunSpec({
         val mandatory = s.decision.copy(
             targetRequirements = s.decision.targetRequirements.map { it.copy(minTargets = 2) },
         )
-        withClue("the position must still reproduce the illegal single-target answer") {
-            answer(before, s, mandatory) shouldHaveSize 1
-        }
-        answer(after, s, mandatory) shouldContainExactlyInAnyOrder s.placed
+        for (profile in listOf(before, after)) answer(profile, s, mandatory) shouldContainExactlyInAnyOrder s.placed
     }
 })

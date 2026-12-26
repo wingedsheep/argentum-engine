@@ -4,7 +4,9 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.scripting.AdditionalCost
+import com.wingedsheep.sdk.scripting.CardCostAction
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.costs.CardMeasure
 import com.wingedsheep.sdk.scripting.costs.CostAtom
@@ -114,6 +116,13 @@ class CostAtomSerializationTest : FunSpec({
             val restored = json.decodeFromString(AdditionalCost.serializer(), json.encodeToString(AdditionalCost.serializer(), cost))
             restored shouldBe cost
         }
+    }
+
+    test("a random discard of X cards round-trips, reads \"at random\", and only a discard can be random") {
+        val cost: AdditionalCost = Costs.additional.DiscardVariableCards(random = true)
+        json.decodeFromString(AdditionalCost.serializer(), json.encodeToString(AdditionalCost.serializer(), cost)) shouldBe cost
+        cost.description shouldBe "Discard X cards at random"
+        shouldThrow<IllegalArgumentException> { AdditionalCost.VariableCards(CardCostAction.EXILE, random = true) }
     }
 
     test("selectionCount is the per-atom selection size and 0 for non-selection atoms") {

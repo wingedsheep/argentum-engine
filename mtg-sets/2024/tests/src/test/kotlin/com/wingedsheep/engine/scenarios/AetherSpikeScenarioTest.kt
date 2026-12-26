@@ -9,7 +9,6 @@ import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.EntityId
 import io.kotest.assertions.withClue
-import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -93,14 +92,16 @@ class AetherSpikeScenarioTest : ScenarioTestBase() {
                 energy(game, game.player1Id) shouldBe 1
             }
 
-            test("paying zero energy keeps both counters and the spell resolves") {
+            test("paying zero energy keeps both counters, and the spell resolves once its controller pays {0}") {
                 val game = board()
                 game.castBearsThenSpike()
                 game.chooseNumber(0).error shouldBe null
 
-                withClue("a {0} tax makes no offer") {
-                    game.getPendingDecision().shouldBeNull()
+                withClue("a {0} tax is still offered (CR 118.5)") {
+                    game.getPendingDecision().shouldNotBeNull().shouldBeInstanceOf<YesNoDecision>()
+                        .prompt shouldContain "{0}"
                 }
+                game.answerYesNo(true).error shouldBe null
                 game.resolveStack()
 
                 game.isOnBattlefield("Grizzly Bears") shouldBe true

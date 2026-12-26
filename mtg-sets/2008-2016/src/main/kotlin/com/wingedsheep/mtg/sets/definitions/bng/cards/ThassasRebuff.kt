@@ -14,8 +14,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Counter target spell unless its controller pays {X}, where X is your devotion to blue.
  *
  * [Effects.CounterUnlessDynamicPays] over [DynamicAmounts.devotionTo] blue — devotion is counted as
- * the spell resolves, for Thassa's Rebuff's controller. With devotion 0 the tax is {0}, so nothing is
- * countered.
+ * the spell resolves, for Thassa's Rebuff's controller. With devotion 0 the tax is {0}, which is
+ * still offered.
  */
 val ThassasRebuff = card("Thassa's Rebuff") {
     manaCost = "{1}{U}"

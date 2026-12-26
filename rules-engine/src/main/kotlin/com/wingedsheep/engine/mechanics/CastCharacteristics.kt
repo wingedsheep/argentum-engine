@@ -29,6 +29,13 @@ object CastCharacteristics {
     fun scriptForCast(definition: CardDefinition, action: CastSpell): CardScript =
         action.faceIndex?.let { definition.cardFaces.getOrNull(it)?.script } ?: definition.script
 
+    /** The additional costs the face [action] casts prints, if its mana cost has an `{X}`; null when it has none. */
+    fun costsBesidePrintedX(definition: CardDefinition, action: CastSpell): List<com.wingedsheep.sdk.scripting.AdditionalCost>? {
+        val mana = action.faceIndex?.let { definition.cardFaces.getOrNull(it)?.manaCost }
+            ?: definitionForCast(definition, action)?.manaCost
+        return scriptForCast(definition, action).additionalCosts.takeIf { mana?.hasX == true }
+    }
+
     /** Abandons an announcement whose cast never reached the stack. */
     fun end(state: GameState, id: EntityId): GameState =
         SplitSpellCasts.end(PrototypeCasts.end(BestowCasts.end(state, id), id), id)

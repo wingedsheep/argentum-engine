@@ -1085,6 +1085,12 @@ object CardIntentAnalyzer {
                         gather.storeAs == leaf.collectionName && lands?.group?.baseFilter == GameObjectFilter.BasicLand &&
                             (lands.player == Player.TargetPlayer || lands.player is Player.BoundVariable)
                     }) listOf(UNTAP_OUR_LANDS)
+                    // Land selection on resolution refunds mana just like a targeted land untap.
+                    else if (!leaf.tap && leaf.collectionName in closedCollections(payoff) {
+                            it is CardSource.BattlefieldMatching && it.group.baseFilter == GameObjectFilter.Land &&
+                                (it.player == Player.Each || it.player == Player.You || it.player == Player.Any)
+                        }
+                    ) listOf(UNTAP_OUR_LANDS)
                     else if (!leaf.tap && leaf.collectionName in TargetPolarityAnalyzer.allChosenTargets(effect) &&
                         payoff.count { it !is GatherCardsEffect } == 1 && requirements.any(::isUntappableLandSlot)
                     ) listOf(UNTAP_OUR_LANDS) else listOf(leaf)
@@ -1213,6 +1219,15 @@ object CardIntentAnalyzer {
                             ),
                             requirements,
                         )
+                    } else if (bouncesChosenTargets(leaf, effect, requirements)) {
+                        // "Return X target nonland permanents to their owners' hands" (Turbulent
+                        // Dreams) moves its targets together: the single-target bounce on each slot.
+                        slots.flatMap { bounced ->
+                            readingLeaves(
+                                MoveToZoneEffect(EffectTarget.ContextTarget(bounced), Zone.HAND, fromZone = Zone.BATTLEFIELD),
+                                requirements,
+                            )
+                        }
                     } else chosenGraveyardExileSlot(leaf, effect, requirements)?.let { graveyardSlot ->
                         // "Exile X target cards from target player's graveyard. For each card exiled
                         // this way, …" (Suffer the Past): the single-card graveyard exile it is.
@@ -1381,6 +1396,9 @@ object CardIntentAnalyzer {
      * value readers' question. Read against [requirements], so damage to the targeted opponent is
      * the clock it is, not removal.
      *
+     * A branch may say what it does only as a pipeline: "discards two cards at random unless that
+     * player has Skullscorch deal 4 damage to them" is damage or a gather → discard.
+     *
      * Null — the gate stays an unread leaf — when either branch does nothing for us: that is a tax
      * ("… unless its controller pays {1}", Crystal Shard), and the decider can always buy their way
      * out of the payoff. A branch that wins us the game never happens — no decider ends the game
@@ -1393,11 +1411,14 @@ object CardIntentAnalyzer {
     private fun punisherBranchLeaves(gate: GatedEffect, requirements: List<TargetRequirement>): List<Effect>? {
         val otherwise = gate.otherwise ?: return null
         if (gate.decisionMaker == null) return null
-        val branches = listOf(gate.then, otherwise).map { readingLeaves(it, requirements) }
-            .filterNot { leaves -> leaves.any { IntentTag.GAME_WIN in tagsOf(it) } }
+        val branches = listOf(gate.then, otherwise).map { it to readingLeaves(it, requirements) }
+            .filterNot { (_, leaves) -> leaves.any { IntentTag.GAME_WIN in tagsOf(it) } }
+        val leaves = branches.flatMap { it.second }
         return when {
-            branches.size < 2 -> branches.flatten()
-            branches.all { leaves -> leaves.any { tagsOf(it).isNotEmpty() } } -> branches.flatten()
+            branches.size < 2 -> leaves
+            branches.all { (branch, read) ->
+                read.any { tagsOf(it).isNotEmpty() } || pipelineTags(branch).isNotEmpty()
+            } -> leaves
             else -> null
         }
     }
@@ -1562,6 +1583,19 @@ object CardIntentAnalyzer {
             move.from in chosen && to.zone == Zone.HAND && to.player == Player.You
         }
     }
+
+    /**
+     * Whether [move] returns [effect]'s own chosen permanents to hand together — "return target
+     * creature and target land to their owners' hands" (Churning Eddy). The same move over
+     * graveyard targets is [returnsChosenGraveyardTargetsToHand].
+     */
+    internal fun bouncesChosenTargets(
+        move: MoveCollectionEffect,
+        effect: Effect,
+        requirements: List<TargetRequirement>,
+    ): Boolean = (move.destination as? CardDestination.ToZone)?.zone == Zone.HAND &&
+        move.from in TargetPolarityAnalyzer.allChosenTargets(effect) &&
+        TargetPolarityAnalyzer.permanentSlots(requirements).isNotEmpty()
 
     /** Putting the selected graveyard cards on top sets up a redraw, or spoils an opponent's draw. */
     internal fun recyclesChosenGraveyardTargets(effect: Effect, requirements: List<TargetRequirement>): Boolean {
@@ -1802,12 +1836,13 @@ object CardIntentAnalyzer {
 
     /**
      * A return to hand aimed at a slot only our own permanents can fill ("target permanent you
-     * control"): a save or a re-buy of ours, never removal.
+     * control", "target creature you own"): a save or a re-buy of ours, never removal.
      */
     internal fun bouncesOurOwnPermanent(leaf: MoveToZoneEffect, requirements: List<TargetRequirement>): Boolean =
         leaf.destination == Zone.HAND &&
             (leaf.fromZone == null || leaf.fromZone == Zone.BATTLEFIELD) &&
-            TargetPolarityAnalyzer.targetsOwnSide(leaf.target, requirements)
+            TargetPolarityAnalyzer.slotOf(leaf.target, requirements)
+                ?.let { TargetPolarityAnalyzer.returnsToOurHand(requirements[it]) } == true
 
     /**
      * Whether [exile] is followed, later in the same sequence of [root] and unconditionally, by a move of
@@ -1896,6 +1931,7 @@ object CardIntentAnalyzer {
         // Exile it, its owner may cast it again (Airbend, Release to the Wind): a bounce that skips
         // the hand, so it reads as a bounce's MoveToZone does in [tagsOf] — tempo removal.
         if (TargetPolarityAnalyzer.ownerRecastsChosenTargets(root)) add(IntentTag.REMOVAL)
+        if (TargetPolarityAnalyzer.ownersPutTargetsOnTop(root)) add(IntentTag.REMOVAL)
         // readingLeaves opens the reflexive payoff but discards its composite boundary. Keep
         // composition readings here too: Escape Protocol's exile-and-return is one blink.
         EffectWalker.payoffLeaves(root).filterIsInstance<ReflexiveTriggerEffect>().forEach {
@@ -4861,7 +4897,8 @@ object CardIntentAnalyzer {
         is GrantStaticAbilityEffect -> {
             val ability = effect.ability
             val grant = (ability as? ConditionalStaticAbility)?.ability ?: ability
-            if (grant is com.wingedsheep.sdk.scripting.RemoveCardType && grant.cardType == "SNOW") setOf(IntentTag.RECOLOR)
+            if (grant is AdditionalManaOnSourceTap && effect.target == EffectTarget.Controller) tagsOf(grant)
+            else if (grant is com.wingedsheep.sdk.scripting.RemoveCardType && grant.cardType == "SNOW") setOf(IntentTag.RECOLOR)
             else if (grant is com.wingedsheep.sdk.scripting.CantAttackUnless && effect.target == EffectTarget.Self)
                 setOf(IntentTag.COMBAT_RESTRICTION)
             else if (grant is com.wingedsheep.sdk.scripting.CreaturesDamagedBySourceAreDoomed && grant.cantBeRegenerated)

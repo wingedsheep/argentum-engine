@@ -125,6 +125,14 @@ class TurnAndPermissionTest : RulesTest({
             bolt.zone shouldBe Zone.EXILE
             (you.life to opponent.life) shouldBe (20 to 20)
         }
+        rule("614.10a", "the next draw step, then the one after that") {
+            repeat(2) { you.does(opponent) { Effects.SkipNextStepOrPhase(TurnPart.DRAW_STEP, it) } }
+            val drawn = List(3) {
+                advanceTo(Step.PRECOMBAT_MAIN, opponent)
+                opponent.hand.size.also { advanceToNextTurn() }
+            }
+            drawn shouldBe listOf(0, 0, 1)
+        }
         rule("614.10a", "the next combat phase, then the one after that") {
             repeat(2) { you.does(you) { Effects.SkipNextStepOrPhase(TurnPart.COMBAT_PHASE, it) } }
             repeat(2) { you.does(Effects.AddCombatPhase) }

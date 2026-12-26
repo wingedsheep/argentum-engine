@@ -26,9 +26,11 @@ import com.wingedsheep.sdk.model.EntityId
  * - otherwise drops the leftover on the most valuable creature it did not kill (chip damage).
  *
  * Deathtouch makes any nonzero assignment lethal (CR 702.2c), so a deathtouch source needs one point
- * per kill. Damage the other edges of the step already carry (another attacker on the same blocker,
- * edges the decider doesn't own) is counted toward lethal, but not what another player
- * has yet to divide ([CombatResolutionDecision.undecidedSourceIds]).
+ * per kill, and a creature it assigns to asks nothing more of a trampler. Damage the other edges of
+ * the step already carry (another attacker on the same blocker, edges the decider doesn't own) is
+ * counted toward lethal, but not what another player has yet to divide
+ * ([CombatResolutionDecision.undecidedSourceIds]). So tramplers divide last, and among them those with
+ * deathtouch first: what the others assign is then theirs to count.
  *
  * For a source banding handed to the decider (CR 702.22j/k: the opponent's creature, dividing its
  * damage among the decider's creatures), the goal flips to losing as little as possible: pile it on
@@ -64,7 +66,15 @@ internal object CombatDamagePlanner {
             board.apply(edge.sourceId, edge.targetId, edge.amount)
         }
 
-        for ((sourceId, edges) in owned.groupBy { it.sourceId }) {
+        val inOrder = owned.groupBy { it.sourceId }.entries.sortedBy { (sourceId, edges) ->
+            when {
+                edges.size == 1 -> 0
+                edges.none { it.isTrampleDrain } -> 1
+                board.hasDeathtouch(sourceId) -> 2
+                else -> 3
+            }
+        }
+        for ((sourceId, edges) in inOrder) {
             val fixedFromSource = decision.edges
                 .filter { it.sourceId == sourceId && it.id !in ownedIds }
                 .sumOf { it.amount }
@@ -102,10 +112,10 @@ internal object CombatDamagePlanner {
         drains: List<DamageEdge>,
         value: (EntityId) -> Double,
     ): Map<String, Int> {
-        // Trample: if every blocker can be brought to lethal (the engine's CR 702.19b check reads
-        // `edge.lethal` against the damage attackers assign this step), do that and send the rest on.
+        // Trample: if every blocker can be brought to lethal (CR 702.19b, counting what
+        // the others assign), do that and send the rest on.
         if (drains.isNotEmpty()) {
-            val trampleNeed = creatureEdges.associate { it.id to (it.lethal - board.pending(it.targetId)).coerceAtLeast(0) }
+            val trampleNeed = creatureEdges.associate { it.id to board.need(sourceId, it.targetId) }
             val total = trampleNeed.values.sum()
             if (total <= power) {
                 val drain = drains.maxByOrNull { it.amount } ?: drains.first()
@@ -209,39 +219,16 @@ internal object CombatDamagePlanner {
 
     /** Running damage tally over the decision's creature nodes. */
     private class Board(decision: CombatResolutionDecision) {
-        private val toughnessLeft = HashMap<EntityId, Int>()
-        private val deathtouch = HashSet<EntityId>()
-        private val pending = HashMap<EntityId, Int>()
-        private val dead = HashSet<EntityId>()
-
-        init {
-            for (a in decision.attackers) {
-                toughnessLeft[a.id] = a.toughness - a.markedDamage
-                if (a.hasDeathtouch) deathtouch += a.id
-            }
-            for (b in decision.blockers) {
-                toughnessLeft[b.id] = b.toughness - b.markedDamage
-                if (b.hasDeathtouch) deathtouch += b.id
-            }
-        }
+        private val tally = decision.lethalTally()
+        private val deathtouch = (decision.attackers.filter { it.hasDeathtouch }.map { it.id } +
+            decision.blockers.filter { it.hasDeathtouch }.map { it.id }).toSet()
 
         fun hasDeathtouch(sourceId: EntityId) = sourceId in deathtouch
-        fun pending(targetId: EntityId) = pending[targetId] ?: 0
-        fun isDead(targetId: EntityId) = targetId in dead
-        private fun lethalBase(targetId: EntityId) = (toughnessLeft[targetId] ?: 1).coerceAtLeast(1)
+        fun isDead(targetId: EntityId) = tally.isLethal(targetId)
 
         /** Damage [sourceId] must assign to [targetId] for it to die, given what's already assigned. */
-        fun need(sourceId: EntityId, targetId: EntityId): Int = when {
-            isDead(targetId) -> 0
-            hasDeathtouch(sourceId) -> 1
-            else -> (lethalBase(targetId) - pending(targetId)).coerceAtLeast(1)
-        }
+        fun need(sourceId: EntityId, targetId: EntityId): Int = tally.needed(sourceId, targetId)
 
-        fun apply(sourceId: EntityId, targetId: EntityId, amount: Int) {
-            if (amount <= 0) return
-            val total = pending(targetId) + amount
-            pending[targetId] = total
-            if (hasDeathtouch(sourceId) || total >= lethalBase(targetId)) dead += targetId
-        }
+        fun apply(sourceId: EntityId, targetId: EntityId, amount: Int) = tally.assign(sourceId, targetId, amount)
     }
 }

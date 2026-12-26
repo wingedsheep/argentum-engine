@@ -7,6 +7,7 @@ import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.legalactions.TargetInfo
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.model.GameRng
 
@@ -86,12 +87,34 @@ object XCostSelection {
      * [action] as one fully-narrowed [LegalAction] per X worth simulating, best-first, at most
      * [MAX_X_CANDIDATES] of them.
      *
+     * Where X is paid in cards or permanents instead of mana ([xIsNotMana]), the small values matter
+     * as much as the big ones: a seven-card hand must not discard three to Sickening Dreams because
+     * the cap cut off the X = 1 that kills the same creatures. Then the cap keeps the largest X and
+     * the smallest few.
+     *
      * Empty when no X can legally be cast — every affordable value leaves a mandatory target slot
      * with nothing to point at. That is the caller's signal to drop the action outright, which
      * beats offering the bare one: submitted at the enumerator's implicit X=0 it would fizzle.
      */
     fun expandToX(state: GameState, action: LegalAction): List<LegalAction> =
-        narrowedCandidates(state, action).take(MAX_X_CANDIDATES).toList()
+        if (xIsNotMana(state, action)) {
+            narrowedCandidates(state, action).toList().let { all ->
+                if (all.size <= MAX_X_CANDIDATES) all else all.take(1) + all.takeLast(MAX_X_CANDIDATES - 1)
+            }
+        } else narrowedCandidates(state, action).take(MAX_X_CANDIDATES).toList()
+
+    /**
+     * Whether [action] casts a spell whose X is announced for a cost other than its mana ("discard X
+     * cards"). The offer's own mana cost says so, not the card's: the {X} may be in a kicker, a
+     * madness cost or another face (Scavenger Regent's Exude Toxin).
+     */
+    private fun xIsNotMana(state: GameState, action: LegalAction): Boolean {
+        val cast = action.action as? CastSpell ?: return false
+        if (action.additionalCostInfo?.countIsX == true) return true
+        val manaCost = action.manaCostString?.let(ManaCost::parse)
+            ?: state.getEntity(cast.cardId)?.get<CardComponent>()?.manaCost
+        return manaCost?.hasX == false
+    }
 
     /**
      * Bind the single best-looking X to [action] — the caller-picks-one form of [expandToX], for a

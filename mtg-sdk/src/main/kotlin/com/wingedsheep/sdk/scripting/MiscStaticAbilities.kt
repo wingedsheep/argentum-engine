@@ -1,5 +1,6 @@
 package com.wingedsheep.sdk.scripting
 
+import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
@@ -2343,9 +2344,16 @@ data class ReplaceUntapWithCounterRemoval(val counterType: CounterType) : Projec
 data class UntapLimitPerStep(
     val filter: GameObjectFilter,
     val max: Int,
-    val players: Player = Player.Each
+    val players: Player = Player.Each,
+    /** Each affected player chooses one type exempt from this cap before untapping. */
+    val exceptChosenType: List<CardType> = emptyList(),
 ) : StaticAbility {
+    init {
+        require(exceptChosenType.isEmpty() || max == 0) { "Type selection requires an untap prohibition" }
+    }
     override val description: String = when {
+        exceptChosenType.isNotEmpty() -> "Each player chooses a type during their untap step " +
+            "(${exceptChosenType.joinToString { it.displayName }}). Only permanents of that type can untap."
         max == 0 -> "${filter.description} don't untap during their controllers' untap steps"
         players == Player.Each -> "Players can't untap more than $max ${filter.description} during their untap steps"
         else -> "${players.description.replaceFirstChar { it.uppercase() }} can't untap more than $max " +

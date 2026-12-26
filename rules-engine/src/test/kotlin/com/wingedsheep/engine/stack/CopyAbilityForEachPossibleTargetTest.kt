@@ -2,6 +2,7 @@ package com.wingedsheep.engine.stack
 
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.BecomesTargetEvent
+import com.wingedsheep.engine.core.OrderObjectsDecision
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
@@ -179,6 +180,9 @@ class CopyAbilityForEachPossibleTargetTest : FunSpec({
         driver.observerTriggersOnStack() shouldBe 1
 
         driver.bothPass() // resolve the trigger
+        // Its controller orders the two copies (CR 707.10d).
+        (driver.pendingDecision as OrderObjectsDecision).playerId shouldBe p1
+        driver.autoResolveDecision()
         val abilities = driver.activatedOnStack()
         withClue("the original plus one copy per other creature p1 controls") { abilities shouldHaveSize 3 }
         val copies = abilities.filter { driver.targetsOf(it) != listOf(ChosenTarget.Permanent(agrus)) }

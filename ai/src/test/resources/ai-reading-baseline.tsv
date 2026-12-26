@@ -158,6 +158,7 @@ Acolyte of Xathrid
 Acolyte of the Inferno
 Acolyte's Reward
 Acorn Catapult
+Acorn Harvest
 Acquired Mutation
 Acquisition Octopus
 Acquisitions Expert
@@ -1847,7 +1848,7 @@ Bane of Progress
 Bane of the Living
 Bane's Contingency
 Bane's Invoker
-Bane, Lord of Darkness	intent: GatedEffect
+Bane, Lord of Darkness
 Baneblade Scoundrel
 Banefire
 Baneful Omen
@@ -3141,6 +3142,7 @@ Breaking Wave
 Breaking of the Fellowship
 Breakneck Berserker
 Breakneck Rider
+Breakthrough
 Breath Weapon
 Breath of Darigaaz
 Breath of Dreams
@@ -4298,6 +4300,7 @@ Chthonian Nightmare
 Chub Toad
 Chulane, Teller of Tales
 Chupacabra Echo
+Churning Eddy
 Churning Reservoir	intent: AddCountersEffect; polarity: AddCountersEffect
 Cid, Freeflier Pilot
 Cid, Timeless Artificer
@@ -4342,6 +4345,7 @@ Circling Vultures
 Circu, Dimir Lobotomist
 Circuit Mender
 Circuitous Route
+Circular Logic
 Cirith Ungol Patrol
 Citadel Castellan
 Citadel Gate
@@ -5221,6 +5225,7 @@ Crimson Roc
 Crimson Wisps
 Crippling Blight
 Crippling Chill
+Crippling Fatigue
 Crippling Fear
 Crisis of Conscience
 Critical Hit
@@ -6319,6 +6324,7 @@ Detonate
 Detritivore
 Deus of Calamity
 Devastate
+Devastating Dreams
 Devastating Mastery
 Devastating Onslaught
 Devastating Summons
@@ -6573,7 +6579,7 @@ Distemper of the Blood
 Distended Mindbender
 Distinguished Conjurer
 Distorted Curiosity
-Distorting Wake	intent: Pipeline(ChosenTargets→hand)
+Distorting Wake
 Distortion Strike
 Distracting Geist
 Distress
@@ -9056,6 +9062,7 @@ Flamewake Phoenix
 Flamewave Invoker
 Flaming Fist
 Flaming Fist Officer
+Flaming Gambit
 Flaming Sword
 Flaming Tyrannosaurus
 Flanking Troops
@@ -9074,6 +9081,7 @@ Flash Counter
 Flash Flood
 Flash Photography
 Flash Thompson, Spider-Fan
+Flash of Defiance
 Flash of Insight
 Flashback
 Flashfires
@@ -12332,6 +12340,8 @@ Hydroelectric Specimen
 Hydroform
 Hydroid Krasis
 Hydrolash
+Hydromorph Guardian
+Hydromorph Gull
 Hydrosurge
 Hyena Pack
 Hyena Umbra
@@ -12798,11 +12808,13 @@ Inside Information
 Inside Out
 Inside Source
 Insidious Bookworms
+Insidious Dreams
 Insidious Fungus
 Insidious Roots
 Insidious Will
 Insight
 Insight Engine
+Insist
 Insolent Neonate
 Insomnia, Crown City
 Inspiration
@@ -14811,6 +14823,7 @@ Lion Sash
 Lion Umbra
 Lion's Eye Diamond
 Lionheart Glimmer
+Liquify
 Liquimetal Coating	intent: AddCardTypeEffect
 Liquimetal Torque	intent: AddCardTypeEffect
 Lita, Little Orphan Amphibian
@@ -15526,7 +15539,7 @@ Maraleaf Rider
 Maralen of the Mornsong
 Maralen, Fae Ascendant
 Marang River Prowler
-Marang River Regent	intent: Pipeline(ChosenTargets→hand)
+Marang River Regent
 Marang River Skeleton
 Marath, Will of the Wild
 Marauder's Axe
@@ -16259,7 +16272,7 @@ Mirkwood Bats
 Mirkwood Channeler
 Mirkwood Elk
 Mirkwood Meditator
-Mirkwood Nurturer	intent: Pipeline(ChosenTargets→hand)
+Mirkwood Nurturer
 Mirkwood Pathmaker
 Mirkwood Spider
 Mirkwood Trapper
@@ -17517,6 +17530,7 @@ Norwood Priestess
 Norwood Ranger
 Norwood Riders
 Norwood Warrior
+Nostalgic Dreams
 Nosy Goblin
 Not Dead After All	polarity: GrantTriggeredAbilityEffect
 Not Forgotten
@@ -18193,6 +18207,7 @@ Overlord of the Boilerbilges
 Overlord of the Floodpits
 Overlord of the Hauntwoods
 Overlord of the Mistmoors
+Overmaster
 Overprotect
 Override
 Overrun
@@ -19728,6 +19743,7 @@ Radiant's Dragoons
 Radiant's Judgment
 Radiant, Archangel
 Radiant, Serra Archangel
+Radiate
 Radiating Lightning
 Radical Idea
 Radioactive Man
@@ -20536,6 +20552,7 @@ Restless Bivouac
 Restless Bloodseeker
 Restless Cottage
 Restless Dead
+Restless Dreams
 Restless Fortress
 Restless Prairie
 Restless Reef
@@ -20566,6 +20583,7 @@ Retaliation
 Retaliator Griffin
 Retched Wretch
 Retether
+Retraced Image
 Retraction Helix
 Retreat to Coralhelm
 Retreat to Emeria
@@ -22801,6 +22819,7 @@ Sick and Tired
 Sickbay
 Sickbay Orderly
 Sicken
+Sickening Dreams
 Sickle Ripper
 Sickleslicer
 Sidar Jabari
@@ -23166,6 +23185,7 @@ Skullcrack
 Skullknocker Ogre
 Skullmulcher
 Skullport Merchant
+Skullscorch
 Skullslither Worm
 Skullsnap Nuisance
 Skullsnatcher
@@ -23603,6 +23623,7 @@ Songstitcher
 Sonic Assault
 Sonic Burst
 Sonic Screwdriver
+Sonic Seizure
 Sonic Shrieker
 Sonorous Howlbonder
 Sontaran General
@@ -24042,6 +24063,7 @@ Spirespine
 Spirit Away
 Spirit Bonds
 Spirit Cairn
+Spirit Flare
 Spirit Link
 Spirit Loop
 Spirit Mantle
@@ -27258,6 +27280,7 @@ Tunneler Wurm
 Tunneling Geopede
 Tura Kennerüd, Skyknight
 Turbulent Crater
+Turbulent Dreams
 Turbulent Fen
 Turbulent Moor
 Turbulent Shore
@@ -28062,6 +28085,7 @@ Vengeful Archon
 Vengeful Bloodwitch
 Vengeful Creeper
 Vengeful Dead
+Vengeful Dreams
 Vengeful Firebrand
 Vengeful Pharaoh
 Vengeful Possession

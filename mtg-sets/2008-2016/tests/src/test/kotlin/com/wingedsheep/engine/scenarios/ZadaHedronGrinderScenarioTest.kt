@@ -2,6 +2,8 @@ package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.ExecutionResult
+import com.wingedsheep.engine.core.OrderObjectsDecision
+import com.wingedsheep.engine.core.OrderedResponse
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
@@ -47,6 +49,10 @@ class ZadaHedronGrinderScenarioTest : ScenarioTestBase() {
             // Resolve only the trigger: the original plus exactly two copies wait on the stack.
             game.passPriority()
             game.passPriority()
+            // You order the two copies (CR 707.10d).
+            val order = game.getPendingDecision() as OrderObjectsDecision
+            order.playerId shouldBe game.player1Id
+            game.submitDecision(OrderedResponse(order.id, order.objects)).error shouldBe null
             game.state.stack.count { entityId ->
                 game.state.getEntity(entityId)?.get<CardComponent>()?.name == "Giant Growth"
             } shouldBe 3
