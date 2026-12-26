@@ -3,6 +3,7 @@ package com.wingedsheep.sdk.scripting
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.costs.PayCost
@@ -2104,7 +2105,8 @@ data class ReplaceDrawWith(
         }
         append(", ")
         if (optional) append("you may ")
-        append("instead ${replacementEffect.description}")
+        if (replacementEffect == Effects.Nothing) append("skip that draw instead")
+        else append("instead ${replacementEffect.description}")
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {

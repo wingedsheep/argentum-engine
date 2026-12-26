@@ -216,6 +216,116 @@
     ]
 }
 
+// Assault Zeppelid
+{
+    "name": "Assault Zeppelid",
+    "manaCost": "{2}{G}{U}",
+    "typeLine": "Creature — Beast",
+    "oracleText": "Flying, trample",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING",
+        "TRAMPLE"
+    ],
+    "metadata": {
+        "collectorNumber": "103",
+        "artist": "Jeremy Jarvis",
+        "flavorText": "\"Show them to Razia and then to the Azorius sky marshals. We could create a fine bidding war—enough to fund the final stages of Project Kraj.\"\n—Momir Vig",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/2/12bf6443-c941-418a-a766-05bba088a117.jpg?1783943406"
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "GREEN"
+    ]
+}
+
+// Aurora Eidolon
+{
+    "name": "Aurora Eidolon",
+    "manaCost": "{3}{W}",
+    "typeLine": "Creature — Spirit",
+    "oracleText": "{W}, Sacrifice this creature: Prevent the next 3 damage that would be dealt to any target this turn.\nWhenever you cast a multicolored spell, you may return this card from your graveyard to your hand.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Aurora Eidolon:2",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            "IsMulticolored"
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": "Self",
+                        "destination": "Hand",
+                        "fromZone": "Graveyard"
+                    }
+                },
+                "activeZones": [
+                    "Graveyard"
+                ]
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Aurora Eidolon:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{W}"
+                            }
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "PreventDamageShield",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "AnyTarget",
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "1",
+        "artist": "Justin Sweet",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/1/51bb3d0b-8630-4373-b863-bc831cf08098.jpg?1783943456"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Azorius Chancery
 {
     "name": "Azorius Chancery",
@@ -303,6 +413,54 @@
             {
                 "date": "2013-04-15",
                 "text": "If this land enters the battlefield and you control no other lands, its ability will force you to return it to your hand."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
+}
+
+// Azorius First-Wing
+{
+    "name": "Azorius First-Wing",
+    "manaCost": "{W}{U}",
+    "typeLine": "Creature — Griffin",
+    "oracleText": "Flying, protection from enchantments",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Protection",
+            "scope": {
+                "type": "ProtectionScope.CardType",
+                "cardType": "Enchantment"
+            }
+        }
+    ],
+    "metadata": {
+        "collectorNumber": "105",
+        "artist": "Alex Horley-Orlandelli",
+        "flavorText": "With a steady diet of lawbreakers, Azorius griffins inevitably develop a resistance to the contraband magic that taints much of their prey.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/6/b675c1e6-add5-4959-a5be-f2571ccebcb4.jpg?1783943404",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "“Protection from enchantments” means that Azorius First-Wing can’t be enchanted, it can’t be targeted by Aura spells or by abilities of enchantments, all damage that would be dealt to it by enchantments is prevented, and it can’t be blocked by creatures that are also enchantments."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "If an effect tries to move an Aura onto this creature, the effect will fail and the Aura will stay where it was."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "Azorius First-Wing doesn’t have protection from creatures that are enchanted."
             }
         ]
     },
@@ -516,6 +674,87 @@
     "colorIdentityOverride": [
         "WHITE",
         "BLUE"
+    ]
+}
+
+// Beacon Hawk
+{
+    "name": "Beacon Hawk",
+    "manaCost": "{1}{W}",
+    "typeLine": "Creature — Bird",
+    "oracleText": "Flying\nWhenever this creature deals combat damage to a player, you may untap target creature.\n{W}: This creature gets +0/+1 until end of turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Beacon Hawk:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "TapUntap",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "tap": false
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Beacon Hawk:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{W}"
+                    }
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "3",
+        "artist": "William Simpson",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/e/be04ea4a-087e-4a6d-9973-0778a1ed2b7e.jpg?1783943449"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -951,6 +1190,279 @@
     ]
 }
 
+// Drekavac
+{
+    "name": "Drekavac",
+    "manaCost": "{1}{B}",
+    "typeLine": "Creature — Beast",
+    "oracleText": "When this creature enters, sacrifice it unless you discard a noncreature card.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Drekavac:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomDiscard",
+                            "filter": "noncreature"
+                        }
+                    },
+                    "suffer": "SacrificeSelf"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "43",
+        "rarity": "UNCOMMON",
+        "artist": "Carl Critchlow",
+        "flavorText": "Like a vulture's scalp, the face of a drekavac is oily and hairless. The filth and disease of its carrion diet slip off its blood-slick skin.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/5/459d8cb7-cbb8-4e73-9571-44277f1d1be2.jpg?1783943430"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Enemy of the Guildpact
+{
+    "name": "Enemy of the Guildpact",
+    "manaCost": "{4}{B}",
+    "typeLine": "Creature — Spirit",
+    "oracleText": "Protection from multicolored",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 2
+    },
+    "keywordAbilities": [
+        {
+            "type": "Protection",
+            "scope": "ProtectionScope.Multicolored"
+        }
+    ],
+    "metadata": {
+        "collectorNumber": "44",
+        "artist": "Fred Hooper",
+        "flavorText": "Guilds often exterminate those who saw or knew too much. Some vindictive souls retain their knowledge, using it in the afterlife to crush the guilded and the vile bargain that gives them power.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/d/3dcc7d53-2510-4322-969c-1e138287562c.jpg?1783943430"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Enigma Eidolon
+{
+    "name": "Enigma Eidolon",
+    "manaCost": "{3}{U}",
+    "typeLine": "Creature — Spirit",
+    "oracleText": "{U}, Sacrifice this creature: Target player mills three cards.\nWhenever you cast a multicolored spell, you may return this card from your graveyard to your hand.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Enigma Eidolon:2",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            "IsMulticolored"
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": "Self",
+                        "destination": "Hand",
+                        "fromZone": "Graveyard"
+                    }
+                },
+                "activeZones": [
+                    "Graveyard"
+                ]
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Enigma Eidolon:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{U}"
+                            }
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                },
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "isMill": true
+                            },
+                            "storeAs": "milled"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "milled",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "24",
+        "artist": "Shishizaru",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/1/814a1082-6e2c-46d3-9b45-12dab7006c0f.jpg?1783943438"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Entropic Eidolon
+{
+    "name": "Entropic Eidolon",
+    "manaCost": "{3}{B}",
+    "typeLine": "Creature — Spirit",
+    "oracleText": "{B}, Sacrifice this creature: Target player loses 1 life and you gain 1 life.\nWhenever you cast a multicolored spell, you may return this card from your graveyard to your hand.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Entropic Eidolon:2",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            "IsMulticolored"
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": "Self",
+                        "destination": "Hand",
+                        "fromZone": "Graveyard"
+                    }
+                },
+                "activeZones": [
+                    "Graveyard"
+                ]
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Entropic Eidolon:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{B}"
+                            }
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "LoseLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "GainLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "45",
+        "artist": "Aleksi Briclot",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/9/5998cab0-77cd-4a22-8049-37d39928df6d.jpg?1783943429"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Experiment Kraj
 {
     "name": "Experiment Kraj",
@@ -1167,6 +1679,112 @@
         ]
     },
     "colorIdentityOverride": []
+}
+
+// Gnat Alley Creeper
+{
+    "name": "Gnat Alley Creeper",
+    "manaCost": "{2}{R}",
+    "typeLine": "Creature — Human Rogue",
+    "oracleText": "This creature can't be blocked by creatures with flying.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 1
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "CantBeBlockedBy",
+                "blockerFilter": {
+                    "cardPredicates": [
+                        "IsCreature",
+                        {
+                            "type": "HasKeyword",
+                            "keyword": "FLYING"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "63",
+        "rarity": "UNCOMMON",
+        "artist": "Pete Venters",
+        "flavorText": "Despite its diminutive name, Gnat Alley is the longest street in Ravnica. Mile after twisting mile, it threads its way among the broader, safer thoroughfares like a parasite.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/c/0ccf9c8b-8a03-4ef8-8267-af57ac35fe02.jpg?1783943420",
+        "rulings": [
+            {
+                "date": "2007-05-01",
+                "text": "Creatures with the Reach ability (such as Giant Spider) can block this because they don’t actually have Flying."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Haazda Shield Mate
+{
+    "name": "Haazda Shield Mate",
+    "manaCost": "{2}{W}",
+    "typeLine": "Creature — Human Soldier",
+    "oracleText": "At the beginning of your upkeep, sacrifice this creature unless you pay {W}{W}.\n{W}: The next time a source of your choice would deal damage to you this turn, prevent that damage.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Haazda Shield Mate:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomMana",
+                            "cost": "{W}{W}"
+                        }
+                    },
+                    "suffer": "SacrificeSelf"
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Haazda Shield Mate:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{W}"
+                    }
+                },
+                "effect": {
+                    "type": "PreventDamageShield",
+                    "sourceFilter": "PreventFromChosen",
+                    "nextInstanceOnly": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "12",
+        "rarity": "RARE",
+        "artist": "Ron Spears",
+        "flavorText": "The Haazda shield is broad, protecting both the free and the guilded.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/9/8940e8c6-1423-4dbf-89c8-9055bf15d4ec.jpg?1783943445"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
 }
 
 // Hallowed Fountain
@@ -1482,6 +2100,77 @@
     ]
 }
 
+// Minister of Impediments
+{
+    "name": "Minister of Impediments",
+    "manaCost": "{2}{W/U}",
+    "typeLine": "Creature — Human Advisor",
+    "oracleText": "({W/U} can be paid with either {W} or {U}.)\n{T}: Tap target creature.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Minister of Impediments:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "TapUntap",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "144",
+        "artist": "Brian Hagan",
+        "flavorText": "When it takes forever to learn all the rules, no time is left for breaking them.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/6/96aada87-a880-4d33-8694-9fbc74211755.jpg?1783943389"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
+}
+
+// Mistral Charger
+{
+    "name": "Mistral Charger",
+    "manaCost": "{1}{W}",
+    "typeLine": "Creature — Pegasus",
+    "oracleText": "Flying",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "metadata": {
+        "collectorNumber": "13",
+        "rarity": "UNCOMMON",
+        "artist": "Terese Nielsen",
+        "flavorText": "Some sky steeds break from the thundering herd to ride free on the open winds.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/9/19db5386-3ef1-4654-8494-6e7949ed7234.jpg?1783943446"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Novijen, Heart of Progress
 {
     "name": "Novijen, Heart of Progress",
@@ -1553,6 +2242,199 @@
             {
                 "date": "2006-05-01",
                 "text": "The second ability puts a counter on each applicable creature regardless of who controls it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "GREEN"
+    ]
+}
+
+// Ocular Halo
+{
+    "name": "Ocular Halo",
+    "manaCost": "{3}{U}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature has \"{T}: Draw a card.\"\n{W}: Enchanted creature gains vigilance until end of turn.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Ocular Halo:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{W}"
+                    }
+                },
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "VIGILANCE",
+                    "target": "EnchantedCreature"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantActivatedAbility",
+                "ability": {
+                    "id": "Ocular Halo:1",
+                    "cost": "CostTap",
+                    "effect": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "28",
+        "artist": "Ralph Horsley",
+        "flavorText": "While the soldier dreams, the eyes stand watch.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/c/6c883e75-5c37-44bb-a6c8-f97aa704c739.jpg?1783943437"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
+}
+
+// Ogre Gatecrasher
+{
+    "name": "Ogre Gatecrasher",
+    "manaCost": "{3}{R}",
+    "typeLine": "Creature — Ogre Rogue",
+    "oracleText": "When this creature enters, destroy target creature with defender.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ogre Gatecrasher:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature kw:defender"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "67",
+        "artist": "Daren Bader",
+        "flavorText": "A popular game among ogres is to see how many revolutions a head can make before it pops off.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/f/ffddd4e2-e98c-4535-bac2-0af73f1535c5.jpg?1783943419"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Omnibian
+{
+    "name": "Omnibian",
+    "manaCost": "{1}{G}{G}{U}",
+    "typeLine": "Creature — Frog",
+    "oracleText": "{T}: Target creature becomes a Frog with base power and toughness 3/3 until end of turn.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Omnibian:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "SetCreatureSubtypes",
+                            "subtypes": [
+                                "Frog"
+                            ],
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "duration": "EndOfTurn"
+                        },
+                        {
+                            "type": "SetBaseStats",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "power": {
+                                "type": "Fixed",
+                                "amount": 3
+                            },
+                            "toughness": {
+                                "type": "Fixed",
+                                "amount": 3
+                            },
+                            "duration": "EndOfTurn"
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "119",
+        "rarity": "RARE",
+        "artist": "Jim Nelson",
+        "flavorText": "\"This creature has hyperevolved chameleonic abilities. It no longer mimics its surroundings, instead forcing them to take on its form.\"\n—Simic research notes",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/2/12a5a212-395c-427e-81b8-893745274068.jpg?1783943398",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "If the target creature has any counters on it that modify its power and toughness (such as a +1/+1 counter), those counters will continue to affect the creature after it becomes 3/3. In the example given, it will be 4/4."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If the target creature is affected by any effects that modify its power or toughness without setting them to specific values (such as from Giant Growth), Omnibian’s effect will be applied before those effects. In the example given, the creature will be 6/6."
+            },
+            {
+                "date": "2013-04-15",
+                "text": "This effect changes only the power, toughness, and creature type of the targeted creature. It does not cause that creature to lose any abilities."
             }
         ]
     },
@@ -2048,6 +2930,106 @@
     ]
 }
 
+// Rakdos Guildmage
+{
+    "name": "Rakdos Guildmage",
+    "manaCost": "{B/R}{B/R}",
+    "typeLine": "Creature — Zombie Shaman",
+    "oracleText": "({B/R} can be paid with either {B} or {R}.)\n{3}{B}, Discard a card: Target creature gets -2/-2 until end of turn.\n{3}{R}: Create a 2/1 red Goblin creature token with haste. Exile it at the beginning of the next end step.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Rakdos Guildmage:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{3}{B}"
+                            }
+                        },
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": "AtomDiscard"
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": -2
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": -2
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            },
+            {
+                "id": "Rakdos Guildmage:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{3}{R}"
+                    }
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 2,
+                    "toughness": 1,
+                    "colors": [
+                        "RED"
+                    ],
+                    "creatureTypes": [
+                        "Goblin"
+                    ],
+                    "keywords": [
+                        "HASTE"
+                    ],
+                    "exileAtStep": "END"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "145",
+        "rarity": "UNCOMMON",
+        "artist": "Jeremy Jarvis",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/e/0e01fef8-5563-4dec-ab8e-e486e19e202c.jpg?1783943388",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "If the second ability is activated during the end step, the token won't be exiled until the following turn's end step."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
+    ]
+}
+
 // Rakdos Signet
 {
     "name": "Rakdos Signet",
@@ -2094,6 +3076,120 @@
         "artist": "Greg Hildebrandt",
         "flavorText": "Made of bone and boiled in blood, a Rakdos signet is not considered finished until it has been used as a murder weapon.",
         "imageUri": "https://cards.scryfall.io/normal/front/1/7/17a3f95c-5a05-46ea-8dc6-b77b59324035.jpg?1783943381"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
+    ]
+}
+
+// Ratcatcher
+{
+    "name": "Ratcatcher",
+    "manaCost": "{4}{B}{B}",
+    "typeLine": "Creature — Ogre Rogue",
+    "oracleText": "Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)\nAt the beginning of your upkeep, you may search your library for a Rat card, reveal it, put it into your hand, then shuffle.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "FEAR"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ratcatcher:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Library",
+                                    "filter": "Rat"
+                                },
+                                "storeAs": "searchable",
+                                "search": true
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "searchable",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeSelected": "found",
+                                "prompt": "Search your library for a Rat card to put into your hand",
+                                "selectedLabel": "Put into your hand"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "found",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Hand"
+                                },
+                                "revealed": true
+                            },
+                            "ShuffleLibrary",
+                            "EmitLibrarySearchedEvent"
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "52",
+        "rarity": "RARE",
+        "artist": "Dan Murayama Scott",
+        "flavorText": "An ogre's poisonous stench is like fine Kashkaval cheese to the noses lowest to the ground.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/7/97a0cd9c-48ec-4914-9502-afacc58ce5fd.jpg?1783943427"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Riot Spikes
+{
+    "name": "Riot Spikes",
+    "manaCost": "{B/R}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "({B/R} can be paid with either {B} or {R}.)\nEnchant creature\nEnchanted creature gets +2/-1.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 2,
+                "toughnessBonus": -1
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "146",
+        "artist": "Christopher Moeller",
+        "flavorText": "Most auramancers would have let the spikes hover just above the skin. Having the spikes rip through the skin from beneath was a touch added by Rakdos himself.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/3/63d0f909-9906-4ff7-9b10-9d817f20d8a9.jpg?1783943387"
     },
     "colorIdentityOverride": [
         "BLACK",
@@ -2210,6 +3306,89 @@
     ]
 }
 
+// Sandstorm Eidolon
+{
+    "name": "Sandstorm Eidolon",
+    "manaCost": "{3}{R}",
+    "typeLine": "Creature — Spirit",
+    "oracleText": "{R}, Sacrifice this creature: Target creature can't block this turn.\nWhenever you cast a multicolored spell, you may return this card from your graveyard to your hand.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Sandstorm Eidolon:2",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            "IsMulticolored"
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": "Self",
+                        "destination": "Hand",
+                        "fromZone": "Graveyard"
+                    }
+                },
+                "activeZones": [
+                    "Graveyard"
+                ]
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Sandstorm Eidolon:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{R}"
+                            }
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "CantBlockTargetCreatures",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "70",
+        "artist": "Brian Hagan",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/9/49e61ce3-e2cc-401c-b998-8baf8836e83a.jpg?1783943418"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Shielding Plax
 {
     "name": "Shielding Plax",
@@ -2271,6 +3450,90 @@
                 "text": "If the target creature is an illegal target by the time Shielding Plax tries to resolve, the Aura spell doesn't resolve. It won't enter the battlefield, so its enters-the-battlefield ability won't trigger."
             }
         ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "GREEN"
+    ]
+}
+
+// Silkwing Scout
+{
+    "name": "Silkwing Scout",
+    "manaCost": "{2}{U}",
+    "typeLine": "Creature — Faerie Scout",
+    "oracleText": "Flying\n{G}, Sacrifice this creature: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Silkwing Scout:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{G}"
+                            }
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Library",
+                                "filter": "basicland"
+                            },
+                            "storeAs": "searchable",
+                            "search": true
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "searchable",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "found",
+                            "prompt": "Search your library for a basic land card to put onto the battlefield tapped",
+                            "selectedLabel": "Put onto the battlefield tapped"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "found",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield",
+                                "placement": "Tapped"
+                            }
+                        },
+                        "ShuffleLibrary",
+                        "EmitLibrarySearchedEvent"
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "31",
+        "artist": "Rebecca Guay",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/4/04f165aa-2986-47d1-912d-d50490a15c0b.jpg?1783943436"
     },
     "colorIdentityOverride": [
         "BLUE",
@@ -2374,6 +3637,47 @@
     ]
 }
 
+// Simic Ragworm
+{
+    "name": "Simic Ragworm",
+    "manaCost": "{3}{G}",
+    "typeLine": "Creature — Worm",
+    "oracleText": "{U}: Untap this creature.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Simic Ragworm:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{U}"
+                    }
+                },
+                "effect": {
+                    "type": "TapUntap",
+                    "target": "Self",
+                    "tap": false
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "93",
+        "artist": "Nick Percival",
+        "flavorText": "\"Infused with autochthon blood for size and hellion cells for speed, the ragworm is perfect for clearing the undergardens of both rats and vagrants.\"\n—Yolov, Simic bioengineer",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/a/fa1f4b84-dd5d-4f5f-808e-26ef9414b38a.jpg?1783943409"
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "GREEN"
+    ]
+}
+
 // Simic Signet
 {
     "name": "Simic Signet",
@@ -2455,6 +3759,57 @@
     ]
 }
 
+// Skullmead Cauldron
+{
+    "name": "Skullmead Cauldron",
+    "manaCost": "{4}",
+    "typeLine": "Artifact",
+    "oracleText": "{T}: You gain 1 life.\n{T}, Discard a card: You gain 3 life.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Skullmead Cauldron:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            },
+            {
+                "id": "Skullmead Cauldron:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": "AtomDiscard"
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "167",
+        "rarity": "UNCOMMON",
+        "artist": "Martina Pilcerova",
+        "flavorText": "Once tasted, the flavor of skullmead lingers in the throat, a secret brand of guilt for those who partake in forbidden pleasures.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/d/1d8567c5-d068-42bb-a593-3849e65e29c0.jpg?1783943380"
+    },
+    "colorIdentityOverride": []
+}
+
 // Skyscribing
 {
     "name": "Skyscribing",
@@ -2531,6 +3886,62 @@
     ]
 }
 
+// Soulsworn Jury
+{
+    "name": "Soulsworn Jury",
+    "manaCost": "{2}{W}",
+    "typeLine": "Creature — Spirit",
+    "oracleText": "Defender (This creature can't attack.)\n{1}{U}, Sacrifice this creature: Counter target creature spell.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 4
+    },
+    "keywords": [
+        "DEFENDER"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Soulsworn Jury:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}{U}"
+                            }
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": "Counter",
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature",
+                            "zone": "Stack"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "17",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "flavorText": "In death, as in life, they protect the Grand Arbiter from exposure to contrary points of view.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/6/668c4e40-0035-44e0-8401-dd17fa11ecd4.jpg?1783943443"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
+}
+
 // Spell Snare
 {
     "name": "Spell Snare",
@@ -2559,6 +3970,58 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Sprouting Phytohydra
+{
+    "name": "Sprouting Phytohydra",
+    "manaCost": "{4}{G}",
+    "typeLine": "Creature — Plant Hydra",
+    "oracleText": "Defender (This creature can't attack.)\nWhenever this creature is dealt damage, you may create a token that's a copy of this creature.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 2
+    },
+    "keywords": [
+        "DEFENDER"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Sprouting Phytohydra:1",
+                "trigger": "DamageReceivedEvent",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": "CreateTokenCopyOfSource"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "95",
+        "rarity": "RARE",
+        "artist": "Heather Hudson",
+        "flavorText": "A hydra tender's problem isn't having enough defenses but enough pots.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/a/6a478eaa-2658-49db-965f-db25fc1d720e.jpg?1783943407",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "A token copy of Sprouting Phytohydra is created even if the damage dealt to Sprouting Phytohydra destroys it."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "If a token copy of Sprouting Phytohydra is dealt damage, it will create another token copy."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "If Cytoshape turns a creature into a copy of Sprouting Phytohydra, and that creature is dealt damage, the token that is put onto the battlefield is simply a copy of Sprouting Phytohydra. At the end of the turn, the Cytoshaped creature will revert back to what it was, but the token copying it will not."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -2939,6 +4402,158 @@
     ]
 }
 
+// Utvara Scalper
+{
+    "name": "Utvara Scalper",
+    "manaCost": "{1}{R}",
+    "typeLine": "Creature — Goblin Scout",
+    "oracleText": "Flying\nThis creature attacks each combat if able.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "staticAbilities": [
+            "MustAttack"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "76",
+        "artist": "Christopher Rush",
+        "flavorText": "He wages war wherever the wind carries him.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/e/0e0a5aa2-f33a-4976-88b1-f424243016da.jpg?1783943416"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Verdant Eidolon
+{
+    "name": "Verdant Eidolon",
+    "manaCost": "{3}{G}",
+    "typeLine": "Creature — Spirit",
+    "oracleText": "{G}, Sacrifice this creature: Add three mana of any one color.\nWhenever you cast a multicolored spell, you may return this card from your graveyard to your hand.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Verdant Eidolon:2",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            "IsMulticolored"
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": "Self",
+                        "destination": "Hand",
+                        "fromZone": "Graveyard"
+                    }
+                },
+                "activeZones": [
+                    "Graveyard"
+                ]
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Verdant Eidolon:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{G}"
+                            }
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "AddManaOfChoice",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "100",
+        "artist": "Tsutomu Kawade",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/1/8120d141-2759-49d4-bed9-e20617a0b009.jpg?1783943406"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Vesper Ghoul
+{
+    "name": "Vesper Ghoul",
+    "manaCost": "{2}{B}",
+    "typeLine": "Creature — Zombie Druid",
+    "oracleText": "{T}, Pay 1 life: Add one mana of any color.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Vesper Ghoul:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomPayLife",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            }
+                        }
+                    ]
+                },
+                "effect": "AddManaOfChoice",
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "57",
+        "artist": "Thomas M. Baxa",
+        "flavorText": "\"Nature's exceptions remind us not to think in absolutes. Just as the orchid blossoms on blackened stone, so does the gift of mana occasionally manifest in the undead.\"\n—Bougrat, druid of the Cult of Yore",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/6/669efa40-be9a-4475-9bcb-3325518403b5.jpg?1783943424"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Vision Skeins
 {
     "name": "Vision Skeins",
@@ -3029,6 +4644,56 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Whiptail Moloch
+{
+    "name": "Whiptail Moloch",
+    "manaCost": "{4}{R}",
+    "typeLine": "Creature — Lizard",
+    "oracleText": "When this creature enters, it deals 3 damage to target creature you control.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Whiptail Moloch:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 3
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature ctrl:you"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "79",
+        "artist": "Darrell Riche",
+        "flavorText": "\"It wags its tail when it's happy. It wags its tail when it's angry. Nope, there's no good time to be around a whiptail.\"\n—Rugar, Leaguehall Infirmary patient",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/c/ccd8e674-49be-47b7-910d-736c9acfa916.jpg?1783943414"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 

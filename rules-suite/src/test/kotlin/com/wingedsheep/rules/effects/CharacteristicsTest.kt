@@ -79,6 +79,19 @@ class CharacteristicsTest : RulesTest({
             you.does(Effects.SetGroupCreatureSubtypes(setOf("Rat")))
             elf.subtypes shouldBe setOf("Rat")
         }
+        fact("becoming a Frog with a new base power and toughness doesn't keep the target a creature") {
+            val statue = you.controls(artifact())
+            you.does(statue) { Effects.BecomeCreature(it, 3, 6, duration = Duration.EndOfCombat) }
+            you.does(statue) {
+                Effects.SetCreatureSubtypes(setOf("Frog"), it, Duration.EndOfTurn) then
+                    Effects.SetBasePowerAndToughness(3, 3, it, Duration.EndOfTurn)
+            }
+            statue.power shouldBe 3
+            statue.toughness shouldBe 3
+            statue.subtypes shouldBe setOf("Frog")
+            advanceTo(Step.POSTCOMBAT_MAIN)
+            statue.isCreature shouldBe false
+        }
         fact("a creature type of your choice") {
             val elf = you.controls(elf())
             you.does(elf) { Effects.BecomeCreatureType(it) }

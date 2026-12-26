@@ -11098,43 +11098,6 @@
     ]
 }
 
-// Syncopate
-{
-    "name": "Syncopate",
-    "manaCost": "{X}{U}",
-    "typeLine": "Instant",
-    "oracleText": "Counter target spell unless its controller pays {X}. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.",
-    "script": {
-        "spellEffect": {
-            "type": "Counter",
-            "counterDestination": "CounterDestination.Exile",
-            "condition": {
-                "type": "CounterCondition.UnlessPaysDynamic",
-                "amount": "XValue"
-            }
-        },
-        "targetRequirements": [
-            {
-                "type": "TargetObject",
-                "filter": {
-                    "baseFilter": {},
-                    "zone": "Stack"
-                },
-                "id": "t0"
-            }
-        ]
-    },
-    "metadata": {
-        "collectorNumber": "67",
-        "artist": "Tommy Arnold",
-        "flavorText": "The fire spell stuttered and broke. Its pieces reached Teferi out of rhythm, meaningless.",
-        "imageUri": "https://cards.scryfall.io/normal/front/f/8/f81739a5-35a7-4812-a7af-e1951bf5579c.jpg?1617884773"
-    },
-    "colorIdentityOverride": [
-        "BLUE"
-    ]
-}
-
 // Tatyova, Benthic Druid
 {
     "name": "Tatyova, Benthic Druid",

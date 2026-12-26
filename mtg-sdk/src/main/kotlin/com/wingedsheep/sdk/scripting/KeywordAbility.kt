@@ -144,8 +144,8 @@ sealed interface KeywordAbility {
             require(scope !is ProtectionScope.ChosenSubtype) { "Protection from the chosen subtype is a granted static" }
             require(scope !is ProtectionScope.ChosenCardName) { "Protection from the chosen card name is a granted static" }
             // "From creatures your opponents control" (Crypsis) is granted, never printed.
-            require(scope !is ProtectionScope.CardType || scope.controller == null) {
-                "Protection from a card type scoped by controller is a granted quality"
+            require(scope !is ProtectionScope.CardType || (scope.controller == null && !scope.spellsOnly)) {
+                "Protection from a card type scoped by controller or to spells is a granted quality"
             }
         }
 
@@ -202,6 +202,7 @@ sealed interface KeywordAbility {
             require(scope !is ProtectionScope.ChosenSubtype) { "Hexproof from the chosen subtype is not supported" }
             require(scope !is ProtectionScope.ChosenCardName) { "Hexproof from the chosen card name is not supported" }
             require(scope !is ProtectionScope.ManaValue) { "Hexproof from a mana-value threshold is not supported" }
+            require(scope !is ProtectionScope.CardType || !scope.spellsOnly) { "Hexproof from spells of a card type is not supported" }
         }
 
         override val description: String = when (scope) {

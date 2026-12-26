@@ -1,10 +1,11 @@
 package com.wingedsheep.mtg.sets.definitions.ody.cards
 
-import com.wingedsheep.sdk.dsl.Patterns
+import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.SearchDestination
+import com.wingedsheep.sdk.scripting.effects.CardDestination
+import com.wingedsheep.sdk.scripting.effects.CardSource
 
 /**
  * Entomb
@@ -19,11 +20,13 @@ val Entomb = card("Entomb") {
     oracleText = "Search your library for a card, put that card into your graveyard, then shuffle."
 
     spell {
-        effect = Patterns.Library.searchLibrary(
-            filter = GameObjectFilter.Any,
-            count = 1,
-            destination = SearchDestination.GRAVEYARD
-        )
+        effect = Effects.Pipeline {
+            val library = gather(CardSource.FromZone(Zone.LIBRARY), search = true)
+            val found = chooseExactly(1, library, prompt = "Choose a card to put into your graveyard")
+            move(found, CardDestination.ToZone(Zone.GRAVEYARD))
+            run(Effects.ShuffleLibrary())
+            run(Effects.EmitLibrarySearched())
+        }
     }
 
     metadata {

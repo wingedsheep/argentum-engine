@@ -17,6 +17,7 @@ import com.wingedsheep.sdk.scripting.values.*
 import com.wingedsheep.sdk.dsl.Targets
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
+import io.kotest.matchers.string.shouldContain
 import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
 import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
@@ -618,6 +619,13 @@ class PlayerReplacementTest : RulesTest({
             advanceToDecision()
             yes()
             (you.life to you.hand.size) shouldBe (21 to 1)
+        }
+        fact("nothing at all, if you like: the offer is to skip the draw") {
+            you.controls(replacing(ReplaceDrawWith(Effects.Nothing, optional = true)))
+            you.does(Effects.DrawCards(1))
+            pending<YesNoDecision>().prompt shouldContain "you may skip that draw instead"
+            yes()
+            you.hand.size shouldBe 0
         }
         rule("616.1", "two that draw one more while your hand is empty: only the first draw finds it empty") {
             repeat(2) { you.controls(replacing(ReplaceDrawWith(Effects.DrawCards(2) then Effects.LoseLife(1, EffectTarget.Controller), restrictions = listOf(Conditions.EmptyHand)))) }

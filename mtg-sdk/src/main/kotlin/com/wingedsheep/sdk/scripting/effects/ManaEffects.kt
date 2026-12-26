@@ -467,6 +467,8 @@ data class AddOneManaOfEachColorAmongEffect(
         when (colorSource) {
             ManaColorSource.MatchingPermanents ->
                 append("For each color among matching permanents, add one mana of that color")
+            ManaColorSource.MilledSymbols ->
+                append("For each colored mana symbol in the milled card's mana cost, add one mana of that color")
             ManaColorSource.CraftedMaterials ->
                 append("For each color among the exiled cards used to craft this permanent, add one mana of that color")
         }
@@ -487,6 +489,9 @@ enum class ManaColorSource {
 
     /** The exiled cards used to craft the source (`CraftedFromExiledComponent`, printed colors). */
     CraftedMaterials,
+
+    /** One unit per colored symbol in the card(s) milled for this activation, including repeated symbols. */
+    MilledSymbols,
 }
 
 /**

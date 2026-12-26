@@ -74,6 +74,24 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
 
+    "Odyssey covers each colour pair with a graveyard or combat plan" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("ody"))
+        synergies.setName shouldBe "Odyssey"
+        synergies.archetypes.map { it.name to it.colors.toSet() } shouldContainExactly listOf(
+            "Birds and tempo" to setOf(Color.WHITE, Color.BLUE),
+            "Psychatog control" to setOf(Color.BLUE, Color.BLACK),
+            "Removal and reach" to setOf(Color.BLACK, Color.RED),
+            "Big attacks" to setOf(Color.RED, Color.GREEN),
+            "Squirrel swarm" to setOf(Color.GREEN, Color.WHITE),
+            "Sacrifice and recovery" to setOf(Color.WHITE, Color.BLACK),
+            "Spells twice" to setOf(Color.BLUE, Color.RED),
+            "Graveyard value" to setOf(Color.BLACK, Color.GREEN),
+            "First strike and burn" to setOf(Color.RED, Color.WHITE),
+            "Threshold and flashback" to setOf(Color.GREEN, Color.BLUE),
+        )
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
     "Visions follows the five allied gold uncommons" {
         val synergies = requireNotNull(SetArchetypes.getForSet("vis"))
 

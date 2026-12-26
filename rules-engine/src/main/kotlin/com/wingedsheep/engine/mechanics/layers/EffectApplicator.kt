@@ -538,7 +538,7 @@ internal class EffectApplicator(
                     addProtection(values, "PROTECTION_FROM_${mod.color}", mod.spares, effect.sourceId)
                 }
                 is Modification.GrantProtectionFromCardType -> {
-                    values.keywords.add("PROTECTION_FROM_CARDTYPE_${mod.cardType.uppercase()}")
+                    addProtection(values, "PROTECTION_FROM_CARDTYPE_${mod.cardType.uppercase()}", mod.spares, effect.sourceId)
                 }
                 is Modification.GrantProtectionFromChosenColor -> {
                     val chosenColor = state.getEntity(effect.sourceId)
@@ -574,9 +574,7 @@ internal class EffectApplicator(
                     // layer rewrites a card's types in exile.
                     for (exiledId in LinkedExileLookup.exiledCards(state, effect.sourceId)) {
                         val typeLine = state.getEntity(exiledId)?.get<CardComponent>()?.typeLine ?: continue
-                        for (cardType in typeLine.cardTypes) {
-                            values.keywords.add("PROTECTION_FROM_CARDTYPE_${cardType.name}")
-                        }
+                        addOrdinaryProtections(values, typeLine.cardTypes.map { "PROTECTION_FROM_CARDTYPE_${it.name}" })
                     }
                 }
                 is Modification.GrantKeywordsOfCards -> {

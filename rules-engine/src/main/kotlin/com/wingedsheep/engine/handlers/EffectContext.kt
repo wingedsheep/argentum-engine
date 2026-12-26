@@ -194,6 +194,11 @@ data class EffectContext(
      */
     val discardedAsCostCards: List<EntityId> = emptyList(),
     /**
+     * Mana costs of the cards milled to pay this activation's cost, captured as it was paid so a
+     * later move of the card changes nothing (Charmed Pendant). Read by `ManaColorSource.MilledSymbols`.
+     */
+    val milledAsCostManaCosts: List<com.wingedsheep.sdk.core.ManaCost> = emptyList(),
+    /**
      * Cards revealed from hand to pay this spell's additional reveal cost, captured as the cost was
      * paid. [EffectTarget.RevealedAsCost] resolves to the card's id; a value read uses the captured
      * in-hand characteristics (the card's last-known information once it has left the hand).

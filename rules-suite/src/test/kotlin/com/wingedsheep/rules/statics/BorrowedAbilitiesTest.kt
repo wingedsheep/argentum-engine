@@ -239,6 +239,17 @@ class BorrowedAbilitiesTest : RulesTest({
             opponent.does(ghost) { Effects.GrantKeyword(Keyword.HEXPROOF, it) }
             you.casts(destroySpell, ghost)
         }
+        fact("protection from enchantments can spare its own Aura and still prohibit new ones") {
+            val host = you.controls(bear)
+            val old = you.resolves(aura(), host)
+            val ward = you.resolves(aura {
+                staticAbility { ability = GrantProtectionFromCardType(CardType.ENCHANTMENT, spares = ProtectionSpares.SELF) }
+            }, host)
+            (old.onBattlefield to ward.onBattlefield) shouldBe (false to true)
+            illegal { you.casts(aura(), host) }
+            you.does(host) { Effects.GrantProtectionFromCardType(CardType.ENCHANTMENT, it) }
+            ward.onBattlefield shouldBe false
+        }
         rule("702.16n", "protection that spares this Aura, or every Aura") {
             for ((spares, survivors) in listOf(ProtectionSpares.SELF to 1, ProtectionSpares.AURAS to 2)) {
                 val it = you.controls(bear)

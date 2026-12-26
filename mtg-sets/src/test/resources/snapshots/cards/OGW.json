@@ -3685,7 +3685,28 @@
                     }
                 },
                 {
-                    "type": "BecomeCreature",
+                    "type": "SetCreatureSubtypes",
+                    "subtypes": [
+                        "Elephant"
+                    ],
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "duration": "EndOfTurn"
+                },
+                {
+                    "type": "ChangeColor",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "colors": [
+                        "GREEN"
+                    ]
+                },
+                {
+                    "type": "SetBaseStats",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
@@ -3698,12 +3719,7 @@
                         "type": "Fixed",
                         "amount": 3
                     },
-                    "creatureTypes": [
-                        "Elephant"
-                    ],
-                    "colors": [
-                        "GREEN"
-                    ]
+                    "duration": "EndOfTurn"
                 }
             ]
         },

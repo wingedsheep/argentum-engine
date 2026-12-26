@@ -68,17 +68,23 @@ sealed interface ProtectionScope {
      * only (one-shot grants, `GrantProtectionFromToGroup`, player protection); a printed
      * [KeywordAbility.Protection] rejects it. On hexproof it is redundant (hexproof already ignores
      * its controller's own sources, CR 702.11d) and reads as the plain card type.
+     *
+     * @property spellsOnly "from instant spells" (Devoted Caretaker): only a spell of the type
+     *   matches, never an ability whose source is such a card (an instant's cycling trigger).
+     *   One-shot permanent grants only; the other protection and hexproof carriers reject it.
      */
     @SerialName("ProtectionScope.CardType")
     @Serializable
     data class CardType(
         val cardType: String,
-        val controller: com.wingedsheep.sdk.scripting.predicates.ControllerPredicate? = null
+        val controller: com.wingedsheep.sdk.scripting.predicates.ControllerPredicate? = null,
+        val spellsOnly: Boolean = false
     ) : ProtectionScope {
         init {
             require(controller == null ||
                 controller == com.wingedsheep.sdk.scripting.predicates.ControllerPredicate.ControlledByOpponent
             ) { "ProtectionScope.CardType supports only ControlledByOpponent as its controller, not $controller" }
+            require(!spellsOnly || controller == null) { "A spell-only quality cannot also specify a controller" }
         }
 
         /**
@@ -86,7 +92,8 @@ sealed interface ProtectionScope {
          * or `PROTECTION_FROM_OPPONENTS_CARDTYPE_<TYPE>` when scoped to opponents' objects.
          */
         fun protectionKeyword(): String =
-            (if (controller == null) KEYWORD_PREFIX else OPPONENTS_KEYWORD_PREFIX) + cardType.uppercase()
+            if (spellsOnly) "PROTECTION_FROM_${cardType.uppercase()}_SPELLS"
+            else (if (controller == null) KEYWORD_PREFIX else OPPONENTS_KEYWORD_PREFIX) + cardType.uppercase()
 
         companion object {
             const val KEYWORD_PREFIX = "PROTECTION_FROM_CARDTYPE_"

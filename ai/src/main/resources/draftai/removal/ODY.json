@@ -1,0 +1,251 @@
+{
+  "Acceptable Losses": [
+    "removal",
+    "creature-removal"
+  ],
+  "Aether Burst": [
+    "removal",
+    "creature-removal"
+  ],
+  "Afflict": [
+    "removal",
+    "creature-removal"
+  ],
+  "Ashen Firebeast": [
+    "removal",
+    "creature-removal"
+  ],
+  "Aura Graft": [
+    "removal"
+  ],
+  "Aven Archer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Aven Cloudchaser": [
+    "removal"
+  ],
+  "Barbarian Lunatic": [
+    "removal",
+    "creature-removal"
+  ],
+  "Barbarian Ring": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Bash to Bits": [
+    "removal"
+  ],
+  "Blazing Salvo": [
+    "removal",
+    "creature-removal"
+  ],
+  "Bomb Squad": [
+    "removal",
+    "creature-removal"
+  ],
+  "Cabal Patriarch": [
+    "removal",
+    "creature-removal"
+  ],
+  "Cabal Pit": [
+    "removal",
+    "creature-removal"
+  ],
+  "Cephalid Retainer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Chainflinger": [
+    "removal",
+    "creature-removal"
+  ],
+  "Chamber of Manipulation": [
+    "removal",
+    "creature-removal"
+  ],
+  "Cultural Exchange": [
+    "removal",
+    "creature-removal"
+  ],
+  "Decimate": [
+    "removal",
+    "creature-removal"
+  ],
+  "Dematerialize": [
+    "removal",
+    "creature-removal"
+  ],
+  "Demolish": [
+    "removal"
+  ],
+  "Dogged Hunter": [
+    "removal",
+    "creature-removal"
+  ],
+  "Druid Lyrist": [
+    "removal"
+  ],
+  "Engulfing Flames": [
+    "removal",
+    "creature-removal"
+  ],
+  "Execute": [
+    "removal",
+    "creature-removal"
+  ],
+  "Firebolt": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Flame Burst": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Ghastly Demise": [
+    "removal",
+    "creature-removal"
+  ],
+  "Howling Gale": [
+    "removal",
+    "creature-removal"
+  ],
+  "Immobilizing Ink": [
+    "removal",
+    "creature-removal"
+  ],
+  "Infected Vermin": [
+    "removal",
+    "creature-removal"
+  ],
+  "Innocent Blood": [
+    "removal",
+    "creature-removal"
+  ],
+  "Kamahl, Pit Fighter": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Kirtar's Desire": [
+    "removal",
+    "creature-removal"
+  ],
+  "Kirtar's Wrath": [
+    "removal",
+    "creature-removal"
+  ],
+  "Lieutenant Kirtar": [
+    "removal",
+    "creature-removal"
+  ],
+  "Liquid Fire": [
+    "removal",
+    "creature-removal"
+  ],
+  "Magma Vein": [
+    "removal",
+    "creature-removal"
+  ],
+  "Morbid Hunger": [
+    "removal",
+    "creature-removal"
+  ],
+  "Nomad Decoy": [
+    "removal",
+    "creature-removal"
+  ],
+  "Painbringer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Patriarch's Desire": [
+    "removal",
+    "creature-removal"
+  ],
+  "Persuasion": [
+    "removal",
+    "creature-removal"
+  ],
+  "Psionic Gift": [
+    "removal",
+    "creature-removal"
+  ],
+  "Puppeteer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Ray of Distortion": [
+    "removal"
+  ],
+  "Repel": [
+    "removal",
+    "creature-removal"
+  ],
+  "Repentant Vampire": [
+    "removal",
+    "creature-removal"
+  ],
+  "Sandstone Deadfall": [
+    "removal",
+    "creature-removal"
+  ],
+  "Screams of the Damned": [
+    "removal",
+    "creature-removal"
+  ],
+  "Second Thoughts": [
+    "removal",
+    "creature-removal"
+  ],
+  "Shower of Coals": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Simplify": [
+    "removal"
+  ],
+  "Skyshooter": [
+    "removal",
+    "creature-removal"
+  ],
+  "Spark Mage": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Thermal Blast": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Traveling Plague": [
+    "removal",
+    "creature-removal"
+  ],
+  "Vampiric Dragon": [
+    "removal",
+    "creature-removal"
+  ],
+  "Volcanic Spray": [
+    "removal",
+    "creature-removal"
+  ],
+  "Volley of Boulders": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Whipkeeper": [
+    "removal",
+    "creature-removal"
+  ],
+  "Zombie Assassin": [
+    "removal",
+    "creature-removal"
+  ]
+}

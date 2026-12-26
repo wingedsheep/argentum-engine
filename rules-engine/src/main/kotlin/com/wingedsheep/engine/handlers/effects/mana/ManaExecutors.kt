@@ -26,7 +26,7 @@ class ManaExecutors(
         AddColorlessManaExecutor(amountEvaluator),
         AddManaOfChoiceExecutor(cardRegistry, amountEvaluator),
         AddDynamicManaExecutor(amountEvaluator = amountEvaluator),
-        AddOneManaOfEachColorAmongExecutor(predicateEvaluator = amountEvaluator.predicates),
+        AddOneManaOfEachColorAmongExecutor(amountEvaluator.predicates, executeEffect),
         RetainUnspentManaExecutor(),
         LoseUnspentManaExecutor(cardRegistry, amountEvaluator.predicates),
         ActivateManaAbilityExecutor(legalActionEnumerator, activateAbilityHandler),

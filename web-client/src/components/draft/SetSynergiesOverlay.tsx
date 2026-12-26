@@ -1142,6 +1142,72 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  ODY: {
+    setCode: 'ODY',
+    setName: 'Odyssey',
+    archetypes: [
+      {
+        name: 'Birds and tempo',
+        colors: ['W', 'U'],
+        keyCard: 'Soulcatcher',
+        description: 'Fly over ground blockers with Aven Fisher. Tap down opposing fliers with Nomad Decoy, or trade Birds to grow Soulcatcher.',
+      },
+      {
+        name: 'Psychatog control',
+        colors: ['U', 'B'],
+        keyCard: 'Psychatog',
+        description: 'Use Cephalid Looter to find Ghastly Demise and fill your graveyard. Exile pairs of cards to Psychatog when an attack can end the game.',
+      },
+      {
+        name: 'Removal and reach',
+        colors: ['B', 'R'],
+        keyCard: 'Shower of Coals',
+        description: 'Trade creatures early and use Firebolt twice. With seven cards in your graveyard, Shower of Coals deals 4 damage to each of three targets.',
+      },
+      {
+        name: 'Big attacks',
+        colors: ['R', 'G'],
+        keyCard: 'Crashing Centaur',
+        description: 'Attack with Wild Mongrel and Crashing Centaur. Discard Roar of the Wurm for a combat bonus, then cast it from your graveyard.',
+      },
+      {
+        name: 'Squirrel swarm',
+        colors: ['G', 'W'],
+        keyCard: 'Squirrel Nest',
+        description: 'Build up Squirrels with Squirrel Nest. Use Nomad Decoy to open a path for the team or close the game with Overrun.',
+      },
+      {
+        name: 'Sacrifice and recovery',
+        colors: ['W', 'B'],
+        keyCard: 'Malevolent Awakening',
+        description: 'Sacrifice Aven Fisher to Malevolent Awakening to draw a card and recover a creature. Gravedigger can bring the Fisher back.',
+      },
+      {
+        name: 'Spells twice',
+        colors: ['U', 'R'],
+        keyCard: 'Recoup',
+        description: 'Discard Firebolt to Cephalid Looter and cast it with flashback. Save Recoup for a sorcery like Concentrate that has no flashback of its own.',
+      },
+      {
+        name: 'Graveyard value',
+        colors: ['B', 'G'],
+        keyCard: 'Beast Attack',
+        description: 'Sacrifice Diligent Farmhand for a land and a stronger Muscle Burst. Get two threats out of Beast Attack and bring back creatures with Morgue Theft.',
+      },
+      {
+        name: 'First strike and burn',
+        colors: ['R', 'W'],
+        keyCard: 'Spark Mage',
+        description: 'Attack with Patrol Hound and threaten first strike. Clear a blocker with Flame Burst so Spark Mage can hit the player and deal another point to a creature.',
+      },
+      {
+        name: 'Threshold and flashback',
+        colors: ['G', 'U'],
+        keyCard: 'Roar of the Wurm',
+        description: 'Use Careful Study and Cephalid Looter to put Roar of the Wurm into the graveyard. Watch the count before flashing it back so Werebear stays a 4/4.',
+      },
+    ],
+  },
   APC: {
     setCode: 'APC',
     setName: 'Apocalypse',

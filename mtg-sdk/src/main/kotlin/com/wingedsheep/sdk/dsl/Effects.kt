@@ -422,10 +422,14 @@ object Effects {
     fun AmplifyDamageThisTurn(bonus: DynamicAmount, appliesTo: EventPattern.DamageEvent): Effect =
         com.wingedsheep.sdk.scripting.effects.AmplifyDamageThisTurnEffect(bonus, appliesTo)
 
-    /** Double the complete next damage event from [source] this turn. */
-    fun DoubleNextDamageFrom(source: EffectTarget): Effect =
+    /** Double the complete next matching damage event from [source] this turn. */
+    fun DoubleNextDamageFrom(
+        source: EffectTarget,
+        damageType: com.wingedsheep.sdk.scripting.events.DamageType = com.wingedsheep.sdk.scripting.events.DamageType.Any
+    ): Effect =
         com.wingedsheep.sdk.scripting.effects.AmplifyDamageThisTurnEffect(
-            DynamicAmount.Fixed(0), EventPattern.DamageEvent(), multiplier = 2, nextInstanceOf = source
+            DynamicAmount.Fixed(0), EventPattern.DamageEvent(damageType = damageType),
+            multiplier = 2, nextInstanceOf = source
         )
 
     /**
@@ -3593,6 +3597,12 @@ object Effects {
             colorSource = ManaColorSource.CraftedMaterials
         )
 
+    /** Mill as a cost, then produce one mana per colored symbol, choosing a color for each hybrid. */
+    fun AddManaForMilledSymbols(): Effect = AddOneManaOfEachColorAmongEffect(
+        filter = GameObjectFilter.Any,
+        colorSource = ManaColorSource.MilledSymbols
+    )
+
     /**
      * Add one mana of any color that a land in the given scope could produce.
      * Used for cards like Fellwar Stone (OPPONENTS), Exotic Orchard (OPPONENTS),
@@ -4484,15 +4494,18 @@ object Effects {
      * and combat damage all read it from one place.
      *
      * [controller] = `ControllerPredicate.ControlledByOpponent` narrows it to "protection from
-     * creatures your opponents control" (Crypsis) — see [com.wingedsheep.sdk.scripting.ProtectionScope.CardType].
+     * creatures your opponents control" (Crypsis) — see [ProtectionScope.CardType].
+     * [spellsOnly] restricts the quality to spells of this type (Devoted Caretaker). A cycling
+     * trigger of an instant card is an ability, even though its source has the right card type.
      */
     fun GrantProtectionFromCardType(
         cardType: CardType,
         target: EffectTarget,
         duration: Duration = Duration.EndOfTurn,
-        controller: com.wingedsheep.sdk.scripting.predicates.ControllerPredicate? = null
+        controller: com.wingedsheep.sdk.scripting.predicates.ControllerPredicate? = null,
+        spellsOnly: Boolean = false
     ): Effect = GrantKeywordEffect(
-        com.wingedsheep.sdk.scripting.ProtectionScope.CardType(cardType.name, controller).protectionKeyword(),
+        ProtectionScope.CardType(cardType.name, controller, spellsOnly).protectionKeyword(),
         target,
         duration
     )
@@ -4965,6 +4978,10 @@ object Effects {
         target1: EffectTarget,
         target2: EffectTarget
     ): Effect = ExchangeControlEffect(target1, target2)
+
+    /** Exchange control of two equally sized groups of permanents in one action. */
+    fun ExchangeControl(first: CollectionSlot, second: CollectionSlot): Effect =
+        ExchangeControlEffect(first.asTarget, second.asTarget, exchangeCollections = true)
 
     /**
      * Exchange the text boxes of two permanents (CR 701.12h) — each one's rules text becomes the
@@ -8126,9 +8143,11 @@ object Effects {
         hostFilter: GameObjectFilter = GameObjectFilter.Creature,
         hostZone: Zone = Zone.BATTLEFIELD,
         playerHosts: Player? = null,
-        random: Boolean = false
+        random: Boolean = false,
+        allowCurrentHost: Boolean = false
     ): Effect = com.wingedsheep.sdk.scripting.effects.AttachToChosenHostEffect(
-        attachment, hostFilter, hostZone = hostZone, playerHosts = playerHosts, random = random
+        attachment, hostFilter, hostZone = hostZone, playerHosts = playerHosts, random = random,
+        allowCurrentHost = allowCurrentHost
     )
 
     /**

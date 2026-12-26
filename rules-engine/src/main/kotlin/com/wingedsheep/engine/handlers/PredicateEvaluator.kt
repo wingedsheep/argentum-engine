@@ -24,6 +24,7 @@ import com.wingedsheep.engine.handlers.effects.lkiSnapshotFor
 import com.wingedsheep.engine.handlers.predicates.becameTappedOnlyOnceThisTurn
 import com.wingedsheep.engine.handlers.predicates.hasDealtDamage
 import com.wingedsheep.engine.handlers.predicates.receivedCounterThisTurn
+import com.wingedsheep.engine.mechanics.FlashbackGrants
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.mechanics.layers.ProjectedValues
 import com.wingedsheep.engine.state.ComponentContainer
@@ -964,6 +965,8 @@ class PredicateEvaluator(
         val card = state.getEntity(entityId)?.get<CardComponent>() ?: return false
         val projectedValues = projected.getProjectedValues(entityId)
 
+        fun manaValue() = if (projectedValues?.isFaceDown == true) 0 else ManaValues.of(state, entityId, card)
+
         fun hasSubtype(type: String) = projected.subtypesOf(state, entityId).hasSubtype(type)
 
         fun sharesSubtype(types: Collection<String>): Boolean {
@@ -993,6 +996,17 @@ class PredicateEvaluator(
             ?: ((if (lostInGraveyard()) emptyList() else card.baseKeywords.map { it.name } + card.baseFlags.map { it.name }) +
                 projected.offBattlefieldGrantedKeywords(state, entityId)).toSet()
         fun hasKeyword(keyword: Keyword): Boolean {
+            // "Cards with flashback" includes cards given it individually or across a
+            // graveyard. Read the same live ability as the graveyard casting offers,
+            // including a printed ability's condition. A grant cannot qualify itself.
+            if (keyword == Keyword.FLASHBACK && context?.checkingGraveyardGrant != true &&
+                state.logicalZone(entityId)?.zoneType == Zone.GRAVEYARD && cardRegistry != null
+            ) {
+                return FlashbackGrants.effectiveFlashback(
+                    state, entityId, cardRegistry.getCard(card.cardDefinitionId),
+                    card.ownerId, cardRegistry, this
+                ) != null
+            }
             if (keywords().matchesKeywordPredicate(keyword)) return true
             if (projectedValues != null || lostInGraveyard()) return false
             val spell = container.get<SpellOnStackComponent>() ?: return false
@@ -1076,8 +1090,13 @@ class PredicateEvaluator(
             // the same masking the subtype/color/mana-value arms above apply. Load-bearing for the
             // batch combat-damage detector, which relies on this evaluator alone to keep a
             // face-down creature out of a name-filtered trigger.
-            is CardPredicate.NameEquals ->
-                ObjectNames.share(nameOf(container, projectedValues), predicate.name)
+            is CardPredicate.NameEquals -> {
+                val name = nameOf(container, projectedValues)
+                val extra = predicate.alsoCountsInGraveyard
+                ObjectNames.share(name, predicate.name) ||
+                    (extra != null && ObjectNames.share(name, extra) &&
+                        state.logicalZone(entityId)?.zoneType == Zone.GRAVEYARD && !lostInGraveyard())
+            }
 
             // CR 709 + Central Elevator ruling: a Room card may be found only if none of its
             // door names matches an *unlocked* door name of a Room the searcher controls. A Room
@@ -1090,28 +1109,28 @@ class PredicateEvaluator(
 
             // Mana value predicates - face-down has CMC 0 (Rule 708.2)
             is CardPredicate.ManaValueEquals -> {
-                val cmc = if (projectedValues?.isFaceDown == true) 0 else ManaValues.of(state, entityId, card)
+                val cmc = manaValue()
                 cmc == predicate.value
             }
             is CardPredicate.ManaValueAtMost -> {
-                val cmc = if (projectedValues?.isFaceDown == true) 0 else ManaValues.of(state, entityId, card)
+                val cmc = manaValue()
                 cmc <= predicate.max
             }
             is CardPredicate.ManaValueAtLeast -> {
-                val cmc = if (projectedValues?.isFaceDown == true) 0 else ManaValues.of(state, entityId, card)
+                val cmc = manaValue()
                 cmc >= predicate.min
             }
             is CardPredicate.ManaValueAtMostEntity -> matchesManaValueAtMostEntity(state, projected, entityId, card, projectedValues, predicate, context)
             is CardPredicate.ManaValueAtMostEntityManaSpent -> {
                 val refEntityId = resolveEntity(state, predicate.reference, context, projected) ?: return false
                 val manaSpent = ManaSpentReader.totalSpent(state, refEntityId)
-                val cmc = if (projectedValues?.isFaceDown == true) 0 else ManaValues.of(state, entityId, card)
+                val cmc = manaValue()
                 cmc <= manaSpent
             }
             is CardPredicate.ManaValueAtMostColorsSpent -> {
                 val refEntityId = resolveEntity(state, predicate.reference, context, projected) ?: return false
                 val colorsSpent = ManaSpentReader.distinctColorsSpent(state, refEntityId)
-                val cmc = if (projectedValues?.isFaceDown == true) 0 else ManaValues.of(state, entityId, card)
+                val cmc = manaValue()
                 cmc <= colorsSpent
             }
             // Illusionary Mask: the resolving ability's recorded payment, allocated exactly against
@@ -1124,12 +1143,12 @@ class PredicateEvaluator(
             }
             is CardPredicate.ManaValueAtMostDynamic -> {
                 val cap = evaluateDynamicCap(state, predicate.amount, context, entityId) ?: return false
-                val cmc = if (projectedValues?.isFaceDown == true) 0 else ManaValues.of(state, entityId, card)
+                val cmc = manaValue()
                 cmc <= cap
             }
             is CardPredicate.ManaValueEqualsDynamic -> {
                 val want = evaluateDynamicCap(state, predicate.amount, context, entityId) ?: return false
-                val cmc = if (projectedValues?.isFaceDown == true) 0 else ManaValues.of(state, entityId, card)
+                val cmc = manaValue()
                 cmc == want
             }
             is CardPredicate.PowerEqualsDynamic -> {
@@ -1148,11 +1167,11 @@ class PredicateEvaluator(
                 (projectedValues?.toughness ?: amounts.offBattlefieldStat(state, entityId, isPower = false, projected)) == want
             }
             CardPredicate.ManaValueIsEven -> {
-                val cmc = if (projectedValues?.isFaceDown == true) 0 else ManaValues.of(state, entityId, card)
+                val cmc = manaValue()
                 cmc % 2 == 0
             }
             CardPredicate.ManaValueIsOdd -> {
-                val cmc = if (projectedValues?.isFaceDown == true) 0 else ManaValues.of(state, entityId, card)
+                val cmc = manaValue()
                 cmc % 2 != 0
             }
             is CardPredicate.HasManaSymbolInCost -> {
@@ -3776,6 +3795,8 @@ data class PredicateContext(
     val targetingAttachmentHost: EntityId? = null,
     /** In a cast trigger, “targets you” refers to the observer, even when the caster is an opponent. */
     val spellTargetObserverId: EntityId? = null,
+    /** Grant eligibility uses the card before the graveyard cast keywords under consideration. */
+    val checkingGraveyardGrant: Boolean = false,
 ) {
     fun forSpellTargets(): PredicateContext =
         if (spellTargetObserverId == null || spellTargetObserverId == controllerId) this

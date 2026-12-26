@@ -908,6 +908,10 @@ object DynamicAmounts {
         excludeSelf: Boolean = false
     ): DynamicAmount = DynamicAmount.LastKnownDamageDealtToSource(sourceFilter, excludeSelf)
 
+    /** Total damage dealt to this permanent this turn, even if the marks have been removed. */
+    fun damageDealtToThisTurn(recipient: EffectTarget.SingleEntity): DynamicAmount =
+        DynamicAmount.EntityProperty(recipient, EntityNumericProperty.DamageReceivedThisTurn)
+
     // =========================================================================
     // Spell-cast trigger values
     // =========================================================================

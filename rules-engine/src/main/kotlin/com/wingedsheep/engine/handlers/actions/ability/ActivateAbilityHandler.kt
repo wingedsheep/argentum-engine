@@ -711,6 +711,7 @@ class ActivateAbilityHandler(
             // "The discarded card" (Hisoka, Minamo Sensei) — the activation counterpart of a
             // spell's additional discard cost, read at resolution as EffectTarget.DiscardedAsCost.
             discardedAsCostCards = payment.discardedCards,
+            milledAsCostManaCosts = payment.milledManaCosts,
             putIntoGraveyardAsCostSnapshots = payment.putIntoGraveyardAsCostSnapshots,
             // "The number of aim counters removed this way" (Hankyu) — read as
             // DynamicAmount.CountersRemovedAsCost once the cost has already taken them off.

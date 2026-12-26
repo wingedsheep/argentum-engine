@@ -24,7 +24,6 @@ import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.effects.AddCountersEffect
-import com.wingedsheep.sdk.scripting.effects.BecomeCreatureEffect
 import com.wingedsheep.sdk.scripting.effects.AddDynamicCountersEffect
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.core.Zone
@@ -33,6 +32,7 @@ import com.wingedsheep.sdk.scripting.effects.SelectionMode
 import com.wingedsheep.sdk.scripting.effects.SelectFromCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.ChooseNumberThenEffect
+import com.wingedsheep.sdk.scripting.effects.ChangeColorEffect
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
 import com.wingedsheep.sdk.scripting.effects.CreateDelayedTriggerEffect
@@ -59,6 +59,7 @@ import com.wingedsheep.sdk.scripting.effects.ModalEffect
 import com.wingedsheep.sdk.scripting.effects.Mode
 import com.wingedsheep.sdk.scripting.effects.ModifyStatsEffect
 import com.wingedsheep.sdk.scripting.effects.SetBaseStatsEffect
+import com.wingedsheep.sdk.scripting.effects.SetCreatureSubtypesEffect
 import com.wingedsheep.sdk.scripting.effects.PlayAdditionalLandsEffect
 import com.wingedsheep.sdk.scripting.effects.ScryEffect
 import com.wingedsheep.sdk.scripting.effects.SurveilEffect
@@ -1373,9 +1374,16 @@ object Steps {
      * printed lines actually use — trailing stays canonical because it is corpus-wide canonical, and
      * this rule inherits that decision rather than re-taking it per family.
      *
+     * ### It sets characteristics; it doesn't make a creature
+     *
+     * The printed payload is "a Frog", not "a Frog **creature**": the permanent's card types are left
+     * alone (Omnibian's ruling), so a target that stops being a creature later in the turn stays a
+     * noncreature. `Effects.BecomeCreature` also adds the creature type, which would keep it one, so
+     * the model is the retype, recolour and base-P/T composition Turn to Frog is written with.
+     *
      * ### Two slots are singular on purpose, and it is a `Set` ordering finding
      *
-     * `BecomeCreatureEffect` carries `creatureTypes: Set<String>` and `colors: Set<String>?`, and a
+     * The retype carries `subtypes: Set<String>` and the recolour `colors: Set<String>`, and a
      * set has no order for a printer to recover. For one member that costs nothing; for two, Oracle
      * prints "a blue **Dragon Illusion**" (Dance of the Skywise) and nothing in the model says which
      * word leads. [Tokens] settles the same question for *colours* — WUBRG is the printed order and
@@ -1388,17 +1396,15 @@ object Steps {
      * ### The colour clause is a layer with an empty row
      *
      * "becomes a **blue** Serpent" and "becomes a Dragon" are one sentence with and without a colour,
-     * and `colors = null` is the SDK's distinct value for the second (the permanent keeps its own
-     * colours). So the clause is an axis of the shape with an absent row, not template text — the
+     * and the second simply has no recolour step (the permanent keeps its own colours). So the clause is an axis of the shape with an absent row, not template text — the
      * omissible-modifier test in `AGENTS.md`, whose *yes, no* answer makes it a row of a shared layer.
      *
      * ### What is deliberately not here
      *
      * Every other rider Oracle prints on this sentence is a **different model field**, and each is a
      * row of this shape the day it is written rather than something to approximate now: "loses all
-     * abilities" (Turn // Burn), "and gains flying" (Mordenkainen's Polymorph, `keywords`), "in
-     * addition to its other types" (Halsin, which is `addTypes` plus an additive subtype — see
-     * Relic's Roar for why that one cannot use `creatureTypes` at all). A template that quietly
+     * abilities" (Turn // Burn), "and gains flying" (Mordenkainen's Polymorph, a keyword grant), "in
+     * addition to its other types" (Halsin, an additive subtype rather than a replacing one). A template that quietly
      * dropped any of them would read a different card; the reconstruct-and-compare in `match` is what
      * makes the omission a decline instead.
      */
@@ -1413,13 +1419,14 @@ object Steps {
                     stats: Pair<Int, Int>,
                 ) = CardScript(
                     spellEffect = quantifier.effectOver {
-                        Effects.BecomeCreature(
-                            target = it,
-                            power = stats.first,
-                            toughness = stats.second,
-                            creatureTypes = setOf(type.value),
-                            colors = colour?.let { c -> setOf(c.name) },
-                            duration = Duration.EndOfTurn,
+                        Effects.Composite(
+                            listOfNotNull(
+                                Effects.SetCreatureSubtypes(setOf(type.value), it, Duration.EndOfTurn),
+                                colour?.let { c -> Effects.ChangeColor(it, setOf(c), Duration.EndOfTurn) },
+                                Effects.SetBasePowerAndToughness(
+                                    stats.first, stats.second, it, Duration.EndOfTurn
+                                ),
+                            )
                         )
                     },
                     targetRequirements = listOf(quantifier.requirement(count, filter)),
@@ -1450,14 +1457,16 @@ object Steps {
                         )
                     }
                     match { script ->
-                        val animate = quantifier.memberOf(script.spellEffect) as? BecomeCreatureEffect
+                        val steps = (quantifier.memberOf(script.spellEffect) as? CompositeEffect)?.effects
                             ?: return@match null
-                        val colour = animate.colors?.singleOrNull()
+                        val retype = steps.firstOrNull() as? SetCreatureSubtypesEffect ?: return@match null
+                        val base = steps.last() as? SetBaseStatsEffect ?: return@match null
+                        val colour = steps.filterIsInstance<ChangeColorEffect>().singleOrNull()?.colors?.singleOrNull()
                             ?.let { name -> Color.entries.firstOrNull { it.name == name } }
                         if (coloured != (colour != null)) return@match null
-                        val type = animate.creatureTypes.singleOrNull() ?: return@match null
-                        val power = (animate.power as? DynamicAmount.Fixed)?.amount ?: return@match null
-                        val toughness = (animate.toughness as? DynamicAmount.Fixed)?.amount
+                        val type = retype.subtypes.singleOrNull() ?: return@match null
+                        val power = (base.power as? DynamicAmount.Fixed)?.amount ?: return@match null
+                        val toughness = (base.toughness as? DynamicAmount.Fixed)?.amount
                             ?: return@match null
                         val requirement = script.targetRequirements.singleOrNull() ?: return@match null
                         val filter = Targets.targetedFilter(requirement) ?: return@match null

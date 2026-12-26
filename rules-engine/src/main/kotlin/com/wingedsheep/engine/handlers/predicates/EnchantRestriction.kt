@@ -196,8 +196,13 @@ object EnchantRestriction {
         if (projected.hasKeyword(hostId, ColorProtection.PROTECTION_FROM_EVERYTHING)) return true
         val battlefield = attachmentId in state.getBattlefield()
         val types = if (battlefield) projected.getTypes(attachmentId) else attachmentCard.typeLine.cardTypes.map { it.name }.toSet()
-        if (types.any { projected.hasKeyword(hostId, "PROTECTION_FROM_CARDTYPE_$it") }) return true
         val subtypes = if (battlefield) projected.getSubtypes(attachmentId) else attachmentCard.typeLine.subtypes.map { it.value }.toSet()
+        fun removes(keyword: String): Boolean = if (alreadyAttached && battlefield) {
+            projected.protectionRemovesAttachment(hostId, keyword, attachmentId, "Aura" in subtypes)
+        } else {
+            projected.hasKeyword(hostId, keyword)
+        }
+        if (types.any { removes("PROTECTION_FROM_CARDTYPE_$it") }) return true
         val supertypes = if (battlefield) projected.getSupertypes(attachmentId) else attachmentCard.typeLine.supertypes.map { it.name }.toSet()
         if (TypeQualityProtection.matchedQuality(projected, hostId, subtypes, supertypes, types) != null) return true
         // An Aura or Equipment that was cast this turn (CR 702.16c/d) — Emrakul, the World Anew.
@@ -215,14 +220,8 @@ object EnchantRestriction {
         if (colors.isEmpty()) return projected.hasKeyword(hostId, ColorProtection.PROTECTION_FROM_COLORLESS)
         // A multicolored attachment meets protection from multicolored (CR 105.2b).
         if (colors.size >= 2 && projected.hasKeyword(hostId, ColorProtection.PROTECTION_FROM_MULTICOLORED)) return true
-        val isAura = "Aura" in subtypes
         return Color.entries.any { color ->
-            val keyword = "PROTECTION_FROM_${color.name}"
-            color.name in colors && if (alreadyAttached && battlefield) {
-                projected.protectionRemovesAttachment(hostId, keyword, attachmentId, isAura)
-            } else {
-                projected.hasKeyword(hostId, keyword)
-            }
+            color.name in colors && removes("PROTECTION_FROM_${color.name}")
         }
     }
 

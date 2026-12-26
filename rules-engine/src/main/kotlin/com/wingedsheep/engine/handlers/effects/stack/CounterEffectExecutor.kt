@@ -24,6 +24,7 @@ import com.wingedsheep.sdk.scripting.effects.CounterCondition
 import com.wingedsheep.sdk.scripting.effects.CounterDestination
 import com.wingedsheep.sdk.scripting.effects.CounterEffect
 import com.wingedsheep.sdk.scripting.effects.CounterTarget
+import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.sdk.scripting.effects.CounterTargetSource
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
@@ -184,7 +185,12 @@ class CounterEffectExecutor(
         onPaid: com.wingedsheep.sdk.scripting.effects.Effect?,
         context: EffectContext
     ): EffectResult {
-        val payingPlayerId = TargetResolutionUtils.stackObjectController(state, spellEntityId)
+        // "Whenever a player casts ... unless that player pays" refers to the caster even
+        // after control changes. Chosen spells and taxes on abilities use the current controller.
+        val caster = if (effect.targetSource == CounterTargetSource.TriggeringEntity) {
+            state.getEntity(spellEntityId)?.get<SpellOnStackComponent>()?.castBy
+        } else null
+        val payingPlayerId = caster ?: TargetResolutionUtils.stackObjectController(state, spellEntityId)
             ?: return EffectResult.error(state, "Spell or ability not found on stack")
 
         val manaSolver = ManaSolver(cardRegistry, predicateEvaluator)

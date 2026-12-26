@@ -711,7 +711,10 @@ sealed interface Modification {
      * uppercase card-type name; realized as a `PROTECTION_FROM_CARDTYPE_<TYPE>` keyword.
      */
     @Serializable
-    data class GrantProtectionFromCardType(val cardType: String) : Modification {
+    data class GrantProtectionFromCardType(
+        val cardType: String,
+        val spares: ProtectionSpares = ProtectionSpares.NONE
+    ) : Modification {
         override val layer get() = Layer.ABILITY
     }
 

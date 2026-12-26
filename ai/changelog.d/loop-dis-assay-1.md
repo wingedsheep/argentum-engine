@@ -1,0 +1,1 @@
+- #5432 Judges "target creature becomes a Frog with base power and toughness 3/3" effects as a base-stats change that can shrink a big creature or grow a small one: Omnibian waits for a fight or a kill, and Serpentine Ambush and Startling Development are cast as combat tricks

@@ -1346,9 +1346,11 @@ object TargetPolarityAnalyzer {
                 perSlot[slot] += if (isOwnSide(requirements[slot])) TargetPolarity.BENEFICIAL else TargetPolarity.FLEXIBLE
             }
         }
+        // A creature type set beside the base ("becomes a Frog with base power and toughness 3/3" —
+        // Omnibian) changes no side, unless [TypeEvasion] already read it.
         for (slot in largeBaseSlots(leaves, requirements)) {
             val alone = perSlot[slot].isEmpty() &&
-                leaves.none { it !is SetBaseStatsEffect && touchesOtherwise(it, requirements[slot], slot, definitions, source) }
+                leaves.none { it !is SetBaseStatsEffect && it !is SetCreatureSubtypesEffect && touchesOtherwise(it, requirements[slot], slot, definitions, source) }
             if (alone) perSlot[slot] += TargetPolarity.FLEXIBLE
         }
         // "Target permanent becomes an artifact in addition to its other types until end of turn"
@@ -2221,6 +2223,9 @@ object TargetPolarityAnalyzer {
      */
     private fun exchangeSlots(leaf: Effect, requirements: List<TargetRequirement>): List<Pair<Int, TargetPolarity>>? {
         if (leaf !is ExchangeControlEffect) return null
+        if (leaf.exchangeCollections) {
+            return requirements.indices.filter { requirements[it] is TargetPlayer }.map { it to TargetPolarity.FLEXIBLE }
+        }
         return listOf(leaf.target1, leaf.target2).mapNotNull { target ->
             val slot = slotOf(target, requirements) ?: return@mapNotNull null
             slot to if (theirsOnly(requirements[slot])) TargetPolarity.HARMFUL else TargetPolarity.FLEXIBLE
@@ -3855,7 +3860,7 @@ object TargetPolarityAnalyzer {
      * The slots a body-sized "becomes an N/N creature" names (Embodiment of Fury's landfall
      * animate). Animating a land or noncreature artifact hands its controller an attacker or
      * blocker for the duration, so on its own that slot is a gift ([animatesNoncreature]); on a
-     * slot that can already hold a creature (Suit Up, Startling Development) it is a base-P/T set
+     * slot that can already hold a creature (Suit Up) it is a base-P/T set
      * like [largeBaseSlots], growing a small creature and shrinking a big one, so it reads either
      * way. Beside an effect that reads the slot one way, that effect decides, which is why
      * [classify] leaves the leaf unattributed and this is applied last.
@@ -5506,6 +5511,9 @@ object TargetPolarityAnalyzer {
         }
         return EffectWalker.payoffLeaves(ability.effect).mapNotNull { leaf ->
             when (leaf) {
+                is CreateTokenEffect -> TargetPolarity.BENEFICIAL.takeIf {
+                    leaf.controller?.let(::hostController) == true
+                }
                 // The enchanted attacker forces the player it hit to sacrifice (Destructive Urge).
                 is ForceSacrificeEffect -> TargetPolarity.BENEFICIAL.takeIf {
                     dealsDamage && leaf.target == THAT_PLAYER

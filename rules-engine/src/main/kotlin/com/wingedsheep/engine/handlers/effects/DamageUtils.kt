@@ -816,11 +816,12 @@ object DamageUtils {
     internal fun redirectRecipient(
         state: GameState,
         shield: SerializableModification.RedirectNextDamage,
-        sourceSnapshot: EntitySnapshot? = null
+        sourceSnapshot: EntitySnapshot? = null,
+        sourceId: EntityId? = null
     ): EntityId {
         if (!shield.redirectToSourceController) return shield.redirectToId
-        val source = shield.chosenSource?.reference ?: return shield.redirectToId
-        return damageSourceController(state, state.projectedState, source.entityId, sourceSnapshot) ?: shield.redirectToId
+        val source = shield.chosenSource?.reference?.entityId ?: sourceId ?: return shield.redirectToId
+        return damageSourceController(state, state.projectedState, source, sourceSnapshot) ?: shield.redirectToId
     }
 
     /** Whether the damage passes between the two players chosen for [host], in either direction. */
