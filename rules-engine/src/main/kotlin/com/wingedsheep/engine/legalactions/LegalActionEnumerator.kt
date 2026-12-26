@@ -275,12 +275,18 @@ class LegalActionEnumerator(
         val cast = action.action as? com.wingedsheep.engine.core.CastSpell ?: return listOf(action)
         val component = context.state.getEntity(cast.cardId)
             ?.get<com.wingedsheep.engine.state.components.identity.CardComponent>() ?: return listOf(action)
-        val script = cardRegistry.getCard(component.cardDefinitionId)?.script ?: return listOf(action)
+        val card = cardRegistry.getCard(component.cardDefinitionId) ?: return listOf(action)
+        val script = card.script
         var bounded = action
         val maxX = bounded.maxAffordableX
         if (maxX != null) {
             val cap = context.legality.spellXMaximum(context.state, cast.playerId, cast.cardId, script)
             if (cap != null && cap < maxX) bounded = bounded.copy(maxAffordableX = cap)
+        }
+        if (!bounded.hasXCost && cast.xValue == null) {
+            context.legality.nonManaSpellX(context.state, cast, card)?.let { range ->
+                bounded = bounded.copy(hasXCost = true, maxAffordableX = range.last)
+            }
         }
         context.legality.definedSpellXValues(context.state, cast.playerId, cast.cardId, script)?.let { choices ->
             // A chosen opponent fixes X (CR 107.3c), including when the spell is free. Emit

@@ -557,6 +557,7 @@ class CastSpellHandler(
     private fun xToAnnounce(state: GameState, action: CastSpell, cardDef: com.wingedsheep.sdk.model.CardDefinition): AnnounceableX? =
         definedXValues(state, action, cardDef)?.let(AnnounceableX::of)
             ?: additionalCostX(state, action, cardDef)
+            ?: legality.nonManaSpellX(state, action, cardDef)?.let { AnnounceableX(it) }
             ?: unannouncedXCost(state, action, cardDef)?.let { AnnounceableX(0..xManaCeiling(state, action.playerId, it)) }
 
     /** What a cast that hasn't announced its X owes the caster: a [Question], or [Impossible]. */
