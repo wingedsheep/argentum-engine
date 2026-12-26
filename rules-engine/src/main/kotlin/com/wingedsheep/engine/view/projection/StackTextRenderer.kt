@@ -1,6 +1,5 @@
 package com.wingedsheep.engine.view.projection
 
-import com.wingedsheep.engine.event.TriggerTargetHint
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PipelineState
@@ -332,17 +331,15 @@ internal class StackTextRenderer(
     )
 
     /**
-     * The text of a triggered ability on the stack: the card's own sentence where it has one, else the
-     * effect's text with its amounts worked out. An ability whose targets were chosen as it went on the
-     * stack leads with what it does to them, like the banner they were chosen under ([TriggerTargetHint]).
+     * The text of a triggered ability on the stack. For one that chose its targets as it went there, that
+     * is the effect's text where an amount in it was worked out (the card only defines the amount), else
+     * the card's own whole sentence where it has one, else the effect's text.
      */
     fun triggeredText(state: GameState, abilityEntityId: EntityId, triggered: TriggeredAbilityOnStackComponent): String {
         val text = triggered.descriptionOverride ?: run {
             val generated = runtimeAbilityText(state, abilityEntityId, triggered)
-            val ability = triggered.resolvingTriggeredAbility?.takeIf { it.effect == triggered.effect }
-            val authored = ability?.descriptionOverride
-            if (authored != null) TriggerTargetHint.choose(authored, triggered.effect, generated ?: triggered.effect.description)
-            else generated ?: effectDisplayText(triggered.effect, selfNounFor(state, triggered.sourceId))
+            val authored = triggered.resolvingTriggeredAbility?.takeIf { it.effect == triggered.effect }?.descriptionOverride
+            generated ?: authored?.takeIf { it.isNotBlank() } ?: effectDisplayText(triggered.effect, selfNounFor(state, triggered.sourceId))
         }
         return namingLinkedPlayers(state, text, triggered)
     }

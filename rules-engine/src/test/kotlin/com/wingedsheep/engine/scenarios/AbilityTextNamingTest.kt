@@ -7,8 +7,10 @@ import com.wingedsheep.engine.state.components.identity.PlayerComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.engine.view.ClientStateTransformer
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Targets
@@ -25,6 +27,7 @@ import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 
 /** What the stack and a "you may" question say about the players and cards an ability is about. */
@@ -50,6 +53,25 @@ class AbilityTextNamingTest : FunSpec({
             target(TargetFilter.Creature)
             effect = Effects.Pipeline { exile(gather(CardSource.ChosenTargets), linkToSource = true) }
             description = "When this creature enters, exile target creature."
+        }
+    }
+    val spark = card("Naming, Spark Starter") {
+        manaCost = "{0}"; typeLine = "Creature — Wizard"; power = 1; toughness = 1
+        oracleText = "When Naming, Spark Starter enters, it deals 3 damage to target player."
+        triggeredAbility {
+            trigger = Triggers.self.enters()
+            effect = Effects.DealDamage(3, target(Targets.Player))
+            description = this@card.oracleText
+        }
+    }
+    val reveler = card("Naming Reveler") {
+        manaCost = "{0}"; typeLine = "Creature — God"; power = 1; toughness = 1
+        triggeredAbility {
+            trigger = Triggers.self.enters()
+            val it = target(TargetFilter.Creature)
+            effect = Effects.GrantKeyword(Keyword.HASTE, it) then
+                Effects.ModifyStats(DynamicAmounts.targetPower(), DynamicAmounts.targetPower(), it)
+            description = "When this creature enters, target creature gains haste and gets +X/+X until end of turn, where X is its power."
         }
     }
     val wall = card("Naming Wall") {
@@ -83,7 +105,7 @@ class AbilityTextNamingTest : FunSpec({
     }
 
     fun game() = GameTestDriver().apply {
-        registerCards(TestCards.all + listOf(linked, gouger, wall, bolt, purge, later, copies))
+        registerCards(TestCards.all + listOf(linked, gouger, spark, reveler, wall, bolt, purge, later, copies))
         initMirrorMatch(deck = Deck.of("Forest" to 40))
         passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -113,7 +135,24 @@ class AbilityTextNamingTest : FunSpec({
         d.cast("Naming Gouger")
         d.bothPass()
         d.submitTargetSelection(d.activePlayer!!, listOf(bear))
-        d.topText() shouldBe "Exile target creature."
+        d.topText() shouldBe "When this creature enters, exile target creature."
+    }
+
+    test("a comma in what sets a targeted ability off doesn't cut its sentence") {
+        val d = game()
+        d.cast("Naming, Spark Starter")
+        d.bothPass()
+        d.submitTargetSelection(d.activePlayer!!, listOf(d.getOpponent(d.activePlayer!!)))
+        d.topText() shouldBe spark.oracleText
+    }
+
+    test("an amount worked out is shown, also among several steps") {
+        val d = game()
+        val bear = d.putCreatureOnBattlefield(d.activePlayer!!, "Grizzly Bears")
+        d.cast("Naming Reveler")
+        d.bothPass()
+        d.submitTargetSelection(d.activePlayer!!, listOf(bear))
+        d.topText() shouldContain "+2/+2"
     }
 
     fun GameTestDriver.discardBesideAWall(): EntityId {
